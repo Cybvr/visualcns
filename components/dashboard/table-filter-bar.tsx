@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { Plus } from "lucide-react"
 
-import { FilterBar, MOBILE_CREATE_BUTTON_CLASS, type FilterBarProps } from "@/components/dashboard/filter-bar"
+import { FilterBar, type FilterBarProps } from "@/components/dashboard/filter-bar"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
@@ -18,7 +18,7 @@ export type TableFilterBarProps = FilterBarProps & {
 
 /** Clients-style toolbar shared by dashboard lists and tables. */
 export function TableFilterBar({ className, actions, createAction, ...props }: TableFilterBarProps) {
-  const desktopCreateClass = "h-9 gap-1 rounded-full bg-sidebar-accent px-3 text-sm font-semibold text-sidebar-accent-foreground hover:bg-sidebar-accent/80 active:bg-sidebar-accent/80 [&>svg]:size-[18px]"
+  const desktopCreateClass = "h-11 gap-1 rounded-full bg-sidebar-accent px-3 text-sm font-semibold text-sidebar-accent-foreground hover:bg-sidebar-accent/80 active:bg-sidebar-accent/80 [&>svg]:size-[18px]"
   const createButton = createAction && (
     createAction.href ? (
       <Button asChild variant="ghost" className={desktopCreateClass}>
@@ -40,28 +40,8 @@ export function TableFilterBar({ className, actions, createAction, ...props }: T
     )
   )
 
-  const mobileCreate = createAction && (
-    createAction.href ? (
-      <Button asChild variant="outline" size="icon" className={MOBILE_CREATE_BUTTON_CLASS}>
-        <Link href={createAction.href} aria-label={createAction.label} title={createAction.label}>
-          <Plus className="size-5" aria-hidden="true" />
-        </Link>
-      </Button>
-    ) : (
-      <Button
-        type="button"
-        variant="outline"
-        size="icon"
-        className={MOBILE_CREATE_BUTTON_CLASS}
-        aria-label={createAction.label}
-        title={createAction.label}
-        disabled={createAction.disabled}
-        onClick={createAction.onClick}
-      >
-        <Plus className="size-5" aria-hidden="true" />
-      </Button>
-    )
-  )
+  // Phones show the same New button as larger screens.
+  const mobileCreate = createButton
 
   return (
     <FilterBar

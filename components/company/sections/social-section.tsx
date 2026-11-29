@@ -1,11 +1,14 @@
 "use client"
 
+import { useMarketingLeads } from "@/components/company/sections/marketing-flow"
 import { SocialOverview } from "@/components/company/social-overview"
 
-/** The company's social media: account performance and posts. Accounts are connected in Marketing Settings. */
+/** Posts: account performance, then every post, Marketing's included. */
 export function SocialSection() {
+  // Loading Marketing copies its posts into this list.
+  useMarketingLeads()
   return (
-    <div className="mt-5 min-w-0">
+    <div className="mt-5 min-w-0 space-y-8">
       <SocialOverview />
     </div>
   )

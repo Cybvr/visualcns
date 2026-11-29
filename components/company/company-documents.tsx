@@ -1,26 +1,20 @@
 import type { ComponentType, ReactNode } from "react"
-import { ClipboardList, FileSignature, FileText, Receipt } from "lucide-react"
+import { FileSignature, FileText, Receipt } from "lucide-react"
 import { toast } from "sonner"
 
 import {
   contractStatusMeta,
   createContract,
-  createEstimate,
   createInvoice,
   deleteContract,
-  deleteEstimate,
   deleteInvoice,
-  estimateStatusMeta,
   formatMoney,
   invoiceListAmount,
   invoiceStatusMeta,
-  nextEstimateNumber,
   nextInvoiceNumber,
   updateContract,
-  updateEstimate,
   updateInvoice,
   type Contract,
-  type Estimate,
   type Invoice,
 } from "@/lib/billing"
 import {
@@ -33,10 +27,11 @@ import {
 } from "@/lib/company-documents"
 import { CollectionView, type CollectionItemActions } from "@/components/dashboard/collection-view"
 import { thumbnailIcon } from "@/components/dashboard/grid-card"
+import { BillingPagePreview, DocumentPagePreview, hasDocumentText } from "@/components/dashboard/document-preview"
 import { SectionAddButton } from "@/components/company/section-add-button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 
-export type CompanyDocumentKind = "invoice" | "contract" | "estimate" | "document"
+export type CompanyDocumentKind = "invoice" | "contract" | "document"
 
 type Entry = {
   key: string
@@ -56,6 +51,8 @@ type Entry = {
   searchText?: string[]
   /** An image, video or media link: listed on Assets, not Documents. */
   media?: boolean
+  /** An image or video that opens full size in the lightbox instead of a new tab. */
+  lightbox?: { url: string; type: "image" | "video" }
   actions: CollectionItemActions
 }
 
@@ -87,14 +84,13 @@ function strip<T extends { id: string; createdAt?: unknown; updatedAt?: unknown 
 export function CompanyDocuments({
   invoices,
   contracts,
-  estimates,
   documents,
   onSelect,
   onEdit,
   canAdd = false,
   onAdd,
   heading = "Documents",
-  addKinds = ["document", "invoice", "contract", "estimate"],
+  addKinds = ["document", "invoice", "contract"],
   emptyDescription = "Proposals, invoices and contracts will appear here.",
   emptyTitle,
   media,
@@ -109,7 +105,6 @@ export function CompanyDocuments({
 }: {
   invoices: Invoice[]
   contracts: Contract[]
-  estimates: Estimate[]
   documents: CompanyDocument[]
   onSelect: (kind: CompanyDocumentKind, id: string) => void
   onEdit?: (kind: CompanyDocumentKind, id: string) => void
@@ -150,6 +145,7 @@ export function CompanyDocuments({
       statusLabel: (companyDocumentStatusMeta[document.status] ?? companyDocumentStatusMeta.draft).label,
       icon: <FileText className="size-5 text-blue-600 dark:text-blue-400" aria-hidden="true" />,
       thumbnail: FileText,
+      preview: hasDocumentText(document.body) ? <DocumentPagePreview title={document.title} html={document.body} tone="document" /> : undefined,
       actions: {
         noun: "document",
         name: document.title || "Document",
@@ -169,6 +165,17 @@ export function CompanyDocuments({
       amount: invoiceListAmount(invoice),
       icon: <Receipt className="size-5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />,
       thumbnail: Receipt,
+      preview: (
+        <BillingPagePreview
+          tone="invoice"
+          heading="Invoice"
+          number={invoice.invoiceNumber}
+          client={invoice.billTo?.name || invoice.client}
+          lines={(invoice.lineItems ?? []).map((item) => ({ label: item.title || item.description, amount: Math.round(item.quantity * item.unitPrice) }))}
+          total={invoice.amount}
+          currency={invoice.currency}
+        />
+      ),
       actions: {
         noun: "invoice",
         name: invoice.title?.trim() || invoice.invoiceNumber || "Invoice",
@@ -187,6 +194,7 @@ export function CompanyDocuments({
       statusLabel: contractStatusMeta[contract.status].label,
       icon: <FileSignature className="size-5 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />,
       thumbnail: FileSignature,
+      preview: hasDocumentText(contract.body) ? <DocumentPagePreview title={contract.title} html={contract.body} tone="contract" /> : undefined,
       actions: {
         noun: "contract",
         name: contract.title || "Contract",
@@ -195,25 +203,6 @@ export function CompanyDocuments({
         onDuplicate: manage(() => run(() => createContract({ ...strip(contract), title: `${contract.title} (Copy)`, status: "draft", signedOn: "", shareEnabled: false }), "Couldn't duplicate the contract.", onChanged)),
         extra: editItem("contract", contract.id),
         onDelete: manage(() => run(() => deleteContract(contract.id), "Couldn't delete the contract.", onChanged)),
-      },
-    })),
-    ...estimates.map((estimate): Entry => ({
-      key: `estimate-${estimate.id}`,
-      updatedMs: modifiedMs(estimate),
-      title: estimate.estimateNumber || estimate.title || "Estimate",
-      kindLabel: "Estimate",
-      statusLabel: estimateStatusMeta[estimate.status].label,
-      amount: formatMoney(estimate.amount, estimate.currency),
-      icon: <ClipboardList className="size-5 text-amber-600 dark:text-amber-400" aria-hidden="true" />,
-      thumbnail: ClipboardList,
-      actions: {
-        noun: "estimate",
-        name: estimate.title || estimate.estimateNumber || "Estimate",
-        onOpen: () => onSelect("estimate", estimate.id),
-        onRename: manage((title: string) => run(() => updateEstimate(estimate.id, { title }), "Couldn't rename the estimate.", onChanged)),
-        onDuplicate: manage(() => run(async () => createEstimate({ ...strip(estimate), estimateNumber: await nextEstimateNumber(), status: "draft", shareEnabled: false }), "Couldn't duplicate the estimate.", onChanged)),
-        extra: editItem("estimate", estimate.id),
-        onDelete: manage(() => run(() => deleteEstimate(estimate.id), "Couldn't delete the estimate.", onChanged)),
       },
     })),
     ...extraEntries,
@@ -241,7 +230,6 @@ export function CompanyDocuments({
                 {addKinds.includes("document") && <DropdownMenuItem onSelect={() => onAdd("document")}>Document</DropdownMenuItem>}
                 {addKinds.includes("invoice") && <DropdownMenuItem onSelect={() => onAdd("invoice")}>Invoice</DropdownMenuItem>}
                 {addKinds.includes("contract") && <DropdownMenuItem onSelect={() => onAdd("contract")}>Contract</DropdownMenuItem>}
-                {addKinds.includes("estimate") && <DropdownMenuItem onSelect={() => onAdd("estimate")}>Estimate / quote</DropdownMenuItem>}
               </>
             )}
             {extraAddItems}

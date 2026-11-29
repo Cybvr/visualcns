@@ -64,7 +64,6 @@ import { emailButtonHtml, withEmailButton } from "@/lib/email-buttons"
 import { getBusinessProfile, type BusinessProfile } from "@/lib/business-profile"
 import { deleteEmailTemplate, getEmailTemplates, saveEmailTemplate } from "@/lib/email-templates-store"
 import { getUsers } from "@/lib/users"
-import { TRIAL_DAYS } from "@/lib/subscription"
 import { cn } from "@/lib/utils"
 import { useSidebarTakeover } from "@/components/company/sidebar-takeover"
 import { useIsMobile } from "@/hooks/use-mobile"
@@ -260,7 +259,7 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
   const successfulInboxRefreshRef = useRef(0)
   const [selectedReceivedId, setSelectedReceivedId] = useState<string | null>(initialMessageId ?? null)
 
-  const folderHref = (folder: EmailTab) => `/dashboard/email/${folder === "messages" ? "sent" : folder}`
+  const folderHref = (folder: EmailTab) => `/admin/email/${folder === "messages" ? "sent" : folder}`
   const openFolder = (folder: EmailTab) => {
     setTab(folder)
     setSelectedReceivedId(null)
@@ -1332,43 +1331,6 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
     }
   }
 
-  async function addVisitorSalesTemplate() {
-    if (!user?.uid) {
-      setTemplateNotice({ tone: "error", text: "Sign in before adding a template." })
-      return
-    }
-    const salesTemplate: EmailTemplate = {
-      id: "visitor-signin-introduction",
-      name: "Visitor Sign-in introduction",
-      subject: "A simpler way to manage visitors at reception",
-      body:
-        "<p>Hi there,</p>" +
-        "<p>How do visitors sign in at your office today, and how does the person they’re visiting know they’ve arrived?</p>" +
-        "<p>VisualCNS Visitor Sign-in gives your reception a simple sign-in page for a tablet. Visitors enter their details and choose their host. The host gets an email, while your team can see who is in the building and review past visits.</p>" +
-        `<p>You can try it free for ${TRIAL_DAYS} days, with no card needed.</p>` +
-        "<p><a href=\"https://www.visualcns.com/visitors/demo\">Try the visitor sign-in demo</a></p>" +
-        "<p>Would a short walkthrough be useful? Just reply to this email and we’ll arrange one.</p>" +
-        "<p>Best,<br />The VisualCNS team</p>",
-      updatedAt: new Date().toISOString(),
-    }
-    try {
-      const storedTemplate: EmailTemplate = {
-        ...salesTemplate,
-        id: `${workspaceId}__${salesTemplate.id}`,
-        templateId: salesTemplate.id,
-        companyId: workspaceId,
-        createdBy: user.uid,
-      }
-      await saveEmailTemplate(storedTemplate as EmailTemplate & { companyId: string; createdBy: string })
-      setTemplates((current) => [storedTemplate, ...current.filter((template) => template.id !== storedTemplate.id)])
-      editTemplate(storedTemplate)
-      setMobileTemplateView("editor")
-      setTemplateNotice({ tone: "success", text: "Visitor introduction email added. Review it, then use the template to send." })
-    } catch {
-      setTemplateNotice({ tone: "error", text: "The template could not be added. Try again." })
-    }
-  }
-
   async function deleteTemplate(templateId: string) {
     try {
       await deleteEmailTemplate(templateId)
@@ -1790,7 +1752,6 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
             mobileTemplateView={mobileTemplateView}
             businessProfile={businessProfile}
             isAdmin={isAdmin}
-            addVisitorSalesTemplate={addVisitorSalesTemplate}
             resetTemplateEditor={resetTemplateEditor}
             deleteTemplate={(id) => setPendingDelete({ kind: "template", ids: [id] })}
             contactInitials={contactInitials}

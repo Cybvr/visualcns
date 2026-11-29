@@ -1,146 +1,228 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
-import { Trash2 } from "lucide-react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
+import { Camera, Copy, Eye, ImageIcon, Loader2, Share } from "lucide-react"
+import { toast } from "sonner"
 
 import { useCompany } from "@/components/dashboard/company-context"
-import { CreatorDefaultsForm } from "@/components/dashboard/creator-brief"
-import { ImageDropzone } from "@/components/image-dropzone"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { ShareDialog } from "@/components/dashboard/share-dialog"
+import { uploadToCloudinary } from "@/components/image-dropzone"
 import { updateOrganization, uniqueOrganizationSlug } from "@/lib/organizations"
-import { deleteUser, updateUser } from "@/lib/users"
+import { updateUser } from "@/lib/users"
+import { cn } from "@/lib/utils"
 
-/** The client's logo, name and public address, saved as each one changes, plus delete. */
-export function CompanyProfileSettings() {
-  const router = useRouter()
+const DOMAIN = "visualcns.com/"
+
+function GroupLabel({ children }: { children: ReactNode }) {
+  return <h2 className="px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{children}</h2>
+}
+
+function ActionButton({ label, icon, onClick, primary = false }: { label: string; icon: ReactNode; onClick: () => void; primary?: boolean }) {
+  return (
+    <button type="button" onClick={onClick} className="group flex flex-col items-center gap-2 outline-none">
+      <span className={cn(
+        "flex size-14 items-center justify-center rounded-full transition-colors group-focus-visible:ring-2 group-focus-visible:ring-ring",
+        primary ? "bg-primary text-primary-foreground group-hover:bg-primary/90" : "bg-muted text-foreground group-hover:bg-accent",
+      )}>
+        {icon}
+      </span>
+      <span className="text-sm font-medium">{label}</span>
+    </button>
+  )
+}
+
+/**
+ * The client's Home on the dashboard: a card with the logo, name and public link,
+ * then the profile and description, saved together with Save changes.
+ */
+export function CompanyProfileSettings({ extra }: { extra?: ReactNode } = {}) {
   const { client, organization, workspaceId, reload } = useCompany()
   const savedName = organization?.name || client.company || ""
   const savedSlug = organization?.slug ?? ""
+  const savedDescription = organization?.description ?? ""
+  const logoUrl = organization?.logoUrl || client.photoURL || ""
+
   const [name, setName] = useState(savedName)
   const [slug, setSlug] = useState(savedSlug)
-  const [error, setError] = useState<string | null>(null)
-  const [pendingDelete, setPendingDelete] = useState(false)
-  const [deleting, setDeleting] = useState(false)
+  const [description, setDescription] = useState(savedDescription)
+  const [saving, setSaving] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const [sharing, setSharing] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => setName(savedName), [savedName])
   useEffect(() => setSlug(savedSlug), [savedSlug])
+  useEffect(() => setDescription(savedDescription), [savedDescription])
 
-  async function save(run: () => Promise<unknown>) {
-    setError(null)
+  const publicSlug = savedSlug || workspaceId
+  const publicPath = `/${encodeURIComponent(publicSlug)}`
+  const dirty = name.trim() !== savedName || slug.trim() !== savedSlug || description.trim() !== savedDescription
+
+  async function uploadLogo(file: File) {
+    if (!file.type.startsWith("image/")) return
+    setUploading(true)
     try {
-      await run()
+      const url = await uploadToCloudinary(file)
+      await updateOrganization(workspaceId, { logoUrl: url })
       await reload()
-    } catch (saveError) {
-      console.error("Error saving company:", saveError)
-      setError(saveError instanceof Error ? saveError.message : "The company could not be saved.")
+    } catch (error) {
+      console.error("Logo upload failed:", error)
+      toast.error("The logo could not be uploaded.")
+    } finally {
+      setUploading(false)
     }
   }
 
-  function saveName() {
-    const next = name.trim() || "Unnamed company"
-    if (next === savedName) return
-    // The user record keeps the name too, as the fallback before an org doc existed.
-    void save(() => Promise.all([updateOrganization(workspaceId, { name: next }), updateUser(client.uid, { company: next })]))
-  }
-
-  function saveSlug() {
-    const typed = slug.trim()
-    if (typed === savedSlug) return
-    // Cleans it up and avoids reserved words and other companies' addresses; blank falls back to the name.
-    void save(async () => updateOrganization(workspaceId, { slug: await uniqueOrganizationSlug(typed || savedName, workspaceId) }))
-  }
-
-  async function handleDelete() {
-    if (deleting) return
-    setDeleting(true)
+  async function save() {
+    if (!dirty || saving) return
+    setSaving(true)
     try {
-      await deleteUser(client.uid)
-      router.push("/dashboard/companies")
-    } catch (deleteError) {
-      console.error("Error deleting company:", deleteError)
-      setError(deleteError instanceof Error ? deleteError.message : "The company could not be removed.")
-      setDeleting(false)
-      setPendingDelete(false)
+      const nextName = name.trim() || "Unnamed company"
+      const typedSlug = slug.trim()
+      const patch: { name?: string; slug?: string; description?: string } = {}
+      if (nextName !== savedName) patch.name = nextName
+      // Cleans it up and avoids reserved words and other companies' addresses; blank falls back to the name.
+      if (typedSlug !== savedSlug) patch.slug = await uniqueOrganizationSlug(typedSlug || nextName, workspaceId)
+      if (description.trim() !== savedDescription) patch.description = description.trim()
+      await updateOrganization(workspaceId, patch)
+      // The user record keeps the name too, as the fallback before an org doc existed.
+      if (patch.name) await updateUser(client.uid, { company: patch.name })
+      await reload()
+      toast.success("Saved")
+    } catch (error) {
+      console.error("Error saving company:", error)
+      toast.error(error instanceof Error ? error.message : "The company could not be saved.")
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}${publicPath}`)
+      toast.success("Link copied")
+    } catch {
+      toast.error("Couldn't copy the link.")
     }
   }
 
   return (
-    <div className="space-y-5">
-      <ImageDropzone
-        label="Logo"
-        compact
-        value={organization?.logoUrl || client.photoURL || ""}
-        onChange={(url) => void save(() => updateOrganization(workspaceId, { logoUrl: url.trim() }))}
+    <div className="space-y-8">
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(event) => {
+          const file = event.target.files?.[0]
+          event.target.value = ""
+          if (file) void uploadLogo(file)
+        }}
       />
-      <div className="space-y-1.5">
-        <Label htmlFor="company-name">Name</Label>
-        <Input id="company-name" value={name} onChange={(event) => setName(event.target.value)} onBlur={saveName} className="h-10 rounded-md border border-input bg-background px-3" />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="company-slug">Public URL</Label>
-        <div className="flex items-center gap-1.5">
-          <span className="shrink-0 text-sm text-muted-foreground">visualcns.com/</span>
-          <Input
-            id="company-slug"
-            value={slug}
-            onChange={(event) => setSlug(event.target.value)}
-            onBlur={saveSlug}
-            placeholder="company-name"
-            className="h-10 rounded-md border border-input bg-background px-3 font-mono"
-          />
+
+      <section className="flex flex-col items-center rounded-3xl bg-muted/50 px-5 py-8 text-center">
+        <div className="relative">
+          <div className="flex size-28 items-center justify-center overflow-hidden rounded-full bg-background">
+            {logoUrl
+              // eslint-disable-next-line @next/next/no-img-element
+              ? <img src={logoUrl} alt="" className="size-full object-cover" />
+              : <ImageIcon className="size-8 text-muted-foreground" aria-hidden="true" />}
+          </div>
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            disabled={uploading}
+            aria-label="Change logo"
+            className="absolute -bottom-1 -right-1 flex size-10 items-center justify-center rounded-full border-4 border-muted bg-background text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {uploading ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Camera className="size-4" aria-hidden="true" />}
+          </button>
         </div>
-        <p className="text-xs text-muted-foreground">Changing it moves the public page to the new address.</p>
-      </div>
+        <p className="mt-4 text-xl font-semibold">{savedName || "Unnamed company"}</p>
+        <a
+          href={publicPath}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-2 inline-flex max-w-full items-center gap-2 rounded-full bg-background/60 px-3 py-1 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <span className="size-2 shrink-0 rounded-full bg-green-500" aria-hidden="true" />
+          <span className="truncate">{DOMAIN}{publicSlug}</span>
+        </a>
+        <div className="mt-6 grid w-full max-w-xs grid-cols-3">
+          <ActionButton primary label="Share" icon={<Share className="size-5" aria-hidden="true" />} onClick={() => setSharing(true)} />
+          <ActionButton label="Preview" icon={<Eye className="size-5" aria-hidden="true" />} onClick={() => window.open(publicPath, "_blank", "noreferrer")} />
+          <ActionButton label="Copy link" icon={<Copy className="size-5" aria-hidden="true" />} onClick={() => void copyLink()} />
+        </div>
+        <ShareDialog showTrigger={false} open={sharing} onOpenChange={setSharing} path={publicPath} title={savedName || "Company page"} />
+      </section>
 
-      <div className="space-y-3 border-t border-border pt-5">
-        <h3 className="text-sm font-medium">Creator defaults</h3>
-        <CreatorDefaultsForm companyId={workspaceId} saved={organization?.creatorDefaults} onSaved={reload} />
-      </div>
-
-      {error && <p className="text-sm text-destructive">{error}</p>}
-
-      <Button type="button" variant="outline" className="text-destructive" onClick={() => setPendingDelete(true)} disabled={deleting}>
-        <Trash2 className="size-4" />
-        Delete client
-      </Button>
-
-      <AlertDialog open={pendingDelete} onOpenChange={(open) => !open && !deleting && setPendingDelete(false)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove company?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This removes {savedName || "this company"}&apos;s account. Their projects, tasks, and documents will remain in the
-              database, but the company will no longer appear here. This cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={deleting}
-              onClick={(event) => {
-                event.preventDefault()
-                void handleDelete()
-              }}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+      <section className="space-y-3">
+        <GroupLabel>Profile</GroupLabel>
+        <div className="divide-y divide-border rounded-3xl bg-muted/50 px-5">
+          <div className="flex items-center gap-4 py-4">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-background">
+              <ImageIcon className="size-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">Logo</p>
+              <p className="text-sm text-muted-foreground">Square image recommended</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              disabled={uploading}
+              className="shrink-0 rounded-full bg-background px-4 py-2 text-sm font-semibold outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {deleting ? "Removing…" : "Remove Company"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+              Change
+            </button>
+          </div>
+          <label className="block py-4">
+            <span className="text-sm text-muted-foreground">Name</span>
+            <input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="Company name"
+              className="mt-1 block w-full bg-transparent text-lg outline-none placeholder:text-muted-foreground"
+            />
+          </label>
+          <label className="block py-4">
+            <span className="text-sm text-muted-foreground">Public URL</span>
+            <span className="mt-1 flex items-center text-lg">
+              <span className="shrink-0 text-muted-foreground">{DOMAIN}</span>
+              <input
+                value={slug}
+                onChange={(event) => setSlug(event.target.value)}
+                placeholder="company-name"
+                className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
+              />
+            </span>
+            <span className="mt-1 block text-xs text-muted-foreground">Changing the URL moves your public page to the new address.</span>
+          </label>
+          <label className="block py-4">
+            <span className="text-sm text-muted-foreground">Description</span>
+            <textarea
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              placeholder="Tell people what the company does"
+              rows={5}
+              className="mt-1 block w-full resize-none bg-transparent text-base leading-7 outline-none placeholder:text-muted-foreground"
+            />
+          </label>
+        </div>
+        {extra}
+      </section>
+
+      {/* Pinned to the bottom of the screen for the whole page, not just this section. */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 bg-gradient-to-t from-background via-background/80 to-transparent px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-6 lg:left-auto lg:right-6 lg:w-[min(36rem,calc(100vw-24rem))] lg:bg-none lg:px-0">
+        <button
+          type="button"
+          onClick={() => void save()}
+          disabled={!dirty || saving}
+          className="pointer-events-auto h-14 w-full rounded-full bg-foreground text-base font-semibold text-background shadow-lg outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+        >
+          {saving ? "Saving…" : "Save changes"}
+        </button>
+      </div>
     </div>
   )
 }

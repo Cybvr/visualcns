@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentProps, type ComponentType, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BadgeDollarSign, ChevronRight, CreditCard, FileText, Fingerprint, Globe, House, Image as ImageIcon, LayoutTemplate, Lightbulb, Link2, LogIn, Megaphone, Search, Settings2, Share2, Star, Store, Target, Users, Wallet } from "lucide-react"
+import { BadgeDollarSign, ChevronRight, Contact, Mail, CreditCard, FileText, Fingerprint, Globe, House, Image as ImageIcon, LayoutTemplate, Link2, LogIn, Megaphone, Search, Share2, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
 
 import { NgaiMark } from "@/components/agent/ngai-mark"
 import { useAuth } from "@/components/auth-provider"
@@ -47,15 +47,15 @@ const SUBMENU_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   sites: LayoutTemplate,
   domains: Link2,
   marketing: House,
-  insights: Lightbulb,
+  keywords: Tag,
+  competitors: Swords,
+  audiences: UsersRound,
+  leads: Contact,
+  outreach: Mail,
+  ads: BadgeDollarSign,
   projects: Target,
   social: Share2,
   assets: ImageIcon,
-  seo: Search,
-  "business-profile": Store,
-  reviews: Star,
-  "google-ads": BadgeDollarSign,
-  "marketing-settings": Settings2,
   "finance-home": House,
   documents: FileText,
   billings: CreditCard,
@@ -134,15 +134,14 @@ const MENU_GROUPS = [
   { key: "websites", label: "Websites", icon: Globe, items: [{ key: "websites-home", label: "Home" }, { key: "sites", label: "Sites" }, { key: "domains", label: "Domains" }] },
   { key: "marketing", label: "Marketing", icon: Megaphone, items: [
     { key: "marketing", label: "Home" },
-    { key: "insights", label: "Insights" },
+    { key: "keywords", label: "Keywords" },
+    { key: "competitors", label: "Competitors" },
+    { key: "audiences", label: "Audiences" },
+    { key: "outreach", label: "Outreach" },
+    { key: "social", label: "Posts" },
+    { key: "ads", label: "Ads" },
     { key: "projects", label: "Campaigns" },
-    { key: "social", label: "Social Media" },
     { key: "assets", label: "Assets" },
-    { key: "seo", label: "SEO" },
-    { key: "business-profile", label: "Business Profile" },
-    { key: "reviews", label: "Reviews" },
-    { key: "google-ads", label: "Google Ads" },
-    { key: "marketing-settings", label: "Settings" },
   ] },
   { key: "finance", label: "Finance", icon: Wallet, items: [{ key: "finance-home", label: "Home" }, { key: "documents", label: "Documents" }] },
   { key: "security", label: "Security", icon: Fingerprint, items: [{ key: "security-home", label: "Home" }, { key: "visitors", label: "Visitors" }] },
@@ -211,7 +210,7 @@ function SidebarAccount({ header = false }: { header?: boolean }) {
  * card on the tinted background and the page header inside the card.
  */
 export function CompanyProfileShell({ children }: { children: ReactNode }) {
-  const { company, sections, section, sectionHref, projects, tasks, invoices, contracts, estimates, documents, recordOpen } = useCompanyPage()
+  const { company, sections, section, sectionHref, projects, tasks, invoices, contracts, documents, recordOpen } = useCompanyPage()
   const { user } = useAuth()
   const pathname = usePathname()
   const pageSegment = pathname.split("/").filter(Boolean)[1]
@@ -225,7 +224,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   const settingsPageLabel = settingsSubpage === "account" ? "Account" : settingsSubpage === "social" ? "Social" : settingsSubpage === "analytics" ? "Analytics" : "General"
   const pageLabel = isSettingsPage ? settingsPageLabel : isCheckoutPage ? "Checkout" : isPricingPage ? "Pricing" : isCartPage ? "Cart" : isBrandKitPage ? "Brand Kit" : sectionLabel
   const companyPath = `/${encodeURIComponent(company.slug || company.id)}`
-  const activity = useMemo(() => buildActivity({ projects, tasks, invoices, estimates, contracts, documents }, 20), [projects, tasks, invoices, estimates, contracts, documents])
+  const activity = useMemo(() => buildActivity({ projects, tasks, invoices, contracts, documents }, 20), [projects, tasks, invoices, contracts, documents])
   const activityHref = useCallback((item: ActivityItem) => {
     if (item.kind === "task") return sectionHref("projects", { task: item.refId })
     if (item.kind === "project") return sectionHref("projects")
@@ -242,10 +241,9 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
     ...projects.map((project) => ({ id: `project-${project.id}`, group: "Campaigns", label: project.title, sublabel: project.service || undefined, href: sectionHref("projects") })),
     ...documents.map((doc) => ({ id: `document-${doc.id}`, group: "Documents", label: doc.title || "Document", href: sectionHref("documents", { doc: `document:${doc.id}` }) })),
     ...invoices.map((invoice) => ({ id: `invoice-${invoice.id}`, group: "Documents", label: invoice.invoiceNumber || invoice.title || "Invoice", href: sectionHref("documents", { doc: `invoice:${invoice.id}` }) })),
-    ...estimates.map((estimate) => ({ id: `estimate-${estimate.id}`, group: "Documents", label: estimate.estimateNumber || estimate.title || "Estimate", href: sectionHref("documents", { doc: `estimate:${estimate.id}` }) })),
     ...contracts.map((contract) => ({ id: `contract-${contract.id}`, group: "Documents", label: contract.title || "Contract", href: sectionHref("documents", { doc: `contract:${contract.id}` }) })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  ], [sections, projects, documents, invoices, estimates, contracts])
+  ], [sections, projects, documents, invoices, contracts])
 
   type SectionItem = (typeof sections)[number]
   const onPage = !isSettingsPage && !isCheckoutPage && !isPricingPage && !isCartPage && !isBrandKitPage

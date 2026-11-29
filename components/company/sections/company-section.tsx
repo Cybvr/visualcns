@@ -2,31 +2,31 @@
 
 import type { ComponentType } from "react"
 
-import { Pulse } from "@/components/company/pulse"
 import { CompanySettingsLayout } from "@/components/company/company-settings-layout"
 import { CompanyBillings } from "@/components/company/company-billings"
 import { CustomersSection } from "@/components/company/sections/customers-section"
 import { useCompanyPage, type CompanySectionKey } from "@/components/company/company-page-context"
 import { CompanyVisitors } from "@/components/company/company-visitors"
-import { HomeOverview } from "@/components/company/home-overview"
 import { AboutSection, SettingsGroup } from "@/components/company/sections/about-section"
+import { SectionCards } from "@/components/dashboard/section-header"
 import { ActivitySection } from "@/components/company/sections/activity-section"
 import { AnalyticsSection } from "@/components/company/sections/analytics-section"
 import { DocumentsSection } from "@/components/company/sections/documents-section"
+import { LeadsPage } from "@/components/company/sections/creators-section"
+import { ContentSection } from "@/components/company/sections/content-section"
 import { ProjectsSection } from "@/components/company/sections/projects-section"
 import { SocialSection } from "@/components/company/sections/social-section"
 import { NgaiSection } from "@/components/company/sections/ngai-section"
 import { SitesSection } from "@/components/company/sections/sites-section"
 import { DomainsSection } from "@/components/company/sections/domains-section"
 import { TeamSection } from "@/components/company/sections/team-section"
-import { MarketingSettingsSection } from "@/components/company/sections/marketing-pages"
-import { BusinessProfilePage, GoogleAdsPage, InsightsPage, ReviewsPage, SeoPage } from "@/components/company/sections/marketing-area"
-import { MarketingOverviewSection } from "@/components/company/sections/marketing-home"
+import { AdsSection, AudiencesSection, CompetitorsSection, KeywordsSection, MarketingFlowSection, OutreachSection } from "@/components/company/sections/marketing-flow"
 import { FinanceHomeSection, SecurityHomeSection, WebsitesHomeSection } from "@/components/company/sections/area-homes"
 
-/** Documents and media in one grid. An open document takes the whole page. */
+/** Documents and media in one grid. An open document takes the whole page. On the dashboard it's Artifacts, with assets in it too. */
 function DriveSection() {
-  return <DocumentsSection />
+  const { mode } = useCompanyPage()
+  return <DocumentsSection view={mode === "routes" ? "documents" : "artifacts"} />
 }
 
 /** Images and videos, uploaded or from campaigns. */
@@ -39,14 +39,19 @@ function BillingsSection() {
   return <CompanyBillings />
 }
 
-/** On the dashboard this tab is called Home: post, campaign and creator counts with the latest of each. */
+/** On the dashboard this tab is called Home: two sections, Profile and Team. */
 function HomeActivitySection() {
   const { mode } = useCompanyPage()
   if (mode !== "tabs") return <ActivitySection />
   return (
-    <div className="mt-5">
-      <HomeOverview />
-    </div>
+    <SectionCards>
+      <div className="mx-auto mt-2 min-w-0 max-w-xl pb-28">
+        <AboutSection singleColumn />
+        <div className="mt-10">
+          <TeamSection />
+        </div>
+      </div>
+    </SectionCards>
   )
 }
 
@@ -79,40 +84,41 @@ function SettingsSection() {
   )
 }
 
-function PulseSection() {
-  const { company, admin } = useCompanyPage()
+/**
+ * On the dashboard, Marketing: the campaigns, and under them the social media accounts.
+ * One page, no switch. An open campaign takes the page on its own.
+ */
+function MarketingTabSection() {
+  const { mode, canSeeVisitors, recordOpen } = useCompanyPage()
+  if (mode === "routes") return <ProjectsSection />
   return (
     <>
-      <Pulse
-        companyId={company.id}
-        details={{
-          name: company.name,
-          logoUrl: company.logoUrl,
-          website: company.website,
-          industry: company.industry,
-          description: company.description,
-          targetCustomers: company.targetCustomers,
-          location: company.location,
-        }}
-        onSave={admin?.onUpdateCompany}
-      />
+      <ProjectsSection />
+      {canSeeVisitors && !recordOpen && (
+        <section aria-labelledby="marketing-social-heading" className="mt-10">
+          <h2 id="marketing-social-heading" className="text-base font-semibold">Social media</h2>
+          <SocialSection />
+        </section>
+      )}
     </>
   )
 }
 
 const SECTION_COMPONENTS: Record<CompanySectionKey, ComponentType> = {
-  projects: ProjectsSection,
+  projects: MarketingTabSection,
+  creators: LeadsPage,
+  content: ContentSection,
   social: SocialSection,
-  marketing: MarketingOverviewSection,
+  marketing: MarketingFlowSection,
+  keywords: KeywordsSection,
+  competitors: CompetitorsSection,
+  audiences: AudiencesSection,
+  leads: LeadsPage,
+  outreach: OutreachSection,
+  ads: AdsSection,
   "websites-home": WebsitesHomeSection,
   "finance-home": FinanceHomeSection,
   "security-home": SecurityHomeSection,
-  "marketing-settings": MarketingSettingsSection,
-  reviews: ReviewsPage,
-  insights: InsightsPage,
-  seo: SeoPage,
-  "google-ads": GoogleAdsPage,
-  "business-profile": BusinessProfilePage,
   ngai: NgaiSection,
   sites: SitesSection,
   domains: DomainsSection,
@@ -121,7 +127,6 @@ const SECTION_COMPONENTS: Record<CompanySectionKey, ComponentType> = {
   about: SettingsSection,
   team: TeamSection,
   activity: HomeActivitySection,
-  pulse: PulseSection,
   documents: DriveSection,
   assets: AssetsSection,
   billings: BillingsSection,
@@ -135,6 +140,6 @@ const SECTION_COMPONENTS: Record<CompanySectionKey, ComponentType> = {
  */
 export function CompanySection({ section }: { section: CompanySectionKey }) {
   const { sections } = useCompanyPage()
-  const Section = SECTION_COMPONENTS[sections.some((s) => s.key === section) ? section : "projects"]
+  const Section = SECTION_COMPONENTS[sections.some((s) => s.key === section) ? section : (sections[0]?.key ?? "projects")]
   return <Section />
 }

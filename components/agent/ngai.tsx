@@ -1,16 +1,17 @@
 "use client"
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import Image from "next/image"
-import { usePathname, useRouter } from "next/navigation"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { History, LogIn, Plus, SquarePen, Trash2, X } from "lucide-react"
 import { toast } from "sonner"
 
 import { AgentChat } from "@/components/agent/agent-chat"
+import { NgaiOpenItemContext } from "@/components/agent/open-item-context"
 import { AgentProvider, useAgent } from "@/components/agent/agent-context"
 import { useAuth } from "@/components/auth-provider"
 import { useOptionalCompanyPage } from "@/components/company/company-page-context"
-import { DocumentArtifact, type ArtifactRef } from "@/components/dashboard/document-artifact"
+import { ArtifactCard, artifactPageHref, type ArtifactRef } from "@/components/dashboard/document-artifact"
 import { NgaiLoginDialog } from "@/components/company/ngai-login-dialog"
 import { useSidebarTakeover } from "@/components/company/sidebar-takeover"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
@@ -27,6 +28,8 @@ export type NgaiScope =
   | { kind: "app" }
   | { kind: "company" }
   | { kind: "campaign"; campaign: { id: string; title: string } }
+  | { kind: "document"; document: { id: string; title: string } }
+  | { kind: "invoice"; invoice: { id: string; title: string } }
 
 /** "page" fills a page or tab; "panel" is a narrow box with a close button. */
 export type NgaiLayout = "page" | "panel"
@@ -38,10 +41,22 @@ const STARTING_OPTIONS: Record<Exclude<NgaiScope["kind"], "app">, string[]> = {
     "Show me my outstanding invoices",
     "What is VisualCNS Pass?",
   ],
+  document: [
+    "Make this document clearer",
+    "Add a summary at the top",
+    "Fix spelling and grammar",
+    "Turn this into a proposal",
+  ],
+  invoice: [
+    "Add a line item",
+    "Write a friendly payment reminder",
+    "Change the due date",
+    "Summarise what's owed",
+  ],
   campaign: [
     "What's left to do on this campaign?",
     "Draft three post ideas for it",
-    "Suggest creators who fit it",
+    "Suggest leads who fit it",
     "How is it going so far?",
   ],
 }
@@ -49,20 +64,23 @@ const STARTING_OPTIONS: Record<Exclude<NgaiScope["kind"], "app">, string[]> = {
 const iconButton = "flex size-8 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
 
 /** New chat, past chats and (in a panel) close. The same buttons on every Ngai. */
-function NgaiHeader({ layout, onClose }: { layout: NgaiLayout; onClose?: () => void }) {
+export function NgaiHeader({ layout, onClose, heading, actions }: { layout: NgaiLayout; onClose?: () => void; heading?: ReactNode; actions?: ReactNode }) {
   const { conversations, activeConversationId, sending, reset, selectConversation } = useAgent()
   const chatted = conversations.filter((conversation) => conversation.messages.length > 0)
   const [deleting, setDeleting] = useState<NgaiChatRef | null>(null)
   return (
     // A page already has its title, so the page header is just the buttons.
     <div className={cn("flex shrink-0 items-center justify-between gap-2", layout === "panel" ? "h-14 border-b border-border px-4" : "h-10 justify-end")}>
-      {layout === "panel" && (
+      {layout === "panel" && (heading ? <div className="flex min-w-0 flex-1 items-center gap-1">{heading}</div> : (
         <div className="flex min-w-0 items-center gap-2 text-sm font-semibold">
           <Image src="/ngai-logo.png" alt="" width={20} height={20} className="rounded-full" />
           Ngai
         </div>
-      )}
-      <div className="flex items-center gap-1">
+      ))}
+      <div className="flex shrink-0 items-center gap-1">
+        {actions}
+        {/* Beside a document, invoice or company the heading carries its own menu, so the chat buttons step aside. */}
+        {!heading && <>
         <button type="button" onClick={reset} disabled={sending} aria-label="New chat" title="New chat" className={iconButton}>
           <Plus className="size-4" aria-hidden="true" />
         </button>
@@ -97,6 +115,7 @@ function NgaiHeader({ layout, onClose }: { layout: NgaiLayout; onClose?: () => v
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
+        </>}
         {onClose && (
           <button type="button" onClick={onClose} aria-label="Close Ngai" title="Close Ngai" className={iconButton}>
             <X className="size-4" aria-hidden="true" />
@@ -107,6 +126,8 @@ function NgaiHeader({ layout, onClose }: { layout: NgaiLayout; onClose?: () => v
     </div>
   )
 }
+
+export { NgaiOpenItemContext } from "@/components/agent/open-item-context"
 
 export type NgaiChatRef = { id: string; title: string }
 
@@ -146,19 +167,29 @@ export function DeleteChatDialog({ chat, onClose }: { chat: NgaiChatRef | null; 
   )
 }
 
-function NgaiConversation({ layout, startingOptions, onOpenArtifact, activeArtifactId }: { layout: NgaiLayout; startingOptions?: string[]; onOpenArtifact: (artifact: ArtifactRef) => void; activeArtifactId?: string }) {
-  const { messages, conversations, activeConversationId, sending, send, rateResponse, reset, selectConversation } = useAgent()
+export function NgaiConversation({ layout, startingOptions, onOpenArtifact, activeArtifactId, minimalWelcome }: { layout: NgaiLayout; startingOptions?: string[]; onOpenArtifact: (artifact: ArtifactRef) => void; activeArtifactId?: string; minimalWelcome?: boolean }) {
+  const { messages, conversations, activeConversationId, sending, send, rateResponse, reset, selectConversation, conversationContext, firstName } = useAgent()
   const pathname = usePathname()
   const router = useRouter()
   const page = useOptionalCompanyPage()
 
   function startNewChat() {
     reset()
-    if (/^\/dashboard\/chat\/[^/]+$/.test(pathname ?? "")) router.push("/dashboard/chat")
+    if (/^\/admin\/chat\/[^/]+$/.test(pathname ?? "")) router.push("/admin")
   }
 
-  // A document Ngai has just made opens by itself; documents in older chats wait to be clicked.
-  // The reply being written while `sending` is the one whose documents may open.
+  // Items Ngai made, or the one a chat started beside, show as cards in the conversation.
+  // A card opens the item in the standard layout, with this chat carried into its Ngai panel.
+  // Inside the Ngai workspace the item opens right there; elsewhere it opens the workspace with this chat.
+  const openInPlace = useContext(NgaiOpenItemContext)
+  const openItem = useCallback((artifact: ArtifactRef) => {
+    onOpenArtifact(artifact)
+    if (openInPlace) openInPlace(artifact)
+    else router.push(artifactPageHref(artifact, activeConversationId || undefined))
+  }, [activeConversationId, onOpenArtifact, openInPlace, router])
+
+  // In the workspace, an item Ngai just made, opened or changed opens beside the chat by itself.
+  // Only the reply being written now counts; items in older messages wait to be clicked.
   const streaming = useRef<string | null>(null)
   useEffect(() => {
     const last = messages.at(-1)
@@ -169,8 +200,11 @@ function NgaiConversation({ layout, startingOptions, onOpenArtifact, activeArtif
     if (!last || last.id !== streaming.current) return
     streaming.current = null
     const latest = last.artifacts?.at(-1)
-    if (latest) onOpenArtifact(latest)
-  }, [messages, sending, onOpenArtifact])
+    if (latest && openInPlace && latest.id !== activeArtifactId) {
+      onOpenArtifact(latest)
+      openInPlace(latest)
+    }
+  }, [messages, sending, openInPlace, onOpenArtifact, activeArtifactId])
 
   // On a company page, any of its campaigns can be picked with @.
   const campaignMentions = useMemo(() => page ? [...page.projects]
@@ -183,6 +217,13 @@ function NgaiConversation({ layout, startingOptions, onOpenArtifact, activeArtif
     })) : undefined, [page])
 
   return (
+    <>
+    {/* A chat started beside a document or invoice, reopened here, shows that item as a card to go back to it. */}
+    {conversationContext && messages.length > 0 && (
+      <div className={cn("shrink-0 pt-2", layout === "page" ? "mx-auto w-full max-w-4xl px-4" : "px-4")}>
+        <ArtifactCard artifact={{ kind: conversationContext.kind, id: conversationContext.id, title: conversationContext.title }} onOpen={() => openItem({ kind: conversationContext.kind, id: conversationContext.id, title: conversationContext.title })} />
+      </div>
+    )}
     <AgentChat
       className={cn("h-0 min-h-0 flex-1", layout === "page" && "mx-auto w-full max-w-4xl")}
       messages={messages}
@@ -195,10 +236,13 @@ function NgaiConversation({ layout, startingOptions, onOpenArtifact, activeArtif
       onNewChat={startNewChat}
       startingOptions={startingOptions}
       campaignMentions={campaignMentions}
-      onOpenArtifact={onOpenArtifact}
+      onOpenArtifact={openItem}
       activeArtifactId={activeArtifactId}
       compact={layout === "panel"}
+      minimalWelcome={minimalWelcome}
+      firstName={firstName}
     />
+    </>
   )
 }
 
@@ -253,7 +297,18 @@ function NgaiSignIn({ companyName }: { companyName: string }) {
  * gate on company pages and its own sizing. The parent only gives it room:
  * a page or tab of fixed height, or a panel.
  */
-export function Ngai({ scope, layout = "page", onClose, menuInSidebar = false, className }: { scope: NgaiScope; layout?: NgaiLayout; onClose?: () => void; /** New chat and past chats are in the sidebar, so the page drops its own buttons for them. */ menuInSidebar?: boolean; className?: string }) {
+export function Ngai({ scope, layout = "page", onClose, menuInSidebar = false, className, heading, headerActions }: {
+  scope: NgaiScope
+  layout?: NgaiLayout
+  onClose?: () => void
+  /** New chat and past chats are in the sidebar, so the page drops its own buttons for them. */
+  menuInSidebar?: boolean
+  className?: string
+  /** Replaces the Ngai name in a panel's header, e.g. the open document's title. */
+  heading?: ReactNode
+  /** Extra buttons before New chat and history. */
+  headerActions?: ReactNode
+}) {
   const access = useCompanyAccess()
   const pageRef = useRef<HTMLDivElement>(null)
 
@@ -285,9 +340,10 @@ export function Ngai({ scope, layout = "page", onClose, menuInSidebar = false, c
     }
   }, [layout, access.allowed])
 
-  const [artifact, setArtifact] = useState<ArtifactRef | null>(null)
-  const { role } = useAuth()
-  const isAgency = role === "admin" || role === "superadmin"
+  // A chat opened from a card elsewhere (?chat=) carries on in this item's Ngai panel.
+  const chatParam = useSearchParams().get("chat") ?? undefined
+  // Items open in the standard layout (Ngai beside the item), so the chat only remembers which one it last opened.
+  const [artifactId, setArtifactId] = useState<string>()
 
   const frame = (body: ReactNode) => (
     // A page takes the colour of the page it sits on; a panel is its own card.
@@ -296,28 +352,33 @@ export function Ngai({ scope, layout = "page", onClose, menuInSidebar = false, c
     </div>
   )
 
-  // The chat, and beside it any document Ngai made, like an artifact in Claude or ChatGPT.
-  // On a wide page they sit side by side; in a narrow panel or on a phone the document
-  // takes the space, and closing it goes back to the chat.
+  // The chat on its own. Items it makes show as cards that open them in the standard layout.
   const chat = (startingOptions?: string[], chatsInSidebar = menuInSidebar) => (
-    <div className="flex min-h-0 flex-1 gap-4">
-      <div className={cn("flex min-w-0 flex-1 flex-col", artifact && (layout === "panel" ? "hidden" : "max-md:hidden"))}>
-        {!chatsInSidebar && <NgaiHeader layout={layout} onClose={onClose} />}
-        <NgaiConversation layout={layout} startingOptions={startingOptions} onOpenArtifact={setArtifact} activeArtifactId={artifact?.id} />
-      </div>
-      {artifact && (
-        <DocumentArtifact
-          artifact={artifact}
-          canEdit={isAgency}
-          fullHref={isAgency ? `/dashboard/${artifact.kind}s/${encodeURIComponent(artifact.id)}` : undefined}
-          onClose={() => setArtifact(null)}
-          className={cn("w-full shrink-0", layout === "page" && "md:w-[min(48rem,55%)] md:border-l md:border-border")}
-        />
-      )}
+    <div className="flex min-h-0 flex-1 flex-col">
+      {!chatsInSidebar && <NgaiHeader layout={layout} onClose={onClose} heading={heading} actions={headerActions} />}
+      <NgaiConversation layout={layout} startingOptions={startingOptions} onOpenArtifact={(item) => setArtifactId(item.id)} activeArtifactId={artifactId} minimalWelcome={scope.kind === "document" || scope.kind === "invoice" || (scope.kind === "company" && layout === "panel")} />
     </div>
   )
 
   if (scope.kind === "app") return frame(chat())
+
+  // Beside an open document: Ngai knows which one it is and can edit it in place.
+  if (scope.kind === "document") {
+    return (
+      <AgentProvider key={`document-${scope.document.id}`} documentContext={scope.document} initialConversationId={chatParam}>
+        {frame(chat(STARTING_OPTIONS.document))}
+      </AgentProvider>
+    )
+  }
+
+  // Beside an open invoice: Ngai knows which one it is and can edit it in place.
+  if (scope.kind === "invoice") {
+    return (
+      <AgentProvider key={`invoice-${scope.invoice.id}`} invoiceContext={scope.invoice} initialConversationId={chatParam}>
+        {frame(chat(STARTING_OPTIONS.invoice))}
+      </AgentProvider>
+    )
+  }
 
   if (!access.page) throw new Error("A company or campaign Ngai needs a company page around it.")
   const { company } = access.page

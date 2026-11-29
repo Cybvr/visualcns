@@ -5,17 +5,17 @@ import { useRouter } from "next/navigation"
 
 import { useAuth } from "@/components/auth-provider"
 import { CompanyPage } from "@/components/company/company-page"
-import { useCompany } from "@/components/dashboard/company-context"
 import { CompanyProfileSettings } from "@/components/dashboard/company-profile-settings"
+import { useCompany } from "@/components/dashboard/company-context"
 import { updateOrganization } from "@/lib/organizations"
-import { addUserToCompany, getUsers, type AppUser } from "@/lib/users"
+import { addUserToCompany, deleteUser, getUsers, type AppUser } from "@/lib/users"
 
 /** The client page with all its tabs, as its own route or inside the clients split pane. */
 export function CompanyDashboardView({ embedded, keepParams, onBack }: { embedded?: boolean; keepParams?: Record<string, string>; onBack?: () => void } = {}) {
   const router = useRouter()
   const { viewAsUser, isAdmin } = useAuth()
   const [allContacts, setAllContacts] = useState<AppUser[]>([])
-  const goToCompanies = useCallback(() => router.push("/dashboard/companies"), [router])
+  const goToCompanies = useCallback(() => router.push("/admin/companies"), [router])
 
   useEffect(() => {
     if (!isAdmin) return
@@ -33,7 +33,6 @@ export function CompanyDashboardView({ embedded, keepParams, onBack }: { embedde
     projects,
     invoices,
     contracts,
-    estimates,
     documents,
     reload,
   } = useCompany()
@@ -85,7 +84,6 @@ export function CompanyDashboardView({ embedded, keepParams, onBack }: { embedde
       projects={projects}
       invoices={invoices}
       contracts={contracts}
-      estimates={estimates}
       documents={documents}
       admin={
         isAdmin
@@ -97,7 +95,7 @@ export function CompanyDashboardView({ embedded, keepParams, onBack }: { embedde
                 if (!canViewClient && !canViewAdmin) return
                 viewAsUser(person)
                 const clientWorkspace = organization?.slug || person.companyId
-                router.push(canViewClient ? `/${encodeURIComponent(clientWorkspace as string)}` : "/dashboard/overview")
+                router.push(canViewClient ? `/${encodeURIComponent(clientWorkspace as string)}` : "/admin/overview")
               },
               onMediaChange: async (media) => {
                 await updateOrganization(workspaceId, { media })
@@ -124,7 +122,11 @@ export function CompanyDashboardView({ embedded, keepParams, onBack }: { embedde
                 await reload()
               },
               reload,
-              profileSettings: <CompanyProfileSettings />,
+              onDeleteClient: async () => {
+                await deleteUser(client.uid)
+                router.push("/admin/companies")
+              },
+              profileSettings: (extra) => <CompanyProfileSettings extra={extra} />,
             }
           : undefined
       }

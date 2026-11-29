@@ -1,18 +1,19 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, Loader2, Plus, Printer, X } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
 
 import {
-  EditorActionBar,
   EditorCard,
   EditorDeleteCard,
   EditorField,
   EditorHeader,
   EditorToggle,
+  EditorToolbar,
   ExpandableTextRow,
+  billingShareActions,
 } from "@/components/dashboard/billing-editor"
 import { Button } from "@/components/ui/button"
 import { Combobox, type ComboboxOption } from "@/components/ui/combobox"
@@ -40,18 +41,19 @@ import {
   type Invoice,
   type InvoiceLineItem,
   type InvoiceStatus,
-  type Estimate,
 } from "@/lib/billing"
 import { getBusinessProfile, type BusinessProfile } from "@/lib/business-profile"
 import { getProjects, type Project } from "@/lib/projects"
 import { getOrganizations, organizationRef, type Organization } from "@/lib/organizations"
 import { getUsers, type AppUser } from "@/lib/users"
 import { ShareDialog } from "@/components/dashboard/share-dialog"
+import { cn } from "@/lib/utils"
 import { InvoiceDocument } from "@/components/dashboard/invoice-document"
 import { createInvoicePdfFile, downloadInvoicePdf } from "@/components/dashboard/invoice-pdf"
 import { DocumentPreviewFrame } from "@/components/dashboard/document-preview-frame"
 import { QuickEmailComposer } from "@/components/dashboard/email/quick-email-composer"
 import { MAX_EMAIL_ATTACHMENT_BYTES, MAX_EMAIL_ATTACHMENT_MEGABYTES } from "@/lib/email-attachments"
+import { EmailPillInput } from "@/components/dashboard/email-pill-input"
 import { contextualEmailBody, parseEmailList, plainTextToEditorHtml, siteUrl, type EmailComposeContext } from "@/lib/email-composer"
 import { emailButtonHtml, withEmailButton } from "@/lib/email-buttons"
 import { invoiceEmailContext } from "@/lib/document-emails"
@@ -84,19 +86,6 @@ function makeLine(): DraftLine {
   }
 }
 
-function estimateDraftLines(estimate?: Estimate): DraftLine[] {
-  if (!estimate?.lineItems?.length) return [makeLine()]
-  const billable = estimate.lineItems.filter((item) => !item.optional)
-  return (billable.length ? billable : estimate.lineItems).map((item) => ({
-    id: item.id,
-    title: item.description,
-    description: item.details ?? "",
-    quantity: "1",
-    unitPrice: ((item.amount ?? 0) / 100).toFixed(2),
-    taxRate: "0",
-  }))
-}
-
 function toNumber(value: string): number {
   const parsed = Number.parseFloat(value)
   return Number.isFinite(parsed) ? parsed : 0
@@ -116,17 +105,32 @@ function clientEmail(client: Organization, people: AppUser[]): string {
  * `onSaved` and `onDeleted` are for the invoices split pane: the list updates
  * in place and the pane stays open, instead of navigating back to the list.
  */
-export function InvoiceBuilder({ invoice, initialCompanyId, initialEstimate, onSaved, onDeleted }: { invoice?: Invoice | null; initialCompanyId?: string; initialEstimate?: Estimate; onSaved?: (invoice: Invoice) => void; onDeleted?: (id: string) => void }) {
+export function InvoiceBuilder({ invoice, initialCompanyId, onSaved, onDeleted, headerExtra, hideBack = false, flush = false, autosave = false, trailing }: {
+  /** The bar runs edge to edge across its pane, like an open document's toolbar. */
+  flush?: boolean
+  /** Saves by itself shortly after each change, like a document. Needs a saved invoice. */
+  autosave?: boolean
+  /** At the end of the bar, e.g. minimize and close. */
+  trailing?: ReactNode
+  invoice?: Invoice | null
+  initialCompanyId?: string
+  onSaved?: (invoice: Invoice) => void
+  onDeleted?: (id: string) => void
+  /** More buttons beside Share and Download, e.g. payment settings. */
+  headerExtra?: ReactNode
+  /** The page already has a way back, e.g. Ngai's panel. */
+  hideBack?: boolean
+}) {
   const router = useRouter()
   const { user } = useAuth()
   const isEdit = Boolean(invoice)
 
   const [invoiceNumber, setInvoiceNumber] = useState(invoice?.invoiceNumber ?? "")
-  const [invoiceTitle, setInvoiceTitle] = useState(invoice?.title ?? initialEstimate?.title ?? "")
-  const [companyId, setCompanyId] = useState(invoice?.companyId ?? initialEstimate?.companyId ?? initialCompanyId ?? "")
-  const [projectId, setProjectId] = useState(invoice?.projectId ?? initialEstimate?.projectId ?? "")
+  const [invoiceTitle, setInvoiceTitle] = useState(invoice?.title ?? "")
+  const [companyId, setCompanyId] = useState(invoice?.companyId ?? initialCompanyId ?? "")
+  const [projectId, setProjectId] = useState(invoice?.projectId ?? "")
   const [status, setStatus] = useState<InvoiceStatus>(invoice?.status ?? "draft")
-  const [currency, setCurrency] = useState(invoice?.currency || initialEstimate?.currency || "USD")
+  const [currency, setCurrency] = useState(invoice?.currency || "USD")
 
   const [billToEmail, setBillToEmail] = useState(invoice?.billTo?.email ?? "")
   const [billToAddress, setBillToAddress] = useState(invoice?.billTo?.address ?? "")
@@ -155,7 +159,7 @@ export function InvoiceBuilder({ invoice, initialCompanyId, initialEstimate, onS
         },
       ]
     }
-    return estimateDraftLines(initialEstimate)
+    return [makeLine()]
   })
 
   const [discountType, setDiscountType] = useState<"amount" | "percent">(
@@ -184,16 +188,16 @@ export function InvoiceBuilder({ invoice, initialCompanyId, initialEstimate, onS
       : "",
   )
 
-  const [issuedOn, setIssuedOn] = useState(invoice?.issuedOn || initialEstimate?.issuedOn || today())
+  const [issuedOn, setIssuedOn] = useState(invoice?.issuedOn || today())
   const [termsDays, setTermsDays] = useState(invoice?.paymentTermsDays ?? 14)
-  // An estimate's note says it "is not an invoice", so never carry it over.
   const [notes, setNotes] = useState(invoiceNotes(invoice?.notes))
-  const [paymentInstructions, setPaymentInstructions] = useState(invoice?.paymentInstructions ?? initialEstimate?.paymentDetails ?? "")
+  const [paymentInstructions, setPaymentInstructions] = useState(invoice?.paymentInstructions ?? "")
 
-  const [shareEnabled, setShareEnabled] = useState(invoice?.shareEnabled ?? initialEstimate?.shareEnabled ?? false)
+  const [shareEnabled, setShareEnabled] = useState(invoice?.shareEnabled ?? false)
   const [shareSaving, setShareSaving] = useState(false)
   const [autoReminders] = useState(invoice?.autoReminders ?? false)
-  const [reminderCc] = useState((invoice?.reminderCc ?? []).join(", "))
+  // Everyone after the first "Send to" address is copied on the invoice and its reminders.
+  const [reminderCc, setReminderCc] = useState<string[]>(invoice?.reminderCc ?? [])
 
   const [clients, setClients] = useState<Organization[]>([])
   const [people, setPeople] = useState<AppUser[]>([])
@@ -227,7 +231,7 @@ export function InvoiceBuilder({ invoice, initialCompanyId, initialEstimate, onS
           setTermsDays(days)
           setDueOn(dueDateFrom(issuedOn, days))
           setNotes(profile.invoiceNotes ?? "")
-          setPaymentInstructions(initialEstimate?.paymentDetails ?? profile.invoicePaymentInstructions ?? "")
+          setPaymentInstructions(profile.invoicePaymentInstructions ?? "")
         }
       })
       .catch(() => {
@@ -254,7 +258,7 @@ export function InvoiceBuilder({ invoice, initialCompanyId, initialEstimate, onS
     }
   }, [isEdit])
 
-  // New invoices use the selected client's current contact, even when created from an estimate.
+  // New invoices use the selected client's current contact.
   // On existing invoices, replace an accidentally saved sender address but keep other edits.
   useEffect(() => {
     if (!companyId) return
@@ -267,7 +271,12 @@ export function InvoiceBuilder({ invoice, initialCompanyId, initialEstimate, onS
       if (!current || (email && senderEmail && current.trim().toLowerCase() === senderEmail)) return email || current
       return current
     })
-    setBillToAddress((current) => current || client.address || "")
+    // The company's billing address, or its location when no billing address is saved.
+    // Drafts always pull the company's current address, so an old value like a state name gets replaced.
+    const companyAddress = client.address?.trim() || client.location?.trim() || ""
+    setBillToAddress((current) => (!isEdit || status === "draft") && companyAddress ? companyAddress : current || companyAddress)
+    setBillToTaxNumber((current) => current || client.taxNumber?.trim() || "")
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the client or their details load, not on each status change
   }, [companyId, clients, people, isEdit, user?.email])
 
   useEffect(() => {
@@ -318,7 +327,7 @@ export function InvoiceBuilder({ invoice, initialCompanyId, initialEstimate, onS
   const selectedClient = clients.find((entry) => entry.id === companyId)
   const selectedProject = projects.find((entry) => entry.id === projectId)
   const clientName = selectedClient?.name
-    ?? (companyId === invoice?.companyId ? invoice.client : companyId === initialEstimate?.companyId ? initialEstimate.client : "")
+    ?? (companyId === invoice?.companyId ? invoice.client : "")
   const contactOptions = useMemo<ComboboxOption[]>(() => {
     if (!companyId) return []
 
@@ -349,7 +358,8 @@ export function InvoiceBuilder({ invoice, initialCompanyId, initialEstimate, onS
     setCompanyId(value)
     const client = clients.find((entry) => entry.id === value)
     setBillToEmail(client ? clientEmail(client, people) : "")
-    setBillToAddress(client?.address ?? "")
+    setBillToAddress(client?.address?.trim() || client?.location?.trim() || "")
+    setBillToTaxNumber(client?.taxNumber?.trim() || "")
   }
   const draftInvoice: Invoice = {
     ...(invoice ?? {}),
@@ -384,7 +394,7 @@ export function InvoiceBuilder({ invoice, initialCompanyId, initialEstimate, onS
     url,
     shareEnabled,
     autoReminders,
-    reminderCc: parseEmailList(reminderCc).valid,
+    reminderCc: parseEmailList(reminderCc.join(", ")).valid,
   }
 
   function updateLine(id: string, patch: Partial<DraftLine>) {
@@ -395,11 +405,14 @@ export function InvoiceBuilder({ invoice, initialCompanyId, initialEstimate, onS
     setLines((current) => (current.length === 1 ? current : current.filter((line) => line.id !== id)))
   }
 
-  async function saveInvoice(destination: "list" | "email") {
+  async function saveInvoice(destination: "list" | "email" | "auto") {
     if (saving) return
+    // Saving by itself never nags: an unfinished invoice just waits for the next change.
+    const quiet = destination === "auto"
+    const fail = (message: string) => { if (!quiet) setError(message) }
 
     if (!companyId) {
-      setError("Choose which client this invoice is for.")
+      fail("Choose which client this invoice is for.")
       return
     }
 
@@ -407,15 +420,15 @@ export function InvoiceBuilder({ invoice, initialCompanyId, initialEstimate, onS
     const billable = linked ? [] : lineItems.filter((item) => (item.title || item.description) && item.quantity > 0)
 
     if (linked && !url.trim()) {
-      setError("Paste the link to the invoice.")
+      fail("Paste the link to the invoice.")
       return
     }
     if (linked && Math.round(toNumber(linkedAmount) * 100) <= 0) {
-      setError("Enter what this invoice is for, e.g. 1250.00")
+      fail("Enter what this invoice is for, e.g. 1250.00")
       return
     }
     if (!linked && billable.length === 0) {
-      setError("Add at least one line with a title or description and a quantity.")
+      fail("Add at least one line with a title or description and a quantity.")
       return
     }
 
@@ -465,7 +478,7 @@ export function InvoiceBuilder({ invoice, initialCompanyId, initialEstimate, onS
         url: url.trim(),
         shareEnabled,
         autoReminders,
-        reminderCc: parseEmailList(reminderCc).valid,
+        reminderCc: parseEmailList(reminderCc.join(", ")).valid,
       }
 
       const existingId = invoice?.id ?? savedInvoiceId.current
@@ -493,11 +506,11 @@ export function InvoiceBuilder({ invoice, initialCompanyId, initialEstimate, onS
         onSaved?.(savedInvoice)
         setEmailDraft({ context: invoiceEmailContext(savedInvoice, companyRefFor(payload.companyId)), attachment })
         setSaving(false)
-      } else if (onSaved) {
-        onSaved(savedInvoice)
+      } else if (onSaved || quiet) {
+        onSaved?.(savedInvoice)
         setSaving(false)
       } else {
-        router.push("/dashboard/drive")
+        router.push("/admin/artifacts")
       }
     } catch (err) {
       console.error("Error saving invoice:", err)
@@ -506,16 +519,35 @@ export function InvoiceBuilder({ invoice, initialCompanyId, initialEstimate, onS
     }
   }
 
+  // Autosave: a second after the last change, save quietly. The first draft (what was
+  // loaded) is the baseline, so opening an invoice never writes to it.
+  const draftKey = JSON.stringify({ ...draftInvoice, createdAt: undefined, updatedAt: undefined })
+  const savedKey = useRef<string | null>(null)
+  const saveRef = useRef(saveInvoice)
+  saveRef.current = saveInvoice
+  useEffect(() => {
+    if (!autosave || !isEdit) return
+    if (savedKey.current === null) { savedKey.current = draftKey; return }
+    if (savedKey.current === draftKey || saving) return
+    const timer = window.setTimeout(() => {
+      savedKey.current = draftKey
+      void saveRef.current("auto")
+    }, 1000)
+    return () => window.clearTimeout(timer)
+  }, [autosave, isEdit, draftKey, saving])
+  // Saving by itself shows nothing: the Save button just goes away.
+  const autosaveStatus = autosave && isEdit ? "" : undefined
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    void saveInvoice("list")
+    void saveInvoice(autosave && isEdit ? "auto" : "list")
   }
 
   async function handleDelete() {
     if (!invoice) return
     await deleteInvoice(invoice.id)
     if (onDeleted) onDeleted(invoice.id)
-    else router.push("/dashboard/drive")
+    else router.push("/admin/artifacts")
   }
 
   async function changeShareEnabled(enabled: boolean) {
@@ -551,28 +583,60 @@ export function InvoiceBuilder({ invoice, initialCompanyId, initialEstimate, onS
 
   return (
     <>
-    <form onSubmit={submit} className="billing-editor mx-auto max-w-2xl space-y-3 bg-card px-2 pt-2 print:hidden sm:rounded-2xl sm:px-4 sm:pt-3">
-      <div className="flex items-center gap-1">
-        <button
-          type="button"
-          // Back to wherever they came from; straight to the list when the page was opened directly.
-          onClick={() => (window.history.length > 1 ? router.back() : router.push("/dashboard/drive"))}
-          aria-label="Back"
-          className="-ml-2 inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <ArrowLeft className="size-4" aria-hidden="true" />
-        </button>
-      </div>
+    <form onSubmit={submit} className={cn("billing-editor print:hidden", flush ? "flex min-h-full flex-col" : "mx-auto max-w-2xl space-y-3 bg-card px-2 pt-2 sm:rounded-2xl sm:px-4 sm:pt-3")}>
+      <EditorToolbar
+        flush={flush}
+        leading={
+          <button
+            type="button"
+            // Back to wherever they came from; straight to the list when the page was opened directly.
+            onClick={() => (window.history.length > 1 ? router.back() : router.push("/admin/artifacts"))}
+            aria-label="Back"
+            className={cn("-ml-1 inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring", hideBack && "lg:hidden")}
+          >
+            <ArrowLeft className="size-4" aria-hidden="true" />
+          </button>
+        }
+        status={statusMeta}
+        tools={headerExtra}
+        shareAction={
+          <ShareDialog
+            triggerText="Share"
+            triggerLabel="Share invoice"
+            triggerClassName="billing-editor-action"
+            path={invoice ? `/share/invoices/${encodeURIComponent(invoice.id)}` : ""}
+            title={invoice?.title || invoiceTitle || "invoice"}
+            access={{ enabled: shareEnabled, onEnabledChange: (enabled) => { void changeShareEnabled(enabled) }, disabled: shareSaving }}
+            extraActions={billingShareActions({
+              onPrint: () => window.print(),
+              onDownload: () => void handleDownloadPdf(),
+              downloading: pdfDownloading,
+              onEmail: () => void saveInvoice("email"),
+              saving,
+            })}
+          />
+        }
+        deleteAction={isEdit && invoice ? (
+          // Beside Ngai on desktop, Delete is in the title menu instead.
+          <span className={cn("contents", flush && "lg:hidden")}>
+            <EditorDeleteCard
+              label="invoice"
+              confirmTitle="Delete this invoice?"
+              confirmDescription={`${invoice.invoiceNumber} will be removed for good. This cannot be undone.`}
+              onDelete={handleDelete}
+            />
+          </span>
+        ) : undefined}
+        onPreview={() => setPreviewOpen(true)}
+        saving={saving}
+        saveLabel="Save"
+        autosaveStatus={autosaveStatus}
+        trailing={trailing}
+      />
 
-      <EditorHeader issuer={issuer} visualCnsBrand kind="Invoice" onPrint={() => window.print()} onDownload={() => void handleDownloadPdf()} downloading={pdfDownloading} number={invoiceNumber} status={statusMeta} shareAction={
-        <ShareDialog
-          triggerLabel="Share invoice"
-          triggerClassName="size-8 bg-primary/10 text-primary hover:bg-primary/15"
-          path={invoice ? `/share/invoices/${encodeURIComponent(invoice.id)}` : ""}
-          title={invoice?.title || invoiceTitle || "invoice"}
-          access={{ enabled: shareEnabled, onEnabledChange: (enabled) => { void changeShareEnabled(enabled) }, disabled: shareSaving }}
-        />
-      } />
+      {/* Flush: the bar spans the pane and the cards sit centred below it, like an open document. */}
+      <div className={cn("space-y-3", flush && "mx-auto w-full max-w-2xl px-2 py-4 sm:px-4")}>
+      <EditorHeader issuer={issuer} visualCnsBrand kind="Invoice" number={invoiceNumber} />
 
       <EditorCard>
         <EditorField label="Title" htmlFor="invoice-title">
@@ -601,26 +665,17 @@ export function InvoiceBuilder({ invoice, initialCompanyId, initialEstimate, onS
               </SelectContent>
             </Select>
           </EditorField>
-          <EditorField label="Contact" htmlFor="bill-contact">
-            <Combobox
-              id="bill-contact"
-              options={contactOptions}
-              value={billToEmail}
-              onChange={setBillToEmail}
-              placeholder={companyId ? "Select a contact" : "Choose a client first"}
-              searchPlaceholder="Search contacts by name or email..."
-              emptyText={contactOptions.length ? "No contacts match your search." : "No contacts with an email for this client."}
-              disabled={!companyId}
-              loading={optionsLoading}
-            />
-          </EditorField>
-          <EditorField label="Email" htmlFor="bill-email">
-            <Input
+          <EditorField label="Send to" htmlFor="bill-email">
+            {/* Pick the client's contacts or type any address. The first gets the invoice; the rest are copied. */}
+            <EmailPillInput
               id="bill-email"
-              type="email"
-              value={billToEmail}
-              onChange={(event) => setBillToEmail(event.target.value)}
-              placeholder="Billing email"
+              value={[billToEmail, ...reminderCc].map((email) => email.trim()).filter(Boolean)}
+              onChange={(emails) => {
+                setBillToEmail(emails[0] ?? "")
+                setReminderCc(emails.slice(1))
+              }}
+              suggestions={contactOptions}
+              placeholder={companyId ? "Add a contact or type an email" : "Type an email"}
             />
           </EditorField>
           <EditorField label="Address" htmlFor="bill-address">
@@ -897,20 +952,6 @@ export function InvoiceBuilder({ invoice, initialCompanyId, initialEstimate, onS
 
       {error && <p className="px-1 text-destructive">{error}</p>}
 
-      <EditorActionBar
-        onPreview={() => setPreviewOpen(true)}
-        onSend={() => void saveInvoice("email")}
-        saving={saving}
-        saveLabel="Save"
-        deleteAction={isEdit && invoice ? (
-          <EditorDeleteCard
-            label="invoice"
-            confirmTitle="Delete this invoice?"
-            confirmDescription={`${invoice.invoiceNumber} will be removed for good. This cannot be undone.`}
-            onDelete={handleDelete}
-          />
-        ) : undefined}
-      />
 
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
         <DialogContent className="w-[calc(100vw-0.5rem)] max-h-[calc(100vh-0.5rem)] max-w-5xl overflow-hidden p-2 print:hidden sm:p-6">
@@ -930,6 +971,7 @@ export function InvoiceBuilder({ invoice, initialCompanyId, initialEstimate, onS
         </DialogContent>
       </Dialog>
 
+      </div>
     </form>
 
     <div className="hidden print:block print:bg-white print:p-0">

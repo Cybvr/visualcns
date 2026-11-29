@@ -12,7 +12,7 @@ import { useCompanyPage } from "@/components/company/company-page-context"
 import { CompanyDetails, type CompanyDetailsPatch } from "@/components/company/company-sidebar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { SectionHeader } from "@/components/dashboard/section-header"
+import { SectionBody, SectionCards, SectionHeader } from "@/components/dashboard/section-header"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
@@ -32,7 +32,7 @@ function ProfileCard({ title, children }: { title: string; children: ReactNode }
   return (
     <section className="py-2">
       <SectionHeader title={title} />
-      <div className="mt-5">{children}</div>
+      <SectionBody className="mt-5">{children}</SectionBody>
     </section>
   )
 }
@@ -256,7 +256,6 @@ export function AboutSection({ singleColumn = false, formStyle = false }: { sing
       <CompanyDetails company={profile} onSave={admin?.onUpdateCompany} hideTags hideDescription formStyle={singleColumn} />
     </ProfileCard>
   )
-  const settings = admin?.profileSettings ? <ProfileCard title="Profile">{admin.profileSettings}</ProfileCard> : null
   const tags = <CompanyTagsCard tags={company.tags} onSave={admin?.onUpdateCompany} />
   const links = <CompanyLinks links={company.links} onSave={admin ? (next) => admin.onUpdateCompany({ links: next }) : undefined} />
   const bookings = user ? <CompanyBookings companyId={company.id} canCancel={!admin} /> : null
@@ -299,14 +298,32 @@ export function AboutSection({ singleColumn = false, formStyle = false }: { sing
   if (singleColumn) {
     return (
       <div className="mt-5 min-w-0 space-y-10">
-        <SettingsGroup id="company-settings-profile" title="Profile">
-          {admin?.profileSettings ? <div>{admin.profileSettings}</div> : null}
-          <div id="company-settings-about">{about}</div>
-          <div id="company-settings-details">{details}</div>
-          <div id="company-settings-tags">{tags}</div>
-          <div id="company-settings-links">{links}</div>
-        </SettingsGroup>
-        {social && <SettingsGroup id="company-settings-social" title="Social">{social}</SettingsGroup>}
+        {admin?.profileSettings ? (
+          // The client Home: the account card, then every other section as its own card.
+          <>
+            <div id="company-settings-account">
+              {admin.profileSettings(
+                // Everything else about the company sits in the Profile section, one card each.
+                <SectionCards inner>
+                  <div id="company-settings-details" className="rounded-3xl bg-muted/50 px-5 py-3">{details}</div>
+                  <div id="company-settings-tags" className="rounded-3xl bg-muted/50 px-5 py-3">{tags}</div>
+                  <div id="company-settings-links" className="rounded-3xl bg-muted/50 px-5 py-3">{links}</div>
+                  {social && <div id="company-settings-social" className="rounded-3xl bg-muted/50 px-5 py-3">{social}</div>}
+                </SectionCards>,
+              )}
+            </div>
+          </>
+        ) : (
+          <>
+            <SettingsGroup id="company-settings-profile" title="Profile">
+              <div id="company-settings-about">{about}</div>
+              <div id="company-settings-details">{details}</div>
+              <div id="company-settings-tags">{tags}</div>
+              <div id="company-settings-links">{links}</div>
+            </SettingsGroup>
+            {social && <SettingsGroup id="company-settings-social" title="Social">{social}</SettingsGroup>}
+          </>
+        )}
         <div id="company-settings-bookings" className="empty:hidden">{bookings}</div>
       </div>
     )
@@ -314,7 +331,6 @@ export function AboutSection({ singleColumn = false, formStyle = false }: { sing
 
   return (
     <div className="mt-5">
-      {settings && <div className="mb-6 max-w-md">{settings}</div>}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)]">
         <div className="min-w-0 space-y-6">{about}{tags}</div>
         {details}

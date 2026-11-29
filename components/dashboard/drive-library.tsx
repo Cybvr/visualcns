@@ -2,8 +2,8 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useCallback, useEffect, useMemo, useState } from "react"
-import { FileCheck2, FileText, FileUp, Plus, Receipt, StickyNote } from "lucide-react"
+import { useCallback, useEffect, useMemo, useState, type ComponentType } from "react"
+import { FileText, Plus, Receipt } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
@@ -12,9 +12,8 @@ import { DocumentSplitPane } from "@/components/dashboard/document-split-pane"
 import { DuplicateDocumentDialog, type DuplicateSelection } from "@/components/dashboard/duplicate-document-dialog"
 import { FirstRunState } from "@/components/dashboard/empty-state"
 import { GridCard, thumbnailIcon } from "@/components/dashboard/grid-card"
-import { ImportWordDocumentDialog } from "@/components/dashboard/import-word-document-dialog"
+import { BillingPagePreview, DocumentPagePreview, hasDocumentText } from "@/components/dashboard/document-preview"
 import type { ItemActions } from "@/components/dashboard/item-menu"
-import { NewDocumentDialog } from "@/components/dashboard/new-document-dialog"
 import { usePageTitle } from "@/components/dashboard/page-title-context"
 import { ShareDialog } from "@/components/dashboard/share-dialog"
 import { TableFilterBar } from "@/components/dashboard/table-filter-bar"
@@ -24,36 +23,46 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useCachedState } from "@/lib/page-cache"
+import { cn } from "@/lib/utils"
 import { getCurrentAgencyId } from "@/lib/agency-scope"
 import { getExchangeRate } from "@/lib/currency"
 import {
-  createEstimate, createInvoice, deleteEstimate, deleteInvoice, estimateStatusMeta, formatMoney, invoiceAmountDue, invoiceListAmount,
-  getEstimates, getInvoices, invoiceStatusMeta, nextEstimateNumber, nextInvoiceNumber,
-  updateEstimate, updateInvoice, type Estimate, type Invoice,
+  createInvoice, deleteInvoice, formatMoney, invoiceAmountDue, invoiceListAmount,
+  getInvoices, invoiceStatusMeta, nextInvoiceNumber,
+  updateInvoice, type Invoice,
 } from "@/lib/billing"
 import {
   companyDocumentKindMeta, companyDocumentStatusMeta, createCompanyDocument, deleteCompanyDocument,
   getCompanyDocuments, updateCompanyDocument, type CompanyDocument,
 } from "@/lib/company-documents"
-import { createNote, deleteNote, setNoteShared, updateNote, watchNotes, type Note } from "@/lib/notes"
+import { createNote, moveLegacyNotes } from "@/lib/notes"
 import { formatTimestamp, tsToMillis } from "@/lib/tasks"
 
 type DriveItem =
   | { type: "invoice"; record: Invoice }
-  | { type: "estimate"; record: Estimate }
   | { type: "document"; record: CompanyDocument }
-  | { type: "note"; record: Note }
 type DriveType = DriveItem["type"]
-type DriveFilter = "all" | DriveType
-type DuplicateTarget = Extract<DriveItem, { type: "invoice" | "estimate" | "document" }>
 
-const TYPES: { value: DriveFilter; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "invoice", label: "Invoices" },
-  { value: "estimate", label: "Estimates" },
-  { value: "document", label: "Documents" },
-  { value: "note", label: "Notes" },
-]
+/** The card's mini first page; undefined keeps the icon for an empty document. */
+function itemPreview(item: DriveItem) {
+  if (item.type === "document") {
+    return hasDocumentText(item.record.body) ? <DocumentPagePreview title={item.record.title} html={item.record.body} tone="document" /> : undefined
+  }
+  const invoice = item.record
+  return (
+    <BillingPagePreview
+      tone="invoice"
+      heading="Invoice"
+      number={invoice.invoiceNumber}
+      client={invoice.billTo?.name || invoice.client}
+      lines={(invoice.lineItems ?? []).map((line) => ({ label: line.title || line.description, amount: Math.round(line.quantity * line.unitPrice) }))}
+      total={invoice.amount}
+      currency={invoice.currency}
+    />
+  )
+}
+type DuplicateTarget = Extract<DriveItem, { type: "invoice" | "document" }>
+
 
 const SORTS: SortOption<DriveItem>[] = [
   { value: "updatedAt", label: "Last modified", get: (item) => updatedAt(item), ascLabel: "Oldest", descLabel: "Newest" },
@@ -61,44 +70,76 @@ const SORTS: SortOption<DriveItem>[] = [
   { value: "type", label: "Type", get: (item) => item.type, ascLabel: "A–Z", descLabel: "Z–A" },
 ]
 
-const ICONS = { invoice: Receipt, estimate: FileCheck2, document: FileText, note: StickyNote }
+const ICONS = { invoice: Receipt, document: FileText }
 
 function keyOf(item: DriveItem) { return `${item.type}:${item.record.id}` }
 function updatedAt(item: DriveItem) { return Math.max(tsToMillis(item.record.updatedAt), tsToMillis(item.record.createdAt)) }
-function noteTitle(note: Note) {
-  if (note.title?.trim()) return note.title.trim()
-  return note.body.replace(/<\/(?:p|li|h[1-6])>/gi, "\n").replace(/<[^>]*>/g, "").split("\n").map((line) => line.trim()).find(Boolean) || "New note"
-}
 function itemTitle(item: DriveItem) {
   if (item.type === "invoice") return item.record.title || item.record.invoiceNumber || "Untitled invoice"
-  if (item.type === "estimate") return item.record.title || item.record.estimateNumber || "Untitled estimate"
-  if (item.type === "document") return item.record.title || "Untitled document"
-  return noteTitle(item.record)
+  return item.record.title || "Untitled document"
 }
+export type MakeNewTile = {
+  label: string
+  icon: ComponentType<{ className?: string }>
+  /** Tile colour and icon colour. */
+  tone: string
+  href?: string
+  onSelect?: () => void
+  disabled?: boolean
+}
+
+/** A row of coloured tiles across the top of Artifacts, one per kind of thing to make. */
+export function MakeSomethingNew({ tiles }: { tiles: MakeNewTile[] }) {
+  return (
+    <section aria-labelledby="make-new-heading" className="mb-6">
+      <h2 id="make-new-heading" className="mb-3 text-sm font-medium text-muted-foreground">Make something new</h2>
+      <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
+        {tiles.map((tile) => {
+          const Icon = tile.icon
+          const body = (
+            <>
+              <span className={cn("flex aspect-[16/11] w-full items-center justify-center rounded-2xl transition-transform group-hover:scale-[1.02]", tile.tone)}>
+                <Icon className="size-9" aria-hidden="true" />
+              </span>
+              <span className="mt-2 block text-sm font-medium text-foreground">{tile.label}</span>
+            </>
+          )
+          const className = "group w-36 shrink-0 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-2xl sm:w-40 disabled:opacity-60"
+          return tile.href ? (
+            <Link key={tile.label} href={tile.href} className={className}>{body}</Link>
+          ) : (
+            <button key={tile.label} type="button" onClick={tile.onSelect} disabled={tile.disabled} className={className}>{body}</button>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
 function itemHref(item: DriveItem) {
   const id = encodeURIComponent(item.record.id)
-  if (item.type === "note") return `/dashboard/notes?note=${id}`
-  if (item.type === "estimate") return `/dashboard/estimates/${id}/edit`
-  return `/dashboard/${item.type === "document" ? "documents" : "invoices"}/${id}`
+  if (item.type === "document") return `/admin/documents?document=${id}`
+  return `/admin/invoices/${id}`
+}
+/** "Nov 14", with the year only when it isn't this year. */
+function shortDate(item: DriveItem) {
+  const date = new Date(updatedAt(item))
+  if (!updatedAt(item)) return ""
+  const sameYear = date.getFullYear() === new Date().getFullYear()
+  return date.toLocaleDateString("en-US", sameYear ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" })
 }
 function itemStatus(item: DriveItem) {
   if (item.type === "invoice") return invoiceStatusMeta[item.record.status] ?? invoiceStatusMeta.draft
-  if (item.type === "estimate") return estimateStatusMeta[item.record.status] ?? estimateStatusMeta.draft
-  if (item.type === "document") return companyDocumentStatusMeta[item.record.status] ?? companyDocumentStatusMeta.draft
-  return null
+  return companyDocumentStatusMeta[item.record.status] ?? companyDocumentStatusMeta.draft
 }
 function itemSubtitle(item: DriveItem) {
   if (item.type === "invoice") return invoiceListAmount(item.record)
-  if (item.type === "estimate") return formatMoney(item.record.amount, item.record.currency)
-  if (item.type === "document") return companyDocumentKindMeta[item.record.kind]?.label || "Document"
-  return "Note"
+  return companyDocumentKindMeta[item.record.kind]?.label || "Document"
 }
 function itemSearch(item: DriveItem) {
   const status = itemStatus(item)
   if (item.type === "invoice") return [itemTitle(item), item.record.invoiceNumber, item.record.client, item.record.project, status?.label, "invoice"]
-  if (item.type === "estimate") return [itemTitle(item), item.record.estimateNumber, item.record.client, item.record.project, status?.label, "estimate"]
-  if (item.type === "document") return [itemTitle(item), item.record.client, item.record.project, itemSubtitle(item), status?.label, "document"]
-  return [itemTitle(item), item.record.body.replace(/<[^>]*>/g, " "), "note"]
+  return [itemTitle(item), item.record.client, item.record.project, itemSubtitle(item), status?.label, (item.record.body || "").replace(/<[^>]*>/g, " "), "document"]
 }
 
 function OutstandingSummary({ invoices }: { invoices: Invoice[] }) {
@@ -132,91 +173,71 @@ function OutstandingSummary({ invoices }: { invoices: Invoice[] }) {
   return <p className={className}>Outstanding {summary === null ? "…" : formatMoney(summary, targetCurrency)}</p>
 }
 
-export function DriveLibrary() {
+/**
+ * Artifacts: your documents. With mode "invoices" it is
+ * the Invoices page instead: invoices only, with what is still owed on top.
+ */
+export function DriveLibrary({ mode = "artifacts" }: { mode?: "artifacts" | "invoices" }) {
   const router = useRouter()
   const { user, isAdmin, isImpersonating } = useAuth()
   const adminView = isAdmin && !isImpersonating
-  usePageTitle("Drive")
+  const invoicesOnly = mode === "invoices"
+  const label = invoicesOnly ? "Invoices" : "Artifacts"
+  usePageTitle(label)
 
   const [invoices, setInvoices, invoicesCached] = useCachedState<Invoice[]>("invoices", [])
-  const [estimates, setEstimates, estimatesCached] = useCachedState<Estimate[]>("estimates", [])
   const [documents, setDocuments, documentsCached] = useCachedState<CompanyDocument[]>("drive:company-documents", [])
-  const [notes, setNotes] = useState<Note[]>([])
-  const [notesLoaded, setNotesLoaded] = useState(false)
-  const [loading, setLoading] = useState(!(invoicesCached && estimatesCached && documentsCached))
+  const [loading, setLoading] = useState(!(invoicesCached && documentsCached))
   const [loadError, setLoadError] = useState(false)
-  const [filter, setFilter] = useState<DriveFilter>("all")
   const [view, setView] = useViewMode("drive-library", "list")
-  const [creatingDocument, setCreatingDocument] = useState(false)
-  const [importingDocument, setImportingDocument] = useState(false)
   const [creatingNote, setCreatingNote] = useState(false)
   const [duplicateTarget, setDuplicateTarget] = useState<DuplicateTarget | null>(null)
   const [duplicating, setDuplicating] = useState(false)
   const [sharing, setSharing] = useState<DriveItem | null>(null)
   const [shareSaving, setShareSaving] = useState(false)
 
-  useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get("type")
-    if (TYPES.some(({ value }) => value === requested)) setFilter(requested as DriveFilter)
-  }, [])
-
-  function selectFilter(next: DriveFilter) {
-    setFilter(next)
-    const url = new URL(window.location.href)
-    if (next === "all") url.searchParams.delete("type")
-    else url.searchParams.set("type", next)
-    window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`)
-  }
 
   const fetchData = useCallback(async () => {
     if (!adminView) return
-    const results = await Promise.allSettled([getInvoices(), getEstimates(), getCompanyDocuments()])
+    const results = await Promise.allSettled([getInvoices(), getCompanyDocuments()])
     if (results[0].status === "fulfilled") setInvoices(results[0].value)
-    if (results[1].status === "fulfilled") setEstimates(results[1].value)
-    if (results[2].status === "fulfilled") setDocuments(results[2].value)
+    if (results[1].status === "fulfilled") setDocuments(results[1].value)
     setLoadError(results.some((result) => result.status === "rejected"))
     setLoading(false)
-  }, [adminView, setDocuments, setEstimates, setInvoices])
+  }, [adminView, setDocuments, setInvoices])
 
   useEffect(() => { void fetchData() }, [fetchData])
+  // Move any notes still in the old notes collection into documents, then reload the list.
   useEffect(() => {
     if (!adminView) return
-    let stop = () => {}
     let active = true
-    getCurrentAgencyId().then((agencyId) => {
-      if (!active) return
-      stop = watchNotes(agencyId, (rows) => { setNotes(rows); setNotesLoaded(true) }, (error) => { console.error("Error loading notes:", error); setLoadError(true); setNotesLoaded(true) })
-    }).catch((error) => { console.error("Error loading notes:", error); setLoadError(true); setNotesLoaded(true) })
-    return () => { active = false; stop() }
-  }, [adminView])
+    getCurrentAgencyId()
+      .then((agencyId) => moveLegacyNotes(agencyId))
+      .then(() => getCompanyDocuments())
+      .then((rows) => { if (active) setDocuments(rows) })
+      .catch((error) => console.error("Error moving notes into documents:", error))
+    return () => { active = false }
+  }, [adminView, setDocuments])
 
-  const items = useMemo<DriveItem[]>(() => [
-    ...invoices.map((record) => ({ type: "invoice" as const, record })),
-    ...estimates.map((record) => ({ type: "estimate" as const, record })),
+  // Artifacts holds documents and invoices together; each opens in its own editor.
+  const items = useMemo<DriveItem[]>(() => invoicesOnly ? invoices.map((record) => ({ type: "invoice" as const, record })) : [
     ...documents.map((record) => ({ type: "document" as const, record })),
-    ...notes.map((record) => ({ type: "note" as const, record })),
-  ], [invoices, estimates, documents, notes])
-  const filteredItems = useMemo(() => filter === "all" ? items : items.filter((item) => item.type === filter), [filter, items])
-  const { results: visibleItems, bar } = useFilterBar({ items: filteredItems, search: itemSearch, sorts: SORTS, defaultSort: "updatedAt", defaultDirection: "desc" })
-  const busy = loading || !notesLoaded
+    ...invoices.map((record) => ({ type: "invoice" as const, record })),
+  ], [invoicesOnly, invoices, documents])
+  const { results: visibleItems, bar } = useFilterBar({ items, search: itemSearch, sorts: SORTS, defaultSort: "updatedAt", defaultDirection: "desc" })
+  const busy = loading
 
   async function renameItem(item: DriveItem, title: string) {
     try {
       if (item.type === "invoice") {
         await updateInvoice(item.record.id, { title })
         setInvoices((current) => current.map((record) => record.id === item.record.id ? { ...record, title } : record))
-      } else if (item.type === "estimate") {
-        await updateEstimate(item.record.id, { title })
-        setEstimates((current) => current.map((record) => record.id === item.record.id ? { ...record, title } : record))
       } else if (item.type === "document") {
         await updateCompanyDocument(item.record.id, { title })
         setDocuments((current) => current.map((record) => record.id === item.record.id ? { ...record, title } : record))
-      } else {
-        await updateNote(item.record.id, { title, body: item.record.body })
-        setNotes((current) => current.map((record) => record.id === item.record.id ? { ...record, title } : record))
       }
     } catch (error) {
-      console.error("Error renaming Drive item:", error)
+      console.error("Error renaming item:", error)
       toast.error(`Couldn't rename this ${item.type}.`)
       throw error
     }
@@ -227,18 +248,12 @@ export function DriveLibrary() {
       if (item.type === "invoice") {
         await deleteInvoice(item.record.id)
         setInvoices((current) => current.filter((record) => record.id !== item.record.id))
-      } else if (item.type === "estimate") {
-        await deleteEstimate(item.record.id)
-        setEstimates((current) => current.filter((record) => record.id !== item.record.id))
       } else if (item.type === "document") {
         await deleteCompanyDocument(item.record.id)
         setDocuments((current) => current.filter((record) => record.id !== item.record.id))
-      } else {
-        await deleteNote(item.record.id)
-        setNotes((current) => current.filter((record) => record.id !== item.record.id))
       }
     } catch (error) {
-      console.error("Error deleting Drive item:", error)
+      console.error("Error deleting item:", error)
       toast.error(`Couldn't delete this ${item.type}.`)
       throw error
     }
@@ -252,19 +267,13 @@ export function DriveLibrary() {
       if (item.type === "invoice") {
         await updateInvoice(item.record.id, { shareEnabled: enabled })
         setInvoices((current) => current.map((record) => record.id === item.record.id ? { ...record, shareEnabled: enabled } : record))
-      } else if (item.type === "estimate") {
-        await updateEstimate(item.record.id, { shareEnabled: enabled })
-        setEstimates((current) => current.map((record) => record.id === item.record.id ? { ...record, shareEnabled: enabled } : record))
       } else if (item.type === "document") {
         await updateCompanyDocument(item.record.id, { shareEnabled: enabled })
         setDocuments((current) => current.map((record) => record.id === item.record.id ? { ...record, shareEnabled: enabled } : record))
-      } else {
-        await setNoteShared(item.record.id, enabled)
-        setNotes((current) => current.map((record) => record.id === item.record.id ? { ...record, shareEnabled: enabled } : record))
       }
       setSharing((current) => current && keyOf(current) === keyOf(item) ? { ...current, record: { ...current.record, shareEnabled: enabled } } as DriveItem : current)
     } catch (error) {
-      console.error("Error updating Drive sharing:", error)
+      console.error("Error updating sharing:", error)
       toast.error("Couldn't update sharing.")
     } finally {
       setShareSaving(false)
@@ -279,10 +288,9 @@ export function DriveLibrary() {
       name: title,
       onOpen: () => router.push(href),
       onRename: adminView ? (next) => renameItem(item, next) : undefined,
-      onDuplicate: adminView && item.type !== "note" ? () => setDuplicateTarget(item as DuplicateTarget) : undefined,
+      onDuplicate: adminView ? () => setDuplicateTarget(item) : undefined,
       extra: adminView ? <>
-        {item.type === "document" && <DropdownMenuItem onSelect={() => router.push(`${href}/edit`)}>Edit document</DropdownMenuItem>}
-        {item.type === "estimate" && <DropdownMenuItem onSelect={() => router.push(`/dashboard/invoices/new?estimateId=${encodeURIComponent(item.record.id)}`)}>Convert to invoice</DropdownMenuItem>}
+        {item.type === "document" && <DropdownMenuItem onSelect={() => router.push(`/admin/documents/${encodeURIComponent(item.record.id)}/edit`)}>Client, type and status</DropdownMenuItem>}
         <DropdownMenuItem onSelect={() => setSharing(item)}>Share</DropdownMenuItem>
       </> : undefined,
       onDelete: adminView ? () => deleteItem(item) : undefined,
@@ -299,20 +307,15 @@ export function DriveLibrary() {
         const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...rest } = target.record
         const invoiceNumber = await nextInvoiceNumber()
         const id = await createInvoice({ ...rest, invoiceNumber, status: "draft", shareEnabled: false, companyId: selection.companyId, client: selection.client || target.record.client, projectId: selection.projectId, project: selection.project })
-        router.push(`/dashboard/invoices/${encodeURIComponent(id)}`)
-      } else if (target.type === "estimate") {
-        const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...rest } = target.record
-        const estimateNumber = await nextEstimateNumber()
-        const id = await createEstimate({ ...rest, estimateNumber, status: "draft", shareEnabled: false, companyId: selection.companyId, client: selection.client || target.record.client, projectId: selection.projectId, project: selection.project })
-        router.push(`/dashboard/estimates/${encodeURIComponent(id)}/edit`)
+        router.push(`/admin/invoices/${encodeURIComponent(id)}`)
       } else {
         const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...rest } = target.record
         const id = await createCompanyDocument({ ...rest, title: `${target.record.title || "Document"} (Copy)`, status: "draft", shareEnabled: false, companyId: selection.companyId, client: selection.client || target.record.client, projectId: selection.projectId, project: selection.project })
-        router.push(`/dashboard/documents/${encodeURIComponent(id)}/edit`)
+        router.push(`/admin/documents?document=${encodeURIComponent(id)}`)
       }
       setDuplicateTarget(null)
     } catch (error) {
-      console.error("Error duplicating Drive item:", error)
+      console.error("Error duplicating item:", error)
       toast.error("Couldn't duplicate this item.")
     } finally {
       setDuplicating(false)
@@ -324,7 +327,7 @@ export function DriveLibrary() {
     setCreatingNote(true)
     try {
       const id = await createNote(user.uid)
-      router.push(`/dashboard/notes?note=${encodeURIComponent(id)}`)
+      router.push(`/admin/documents?document=${encodeURIComponent(id)}`)
     } catch (error) {
       console.error("Error creating note:", error)
       toast.error("Couldn't create a note.")
@@ -334,38 +337,42 @@ export function DriveLibrary() {
 
   if (!user || !adminView) return null
 
-  const newMenu = (
+  const newMenu = invoicesOnly ? (
+    <Button asChild variant="ghost" className="h-11 gap-1 rounded-full bg-sidebar-accent px-3 text-sm font-semibold text-sidebar-accent-foreground hover:bg-sidebar-accent/80">
+      <Link href="/admin/invoices/new"><Plus className="size-[18px]" aria-hidden="true" /> New invoice</Link>
+    </Button>
+  ) : (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button type="button" variant="ghost" className="h-9 gap-1 rounded-full bg-sidebar-accent px-3 text-sm font-semibold text-sidebar-accent-foreground hover:bg-sidebar-accent/80" aria-label="New in Drive">
+        <Button type="button" variant="ghost" className="h-11 gap-1 rounded-full bg-sidebar-accent px-3 text-sm font-semibold text-sidebar-accent-foreground hover:bg-sidebar-accent/80" aria-label="New in Artifacts">
           <Plus className="size-[18px]" aria-hidden="true" /> New
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onSelect={() => router.push("/dashboard/invoices/new")}>Invoice</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => router.push("/dashboard/estimates/new")}>Estimate</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => setCreatingDocument(true)}>Document</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => void createNewNote()} disabled={creatingNote}>Note</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => setImportingDocument(true)}><FileUp className="size-4" aria-hidden="true" />Import document</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => void createNewNote()} disabled={creatingNote}>Document</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )
 
-  const toolbar = <TableFilterBar {...bar} placeholder="Search Drive" controls={<ViewToggle view={view} onChange={setView} />} actions={newMenu} />
+  const toolbar = <TableFilterBar {...bar} placeholder={`Search ${label}`} controls={<ViewToggle view={view} onChange={setView} />} actions={newMenu} />
+
+  const makeNew: MakeNewTile[] = [
+    { label: "Document", icon: FileText, tone: "bg-blue-700 text-blue-100 dark:bg-blue-900 dark:text-blue-200", onSelect: () => void createNewNote(), disabled: creatingNote },
+    { label: "Invoice", icon: Receipt, tone: "bg-emerald-700 text-emerald-100 dark:bg-emerald-900 dark:text-emerald-200", href: "/admin/invoices/new" },
+  ]
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 pt-4 pb-12 sm:px-6">
-      <nav className="mb-3 flex items-center gap-1 overflow-x-auto border-b border-border" aria-label="Drive types">
-        {TYPES.map(({ value, label }) => {
-          const count = value === "all" ? items.length : items.filter((item) => item.type === value).length
-          return <button key={value} type="button" onClick={() => selectFilter(value)} aria-pressed={filter === value} className={`shrink-0 border-b-2 px-3 py-2 text-sm transition-colors ${filter === value ? "border-primary font-semibold text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{label} <span className="ml-1 text-xs tabular-nums text-muted-foreground">{count}</span></button>
-        })}
-      </nav>
-      {loadError && <p role="alert" className="mb-3 text-sm text-destructive">Some Drive items couldn’t load. Refresh to try again.</p>}
+      {!invoicesOnly && <MakeSomethingNew tiles={makeNew} />}
+      {loadError && <p role="alert" className="mb-3 text-sm text-destructive">Some {label.toLowerCase()} couldn’t load. Refresh to try again.</p>}
       {!busy && items.length === 0 && !loadError ? (
         <>
           {toolbar}
-          <FirstRunState label="Drive" title="Your Drive is empty" description="Estimates, invoices, documents and notes will appear together here." action={<div className="flex flex-wrap justify-center gap-2"><Button asChild><Link href="/dashboard/invoices/new">New invoice</Link></Button><Button variant="outline" onClick={() => setCreatingDocument(true)}>New document</Button></div>} />
+          {invoicesOnly ? (
+            <FirstRunState label="Invoices" title="No invoices yet" description="Invoices you send will appear here, with what is still owed." action={<Button asChild><Link href="/admin/invoices/new">New invoice</Link></Button>} />
+          ) : (
+            <FirstRunState label="Artifacts" title="No documents yet" description="Your documents will appear here." action={<Button onClick={() => void createNewNote()} disabled={creatingNote}>New document</Button>} />
+          )}
         </>
       ) : (
         <DocumentSplitPane
@@ -373,9 +380,9 @@ export function DriveLibrary() {
           loading={busy}
           selectedId={null}
           onClearSelection={() => undefined}
-          sectionLabel="Drive"
+          sectionLabel={label}
           filter={toolbar}
-          listExtra={filter === "invoice" && !busy ? <OutstandingSummary invoices={invoices} /> : undefined}
+          listExtra={invoicesOnly && !busy ? <OutstandingSummary invoices={invoices} /> : undefined}
           emptySearchLabel="No items match your search."
           getKey={keyOf}
           content={null}
@@ -384,12 +391,13 @@ export function DriveLibrary() {
           renderGridItem={(item) => {
             const Icon = ICONS[item.type]
             const status = itemStatus(item)
-            const detail = item.type === "note" ? "" : itemSubtitle(item)
+            const detail = itemSubtitle(item)
             return <GridCard
               title={itemTitle(item)}
               icon={<Icon className="size-4 text-muted-foreground" aria-hidden="true" />}
               placeholder={thumbnailIcon(Icon)}
-              subtitle={<span className="inline-flex items-center gap-1.5">{status && <Badge variant="secondary" className={`rounded-full border-0 ${status.className}`}>{status.label}</Badge>}{detail && <span>{status ? "· " : ""}{detail}</span>}{item.type === "note" && <span>{formatTimestamp(item.record.updatedAt ?? item.record.createdAt)}</span>}</span>}
+              preview={itemPreview(item)}
+              subtitle={invoicesOnly ? <span className="inline-flex items-center gap-1.5">{status && <Badge variant="secondary" className={`rounded-full border-0 ${status.className}`}>{status.label}</Badge>}{detail && <span>{status ? "· " : ""}{detail}</span>}</span> : shortDate(item)}
               href={itemHref(item)}
               ariaLabel={`Open ${itemTitle(item)}`}
               menuLabel={`Options for ${itemTitle(item)}`}
@@ -399,15 +407,15 @@ export function DriveLibrary() {
           renderItem={(item) => {
             const Icon = ICONS[item.type]
             const status = itemStatus(item)
-            const client = item.type === "note" ? "" : item.record.client
-            const detail = item.type === "note" ? "" : itemSubtitle(item)
+            const client = item.record.client
+            const detail = itemSubtitle(item)
             const timestamp = formatTimestamp(item.record.updatedAt ?? item.record.createdAt)
             return <CompactListRow
               title={itemTitle(item)}
               leading={<span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"><Icon className="size-5" aria-hidden="true" /></span>}
-              subtitle={<span className="inline-flex items-center gap-1.5">{status && <Badge variant="secondary" className={`rounded-full border-0 ${status.className}`}>{status.label}</Badge>}<span>{status ? "· " : ""}{detail ? `${detail} · ` : ""}{timestamp}</span></span>}
-              mobileSubtitle={<span className="inline-flex max-w-full items-center gap-1.5">{client && <span className="truncate">{client}</span>}{status && <Badge variant="secondary" className={`rounded-full border-0 ${status.className}`}>{status.label}</Badge>}{detail && <span className="truncate">{detail}</span>}{item.type === "note" && <span>{timestamp}</span>}</span>}
-              meta={item.type === "note" ? undefined : timestamp}
+              subtitle={invoicesOnly ? <span className="inline-flex items-center gap-1.5">{status && <Badge variant="secondary" className={`rounded-full border-0 ${status.className}`}>{status.label}</Badge>}<span>{status ? "· " : ""}{detail ? `${detail} · ` : ""}{timestamp}</span></span> : shortDate(item)}
+              mobileSubtitle={invoicesOnly ? <span className="inline-flex max-w-full items-center gap-1.5">{client && <span className="truncate">{client}</span>}{status && <Badge variant="secondary" className={`rounded-full border-0 ${status.className}`}>{status.label}</Badge>}{detail && <span className="truncate">{detail}</span>}</span> : shortDate(item)}
+              meta={invoicesOnly ? timestamp : undefined}
               href={itemHref(item)}
               menuLabel={`Options for ${itemTitle(item)}`}
               actions={itemActions(item)}
@@ -416,8 +424,6 @@ export function DriveLibrary() {
         />
       )}
 
-      <NewDocumentDialog open={creatingDocument} onOpenChange={setCreatingDocument} />
-      <ImportWordDocumentDialog open={importingDocument} onOpenChange={setImportingDocument} />
       <DuplicateDocumentDialog open={duplicateTarget !== null} onOpenChange={(open) => { if (!open && !duplicating) setDuplicateTarget(null) }} title={`Duplicate ${duplicateTarget ? itemTitle(duplicateTarget) : "item"}`} description="Choose which client and project the copy belongs to." defaultCompanyId={duplicateTarget?.record.companyId ?? ""} defaultProjectId={duplicateTarget?.record.projectId} submitting={duplicating} onConfirm={confirmDuplicate} />
       <ShareDialog
         open={sharing !== null}

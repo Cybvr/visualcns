@@ -34,7 +34,6 @@ export type EmailTemplatesProps = {
   mobileTemplateView: "list" | "editor"
   businessProfile: BusinessProfile | null
   isAdmin: boolean
-  addVisitorSalesTemplate: () => void
   resetTemplateEditor: () => void
   deleteTemplate: (id: string) => void
   contactInitials: (name: string, email: string) => string
@@ -65,15 +64,12 @@ export function EmailTemplates({
   mobileTemplateView,
   businessProfile,
   isAdmin,
-  addVisitorSalesTemplate,
   resetTemplateEditor,
   deleteTemplate,
   contactInitials,
   contactAvatarTone,
   formatListDate,
 }: EmailTemplatesProps) {
-  const hasVisitorSalesTemplate = templates.some((template) => (template.templateId || template.id) === "visitor-signin-introduction")
-
   return (
     <section className="flex min-h-0 w-full min-w-0 max-w-full flex-1 flex-col gap-4 lg:gap-6 lg:overflow-hidden" role="tabpanel">
       <form onSubmit={saveTemplate} className={cn("min-h-0 w-full min-w-0 max-w-full flex-1 flex-col overflow-x-hidden max-lg:min-h-[calc(100svh-8rem)]", mobileTemplateView === "editor" ? "flex" : "hidden")}>
@@ -110,11 +106,6 @@ export function EmailTemplates({
         </div>
       </form>
       <div className={cn("min-h-0 w-full min-w-0 max-w-full max-lg:shrink-0 lg:flex-1 lg:overflow-y-auto", mobileTemplateView === "list" ? "block" : "hidden")}>
-        {isAdmin && !hasVisitorSalesTemplate && (
-          <div className="flex flex-wrap items-center justify-end gap-2 border-b border-border p-2">
-            {!hasVisitorSalesTemplate && <Button type="button" variant="outline" size="sm" onClick={addVisitorSalesTemplate}>Add Visitor introduction email</Button>}
-          </div>
-        )}
         <EmailFolderList
           label={`${templates.length} ${templates.length === 1 ? "template" : "templates"}`}
           selectedCount={selectedTemplateIds.length}

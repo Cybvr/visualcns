@@ -1,0 +1,1084 @@
+"use client"
+
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type DragEvent, type FormEvent, type ReactNode } from "react"
+import { ArrowRight, Check, ChevronDown, Copy, Download, ExternalLink, ImageIcon, Loader2, Mail, MoreHorizontal, Pencil, Plus, RotateCcw, Search, Tag, Trash2, Upload, X } from "lucide-react"
+import { toast } from "sonner"
+
+import { useAuth } from "@/components/auth-provider"
+import { useCompanyPage } from "@/components/company/company-page-context"
+import { SocialIcon } from "@/components/company/social-icon"
+import { TableFilterBar } from "@/components/dashboard/table-filter-bar"
+import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Textarea } from "@/components/ui/textarea"
+import { CLIENT_FILE_MAX_BYTES, uploadFileToStorage } from "@/lib/documents"
+import { FLOW_STEPS, hostOf, type FlowState, type FlowStep, type Person } from "@/lib/marketing-flow"
+import { cn } from "@/lib/utils"
+
+/*
+ * Marketing Home: the company enters its website, then each step runs in turn
+ * and ticks off. Home shows the research, competitors and audiences; what the
+ * later steps find lives on its own page: Leads, Outreach, Social Media and Ads.
+ */
+
+function useFlowApi(companyId: string) {
+  const { user } = useAuth()
+  const userRef = useRef(user)
+  userRef.current = user
+  return useCallback(async (body?: Record<string, unknown>): Promise<{ flow: FlowState }> => {
+    const current = userRef.current
+    if (!current) throw new Error("Please sign in to use Marketing.")
+    const token = await current.getIdToken()
+    const response = await fetch(body ? "/api/marketing" : `/api/marketing?companyId=${encodeURIComponent(companyId)}`, {
+      method: body ? "POST" : "GET",
+      headers: { Authorization: `Bearer ${token}`, ...(body ? { "content-type": "application/json" } : {}) },
+      ...(body ? { body: JSON.stringify({ companyId, ...body }) } : {}),
+    })
+    const data = await response.json().catch(() => ({}))
+    if (!response.ok) throw Object.assign(new Error(data?.error || "Something went wrong. Please try again."), { status: response.status })
+    return data
+  }, [companyId])
+}
+
+/**
+ * Done means it found something, the company skipped it, or the run already went past it.
+ * An empty list with nothing after it is where the run stopped.
+ */
+const has = (flow: FlowState | null, step: FlowStep): boolean => {
+  const value = flow?.[step]
+  if (!value) return false
+  if (!Array.isArray(value) || value.length > 0 || flow?.skipped?.includes(step)) return true
+  const index = FLOW_STEPS.findIndex((item) => item.key === step)
+  return FLOW_STEPS.slice(index + 1).some((item) => Boolean(flow?.[item.key]))
+}
+const NOTHING_FOUND: Partial<Record<FlowStep, string>> = { customers: "No companies found.", people: "No decision makers found." }
+
+// One copy of each company's flow, shared by Home, Leads, Outreach, Social and Ads,
+// so a run keeps updating every page while you move between them.
+const flows = new Map<string, FlowState>()
+const listeners = new Set<() => void>()
+const loading = new Map<string, Promise<void>>()
+function setStored(companyId: string, flow: FlowState) {
+  flows.set(companyId, flow)
+  listeners.forEach((listener) => listener())
+}
+function subscribe(listener: () => void) {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
+}
+
+/** The company's saved flow, loaded once and shared across the Marketing pages. */
+function useFlow() {
+  const { company } = useCompanyPage()
+  const { user, loading: authLoading } = useAuth()
+  const api = useFlowApi(company.id)
+  const flow = useSyncExternalStore(subscribe, () => flows.get(company.id) ?? null, () => null)
+  const [error, setError] = useState("")
+
+  useEffect(() => {
+    if (!user || flows.has(company.id)) return
+    if (!loading.has(company.id)) {
+      loading.set(company.id, api().then(({ flow: loaded }) => setStored(company.id, loaded)).finally(() => loading.delete(company.id)))
+    }
+    loading.get(company.id)!.catch((caught) => setError(caught instanceof Error ? caught.message : "Couldn't load Marketing."))
+  }, [api, company.id, user])
+
+  const set = useCallback((next: FlowState) => setStored(company.id, next), [company.id])
+  const act = useCallback(async (body: Record<string, unknown>) => {
+    try {
+      set((await api(body)).flow)
+    } catch (caught) {
+      toast.error(caught instanceof Error ? caught.message : "Couldn't save that.")
+    }
+  }, [api, set])
+
+  return { flow, error, signedOut: !authLoading && !user, api, set, act }
+}
+
+export function MarketingFlowSection() {
+  const { company } = useCompanyPage()
+  const { flow, error: loadError, signedOut, api, set: setFlow, act } = useFlow()
+  const [running, setRunning] = useState<FlowStep | null>(null)
+  const [failed, setFailed] = useState<{ step: FlowStep; message: string } | null>(null)
+  const [open, setOpen] = useState<FlowStep | null>(null)
+  const [website, setWebsite] = useState(company.website ?? "")
+
+  // Once loaded: the saved website, and the step to show open.
+  const loaded = Boolean(flow)
+  useEffect(() => {
+    if (!flow) return
+    if (flow.website) setWebsite(flow.website)
+    setOpen((current) => current ?? ([...FLOW_STEPS].reverse().find((step) => flow[step.key])?.key ?? null))
+    // A run that stopped part way picks up where it left off.
+    const next = FLOW_STEPS.find((step) => !has(flow, step.key))
+    if (!flow.research || !next) return
+    // A step that ran and found nothing waits on that step for Try again or Skip.
+    if (flow[next.key]) setFailed({ step: next.key, message: NOTHING_FOUND[next.key] ?? "Nothing found." })
+    else void runFrom(next.key)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded])
+
+  /** Runs from one step to the end, saving and ticking off each one. */
+  async function runFrom(start: FlowStep, site?: string) {
+    setFailed(null)
+    const startIndex = FLOW_STEPS.findIndex((step) => step.key === start)
+    for (const { key } of FLOW_STEPS.slice(startIndex)) {
+      setRunning(key)
+      // Two tries. Plan, setup and input problems (4xx, 503) don't get better with a second try.
+      for (let attempt = 1; ; attempt++) {
+        try {
+          const { flow: next } = await api({ action: "run", step: key, ...(key === "research" && site ? { website: site } : {}) })
+          setFlow(next)
+          setOpen(key)
+          break
+        } catch (error) {
+          const status = (error as { status?: number }).status
+          const retry = attempt < 2 && (status === undefined || status === 502)
+          if (retry) continue
+          setFailed({ step: key, message: status === undefined ? "Network error." : error instanceof Error ? error.message : "That step didn't finish." })
+          setRunning(null)
+          return
+        }
+      }
+    }
+    setRunning(null)
+  }
+
+  /** Skips a step, then carries on with the rest. */
+  async function skip(step: FlowStep) {
+    setFailed(null)
+    try {
+      setFlow((await api({ action: "skip", step })).flow)
+    } catch (error) {
+      setFailed({ step, message: error instanceof Error ? error.message : "Couldn't skip that step." })
+      return
+    }
+    const next = FLOW_STEPS[FLOW_STEPS.findIndex((item) => item.key === step) + 1]
+    if (next) void runFrom(next.key)
+  }
+
+  function start(event: FormEvent) {
+    event.preventDefault()
+    if (!website.trim() || running) return
+    void runFrom("research", website.trim())
+  }
+
+  if (signedOut) return <p className="mt-6 text-sm text-muted-foreground">Please sign in to use Marketing.</p>
+  if (loadError) return <p className="mt-6 text-sm text-destructive">{loadError}</p>
+  if (!flow) {
+    return (
+      <div className="mt-6 space-y-3" aria-busy="true">
+        {FLOW_STEPS.map((step) => <div key={step.key} className="h-14 animate-pulse rounded-lg bg-muted/50" />)}
+      </div>
+    )
+  }
+
+  const started = has(flow, "research") || running !== null
+  const done = FLOW_STEPS.filter((step) => has(flow, step.key)).length
+
+  return (
+    <div className="mx-auto mt-5 w-full max-w-3xl min-w-0">
+      {!started ? (
+        <form onSubmit={start} className="mx-auto flex max-w-xl flex-col items-center py-10 text-center sm:py-16">
+          <h2 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
+            Turn your website into customers
+          </h2>
+          <p className="mt-4 text-lg text-muted-foreground">Learns what you sell, finds who buys it, and writes your emails, posts and ads.</p>
+          <Input
+            value={website}
+            onChange={(event) => setWebsite(event.target.value)}
+            placeholder="Paste your website, e.g. yourcompany.com"
+            aria-label="Your website"
+            inputMode="url"
+            autoComplete="url"
+            className="mt-8 h-16 rounded-2xl border-2 border-x-2 border-t-2 border-foreground bg-background px-5 text-lg md:text-lg"
+          />
+          <Button type="submit" className="mt-3 h-14 w-full rounded-2xl text-lg" disabled={!website.trim() || Boolean(running)}>
+            Start <ArrowRight className="size-5" aria-hidden="true" />
+          </Button>
+          <HowItWorks />
+        </form>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="min-w-0 text-sm text-muted-foreground">
+            <span className="font-medium text-foreground">{hostOf(flow.website)}</span>
+            {" · "}
+            {running ? `Step ${FLOW_STEPS.findIndex((step) => step.key === running) + 1} of ${FLOW_STEPS.length}` : `${done}/${FLOW_STEPS.length}`}
+          </p>
+        </div>
+      )}
+
+      {started && (
+        <ol className="mt-5 divide-y divide-border">
+          {FLOW_STEPS.map((step, index) => {
+            const isDone = has(flow, step.key)
+            const isRunning = running === step.key
+            const isFailed = failed?.step === step.key
+            const isOpen = open === step.key && isDone
+            const isSkipped = flow.skipped?.includes(step.key)
+            return (
+              <li key={step.key}>
+                <button
+                  type="button"
+                  className="flex w-full items-center gap-3 py-3 text-left disabled:cursor-default"
+                  disabled={!isDone}
+                  aria-expanded={isDone ? isOpen : undefined}
+                  onClick={() => setOpen(isOpen ? null : step.key)}
+                >
+                  <span
+                    className={cn(
+                      "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
+                      isDone ? "bg-foreground text-background" : isFailed ? "bg-destructive/15 text-destructive" : "bg-muted text-muted-foreground",
+                    )}
+                    aria-hidden="true"
+                  >
+                    {isRunning ? <Loader2 className="size-4 animate-spin" /> : isDone ? <Check className="size-4" /> : index + 1}
+                  </span>
+                  <span className={cn("flex-1 text-base font-semibold sm:text-lg", !isDone && !isRunning && "text-muted-foreground")}>{index + 1}. {step.title}</span>
+                  {isSkipped && <span className="shrink-0 text-sm text-muted-foreground">Skipped</span>}
+                  {isDone && !isSkipped && <ChevronDown className={cn("size-5 shrink-0 text-muted-foreground transition-transform", isOpen && "rotate-180")} aria-hidden="true" />}
+                </button>
+                {isFailed && (
+                  <div className="mb-3 ml-10 flex items-center gap-2 text-sm">
+                    <p className="min-w-0 flex-1 text-destructive">{failed.message}</p>
+                    <Button type="button" size="icon" variant="outline" className="size-8 shrink-0" aria-label="Try again" title="Try again" onClick={() => void runFrom(step.key)}><RotateCcw className="size-4" aria-hidden="true" /></Button>
+                    {step.key !== "research" && <Button type="button" size="sm" className="shrink-0" onClick={() => void skip(step.key)}>Skip</Button>}
+                  </div>
+                )}
+                {isOpen && !isSkipped && (
+                  <div className="pb-5">
+                    <StepBody step={step.key} flow={flow} act={act} />
+                  </div>
+                )}
+              </li>
+            )
+          })}
+        </ol>
+      )}
+    </div>
+  )
+}
+
+/** Example cards under Start, one per stage of the run. */
+const HOW_IT_WORKS: { title: string; head?: [string, string]; rows: [string, string][] }[] = [
+  { title: "Learns what you sell", rows: [["freshcrumb.com", "Wholesale bread for cafes and hotels"]] },
+  { title: "Finds your competitors", head: ["Competitor", "Website"], rows: [["Daily Loaf", "dailyloaf.com"], ["Bakehouse Supply", "bakehouse.co"], ["Crust & Co", "crustco.com"]] },
+  { title: "Figures out who buys it", head: ["Audience", "Pain"], rows: [["Cafes", "Stale stock"], ["Boutique hotels", "Breakfast costs"], ["Caterers", "Late deliveries"]] },
+  { title: "Finds the companies and who decides", head: ["Company", "Contact"], rows: [["Bean There Cafe", "Ada Obi, Owner"], ["The Linden Hotel", "Tom Reyes, GM"], ["Plate Catering", "Sara Lin, Founder"]] },
+  { title: "Writes your emails, posts and ads", head: ["Ready", "Count"], rows: [["Emails", "12"], ["Posts", "3"], ["Ads", "3"]] },
+]
+
+function HowItWorks() {
+  return (
+    <div className="mt-14 w-full text-left">
+      {HOW_IT_WORKS.map((card, index) => (
+        // Each card sticks a little lower than the last, so they stack like a deck as you scroll.
+        <section
+          key={card.title}
+          style={{ top: `${72 + index * 14}px` }}
+          className="sticky mb-6 min-h-[22rem] rounded-3xl border border-border bg-card p-6 shadow-[0_-8px_24px_rgba(0,0,0,0.06)] sm:p-8"
+        >
+          <h3 className="text-3xl font-normal leading-tight tracking-tight sm:text-4xl">{card.title}</h3>
+          <div className="mt-6 overflow-hidden rounded-2xl border border-border">
+            {card.head && (
+              <div className="flex justify-between bg-muted/60 px-5 py-4 text-sm uppercase tracking-wider text-muted-foreground">
+                <span>{card.head[0]}</span>
+                <span>{card.head[1]}</span>
+              </div>
+            )}
+            <ul className="divide-y divide-border">
+              {card.rows.map(([left, right]) => (
+                <li key={left} className={cn("flex px-5 py-4 text-lg", card.head ? "items-center justify-between gap-4" : "flex-col gap-3 bg-muted/60 py-6")}>
+                  <span className="font-medium">{left}</span>
+                  <span className={cn("text-muted-foreground", card.head && "shrink-0 text-right")}>{right}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ))}
+    </div>
+  )
+}
+
+type Act = (body: Record<string, unknown>) => Promise<void>
+
+function StepBody({ step, flow, act }: { step: FlowStep; flow: FlowState; act: Act }) {
+  switch (step) {
+    case "research": return <ResearchStep flow={flow} />
+    case "competitors": return <CompetitorsStep flow={flow} act={act} />
+    case "audiences": return <AudiencesStep flow={flow} />
+    case "customers": return <CustomersStep flow={flow} act={act} />
+    case "people": return <PeopleStep flow={flow} act={act} />
+    case "emails": return <EmailsStep flow={flow} act={act} />
+    case "social": return <SocialStep flow={flow} act={act} />
+    case "ads": return <AdsStep flow={flow} act={act} />
+  }
+}
+
+function Card({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn("rounded-xl border border-border bg-card p-5 shadow-sm", className)}>{children}</div>
+}
+
+function Label({ children, className }: { children: ReactNode; className?: string }) {
+  return <p className={cn("text-xs font-medium uppercase tracking-wider text-muted-foreground", className)}>{children}</p>
+}
+
+const BADGE = "inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-1 text-sm font-medium text-secondary-foreground"
+
+function Chips({ items, icon }: { items: string[]; icon?: ReactNode }) {
+  return (
+    <ul className="mt-2 flex flex-wrap gap-2">
+      {items.map((item) => (
+        <li key={item} className={BADGE}>{icon}{item}</li>
+      ))}
+    </ul>
+  )
+}
+
+function Favicon({ url, name, large }: { url: string; name: string; large?: boolean }) {
+  const host = hostOf(url)
+  if (!host) return <span className="flex size-6 shrink-0 items-center justify-center rounded bg-muted text-[10px] font-semibold text-muted-foreground" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`} alt="" className={cn("shrink-0 rounded", large ? "size-10" : "size-6")} loading="lazy" />
+}
+
+function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type="button" aria-label={label} title={label} onClick={onClick} className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+      <X className="size-4" aria-hidden="true" />
+    </button>
+  )
+}
+
+function copy(text: string) {
+  void navigator.clipboard.writeText(text).then(() => toast.success("Copied."), () => toast.error("Couldn't copy."))
+}
+
+function FoundPill({ children }: { children: ReactNode }) {
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium">
+      <Check className="size-3.5" aria-hidden="true" />{children}
+    </span>
+  )
+}
+
+function ResearchStep({ flow }: { flow: FlowState }) {
+  const research = flow.research!
+  return (
+    <Card>
+      <div className="flex items-center gap-4">
+        <Favicon url={research.website} name={research.name} large />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-lg font-semibold">{research.name}</p>
+          <a href={research.website} target="_blank" rel="noreferrer" className="text-sm text-muted-foreground hover:underline">{hostOf(research.website)}</a>
+        </div>
+        <FoundPill>Found</FoundPill>
+      </div>
+      <p className="mt-4 text-[15px] leading-relaxed">{research.summary}</p>
+      <Label className="mt-5">Keywords</Label>
+      <Chips items={research.keywords} />
+    </Card>
+  )
+}
+
+function CompetitorsStep({ flow }: { flow: FlowState; act: Act }) {
+  const data = flow.competitors!
+  return (
+    <Card>
+      <Label>Your product</Label>
+      <p className="mt-1 text-lg font-semibold">{data.product}</p>
+      <ul className="mt-3 space-y-2">
+        {data.points.map((point) => (
+          <li key={point} className="flex gap-2 text-[15px]"><Check className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />{point}</li>
+        ))}
+      </ul>
+      <Label className="mt-6">How buyers search</Label>
+      <ul className="mt-2 flex flex-wrap gap-2">
+        {data.searches.map((item) => (
+          <li key={item} className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-sm text-muted-foreground">
+            <Search className="size-3.5 shrink-0" aria-hidden="true" /><span className="truncate">{item}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-6 flex items-center gap-2">
+        <Label>Competitors</Label>
+        <FoundPill>{data.competitors.length} found</FoundPill>
+      </div>
+      {data.competitors.length > 0 && (
+        <ul className="mt-2 grid grid-cols-2 gap-2">
+          {data.competitors.map((item) => (
+            <li key={item.url}>
+              <a href={item.url} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-2 rounded-lg bg-muted/60 px-3 py-2 hover:bg-muted">
+                <Favicon url={item.url} name={item.name} />
+                <span className="min-w-0 truncate text-sm font-medium">{hostOf(item.url)}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  )
+}
+
+/** Step 4 on Home: every company found, one card. */
+function CustomersStep({ flow, act }: { flow: FlowState; act: Act }) {
+  const customers = flow.customers!
+  if (!customers.length) return <Card><p className="text-muted-foreground">No companies found.</p></Card>
+  return (
+    <Card className="max-h-[36rem] overflow-y-auto p-0">
+      <ul className="divide-y divide-border">
+        {customers.map((item) => (
+          <li key={item.id} className="px-5 py-4">
+            <div className="flex items-center gap-3">
+              <Favicon url={item.url} name={item.name} />
+              <p className="min-w-0 flex-1 truncate font-semibold">{item.name}</p>
+              {item.url && <a href={item.url} target="_blank" rel="noreferrer" className="shrink-0 text-sm text-muted-foreground hover:underline">{hostOf(item.url)}</a>}
+              <RemoveButton label={`Remove ${item.name}`} onClick={() => void act({ action: "remove", step: "customers", id: item.id })} />
+            </div>
+            <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{item.description}</p>
+            {(item.country || item.industry) && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {[item.country, item.industry].filter(Boolean).map((tag) => (
+                  <span key={tag} className="rounded bg-muted px-2 py-0.5 text-xs text-muted-foreground">{tag}</span>
+                ))}
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}
+
+/** Step 5 on Home: the decision makers. */
+function PeopleStep({ flow, act }: { flow: FlowState; act: Act }) {
+  const people = flow.people!
+  if (!people.length) return <Card><p className="text-muted-foreground">No decision makers found.</p></Card>
+  return (
+    <Card className="max-h-[36rem] overflow-y-auto p-0">
+      <ul className="divide-y divide-border">
+        {people.map((person) => (
+          <li key={person.id} className="flex items-center gap-3 px-5 py-4">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground" aria-hidden="true">{initials(person.name)}</span>
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-1.5 font-semibold">
+                <span className="truncate">{person.name}</span>
+                <a href={person.linkedin} target="_blank" rel="noreferrer" aria-label={`${person.name} on LinkedIn`} className="shrink-0"><SocialIcon platform="linkedin" /></a>
+              </p>
+              <p className="truncate text-sm text-muted-foreground">{person.title} at {person.company}</p>
+              <PersonEmail person={person} act={act} />
+            </div>
+            <RemoveButton label={`Remove ${person.name}`} onClick={() => void act({ action: "remove", step: "people", id: person.id })} />
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}
+
+function AudiencesStep({ flow }: { flow: FlowState }) {
+  return (
+    <Card className="p-0">
+      <ul className="divide-y divide-border">
+        {flow.audiences!.map((audience) => (
+          <li key={audience.id} className="px-5 py-4 text-[15px] font-medium">{audience.name}</li>
+        ))}
+      </ul>
+    </Card>
+  )
+}
+
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("")
+
+/** A step's own page: what the run found, plus what the company adds. Works before any run. */
+function StepPage({ render }: { render: (flow: FlowState, act: Act) => ReactNode }) {
+  const { flow, error, signedOut, act } = useFlow()
+  if (signedOut) return <p className="mt-6 text-sm text-muted-foreground">Please sign in to use Marketing.</p>
+  if (error) return <p className="mt-6 text-sm text-destructive">{error}</p>
+  if (!flow) return <div className="mx-auto mt-6 h-40 w-full max-w-3xl animate-pulse rounded-xl bg-muted/50" aria-busy="true" />
+  return <div className="mx-auto mt-5 w-full max-w-3xl min-w-0">{render(flow, act)}</div>
+}
+
+type Field = { name: string; placeholder: string; required?: boolean; type?: string; multiline?: boolean; options?: { value: string; label: string }[] }
+
+/** The standard filter bar: search, and New opening a small window to add one item. */
+function StepBar({ placeholder, query, onQuery, title, fields, onAdd }: {
+  placeholder: string
+  query: string
+  onQuery: (value: string) => void
+  title: string
+  fields: Field[]
+  onAdd: (values: Record<string, string>) => Promise<void>
+}) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <TableFilterBar
+        query={query}
+        onQueryChange={onQuery}
+        placeholder={placeholder}
+        sortKey=""
+        onSortKeyChange={() => undefined}
+        direction="desc"
+        onDirectionChange={() => undefined}
+        sorts={[]}
+        createAction={{ label: title, onClick: () => setOpen(true) }}
+      />
+      <FieldsDialog open={open} onOpenChange={setOpen} title={title} fields={fields} submitLabel="Add" onSubmit={onAdd} />
+    </>
+  )
+}
+
+/** True when every word of the search shows up in one of the texts. */
+function matches(query: string, ...texts: Array<string | undefined>) {
+  const haystack = texts.filter(Boolean).join(" ").toLowerCase()
+  return query.trim().toLowerCase().split(/\s+/).every((word) => haystack.includes(word))
+}
+
+/** A small window of fields, used to add or edit one item. */
+function FieldsDialog({ open, onOpenChange, title, fields, initial, submitLabel, onSubmit }: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  title: string
+  fields: Field[]
+  initial?: Record<string, string>
+  submitLabel: string
+  onSubmit: (values: Record<string, string>) => Promise<void>
+}) {
+  const start = () => Object.fromEntries(fields.map((field) => [field.name, initial?.[field.name] ?? ""]))
+  const [values, setValues] = useState<Record<string, string>>(start)
+  const [busy, setBusy] = useState(false)
+  const ready = fields.every((field) => !field.required || (values[field.name] ?? "").trim())
+  const set = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }))
+  useEffect(() => {
+    if (open) setValues(start())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    if (!ready || busy) return
+    setBusy(true)
+    await onSubmit(values)
+    setBusy(false)
+    onOpenChange(false)
+  }
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[85vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription className="sr-only">{title}</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={submit} className="space-y-3">
+          {fields.map((field) => field.options ? (
+            <Select key={field.name} value={values[field.name] || NONE} onValueChange={(value) => set(field.name, value === NONE ? "" : value)}>
+              <SelectTrigger aria-label={field.placeholder} className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NONE}>{field.placeholder}</SelectItem>
+                {field.options.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          ) : field.multiline ? (
+            <Textarea key={field.name} value={values[field.name]} onChange={(event) => set(field.name, event.target.value)} placeholder={field.placeholder} aria-label={field.placeholder} rows={6} />
+          ) : (
+            <Input key={field.name} type={field.type} value={values[field.name]} onChange={(event) => set(field.name, event.target.value)} placeholder={field.placeholder} aria-label={field.placeholder} maxLength={300} />
+          ))}
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button type="submit" disabled={!ready || busy}>{busy ? "Saving..." : submitLabel}</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+const NONE = "__none"
+
+export function KeywordsSection() {
+  return <StepPage render={(flow, act) => <KeywordsList flow={flow} act={act} />} />
+}
+
+export function CompetitorsSection() {
+  return <StepPage render={(flow, act) => <CompetitorsList flow={flow} act={act} />} />
+}
+
+function CompetitorsList({ flow, act }: { flow: FlowState; act: Act }) {
+  const [query, setQuery] = useState("")
+  const competitors = (flow.competitors?.competitors ?? []).filter((item) => matches(query, item.name, item.url))
+  return (
+    <div className="space-y-4">
+      <StepBar
+        placeholder="Search competitors"
+        query={query}
+        onQuery={setQuery}
+        title="New competitor"
+        fields={[{ name: "name", placeholder: "Company name" }, { name: "url", placeholder: "Website", required: true }]}
+        onAdd={(values) => act({ action: "add", step: "competitors", ...values })}
+      />
+      {competitors.length > 0 && (
+        <Card className="p-0">
+          <ul className="divide-y divide-border">
+            {competitors.map((item) => (
+              <li key={item.url} className="flex items-center gap-3 px-5 py-3">
+                <Favicon url={item.url} name={item.name} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium">{item.name}</p>
+                  <a href={item.url} target="_blank" rel="noreferrer" className="block truncate text-sm text-muted-foreground hover:underline">{hostOf(item.url)}</a>
+                </div>
+                <RemoveButton label={`Remove ${item.name}`} onClick={() => void act({ action: "remove", step: "competitors", id: item.url })} />
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+    </div>
+  )
+}
+
+export function AudiencesSection() {
+  return <StepPage render={(flow, act) => <AudiencesList flow={flow} act={act} />} />
+}
+
+function AudiencesList({ flow, act }: { flow: FlowState; act: Act }) {
+  const [query, setQuery] = useState("")
+  const audiences = (flow.audiences ?? []).filter((item) => matches(query, item.name))
+  return (
+    <div className="space-y-4">
+      <StepBar
+        placeholder="Search audiences"
+        query={query}
+        onQuery={setQuery}
+        title="New audience"
+        fields={[{ name: "name", placeholder: "Audience", required: true }]}
+        onAdd={(values) => act({ action: "add", step: "audiences", ...values })}
+      />
+      {audiences.length > 0 && (
+        <Card className="p-0">
+          <ul className="divide-y divide-border">
+            {audiences.map((audience) => (
+              <li key={audience.id} className="flex items-center gap-3 px-5 py-3">
+                <p className="min-w-0 flex-1 text-[15px] font-medium">{audience.name}</p>
+                <RemoveButton label={`Remove ${audience.name}`} onClick={() => void act({ action: "remove", step: "audiences", id: audience.id })} />
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+    </div>
+  )
+}
+
+function KeywordsList({ flow, act }: { flow: FlowState; act: Act }) {
+  const [query, setQuery] = useState("")
+  const allFound = flow.research?.keywords ?? []
+  const allMine = flow.myKeywords ?? []
+  const rows = [
+    ...allMine.map((word) => ({ word, mine: true })),
+    ...allFound.filter((word) => !allMine.some((item) => item.toLowerCase() === word.toLowerCase())).map((word) => ({ word, mine: false })),
+  ].filter((row) => matches(query, row.word))
+
+  async function add(value: string) {
+    const all = [...allFound, ...allMine].map((item) => item.toLowerCase())
+    const fresh = value.split(",").map((item) => item.trim()).filter((item) => item && !all.includes(item.toLowerCase()))
+    if (fresh.length) await act({ action: "keywords", keywords: [...allMine, ...fresh] })
+  }
+
+  return (
+    <div className="space-y-4">
+      <StepBar placeholder="Search keywords" query={query} onQuery={setQuery} title="New keyword" fields={[{ name: "keyword", placeholder: "Keyword", required: true }]} onAdd={(values) => add(values.keyword)} />
+      {rows.length > 0 && (
+        <Card className="p-0">
+          <ul className="divide-y divide-border">
+            {rows.map((row) => (
+              <li key={row.word} className="flex items-center gap-3 px-5 py-3">
+                <Tag className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <p className="min-w-0 flex-1 text-[15px] font-medium">{row.word}</p>
+                {row.mine && <RemoveButton label={`Remove ${row.word}`} onClick={() => void act({ action: "keywords", keywords: allMine.filter((word) => word !== row.word) })} />}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+    </div>
+  )
+}
+
+/** The Marketing run's saved state and its actions, for the Leads page. */
+export function useMarketingLeads() {
+  const { flow, act } = useFlow()
+  return { flow, act }
+}
+
+export { Favicon as LeadFavicon }
+
+function FindEmailsButton({ act, label, ids, variant = "outline" }: { act: Act; label: string; ids?: string[]; variant?: "outline" | "link" }) {
+  const [busy, setBusy] = useState(false)
+  async function find() {
+    setBusy(true)
+    await act({ action: "find-emails", ...(ids ? { ids } : {}) })
+    setBusy(false)
+  }
+  if (variant === "link") {
+    return (
+      <button type="button" disabled={busy} onClick={() => void find()} className="text-xs font-medium text-foreground underline-offset-2 hover:underline disabled:opacity-60">
+        {busy ? "Looking..." : label}
+      </button>
+    )
+  }
+  return (
+    <Button type="button" size="sm" disabled={busy} onClick={() => void find()}>
+      {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Mail className="size-4" aria-hidden="true" />} {busy ? "Finding..." : label}
+    </Button>
+  )
+}
+
+/** A decision maker's address, where it came from, or a way to look for one. */
+function PersonEmail({ person, act }: { person: Person; act: Act }) {
+  if (person.email) {
+    return (
+      <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+        <button type="button" className="truncate font-medium text-foreground hover:underline" title="Copy" onClick={() => copy(person.email!)}>{person.email}</button>
+        <span className={cn("rounded px-1.5 py-0.5", person.emailSource === "hunter" && (person.emailScore ?? 0) >= 80 ? "bg-foreground text-background" : "bg-background text-muted-foreground")}>
+          {person.emailSource === "website" ? "From their website" : person.emailScore !== undefined ? `${person.emailScore}% sure` : "Found"}
+        </span>
+      </p>
+    )
+  }
+  if (person.emailSource === "none") {
+    return (
+      <p className="mt-1 text-xs text-muted-foreground">
+        No email. <FindEmailsButton act={act} ids={[person.id]} label="Look again" variant="link" />
+      </p>
+    )
+  }
+  return <p className="mt-1"><FindEmailsButton act={act} ids={[person.id]} label="Find email" variant="link" /></p>
+}
+
+/** Outreach: one email for each decision maker. */
+export function OutreachSection() {
+  return <StepPage render={(flow, act) => <OutreachList flow={flow} act={act} />} />
+}
+
+type EmailFilter = "all" | "drafts" | "sent"
+
+function OutreachList({ flow, act }: { flow: FlowState; act: Act }) {
+  const [query, setQuery] = useState("")
+  const [filter, setFilter] = useState<EmailFilter>("all")
+  const all = flow.emails ?? []
+  const counts = { all: all.length, drafts: all.filter((email) => !email.sent).length, sent: all.filter((email) => email.sent).length }
+  const emails = all.filter((email) => {
+    if (filter === "drafts" && email.sent) return false
+    if (filter === "sent" && !email.sent) return false
+    const person = flow.people?.find((p) => p.id === email.personId)
+    return matches(query, email.subject, email.body, email.to, person?.name, person?.company, person?.email)
+  })
+  return (
+    <div className="space-y-4">
+      <StepBar placeholder="Search emails" query={query} onQuery={setQuery} title="New draft" fields={EMAIL_FIELDS} onAdd={(values) => act({ action: "add", step: "emails", ...values })} />
+      <div className="flex gap-2 overflow-x-auto">
+        {([["all", "All"], ["drafts", "Drafts"], ["sent", "Sent"]] as const).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={filter === value}
+            onClick={() => setFilter(value)}
+            className={cn("shrink-0 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors", filter === value ? "border-foreground bg-foreground text-background" : "border-border text-foreground hover:bg-muted")}
+          >
+            {label} <span className={filter === value ? "text-background/70" : "text-muted-foreground"}>{counts[value]}</span>
+          </button>
+        ))}
+      </div>
+      {emails.length > 0 && <EmailsStep flow={{ ...flow, emails }} act={act} />}
+    </div>
+  )
+}
+
+const EMAIL_FIELDS: Field[] = [
+  { name: "to", placeholder: "To", type: "email" },
+  { name: "subject", placeholder: "Subject", required: true },
+  { name: "body", placeholder: "Email", multiline: true },
+]
+
+/** Ads: one ad for each audience, aimed at the same companies. */
+export function AdsSection() {
+  return <StepPage render={(flow, act) => <AdsList flow={flow} act={act} />} />
+}
+
+function AdsList({ flow, act }: { flow: FlowState; act: Act }) {
+  const [query, setQuery] = useState("")
+  const ads = (flow.ads ?? []).filter((ad) => matches(query, ad.headline, ad.text, ad.cta, flow.audiences?.find((item) => item.id === ad.audienceId)?.name))
+  return (
+    <div className="space-y-4">
+      <StepBar placeholder="Search ads" query={query} onQuery={setQuery} title="New ad" fields={adFields(flow)} onAdd={(values) => act({ action: "add", step: "ads", ...values })} />
+      {ads.length > 0 && <AdsStep flow={{ ...flow, ads }} act={act} />}
+    </div>
+  )
+}
+
+const adFields = (flow: FlowState): Field[] => [
+  { name: "text", placeholder: "Ad text", multiline: true, required: true },
+  { name: "headline", placeholder: "Headline" },
+  { name: "cta", placeholder: "Button text" },
+  ...((flow.audiences ?? []).length ? [{ name: "audienceId", placeholder: "No audience", options: flow.audiences!.map((item) => ({ value: item.id, label: item.name })) }] : []),
+]
+
+function EmailsStep({ flow, act }: { flow: FlowState; act: Act }) {
+  const emails = flow.emails!
+  if (!emails.length) return <Card><p className="text-sm text-muted-foreground">No emails yet.</p></Card>
+  return (
+    <div className="space-y-3">
+      {emails.map((email) => <EmailCard key={email.id} email={email} person={flow.people?.find((p) => p.id === email.personId)} act={act} />)}
+    </div>
+  )
+}
+
+function EmailCard({ email, person, act }: { email: NonNullable<FlowState["emails"]>[number]; person?: NonNullable<FlowState["people"]>[number]; act: Act }) {
+  const [editing, setEditing] = useState(false)
+  const address = person?.email || email.to
+  const recipient = person ? [person.name, person.email].filter(Boolean).join(" · ") : email.to
+  const mailto = `mailto:${address ? encodeURIComponent(address) : ""}?subject=${encodeURIComponent(email.subject)}&body=${encodeURIComponent(email.body)}`
+  const iconButton = "flex size-10 items-center justify-center rounded-full text-foreground hover:bg-muted"
+
+  return (
+    <Card className="p-0">
+      <div className="px-5 pt-5 pb-4">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="min-w-0 text-xl font-semibold leading-snug">{email.subject || "No subject"}</h3>
+          <span className="shrink-0 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">{email.sent ? "Sent" : "Draft"}</span>
+        </div>
+        {recipient ? (
+          <p className="mt-3 truncate text-sm text-muted-foreground">{recipient}</p>
+        ) : (
+          <button type="button" onClick={() => setEditing(true)} className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-dashed border-border px-3.5 py-1.5 text-sm font-medium text-primary hover:bg-muted">
+            <Plus className="size-4" aria-hidden="true" /> Add recipient
+          </button>
+        )}
+        <p className="mt-3 line-clamp-3 whitespace-pre-line text-[15px] leading-relaxed text-muted-foreground">{email.body}</p>
+      </div>
+      <div className="flex items-center gap-1 border-t border-border px-3 py-3">
+        <button type="button" className={iconButton} aria-label="Edit" title="Edit" onClick={() => setEditing(true)}><Pencil className="size-5" aria-hidden="true" /></button>
+        <button type="button" className={iconButton} aria-label="Copy" title="Copy" onClick={() => copy(`${email.subject}\n\n${email.body}`)}><Copy className="size-5" aria-hidden="true" /></button>
+        <button type="button" className={iconButton} aria-label="Delete" title="Delete" onClick={() => void act({ action: "remove", step: "emails", id: email.id })}><Trash2 className="size-5" aria-hidden="true" /></button>
+        <Button asChild className="ml-auto rounded-full">
+          <a href={mailto} onClick={() => { if (!email.sent) void act({ action: "email", id: email.id, sent: true }) }}>Open in email <ArrowRight className="size-4" aria-hidden="true" /></a>
+        </Button>
+      </div>
+      <FieldsDialog
+        open={editing}
+        onOpenChange={setEditing}
+        title="Edit email"
+        fields={person ? EMAIL_FIELDS.slice(1) : EMAIL_FIELDS}
+        initial={{ to: email.to ?? "", subject: email.subject, body: email.body }}
+        submitLabel="Save"
+        onSubmit={(values) => act({ action: "email", id: email.id, ...values })}
+      />
+    </Card>
+  )
+}
+
+function SocialStep({ flow, act }: { flow: FlowState; act: Act }) {
+  const people = flow.people ?? []
+  return (
+    <div className="space-y-3">
+      {people.length > 0 && (
+        <Card>
+          <Label>Follow</Label>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+            {people.map((person) => (
+              <li key={person.id}>
+                <a href={person.linkedin} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-2 rounded-lg bg-muted/60 px-3 py-2 text-sm hover:bg-muted">
+                  <SocialIcon platform="linkedin" />
+                  <span className="min-w-0 flex-1 truncate"><span className="font-medium">{person.name}</span> · {person.company}</span>
+                  <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      <Card>
+        <Label>Posts</Label>
+        <ol className="mt-3 space-y-4">
+          {flow.social!.posts.map((post, index) => (
+            <li key={post.id} className="rounded-lg bg-muted/60 p-4">
+              <div className="flex items-start justify-between gap-3">
+                <p className="text-sm font-semibold">{post.title}</p>
+                <button type="button" aria-label="Copy post" title="Copy" className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground" onClick={() => copy(post.text)}><Copy className="size-4" aria-hidden="true" /></button>
+              </div>
+              <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed">{post.text}</p>
+              <Thumbnail image={post.image} alt={post.title} className="mt-3" onChange={(url) => act({ action: "image", step: "social", id: post.id, url })} />
+            </li>
+          ))}
+        </ol>
+      </Card>
+    </div>
+  )
+}
+
+/** The ad's image: a drop area to choose or drag one in, then the image with a remove button. */
+function AdImageDrop({ image, alt, onChange }: { image?: string; alt: string; onChange: (url: string) => Promise<void> }) {
+  const input = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+  const [dragging, setDragging] = useState(false)
+
+  async function upload(file: File | undefined) {
+    if (!file) return
+    if (!file.type.startsWith("image/")) return toast.error("Choose an image.")
+    if (file.size > CLIENT_FILE_MAX_BYTES) return toast.error("That image is too large.")
+    setBusy(true)
+    try {
+      await onChange(await uploadFileToStorage(file))
+    } catch {
+      toast.error("Couldn't upload that image.")
+    } finally {
+      setBusy(false)
+      if (input.current) input.current.value = ""
+    }
+  }
+
+  const dropProps = {
+    onDragOver: (event: DragEvent) => { event.preventDefault(); setDragging(true) },
+    onDragLeave: () => setDragging(false),
+    onDrop: (event: DragEvent) => { event.preventDefault(); setDragging(false); void upload(event.dataTransfer.files[0]) },
+  }
+
+  return (
+    <div className="relative aspect-square w-full bg-muted/40 p-2" {...dropProps}>
+      {image ? (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={image} alt={alt} className="size-full rounded-md object-cover" />
+          <button type="button" aria-label="Remove image" title="Remove image" disabled={busy} onClick={() => void onChange("")} className="absolute right-4 top-4 flex size-8 items-center justify-center rounded-full bg-background/90 text-foreground shadow">
+            <X className="size-4" aria-hidden="true" />
+          </button>
+        </>
+      ) : (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => input.current?.click()}
+          className={cn("flex size-full flex-col items-center justify-center gap-4 rounded-md border-2 border-dashed text-muted-foreground transition-colors", dragging ? "border-foreground bg-muted" : "border-border hover:border-muted-foreground")}
+        >
+          {busy ? <Loader2 className="size-10 animate-spin" aria-hidden="true" /> : <Download className="size-10" aria-hidden="true" />}
+          <span className="text-sm"><span className="font-semibold text-foreground">Choose a file</span> or drag it here.</span>
+        </button>
+      )}
+      <input ref={input} type="file" accept="image/*" className="hidden" onChange={(event) => void upload(event.target.files?.[0])} />
+    </div>
+  )
+}
+
+/** The post or ad's image: the uploaded one, or a plain placeholder, with upload, replace and remove. */
+function Thumbnail({ image, alt, className, onChange }: { image?: string; alt: string; className?: string; onChange: (url: string) => Promise<void> }) {
+  const input = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+
+  async function upload(file: File | undefined) {
+    if (!file) return
+    if (!file.type.startsWith("image/")) return toast.error("Choose an image.")
+    if (file.size > CLIENT_FILE_MAX_BYTES) return toast.error("That image is too large.")
+    setBusy(true)
+    try {
+      await onChange(await uploadFileToStorage(file))
+    } catch {
+      toast.error("Couldn't upload that image.")
+    } finally {
+      setBusy(false)
+      if (input.current) input.current.value = ""
+    }
+  }
+
+  return (
+    <div className={cn("relative aspect-square w-full overflow-hidden rounded-lg bg-muted", className)}>
+      {image ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={image} alt={alt} className="size-full object-cover" />
+      ) : (
+        <div className="flex size-full items-center justify-center text-muted-foreground"><ImageIcon className="size-10" aria-hidden="true" /></div>
+      )}
+      <div className="absolute bottom-3 right-3 flex gap-2">
+        {image && <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => void onChange("")}>Remove</Button>}
+        <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => input.current?.click()}>
+          {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Upload className="size-4" aria-hidden="true" />} {image ? "Replace" : "Upload"}
+        </Button>
+      </div>
+      <input ref={input} type="file" accept="image/*" className="hidden" onChange={(event) => void upload(event.target.files?.[0])} />
+    </div>
+  )
+}
+
+function csv(rows: string[][]) {
+  return rows.map((row) => row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(",")).join("\n")
+}
+
+function download(name: string, content: string) {
+  const url = URL.createObjectURL(new Blob([content], { type: "text/csv" }))
+  const link = document.createElement("a")
+  link.href = url
+  link.download = name
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+function AdsStep({ flow, act }: { flow: FlowState; act: Act }) {
+  return (
+    <div className="space-y-3">
+      {flow.ads!.map((ad) => <AdCard key={ad.id} ad={ad} flow={flow} act={act} />)}
+    </div>
+  )
+}
+
+function AdCard({ ad, flow, act }: { ad: NonNullable<FlowState["ads"]>[number]; flow: FlowState; act: Act }) {
+  const [editing, setEditing] = useState(false)
+  const name = flow.research?.name || hostOf(flow.website) || "Your business"
+  const audience = flow.audiences?.find((item) => item.id === ad.audienceId)
+  const companies = (flow.customers ?? []).filter((item) => ad.audienceId && item.audienceId === ad.audienceId)
+  return (
+    <Card>
+      <div className="flex items-center justify-between gap-3">
+        <Label className="min-w-0 truncate">{audience?.name}</Label>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0 rounded-full" aria-label="Ad options"><MoreHorizontal className="size-4" aria-hidden="true" /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => setEditing(true)}>Edit</DropdownMenuItem>
+            {companies.length > 0 && (
+              <DropdownMenuItem onSelect={() => download(`${(audience?.name || "companies").toLowerCase().replace(/\W+/g, "-")}.csv`, csv([["companyname", "companywebsite"], ...companies.map((item) => [item.name, item.url])]))}>Download company list</DropdownMenuItem>
+            )}
+            <DropdownMenuItem className="text-destructive" onSelect={() => void act({ action: "remove", step: "ads", id: ad.id })}>Delete</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      <div className="mt-3 overflow-hidden rounded-lg border border-border">
+        <div className="flex items-center gap-2 px-4 pt-3">
+          <Favicon url={flow.research?.website || flow.website || ""} name={name} />
+          <div>
+            <p className="text-sm font-semibold leading-tight">{name}</p>
+            <p className="text-xs text-muted-foreground">Promoted</p>
+          </div>
+        </div>
+        <p className="whitespace-pre-line px-4 py-3 text-sm">{ad.text}</p>
+        <AdImageDrop image={ad.image} alt={ad.headline} onChange={(url) => act({ action: "image", step: "ads", id: ad.id, url })} />
+        <div className="flex items-center justify-between gap-3 bg-muted/60 px-4 py-3">
+          <p className="min-w-0 text-sm font-semibold">{ad.headline}</p>
+          <span className="shrink-0 rounded-full border border-border px-3 py-1 text-xs font-medium">{ad.cta}</span>
+        </div>
+      </div>
+      <FieldsDialog
+        open={editing}
+        onOpenChange={setEditing}
+        title="Edit ad"
+        fields={adFields(flow)}
+        initial={{ text: ad.text, headline: ad.headline, cta: ad.cta, audienceId: ad.audienceId }}
+        submitLabel="Save"
+        onSubmit={(values) => act({ action: "ad", id: ad.id, ...values })}
+      />
+    </Card>
+  )
+}

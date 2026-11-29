@@ -8,6 +8,7 @@ import { toast } from "sonner"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { formatWhen, PlatformPreviews, PublishPostDialog } from "@/components/company/publish-post-dialog"
 import { CampaignBrandContext, CampaignPostViewDialog, postLabel, postMediaType } from "@/components/dashboard/campaign-creatives"
+import { SocialConnectDialog } from "@/components/company/social-connect-dialog"
 import { SocialIcon } from "@/components/company/social-icon"
 import { CollectionView } from "@/components/dashboard/collection-view"
 import { thumbnailIcon } from "@/components/dashboard/grid-card"
@@ -18,6 +19,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { VideoThumbnail } from "@/components/ui/video-thumbnail"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { addCampaignCreative, creativeStatus, deleteCampaignCreative, READY_FOR_REVIEW, updateCampaignCreative, watchCompanyCampaignCreatives, type CampaignCreative } from "@/lib/campaign-creatives"
 import { uploadFileToStorage } from "@/lib/documents"
 import { mediaKindForFile } from "@/lib/media"
@@ -71,6 +73,40 @@ function PostMedia({ post }: { post: CampaignCreative }) {
     : <img src={post.mediaUrl} alt="" loading="lazy" className="size-full object-cover" />
 }
 
+/** A post like Instagram shows it: the picture, the company's name and caption with more, then the date. */
+function PostCard({ post, name, when, onOpen }: { post: CampaignCreative; name: string; when: string; onOpen: () => void }) {
+  const [expanded, setExpanded] = useState(false)
+  const phone = useIsMobile()
+  const caption = post.body?.trim() ?? ""
+  const long = caption.length > 90
+  const frame = "block aspect-square w-full overflow-hidden bg-muted sm:rounded-2xl"
+  return (
+    <article className="min-w-0">
+      {phone ? (
+        // Phones show the post right here: videos play in place, no window.
+        <div className={frame}>
+          {!post.mediaUrl ? thumbnailIcon(ImageIcon) : postMediaType(post) === "video" ? (
+            <video src={post.mediaUrl} controls playsInline preload="metadata" className="size-full object-cover" />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={post.mediaUrl} alt="" loading="lazy" className="size-full object-cover" />
+          )}
+        </div>
+      ) : (
+        <button type="button" onClick={onOpen} aria-label={`Open ${postLabel(post)}`} className={`${frame} outline-none focus-visible:ring-2 focus-visible:ring-ring`}>
+          {post.mediaUrl ? <PostMedia post={post} /> : thumbnailIcon(ImageIcon)}
+        </button>
+      )}
+      <p className="mt-2 whitespace-pre-line text-sm leading-relaxed">
+        <span className="font-semibold">{name}</span>{" "}
+        {long && !expanded ? `${caption.slice(0, 90).trimEnd()}…` : caption}
+        {long && !expanded && <>{" "}<button type="button" onClick={() => setExpanded(true)} className="text-muted-foreground">more</button></>}
+      </p>
+      <p className="mt-1 text-xs text-muted-foreground">{when}</p>
+    </article>
+  )
+}
+
 /** Pill buttons that narrow a list, beside the search in the filter bar. */
 export function PillFilter<T extends string>({ options, value, onChange }: { options: { value: T; label: string }[]; value: T; onChange: (value: T) => void }) {
   return (
@@ -97,7 +133,7 @@ export function PillFilter<T extends string>({ options, value, onChange }: { opt
  * The Social page's front: connected accounts and a direct view of every post.
  */
 export function SocialOverview() {
-  const { company, sectionHref } = useCompanyPage()
+  const { company } = useCompanyPage()
   const { info, reload, request } = useSocialAccounts(company.id)
   const [numbers, setNumbers] = useState<{ accounts: AccountNumbers[]; posts: PostNumbers[] }>({ accounts: [], posts: [] })
   const [posts, setPosts] = useState<CampaignCreative[]>([])
@@ -105,6 +141,7 @@ export function SocialOverview() {
   const [openId, setOpenId] = useState<string | null>(null)
   const [publishingId, setPublishingId] = useState<string | null>(null)
   const [loaded, setLoaded] = useState(false)
+  const [connectOpen, setConnectOpen] = useState(false)
 
   useEffect(() => {
     setLoaded(false)
@@ -209,7 +246,7 @@ export function SocialOverview() {
       {info && !info.configured ? (
         <p className="rounded-lg bg-muted/50 px-4 py-3 text-sm text-muted-foreground">
           {info.role === "agency" ? (
-            <>Add your SocialAPI key in <Link href="/dashboard/account/agency" className="font-medium text-foreground underline underline-offset-4">Agency settings</Link> so posts can go out and followers show here.</>
+            <>Add your SocialAPI key in <Link href="/admin/account/agency" className="font-medium text-foreground underline underline-offset-4">Agency settings</Link> so posts can go out and followers show here.</>
           ) : (
             "Posting to your accounts isn't switched on yet. You can still write posts; they go to your agency."
           )}
@@ -244,11 +281,11 @@ export function SocialOverview() {
       )}
 
       <section aria-label="Posts">
-        {/* Nothing posted and nothing connected: point to Marketing Settings, where accounts are connected. */}
+        {/* Nothing posted and nothing connected: connect an account right here. */}
         {loaded && allPosts.length === 0 && accounts.length === 0 && info?.configured ? (
           <div className="rounded-2xl border border-dashed border-border p-8 text-center">
             <p className="text-sm text-muted-foreground">No social accounts connected yet.</p>
-            <Button asChild size="sm" className="mt-4"><Link href={sectionHref("marketing-settings")}>Connect accounts</Link></Button>
+            <Button type="button" size="sm" className="mt-4" onClick={() => setConnectOpen(true)}>Connect accounts</Button>
           </div>
         ) : (
         <CollectionView
@@ -258,10 +295,11 @@ export function SocialOverview() {
           searchFields={searchPost}
           searchPlaceholder="Search posts"
           viewKey="social-posts"
-          fixedView="list"
-          listStyle="thumbnail"
-          hideToolbar
+          fixedView="grid"
+          gridClassName="mx-auto w-full max-w-xl grid-cols-1 sm:grid-cols-1 lg:grid-cols-1"
+          gridItem={(post) => <PostCard post={post} name={company.name} when={formatWhen(new Date(postTime(post)).toISOString())} onOpen={() => setOpenId(post.id)} />}
           loading={!loaded}
+          createAction={{ label: "New post", onClick: () => setWriting(true) }}
           empty={{ icon: ImageIcon, title: allPosts.length ? "No posts here" : "No posts yet" }}
           card={(post) => ({
             title: postLabel(post),
@@ -290,6 +328,7 @@ export function SocialOverview() {
         />
       </CampaignBrandContext.Provider>
       <PublishPostDialog post={allPosts.find((post) => post.id === publishingId) ?? null} companyId={company.id} open={publishingId !== null} onOpenChange={(open) => { if (!open) setPublishingId(null) }} />
+      <SocialConnectDialog companyId={company.id} platforms={["linkedin", "instagram", "facebook", "twitter"]} open={connectOpen} onOpenChange={setConnectOpen} title="Connect an account" text="Sign in on the platform, then you'll come straight back here." />
     </div>
   )
 }

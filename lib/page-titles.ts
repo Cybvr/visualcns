@@ -9,20 +9,19 @@ const DASHBOARD_SECTION_TITLES: Record<string, string> = {
   companies: "Companies",
   contracts: "Contracts",
   documents: "Documents",
-  drive: "Drive",
+  artifacts: "Artifacts",
+  drive: "Artifacts",
   email: "Email",
-  estimates: "Estimates",
   invoices: "Invoices",
-  leads: "Leads",
+  crm: "Databases",
+  leads: "Databases",
   media: "Media",
   notes: "Notes",
   overview: "Overview",
   projects: "Campaigns",
-  schedules: "Schedules",
-  seo: "SEO",
   settings: "Settings",
   tasks: "Tasks",
-  users: "Contacts",
+  users: "Databases",
   visitors: "Visitors",
 }
 
@@ -40,14 +39,10 @@ const COMPANY_SECTION_TITLES: Record<string, string> = {
   notifications: "Notifications",
   projects: "Campaigns",
   social: "Social Media",
-  pulse: "Marketing",
   marketing: "Marketing",
-  reviews: "Reviews",
-  insights: "Insights",
-  seo: "SEO",
-  "google-ads": "Google Ads",
-  "business-profile": "Business Profile",
-  "marketing-settings": "Marketing Settings",
+  leads: "Leads",
+  outreach: "Outreach",
+  ads: "Ads",
   assets: "Assets",
   "websites-home": "Websites",
   "finance-home": "Finance",
@@ -95,7 +90,7 @@ export function dashboardPageTitle(pathname: string, searchParams?: SearchParams
   const record = segments[2]
   const action = segments[3]
 
-  if (!section) return "Home"
+  if (!section) return "New"
 
   if (section === "account") {
     const accountTitles: Record<string, string> = {
@@ -115,14 +110,13 @@ export function dashboardPageTitle(pathname: string, searchParams?: SearchParams
   if (section === "settings") return record === "business" ? "Organization Profile" : "Settings"
   if (section === "clients" || section === "companies") {
     const clientRef = record || searchParams?.get("client")
-    if (!clientRef) return "Companies"
+    if (!clientRef) return "Databases"
     if (action === "edit") return "Edit Company"
     const tab = searchParams?.get("tab") || (searchParams?.get("campaign") || searchParams?.get("task") ? "projects" : null)
     return tab === "activity" ? "Home" : tab === "about" ? "Settings" : companySectionTitle(tab, "Home")
   }
   if (section === "contracts") return recordSection("Contracts", "Contract", record, action)
   if (section === "documents") return recordSection("Documents", "Document", record, action)
-  if (section === "estimates") return recordSection("Estimates", "Estimate", record, action)
   if (section === "invoices") return recordSection("Invoices", "Invoice", record, action)
   if (section === "projects") return record ? "Campaign" : "Campaigns"
   if (section === "tasks") return record ? "Task" : "Tasks"

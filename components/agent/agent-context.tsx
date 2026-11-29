@@ -59,7 +59,7 @@ export type AgentMessage = {
 }
 
 /** A document Ngai made, which opens beside the chat like an artifact. */
-export type AgentArtifact = { kind: "document" | "invoice" | "estimate" | "contract"; id: string; title: string }
+export type AgentArtifact = { kind: "document" | "invoice" | "contract"; id: string; title: string }
 
 export type AgentPlan = {
   title: string
@@ -74,7 +74,7 @@ const PLAN_MARKER = "\n␞::ngai-plan::"
 const STEP_MARKER = "␞::ngai-step::"
 const ANSWER_MARKER = "␞::ngai-answer::"
 const ARTIFACT_MARKER = "\n␞::ngai-artifacts::"
-const ARTIFACT_KINDS = ["document", "invoice", "estimate", "contract"]
+const ARTIFACT_KINDS = ["document", "invoice", "contract"]
 
 /** Takes the list of documents made this turn off the end of the reply. */
 function splitArtifacts(raw: string): { rest: string; artifacts?: AgentArtifact[] } {
@@ -120,11 +120,22 @@ function splitStream(raw: string): { steps: string[]; answer: string } {
   return { steps, answer: head.includes(STEP_MARKER) ? "" : raw }
 }
 
+/** The document or invoice a chat was started beside. It travels with the chat. */
+export type AgentChatContext = { kind: "document" | "invoice"; id: string; title: string }
+
+function validChatContext(value: unknown): AgentChatContext | undefined {
+  if (!value || typeof value !== "object") return undefined
+  const { kind, id, title } = value as Record<string, unknown>
+  if ((kind !== "document" && kind !== "invoice") || typeof id !== "string" || !id) return undefined
+  return { kind, id, title: typeof title === "string" ? title : "" }
+}
+
 export type AgentConversation = {
   id: string
   title: string
   messages: AgentMessage[]
   updatedAt?: number
+  context?: AgentChatContext
 }
 
 interface AgentContextValue {
@@ -142,6 +153,11 @@ interface AgentContextValue {
   reset: () => void
   selectConversation: (id: string) => void
   deleteConversations: (ids: string[]) => Promise<void>
+  /** The open chat's document or invoice, when this chat isn't already beside it. */
+  conversationContext: AgentChatContext | null
+  /** Tells the chat which document or invoice is open beside it, or null when none is. */
+  setItemContext: (context: AgentChatContext | null) => void
+  renameConversation: (id: string, title: string) => void
 }
 
 const AgentContext = createContext<AgentContextValue | null>(null)
@@ -177,12 +193,21 @@ export function AgentProvider({
   surface = "agency_dashboard",
   companyContext,
   campaignContext,
+  documentContext: documentContextProp,
+  invoiceContext: invoiceContextProp,
+  initialConversationId,
 }: {
+  /** Opens this chat once the chats load, e.g. one carried over from the main chat. */
+  initialConversationId?: string
   children: ReactNode
   surface?: "agency_dashboard" | "client_portal"
   companyContext?: { id: string; name: string }
   /** Opened inside one campaign, so "this campaign" means that one. */
   campaignContext?: { id: string; title: string }
+  /** Open beside a document, so "this document" means that one. */
+  documentContext?: { id: string; title: string }
+  /** Open beside an invoice, so "this invoice" means that one. */
+  invoiceContext?: { id: string; title: string }
 }) {
   const { appUser, user } = useAuth()
   const [open, setOpen] = useState(false)
@@ -191,6 +216,10 @@ export function AgentProvider({
   const [conversationsLoading, setConversationsLoading] = useState(true)
   const [activeConversationId, setActiveConversationId] = useState("")
   const [sending, setSending] = useState(false)
+  // The item open beside the shared chat (in the Ngai workspace). A provider made for one item passes it as a prop instead.
+  const [itemContext, setItemContext] = useState<AgentChatContext | null>(null)
+  const documentContext = useMemo(() => documentContextProp ?? (itemContext?.kind === "document" ? { id: itemContext.id, title: itemContext.title } : undefined), [documentContextProp, itemContext])
+  const invoiceContext = useMemo(() => invoiceContextProp ?? (itemContext?.kind === "invoice" ? { id: itemContext.id, title: itemContext.title } : undefined), [invoiceContextProp, itemContext])
   const nextId = useRef(1)
 
   useEffect(() => {
@@ -224,11 +253,13 @@ export function AgentProvider({
                 .map((message) => ({ ...message, id: String(message.id), ...(Array.isArray(message.images) ? { images: message.images.filter((url): url is string => typeof url === "string") } : {}), ...(Array.isArray(message.files) ? { files: message.files.filter((file): file is AgentFile => Boolean(file) && typeof file.url === "string" && typeof file.name === "string") } : {}), ...(validMentions(message.mentions).length ? { mentions: validMentions(message.mentions) } : {}) }))
             : []
           const updatedAt = chat.data().updatedAt
+          const context = validChatContext(chat.data().context)
           return {
             id: chat.id,
             title: String(chat.data().title || NEW_CHAT_TITLE),
             messages: chatMessages,
             ...(updatedAt instanceof Timestamp ? { updatedAt: updatedAt.toMillis() } : {}),
+            ...(context ? { context } : {}),
           }
         })
 
@@ -283,7 +314,7 @@ export function AgentProvider({
       if (!user?.uid) return
       void setDoc(
         doc(db, "agentConversations", user.uid, "chats", conversation.id),
-        { title: conversation.title || NEW_CHAT_TITLE, messages: conversation.messages.slice(-MAX_HISTORY_MESSAGES), updatedAt: Timestamp.now() },
+        { title: conversation.title || NEW_CHAT_TITLE, messages: conversation.messages.slice(-MAX_HISTORY_MESSAGES), updatedAt: Timestamp.now(), ...(conversation.context ? { context: conversation.context } : {}) },
         { merge: true },
       ).catch((error) => console.error("Agent history save failed", error))
     },
@@ -324,10 +355,19 @@ export function AgentProvider({
       const fallbackTitle = content.slice(0, 56) || (fileAttachments.length ? fileAttachments[0].name : "Shared a file")
       const title = existing?.title && existing.title !== NEW_CHAT_TITLE ? existing.title : fallbackTitle
       const pending = [...history, { id: assistantId, role: "assistant" as const, content: "" }]
+      // Beside a document or invoice, the chat remembers it; reopened elsewhere, it still points there.
+      const context: AgentChatContext | undefined = documentContext
+        ? { kind: "document", ...documentContext }
+        : invoiceContext
+          ? { kind: "invoice", ...invoiceContext }
+          : existing?.context
+      const sentDocumentContext = documentContext ?? (context?.kind === "document" ? { id: context.id, title: context.title } : undefined)
+      const sentInvoiceContext = invoiceContext ?? (context?.kind === "invoice" ? { id: context.id, title: context.title } : undefined)
+      const remember = (list: AgentMessage[]) => rememberConversation({ id: conversationId, title, messages: list, ...(context ? { context } : {}) })
 
       setActiveConversationId(conversationId)
       setMessages(pending)
-      rememberConversation({ id: conversationId, title, messages: history })
+      remember(history)
       setSending(true)
 
       // A plan lives outside the text, so spell it out for the model to follow on "go ahead".
@@ -348,7 +388,7 @@ export function AgentProvider({
           const response = await fetch("/api/agent", {
             method: "POST",
             headers: { "content-type": "application/json", Authorization: `Bearer ${await currentUser.getIdToken()}` },
-            body: JSON.stringify({ messages: payload, firstName, surface, companyContext, campaignContext, conversationId }),
+            body: JSON.stringify({ messages: payload, firstName, surface, companyContext, campaignContext, documentContext: sentDocumentContext, invoiceContext: sentInvoiceContext, conversationId }),
           })
 
           if (!response.ok || !response.body) {
@@ -358,7 +398,7 @@ export function AgentProvider({
                 : "Sorry, I could not respond just now. Please try again."
             const failed = [...history, { id: assistantId, role: "assistant" as const, content: message }]
             setMessages(failed)
-            rememberConversation({ id: conversationId, title, messages: failed })
+            remember(failed)
             return
           }
 
@@ -382,17 +422,17 @@ export function AgentProvider({
           acc = text.trim() ? text : plan ? "Here's what I'll do." : "I did not catch that. Could you rephrase?"
           const completed = [...history, { id: assistantId, role: "assistant" as const, content: acc, ...(steps.length ? { steps } : {}), ...(form ? { form } : {}), ...(plan ? { plan } : {}), ...(artifacts ? { artifacts } : {}) }]
           setMessages(completed)
-          rememberConversation({ id: conversationId, title, messages: completed })
+          remember(completed)
         } catch {
           const failed = [...history, { id: assistantId, role: "assistant" as const, content: "Something went wrong reaching the assistant." }]
           setMessages(failed)
-          rememberConversation({ id: conversationId, title, messages: failed })
+          remember(failed)
         } finally {
           setSending(false)
         }
       })()
     },
-    [messages, sending, firstName, activeConversationId, conversations, rememberConversation, user, surface, companyContext, campaignContext, trackEvent],
+    [messages, sending, firstName, activeConversationId, conversations, rememberConversation, user, surface, companyContext, campaignContext, documentContext, invoiceContext, trackEvent],
   )
 
   const rateResponse = useCallback((messageId: string, feedback: AgentMessage["feedback"] | null) => {
@@ -443,10 +483,32 @@ export function AgentProvider({
     }
   }, [user?.uid, sending, activeConversationId, conversations, reset])
   const toggle = useCallback(() => setOpen((current) => !current), [])
+  const renameConversation = useCallback((id: string, title: string) => {
+    const conversation = conversations.find((item) => item.id === id)
+    if (conversation) rememberConversation({ ...conversation, title })
+  }, [conversations, rememberConversation])
+
+  // Beside a document or invoice, carry on the chat you came from, or else the latest one about this item.
+  const picked = useRef(false)
+  useEffect(() => {
+    if (picked.current || conversationsLoading) return
+    picked.current = true
+    const item = documentContext ?? invoiceContext
+    const kind = documentContext ? "document" : "invoice"
+    const target = (initialConversationId && conversations.find((chat) => chat.id === initialConversationId))
+      || (item ? conversations.find((chat) => chat.context?.kind === kind && chat.context.id === item.id && chat.messages.length > 0) : undefined)
+    if (target) selectConversation(target.id)
+  }, [conversationsLoading, conversations, initialConversationId, documentContext, invoiceContext, selectConversation])
+
+  // Only when this chat isn't already open beside its document or invoice.
+  const conversationContext = useMemo(() => {
+    if (documentContext || invoiceContext) return null
+    return conversations.find((item) => item.id === activeConversationId)?.context ?? null
+  }, [documentContext, invoiceContext, conversations, activeConversationId])
 
   const value = useMemo(
-    () => ({ open, setOpen, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, rateResponse, reset, selectConversation, deleteConversations }),
-    [open, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, rateResponse, reset, selectConversation, deleteConversations],
+    () => ({ open, setOpen, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, rateResponse, reset, selectConversation, deleteConversations, conversationContext, setItemContext, renameConversation }),
+    [open, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, rateResponse, reset, selectConversation, deleteConversations, conversationContext, renameConversation],
   )
 
   return <AgentContext.Provider value={value}>{children}</AgentContext.Provider>

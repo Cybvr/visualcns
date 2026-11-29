@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { Bell, House, Settings } from "lucide-react"
+import { Bell, FolderOpen, House } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
@@ -11,7 +11,7 @@ import type { SectionNavItem } from "@/components/company/section-nav"
 import type { CompanyDetailsPatch } from "@/components/company/company-sidebar"
 import type { BrandKit } from "@/lib/organizations"
 import { siteUrl } from "@/lib/email-composer"
-import type { Contract, Estimate, Invoice } from "@/lib/billing"
+import type { Contract, Invoice } from "@/lib/billing"
 import type { CompanyDocument } from "@/lib/company-documents"
 import type { CompanyLink, PublicTeamMember } from "@/lib/organizations"
 import type { Project } from "@/lib/projects"
@@ -21,8 +21,8 @@ import type { AppUser } from "@/lib/users"
 export { COMPANY_SECTIONS, isCompanySection, type CompanySectionKey } from "@/components/company/company-sections"
 
 /** Marketing pages after Social Media, in menu order. Overview comes first, before Campaigns. */
-const MARKETING_PAGE_KEYS: CompanySectionKey[] = ["reviews", "insights", "seo", "google-ads", "business-profile", "marketing-settings"]
-const MARKETING_KEYS: CompanySectionKey[] = ["marketing", ...MARKETING_PAGE_KEYS, "websites-home", "finance-home", "security-home"]
+const OLD_MARKETING_KEYS = ["brand-health", "pulse", "reports", "insights", "seo", "reviews", "google-ads", "business-profile", "marketing-settings"]
+const MARKETING_KEYS: CompanySectionKey[] = ["marketing", "keywords", "competitors", "audiences", "leads", "outreach", "ads", "websites-home", "finance-home", "security-home"]
 
 export interface CompanyPagePerson {
   id: string
@@ -69,8 +69,10 @@ export interface CompanyPageAdmin {
   /** Attach a contact to this company (if needed) and make them the primary contact. */
   onSelectPrimaryContact?: (contactId: string) => Promise<void>
   reload: () => Promise<void>
-  /** Logo, name, public address and delete, shown at the top of About. */
-  profileSettings?: ReactNode
+  /** Removes the client's account; offered as Delete client in the header menu. */
+  onDeleteClient?: () => Promise<void>
+  /** Logo, name and public address, shown at the top of the account details. */
+  profileSettings?: (extra: ReactNode) => ReactNode
 }
 
 export interface CompanyPageData {
@@ -81,7 +83,6 @@ export interface CompanyPageData {
   projects: Project[]
   invoices: Invoice[]
   contracts: Contract[]
-  estimates: Estimate[]
   documents?: CompanyDocument[]
   admin?: CompanyPageAdmin
   emptyProjectsLabel?: string
@@ -162,8 +163,6 @@ export function CompanyPageProvider({
     // Tasks and media live inside each campaign, so they have no menu entry of their own.
     const visible = COMPANY_SECTIONS
       .filter((item) => item.key !== "tasks")
-      // Reports (Pulse) is now Marketing; its old address redirects there.
-      .filter((item) => item.key !== "pulse")
       // Team sits on Account in the dashboard tabs.
       .filter((item) => mode === "routes" || item.key !== "team")
       .filter((item) => mode === "routes" || item.key !== "ngai")
@@ -179,13 +178,14 @@ export function CompanyPageProvider({
       .filter((item) => item.key !== "customers" || canSeeVisitors)
     if (mode !== "routes") {
       // Dashboard tabs open on Home: the company's activity, with its name and logo on top.
-      // About holds the client's editable details, so it's called Settings and goes last.
+      // The account details sit on Home, so there is no Account or Content tab.
+      // Documents and Assets are one Artifacts tab here, and Billing, Customers and Security stay off it.
       const home = visible.find((item) => item.key === "activity")
-      const settings = visible.find((item) => item.key === "about")
       return [
         ...(home ? [{ ...home, label: "Home", icon: House }] : []),
-        ...visible.filter((item) => item.key !== "activity" && item.key !== "about"),
-        ...(settings ? [{ ...settings, label: "Account", icon: Settings }] : []),
+        ...visible
+          .filter((item) => !["activity", "about", "content", "assets", "billings", "customers", "visitors", "security-home", "social", "analytics", "projects", "tasks"].includes(item.key))
+          .map((item) => item.key === "documents" ? { ...item, label: "Artifacts", icon: FolderOpen } : item),
       ]
     }
     const about = visible.find((item) => item.key === "about")!
@@ -199,10 +199,16 @@ export function CompanyPageProvider({
       find("sites"),
       find("domains"),
       find("marketing"),
-      find("projects"),
-      find("assets"),
+      find("keywords"),
+      find("competitors"),
+      find("audiences"),
+      find("outreach"),
       find("social"),
-      ...MARKETING_PAGE_KEYS.map(find),
+      find("ads"),
+      find("projects"),
+      find("leads"),
+      find("content"),
+      find("assets"),
       find("finance-home"),
       find("documents"),
       find("billings"),
@@ -217,15 +223,17 @@ export function CompanyPageProvider({
 
   const basePath = mode === "routes" ? `/${pathname.split("/")[1] ?? ""}` : pathname
   const requested = mode === "routes" ? pathname.split("/")[2] : searchParams.get("tab")
-  // "brand-health" is Pulse's old key; keep links that still use it working.
-  const requestedSection = requested === "brand-health"
-    ? "pulse"
-    : requested === "tasks"
+  // Old Marketing pages (Pulse, Insights, SEO and the rest) are now the one Marketing page.
+  const requestedSection = OLD_MARKETING_KEYS.includes(requested ?? "")
+    ? "marketing"
+    : requested === "tasks" || (mode !== "routes" && requested === "social")
       ? "projects"
-      : requested === "drive" || requested === "documents" || requested === "media" || requested === "notes" || requested === "finance"
+      : requested === "drive" || requested === "documents" || requested === "media" || requested === "notes" || requested === "finance" || (mode !== "routes" && requested === "assets")
         ? "documents"
       : requested === "settings"
         ? "about"
+        : mode === "routes" && requested === "creators"
+          ? "leads"
         : mode === "routes" && requested === "notifications"
             ? "activity"
             : requested

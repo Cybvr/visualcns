@@ -1,6 +1,6 @@
 "use client"
 
-import { SidebarTakeoverMenu } from "@/components/company/sidebar-takeover"
+import { SidebarTakeoverMenu, useSidebarTakeoverState } from "@/components/company/sidebar-takeover"
 import * as React from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
@@ -57,6 +57,53 @@ export type NavLink = {
   items?: Array<{ label: string; href: string; icon: ComponentType<{ className?: string }>; adminOnly?: boolean }>
 }
 
+/** How many recent chats the sidebar lists; the rest are on All chats. */
+const RECENT_CHATS = 8
+
+/** The latest Ngai chats under the main links, with a link to the full list. */
+function RecentChats({ onNavigate }: { onNavigate: () => void }) {
+  const pathname = usePathname()
+  const router = useRouter()
+  const takeover = useSidebarTakeoverState()
+  const { conversations, activeConversationId, selectConversation } = useAgent()
+  const chats = conversations
+    .filter((conversation) => conversation.messages.length > 0)
+    .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
+    .slice(0, RECENT_CHATS)
+  const onChat = pathname === "/admin" || pathname.startsWith("/admin/chat/")
+  if (takeover || chats.length === 0) return null
+
+  return (
+    <SidebarGroup className="pt-0 group-data-[collapsible=icon]:hidden">
+      <p className="surface-section-label px-2 pb-1 pt-3">Recent chats</p>
+      <SidebarMenu className="gap-0.5">
+        {chats.map((chat) => (
+          <SidebarMenuItem key={chat.id}>
+            <SidebarMenuButton
+              type="button"
+              isActive={onChat && chat.id === activeConversationId}
+              className={mobileNavButton}
+              title={chat.title}
+              onClick={() => {
+                selectConversation(chat.id)
+                onNavigate()
+                router.push(`/admin/chat/${encodeURIComponent(chat.id)}`)
+              }}
+            >
+              <span className="sidebar-nav-label truncate">{chat.title || "New chat"}</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        ))}
+        <SidebarMenuItem>
+          <SidebarMenuButton asChild isActive={pathname === "/admin/chats"} className={cn(mobileNavButton, "text-muted-foreground")}>
+            <Link href="/admin/chats" onClick={onNavigate}><span className="sidebar-nav-label">All chats</span></Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      </SidebarMenu>
+    </SidebarGroup>
+  )
+}
+
 function isActive(pathname: string, href: string, rootHref: string, alsoActive: string[] = []) {
   if (alsoActive.some((path) => pathname.startsWith(path))) return true
   return href === rootHref ? pathname === rootHref : pathname.startsWith(href)
@@ -87,7 +134,7 @@ export function AppSidebar({
   const { isImpersonating, stopViewingAs } = useAuth()
   const { open: agentOpen, setOpen: setAgentOpen, reset } = useAgent()
   const { isMobile, setOpenMobile } = useSidebar()
-  const brandHref = isMobile ? "/dashboard/chat" : rootHref
+  const brandHref = rootHref
   const displayedBrandName = brandName?.trim() || "VisualCNS"
   const sidebarLogoUrl = displayedBrandName.toLowerCase() === "visualcns" ? undefined : brandLogoUrl
 
@@ -109,7 +156,7 @@ export function AppSidebar({
       {...props}
     >
       <div className="group/sidebar flex min-h-0 flex-1 flex-col overflow-hidden text-foreground">
-        <SidebarHeader className="group-data-[collapsible=icon]:p-1">
+        <SidebarHeader className="pb-0 group-data-[collapsible=icon]:p-1">
           <div className="flex h-12 items-center gap-2 group-data-[collapsible=icon]:justify-center">
             <Link
               href={brandHref}
@@ -122,7 +169,7 @@ export function AppSidebar({
           </div>
         </SidebarHeader>
         <SidebarContent>
-          <SidebarGroup className="group-data-[collapsible=icon]:p-1">
+          <SidebarGroup className="pt-0 group-data-[collapsible=icon]:p-1">
               <SidebarMenu className="gap-0.5 max-md:gap-1.5">
               {/* While a campaign is open its sections replace these links, with a way back. */}
               <SidebarTakeoverMenu sections={navLinks.map((link) => (
@@ -171,14 +218,14 @@ export function AppSidebar({
                         type="button"
                         isActive={isActive(pathname, link.href, rootHref, link.alsoActive)}
                         tooltip={link.label}
-                        className={cn(mobileNavButton, "h-11 !w-fit !rounded-sm bg-card pr-4 font-medium shadow-xs hover:bg-card/80 group-data-[collapsible=icon]:!w-8 [&_.sidebar-nav-label]:!text-base [&>svg]:size-5")}
+                        className={mobileNavButton}
                         onClick={() => {
                           reset()
                           handleNavigate(link.adminOnly)
                           if (pathname !== link.href) router.push(link.href)
                         }}
                       >
-                        <link.icon className="h-5 w-5" />
+                        <link.icon className="h-4 w-4" />
                         <span className="sidebar-nav-label">{link.label}</span>
                       </SidebarMenuButton>
                     ) : link.opensAgent ? (
@@ -194,10 +241,10 @@ export function AppSidebar({
                       </SidebarMenuButton>
                     ) : (
                       <SidebarMenuButton asChild isActive={isActive(pathname, link.href, rootHref, link.alsoActive)} tooltip={link.label} className={mobileNavButton}>
-                        <Link href={link.href} onClick={() => handleNavigate(link.adminOnly)} className={link.href === "/dashboard/email/inbox" ? "relative" : undefined} aria-label={link.href === "/dashboard/email/inbox" && unreadEmailCount > 0 ? `${link.label}, ${unreadEmailCount} unread` : undefined}>
+                        <Link href={link.href} onClick={() => handleNavigate(link.adminOnly)} className={link.href === "/admin/email/inbox" ? "relative" : undefined} aria-label={link.href === "/admin/email/inbox" && unreadEmailCount > 0 ? `${link.label}, ${unreadEmailCount} unread` : undefined}>
                           <link.icon className="h-4 w-4" />
-                          <span className={cn("sidebar-nav-label", link.href === "/dashboard/email/inbox" && unreadEmailCount > 0 && "font-semibold")}>{link.label}</span>
-                          {link.href === "/dashboard/email/inbox" && unreadEmailCount > 0 && (
+                          <span className={cn("sidebar-nav-label", link.href === "/admin/email/inbox" && unreadEmailCount > 0 && "font-semibold")}>{link.label}</span>
+                          {link.href === "/admin/email/inbox" && unreadEmailCount > 0 && (
                             <span className="ml-auto rounded-full bg-button px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums text-button-foreground group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:-right-1 group-data-[collapsible=icon]:-top-1" aria-hidden="true">
                               {unreadEmailCount > 99 ? "99+" : unreadEmailCount}
                             </span>
@@ -215,6 +262,7 @@ export function AppSidebar({
             </SidebarMenu>
             {navExtra && <div className="mt-2 group-data-[collapsible=icon]:hidden">{navExtra}</div>}
           </SidebarGroup>
+          {navLinks.some((link) => link.startsNewChat) && <RecentChats onNavigate={() => handleNavigate()} />}
         </SidebarContent>
       </div>
       <SidebarRail />
