@@ -145,7 +145,7 @@ function searchDraft(draft: EmailDraftRecord) {
 }
 
 function searchReceivedMessage(message: ReceivedMessage) {
-  return [message.from, message.to.join(", "), message.subject, message.text || ""]
+  return [message.from, message.to.join(", "), message.subject, message.text || message.snippet || ""]
 }
 
 const LIST_SORTS: SortOption<ContactList>[] = [

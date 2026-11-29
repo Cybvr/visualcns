@@ -22,6 +22,8 @@ export type ReceivedMessage = {
   messageId?: string | null
   html?: string | null
   text?: string | null
+  /** Short body preview from the inbox list; the full body loads when the message opens. */
+  snippet?: string | null
   headers?: Record<string, string> | null
   attachments?: ReceivedAttachment[]
 }
