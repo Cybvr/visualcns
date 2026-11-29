@@ -1,42 +1,37 @@
-import { initializeApp } from 'firebase/app';
-import {
-  getFirestore,
-  collection,
-  doc,
-  getDocs,
-  query,
-  where,
-  setDoc,
-  limit,
-} from 'firebase/firestore';
+import { cert, getApps, initializeApp } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
 
 // Seeds the five VisualCNS newsletters as reusable email templates.
-// Mirrors scripts/seed-email-templates.mjs: same client SDK, same owner
-// lookup, same emailTemplates doc shape (`${companyId}__${id}`).
+//
+// Uses the Firebase ADMIN SDK (service account), so it bypasses the
+// emailTemplates security rules (create requires an admin) and can run
+// unattended, including in a Claude cloud session.
+//
+// Reads the same service-account env vars as lib/firebase-admin.ts:
+//   FIREBASE_PROJECT_ID (or NEXT_PUBLIC_FIREBASE_PROJECT_ID)
+//   FIREBASE_CLIENT_EMAIL
+//   FIREBASE_PRIVATE_KEY
+// Add them in the environment's settings, then run:
+//   node scripts/seed-newsletters.mjs
+// Override the workspace owner with SEED_OWNER_EMAIL=you@example.com.
 //
 // Each body is EMAIL-SAFE inner content only. The app wraps every template
 // in its branded shell at send time (logo header, the subject as the <h1>,
 // and the footer with address, socials and unsubscribe), so the body holds
 // just the message: inline-styled <p>, <ul>, a button and the sign-off.
-//
-// Run (same env as the other seeders):
-//   node scripts/seed-newsletters.mjs
-// Override the workspace owner with SEED_OWNER_EMAIL=you@example.com.
 
-const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-};
+const app = getApps()[0] ?? initializeApp({
+  credential: cert({
+    projectId: process.env.FIREBASE_PROJECT_ID || process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+    clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
+    privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
+  }),
+});
 
-const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
+// REST transport instead of gRPC, so writes go through the cloud HTTPS proxy.
+db.settings({ preferRest: true });
 
-// Owner whose workspace the templates live in. companyId defaults to the uid
-// (see lib/users.ts), so we read it off the users doc rather than hardcoding.
 const OWNER_EMAIL = process.env.SEED_OWNER_EMAIL || 'jide.pinheiro@gmail.com';
 
 // A styled button baked into the body so it shows in the editor and travels
@@ -138,9 +133,7 @@ const newsletterTemplates = [
 ];
 
 async function resolveOwner() {
-  const snapshot = await getDocs(
-    query(collection(db, 'users'), where('email', '==', OWNER_EMAIL), limit(1))
-  );
+  const snapshot = await db.collection('users').where('email', '==', OWNER_EMAIL).limit(1).get();
   if (snapshot.empty) throw new Error(`No users doc for ${OWNER_EMAIL}`);
   const owner = snapshot.docs[0];
   const data = owner.data();
@@ -160,7 +153,7 @@ async function seed() {
   for (const template of newsletterTemplates) {
     try {
       const record = { ...template, companyId, createdBy, agencyId, updatedAt };
-      await setDoc(doc(db, 'emailTemplates', `${companyId}__${template.id}`), record, { merge: true });
+      await db.collection('emailTemplates').doc(`${companyId}__${template.id}`).set(record, { merge: true });
       console.log(`Seeded ${template.id}`);
     } catch (e) {
       console.error(`Failed to seed ${template.id}:`, e);
