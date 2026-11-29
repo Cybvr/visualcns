@@ -164,7 +164,7 @@ export async function GET(request: Request) {
       try {
         const gmail = await listGmailInbox(agencyId)
         const data = [...gmail.data, ...localMessages].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))
-        return NextResponse.json({ data, source: "gmail", hasMore: gmail.hasMore, partial: gmail.partial, warning: gmail.partial ? "Some Google messages could not be loaded. Try again to load the rest." : undefined })
+        return NextResponse.json({ data, source: "gmail", hasMore: gmail.hasMore, partial: gmail.partial, warning: gmail.warning || (gmail.partial ? "Some Google messages could not be loaded. Try again to load the rest." : undefined) })
       } catch (error) {
         // Show what we have, but distinguish a retryable outage from a dead OAuth grant.
         console.error("Gmail inbox load failed", error)

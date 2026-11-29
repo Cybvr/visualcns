@@ -229,7 +229,7 @@ export function EmailMessageSurfaces({
                   onCheckedChange={(checked) => onToggleReceived(message.id, checked)}
                   unread={!readReceivedIds.includes(message.id)}
                   read={readReceivedIds.includes(message.id)}
-                  preview={snippet(message.text)}
+                  preview={snippet(message.text || message.snippet)}
                   deleteLabel={`Delete message from ${message.from}`}
                   ariaLabel={`Open received email: ${message.subject}`}
                   compact={Boolean(selectedReceived)}

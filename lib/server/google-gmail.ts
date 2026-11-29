@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto"
 
+import { adminServices } from "@/lib/firebase-admin"
 import { getAgencySecret } from "@/lib/server/agency-secrets"
 import type { EmailAttachment } from "@/lib/email-attachments"
 import { cidReferences, inlineCidImages, normalizeCid } from "@/lib/server/inline-email-images"
@@ -35,6 +36,7 @@ export type GmailMessage = {
   threadId?: string
   labelIds?: string[]
   internalDate?: string
+  snippet?: string
   payload?: GmailPart
 }
 
@@ -77,7 +79,14 @@ function base64UrlDecode(value: string) {
   return Buffer.from(normalized + "=".repeat((4 - normalized.length % 4) % 4), "base64").toString("utf8")
 }
 
-function isRetryableGmailError(status: number, result: { error?: { errors?: Array<{ reason?: string }> } }) {
+/** A spent per-minute quota. Retrying within seconds only spends more of it. */
+export function gmailQuotaExceeded(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error || "")
+  return /quota exceeded|rate limit exceeded|user-rate limit|too many requests/i.test(message)
+}
+
+function isRetryableGmailError(status: number, result: { error?: { message?: string; errors?: Array<{ reason?: string }> } }) {
+  if (/quota exceeded/i.test(result.error?.message || "")) return false
   if (status === 429 || status >= 500) return true
   return status === 403 && Boolean(result.error?.errors?.some((item) => /rateLimit/i.test(item.reason || "")))
 }
@@ -310,9 +319,26 @@ function gmailMessagePayload(message: GmailMessage) {
   }
 }
 
-type GmailMessagePayload = ReturnType<typeof gmailMessagePayload>
-type GmailInbox = { data: GmailMessagePayload[]; hasMore: boolean; partial?: boolean }
-const gmailMessageCache = new Map<string, Map<string, GmailMessagePayload>>()
+/** What the inbox list shows. Bodies and attachments load when a message is opened. */
+type GmailInboxSummary = {
+  id: string
+  threadId: string | null
+  from: string
+  to: string[]
+  cc: string[]
+  subject: string
+  createdAt: string | null
+  messageId: string | null
+  snippet: string | null
+  unread?: boolean
+}
+type GmailInboxMessage = GmailInboxSummary & { unread: boolean; html: null; text: null }
+type GmailInbox = { data: GmailInboxMessage[]; hasMore: boolean; partial?: boolean; warning?: string }
+type InboxCache = { messages: Map<string, GmailInboxSummary>; cooldownUntil: number }
+
+const INBOX_PAGE_SIZE = 50
+const QUOTA_COOLDOWN_MS = 90_000
+const SUMMARY_HEADERS = ["From", "To", "Cc", "Subject", "Message-ID"]
 const inboxRequests = new Map<string, { promise: Promise<GmailInbox>; expiresAt: number }>()
 
 export function invalidateGmailInbox(agencyId: string) {
@@ -335,32 +361,100 @@ export async function changeGmailMessage(agencyId: string, id: string, action: "
   invalidateGmailInbox(agencyId)
 }
 
+function splitAddresses(value?: string) {
+  return value ? value.split(",").map((item) => item.trim()).filter(Boolean) : []
+}
+
+function gmailInboxSummary(message: GmailMessage): GmailInboxSummary {
+  const headers = headerMap(message.payload?.headers)
+  return {
+    id: message.id ? `gmail:${message.id}` : "",
+    threadId: message.threadId || null,
+    from: headers.from || "",
+    to: splitAddresses(headers.to),
+    cc: splitAddresses(headers.cc),
+    subject: headers.subject || "(No subject)",
+    createdAt: message.internalDate ? new Date(Number(message.internalDate)).toISOString() : null,
+    messageId: headers["message-id"] || null,
+    snippet: message.snippet || null,
+  }
+}
+
+// Server instances start cold often, so the list is also kept in Firestore. Without it every
+// cold start re-read the whole inbox from Gmail, which is what used up the per-minute quota.
+function inboxCacheDoc(agencyId: string) {
+  return adminServices().db.collection("agencies").doc(agencyId).collection("emailCache").doc("gmailInbox")
+}
+
+// One Firestore read per load keeps every server instance on the same list and quota pause.
+async function loadInboxCache(agencyId: string): Promise<InboxCache> {
+  const cache: InboxCache = { messages: new Map(), cooldownUntil: 0 }
+  try {
+    const data = (await inboxCacheDoc(agencyId).get()).data()
+    const stored = Array.isArray(data?.messages) ? data.messages as GmailInboxSummary[] : []
+    for (const item of stored) if (item?.id) cache.messages.set(item.id.replace(/^gmail:/, ""), item)
+    cache.cooldownUntil = typeof data?.cooldownUntil === "number" ? data.cooldownUntil : 0
+  } catch (error) {
+    console.error("Gmail inbox cache could not be read", error)
+  }
+  return cache
+}
+
+async function saveInboxCache(agencyId: string, cache: InboxCache) {
+  await inboxCacheDoc(agencyId).set({ messages: [...cache.messages.values()], cooldownUntil: cache.cooldownUntil, updatedAt: Date.now() })
+    .catch((error) => console.error("Gmail inbox cache could not be saved", error))
+}
+
+function cachedInbox(cache: InboxCache, warning: string): GmailInbox {
+  const data = [...cache.messages.values()].map((item) => ({ ...item, unread: Boolean(item.unread), html: null, text: null }))
+  return { data, hasMore: false, partial: true, warning }
+}
+
+const QUOTA_WARNING = "Google is limiting how fast your mailbox can be read. Showing saved emails; new ones will appear in a minute or two."
+
 async function fetchGmailInbox(agencyId: string): Promise<GmailInbox> {
   const token = await googleAccessTokenForAgency(agencyId)
   if (!token) return { data: [], hasMore: false }
-  // Each full message read costs Gmail quota, so only new messages are read in full. Read/unread
-  // state comes from one extra list call: an unread message among the newest 100 in the inbox is
-  // always among the newest 100 unread ones.
-  const [list, unreadList] = await Promise.all([
-    gmailFetch<GmailListResponse>(token, "/messages?labelIds=INBOX&maxResults=100"),
-    gmailFetch<GmailListResponse>(token, "/messages?labelIds=INBOX&labelIds=UNREAD&maxResults=100"),
-  ])
-  const ids = (list.messages || []).map((item) => item.id).filter((id): id is string => Boolean(id))
-  const unreadIds = new Set((unreadList.messages || []).map((item) => item.id).filter(Boolean))
-  const cache = gmailMessageCache.get(agencyId) || new Map<string, GmailMessagePayload>()
-  const missing = ids.filter((id) => !cache.has(id))
-  const results = await settleInBatches(missing, 10, async (id) => {
-    const payload = gmailMessagePayload(await gmailFetch<GmailMessage>(token, `/messages/${encodeURIComponent(id)}?format=full`))
-    cache.set(id, payload)
-    return payload
-  })
-  // Keep only what is still in the inbox, so the cache stays small.
-  const kept = new Map(ids.filter((id) => cache.has(id)).map((id) => [id, cache.get(id)!]))
-  gmailMessageCache.set(agencyId, kept)
-  const messages = [...kept.entries()].map(([id, payload]) => ({ ...payload, unread: unreadIds.has(id) }))
-  const failed = results.find((result): result is PromiseRejectedResult => result.status === "rejected")
-  if (failed && messages.length === 0) throw failed.reason
-  return { data: messages, hasMore: Boolean(list.nextPageToken), partial: Boolean(failed) }
+  const cache = await loadInboxCache(agencyId)
+  if (cache.cooldownUntil > Date.now()) {
+    if (cache.messages.size) return cachedInbox(cache, QUOTA_WARNING)
+    throw new Error(QUOTA_WARNING)
+  }
+  const hadCooldown = cache.cooldownUntil > 0
+  cache.cooldownUntil = 0
+  try {
+    // Two list calls give the newest inbox ids and which of them are unread. Only ids not seen
+    // before are read, and only their headers and snippet.
+    const [list, unreadList] = await Promise.all([
+      gmailFetch<GmailListResponse>(token, `/messages?labelIds=INBOX&maxResults=${INBOX_PAGE_SIZE}`),
+      gmailFetch<GmailListResponse>(token, `/messages?labelIds=INBOX&labelIds=UNREAD&maxResults=${INBOX_PAGE_SIZE}`),
+    ])
+    const ids = (list.messages || []).map((item) => item.id).filter((id): id is string => Boolean(id))
+    const unreadIds = new Set((unreadList.messages || []).map((item) => item.id).filter(Boolean))
+    const missing = ids.filter((id) => !cache.messages.has(id))
+    const headerQuery = SUMMARY_HEADERS.map((name) => `metadataHeaders=${name}`).join("&")
+    const results = await settleInBatches(missing, 5, async (id) => {
+      const summary = gmailInboxSummary(await gmailFetch<GmailMessage>(token, `/messages/${encodeURIComponent(id)}?format=metadata&${headerQuery}`))
+      cache.messages.set(id, summary)
+      return summary
+    })
+    const failed = results.find((result): result is PromiseRejectedResult => result.status === "rejected")
+    if (failed && gmailQuotaExceeded(failed.reason)) cache.cooldownUntil = Date.now() + QUOTA_COOLDOWN_MS
+    // Keep only what is still in the inbox, so the cache stays small.
+    const previous = cache.messages
+    cache.messages = new Map(ids.filter((id) => previous.has(id)).map((id) => [id, { ...previous.get(id)!, unread: unreadIds.has(id) }]))
+    const changed = missing.length > 0 || previous.size !== cache.messages.size || [...cache.messages].some(([id, item]) => previous.get(id)?.unread !== item.unread)
+    if (changed || failed || hadCooldown) await saveInboxCache(agencyId, cache)
+    const data = [...cache.messages.values()].map((item) => ({ ...item, unread: Boolean(item.unread), html: null, text: null }))
+    if (failed && data.length === 0) throw failed.reason
+    return { data, hasMore: Boolean(list.nextPageToken), partial: Boolean(failed), warning: failed && gmailQuotaExceeded(failed.reason) ? QUOTA_WARNING : undefined }
+  } catch (error) {
+    if (!gmailQuotaExceeded(error)) throw error
+    cache.cooldownUntil = Date.now() + QUOTA_COOLDOWN_MS
+    await saveInboxCache(agencyId, cache)
+    if (cache.messages.size) return cachedInbox(cache, QUOTA_WARNING)
+    throw new Error(QUOTA_WARNING)
+  }
 }
 
 // The inbox page and the unread badge often ask at the same moment; share one Gmail load between them.
@@ -370,7 +464,7 @@ export function listGmailInbox(agencyId: string) {
   const promise = fetchGmailInbox(agencyId)
   inboxRequests.set(agencyId, { promise, expiresAt: Date.now() + 30_000 })
   promise.then(
-    (result) => { if (result.partial && inboxRequests.get(agencyId)?.promise === promise) inboxRequests.delete(agencyId) },
+    (result) => { if (result.partial && !result.warning && inboxRequests.get(agencyId)?.promise === promise) inboxRequests.delete(agencyId) },
     () => { if (inboxRequests.get(agencyId)?.promise === promise) inboxRequests.delete(agencyId) },
   )
   return promise
