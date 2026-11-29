@@ -2,7 +2,6 @@
 
 import { ArrowLeft, Eye, FileText, Linkedin, MoreVertical, Save, Send, Trash2, Twitter } from "lucide-react"
 
-import { RichTextEditor } from "@/components/dashboard/rich-text-editor"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
@@ -10,6 +9,7 @@ import { cn } from "@/lib/utils"
 import type { BusinessProfile } from "@/lib/business-profile"
 import { EmailFolderEmpty, EmailFolderList } from "./email-folder-list"
 import { EmailListRow } from "./email-list-row"
+import { TemplateBlockBuilder } from "./template-block-builder"
 import type { EmailTemplate } from "./types"
 
 export type EmailTemplatesProps = {
@@ -82,13 +82,13 @@ export function EmailTemplates({
               <p className="truncate text-sm font-semibold">{editingTemplateId ? "Edit template" : "New template"}</p>
             </div>
             <div className="flex shrink-0 items-center gap-1">
+              <Button type="button" size="icon" variant="ghost" onClick={previewEditingTemplate} disabled={!templateBody.trim()} aria-label="Preview template" title="Preview template"><Eye className="size-4" aria-hidden="true" /></Button>
               <Button type="submit" size="icon" variant="ghost" aria-label="Save template" title="Save template"><Save className="size-4" aria-hidden="true" /></Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button type="button" variant="ghost" size="icon" aria-label="More template actions" title="More template actions"><MoreVertical className="size-5" aria-hidden="true" /></Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuItem disabled={!templateBody.trim()} onSelect={previewEditingTemplate}><Eye aria-hidden="true" />Preview</DropdownMenuItem>
                   <DropdownMenuItem disabled={!editingTemplateId} onSelect={useEditingTemplate}><Send aria-hidden="true" />Use template</DropdownMenuItem>
                   {editingTemplateId && (
                     <>
@@ -102,10 +102,10 @@ export function EmailTemplates({
           </div>
           <div className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-1.5"><span className="shrink-0 text-xs font-medium text-muted-foreground">Name</span><Input id="template-name" aria-label="Template name" autoComplete="off" value={templateName} onChange={(event) => setTemplateName(event.target.value)} maxLength={80} placeholder="Template name" className="h-8 border-0 px-0 shadow-none focus-visible:ring-0" required /></div>
           <div className="shrink-0 border-b border-border px-4 py-1.5"><Input id="template-subject" aria-label="Subject" autoComplete="off" value={templateSubject} onChange={(event) => setTemplateSubject(event.target.value)} maxLength={200} placeholder="Subject" className="h-8 border-0 px-0 shadow-none focus-visible:ring-0" required /></div>
-          <div className="min-h-0 flex-1 overflow-hidden px-2 py-2">
-            <RichTextEditor value={templateBody} onChange={setTemplateBody} placeholder="Write the reusable message" scrollable compact flat allowHtml className="h-full min-h-0" contentHeader={(
+          <div className="min-h-0 flex-1 overflow-y-auto bg-muted/40 px-3 py-4 sm:px-6">
+            <TemplateBlockBuilder value={templateBody} onChange={setTemplateBody} header={(
               <div className="bg-white px-4 py-5 sm:px-6"><img src="/visualcns-email-logo.png" alt={businessProfile?.name || "VisualCNS"} className="h-auto w-56 max-w-full object-contain object-left" /></div>
-            )} contentFooter={(
+            )} footer={(
               <div className="flex items-start justify-between gap-4 border-t border-border bg-neutral-50 px-4 py-4 text-xs leading-5 text-neutral-500 sm:px-6">
                 <div className="min-w-0 text-left"><p className="font-semibold text-neutral-700">{businessProfile?.name || "VisualCNS"}</p><p>{businessProfile?.address || "Lagos, Nigeria"}</p><a href={businessProfile?.website?.startsWith("http") ? businessProfile.website : `https://${businessProfile?.website || "visualcns.com"}`} target="_blank" rel="noreferrer" className="underline underline-offset-2">{businessProfile?.website || "visualcns.com"}</a></div>
                 <div className="flex shrink-0 items-center gap-3 pt-0.5"><a href="https://x.com/visualcns" target="_blank" rel="noreferrer" aria-label="VisualCNS on X" className="text-neutral-700 hover:text-neutral-950"><Twitter className="size-3.5" aria-hidden="true" /></a><a href="https://www.linkedin.com/company/visualng" target="_blank" rel="noreferrer" aria-label="VisualCNS on LinkedIn" className="text-neutral-700 hover:text-neutral-950"><Linkedin className="size-3.5" aria-hidden="true" /></a></div>

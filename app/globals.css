@@ -939,7 +939,8 @@
 }
 
 /* A button written into an email (link with class "email-button"), shown as it will be sent. */
-.ProseMirror a.email-button {
+.ProseMirror a.email-button,
+.email-block-content a.email-button {
   display: inline-block;
   background: #111318;
   color: #ffffff !important;
