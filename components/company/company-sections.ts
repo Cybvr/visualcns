@@ -1,12 +1,10 @@
-import { Image as ImageIcon, Palette, Activity, BadgeDollarSign, Mail, Bot, Contact, CreditCard, FileText, Fingerprint, Globe, Info, Link2, ListTodo, Megaphone, Share2, Swords, Tag, TrendingUp, Users, UsersRound } from "lucide-react"
+import { Image as ImageIcon, Activity, BadgeDollarSign, Mail, Bot, Contact, CreditCard, FileText, Fingerprint, Globe, Info, Link2, ListTodo, Megaphone, Share2, Swords, Tag, TrendingUp, Users, UsersRound } from "lucide-react"
 
 /** The sections of a company page, in menu order. Plain module so server routes can check a section too. */
 export const COMPANY_SECTIONS = [
   { key: "projects", label: "Campaigns", icon: Megaphone },
   // Old address of Leads: every campaign's people, at company level.
   { key: "creators", label: "Leads", icon: Contact },
-  // Every campaign's posts, at company level.
-  { key: "content", label: "Content", icon: Palette },
   { key: "social", label: "Posts", icon: Share2 },
   // Marketing: the company gives its website and the outreach flow runs from there.
   { key: "marketing", label: "Marketing", icon: Megaphone },

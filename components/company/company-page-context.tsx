@@ -184,7 +184,7 @@ export function CompanyPageProvider({
       return [
         ...(home ? [{ ...home, label: "Home", icon: House }] : []),
         ...visible
-          .filter((item) => !["activity", "about", "content", "assets", "billings", "customers", "visitors", "security-home", "social", "analytics", "projects", "tasks"].includes(item.key))
+          .filter((item) => !["activity", "about", "assets", "billings", "customers", "visitors", "security-home", "social", "analytics", "projects", "tasks"].includes(item.key))
           .map((item) => item.key === "documents" ? { ...item, label: "Artifacts", icon: FolderOpen } : item),
       ]
     }
@@ -206,7 +206,6 @@ export function CompanyPageProvider({
       find("social"),
       find("ads"),
       find("projects"),
-      find("content"),
       find("assets"),
       find("finance-home"),
       find("documents"),

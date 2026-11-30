@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import Link from "next/link"
-import { ImageIcon, ImagePlus, Loader2, X } from "lucide-react"
+import { ChevronLeft, ImageIcon, ImagePlus, Loader2, X } from "lucide-react"
 import { toast } from "sonner"
 
 import { useCompanyPage } from "@/components/company/company-page-context"
@@ -107,6 +107,20 @@ function PostCard({ post, name, when, onOpen }: { post: CampaignCreative; name: 
   )
 }
 
+/** A square in the profile grid, the way Instagram shows a post before it is opened. */
+function PostTile({ post, onOpen }: { post: CampaignCreative; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={`Open ${postLabel(post)}`}
+      className="relative block aspect-square w-full overflow-hidden bg-muted outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&_svg]:size-6"
+    >
+      {post.mediaUrl ? <PostMedia post={post} /> : thumbnailIcon(ImageIcon)}
+    </button>
+  )
+}
+
 /** Pill buttons that narrow a list, beside the search in the filter bar. */
 export function PillFilter<T extends string>({ options, value, onChange }: { options: { value: T; label: string }[]; value: T; onChange: (value: T) => void }) {
   return (
@@ -142,6 +156,13 @@ export function SocialOverview() {
   const [publishingId, setPublishingId] = useState<string | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [connectOpen, setConnectOpen] = useState(false)
+  // The post opened from the grid: the feed starts there, with the other posts below.
+  const [feedFromId, setFeedFromId] = useState<string | null>(null)
+
+  function openFeed(id: string | null) {
+    setFeedFromId(id)
+    window.scrollTo({ top: 0 })
+  }
 
   useEffect(() => {
     setLoaded(false)
@@ -241,6 +262,45 @@ export function SocialOverview() {
     }
   }
 
+  const feedStart = feedFromId ? allPosts.find((post) => post.id === feedFromId) : undefined
+  const feed = feedStart ? [feedStart, ...allPosts.filter((post) => post.id !== feedStart.id)] : []
+  const viewers = (
+    <>
+      <CampaignBrandContext.Provider value={{ name: company.name, logoUrl: company.logoUrl }}>
+        <CampaignPostViewDialog
+          post={allPosts.find((post) => post.id === openId) ?? null}
+          open={openId !== null}
+          onClose={() => setOpenId(null)}
+          canEdit={canEdit}
+          canReview={canReview}
+          posts={allPosts}
+          onNavigate={(post) => setOpenId(post.id)}
+          actions={canEdit || canReview ? (onEdit) => { const post = allPosts.find((item) => item.id === openId); return post ? postActions(post, onEdit) : { noun: "post", name: "Post" } } : undefined}
+        />
+      </CampaignBrandContext.Provider>
+      <PublishPostDialog post={allPosts.find((post) => post.id === publishingId) ?? null} companyId={company.id} open={publishingId !== null} onOpenChange={(open) => { if (!open) setPublishingId(null) }} />
+    </>
+  )
+
+  if (feedStart) {
+    return (
+      <div className="mx-auto w-full min-w-0 max-w-xl">
+        <div className="mb-4 flex items-center gap-2">
+          <Button type="button" variant="ghost" size="icon" onClick={() => openFeed(null)} aria-label="Back to all posts">
+            <ChevronLeft className="size-5" aria-hidden="true" />
+          </Button>
+          <h2 className="text-base font-semibold">Posts</h2>
+        </div>
+        <div className="space-y-10">
+          {feed.map((post) => (
+            <PostCard key={post.id} post={post} name={company.name} when={formatWhen(new Date(postTime(post)).toISOString())} onOpen={() => setOpenId(post.id)} />
+          ))}
+        </div>
+        {viewers}
+      </div>
+    )
+  }
+
   return (
     <div className="min-w-0 space-y-8">
       {info && !info.configured ? (
@@ -296,8 +356,8 @@ export function SocialOverview() {
           searchPlaceholder="Search posts"
           viewKey="social-posts"
           fixedView="grid"
-          gridClassName="mx-auto w-full max-w-xl grid-cols-1 sm:grid-cols-1 lg:grid-cols-1"
-          gridItem={(post) => <PostCard post={post} name={company.name} when={formatWhen(new Date(postTime(post)).toISOString())} onOpen={() => setOpenId(post.id)} />}
+          gridClassName="mx-auto w-full max-w-3xl grid-cols-3 gap-0.5 sm:grid-cols-3 sm:gap-1 lg:grid-cols-3"
+          gridItem={(post) => <PostTile post={post} onOpen={() => openFeed(post.id)} />}
           loading={!loaded}
           createAction={{ label: "New post", onClick: () => setWriting(true) }}
           empty={{ icon: ImageIcon, title: allPosts.length ? "No posts here" : "No posts yet" }}
@@ -315,19 +375,7 @@ export function SocialOverview() {
       </section>
 
       <NewPostDialog open={writing} onOpenChange={setWriting} info={info} accounts={accounts} onSent={reload} />
-      <CampaignBrandContext.Provider value={{ name: company.name, logoUrl: company.logoUrl }}>
-        <CampaignPostViewDialog
-          post={allPosts.find((post) => post.id === openId) ?? null}
-          open={openId !== null}
-          onClose={() => setOpenId(null)}
-          canEdit={canEdit}
-          canReview={canReview}
-          posts={allPosts}
-          onNavigate={(post) => setOpenId(post.id)}
-          actions={canEdit || canReview ? (onEdit) => { const post = allPosts.find((item) => item.id === openId); return post ? postActions(post, onEdit) : { noun: "post", name: "Post" } } : undefined}
-        />
-      </CampaignBrandContext.Provider>
-      <PublishPostDialog post={allPosts.find((post) => post.id === publishingId) ?? null} companyId={company.id} open={publishingId !== null} onOpenChange={(open) => { if (!open) setPublishingId(null) }} />
+      {viewers}
       <SocialConnectDialog companyId={company.id} platforms={["linkedin", "instagram", "facebook", "twitter"]} open={connectOpen} onOpenChange={setConnectOpen} title="Connect an account" text="Sign in on the platform, then you'll come straight back here." />
     </div>
   )

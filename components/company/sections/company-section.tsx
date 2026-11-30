@@ -13,7 +13,6 @@ import { ActivitySection } from "@/components/company/sections/activity-section"
 import { AnalyticsSection } from "@/components/company/sections/analytics-section"
 import { DocumentsSection } from "@/components/company/sections/documents-section"
 import { LeadsPage } from "@/components/company/sections/creators-section"
-import { ContentSection } from "@/components/company/sections/content-section"
 import { ProjectsSection } from "@/components/company/sections/projects-section"
 import { SocialSection } from "@/components/company/sections/social-section"
 import { NgaiSection } from "@/components/company/sections/ngai-section"
@@ -107,7 +106,6 @@ function MarketingTabSection() {
 const SECTION_COMPONENTS: Record<CompanySectionKey, ComponentType> = {
   projects: MarketingTabSection,
   creators: LeadsPage,
-  content: ContentSection,
   social: SocialSection,
   marketing: MarketingFlowSection,
   keywords: KeywordsSection,

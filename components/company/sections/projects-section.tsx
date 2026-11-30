@@ -41,13 +41,13 @@ export function ProjectsSection() {
     // Most recently changed first, the way the Home tab lists them.
     .sort((a, b) => (tsToMillis(b.updatedAt) || tsToMillis(b.createdAt)) - (tsToMillis(a.updatedAt) || tsToMillis(a.createdAt)))
   const searchParams = useSearchParams()
-  // Content lives at company level now: an old shared post link (?view=content&post=) goes to the Content tab.
+  // Posts live on the Social page now: an old shared post link (?view=content&post=) goes there.
   const oldPostLink = searchParams.get("view") === "content" ? searchParams.get("post") : null
   const redirectedPost = useRef<string | null>(null)
   useEffect(() => {
     if (!oldPostLink || redirectedPost.current === oldPostLink) return
     redirectedPost.current = oldPostLink
-    goToSection("content", { post: oldPostLink })
+    goToSection("social", { post: oldPostLink })
   }, [oldPostLink, goToSection])
   const [selectedProject, setSelectedProject] = useState<Project | null>(null)
   const projectOpen = Boolean(selectedProject)
