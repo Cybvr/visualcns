@@ -65,7 +65,7 @@ const SUBMENU_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   visitors: Users,
 }
 
-/** A main menu heading (Websites, Marketing, Finance) that opens to its pages. */
+/** A main menu heading that opens to its pages. */
 function MenuGroup({ icon: Icon, label, items, active }: {
   icon: ComponentType<{ className?: string }>
   label: string
@@ -140,11 +140,10 @@ const MENU_GROUPS = [
     { key: "competitors", label: "Competitors" },
     { key: "audiences", label: "Audiences" },
     { key: "outreach", label: "Outreach" },
-    { key: "social", label: "Posts" },
     { key: "ads", label: "Ads" },
-    { key: "projects", label: "Campaigns" },
     { key: "assets", label: "Assets" },
   ] },
+  { key: "campaigns", label: "Campaigns", icon: Target, items: [{ key: "projects", label: "All campaigns" }, { key: "social", label: "Social" }] },
   { key: "finance", label: "Finance", icon: Wallet, items: [{ key: "finance-home", label: "Home" }, { key: "documents", label: "Documents" }] },
   // Leads and customers together: everyone the company is selling to or already serves.
   { key: "contacts", label: "Contacts", icon: ContactsMark, items: [{ key: "leads", label: "Leads" }, { key: "customers", label: "Customers" }] },
