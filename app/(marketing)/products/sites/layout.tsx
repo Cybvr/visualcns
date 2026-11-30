@@ -5,7 +5,7 @@ import type { ReactNode } from "react"
 export const metadata: Metadata = publicPageMetadata({
   title: "VisualCNS Sites",
   description:
-    "Describe your business and AI builds your website in minutes, then you publish it, connect your own domain and collect enquiries in one inbox. Included in every Growth plan.",
+    "Build a business website your way: start with a template, make it your own, and publish when you are ready. AI assistance is optional. Included in every Growth plan.",
   path: "/products/sites",
 })
 

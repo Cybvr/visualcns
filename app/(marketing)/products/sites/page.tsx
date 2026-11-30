@@ -8,41 +8,42 @@ import { Header } from "@/components/header"
 import { PricingView } from "@/components/pricing-view"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 
-/* Sites: the home for the AI website builder. Sites have their own plans, and Sites Business comes with every Growth plan. */
+/* Sites: a practical home for your business website, from first draft to published enquiries. Sites have their own plans, and Sites Business comes with every Growth plan. */
 
 const START_HREF = "/signup"
 const SALES_HREF = "/contact"
 
 const TASKS = [
-  "AI builds your website from a short description of your business.",
-  "You change anything by asking for it in plain words.",
-  "Your site goes live at its own address as soon as you publish it.",
-  "You can point your own domain at it whenever you are ready.",
-  "Enquiries from your site land in one inbox so none get lost.",
+  "Start with a template or a blank canvas.",
+  "Make the words, images and design your own.",
+  "Preview every detail before your site goes live.",
+  "Connect your domain when you are ready.",
+  "Keep customer enquiries together in one inbox.",
 ]
 
 const PRODUCTS = [
-  { icon: MessageSquareText, name: "Build", title: "Describe it and AI builds it", body: "Tell AI what your business does and who it serves, and it writes the pages, the words and the layout while you watch a live preview." },
-  { icon: LayoutTemplate, name: "Templates", title: "Start from a finished design", body: "If you would rather not start from a blank page, pick a template made for your kind of business and AI fills it in with your details." },
-  { icon: Globe, name: "Publish", title: "Live in one click", body: "When you are happy with your site, you publish it and it gets its own web address straight away, with no hosting to set up." },
-  { icon: Link2, name: "Domains", title: "Use your own domain", body: "Connect a domain like yourbusiness.com so that customers find you at an address that carries your name." },
-  { icon: Inbox, name: "Messages", title: "Every enquiry in one inbox", body: "Contact and booking forms on your site send their entries to one inbox in your dashboard, so you can reply to customers quickly." },
-  { icon: Smartphone, name: "Mobile", title: "Looks right on every phone", body: "Every site is built to work on phones, tablets and computers, because that is where most of your customers will find you." },
+  { icon: LayoutTemplate, name: "Templates", title: "A useful place to start", body: "Choose a ready-made starting point for your kind of business, then make it yours with your own pages, writing and images." },
+  { icon: MessageSquareText, name: "Build", title: "You stay in the driving seat", body: "Shape your site around your business. Use the tools that suit you, and ask for AI help only when it is useful to you." },
+  { icon: Globe, name: "Publish", title: "Publish when you are ready", body: "Review your work, then put your site online with hosting included. You decide when it is ready to share." },
+  { icon: Link2, name: "Domains", title: "Bring your own domain", body: "Connect a domain like yourbusiness.com so customers can find you at an address that is yours." },
+  { icon: Inbox, name: "Messages", title: "Keep enquiries in one place", body: "Contact and booking forms send messages to your dashboard inbox, ready for you to read and follow up." },
+  { icon: Smartphone, name: "Mobile", title: "Ready for every screen", body: "Your site is designed to work across phones, tablets and computers, wherever customers find you." },
 ]
 
 const STEPS = [
-  { title: "Describe your business", body: "Write a few lines about what you do, or pick a template that is close to what you want." },
-  { title: "Shape it with AI", body: "Ask AI to change the words, colours, pages or photos until the site feels like yours." },
-  { title: "Publish and share", body: "Publish your site, connect your domain if you have one, and start sharing the link with customers." },
+  { title: "Choose how to begin", body: "Pick a template for a head start, or open a blank canvas and build at your own pace." },
+  { title: "Make it yours", body: "Add your own content and adjust the look and feel. AI help is there if you want it, never a requirement." },
+  { title: "Review and publish", body: "Check your site, publish when you are happy, and connect your domain whenever you are ready." },
 ]
 
 const FAQS = [
   { question: "How much does a website cost?", answer: "Sites plans start at Starter for one website, and every Growth plan includes Sites Business at no extra cost." },
-  { question: "Do I need to know how to code or design?", answer: "No, because you build and edit your site by describing what you want in plain words, and AI does the design and the code for you." },
-  { question: "Can I use my own domain name?", answer: "Yes, you can connect a domain you already own, and your site will show at that address instead of the one we give you." },
-  { question: "Where do messages from my site go?", answer: "Entries from the forms on your site go to the Messages inbox in your dashboard, where you can read and follow up on each one." },
-  { question: "Can I change my site after it is live?", answer: "Yes, you can ask AI for changes at any time, and your live site updates when you publish again." },
-  { question: "Can your team build the site for me instead?", answer: "Yes, if you would like a custom build, our team can design and build it for you, and you can talk to us about what you need." },
+  { question: "Do I have to use AI to build my site?", answer: "No. Start from a template, add your own content and make the decisions yourself. AI assistance is optional." },
+  { question: "Do I need to know how to code or design?", answer: "No. Start with a ready-made template and use the site tools to make it your own. You can also ask for help if you want it." },
+  { question: "Can I use my own domain name?", answer: "Yes, connect a domain you already own and your site will appear at that address." },
+  { question: "Where do messages from my site go?", answer: "Entries from your site forms go to the Messages inbox in your dashboard, where you can read and follow up on each one." },
+  { question: "Can I change my site after it is live?", answer: "Yes, update your site whenever you need to, review the changes and publish again when you are ready." },
+  { question: "Can your team build the site for me?", answer: "Yes. Talk to our team about a custom build and the support you need." },
 ]
 
 export default function SitesPage() {
@@ -60,10 +61,10 @@ export default function SitesPage() {
           <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-36 md:grid-cols-[1.1fr_0.9fr] md:px-8 md:pb-24 md:pt-44">
             <div>
               <h1 className="max-w-2xl text-5xl font-semibold leading-[1.05] tracking-tight md:text-7xl">
-                Let AI build your business a website
+                Your business deserves a website that feels like you.
               </h1>
               <p className="mt-6 max-w-md text-lg opacity-85">
-                Describe your business and AI builds a website you can edit, publish and grow yourself.
+                Build at your own pace, make the choices yourself and publish when you are ready. AI help is optional.
               </p>
               <ul className="mt-6 max-w-md space-y-2">
                 {TASKS.map((task) => (
@@ -86,10 +87,10 @@ export default function SitesPage() {
               </div>
             </div>
             <Image
-              src="/images/ngai/ngai-sites.webp"
-              alt="Ngai, the VisualCNS capybara, types on a laptop on a beanbag while a bakery website builds itself"
-              width={896}
-              height={1120}
+              src="/images/sites-owner-reviewing-website.png"
+              alt="A small business owner reviewing their website on a laptop"
+              width={1024}
+              height={1024}
               priority
               sizes="(min-width: 768px) 40vw, 100vw"
               className="mx-auto w-full max-w-md rounded-3xl md:max-w-none"
@@ -99,9 +100,9 @@ export default function SitesPage() {
 
         {/* Products */}
         <section className="mx-auto max-w-6xl px-4 py-16 md:px-8 md:py-24">
-          <h2 className="max-w-2xl font-semibold tracking-tight">Everything you need for a website, built and run from one place</h2>
+          <h2 className="max-w-2xl font-semibold tracking-tight">Everything your website needs, all in one place</h2>
           <p className="mt-4 max-w-2xl text-muted-foreground">
-            You build, publish and manage your site from the same dashboard as the rest of your business, so there is no separate builder or hosting account to juggle.
+            Create a site that represents your business, publish it when it feels right, and manage enquiries from the same dashboard as the rest of your work. No separate hosting account to juggle.
           </p>
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {PRODUCTS.map((product) => (
@@ -127,7 +128,7 @@ export default function SitesPage() {
 
         {/* How it works */}
         <section className="mx-auto max-w-6xl px-4 py-16 md:px-8 md:py-24">
-          <h2 className="font-semibold tracking-tight">You can have a site live in a few minutes</h2>
+            <h2 className="font-semibold tracking-tight">A simple path from first draft to live site</h2>
           <ol className="mt-10 grid gap-4 md:grid-cols-3">
             {STEPS.map((step, index) => (
               <li key={step.title} className="rounded-2xl border border-border p-6">
@@ -159,8 +160,8 @@ export default function SitesPage() {
         {/* Final CTA */}
         <section className="px-4 py-16 md:px-8 md:py-24">
           <div className="mx-auto max-w-6xl rounded-3xl bg-foreground px-6 py-14 text-center text-background md:px-12">
-            <h2 className="font-semibold tracking-tight">Build your website today</h2>
-            <p className="mx-auto mt-4 max-w-xl opacity-80">Sign up, describe your business, and AI will have a first version of your site ready in minutes.</p>
+            <h2 className="font-semibold tracking-tight">Make a home for your business online</h2>
+            <p className="mx-auto mt-4 max-w-xl opacity-80">Start with a template, shape it into something that feels like you, and publish when you are ready. AI assistance is there only if you want it.</p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link
                 href={START_HREF}
