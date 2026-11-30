@@ -115,11 +115,15 @@ function buttonHtml(text: string, url: string, align: Align) {
   return `<p${style}><a class="${EMAIL_BUTTON_CLASS}" href="${escapeHtml(url)}">${escapeHtml(text)}</a></p>`
 }
 
-/** Email-safe columns: a full-width table, one cell per column, text stacked inside each. */
+/**
+ * Email-safe columns that stack on phones without media queries: each column is
+ * an inline block with a max width, so they sit side by side when there is room
+ * (the 600px email, the editor on a computer) and wrap to full width when not.
+ */
 function columnsHtml(count: number) {
-  const width = Math.floor(100 / count)
-  const cells = Array.from({ length: count }, (_, index) => `<td width="${width}%" valign="top" style="width:${width}%;vertical-align:top;padding:8px ${index === count - 1 ? 0 : 12}px 8px 0;"><h3 style="margin:0 0 6px;font-size:16px;">Column ${index + 1}</h3><p style="margin:0;">Add your text here.</p></td>`).join("")
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;"><tr>${cells}</tr></table>`
+  const maxWidth = count === 1 ? 544 : Math.floor(516 / count)
+  const column = (index: number) => `<div style="display:inline-block;width:100%;max-width:${maxWidth}px;vertical-align:top;font-size:15px;line-height:1.65;"><div style="padding:8px 8px 12px;"><h3 style="margin:0 0 6px;font-size:16px;">Column ${index + 1}</h3><p style="margin:0;">Add your text here.</p></div></div>`
+  return `<div style="font-size:0;text-align:left;">${Array.from({ length: count }, (_, index) => column(index)).join("")}</div>`
 }
 
 /**
