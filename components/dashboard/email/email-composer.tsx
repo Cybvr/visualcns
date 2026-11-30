@@ -462,7 +462,6 @@ export function EmailComposer({
               {messageKind === "marketing" && <p className="shrink-0 border-b border-border px-4 py-1.5 text-xs leading-5 text-muted-foreground">Only subscribed contacts will receive this. An unsubscribe link is added automatically.</p>}
               {isDesignedEmailHtml(body) ? (
                 <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-                  <p className="shrink-0 border-b border-border px-4 py-1.5 text-xs leading-5 text-muted-foreground">Designed email. It's sent exactly as shown; change it in the template's HTML tab.</p>
                   <iframe title="Email" srcDoc={composerPreviewHtml()} sandbox="allow-same-origin" onLoad={(event) => openEmailLinksInNewTab(event.currentTarget)} className="min-h-0 w-full flex-1 border-0 bg-[#f3f4f7]" />
                 </div>
               ) : (

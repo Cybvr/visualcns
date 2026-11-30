@@ -281,6 +281,8 @@ export function TemplateBlockBuilder({ value, onChange, header, footer }: { valu
           {blocks.map((block, index) => {
             const selected = block.id === selectedId
             const kind = blockKind(block.html)
+            // Style-only blocks have nothing to see; they stay in the HTML untouched.
+            if (kind === "html" && !safeHtml(block.html).trim()) return null
             const align = blockAlign(block.html)
             return (
               <div key={block.id} id={block.id} className="relative scroll-mt-20">
@@ -323,8 +325,6 @@ export function TemplateBlockBuilder({ value, onChange, header, footer }: { valu
                       <div className={CONTENT_CLASS} dangerouslySetInnerHTML={{ __html: safeHtml(block.html) }} />
                       <button type="button" onClick={() => setImageTarget({ replaceId: block.id })} className="inline-flex h-9 items-center gap-2 rounded-full border border-border px-4 text-sm font-medium outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"><ImageIcon className="size-4" aria-hidden="true" />Replace image</button>
                     </div>
-                  ) : kind === "html" && !safeHtml(block.html).trim() ? (
-                    <p className="px-3 py-2 text-xs text-muted-foreground">Email styles (phone layout). Edit in the HTML tab.</p>
                   ) : (
                     <div className={cn(CONTENT_CLASS, "px-3 py-1")} dangerouslySetInnerHTML={{ __html: safeHtml(block.html) }} />
                   )}
@@ -346,7 +346,7 @@ export function TemplateBlockBuilder({ value, onChange, header, footer }: { valu
         <SheetContent side="bottom" className="mx-auto max-h-[85svh] w-full max-w-2xl overflow-y-auto rounded-t-3xl pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
           <SheetHeader className="px-5 pt-6">
             <SheetTitle className="text-xl">Add content block</SheetTitle>
-            <SheetDescription>{selectedId ? "It goes below the selected block." : "It goes at the end of the email."}</SheetDescription>
+            <SheetDescription className="sr-only">Choose a block to add</SheetDescription>
           </SheetHeader>
           <div className="grid grid-cols-2 gap-3 px-5">
             {BLOCK_CHOICES.map((choice) => (
