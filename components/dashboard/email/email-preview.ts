@@ -98,6 +98,14 @@ export function contactAvatarTone(value: string) {
 }
 
 /** Fills the recipient's name into "[Name]" and a "Dear Customer" or "Hello Customer" greeting. */
+/**
+ * A designed email (layout tables, style blocks, boxes with inline styles) rather than
+ * plain writing. The text editor would strip its layout, so it is shown and sent as it is.
+ */
+export function isDesignedEmailHtml(html: string) {
+  return /<(?:table|style|div|section)\b/i.test(html)
+}
+
 export function personalizeGreeting(value: string, name?: string) {
   const trimmedName = name?.trim()
   if (!trimmedName) return value

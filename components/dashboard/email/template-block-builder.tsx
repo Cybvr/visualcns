@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils"
  * tapped, moved and copied, and joined back together on every change.
  */
 type Block = { id: string; html: string }
-type BlockKind = "text" | "button" | "image" | "divider"
+type BlockKind = "text" | "button" | "image" | "divider" | "html"
 type Align = "left" | "center" | "right"
 
 const BLOCK_TAGS = new Set(["P", "H1", "H2", "H3", "H4", "H5", "H6", "BLOCKQUOTE", "UL", "OL", "TABLE", "HR", "IMG", "DIV", "FIGURE", "PRE", "SECTION"])
@@ -66,6 +66,8 @@ function blockKind(html: string): BlockKind {
   const first = parseBody(html).firstElementChild
   if (!first) return "text"
   if (first.tagName === "HR") return "divider"
+  // Layout tables, style blocks and boxes would lose their design in the text editor.
+  if (/^(?:TABLE|STYLE|DIV|SECTION)$/.test(first.tagName) || first.querySelector("table")) return "html"
   if (first.tagName === "IMG" || (first.tagName === "P" && first.children.length === 1 && first.firstElementChild?.tagName === "IMG" && !first.textContent?.trim())) return "image"
   if (first.tagName === "P" && first.querySelector(`a.${EMAIL_BUTTON_CLASS}`)) return "button"
   return "text"
@@ -270,11 +272,18 @@ export function TemplateBlockBuilder({ value, onChange, header, footer }: { valu
                     <RichTextEditor key={block.id} value={block.html} onChange={(html) => updateBlock(block.id, html)} borderless fitContent autoFocus allowHtml ariaLabel="Block text" className={cn("rounded-xl bg-transparent", CONTENT_CLASS)} />
                   ) : selected && kind === "button" ? (
                     <ButtonFields html={block.html} onChange={(html) => updateBlock(block.id, html)} />
+                  ) : selected && kind === "html" ? (
+                    <div className="flex flex-col gap-2 px-3 py-3">
+                      <div className={CONTENT_CLASS} dangerouslySetInnerHTML={{ __html: safeHtml(block.html) }} />
+                      <p className="text-xs text-muted-foreground">This is designed HTML. Change it in the HTML tab so its layout stays intact.</p>
+                    </div>
                   ) : selected && kind === "image" ? (
                     <div className="flex flex-col items-center gap-3 px-3 py-3">
                       <div className={CONTENT_CLASS} dangerouslySetInnerHTML={{ __html: safeHtml(block.html) }} />
                       <button type="button" onClick={() => setImageTarget({ replaceId: block.id })} className="inline-flex h-9 items-center gap-2 rounded-full border border-border px-4 text-sm font-medium outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"><ImageIcon className="size-4" aria-hidden="true" />Replace image</button>
                     </div>
+                  ) : kind === "html" && !safeHtml(block.html).trim() ? (
+                    <p className="px-3 py-2 text-xs text-muted-foreground">Email styles (phone layout). Edit in the HTML tab.</p>
                   ) : (
                     <div className={cn(CONTENT_CLASS, "px-3 py-1")} dangerouslySetInnerHTML={{ __html: safeHtml(block.html) }} />
                   )}
