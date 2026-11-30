@@ -218,6 +218,11 @@ function firstImageAttributes(value: string) {
 }
 
 export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: EmailTab; initialMessageId?: string }) {
+  // The URL names the open item in every folder, so the phone's Back button returns to the folder's list.
+  const receivedRouteId = initialTab === "inbox" || initialTab === "updates" ? initialMessageId : undefined
+  const sentRouteId = initialTab === "messages" ? initialMessageId : undefined
+  const templateRouteId = initialTab === "templates" ? initialMessageId : undefined
+  const draftRouteId = initialTab === "drafts" ? initialMessageId : undefined
   const { user, appUser, isAdmin, isImpersonating } = useAuth()
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -257,7 +262,7 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
   const [receivedError, setReceivedError] = useState("")
   const [receivedReconnectRequired, setReceivedReconnectRequired] = useState(false)
   const successfulInboxRefreshRef = useRef(0)
-  const [selectedReceivedId, setSelectedReceivedId] = useState<string | null>(initialMessageId ?? null)
+  const [selectedReceivedId, setSelectedReceivedId] = useState<string | null>(receivedRouteId ?? null)
 
   const folderHref = (folder: EmailTab) => `/admin/email/${folder === "messages" ? "sent" : folder}`
   const openFolder = (folder: EmailTab) => {
@@ -267,13 +272,30 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
     router.push(folderHref(folder))
   }
   const messageHref = (message: ReceivedMessage) => `${folderHref(tab)}/${encodeURIComponent(message.id)}`
+  const itemHref = (folder: EmailTab, id: string) => `${folderHref(folder)}/${encodeURIComponent(id)}`
+
+  // True when the open item was opened from its list on this page, so closing it can step Back to that list.
+  const openedFromListRef = useRef(false)
+  function openItem(folder: EmailTab, id: string) {
+    openedFromListRef.current = true
+    router.push(itemHref(folder, id))
+  }
+  function closeItem(folder: EmailTab) {
+    if (openedFromListRef.current) {
+      openedFromListRef.current = false
+      router.back()
+    } else {
+      router.push(folderHref(folder))
+    }
+  }
 
   // The URL decides the folder and open message, so Back and Forward move between them too.
   useEffect(() => {
     setTab(initialTab)
-    setSelectedReceivedId(initialMessageId ?? null)
-    setMobileMessageView(initialMessageId ? "reader" : "list")
-  }, [initialMessageId, initialTab])
+    setSelectedReceivedId(receivedRouteId ?? null)
+    setMobileMessageView(initialMessageId && initialTab !== "templates" && initialTab !== "drafts" ? "reader" : "list")
+    if (!initialMessageId) openedFromListRef.current = false
+  }, [initialMessageId, initialTab, receivedRouteId])
   const [loadingReceivedId, setLoadingReceivedId] = useState<string | null>(null)
   const [downloadingAttachmentId, setDownloadingAttachmentId] = useState<string | null>(null)
   const [contacts, setContacts] = useState<EmailContact[]>([])
@@ -298,7 +320,7 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
   const [templateSubject, setTemplateSubject] = useState("")
   const [templateBody, setTemplateBody] = useState("")
   const [templateNotice, setTemplateNotice] = useState<Notice>(null)
-  const [mobileMessageView, setMobileMessageView] = useState<"list" | "reader">(initialMessageId ? "reader" : "list")
+  const [mobileMessageView, setMobileMessageView] = useState<"list" | "reader">(initialMessageId && initialTab !== "templates" && initialTab !== "drafts" ? "reader" : "list")
   const [mobileTemplateView, setMobileTemplateView] = useState<"list" | "editor">("list")
   const [listName, setListName] = useState("")
   const [listContactEmails, setListContactEmails] = useState<string[]>([])
@@ -449,8 +471,13 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
   // page load. Gmail lands on the list; the reader opens only after a click.
   useEffect(() => {
     if (tab !== "messages") return
-    setSelectedSentId((current) => current && visibleMessages.some((m) => m.id === current) ? current : null)
-  }, [tab, messages])
+    const message = sentRouteId ? messages.find((item) => item.id === sentRouteId) : undefined
+    if (message) {
+      if (selectedSentId !== message.id) showSentMessage(message)
+    } else if (!sentRouteId) {
+      setSelectedSentId(null)
+    }
+  }, [tab, messages, sentRouteId])
 
   // Ticked messages don't carry over between folders. The open message is left alone: openFolder
   // closes it, and on a message's own page it is the one in the URL.
@@ -921,9 +948,26 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
     })
   }
 
+  /** A draft opens at its own address; the effect below opens the composer for it. */
   function loadDraft(draft: EmailDraftRecord) {
-    openCompose({ draft })
+    openItem("drafts", draft.id)
   }
+
+  const handledDraftRouteRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (initialTab !== "drafts") return
+    if (!draftRouteId) {
+      // Back from an open draft closes it.
+      if (handledDraftRouteRef.current) setCompose((current) => (current?.draft ? null : current))
+      handledDraftRouteRef.current = null
+      return
+    }
+    if (handledDraftRouteRef.current === draftRouteId) return
+    const draft = drafts.find((item) => item.id === draftRouteId)
+    if (!draft) return
+    handledDraftRouteRef.current = draftRouteId
+    openCompose({ draft })
+  }, [initialTab, draftRouteId, drafts])
 
   /** Keeps the lists on this page in step with what the composer did. */
   function handleSent(message: SentMessage) {
@@ -1097,7 +1141,7 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
     setMessages((current) => current.filter((item) => item.id !== message.id))
     setTrashedMessages((current) => [{ ...message, trashedAt }, ...current])
     setSelectedMessageIds((current) => { const next = new Set(current); next.delete(message.id); return next })
-    if (selectedSentId === message.id) { setSelectedSentId(null); setMobileMessageView("list") }
+    if (selectedSentId === message.id) { setSelectedSentId(null); setMobileMessageView("list"); if (sentRouteId === message.id) closeItem("messages") }
   }
 
   function toggleMessageSelection(id: string, checked: boolean) {
@@ -1243,8 +1287,13 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
     void updateEmailMessageStatus(message.id, nextStatus === "failed" ? "failed" : "sent").catch(() => undefined)
   }
 
-  // Show a sent message in the reading pane (and pull its body in if missing).
+  /** Opening a sent message gives it its own address; the effect above shows it. */
   function openSentMessage(message: SentMessage) {
+    openItem("messages", message.id)
+  }
+
+  // Show a sent message in the reading pane (and pull its body in if missing).
+  function showSentMessage(message: SentMessage) {
     setMessageViewError("")
     setSelectedSentId(message.id)
     setMobileMessageView("reader")
@@ -1267,6 +1316,39 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
     setTemplateBody(withMessageImage(template.body, template.imageUrl, template.imageAlt))
     setTemplateNotice(null)
   }
+
+  function openNewTemplate() {
+    openItem("templates", "new")
+  }
+
+  function openTemplate(template: EmailTemplate) {
+    openItem("templates", template.id)
+  }
+
+  function closeTemplate() {
+    closeItem("templates")
+  }
+
+  // The address names the template being edited ("new" for a blank one); it's opened once templates have loaded.
+  const handledTemplateRouteRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (initialTab !== "templates") return
+    if (!templateRouteId) {
+      handledTemplateRouteRef.current = null
+      setMobileTemplateView("list")
+      return
+    }
+    if (handledTemplateRouteRef.current === templateRouteId) return
+    if (templateRouteId === "new") {
+      resetTemplateEditor()
+    } else {
+      const template = templates.find((item) => item.id === templateRouteId)
+      if (!template) return
+      editTemplate(template)
+    }
+    handledTemplateRouteRef.current = templateRouteId
+    setMobileTemplateView("editor")
+  }, [initialTab, templateRouteId, templates])
 
   function useEditingTemplate() {
     if (!editingTemplateId || !templates.some((template) => template.id === editingTemplateId)) return
@@ -1324,6 +1406,10 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
         ? current.map((template) => template.id === editingTemplateId ? nextTemplate : template)
         : [nextTemplate, ...current])
       setEditingTemplateId(nextTemplate.id)
+      if (!editingTemplateId) {
+        handledTemplateRouteRef.current = nextTemplate.id
+        router.replace(itemHref("templates", nextTemplate.id), { scroll: false })
+      }
       setTemplateNotice({ tone: "success", text: editingTemplateId ? "Template updated." : "Template saved." })
     } catch (error) {
       console.error("Error saving email template:", error)
@@ -1340,6 +1426,7 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
       if (editingTemplateId === templateId) {
         resetTemplateEditor()
         setMobileTemplateView("list")
+        closeTemplate()
       }
     } catch {
       setTemplateNotice({ tone: "error", text: "The template could not be deleted. Try again." })
@@ -1486,11 +1573,11 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
   return (
     <main className={cn(
       "mx-auto flex min-h-0 w-full min-w-0 max-w-6xl flex-1 flex-col overflow-visible px-3 pt-3 pb-5 sm:px-6 sm:pt-4 sm:pb-6 lg:flex-row lg:gap-6 lg:overflow-hidden",
-      initialMessageId && (tab === "inbox" || tab === "updates") && "max-w-none px-0 pt-0 pb-0 sm:px-0 sm:pt-0 sm:pb-0 lg:gap-0",
+      receivedRouteId && (tab === "inbox" || tab === "updates") && "max-w-none px-0 pt-0 pb-0 sm:px-0 sm:pt-0 sm:pb-0 lg:gap-0",
       mobileReaderOpen && "max-sm:px-0 max-sm:pt-0 max-sm:pb-0",
     )}>
       <nav className={cn("dashboard-sidebar hidden shrink-0 text-foreground lg:w-52 lg:flex-col", !inSidebar && "lg:flex")} aria-label="Email folders">
-        {!initialMessageId && !selectedReceived && <Button type="button" size="lg" className="mb-3 w-fit justify-start gap-2 rounded-full px-4 shadow-none" onClick={() => openCompose()}>
+        {!receivedRouteId && !selectedReceived && <Button type="button" size="lg" className="mb-3 w-fit justify-start gap-2 rounded-full px-4 shadow-none" onClick={() => openCompose()}>
           <Plus aria-hidden="true" />Compose
         </Button>}
         <SidebarMenu className="gap-0.5">
@@ -1529,7 +1616,7 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem onSelect={() => openCompose()}><Mail aria-hidden="true" />Compose email</DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => { openFolder("templates"); resetTemplateEditor(); setMobileTemplateView("editor") }}><FileText aria-hidden="true" />New template</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => { openNewTemplate() }}><FileText aria-hidden="true" />New template</DropdownMenuItem>
                     <DropdownMenuItem onSelect={() => { openFolder("lists"); resetListEditor(); setListPickerOpen(true) }}><List aria-hidden="true" />New list</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -1542,13 +1629,13 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
           sorts={tab === "inbox" || tab === "updates" ? [] : activeFilterBar.sorts}
           mobileVariant="drawer"
           mobileSearch={false}
-          className={cn("mb-2 max-sm:hidden", initialMessageId && "hidden")}
+          className={cn("mb-2 max-sm:hidden", receivedRouteId && "hidden")}
           placeholder={searchPlaceholder}
           searchClassName={tab === "messages" || tab === "inbox" || tab === "updates" || tab === "bin" ? "sm:max-w-[16rem]" : undefined}
           actions={
             <>
             {tab === "templates" && mobileTemplateView === "list" && (
-              <Button type="button" size="sm" className="hidden lg:inline-flex" onClick={() => { resetTemplateEditor(); setMobileTemplateView("editor") }}>
+              <Button type="button" size="sm" className="hidden lg:inline-flex" onClick={openNewTemplate}>
                 <Plus className="size-4" aria-hidden="true" />New template
               </Button>
             )}
@@ -1562,7 +1649,7 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onSelect={() => openCompose()}><Mail aria-hidden="true" />Compose email</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => { openFolder("templates"); resetTemplateEditor(); setMobileTemplateView("editor") }}><FileText aria-hidden="true" />New template</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => { openNewTemplate() }}><FileText aria-hidden="true" />New template</DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => { openFolder("lists"); resetListEditor(); setListPickerOpen(true) }}><List aria-hidden="true" />New list</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -1605,8 +1692,8 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
             selectedReceived={selectedReceived}
             selectedReceivedId={selectedReceivedId}
             loadingReceivedId={loadingReceivedId}
-            onOpenReceived={(message) => { previewReceivedMessageById(message); router.push(messageHref(message)) }}
-            onClearReceived={() => { setSelectedReceivedId(null); setMobileMessageView("list"); router.push(folderHref(tab)) }}
+            onOpenReceived={(message) => { previewReceivedMessageById(message); openedFromListRef.current = true; router.push(messageHref(message)) }}
+            onClearReceived={() => { setSelectedReceivedId(null); setMobileMessageView("list"); closeItem(tab) }}
             onDeleteReceived={(message) => void deleteReceivedMessage(message)}
             onDownloadReceivedAttachment={(message, file) => void downloadReceivedAttachment(message, file)}
             downloadingAttachmentId={downloadingAttachmentId}
@@ -1652,7 +1739,7 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
             selectedSent={selectedSent}
             selectedSentId={selectedSentId}
             onOpenSent={openSentMessage}
-            onClearSent={() => { setSelectedSentId(null); setMobileMessageView("list") }}
+            onClearSent={() => { setSelectedSentId(null); setMobileMessageView("list"); closeItem("messages") }}
             onDeleteSent={(message) => void deleteSentMessage(message)}
             onReplySent={(message) => composeSentMessage(message, "reply")}
             onForwardSent={(message) => composeSentMessage(message, "forward")}
@@ -1670,7 +1757,7 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
             formatListDate={formatListDate}
             cleanSenderDisplay={cleanSenderDisplay}
             isScheduledPastDue={isScheduledPastDue}
-            detailOnly={Boolean(initialMessageId)}
+            detailOnly={Boolean(receivedRouteId)}
           />
         )}
 
@@ -1747,8 +1834,8 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
             saveTemplate={saveTemplate}
             useEditingTemplate={useEditingTemplate}
             previewEditingTemplate={previewEditingTemplate}
-            editTemplate={editTemplate}
-            setMobileTemplateView={setMobileTemplateView}
+            openTemplate={openTemplate}
+            closeTemplate={closeTemplate}
             mobileTemplateView={mobileTemplateView}
             businessProfile={businessProfile}
             isAdmin={isAdmin}
@@ -1795,7 +1882,12 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
         <QuickEmailComposer
           key={composeKey}
           open
-          onOpenChange={(open) => { if (!open) setCompose(null) }}
+          onOpenChange={(open) => {
+            if (open) return
+            const wasDraftPage = Boolean(compose?.draft) && Boolean(draftRouteId)
+            setCompose(null)
+            if (wasDraftPage) closeItem("drafts")
+          }}
           {...compose}
           onSent={handleSent}
           onDraftSaved={handleDraftSaved}

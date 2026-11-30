@@ -30,8 +30,8 @@ export type EmailTemplatesProps = {
   saveTemplate: (event: React.FormEvent<HTMLFormElement>) => void
   useEditingTemplate: () => void
   previewEditingTemplate: () => void
-  editTemplate: (template: EmailTemplate) => void
-  setMobileTemplateView: (view: "list" | "editor") => void
+  openTemplate: (template: EmailTemplate) => void
+  closeTemplate: () => void
   mobileTemplateView: "list" | "editor"
   businessProfile: BusinessProfile | null
   isAdmin: boolean
@@ -60,8 +60,8 @@ export function EmailTemplates({
   saveTemplate,
   useEditingTemplate,
   previewEditingTemplate,
-  editTemplate,
-  setMobileTemplateView,
+  openTemplate,
+  closeTemplate,
   mobileTemplateView,
   businessProfile,
   isAdmin,
@@ -78,7 +78,7 @@ export function EmailTemplates({
         <form onSubmit={saveTemplate} className="fixed inset-0 z-40 flex h-full w-full flex-col overflow-hidden bg-background">
           <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-3 py-2.5 text-foreground">
             <div className="flex min-w-0 items-center gap-2">
-              <button type="button" onClick={() => setMobileTemplateView("list")} aria-label="Back to templates" className="-ml-1 flex size-8 shrink-0 items-center justify-center rounded outline-none transition-colors hover:bg-muted"><ArrowLeft className="size-5" aria-hidden="true" /></button>
+              <button type="button" onClick={closeTemplate} aria-label="Back to templates" className="-ml-1 flex size-8 shrink-0 items-center justify-center rounded outline-none transition-colors hover:bg-muted"><ArrowLeft className="size-5" aria-hidden="true" /></button>
               <p className="truncate text-sm font-semibold">{editingTemplateId ? "Edit template" : "New template"}</p>
             </div>
             <div className="flex shrink-0 items-center gap-1">
@@ -138,8 +138,7 @@ export function EmailTemplates({
               avatarTone={contactAvatarTone(template.name)}
               selected={editingTemplateId === template.id}
               onOpen={() => {
-                editTemplate(template)
-                setMobileTemplateView("editor")
+                openTemplate(template)
               }}
               onDelete={() => deleteTemplate(template.id)}
               selectable
