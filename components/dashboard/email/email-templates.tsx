@@ -175,7 +175,7 @@ export function EmailTemplates({
             </div>
           </div>
           {view === "visual" && (
-            <div className="min-h-0 flex-1 overflow-y-auto bg-muted/40 px-3 py-4 sm:px-6">
+            <div className="light-surface min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-6">
               <TemplateBlockBuilder value={templateBody} onChange={setTemplateBody} />
             </div>
           )}

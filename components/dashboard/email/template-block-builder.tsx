@@ -372,7 +372,7 @@ export function TemplateBlockBuilder({ value, onChange, header, footer }: { valu
       </div>
 
       <div className="pointer-events-none sticky bottom-4 z-10 mt-4 flex justify-center">
-        <button type="button" onClick={() => setAddOpen(true)} className="pointer-events-auto inline-flex h-12 items-center gap-2 rounded-full bg-neutral-900 px-6 text-sm font-semibold text-white shadow-lg outline-none transition-colors hover:bg-neutral-800 focus-visible:ring-2 focus-visible:ring-ring dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200">
+        <button type="button" onClick={() => setAddOpen(true)} className="pointer-events-auto inline-flex h-12 items-center gap-2 rounded-full bg-neutral-900 px-6 text-sm font-semibold text-white shadow-lg outline-none transition-colors hover:bg-neutral-800 focus-visible:ring-2 focus-visible:ring-ring">
           <Plus className="size-4" aria-hidden="true" />Add block
         </button>
       </div>
