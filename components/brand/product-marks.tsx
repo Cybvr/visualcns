@@ -1,0 +1,84 @@
+import type { CSSProperties, ReactNode } from "react"
+
+/*
+ * VisualCNS product marks: two translucent shapes whose overlap darkens.
+ * `isolation` keeps the multiply blend inside the mark, so it looks the same
+ * on light and dark backgrounds. Size them with a className, like an icon.
+ */
+
+type MarkProps = { className?: string; title?: string }
+
+const blend: CSSProperties = { mixBlendMode: "multiply" }
+// Matching stroke rounds the corners of the pointed shapes.
+const round = { strokeWidth: 7, strokeLinejoin: "round" as const }
+
+function Mark({ className, title, children }: MarkProps & { children: ReactNode }) {
+  return (
+    <svg
+      viewBox="0 0 100 100"
+      className={className}
+      style={{ isolation: "isolate" }}
+      role={title ? "img" : undefined}
+      aria-label={title}
+      aria-hidden={title ? undefined : true}
+    >
+      {children}
+    </svg>
+  )
+}
+
+/** Sites: two overlapping page cards. */
+export function SitesMark(props: MarkProps) {
+  return (
+    <Mark {...props}>
+      <rect x="12" y="20" width="56" height="44" rx="9" fill="#19c8ff" style={blend} />
+      <rect x="32" y="38" width="56" height="44" rx="9" fill="#1830ff" style={blend} />
+    </Mark>
+  )
+}
+
+/** Marketing: a play arrow made of two overlapping halves. */
+export function MarketingMark(props: MarkProps) {
+  return (
+    <Mark {...props}>
+      <path d="M20 14 L80 46 L20 58 Z" fill="#ff7a1a" stroke="#ff7a1a" {...round} style={blend} />
+      <path d="M20 42 L80 54 L20 86 Z" fill="#ff4fa8" stroke="#ff4fa8" {...round} style={blend} />
+    </Mark>
+  )
+}
+
+/** Contacts: two overlapping people. */
+export function ContactsMark(props: MarkProps) {
+  return (
+    <Mark {...props}>
+      <circle cx="36" cy="38" r="24" fill="#ffc21a" style={blend} />
+      <circle cx="60" cy="60" r="28" fill="#12c96a" style={blend} />
+    </Mark>
+  )
+}
+
+/** Security: a shield with a lock block over it. */
+export function SecurityMark(props: MarkProps) {
+  return (
+    <Mark {...props}>
+      <path d="M46 12 L78 23 V47 C78 68 64 82 46 89 C28 82 14 68 14 47 V23 Z" fill="#8a5cff" stroke="#8a5cff" {...round} style={blend} />
+      <rect x="42" y="46" width="46" height="40" rx="9" fill="#3f63ff" style={blend} />
+    </Mark>
+  )
+}
+
+/** A mark with the product name beside it. */
+export function ProductLockup({ mark: MarkIcon, name, className, markClassName = "size-10", nameClassName = "text-2xl font-semibold tracking-tight" }: {
+  mark: (props: MarkProps) => ReactNode
+  name: string
+  className?: string
+  markClassName?: string
+  nameClassName?: string
+}) {
+  return (
+    <span className={`inline-flex items-center gap-3 ${className ?? ""}`}>
+      <MarkIcon className={markClassName} />
+      <span className={nameClassName}>{name}</span>
+    </span>
+  )
+}

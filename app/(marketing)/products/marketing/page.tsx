@@ -6,6 +6,7 @@ import { MarketingHomePublic } from "@/components/marketing/marketing-home-publi
 import { Footer } from "@/components/footer"
 import { Header } from "@/components/header"
 import { PricingView } from "@/components/pricing-view"
+import { MarketingMark, ProductLockup } from "@/components/brand/product-marks"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { TRIAL_DAYS } from "@/lib/subscription"
 
@@ -46,6 +47,9 @@ export default function MarketingSuitePage() {
       <main>
         {/* Marketing Home: paste a website and watch the first steps run */}
         <section id="start" className="scroll-mt-24 px-4 pb-10 pt-24 md:px-8 md:pt-32">
+          <div className="mx-auto mb-8 flex max-w-6xl justify-center">
+            <ProductLockup mark={MarketingMark} name="Marketing" markClassName="size-11" />
+          </div>
           <AuthProvider>
             <MarketingHomePublic />
           </AuthProvider>

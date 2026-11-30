@@ -194,7 +194,7 @@ export function CompanyPageProvider({
     const order = [
       { ...about, label: "Home", icon: House },
       find("ngai"),
-      // Websites, Marketing, Finance, Customers, then Security, as the menu shows them.
+      // Websites, Marketing, Finance, Contacts, then Security, as the menu shows them.
       find("websites-home"),
       find("sites"),
       find("domains"),
@@ -206,12 +206,12 @@ export function CompanyPageProvider({
       find("social"),
       find("ads"),
       find("projects"),
-      find("leads"),
       find("content"),
       find("assets"),
       find("finance-home"),
       find("documents"),
       find("billings"),
+      find("leads"),
       find("customers"),
       find("security-home"),
       find("visitors"),

@@ -6,6 +6,7 @@ import { AuthProvider } from "@/components/auth-provider"
 import { Footer } from "@/components/footer"
 import { Header } from "@/components/header"
 import { PricingView } from "@/components/pricing-view"
+import { ProductLockup, SitesMark } from "@/components/brand/product-marks"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 
 /* Sites: a practical home for your business website, from first draft to published enquiries. Sites have their own plans, and Sites Business comes with every Growth plan. */
@@ -60,6 +61,7 @@ export default function SitesPage() {
           />
           <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-36 md:grid-cols-[1.1fr_0.9fr] md:px-8 md:pb-24 md:pt-44">
             <div>
+              <ProductLockup mark={SitesMark} name="Sites" className="mb-6" markClassName="size-11" />
               <h1 className="max-w-2xl text-5xl font-semibold leading-[1.05] tracking-tight md:text-7xl">
                 Your business deserves a website that feels like you.
               </h1>
