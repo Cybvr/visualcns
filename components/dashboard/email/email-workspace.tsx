@@ -1837,7 +1837,6 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
             openTemplate={openTemplate}
             closeTemplate={closeTemplate}
             mobileTemplateView={mobileTemplateView}
-            businessProfile={businessProfile}
             isAdmin={isAdmin}
             resetTemplateEditor={resetTemplateEditor}
             deleteTemplate={(id) => setPendingDelete({ kind: "template", ids: [id] })}
