@@ -240,7 +240,6 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
   const [compose, setCompose] = useState<ComposeStart | null>(null)
   const [composeKey, setComposeKey] = useState(0)
   const [openDraftId, setOpenDraftId] = useState<string | null>(null)
-  const [templatePreviewOpen, setTemplatePreviewOpen] = useState(false)
   const [selectedSentId, setSelectedSentId] = useState<string | null>(null)
   const [templates, setTemplates] = useState<EmailTemplate[]>([])
   const [messages, setMessages] = useState<SentMessage[]>([])
@@ -1360,10 +1359,6 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
     openCompose({ templateId })
   }
 
-  /** Shows the template being edited as an email, without opening the composer. */
-  function previewEditingTemplate() {
-    if (templateBody.trim()) setTemplatePreviewOpen(true)
-  }
 
   async function saveTemplate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -1833,7 +1828,7 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
             templateNotice={templateNotice}
             saveTemplate={saveTemplate}
             useEditingTemplate={useEditingTemplate}
-            previewEditingTemplate={previewEditingTemplate}
+            templatePreviewHtml={() => composedEmailPreview({ subject: templateSubject, body: withMessageImage(templateBody), branded: true, brand: businessProfile })}
             openTemplate={openTemplate}
             closeTemplate={closeTemplate}
             mobileTemplateView={mobileTemplateView}
@@ -1860,22 +1855,6 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
         </Button>
       )}
 
-      {templatePreviewOpen && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Template preview" onClick={() => setTemplatePreviewOpen(false)} onKeyDown={(event) => { if (event.key === "Escape") setTemplatePreviewOpen(false) }}>
-          <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3 text-white sm:px-6" onClick={(event) => event.stopPropagation()}>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">{templateName || "Template preview"}</p>
-              <p className="truncate text-xs text-white/70">{templateSubject || "(No subject)"}</p>
-            </div>
-            <button type="button" autoFocus onClick={() => setTemplatePreviewOpen(false)} aria-label="Close template preview" className="flex size-9 items-center justify-center rounded-full text-white/80 outline-none transition-colors hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60">
-              <X className="size-5" aria-hidden="true" />
-            </button>
-          </div>
-          <div className="min-h-0 flex-1 overflow-hidden px-2 pb-6 sm:px-6" onClick={(event) => event.stopPropagation()}>
-            <iframe title="Template preview" srcDoc={composedEmailPreview({ subject: templateSubject, body: withMessageImage(templateBody), branded: true, brand: businessProfile })} sandbox="allow-same-origin" onLoad={(event) => openEmailLinksInNewTab(event.currentTarget)} className="h-full w-full border-0 bg-[#f3f4f7]" />
-          </div>
-        </div>
-      )}
 
       {compose && (
         <QuickEmailComposer

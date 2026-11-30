@@ -126,7 +126,8 @@ export function composedEmailPreview({ subject, body, branded, brand, ctaText, c
   if (!branded) {
     return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:36px;background:#fff;color:#20232d;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.65}p{margin:0 0 1em}a{color:#1649d8}</style></head><body>${content}${unsubscribeLine ? `<p style="font-size:12px;color:#6d7280">${unsubscribeLine}</p>` : ""}</body></html>`
   }
-  const logoUrl = brand?.logoUrl || "/visualcns-email-logo.png"
+  // Every email carries the VisualCNS logo, not the agency's own.
+  const logoUrl = "/visualcns-email-logo.png"
   const absoluteLogoUrl = logoUrl.startsWith("/") ? `${origin}${logoUrl}` : logoUrl
   const brandName = brand?.name || "VisualCNS"
   const address = brand?.address || "Lagos, Nigeria"

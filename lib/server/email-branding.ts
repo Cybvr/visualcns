@@ -65,7 +65,8 @@ export function brandedEmail(content: string, subject: string, input: unknown, s
     phone: safeBrandValue(source.phone),
     address: safeBrandValue(source.address, "Lagos, Nigeria"),
     website: safeBrandValue(source.website, "visualcns.com"),
-    logoUrl: safeBrandValue(source.logoUrl, `${SITE_ORIGIN}/visualcns-email-logo.png`) || `${SITE_ORIGIN}/visualcns-email-logo.png`,
+    // Every email carries the VisualCNS logo, not the agency's own.
+    logoUrl: `${SITE_ORIGIN}/visualcns-email-logo.png`,
   }
   const websiteUrl = absoluteWebUrl(brand.website, SITE_ORIGIN)
   const ctaSource = ctaInput && typeof ctaInput === "object" ? ctaInput as Record<string, unknown> : {}
