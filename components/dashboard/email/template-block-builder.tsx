@@ -134,6 +134,7 @@ function DesignedBlockEditor({ html, onChange }: { html: string; onChange: (html
   const ref = useRef<HTMLDivElement>(null)
   // Style blocks can't be shown in the editor, so they're held aside and put back on every change.
   const styles = useRef("")
+  const [pickingFor, setPickingFor] = useState<HTMLImageElement | null>(null)
   // Written once per block; after that the browser owns the content so the caret doesn't jump.
   useEffect(() => {
     const body = parseBody(html)
@@ -142,20 +143,50 @@ function DesignedBlockEditor({ html, onChange }: { html: string; onChange: (html
     ref.current?.focus()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  const emit = () => { if (ref.current) onChange(styles.current + ref.current.innerHTML) }
   return (
-    <div
-      ref={ref}
-      contentEditable
-      suppressContentEditableWarning
-      role="textbox"
-      aria-multiline="true"
-      aria-label="Block content"
-      onInput={(event) => onChange(styles.current + event.currentTarget.innerHTML)}
-      onClickCapture={(event) => { if ((event.target as HTMLElement).closest("a")) event.preventDefault() }}
-      className={cn(CONTENT_CLASS, "px-3 py-2 outline-none [&_td]:outline-dashed [&_td]:outline-1 [&_td]:outline-border")}
-    />
+    <>
+      <div
+        ref={ref}
+        contentEditable
+        suppressContentEditableWarning
+        role="textbox"
+        aria-multiline="true"
+        aria-label="Block content"
+        onInput={emit}
+        onClickCapture={(event) => {
+          const target = event.target as HTMLElement
+          if (target.closest("a")) event.preventDefault()
+          // Tapping a picture swaps it; its size and styling stay the same.
+          if (target instanceof HTMLImageElement) {
+            event.preventDefault()
+            setPickingFor(target)
+          }
+        }}
+        className={cn(CONTENT_CLASS, DESIGNED_CLASS, "px-3 py-2 outline-none [&_td]:outline-dashed [&_td]:outline-1 [&_td]:outline-neutral-300 [&_img]:cursor-pointer [&_img]:outline [&_img]:outline-2 [&_img]:outline-offset-2 [&_img]:outline-primary/60")}
+      />
+      {pickingFor && (
+        <ImagePickerDialog
+          open
+          onOpenChange={(open) => { if (!open) setPickingFor(null) }}
+          onSelect={(image) => {
+            pickingFor.src = image.src
+            pickingFor.alt = image.alt
+            pickingFor.removeAttribute("srcset")
+            setPickingFor(null)
+            emit()
+          }}
+        />
+      )}
+    </>
   )
 }
+
+/**
+ * Designed blocks shown as they look in the email: on a white page, and with
+ * side-by-side table cells stacked on a phone so there's room to edit them.
+ */
+const DESIGNED_CLASS = "rounded-lg bg-white text-neutral-900 max-sm:[&_table]:!block max-sm:[&_table]:!w-full max-sm:[&_tbody]:!block max-sm:[&_tr]:!block max-sm:[&_td]:!block max-sm:[&_td]:!w-full"
 
 const CONTENT_CLASS = "email-block-content break-words text-sm leading-7 [&_h1]:text-2xl [&_h1]:font-semibold [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:leading-8 [&_h3]:text-base [&_h3]:font-semibold [&_p]:my-2 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_strong]:font-semibold [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-2 [&_img]:mx-auto [&_img]:max-w-full [&_img]:rounded-lg [&_hr]:my-3 [&_hr]:border-border [&_blockquote]:my-2 [&_blockquote]:rounded-xl [&_blockquote]:border-l-4 [&_blockquote]:border-amber-400 [&_blockquote]:bg-amber-50 [&_blockquote]:px-4 [&_blockquote]:py-1 [&_blockquote]:text-neutral-800 dark:[&_blockquote]:bg-amber-400/10 dark:[&_blockquote]:text-foreground"
 
@@ -330,7 +361,7 @@ export function TemplateBlockBuilder({ value, onChange, header, footer }: { valu
                       <button type="button" onClick={() => setImageTarget({ replaceId: block.id })} className="inline-flex h-9 items-center gap-2 rounded-full border border-border px-4 text-sm font-medium outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"><ImageIcon className="size-4" aria-hidden="true" />Replace image</button>
                     </div>
                   ) : (
-                    <div className={cn(CONTENT_CLASS, "px-3 py-1")} dangerouslySetInnerHTML={{ __html: safeHtml(block.html) }} />
+                    <div className={cn(CONTENT_CLASS, "px-3 py-1", kind === "html" && DESIGNED_CLASS)} dangerouslySetInnerHTML={{ __html: safeHtml(block.html) }} />
                   )}
                 </div>
               </div>
