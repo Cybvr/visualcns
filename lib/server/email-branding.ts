@@ -57,7 +57,10 @@ export function absoluteWebUrl(value: string, fallback: string) {
   }
 }
 
-export function brandedEmail(content: string, subject: string, input: unknown, senderAddress: string, ctaInput: unknown, unsubscribeLink = "", recipientAddress = "") {
+export function brandedEmail(rawContent: string, subject: string, input: unknown, senderAddress: string, ctaInput: unknown, unsubscribeLink = "", recipientAddress = "") {
+  // A designed email's <style> blocks (its phone layout) go in the head, where email apps read them.
+  const styles = Array.from(rawContent.matchAll(/<style\b[^>]*>[\s\S]*?<\/style>/gi), (match) => match[0]).join("")
+  const content = styles ? rawContent.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "") : rawContent
   const source = input && typeof input === "object" ? input as Record<string, unknown> : {}
   const brand: EmailBrand = {
     name: safeBrandValue(source.name, "VisualCNS") || "VisualCNS",
@@ -91,7 +94,7 @@ export function brandedEmail(content: string, subject: string, input: unknown, s
 
   return `<!doctype html>
 <html lang="en">
-  <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+  <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${styles}</head>
   <body style="margin:0;padding:0;background:#f3f4f7;color:#20232d;font-family:Arial,Helvetica,sans-serif;">
     <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${preheader}</div>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background:#f3f4f7;">

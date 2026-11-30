@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils"
 import type { EmailDraftRecord } from "@/lib/email-drafts"
 import type { ContactList, EmailContact, EmailMessageKind, EmailTemplate } from "./types"
 import { openEmailLinksInNewTab } from "@/components/dashboard/email/email-content-frame"
+import { isDesignedEmailHtml } from "@/components/dashboard/email/email-preview"
 
 type Notice = { tone: "success" | "error"; text: string } | null
 
@@ -459,7 +460,14 @@ export function EmailComposer({
               )}
               <div className="shrink-0 border-b border-border px-4 py-1.5"><Input id="email-subject" name="message-subject" aria-label="Subject" autoComplete="off" value={subject} onChange={(event) => setSubject(event.target.value)} maxLength={200} placeholder="Subject" className="h-8 border-0 px-0 shadow-none focus-visible:ring-0" required /></div>
               {messageKind === "marketing" && <p className="shrink-0 border-b border-border px-4 py-1.5 text-xs leading-5 text-muted-foreground">Only subscribed contacts will receive this. An unsubscribe link is added automatically.</p>}
-              <div className="min-h-0 flex-1 overflow-hidden px-2 py-2"><RichTextEditor value={body} onChange={setBody} placeholder="Write your message" scrollable compact flat allowHtml className="h-full min-h-0" /></div>
+              {isDesignedEmailHtml(body) ? (
+                <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                  <p className="shrink-0 border-b border-border px-4 py-1.5 text-xs leading-5 text-muted-foreground">Designed email. It's sent exactly as shown; change it in the template's HTML tab.</p>
+                  <iframe title="Email" srcDoc={composerPreviewHtml()} sandbox="allow-same-origin" onLoad={(event) => openEmailLinksInNewTab(event.currentTarget)} className="min-h-0 w-full flex-1 border-0 bg-[#f3f4f7]" />
+                </div>
+              ) : (
+                <div className="min-h-0 flex-1 overflow-hidden px-2 py-2"><RichTextEditor value={body} onChange={setBody} placeholder="Write your message" scrollable compact flat allowHtml className="h-full min-h-0" /></div>
+              )}
 
               <div className="flex min-w-0 shrink-0 items-center gap-2 border-t border-border px-3 py-2">
                 <input ref={attachmentInputRef} type="file" multiple className="sr-only" tabIndex={-1} aria-label="Choose email attachments" onChange={(event) => { addAttachments(Array.from(event.target.files || [])); event.target.value = "" }} />
