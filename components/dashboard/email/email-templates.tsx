@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { ArrowLeft, FileText, Monitor, MoreVertical, Send, Smartphone, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -103,6 +103,18 @@ export function EmailTemplates({
   const [testSending, setTestSending] = useState(false)
   const [testNotice, setTestNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null)
   const previewWidth = PREVIEW_DEVICES.find((item) => item.key === device)?.width ?? 375
+  // The preview frame is drawn at the real email width and shrunk to fit the screen,
+  // so Desktop on a phone shows the whole 600px email the way a computer shows it.
+  const previewBox = useRef<HTMLDivElement>(null)
+  const [previewBoxSize, setPreviewBoxSize] = useState({ width: 0, height: 0 })
+  useEffect(() => {
+    const box = previewBox.current
+    if (!box) return
+    const observer = new ResizeObserver(([entry]) => setPreviewBoxSize({ width: entry.contentRect.width, height: entry.contentRect.height }))
+    observer.observe(box)
+    return () => observer.disconnect()
+  }, [view])
+  const previewScale = previewBoxSize.width ? Math.min(1, previewBoxSize.width / previewWidth) : 1
   function openTest() {
     setTestNotice(null)
     setTestTo((current) => current || testEmailSuggestion)
@@ -181,8 +193,8 @@ export function EmailTemplates({
                   ))}
                 </div>
               </div>
-              <div className="min-h-0 flex-1 overflow-x-auto py-3">
-                <iframe title="Template preview" srcDoc={templatePreviewHtml()} sandbox="allow-same-origin" onLoad={(event) => openEmailLinksInNewTab(event.currentTarget)} style={{ width: previewWidth }} className="mx-auto block h-full max-w-none border-0 bg-[#f3f4f7]" />
+              <div ref={previewBox} className="relative min-h-0 flex-1 overflow-hidden">
+                <iframe title="Template preview" srcDoc={templatePreviewHtml()} sandbox="allow-same-origin" onLoad={(event) => openEmailLinksInNewTab(event.currentTarget)} style={{ width: previewWidth, height: previewBoxSize.height ? previewBoxSize.height / previewScale : "100%", transform: `scale(${previewScale})`, left: Math.max(0, (previewBoxSize.width - previewWidth * previewScale) / 2) }} className="absolute top-0 block max-w-none origin-top-left border-0 bg-[#f3f4f7]" />
               </div>
             </div>
           )}
