@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { ArrowLeft, FileText, MoreVertical, Save, Send, Trash2 } from "lucide-react"
+import { ArrowLeft, FileText, MoreVertical, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -11,6 +11,7 @@ import { EmailFolderEmpty, EmailFolderList } from "./email-folder-list"
 import { EmailListRow } from "./email-list-row"
 import { TemplateBlockBuilder } from "./template-block-builder"
 import { openEmailLinksInNewTab } from "./email-content-frame"
+import { formatEmailHtml, HtmlCodeEditor } from "./html-code-editor"
 import type { EmailTemplate } from "./types"
 
 export type EmailTemplatesProps = {
@@ -82,6 +83,11 @@ export function EmailTemplates({
   const [view, setView] = useState<TemplateView>("visual")
   // Each template opens on the editor, not on whichever tab the last one was left on.
   useEffect(() => { setView("visual") }, [editingTemplateId, mobileTemplateView])
+  function openView(next: TemplateView) {
+    // The editor saves HTML on one line; laid out a block per line it reads like code.
+    if (next === "html" && !templateBody.includes("\n")) setTemplateBody(formatEmailHtml(templateBody))
+    setView(next)
+  }
   return (
     <section className="flex min-h-0 w-full min-w-0 max-w-full flex-1 flex-col gap-4 lg:gap-6 lg:overflow-hidden" role="tabpanel">
       {mobileTemplateView === "editor" && (
@@ -90,24 +96,21 @@ export function EmailTemplates({
           <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-3 py-2.5 text-foreground">
             <div className="flex min-w-0 items-center gap-2">
               <button type="button" onClick={closeTemplate} aria-label="Back to templates" className="-ml-1 flex size-8 shrink-0 items-center justify-center rounded outline-none transition-colors hover:bg-muted"><ArrowLeft className="size-5" aria-hidden="true" /></button>
-              <p className="truncate text-sm font-semibold">{editingTemplateId ? "Edit template" : "New template"}</p>
+              <p className="truncate text-base font-semibold">{templateName.trim() || (editingTemplateId ? "Edit template" : "New template")}</p>
             </div>
             <div className="flex shrink-0 items-center gap-1">
-              <Button type="submit" size="icon" variant="ghost" aria-label="Save template" title="Save template"><Save className="size-4" aria-hidden="true" /></Button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button type="button" variant="ghost" size="icon" aria-label="More template actions" title="More template actions"><MoreVertical className="size-5" aria-hidden="true" /></Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuItem disabled={!editingTemplateId} onSelect={useEditingTemplate}><Send aria-hidden="true" />Use template</DropdownMenuItem>
-                  {editingTemplateId && (
-                    <>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem variant="destructive" onSelect={() => deleteTemplate(editingTemplateId)}><Trash2 aria-hidden="true" />Delete template</DropdownMenuItem>
-                    </>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <Button type="button" variant="ghost" onClick={useEditingTemplate} disabled={!editingTemplateId} className="px-3 text-muted-foreground hover:text-foreground">Use template</Button>
+              <Button type="submit" className="rounded-xl px-5">Save</Button>
+              {editingTemplateId && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button type="button" variant="ghost" size="icon" aria-label="More template actions" title="More template actions"><MoreVertical className="size-5" aria-hidden="true" /></Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-48">
+                    <DropdownMenuItem variant="destructive" onSelect={() => deleteTemplate(editingTemplateId)}><Trash2 aria-hidden="true" />Delete template</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-1.5"><span className="shrink-0 text-xs font-medium text-muted-foreground">Name</span><Input id="template-name" aria-label="Template name" autoComplete="off" value={templateName} onChange={(event) => setTemplateName(event.target.value)} maxLength={80} placeholder="Template name" className="h-8 border-0 px-0 shadow-none focus-visible:ring-0" required /></div>
@@ -115,7 +118,7 @@ export function EmailTemplates({
           <div className="shrink-0 border-b border-border px-3 py-2">
             <div role="tablist" aria-label="Template view" className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
               {TEMPLATE_VIEWS.map((item) => (
-                <button key={item.key} type="button" role="tab" aria-selected={view === item.key} onClick={() => setView(item.key)} className={cn("h-9 rounded-lg text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", view === item.key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>{item.label}</button>
+                <button key={item.key} type="button" role="tab" aria-selected={view === item.key} onClick={() => openView(item.key)} className={cn("h-9 rounded-lg text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", view === item.key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>{item.label}</button>
               ))}
             </div>
           </div>
@@ -125,7 +128,7 @@ export function EmailTemplates({
             </div>
           )}
           {view === "html" && (
-            <textarea aria-label="Template HTML" value={templateBody} onChange={(event) => setTemplateBody(event.target.value)} spellCheck={false} autoCapitalize="off" autoCorrect="off" className="min-h-0 flex-1 resize-none bg-neutral-950 px-4 py-4 font-mono text-[13px] leading-6 text-neutral-100 outline-none" />
+            <HtmlCodeEditor value={templateBody} onChange={setTemplateBody} ariaLabel="Template HTML" />
           )}
           {view === "preview" && (
             <iframe title="Template preview" srcDoc={templatePreviewHtml()} sandbox="allow-same-origin" onLoad={(event) => openEmailLinksInNewTab(event.currentTarget)} className="min-h-0 w-full flex-1 border-0 bg-[#f3f4f7]" />
