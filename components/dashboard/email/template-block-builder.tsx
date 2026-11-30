@@ -1,6 +1,6 @@
 "use client"
 
-import { AlignCenter, AlignLeft, AlignRight, ArrowDown, ArrowUp, Copy, Heading, ImageIcon, MousePointerClick, Minus, Pilcrow, Plus, Sparkles, Trash2 } from "lucide-react"
+import { AlignCenter, AlignLeft, AlignRight, ArrowDown, ArrowUp, Columns2, Columns3, Copy, Heading, ImageIcon, MousePointerClick, Minus, Pilcrow, Plus, RectangleHorizontal, Sparkles, Trash2 } from "lucide-react"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 
 import { ImagePickerDialog } from "@/components/dashboard/image-picker-dialog"
@@ -115,6 +115,44 @@ function buttonHtml(text: string, url: string, align: Align) {
   return `<p${style}><a class="${EMAIL_BUTTON_CLASS}" href="${escapeHtml(url)}">${escapeHtml(text)}</a></p>`
 }
 
+/** Email-safe columns: a full-width table, one cell per column, text stacked inside each. */
+function columnsHtml(count: number) {
+  const width = Math.floor(100 / count)
+  const cells = Array.from({ length: count }, (_, index) => `<td width="${width}%" valign="top" style="width:${width}%;vertical-align:top;padding:8px ${index === count - 1 ? 0 : 12}px 8px 0;"><h3 style="margin:0 0 6px;font-size:16px;">Column ${index + 1}</h3><p style="margin:0;">Add your text here.</p></td>`).join("")
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;"><tr>${cells}</tr></table>`
+}
+
+/**
+ * Designed HTML (layout tables, boxes, columns) edited in place: the text is
+ * typed straight into the layout, so its structure and styles stay as they are.
+ */
+function DesignedBlockEditor({ html, onChange }: { html: string; onChange: (html: string) => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  // Style blocks can't be shown in the editor, so they're held aside and put back on every change.
+  const styles = useRef("")
+  // Written once per block; after that the browser owns the content so the caret doesn't jump.
+  useEffect(() => {
+    const body = parseBody(html)
+    styles.current = Array.from(body.querySelectorAll("style")).map((element) => element.outerHTML).join("")
+    if (ref.current) ref.current.innerHTML = safeHtml(html)
+    ref.current?.focus()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  return (
+    <div
+      ref={ref}
+      contentEditable
+      suppressContentEditableWarning
+      role="textbox"
+      aria-multiline="true"
+      aria-label="Block content"
+      onInput={(event) => onChange(styles.current + event.currentTarget.innerHTML)}
+      onClickCapture={(event) => { if ((event.target as HTMLElement).closest("a")) event.preventDefault() }}
+      className={cn(CONTENT_CLASS, "px-3 py-2 outline-none [&_td]:outline-dashed [&_td]:outline-1 [&_td]:outline-border")}
+    />
+  )
+}
+
 const CONTENT_CLASS = "email-block-content break-words text-sm leading-7 [&_h1]:text-2xl [&_h1]:font-semibold [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:leading-8 [&_h3]:text-base [&_h3]:font-semibold [&_p]:my-2 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_strong]:font-semibold [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-2 [&_img]:mx-auto [&_img]:max-w-full [&_img]:rounded-lg [&_hr]:my-3 [&_hr]:border-border [&_blockquote]:my-2 [&_blockquote]:rounded-xl [&_blockquote]:border-l-4 [&_blockquote]:border-amber-400 [&_blockquote]:bg-amber-50 [&_blockquote]:px-4 [&_blockquote]:py-1 [&_blockquote]:text-neutral-800 dark:[&_blockquote]:bg-amber-400/10 dark:[&_blockquote]:text-foreground"
 
 const BLOCK_CHOICES = [
@@ -124,6 +162,9 @@ const BLOCK_CHOICES = [
   { kind: "button", label: "Button", hint: "Action link", icon: MousePointerClick, tone: "bg-violet-50 text-violet-600 dark:bg-violet-400/15 dark:text-violet-300" },
   { kind: "callout", label: "Callout box", hint: "Highlight a tip", icon: Sparkles, tone: "bg-amber-50 text-amber-600 dark:bg-amber-400/15 dark:text-amber-300" },
   { kind: "divider", label: "Divider", hint: "Section break", icon: Minus, tone: "bg-muted text-muted-foreground" },
+  { kind: "column1", label: "One column", hint: "Full-width section", icon: RectangleHorizontal, tone: "bg-rose-50 text-rose-600 dark:bg-rose-400/15 dark:text-rose-300" },
+  { kind: "column2", label: "Two columns", hint: "Side by side", icon: Columns2, tone: "bg-teal-50 text-teal-600 dark:bg-teal-400/15 dark:text-teal-300" },
+  { kind: "column3", label: "Three columns", hint: "Three across", icon: Columns3, tone: "bg-orange-50 text-orange-600 dark:bg-orange-400/15 dark:text-orange-300" },
 ] as const
 
 type ChoiceKind = (typeof BLOCK_CHOICES)[number]["kind"]
@@ -134,6 +175,9 @@ const STARTER_HTML: Record<Exclude<ChoiceKind, "image">, string[]> = {
   button: [buttonHtml("Get started", "https://", "left")],
   callout: ["<blockquote><p>A tip or key point you want readers to notice.</p></blockquote>"],
   divider: ["<hr>"],
+  column1: [columnsHtml(1)],
+  column2: [columnsHtml(2)],
+  column3: [columnsHtml(3)],
 }
 
 export function TemplateBlockBuilder({ value, onChange, header, footer }: { value: string; onChange: (html: string) => void; header?: ReactNode; footer?: ReactNode }) {
@@ -272,11 +316,8 @@ export function TemplateBlockBuilder({ value, onChange, header, footer }: { valu
                     <RichTextEditor key={block.id} value={block.html} onChange={(html) => updateBlock(block.id, html)} borderless fitContent autoFocus allowHtml ariaLabel="Block text" className={cn("rounded-xl bg-transparent", CONTENT_CLASS)} />
                   ) : selected && kind === "button" ? (
                     <ButtonFields html={block.html} onChange={(html) => updateBlock(block.id, html)} />
-                  ) : selected && kind === "html" ? (
-                    <div className="flex flex-col gap-2 px-3 py-3">
-                      <div className={CONTENT_CLASS} dangerouslySetInnerHTML={{ __html: safeHtml(block.html) }} />
-                      <p className="text-xs text-muted-foreground">This is designed HTML. Change it in the HTML tab so its layout stays intact.</p>
-                    </div>
+                  ) : selected && kind === "html" && safeHtml(block.html).trim() && !parseBody(block.html).querySelector(UNSAFE_TAGS.replace("style,", "")) ? (
+                    <DesignedBlockEditor key={block.id} html={block.html} onChange={(html) => updateBlock(block.id, html)} />
                   ) : selected && kind === "image" ? (
                     <div className="flex flex-col items-center gap-3 px-3 py-3">
                       <div className={CONTENT_CLASS} dangerouslySetInnerHTML={{ __html: safeHtml(block.html) }} />
