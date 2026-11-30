@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { trackMetaLead } from "@/components/meta-pixel"
 import { safeReturnTo } from "@/lib/navigation"
+import { getOrganization, organizationRef } from "@/lib/organizations"
 
 type SignupAction = "email" | "google" | null
 
@@ -38,7 +39,7 @@ function signupErrorMessage(error: unknown) {
 
 export default function SignupPage() {
   const router = useRouter()
-  const { user, loading, signUpWithEmail, signInWithGoogle, createCompany } = useAuth()
+  const { user, appUser, loading, signUpWithEmail, signInWithGoogle, createCompany } = useAuth()
   const [inviteToken, setInviteToken] = useState("")
   const [returnTo, setReturnTo] = useState<string | null>(null)
   const [queryReady, setQueryReady] = useState(false)
@@ -65,6 +66,16 @@ export default function SignupPage() {
     if (!queryReady || loading || action || !user || !inviteToken) return
     router.replace(`/invite/${inviteToken}`)
   }, [queryReady, loading, action, user, router, inviteToken])
+
+  // Already in a company: no account to create, so go straight to it.
+  useEffect(() => {
+    if (!queryReady || loading || action || !user || inviteToken || !appUser?.companyId) return
+    let active = true
+    getOrganization(appUser.companyId)
+      .then((organization) => { if (active && organization) router.replace(destinationAfterSignup(returnTo, organizationRef(organization))) })
+      .catch(() => undefined)
+    return () => { active = false }
+  }, [queryReady, loading, action, user, inviteToken, appUser?.companyId, router, returnTo])
 
   // Invites join an existing company, so only a new signup needs a company name.
   function companyNameMissing() {

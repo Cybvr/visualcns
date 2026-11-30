@@ -124,7 +124,7 @@ interface CompanyPageValue extends CompanyPageData {
   setRecordOpen: (open: boolean) => void
 }
 
-const CompanyPageContext = createContext<CompanyPageValue | null>(null)
+export const CompanyPageContext = createContext<CompanyPageValue | null>(null)
 
 /** The company page's data when inside one, otherwise null. */
 export function useOptionalCompanyPage() {

@@ -1,11 +1,11 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type DragEvent, type FormEvent, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type DragEvent, type FormEvent, type ReactNode } from "react"
 import { ArrowRight, Check, ChevronDown, Copy, Download, ExternalLink, ImageIcon, Loader2, Mail, MoreHorizontal, Pencil, Plus, RotateCcw, Search, Tag, Trash2, Upload, X } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
-import { useCompanyPage } from "@/components/company/company-page-context"
+import { CompanyPageContext } from "@/components/company/company-page-context"
 import { SocialIcon } from "@/components/company/social-icon"
 import { TableFilterBar } from "@/components/dashboard/table-filter-bar"
 import { Button } from "@/components/ui/button"
@@ -43,6 +43,38 @@ function useFlowApi(companyId: string) {
   }, [companyId])
 }
 
+type FlowApi = (body?: Record<string, unknown>) => Promise<{ flow: FlowState }>
+
+/**
+ * Where the flow lives when it isn't a company's: the public Marketing page runs the
+ * first steps for a visitor, and `onGate` asks them to sign up for the rest.
+ */
+export type FlowSource = { key: string; api: FlowApi; onGate: () => void }
+export const FlowSourceContext = createContext<FlowSource | null>(null)
+
+/** A visitor's run from the public Marketing page, kept in their browser until they have a company. */
+const GUEST_RUN_KEY = "visualcns:marketing-guest"
+export function readGuestRun(): FlowState | null {
+  try {
+    const value = JSON.parse(localStorage.getItem(GUEST_RUN_KEY) || "null") as FlowState | null
+    return value && typeof value.website === "string" ? value : null
+  } catch {
+    return null
+  }
+}
+export function saveGuestRun(flow: FlowState | null) {
+  try {
+    if (flow) localStorage.setItem(GUEST_RUN_KEY, JSON.stringify(flow))
+    else localStorage.removeItem(GUEST_RUN_KEY)
+  } catch {
+    // Private browsing: the run just isn't remembered.
+  }
+}
+
+/** Thrown by a guest source when a step needs an account; the sign-up box is already open. */
+export const GATED = "gated"
+const isGated = (error: unknown) => (error as { code?: string })?.code === GATED
+
 /**
  * Done means it found something, the company skipped it, or the run already went past it.
  * An empty list with nothing after it is where the run stopped.
@@ -72,44 +104,62 @@ function subscribe(listener: () => void) {
 
 /** The company's saved flow, loaded once and shared across the Marketing pages. */
 function useFlow() {
-  const { company } = useCompanyPage()
+  const source = useContext(FlowSourceContext)
+  const company = useContext(CompanyPageContext)?.company
   const { user, loading: authLoading } = useAuth()
-  const api = useFlowApi(company.id)
-  const flow = useSyncExternalStore(subscribe, () => flows.get(company.id) ?? null, () => null)
+  const companyApi = useFlowApi(company?.id ?? "")
+  const api = source?.api ?? companyApi
+  const key = source?.key ?? company?.id ?? ""
+  const flow = useSyncExternalStore(subscribe, () => flows.get(key) ?? null, () => null)
   const [error, setError] = useState("")
+  const ready = Boolean(source) || Boolean(user)
 
   useEffect(() => {
-    if (!user || flows.has(company.id)) return
-    if (!loading.has(company.id)) {
-      loading.set(company.id, api().then(({ flow: loaded }) => setStored(company.id, loaded)).finally(() => loading.delete(company.id)))
+    if (!ready || !key || flows.has(key)) return
+    if (!loading.has(key)) {
+      loading.set(key, api().then(({ flow: loaded }) => setStored(key, loaded)).finally(() => loading.delete(key)))
     }
-    loading.get(company.id)!.catch((caught) => setError(caught instanceof Error ? caught.message : "Couldn't load Marketing."))
-  }, [api, company.id, user])
+    loading.get(key)!.catch((caught) => setError(caught instanceof Error ? caught.message : "Couldn't load Marketing."))
+  }, [api, key, ready])
 
-  const set = useCallback((next: FlowState) => setStored(company.id, next), [company.id])
+  const set = useCallback((next: FlowState) => setStored(key, next), [key])
   const act = useCallback(async (body: Record<string, unknown>) => {
     try {
       set((await api(body)).flow)
     } catch (caught) {
+      if (isGated(caught)) return
       toast.error(caught instanceof Error ? caught.message : "Couldn't save that.")
     }
   }, [api, set])
 
-  return { flow, error, signedOut: !authLoading && !user, api, set, act }
+  return { flow, error, signedOut: !source && !authLoading && !user, api, set, act, source, website: company?.website ?? "" }
 }
 
 export function MarketingFlowSection() {
-  const { company } = useCompanyPage()
-  const { flow, error: loadError, signedOut, api, set: setFlow, act } = useFlow()
+  const { flow, error: loadError, signedOut, api, set: setFlow, act, source, website: companyWebsite } = useFlow()
   const [running, setRunning] = useState<FlowStep | null>(null)
-  const [failed, setFailed] = useState<{ step: FlowStep; message: string } | null>(null)
+  const [failed, setFailed] = useState<{ step: FlowStep; message: string; gated?: boolean } | null>(null)
   const [open, setOpen] = useState<FlowStep | null>(null)
-  const [website, setWebsite] = useState(company.website ?? "")
+  const [website, setWebsite] = useState(companyWebsite)
 
   // Once loaded: the saved website, and the step to show open.
   const loaded = Boolean(flow)
   useEffect(() => {
     if (!flow) return
+    // A company that hasn't run yet picks up the run its owner started before signing up.
+    const guestRun = source ? null : readGuestRun()
+    if (guestRun?.research && !flow.research) {
+      saveGuestRun(null)
+      setWebsite(guestRun.website)
+      void api({ action: "import", website: guestRun.website }).then(({ flow: imported }) => {
+        setFlow(imported)
+        if (!imported.research) return
+        setOpen("competitors")
+        const next = FLOW_STEPS.find((step) => !has(imported, step.key))
+        if (next) void runFrom(next.key)
+      }).catch(() => undefined)
+      return
+    }
     if (flow.website) setWebsite(flow.website)
     setOpen((current) => current ?? ([...FLOW_STEPS].reverse().find((step) => flow[step.key])?.key ?? null))
     // A run that stopped part way picks up where it left off.
@@ -135,6 +185,11 @@ export function MarketingFlowSection() {
           setOpen(key)
           break
         } catch (error) {
+          if (isGated(error)) {
+            setFailed({ step: key, message: "", gated: true })
+            setRunning(null)
+            return
+          }
           const status = (error as { status?: number }).status
           const retry = attempt < 2 && (status === undefined || status === 502)
           if (retry) continue
@@ -153,6 +208,7 @@ export function MarketingFlowSection() {
     try {
       setFlow((await api({ action: "skip", step })).flow)
     } catch (error) {
+      if (isGated(error)) return
       setFailed({ step, message: error instanceof Error ? error.message : "Couldn't skip that step." })
       return
     }
@@ -241,7 +297,13 @@ export function MarketingFlowSection() {
                   {isSkipped && <span className="shrink-0 text-sm text-muted-foreground">Skipped</span>}
                   {isDone && !isSkipped && <ChevronDown className={cn("size-5 shrink-0 text-muted-foreground transition-transform", isOpen && "rotate-180")} aria-hidden="true" />}
                 </button>
-                {isFailed && (
+                {isFailed && failed.gated && (
+                  <div className="mb-4 ml-10 flex flex-col items-start gap-3 rounded-2xl border border-border bg-muted/40 p-4 sm:flex-row sm:items-center">
+                    <p className="min-w-0 flex-1 text-sm text-muted-foreground">Create a free account to find who buys from you and get your emails, posts and ads written.</p>
+                    <Button type="button" className="shrink-0" onClick={() => source?.onGate()}>Continue <ArrowRight className="size-4" aria-hidden="true" /></Button>
+                  </div>
+                )}
+                {isFailed && !failed.gated && (
                   <div className="mb-3 ml-10 flex items-center gap-2 text-sm">
                     <p className="min-w-0 flex-1 text-destructive">{failed.message}</p>
                     <Button type="button" size="icon" variant="outline" className="size-8 shrink-0" aria-label="Try again" title="Try again" onClick={() => void runFrom(step.key)}><RotateCcw className="size-4" aria-hidden="true" /></Button>

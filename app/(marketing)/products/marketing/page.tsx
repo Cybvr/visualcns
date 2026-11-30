@@ -1,8 +1,8 @@
-import Image from "next/image"
 import Link from "next/link"
 import { ArrowRight, BadgeDollarSign, Lightbulb, Search, Share2, Star, Store } from "lucide-react"
 
 import { AuthProvider } from "@/components/auth-provider"
+import { MarketingHomePublic } from "@/components/marketing/marketing-home-public"
 import { Footer } from "@/components/footer"
 import { Header } from "@/components/header"
 import { PricingView } from "@/components/pricing-view"
@@ -11,16 +11,8 @@ import { TRIAL_DAYS } from "@/lib/subscription"
 
 /* Marketing Suite: the home for the Marketing products. AI does the work; the owner checks and approves. */
 
-const START_HREF = "/signup"
+const START_HREF = "#start"
 const SALES_HREF = "/contact"
-
-const TASKS = [
-  "AI writes your social posts and schedules them for the best times.",
-  "It finds what keeps your website off Google and shows you how to fix it.",
-  "It drafts a reply to every review your customers leave.",
-  "It writes your Google ads and tracks what each lead costs you.",
-  "It keeps an eye on your business listing so customers see the right details.",
-]
 
 const PRODUCTS = [
   { icon: Share2, name: "Social", title: "Social posts written for you", body: "AI writes posts about your business, picks good times to share them and publishes them to your pages, either after you approve them or on its own if you prefer." },
@@ -52,50 +44,11 @@ export default function MarketingSuitePage() {
       <Header />
 
       <main>
-        {/* Hero */}
-        <section className="relative isolate overflow-hidden bg-foreground text-background">
-          <div
-            className="absolute inset-0 -z-10 bg-[radial-gradient(60%_80%_at_80%_30%,rgba(59,130,246,0.25),transparent),radial-gradient(50%_60%_at_10%_90%,rgba(16,185,129,0.2),transparent)]"
-            aria-hidden
-          />
-          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-36 md:grid-cols-[1.1fr_0.9fr] md:px-8 md:pb-24 md:pt-44">
-            <div>
-              <h1 className="max-w-2xl text-5xl font-semibold leading-[1.05] tracking-tight md:text-7xl">
-                Let AI run your marketing for you
-              </h1>
-              <p className="mt-6 max-w-md text-lg opacity-85">
-                AI writes your posts, improves your search ranking, answers your reviews and runs your ads, so you can spend your time running your business.
-              </p>
-              <ul className="mt-6 max-w-md space-y-2">
-                {TASKS.map((task) => (
-                  <li key={task} className="flex items-start gap-3 text-sm opacity-85 md:text-base">
-                    <span className="mt-2 size-2 shrink-0 rounded-full bg-emerald-400" aria-hidden />
-                    {task}
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
-                <Link
-                  href={START_HREF}
-                  className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-background px-6 font-medium text-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-background"
-                >
-                  Start free trial <ArrowRight className="size-4" aria-hidden />
-                </Link>
-                <Link href="#plans" className="font-medium opacity-85 underline-offset-4 hover:opacity-100 hover:underline">
-                  See plans
-                </Link>
-              </div>
-            </div>
-            <Image
-              src="/images/ngai/ngai-reviews.webp"
-              alt="Ngai, the VisualCNS capybara, relaxes in a hot spring on a laptop while a five-star review gets a reply"
-              width={896}
-              height={1120}
-              priority
-              sizes="(min-width: 768px) 40vw, 100vw"
-              className="mx-auto w-full max-w-md rounded-3xl md:max-w-none"
-            />
-          </div>
+        {/* Marketing Home: paste a website and watch the first steps run */}
+        <section id="start" className="scroll-mt-24 px-4 pb-10 pt-24 md:px-8 md:pt-32">
+          <AuthProvider>
+            <MarketingHomePublic />
+          </AuthProvider>
         </section>
 
         {/* Products */}

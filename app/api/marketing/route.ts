@@ -6,6 +6,7 @@ import { requireAgencyId } from "@/lib/require-agency-id"
 import { getAgencySecret, recordAgencyUsage } from "@/lib/server/agency-secrets"
 import { findEmails } from "@/lib/server/email-finder"
 import { runFlowStep } from "@/lib/server/marketing-flow"
+import { GUEST_COLLECTION, GUEST_FRESH_FOR_MS, guestDocId, type GuestRun } from "@/lib/server/marketing-guest"
 import { ensureSubscription } from "@/lib/server/paystack"
 import { currentPlan, PLANS, planAccess } from "@/lib/subscription"
 
@@ -123,6 +124,27 @@ export async function POST(request: Request) {
   const ref = db.collection(COLLECTION).doc(companyId)
   const stored = ((await ref.get()).data() as Stored | undefined) ?? {}
   const flow: FlowState = stored.flow ?? { website: caller.website }
+
+  // The run a visitor started before signing up: its first steps move into the company,
+  // and the company's page carries on from there. A company that already ran keeps its own.
+  if (body.action === "import") {
+    const website = String(body.website || "").trim().slice(0, 300)
+    if (flow.research || !website) return json({ flow })
+    const guest = ((await db.collection(GUEST_COLLECTION).doc(guestDocId(website)).get()).data() as GuestRun | undefined) ?? {}
+    const fresh = typeof guest.savedAt === "number" && Date.now() - guest.savedAt < GUEST_FRESH_FOR_MS
+    if (!fresh || !guest.research) return json({ flow })
+    const next: FlowState = withoutUndefined({
+      ...flow,
+      website: guest.website || website,
+      research: guest.research,
+      ...(guest.competitors ? { competitors: guest.competitors } : {}),
+      updatedAt: new Date().toISOString(),
+    })
+    const runs = (stored.runMonth === thisMonth() ? stored.runsThisMonth ?? 0 : 0) + 1
+    await ref.set({ agencyId, companyId, flow: next, runMonth: thisMonth(), runsThisMonth: runs, updatedAt: FieldValue.serverTimestamp() })
+    if (!caller.website) await db.collection("organizations").doc(companyId).set({ website: next.website }, { merge: true })
+    return json({ flow: next })
+  }
 
   if (body.action === "remove") {
     const step = String(body.step || "")
