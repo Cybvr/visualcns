@@ -140,10 +140,11 @@ const MENU_GROUPS = [
     { key: "competitors", label: "Competitors" },
     { key: "audiences", label: "Audiences" },
     { key: "outreach", label: "Outreach" },
+    { key: "projects", label: "Campaigns" },
+    { key: "social", label: "Social" },
     { key: "ads", label: "Ads" },
     { key: "assets", label: "Assets" },
   ] },
-  { key: "campaigns", label: "Campaigns", icon: Target, items: [{ key: "projects", label: "All campaigns" }, { key: "social", label: "Social" }] },
   { key: "finance", label: "Finance", icon: Wallet, items: [{ key: "finance-home", label: "Home" }, { key: "documents", label: "Documents" }] },
   // Leads and customers together: everyone the company is selling to or already serves.
   { key: "contacts", label: "Contacts", icon: ContactsMark, items: [{ key: "leads", label: "Leads" }, { key: "customers", label: "Customers" }] },
