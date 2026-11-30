@@ -16,8 +16,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 // Override the workspace owner with SEED_OWNER_EMAIL=you@example.com.
 //
 // Each body is EMAIL-SAFE inner content only. The app wraps every template
-// in its branded shell at send time (logo header, the subject as the <h1>,
-// and the footer with address, socials and unsubscribe), so the body holds
+// in its branded shell at send time (logo header and the footer with address, socials and unsubscribe), so the body holds
 // just the message: inline-styled <p>, <ul>, a button and the sign-off.
 
 const app = getApps()[0] ?? initializeApp({
