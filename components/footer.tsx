@@ -7,8 +7,8 @@ const footerGroups = [
     number: "01",
     title: "Product",
     links: [
-      { name: "Marketing Suite", href: "/marketing" },
-      { name: "Sites", href: "/sites" },
+      { name: "Marketing Suite", href: "/products/marketing" },
+      { name: "Sites", href: "/products/sites" },
       { name: "Pass", href: "/pass" },
       { name: "Pulse", href: "/pulse" },
       { name: "Ngai", href: "/help" },

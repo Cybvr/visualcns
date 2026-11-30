@@ -78,14 +78,14 @@ export function HomeSections({
       title: "Marketing",
       description: "AI runs your marketing for you while you run your business.",
       points: ["Writes and schedules your social posts", "Drafts a reply to every review", "Shows what keeps you off Google and how to fix it", "Free for 30 days, no card needed"],
-      href: "/marketing",
+      href: "/products/marketing",
       illustration: <NgaiArt src="/images/ngai/ngai-reviews.webp" alt="Ngai, the VisualCNS capybara, relaxes in a hot spring while a five-star review gets a reply" />,
     },
     {
       title: "Sites",
       description: "Describe your business and AI builds you a website you can edit yourself.",
       points: ["Pages and words written for you", "Change anything by asking in plain words", "Use your own domain", "Included in every Growth plan"],
-      href: "/sites",
+      href: "/products/sites",
       illustration: <NgaiArt src="/images/ngai/ngai-sites.webp" alt="Ngai, the VisualCNS capybara, types on a laptop while a bakery website builds itself" />,
     },
     {

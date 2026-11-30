@@ -26,6 +26,7 @@ export const RESERVED_SLUGS = new Set([
   "marketing",
   "portfolio",
   "pricing",
+  "products",
   "privacy",
   "ratecard",
   "signup",

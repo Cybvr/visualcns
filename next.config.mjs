@@ -8,6 +8,8 @@ const nextConfig = {
       { source: "/admin/clients/:path*", destination: "/admin/companies/:path*", permanent: true },
       // Services became Pricing; old links still land in the right place.
       { source: "/services", destination: "/pricing", permanent: true },
+      { source: "/marketing", destination: "/products/marketing", permanent: true },
+      { source: "/sites", destination: "/products/sites", permanent: true },
       { source: "/:clientSlug/services", destination: "/:clientSlug/pricing", permanent: true },
       // The rate card page was removed; Pricing has the same services.
       { source: "/ratecard", destination: "/pricing", permanent: true },
