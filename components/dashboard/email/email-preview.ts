@@ -29,11 +29,12 @@ export function formatTemplateBody(value: string) {
 
 export function withMessageImage(value: string, imageUrl?: string, imageAlt?: string) {
   const content = formatTemplateBody(value)
-  if (!imageUrl) return content
-  const existingImage = content.match(/<img[^>]*>/i)?.[0]
-  const withoutImage = existingImage ? content.replace(existingImage, "").replaceAll("<p></p>", "") : content
+  // A body that already holds its pictures is left exactly as written; moving one
+  // to the top would break a designed layout. Only older templates that kept the
+  // picture outside the body get it added back.
+  if (!imageUrl || /<img[^>]*>/i.test(content)) return content
   const image = `<p><img src="${escapeHtmlAttribute(imageUrl)}" alt="${escapeHtmlAttribute(imageAlt || "Message image")}" style="display:block;width:100%;max-width:100%;height:auto;border:0;border-radius:12px;" /></p>`
-  return `${image}${withoutImage}`
+  return `${image}${content}`
 }
 
 export function sentMessagePreview(message: SentMessage) {
