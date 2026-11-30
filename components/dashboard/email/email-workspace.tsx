@@ -1324,6 +1324,26 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
     openItem("templates", template.id)
   }
 
+  /** Sends the template as it stands, unsaved edits included, to one address. Returns an error message or null. */
+  async function sendTemplateTest(to: string): Promise<string | null> {
+    if (!user) return "Sign in again to send a test."
+    const subject = templateSubject.trim()
+    if (!subject) return "Add a subject first."
+    const html = withMessageImage(templateBody)
+    try {
+      const idToken = await user.getIdToken()
+      const response = await fetch("/api/email/send", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${idToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ to: [to], type: "transactional", subject, text: htmlToText(html).trim(), html, branded: true, brand: businessProfile }),
+      })
+      const result = (await response.json().catch(() => ({}))) as { id?: string; error?: string }
+      return response.ok && result.id ? null : result.error || "The test email could not be sent."
+    } catch {
+      return "The test email could not be sent. Check your connection and try again."
+    }
+  }
+
   function closeTemplate() {
     closeItem("templates")
   }
@@ -1829,6 +1849,8 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
             saveTemplate={saveTemplate}
             useEditingTemplate={useEditingTemplate}
             templatePreviewHtml={() => composedEmailPreview({ subject: templateSubject, body: withMessageImage(templateBody), branded: true, brand: businessProfile })}
+            sendTemplateTest={sendTemplateTest}
+            testEmailSuggestion={user?.email || ""}
             openTemplate={openTemplate}
             closeTemplate={closeTemplate}
             mobileTemplateView={mobileTemplateView}
