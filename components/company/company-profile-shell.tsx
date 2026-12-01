@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentProps, type ComponentType, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BadgeDollarSign, ChevronRight, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, LayoutTemplate, Link2, LogIn, Search, Share2, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
+import { BadgeDollarSign, ChevronRight, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, LayoutTemplate, Link2, LogIn, Search, Share2, Swords, Tag, Target, Users, UsersRound } from "lucide-react"
 
 import { NgaiMark } from "@/components/agent/ngai-mark"
-import { ContactsMark, MarketingMark, SecurityMark, SitesMark } from "@/components/brand/product-marks"
+import { ContactsMark, FinanceMark, MarketingMark, SecurityMark, SitesMark } from "@/components/brand/product-marks"
 import { useAuth } from "@/components/auth-provider"
 import { BrandLockup } from "@/components/brand-lockup"
 import { useCompanyPage } from "@/components/company/company-page-context"
@@ -145,7 +145,7 @@ const MENU_GROUPS = [
     { key: "ads", label: "Ads" },
     { key: "assets", label: "Assets" },
   ] },
-  { key: "finance", label: "Finance", icon: Wallet, items: [{ key: "finance-home", label: "Home" }, { key: "documents", label: "Documents" }] },
+  { key: "finance", label: "Finance", icon: FinanceMark, items: [{ key: "finance-home", label: "Home" }, { key: "documents", label: "Documents" }] },
   // Leads and customers together: everyone the company is selling to or already serves.
   { key: "contacts", label: "Contacts", icon: ContactsMark, items: [{ key: "leads", label: "Leads" }, { key: "customers", label: "Customers" }] },
   { key: "security", label: "Security", icon: SecurityMark, items: [{ key: "security-home", label: "Home" }, { key: "visitors", label: "Visitors" }] },

@@ -47,6 +47,16 @@ export function MarketingMark(props: MarkProps) {
   )
 }
 
+/** Finance: a card with a coin over its corner. */
+export function FinanceMark(props: MarkProps) {
+  return (
+    <Mark {...props}>
+      <rect x="10" y="20" width="62" height="44" rx="9" fill="#14b8a6" style={blend} />
+      <circle cx="66" cy="64" r="22" fill="#ffb21a" style={blend} />
+    </Mark>
+  )
+}
+
 /** Contacts: two overlapping people. */
 export function ContactsMark(props: MarkProps) {
   return (
