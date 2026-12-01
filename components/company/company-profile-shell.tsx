@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentProps, type ComponentType, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BadgeDollarSign, ChevronRight, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, LayoutTemplate, Link2, LogIn, Search, Share2, Swords, Tag, Target, Users, UsersRound } from "lucide-react"
+import { BadgeDollarSign, ChevronRight, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, LayoutTemplate, Link2, LogIn, Package, Share2, Store, Swords, Tag, Target, Users, UsersRound } from "lucide-react"
 
 import { NgaiMark } from "@/components/agent/ngai-mark"
 import { ContactsMark, FinanceMark, MarketingMark, SecurityMark, SitesMark } from "@/components/brand/product-marks"
@@ -13,11 +13,10 @@ import { useCompanyPage } from "@/components/company/company-page-context"
 import { NgaiWidget } from "@/components/company/ngai-widget"
 import { ItemActionsProvider } from "@/components/dashboard/item-menu"
 import { SidebarTakeoverMenu, SidebarTakeoverProvider } from "@/components/company/sidebar-takeover"
-import { CartButton } from "@/components/dashboard/cart-button"
 import { NotificationsButton } from "@/components/dashboard/notifications-button"
 import { buildActivity, type ActivityItem } from "@/lib/activity"
 import { NavUser } from "@/components/nav-user"
-import { GlobalSearchDialog, useSearchHotkey, type SearchResult } from "@/components/search/global-search"
+
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { invoiceIsOverdue } from "@/lib/invoice-reminders"
@@ -59,7 +58,10 @@ const SUBMENU_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   social: Share2,
   assets: ImageIcon,
   "finance-home": House,
+  invoices: FileText,
   documents: FileText,
+  "ecommerce-home": House,
+  products: Package,
   billings: CreditCard,
   "security-home": House,
   visitors: Users,
@@ -145,7 +147,8 @@ const MENU_GROUPS = [
     { key: "ads", label: "Ads" },
     { key: "assets", label: "Assets" },
   ] },
-  { key: "finance", label: "Finance", icon: FinanceMark, items: [{ key: "finance-home", label: "Home" }, { key: "documents", label: "Documents" }] },
+  { key: "finance", label: "Finance", icon: FinanceMark, items: [{ key: "finance-home", label: "Home" }, { key: "invoices", label: "Invoices" }, { key: "documents", label: "Documents" }] },
+  { key: "ecommerce", label: "eCommerce", icon: Store, items: [{ key: "ecommerce-home", label: "Home" }, { key: "products", label: "Products" }] },
   // Leads and customers together: everyone the company is selling to or already serves.
   { key: "contacts", label: "Contacts", icon: ContactsMark, items: [{ key: "leads", label: "Leads" }, { key: "customers", label: "Customers" }] },
   { key: "security", label: "Security", icon: SecurityMark, items: [{ key: "security-home", label: "Home" }, { key: "visitors", label: "Visitors" }] },
@@ -227,7 +230,6 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   const sectionLabel = sections.find((item) => item.key === section)?.label
   const settingsPageLabel = settingsSubpage === "account" ? "Account" : settingsSubpage === "social" ? "Social" : settingsSubpage === "analytics" ? "Analytics" : "General"
   const pageLabel = isSettingsPage ? settingsPageLabel : isCheckoutPage ? "Checkout" : isPricingPage ? "Pricing" : isCartPage ? "Cart" : isBrandKitPage ? "Brand Kit" : sectionLabel
-  const companyPath = `/${encodeURIComponent(company.slug || company.id)}`
   const activity = useMemo(() => buildActivity({ projects, tasks, invoices, contracts, documents }, 20), [projects, tasks, invoices, contracts, documents])
   const activityHref = useCallback((item: ActivityItem) => {
     if (item.kind === "task") return sectionHref("projects", { task: item.refId })
@@ -236,18 +238,6 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
     return sectionHref("documents", { doc: `${item.kind}:${item.refId}` })
   }, [sectionHref])
   const overdueInvoiceCount = invoices.filter((invoice) => invoiceIsOverdue(invoice)).length
-  const [searchOpen, setSearchOpen] = useState(false)
-  const openSearch = useCallback(() => setSearchOpen(true), [])
-  useSearchHotkey(openSearch)
-
-  const searchResults = useMemo<SearchResult[]>(() => [
-    ...sections.map((item) => ({ id: `section-${item.key}`, group: "Pages", label: item.label, href: sectionHref(item.key) })),
-    ...projects.map((project) => ({ id: `project-${project.id}`, group: "Campaigns", label: project.title, sublabel: project.service || undefined, href: sectionHref("projects") })),
-    ...documents.map((doc) => ({ id: `document-${doc.id}`, group: "Documents", label: doc.title || "Document", href: sectionHref("documents", { doc: `document:${doc.id}` }) })),
-    ...invoices.map((invoice) => ({ id: `invoice-${invoice.id}`, group: "Documents", label: invoice.invoiceNumber || invoice.title || "Invoice", href: sectionHref("documents", { doc: `invoice:${invoice.id}` }) })),
-    ...contracts.map((contract) => ({ id: `contract-${contract.id}`, group: "Documents", label: contract.title || "Contract", href: sectionHref("documents", { doc: `contract:${contract.id}` }) })),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  ], [sections, projects, documents, invoices, contracts])
 
   type SectionItem = (typeof sections)[number]
   const onPage = !isSettingsPage && !isCheckoutPage && !isPricingPage && !isCartPage && !isBrandKitPage
@@ -385,24 +375,10 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               <Separator orientation="vertical" className="data-[orientation=vertical]:h-4 max-md:data-[orientation=vertical]:h-6" />
             </div>
             <div className="flex min-w-0 items-center gap-1 md:gap-3">
-              <div className="relative hidden w-64 shrink-0 md:block lg:w-72">
-                <button type="button" onClick={openSearch} className="flex h-12 w-full items-center gap-2 rounded-full bg-sidebar-accent/25 px-4 text-left text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Search ${company.name}`}>
-                  <Search className="size-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">Search {company.name}</span>
-                </button>
-              </div>
               <h1 className="surface-title min-w-0 truncate max-md:[--surface-title-size:17px] md:sr-only">{pageLabel ?? company.name}</h1>
             </div>
             <div className="ml-auto flex shrink-0 items-center gap-1 md:gap-2">
-              <Button type="button" variant="ghost" size="icon" className="rounded-full text-foreground hover:bg-muted/50 active:bg-muted/50 md:hidden" aria-label={`Search ${company.name}`} onClick={openSearch}>
-                <Search className="size-[18px]" aria-hidden="true" />
-              </Button>
-              {user && (
-                <>
-                  <CartButton cartHref={`${companyPath}/cart`} servicesHref={`${companyPath}/pricing`} />
-                  <NotificationsButton activity={activity} hrefFor={activityHref} viewAllHref={`${companyPath}/notifications`} />
-                </>
-              )}
+              {user && <NotificationsButton activity={activity} hrefFor={activityHref} viewAllHref={sectionHref("activity")} />}
               <SidebarAccount header />
             </div>
           </header>
@@ -425,8 +401,6 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
             </main>
           </div>
         </SidebarInset>
-
-        <GlobalSearchDialog open={searchOpen} onOpenChange={setSearchOpen} results={searchResults} placeholder={`Search ${company.name}…`} />
 
         <NgaiWidget />
       </SidebarProvider>

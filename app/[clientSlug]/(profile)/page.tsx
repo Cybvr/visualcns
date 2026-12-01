@@ -94,9 +94,9 @@ export default function CompanyHomePage() {
   const signedInAt = user?.metadata.lastSignInTime ? new Date(user.metadata.lastSignInTime) : null
   const companyPath = `/${encodeURIComponent(company.slug || company.id)}`
   const quickActions = [
-    { key: "sites", label: "Sites", icon: Globe, href: sectionHref("sites"), tone: "bg-violet-500/15 text-violet-500" },
-    { key: "campaigns", label: "Campaigns", icon: Megaphone, href: sectionHref("projects"), tone: "bg-orange-500/15 text-orange-500" },
-    { key: "brand-kit", label: "Brand Kit", icon: Palette, href: `${companyPath}/brand-kit`, tone: "bg-pink-500/15 text-pink-500" },
+    { key: "sites", label: "Sites", icon: Globe, href: sectionHref("sites") },
+    { key: "campaigns", label: "Campaigns", icon: Megaphone, href: sectionHref("projects") },
+    { key: "brand-kit", label: "Brand Kit", icon: Palette, href: `${companyPath}/brand-kit` },
   ]
 
   return (
@@ -133,9 +133,9 @@ export default function CompanyHomePage() {
       <section aria-labelledby="home-quick-actions-heading" className="mt-6">
         <SectionHeader id="home-quick-actions-heading" title="Quick actions" />
         <div className="-mx-3 mt-3 flex gap-3 overflow-x-auto px-3 pb-1 sm:mx-0 sm:px-0">
-          {quickActions.map(({ key, label, icon: Icon, href, tone }) => (
+          {quickActions.map(({ key, label, icon: Icon, href }) => (
             <Link key={key} href={href} className="group flex w-24 shrink-0 flex-col gap-2 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <span className={`flex aspect-square w-full items-center justify-center rounded-xl transition-opacity group-hover:opacity-80 ${tone}`}>
+              <span className="flex aspect-square w-full items-center justify-center rounded-xl bg-muted text-foreground transition-colors group-hover:bg-muted/70">
                 <Icon className="size-7" aria-hidden="true" />
               </span>
               <span className="text-sm leading-snug text-muted-foreground group-hover:text-foreground">{label}</span>
