@@ -33,14 +33,12 @@ export const metadata: Metadata = {
     capable: true,
     statusBarStyle: "default",
     // The name under the icon on an iPhone home screen.
-    title: "Ngai",
+    title: "VisualCNS",
   },
-  // --- FAVICON USING EXTERNAL URL ---
   icons: {
     icon: FAVICON_URL,
-    apple: "/ngai-apple-icon.png",
+    apple: FAVICON_URL,
   },
-  // ----------------------------------
 }
 
 export const viewport: Viewport = {
