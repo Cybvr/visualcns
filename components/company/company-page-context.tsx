@@ -22,7 +22,7 @@ export { COMPANY_SECTIONS, isCompanySection, type CompanySectionKey } from "@/co
 
 /** Marketing pages after Social Media, in menu order. Overview comes first, before Campaigns. */
 const OLD_MARKETING_KEYS = ["brand-health", "pulse", "reports", "insights", "seo", "reviews", "google-ads", "business-profile", "marketing-settings"]
-const MARKETING_KEYS: CompanySectionKey[] = ["marketing", "keywords", "competitors", "audiences", "leads", "outreach", "ads", "websites-home", "finance-home", "security-home"]
+const MARKETING_KEYS: CompanySectionKey[] = ["marketing", "keywords", "competitors", "audiences", "leads", "outreach", "ads", "websites-home", "finance-home", "ecommerce-home", "products", "invoices", "security-home"]
 
 export interface CompanyPagePerson {
   id: string
@@ -184,7 +184,7 @@ export function CompanyPageProvider({
       return [
         ...(home ? [{ ...home, label: "Home", icon: House }] : []),
         ...visible
-          .filter((item) => !["activity", "about", "assets", "billings", "customers", "visitors", "security-home", "social", "analytics", "projects", "tasks"].includes(item.key))
+          .filter((item) => !["activity", "about", "assets", "billings", "customers", "visitors", "security-home", "social", "analytics", "projects", "tasks", "invoices", "ecommerce-home", "products"].includes(item.key))
           .map((item) => item.key === "documents" ? { ...item, label: "Artifacts", icon: FolderOpen } : item),
       ]
     }
@@ -208,7 +208,10 @@ export function CompanyPageProvider({
       find("projects"),
       find("assets"),
       find("finance-home"),
+      find("invoices"),
       find("documents"),
+      find("ecommerce-home"),
+      find("products"),
       find("billings"),
       find("leads"),
       find("customers"),

@@ -1,4 +1,4 @@
-import { Image as ImageIcon, Activity, BadgeDollarSign, Mail, Bot, Contact, CreditCard, FileText, Fingerprint, Globe, Info, Link2, ListTodo, Megaphone, Share2, Swords, Tag, TrendingUp, Users, UsersRound } from "lucide-react"
+import { Image as ImageIcon, Activity, BadgeDollarSign, Mail, Bot, Contact, CreditCard, FileText, Fingerprint, Globe, Info, Link2, ListTodo, Megaphone, Package, Share2, Store, Swords, Tag, TrendingUp, Users, UsersRound } from "lucide-react"
 
 /** The sections of a company page, in menu order. Plain module so server routes can check a section too. */
 export const COMPANY_SECTIONS = [
@@ -24,6 +24,9 @@ export const COMPANY_SECTIONS = [
   // Home pages for the Websites, Finance and Security groups.
   { key: "websites-home", label: "Websites", icon: Globe },
   { key: "finance-home", label: "Finance", icon: CreditCard },
+  { key: "invoices", label: "Invoices", icon: FileText },
+  { key: "ecommerce-home", label: "Home", icon: Store },
+  { key: "products", label: "Products", icon: Package },
   { key: "security-home", label: "Security", icon: Fingerprint },
   { key: "sites", label: "Websites", icon: Globe },
   { key: "tasks", label: "Tasks", icon: ListTodo },
