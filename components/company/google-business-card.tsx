@@ -154,7 +154,6 @@ export function GoogleBusinessCard({ companyId, about, links = [], onSaveAbout, 
           <Link href={href}><Icon /> {label}</Link>
         </Button>
       ))}
-      {canEdit && <Button size="lg" variant="outline" className="shrink-0" onClick={() => setEditing(true)}><Pencil /> Edit</Button>}
       {profile ? (
         <>
           {profile.mapsUri && (
