@@ -7,6 +7,7 @@ import { Globe, Megaphone, Palette, X } from "lucide-react"
 import type { ComponentType, SVGProps } from "react"
 
 import { useAuth } from "@/components/auth-provider"
+import { GoogleBusinessCard } from "@/components/company/google-business-card"
 import { isCompanySection, useCompanyPage } from "@/components/company/company-page-context"
 import { SectionHeader } from "@/components/dashboard/section-header"
 import { Button } from "@/components/ui/button"
@@ -45,7 +46,7 @@ function lastLoginLabel(date: Date) {
 }
 
 export default function CompanyHomePage() {
-  const { company, sectionHref } = useCompanyPage()
+  const { company, sectionHref, canSeeVisitors } = useCompanyPage()
   const { user, appUser } = useAuth()
   const firstName = (appUser?.displayName || user?.displayName || "").trim().split(/\s+/)[0]
   const searchParams = useSearchParams()
@@ -128,6 +129,13 @@ export default function CompanyHomePage() {
             </Button>
           </div>
         </section>
+      )}
+
+      {/* The company's own people and its agency only. */}
+      {canSeeVisitors && (
+        <div className="mt-6">
+          <GoogleBusinessCard companyId={company.id} />
+        </div>
       )}
 
       <section aria-labelledby="home-quick-actions-heading" className="mt-6">

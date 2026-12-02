@@ -45,14 +45,8 @@ function HomeActivitySection() {
   const { mode, company, canSeeVisitors } = useCompanyPage()
   // Only the company's own people and its agency can see or edit its Google listing.
   const google = canSeeVisitors ? <GoogleBusinessCard companyId={company.id} /> : null
-  if (mode !== "tabs") {
-    return (
-      <>
-        {google && <div className="mt-5 max-w-xl">{google}</div>}
-        <ActivitySection />
-      </>
-    )
-  }
+  // On the routed company page the card sits on Home itself (app/[clientSlug]/(profile)/page.tsx).
+  if (mode !== "tabs") return <ActivitySection />
   return (
     <SectionCards>
       <div className="mx-auto mt-2 min-w-0 max-w-xl pb-28">
