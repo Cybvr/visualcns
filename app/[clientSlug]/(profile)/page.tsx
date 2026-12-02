@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Globe, Megaphone, Palette, X } from "lucide-react"
+import { Globe, Palette, X } from "lucide-react"
 import type { ComponentType, SVGProps } from "react"
 
 import { useAuth } from "@/components/auth-provider"
@@ -16,7 +16,7 @@ import { useLocalCurrency } from "@/components/use-local-currency"
 import { customDevelopmentRows, formatPrice, growthPlanRows, platformRows, type Price } from "@/lib/plans"
 import { LISTED_SERVICES, SUPPORT_GROUP } from "@/lib/cart"
 
-/** The featured offer, shown above the quick actions until it is dismissed. */
+/** The featured offer, shown above the Google listing until it is dismissed. */
 const FEATURED = { key: "growth", tab: "growth", title: "Grow with a Growth plan", text: "Campaigns, content and reports handled for you every month." }
 /** The cheapest paid Growth plan, shown as the "From" price. */
 const GROWTH_FROM_PRICE = growthPlanRows.find((row) => row.service === "Pro")?.price ?? "free"
@@ -94,10 +94,10 @@ export default function CompanyHomePage() {
 
   const signedInAt = user?.metadata.lastSignInTime ? new Date(user.metadata.lastSignInTime) : null
   const companyPath = `/${encodeURIComponent(company.slug || company.id)}`
+  // Shown first in the Google Business pill row.
   const quickActions = [
-    { key: "sites", label: "Sites", icon: Globe, href: sectionHref("sites") },
-    { key: "campaigns", label: "Campaigns", icon: Megaphone, href: sectionHref("projects") },
-    { key: "brand-kit", label: "Brand Kit", icon: Palette, href: `${companyPath}/brand-kit` },
+    { label: "Sites", icon: Globe, href: sectionHref("sites") },
+    { label: "Brand Kit", icon: Palette, href: `${companyPath}/brand-kit` },
   ]
 
   return (
@@ -131,26 +131,20 @@ export default function CompanyHomePage() {
         </section>
       )}
 
-      {/* The company's own people and its agency only. */}
-      {canSeeVisitors && (
-        <div className="mt-6">
-          <GoogleBusinessCard companyId={company.id} companyName={company.name} />
-        </div>
-      )}
-
-      <section aria-labelledby="home-quick-actions-heading" className="mt-6">
-        <SectionHeader id="home-quick-actions-heading" title="Quick actions" />
-        <div className="-mx-3 mt-3 flex gap-3 overflow-x-auto px-3 pb-1 sm:mx-0 sm:px-0">
-          {quickActions.map(({ key, label, icon: Icon, href }) => (
-            <Link key={key} href={href} className="group flex w-24 shrink-0 flex-col gap-2 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <span className="flex aspect-square w-full items-center justify-center rounded-xl bg-muted text-foreground transition-colors group-hover:bg-muted/70">
-                <Icon className="size-7" aria-hidden="true" />
-              </span>
-              <span className="text-sm leading-snug text-muted-foreground group-hover:text-foreground">{label}</span>
-            </Link>
-          ))}
-        </div>
-      </section>
+      {/* The Google listing is for the company's own people and its agency; everyone else gets just the links. */}
+      <div className="mt-6">
+        {canSeeVisitors ? (
+          <GoogleBusinessCard companyId={company.id} companyName={company.name} links={quickActions} />
+        ) : (
+          <div className="scrollbar-none -mx-3 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:px-0">
+            {quickActions.map(({ label, href, icon: Icon }, index) => (
+              <Button key={label} size="lg" variant={index === 0 ? "default" : "outline"} className="shrink-0" asChild>
+                <Link href={href}><Icon /> {label}</Link>
+              </Button>
+            ))}
+          </div>
+        )}
+      </div>
 
       <section aria-labelledby="home-recommended-heading" className="mt-8 mb-8">
         <SectionHeader id="home-recommended-heading" title="Recommended for you" />
