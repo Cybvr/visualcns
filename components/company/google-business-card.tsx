@@ -7,6 +7,7 @@ import { Clock, ExternalLink, Globe, Link2, Loader2, MapPin, Pencil, Phone, Star
 import { toast } from "sonner"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { GoogleBusinessLogo } from "@/components/company/google-business-logo"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -189,8 +190,8 @@ export function GoogleBusinessCard({ companyId, companyName = "", links = [] }: 
               [28, 32, 24].map((width) => <Skeleton key={width} className="h-10 shrink-0 rounded-full" style={{ width: `${width * 4}px` }} aria-hidden="true" />)
             ) : (
               <Button size="lg" variant="outline" className="shrink-0" onClick={() => void connect()} disabled={connecting || !configured}>
-                {connecting && <Loader2 className="animate-spin" />}
-                {reconnect ? "Connect again" : "Connect Google Business"}
+                {connecting ? <Loader2 className="animate-spin" /> : <GoogleBusinessLogo className="size-5" />}
+                My Business
               </Button>
             )}
           </div>
