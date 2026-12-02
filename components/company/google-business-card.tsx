@@ -115,12 +115,13 @@ export function GoogleBusinessCard({ companyId, companyName = "", links = [] }: 
   const profile = !loading ? info?.profile ?? null : null
   const configured = Boolean(info?.configured)
   const reconnect = Boolean(info?.accountId) && (info?.status === "disconnected" || !info?.profile)
+  // Said once, and only when the pill alone can't explain it.
   const notice = !configured
     ? "Your agency needs to add its SocialAPI key in Agency settings before Google Business can connect."
-    : reconnect ? "Google needs you to connect this listing again." : "Connect your Google Business Profile to see and edit your listing here."
+    : reconnect ? "Google needs you to connect this listing again." : ""
   const status = profile ? openNow(profile) : null
   const copyReviewLink = () => profile && navigator.clipboard?.writeText(profile.reviewUri).then(() => toast.success("Review link copied.")).catch(() => {})
-  const tabEmpty = (what: string) => loading ? <TabSkeleton /> : <Empty>{`Connect Google Business to see your ${what} here.`}</Empty>
+  const tabEmpty = (what: string) => loading ? <TabSkeleton /> : <Empty>{`No ${what} yet.`}</Empty>
 
   return (
     <section aria-label="Google Business" aria-busy={loading} className="flex flex-col gap-4">
@@ -157,7 +158,7 @@ export function GoogleBusinessCard({ companyId, companyName = "", links = [] }: 
         ) : (
           <>
             <h2 className="text-2xl font-semibold leading-tight">{companyName || "Google Business"}</h2>
-            <p className="text-sm text-muted-foreground">{notice}</p>
+            {notice && <p className="text-sm text-muted-foreground">{notice}</p>}
           </>
         )}
       </div>
@@ -202,11 +203,9 @@ export function GoogleBusinessCard({ companyId, companyName = "", links = [] }: 
                 ))}
               </div>
             )
-          ) : (
+          ) : loading && (
             <div className="flex gap-2 overflow-hidden" aria-hidden="true">
-              {["w-64", "w-36", "w-36"].map((width, index) => (
-                <div key={index} className={loading ? `h-48 ${width} shrink-0 animate-pulse rounded-xl bg-accent` : `h-48 ${width} shrink-0 rounded-xl bg-muted`} />
-              ))}
+              {["w-64", "w-36", "w-36"].map((width, index) => <Skeleton key={index} className={`h-48 ${width} shrink-0 rounded-xl`} />)}
             </div>
           )}
 
@@ -217,10 +216,10 @@ export function GoogleBusinessCard({ companyId, companyName = "", links = [] }: 
               <TabsTrigger value="photos" className={TAB}>Photos</TabsTrigger>
               <TabsTrigger value="updates" className={TAB}>Updates</TabsTrigger>
             </TabsList>
-            <TabsContent value="overview" className="pt-4">{profile ? <Overview profile={profile} /> : tabEmpty("address, phone and opening hours")}</TabsContent>
-            <TabsContent value="reviews" className="pt-4">{profile ? <Reviews profile={profile} /> : tabEmpty("latest reviews")}</TabsContent>
-            <TabsContent value="photos" className="pt-4">{profile ? <Photos profile={profile} /> : tabEmpty("listing photos")}</TabsContent>
-            <TabsContent value="updates" className="pt-4">{profile ? <Updates profile={profile} /> : tabEmpty("Google posts")}</TabsContent>
+            <TabsContent value="overview" className="pt-4">{profile ? <Overview profile={profile} /> : tabEmpty("details")}</TabsContent>
+            <TabsContent value="reviews" className="pt-4">{profile ? <Reviews profile={profile} /> : tabEmpty("reviews")}</TabsContent>
+            <TabsContent value="photos" className="pt-4">{profile ? <Photos profile={profile} /> : tabEmpty("photos")}</TabsContent>
+            <TabsContent value="updates" className="pt-4">{profile ? <Updates profile={profile} /> : tabEmpty("posts")}</TabsContent>
           </Tabs>
 
       {editing && profile && <EditListing companyId={companyId} profile={profile} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); void load() }} />}
