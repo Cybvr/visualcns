@@ -4,16 +4,14 @@ import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Globe, Palette, X } from "lucide-react"
-import type { ComponentType, SVGProps } from "react"
 
 import { useAuth } from "@/components/auth-provider"
 import { GoogleBusinessCard } from "@/components/company/google-business-card"
 import { isCompanySection, useCompanyPage } from "@/components/company/company-page-context"
-import { SectionHeader } from "@/components/dashboard/section-header"
 import { Button } from "@/components/ui/button"
-import { AppScene, GrowthScene, SupportScene, WebsiteScene } from "@/components/home-feature-illustrations"
+import { GrowthScene, SupportScene } from "@/components/home-feature-illustrations"
 import { useLocalCurrency } from "@/components/use-local-currency"
-import { customDevelopmentRows, formatPrice, growthPlanRows, platformRows, type Price } from "@/lib/plans"
+import { formatPrice, growthPlanRows, type Price } from "@/lib/plans"
 import { LISTED_SERVICES, SUPPORT_GROUP } from "@/lib/cart"
 
 /** The featured offer, shown above the Google listing until it is dismissed. */
@@ -22,17 +20,13 @@ const FEATURED = { key: "growth", tab: "growth", title: "Grow with a Growth plan
 const GROWTH_FROM_PRICE = growthPlanRows.find((row) => row.service === "Pro")?.price ?? "free"
 const FEATURED_DISMISSED_KEY = "home-featured-growth-dismissed"
 
-/** Things from the pricing page worth suggesting, each opening its pricing tab, drawn like the home page features. */
 /** The lowest price among rows, for a "From" label. */
 function lowest(prices: Price[]): Price {
   return prices.filter((price): price is Exclude<Price, "free"> => price !== "free").sort((a, b) => a.amount - b.amount)[0] ?? "free"
 }
 
-const RECOMMENDED: { key: string; tab: string; Scene: ComponentType<SVGProps<SVGSVGElement>>; title: string; text: string; from: Price }[] = [
-  { key: "website", tab: "development", Scene: WebsiteScene, title: "Get a website that sells", text: "A fast site you can edit yourself, on Webflow, Framer or WordPress.", from: lowest(platformRows.filter((row) => !row.service.startsWith("Add-on")).map((row) => row.price)) },
-  { key: "app", tab: "development", Scene: AppScene, title: "Build your app", text: "Test an idea with a clickable product, or launch a full web app.", from: customDevelopmentRows.find((row) => row.service === "MVP Web App")?.price ?? "free" },
-  { key: "support", tab: "support", Scene: SupportScene, title: "Keep your business running", text: "Monthly support hours from our team when you need a hand.", from: lowest(LISTED_SERVICES.filter((service) => service.group === SUPPORT_GROUP).map((service) => service.price)) },
-]
+/** Support hours, offered at the end of the listing's Overview. */
+const SUPPORT = { tab: "support", title: "Keep your business running", from: lowest(LISTED_SERVICES.filter((service) => service.group === SUPPORT_GROUP).map((service) => service.price)) }
 
 /** The soft blue wash the home page puts behind its feature drawings. */
 const SCENE_BACKGROUND = "bg-gradient-to-br from-primary/30 via-primary/10 to-white dark:from-primary/35 dark:via-primary/10 dark:to-white/10"
@@ -46,7 +40,7 @@ function lastLoginLabel(date: Date) {
 }
 
 export default function CompanyHomePage() {
-  const { company, sectionHref, canSeeVisitors } = useCompanyPage()
+  const { company, sectionHref, canSeeVisitors, admin } = useCompanyPage()
   const { user, appUser } = useAuth()
   const firstName = (appUser?.displayName || user?.displayName || "").trim().split(/\s+/)[0]
   const searchParams = useSearchParams()
@@ -100,6 +94,20 @@ export default function CompanyHomePage() {
     { label: "Brand Kit", icon: Palette, href: `${companyPath}/brand-kit` },
   ]
 
+  const whatsapp = company.links?.find((link) => /wa\.me|whatsapp/i.test(`${link.url} ${link.label}`))?.url
+  const about = { name: company.name, description: company.description, industry: company.industry, address: company.address, phone: company.phone, website: company.website, tags: company.tags, whatsapp }
+  const promo = (
+    <Link href={`${companyPath}/pricing/${SUPPORT.tab}`} className="flex items-center gap-4 rounded-2xl bg-muted/50 p-3 transition-colors hover:bg-muted">
+      <span className={`flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl p-2 ${SCENE_BACKGROUND}`}>
+        <SupportScene className="size-full" />
+      </span>
+      <span className="flex min-w-0 flex-col">
+        <span className="text-base font-medium leading-snug text-foreground">{SUPPORT.title}</span>
+        <span className="mt-1 text-sm font-semibold text-muted-foreground">From {formatPrice(SUPPORT.from, currency)}</span>
+      </span>
+    </Link>
+  )
+
   return (
     <>
       <h1 className="surface-record-title mt-2 truncate">
@@ -132,9 +140,9 @@ export default function CompanyHomePage() {
       )}
 
       {/* The Google listing is for the company's own people and its agency; everyone else gets just the links. */}
-      <div className="mt-6">
+      <div className="mt-6 mb-8">
         {canSeeVisitors ? (
-          <GoogleBusinessCard companyId={company.id} companyName={company.name} links={quickActions} />
+          <GoogleBusinessCard companyId={company.id} about={about} links={quickActions} onSaveAbout={admin?.onUpdateCompany} promo={promo} />
         ) : (
           <div className="scrollbar-none -mx-3 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:px-0">
             {quickActions.map(({ label, href, icon: Icon }, index) => (
@@ -146,28 +154,6 @@ export default function CompanyHomePage() {
         )}
       </div>
 
-      <section aria-labelledby="home-recommended-heading" className="mt-8 mb-8">
-        <SectionHeader id="home-recommended-heading" title="Recommended for you" />
-        {/* Phones: a swipeable row with the next card peeking in. Wider screens: three across. */}
-        <div className="scrollbar-none -mx-3 mt-3 flex snap-x snap-mandatory scroll-px-3 gap-3 overflow-x-auto px-3 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-3">
-          {RECOMMENDED.map(({ key, tab, Scene, title, text, from }) => (
-            <div key={key} className="flex w-[80%] shrink-0 snap-start flex-col gap-3 rounded-2xl bg-muted/50 p-3 sm:w-auto">
-              <span className={`block aspect-[16/11] overflow-hidden rounded-xl p-4 ${SCENE_BACKGROUND}`}>
-                <Scene className="size-full" />
-              </span>
-              <div className="flex min-w-0 flex-1 flex-col px-1 pb-1">
-                <p className="text-base font-medium leading-snug text-foreground">{title}</p>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{text}</p>
-                {/* Pushed to the bottom so prices and buttons line up across cards. */}
-                <p className="mt-auto pt-2 text-sm font-semibold text-foreground">From {formatPrice(from, currency)}</p>
-                <Button asChild size="sm" className="mt-3 self-start">
-                  <Link href={`${companyPath}/pricing/${tab}`}>Get started</Link>
-                </Button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
     </>
   )
 }

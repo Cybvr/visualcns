@@ -49,6 +49,7 @@ export function CompanyDashboardView({ embedded, keepParams, onBack }: { embedde
         industry: organization?.industry,
         location: organization?.location,
         address: organization?.address,
+        phone: organization?.phone,
         website: organization?.website,
         description: organization?.description,
         targetCustomers: organization?.targetCustomers,

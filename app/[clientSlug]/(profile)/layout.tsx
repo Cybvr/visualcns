@@ -46,6 +46,8 @@ function PublicCompany({ children }: { children: ReactNode }) {
           categoryLabel,
           industry: organization?.industry,
           location: organization?.location,
+          address: organization?.address,
+          phone: organization?.phone,
           website: organization?.website,
           description: organization?.description,
           targetCustomers: organization?.targetCustomers,

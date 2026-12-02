@@ -42,9 +42,13 @@ function BillingsSection() {
 
 /** On the dashboard this tab is called Home: two sections, Profile and Team. */
 function HomeActivitySection() {
-  const { mode, company, canSeeVisitors } = useCompanyPage()
+  const { mode, company, canSeeVisitors, admin } = useCompanyPage()
   // Only the company's own people and its agency can see or edit its Google listing.
-  const google = canSeeVisitors ? <GoogleBusinessCard companyId={company.id} /> : null
+  const google = canSeeVisitors ? <GoogleBusinessCard
+    companyId={company.id}
+    about={{ name: company.name, description: company.description, industry: company.industry, address: company.address, phone: company.phone, website: company.website, tags: company.tags, whatsapp: company.links?.find((link) => /wa\.me|whatsapp/i.test(`${link.url} ${link.label}`))?.url }}
+    onSaveAbout={admin?.onUpdateCompany}
+  /> : null
   // On the routed company page the card sits on Home itself (app/[clientSlug]/(profile)/page.tsx).
   if (mode !== "tabs") return <ActivitySection />
   return (

@@ -30,6 +30,7 @@ export interface CompanySidebarCompany {
   industry?: string
   location?: string
   address?: string
+  phone?: string
   website?: string
   description?: string
   targetCustomers?: string
@@ -45,7 +46,7 @@ export interface CompanySidebarCompany {
 export type CompanyDetailsPatch = Partial<
   Pick<
     CompanySidebarCompany,
-    "name" | "logoUrl" | "tags" | "description" | "targetCustomers" | "industry" | "location" | "address" | "website" | "companySize" | "source" | "linkedIn" | "links" | "primaryContactId" | "brandKit"
+    "name" | "logoUrl" | "tags" | "description" | "targetCustomers" | "industry" | "location" | "address" | "phone" | "website" | "companySize" | "source" | "linkedIn" | "links" | "primaryContactId" | "brandKit"
   >
 >
 

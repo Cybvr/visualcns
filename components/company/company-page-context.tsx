@@ -46,6 +46,7 @@ export interface CompanyPageCompany {
   industry?: string
   location?: string
   address?: string
+  phone?: string
   website?: string
   links?: CompanyLink[]
   description?: string

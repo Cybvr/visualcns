@@ -1,9 +1,9 @@
 "use client"
 
 import Link from "next/link"
-import { useCallback, useEffect, useState, type ComponentType, type FormEvent } from "react"
+import { useCallback, useEffect, useRef, useState, type ComponentType, type FormEvent, type ReactNode } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { Clock, ExternalLink, Globe, Link2, Loader2, MapPin, Pencil, Phone, Star } from "lucide-react"
+import { ArrowLeft, ChevronRight, Clock, ExternalLink, FileText, Globe, Link2, Loader2, MapPin, MessageCircle, Pencil, Phone, Shapes, Star, Store } from "lucide-react"
 import { toast } from "sonner"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -64,8 +64,17 @@ function openNow(profile: GoogleBusinessProfile, now = new Date()) {
 /** A company's Google Business Profile on Home: the listing as people see it on Google, with editing. */
 export type ListingLink = { label: string; href: string; icon: ComponentType<{ className?: string }> }
 
-/** `links` are the company's own pages (Sites, Brand Kit), shown first in the pill row. */
-export function GoogleBusinessCard({ companyId, companyName = "", links = [] }: { companyId: string; companyName?: string; links?: ListingLink[] }) {
+/** The company's own details, saved in the app. They come first; Google fills what's missing. */
+export type CompanyAbout = { name: string; description?: string; industry?: string; address?: string; phone?: string; website?: string; tags?: string[]; whatsapp?: string }
+export type AboutPatch = Partial<Pick<CompanyAbout, "name" | "description" | "industry" | "address" | "phone" | "website">>
+
+/**
+ * `links` are the company's own pages (Sites, Brand Kit), shown first in the pill row.
+ * `onSaveAbout` saves the company's details in the app; without it the details are read only.
+ * `promo` sits at the end of the Overview tab.
+ */
+export function GoogleBusinessCard({ companyId, about, links = [], onSaveAbout, promo }: { companyId: string; about: CompanyAbout; links?: ListingLink[]; onSaveAbout?: (patch: AboutPatch) => Promise<void>; promo?: ReactNode }) {
+  const companyName = about.name
   const request = useSocialRequest()
   const [info, setInfo] = useState<GoogleBusinessInfo | null>(null)
   const [loading, setLoading] = useState(true)
@@ -75,6 +84,17 @@ export function GoogleBusinessCard({ companyId, companyName = "", links = [] }: 
   const router = useRouter()
   const searchParams = useSearchParams()
   const connection = searchParams.get("connection") || ""
+  const pillsRef = useRef<HTMLDivElement>(null)
+  const [pinned, setPinned] = useState(false)
+
+  // Once the pill row scrolls off the top, it pins to the bottom of the screen, as on Google Maps.
+  useEffect(() => {
+    const row = pillsRef.current
+    if (!row || typeof IntersectionObserver === "undefined") return
+    const observer = new IntersectionObserver(([entry]) => setPinned(!entry.isIntersecting && entry.boundingClientRect.top < 0))
+    observer.observe(row)
+    return () => observer.disconnect()
+  }, [connection])
 
   const load = useCallback(async () => {
     try {
@@ -123,6 +143,42 @@ export function GoogleBusinessCard({ companyId, companyName = "", links = [] }: 
   const status = profile ? openNow(profile) : null
   const copyReviewLink = () => profile && navigator.clipboard?.writeText(profile.reviewUri).then(() => toast.success("Review link copied.")).catch(() => {})
   const tabEmpty = (what: string) => loading ? <TabSkeleton /> : <Empty>{`No ${what} yet.`}</Empty>
+  const canEditGoogle = Boolean(profile && info?.canEdit)
+  const canEdit = Boolean(onSaveAbout) || canEditGoogle
+  const phone = about.phone || profile?.phone || ""
+
+  const pills = (
+    <>
+      {links.map(({ label, href, icon: Icon }, index) => (
+        <Button key={label} size="lg" variant={index === 0 ? "default" : "outline"} className="shrink-0" asChild>
+          <Link href={href}><Icon /> {label}</Link>
+        </Button>
+      ))}
+      {canEdit && <Button size="lg" variant="outline" className="shrink-0" onClick={() => setEditing(true)}><Pencil /> Edit</Button>}
+      {profile ? (
+        <>
+          {profile.mapsUri && (
+            <Button size="lg" variant="outline" className="shrink-0" asChild>
+              <a href={profile.mapsUri} target="_blank" rel="noreferrer"><ExternalLink /> View on Google</a>
+            </Button>
+          )}
+          {profile.reviewUri && <Button size="lg" variant="outline" className="shrink-0" onClick={copyReviewLink}><Link2 /> Review link</Button>}
+        </>
+      ) : loading ? (
+        [28, 32].map((width) => <Skeleton key={width} className="h-10 shrink-0 rounded-full" style={{ width: `${width * 4}px` }} aria-hidden="true" />)
+      ) : (
+        <Button size="lg" variant="outline" className="shrink-0" onClick={() => void connect()} disabled={connecting || !configured}>
+          {connecting ? <Loader2 className="animate-spin" /> : <GoogleBusinessLogo className="size-5" />}
+          My Business
+        </Button>
+      )}
+      {phone && (
+        <Button size="lg" variant="outline" className="shrink-0" asChild>
+          <a href={`tel:${phone.replace(/\s+/g, "")}`}><Phone /> Call</a>
+        </Button>
+      )}
+    </>
+  )
 
   return (
     <section aria-label="Google Business" aria-busy={loading} className="flex flex-col gap-4">
@@ -164,37 +220,13 @@ export function GoogleBusinessCard({ companyId, companyName = "", links = [] }: 
         )}
       </div>
 
-          {/* Action pills, as on Google Maps: swipe sideways on a phone. */}
-          <div className="scrollbar-none -mx-3 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:px-0">
-            {links.map(({ label, href, icon: Icon }, index) => (
-              <Button key={label} size="lg" variant={index === 0 ? "default" : "outline"} className="shrink-0" asChild>
-                <Link href={href}><Icon /> {label}</Link>
-              </Button>
-            ))}
-            {profile ? (
-              <>
-                {info?.canEdit && <Button size="lg" variant="outline" className="shrink-0" onClick={() => setEditing(true)}><Pencil /> Edit</Button>}
-                {profile.mapsUri && (
-                  <Button size="lg" variant="outline" className="shrink-0" asChild>
-                    <a href={profile.mapsUri} target="_blank" rel="noreferrer"><ExternalLink /> View on Google</a>
-                  </Button>
-                )}
-                {profile.reviewUri && <Button size="lg" variant="outline" className="shrink-0" onClick={copyReviewLink}><Link2 /> Review link</Button>}
-                {profile.phone && (
-                  <Button size="lg" variant="outline" className="shrink-0" asChild>
-                    <a href={`tel:${profile.phone.replace(/\s+/g, "")}`}><Phone /> Call</a>
-                  </Button>
-                )}
-              </>
-            ) : loading ? (
-              [28, 32, 24].map((width) => <Skeleton key={width} className="h-10 shrink-0 rounded-full" style={{ width: `${width * 4}px` }} aria-hidden="true" />)
-            ) : (
-              <Button size="lg" variant="outline" className="shrink-0" onClick={() => void connect()} disabled={connecting || !configured}>
-                {connecting ? <Loader2 className="animate-spin" /> : <GoogleBusinessLogo className="size-5" />}
-                My Business
-              </Button>
-            )}
-          </div>
+      {/* Action pills, as on Google Maps: swipe sideways on a phone. */}
+      <div ref={pillsRef} className="scrollbar-none -mx-3 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:px-0">{pills}</div>
+      {pinned && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+          <div className="scrollbar-none mx-auto flex max-w-5xl gap-2 overflow-x-auto px-3">{pills}</div>
+        </div>
+      )}
 
           {profile ? (
             profile.photos.length > 0 && (
@@ -213,17 +245,19 @@ export function GoogleBusinessCard({ companyId, companyName = "", links = [] }: 
           <Tabs defaultValue="overview" className="gap-0">
             <TabsList className={TAB_LIST}>
               <TabsTrigger value="overview" className={TAB}>Overview</TabsTrigger>
+              <TabsTrigger value="services" className={TAB}>Services</TabsTrigger>
               <TabsTrigger value="reviews" className={TAB}>Reviews</TabsTrigger>
               <TabsTrigger value="photos" className={TAB}>Photos</TabsTrigger>
               <TabsTrigger value="updates" className={TAB}>Updates</TabsTrigger>
             </TabsList>
-            <TabsContent value="overview" className="pt-4">{profile ? <Overview profile={profile} /> : tabEmpty("details")}</TabsContent>
+            <TabsContent value="overview" className="pt-4"><Overview about={about} profile={profile} loading={loading} onEdit={canEdit ? () => setEditing(true) : undefined} promo={promo} /></TabsContent>
+            <TabsContent value="services" className="pt-4"><Services about={about} profile={profile} /></TabsContent>
             <TabsContent value="reviews" className="pt-4">{profile ? <Reviews profile={profile} /> : tabEmpty("reviews")}</TabsContent>
             <TabsContent value="photos" className="pt-4">{profile ? <Photos profile={profile} /> : tabEmpty("photos")}</TabsContent>
             <TabsContent value="updates" className="pt-4">{profile ? <Updates profile={profile} /> : tabEmpty("posts")}</TabsContent>
           </Tabs>
 
-      {editing && profile && <EditListing companyId={companyId} profile={profile} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); void load() }} />}
+      {editing && <EditListing companyId={companyId} about={about} profile={canEditGoogle ? profile : null} onSaveAbout={onSaveAbout} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); void load() }} />}
     </section>
   )
 }
@@ -259,38 +293,73 @@ function Empty({ children }: { children: string }) {
   return <p className="py-4 text-sm text-muted-foreground">{children}</p>
 }
 
-function Overview({ profile }: { profile: GoogleBusinessProfile }) {
+const plainUrl = (url: string) => url.replace(/^https?:\/\//, "").replace(/\/$/, "")
+
+/** The company's details first, Google's where the app has none, laid out like the About block on Google Maps. */
+function Overview({ about, profile, loading, onEdit, promo }: { about: CompanyAbout; profile: GoogleBusinessProfile | null; loading: boolean; onEdit?: () => void; promo?: ReactNode }) {
+  const description = about.description || profile?.description || ""
+  const website = about.website || profile?.website || ""
   const rows = [
-    { icon: MapPin, value: profile.address },
-    { icon: Phone, value: profile.phone },
-    { icon: Globe, value: profile.website.replace(/^https?:\/\//, "").replace(/\/$/, "") },
+    { icon: MapPin, value: about.address || profile?.address || "", href: profile?.mapsUri || "" },
+    { icon: Phone, value: about.phone || profile?.phone || "", href: `tel:${(about.phone || profile?.phone || "").replace(/\s+/g, "")}` },
+    { icon: Globe, value: plainUrl(website), href: website && !/^https?:/.test(website) ? `https://${website}` : website },
+    { icon: MessageCircle, value: about.whatsapp ? "WhatsApp" : "", href: about.whatsapp || "" },
   ].filter((row) => row.value)
   return (
-    <div className="flex flex-col gap-4 text-sm">
-      {profile.description && <p className="leading-relaxed text-muted-foreground">{profile.description}</p>}
-      {rows.map(({ icon: Icon, value }) => (
-        <div key={value} className="flex items-start gap-3">
-          <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <span className="min-w-0 break-words">{value}</span>
+    <div className="flex flex-col gap-6 text-sm">
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-lg font-semibold">About</h3>
+          {onEdit && <Button variant="ghost" size="sm" className="text-primary" onClick={onEdit}><Pencil /> Edit</Button>}
         </div>
-      ))}
-      {profile.hours.length > 0 && (
-        <div className="flex items-start gap-3">
-          <Clock className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <dl className="grid flex-1 grid-cols-[6rem_1fr] gap-y-1">
-            {WEEK.map((day) => {
-              const periods = profile.hours.filter((period) => period.open_day === day)
-              return (
-                <div key={day} className="contents">
-                  <dt className="text-muted-foreground">{dayLabel(day)}</dt>
-                  <dd>{periods.length ? periods.map((period) => `${clock(period.open_time || "00:00")} – ${clock(period.close_time || "24:00")}`).join(", ") : "Closed"}</dd>
-                </div>
-              )
-            })}
-          </dl>
-        </div>
-      )}
-      {!profile.description && !rows.length && !profile.hours.length && <Empty>No details on this listing yet.</Empty>}
+        {description && <p className="leading-relaxed text-muted-foreground">{description}</p>}
+        {rows.length > 0 && (
+          <div className="flex flex-col gap-0.5 overflow-hidden rounded-2xl">
+            {rows.map(({ icon: Icon, value, href }) => (
+              <a key={value} href={href || undefined} target={href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className="flex items-center gap-4 bg-muted px-4 py-3.5 transition-colors hover:bg-accent">
+                <Icon className="size-5 shrink-0" aria-hidden="true" />
+                <span className="min-w-0 break-words">{value}</span>
+              </a>
+            ))}
+          </div>
+        )}
+        {profile && profile.hours.length > 0 && (
+          <div className="flex items-start gap-4 rounded-2xl bg-muted px-4 py-3.5">
+            <Clock className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+            <dl className="grid flex-1 grid-cols-[6rem_1fr] gap-y-1">
+              {WEEK.map((day) => {
+                const periods = profile.hours.filter((period) => period.open_day === day)
+                return (
+                  <div key={day} className="contents">
+                    <dt className="text-muted-foreground">{dayLabel(day)}</dt>
+                    <dd>{periods.length ? periods.map((period) => `${clock(period.open_time || "00:00")} – ${clock(period.close_time || "24:00")}`).join(", ") : "Closed"}</dd>
+                  </div>
+                )
+              })}
+            </dl>
+          </div>
+        )}
+        {loading && !rows.length && <TabSkeleton />}
+        {!loading && !description && !rows.length && <Empty>No details yet.</Empty>}
+      </div>
+      {promo}
+    </div>
+  )
+}
+
+/** The company's industry as the heading and its tags as the services, from the app. */
+function Services({ about, profile }: { about: CompanyAbout; profile: GoogleBusinessProfile | null }) {
+  const heading = about.industry || profile?.category || ""
+  const items = about.tags ?? []
+  if (!heading && !items.length) return <Empty>No services yet.</Empty>
+  return (
+    <div className="flex flex-col gap-2">
+      {heading && <h3 className="text-xl font-semibold">{heading}</h3>}
+      {items.length > 0 ? (
+        <ul className="flex flex-col divide-y divide-border">
+          {items.map((item) => <li key={item} className="py-4 text-base">{item}</li>)}
+        </ul>
+      ) : <Empty>No services yet.</Empty>}
     </div>
   )
 }
@@ -412,98 +481,140 @@ function toWeek(periods: GoogleHoursPeriod[]): Record<string, DayHours> {
   }))
 }
 
-function EditListing({ companyId, profile, onClose, onSaved }: { companyId: string; profile: GoogleBusinessProfile; onClose: () => void; onSaved: () => void }) {
+type Field = "name" | "industry" | "address" | "hours" | "phone" | "website" | "description"
+
+/**
+ * "Edit", laid out like Google's edit sheet: a list of details, each opening on its own.
+ * Saves to the company in the app, and to Google too when the listing is connected.
+ */
+function EditListing({ companyId, about, profile, onSaveAbout, onClose, onSaved }: { companyId: string; about: CompanyAbout; profile: GoogleBusinessProfile | null; onSaveAbout?: (patch: AboutPatch) => Promise<void>; onClose: () => void; onSaved: () => void }) {
   const request = useSocialRequest()
-  const [name, setName] = useState(profile.name)
-  const [description, setDescription] = useState(profile.description)
-  const [phone, setPhone] = useState(profile.phone)
-  const [website, setWebsite] = useState(profile.website)
-  const [week, setWeek] = useState(() => toWeek(profile.hours))
-  const [hoursChanged, setHoursChanged] = useState(false)
+  const [field, setField] = useState<Field | null>(null)
+  const [value, setValue] = useState("")
+  const [week, setWeek] = useState(() => toWeek(profile?.hours ?? []))
   const [saving, setSaving] = useState(false)
-  // Days with split hours (e.g. lunch closing) are shown as one range; saving hours would merge them.
-  const splitHours = WEEK.some((day) => profile.hours.filter((period) => period.open_day === day).length > 1)
+  const splitHours = Boolean(profile) && WEEK.some((day) => profile!.hours.filter((period) => period.open_day === day).length > 1)
+
+  const current: Record<Exclude<Field, "hours">, string> = {
+    name: about.name || profile?.name || "",
+    industry: about.industry || profile?.category || "",
+    address: about.address || profile?.address || "",
+    phone: about.phone || profile?.phone || "",
+    website: about.website || profile?.website || "",
+    description: about.description || profile?.description || "",
+  }
+  const status = profile ? openNow(profile) : null
+  const rows: { key: Field; icon: ComponentType<{ className?: string }>; label: string; value: string; app: boolean; google: boolean }[] = [
+    { key: "name", icon: Store, label: "Business name", value: current.name, app: true, google: true },
+    { key: "industry", icon: Shapes, label: "Category", value: current.industry, app: true, google: false },
+    { key: "address", icon: MapPin, label: "Address", value: current.address, app: true, google: false },
+    { key: "hours", icon: Clock, label: "Hours", value: status ? `${status.open ? "Open" : "Closed"}${status.text !== "Closed" ? ` · ${status.text}` : ""}` : "", app: false, google: true },
+    { key: "phone", icon: Phone, label: "Phone", value: current.phone, app: true, google: true },
+    { key: "website", icon: Globe, label: "Website", value: current.website, app: true, google: true },
+    { key: "description", icon: FileText, label: "Description", value: current.description, app: true, google: true },
+  ]
+  // A row shows when something can save it: the app for company details, Google for hours.
+  const visible = rows.filter((row) => (row.app && onSaveAbout) || (row.google && profile))
+  const active = rows.find((row) => row.key === field)
+
+  function open(key: Field) {
+    setField(key)
+    if (key !== "hours") setValue(current[key])
+  }
 
   function setDay(day: string, change: Partial<DayHours>) {
-    setWeek((current) => ({ ...current, [day]: { ...current[day], ...change } }))
-    setHoursChanged(true)
+    setWeek((now) => ({ ...now, [day]: { ...now[day], ...change } }))
   }
 
   async function save(event: FormEvent) {
     event.preventDefault()
-    // Only what changed goes to Google; an empty field sent would clear it there.
-    const changes: Record<string, unknown> = {}
-    if (name.trim() && name !== profile.name) changes.name = name
-    if (description !== profile.description) changes.description = description
-    if (phone.trim() && phone !== profile.phone) changes.phone = phone
-    if (website !== profile.website) changes.website = website
-    if (hoursChanged) {
-      changes.hours = WEEK.filter((day) => week[day].open).map((day) => {
-        const { from, to } = week[day]
-        const overnight = to === "24:00" ? false : to <= from
-        const closeDay = overnight ? DAYS[(DAYS.indexOf(day) + 1) % 7] : day
-        return { open_day: day, open_time: from, close_day: closeDay, close_time: to }
-      })
-    }
-    if (!Object.keys(changes).length) return onClose()
+    if (!active) return
     setSaving(true)
     try {
-      await request("google", { method: "PUT", body: { companyId, changes } })
-      toast.success("Sent to Google. Changes go live once Google approves them.")
+      if (active.key === "hours") {
+        const hours = WEEK.filter((day) => week[day].open).map((day) => {
+          const { from, to } = week[day]
+          const overnight = to === "24:00" ? false : to <= from
+          return { open_day: day, open_time: from, close_day: overnight ? DAYS[(DAYS.indexOf(day) + 1) % 7] : day, close_time: to }
+        })
+        await request("google", { method: "PUT", body: { companyId, changes: { hours } } })
+        toast.success("Sent to Google. Hours change once Google approves them.")
+      } else {
+        const next = value.trim()
+        if (active.key !== "description" && active.key !== "website" && !next) throw new Error(`Add the ${active.label.toLowerCase()}.`)
+        if (next !== current[active.key]) {
+          if (onSaveAbout) await onSaveAbout({ [active.key]: next })
+          // The app is the source; Google gets the same change when it has the field.
+          if (profile && active.google) {
+            await request("google", { method: "PUT", body: { companyId, changes: { [active.key]: next } } }).catch(() => {
+              toast.error("Saved here, but Google didn't take the change.")
+            })
+          }
+          toast.success("Saved.")
+        }
+      }
+      setField(null)
       onSaved()
     } catch (caught) {
-      toast.error(caught instanceof Error ? caught.message : "Couldn't save the listing.")
+      toast.error(caught instanceof Error ? caught.message : "Couldn't save.")
+    } finally {
       setSaving(false)
     }
   }
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+    <Dialog open onOpenChange={(isOpen) => { if (!isOpen) onClose() }}>
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Edit Google listing</DialogTitle>
-          <DialogDescription>Google checks every change before it shows on Search and Maps.</DialogDescription>
+          <DialogTitle className="flex items-center gap-2">
+            {active && <Button type="button" variant="ghost" size="icon" className="-ml-2 size-8" onClick={() => setField(null)} aria-label="Back"><ArrowLeft /></Button>}
+            {active ? active.label : "Edit"}
+          </DialogTitle>
+          <DialogDescription className="sr-only">{active ? `Change the ${active.label.toLowerCase()}.` : "Pick a detail to change."}</DialogDescription>
         </DialogHeader>
-        <form onSubmit={save} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="gbp-name">Business name</Label>
-            <Input id="gbp-name" value={name} onChange={(event) => setName(event.target.value)} />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="gbp-description">Description</Label>
-            <Textarea id="gbp-description" rows={3} maxLength={750} value={description} onChange={(event) => setDescription(event.target.value)} />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="gbp-phone">Phone</Label>
-            <Input id="gbp-phone" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="gbp-website">Website</Label>
-            <Input id="gbp-website" type="url" value={website} onChange={(event) => setWebsite(event.target.value)} />
-          </div>
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-sm font-medium">Opening hours</legend>
-            {splitHours && <p className="text-xs text-muted-foreground">Some days have split hours. Changing hours here saves one range per day.</p>}
-            {WEEK.map((day) => (
-              <div key={day} className="grid grid-cols-[5.5rem_auto_1fr] items-center gap-3">
-                <Label htmlFor={`gbp-${day}`}>{dayLabel(day)}</Label>
-                <Switch id={`gbp-${day}`} checked={week[day].open} onCheckedChange={(open) => setDay(day, { open })} />
-                {week[day].open ? (
-                  <div className="flex items-center gap-2">
-                    <Input type="time" aria-label={`${dayLabel(day)} opens`} value={week[day].from} onChange={(event) => setDay(day, { from: event.target.value })} />
-                    <Input type="time" aria-label={`${dayLabel(day)} closes`} value={week[day].to === "24:00" ? "23:59" : week[day].to} onChange={(event) => setDay(day, { to: event.target.value })} />
-                  </div>
-                ) : (
-                  <span className="text-sm text-muted-foreground">Closed</span>
-                )}
-              </div>
+
+        {!active ? (
+          <div className="flex flex-col gap-0.5 overflow-hidden rounded-2xl">
+            {visible.map(({ key, icon: Icon, label, value: shown }) => (
+              <button key={key} type="button" onClick={() => open(key)} className="flex items-center gap-4 bg-muted px-4 py-3.5 text-left text-sm transition-colors hover:bg-accent">
+                <Icon className="size-5 shrink-0 text-primary" aria-hidden="true" />
+                <span className={shown ? "min-w-0 flex-1 truncate" : "min-w-0 flex-1 truncate text-muted-foreground"}>{shown || `Add ${label.toLowerCase()}`}</span>
+                <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              </button>
             ))}
-          </fieldset>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-            <Button type="submit" disabled={saving}>{saving && <Loader2 className="animate-spin" />}Save</Button>
-          </DialogFooter>
-        </form>
+          </div>
+        ) : (
+          <form onSubmit={save} className="flex flex-col gap-4">
+            {active.key === "hours" ? (
+              <fieldset className="flex flex-col gap-2">
+                <legend className="sr-only">Opening hours</legend>
+                {splitHours && <p className="text-xs text-muted-foreground">Some days have split hours. Saving keeps one range per day.</p>}
+                {WEEK.map((day) => (
+                  <div key={day} className="grid grid-cols-[5.5rem_auto_1fr] items-center gap-3">
+                    <Label htmlFor={`gbp-${day}`}>{dayLabel(day)}</Label>
+                    <Switch id={`gbp-${day}`} checked={week[day].open} onCheckedChange={(isOpen) => setDay(day, { open: isOpen })} />
+                    {week[day].open ? (
+                      <div className="flex items-center gap-2">
+                        <Input type="time" aria-label={`${dayLabel(day)} opens`} value={week[day].from} onChange={(event) => setDay(day, { from: event.target.value })} />
+                        <Input type="time" aria-label={`${dayLabel(day)} closes`} value={week[day].to === "24:00" ? "23:59" : week[day].to} onChange={(event) => setDay(day, { to: event.target.value })} />
+                      </div>
+                    ) : (
+                      <span className="text-sm text-muted-foreground">Closed</span>
+                    )}
+                  </div>
+                ))}
+              </fieldset>
+            ) : active.key === "description" ? (
+              <Textarea aria-label={active.label} rows={5} maxLength={750} value={value} onChange={(event) => setValue(event.target.value)} autoFocus />
+            ) : (
+              <Input aria-label={active.label} type={active.key === "phone" ? "tel" : active.key === "website" ? "url" : "text"} value={value} onChange={(event) => setValue(event.target.value)} autoFocus />
+            )}
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setField(null)}>Back</Button>
+              <Button type="submit" disabled={saving}>{saving && <Loader2 className="animate-spin" />}Save</Button>
+            </DialogFooter>
+          </form>
+        )}
       </DialogContent>
     </Dialog>
   )
