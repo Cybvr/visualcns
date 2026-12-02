@@ -93,3 +93,46 @@ export interface InboxItem {
   commentId?: string
   replied?: boolean
 }
+
+/** One opening period on a Google Business Profile, times as "HH:MM". */
+export interface GoogleHoursPeriod {
+  open_day: string
+  open_time: string
+  close_day: string
+  close_time: string
+}
+
+/** A company's Google Business Profile listing, as GET /api/social/google returns it. */
+export interface GoogleBusinessProfile {
+  name: string
+  description: string
+  category: string
+  phone: string
+  website: string
+  address: string
+  mapsUri: string
+  reviewUri: string
+  openStatus: string
+  hours: GoogleHoursPeriod[]
+  rating: number | null
+  reviewCount: number | null
+  pendingEdits: boolean
+}
+
+export interface GoogleBusinessInfo {
+  /** False until the agency has added its SocialAPI key. */
+  configured: boolean
+  /** The viewer may edit the listing. */
+  canEdit: boolean
+  accountId: string
+  /** "active", or a reason the account needs connecting again. */
+  status: string
+  profile: GoogleBusinessProfile | null
+}
+
+/** A location to pick when the Google sign-in manages more than one. */
+export interface GoogleLocationChoice {
+  id: string
+  name: string
+  description: string
+}

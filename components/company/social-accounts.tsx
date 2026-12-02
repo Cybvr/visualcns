@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils"
 
 const RESULT_MESSAGES: Record<string, [ok: boolean, message: string]> = {
   connected: [true, "Account connected."],
+  choose: [true, "Pick which Google Business Profile to connect."],
   cancelled: [false, "Connecting was cancelled."],
   expired: [false, "That link expired. Please try again."],
   error: [false, "Couldn't connect that account."],

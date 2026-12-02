@@ -4,6 +4,7 @@ import type { ComponentType } from "react"
 
 import { CompanySettingsLayout } from "@/components/company/company-settings-layout"
 import { CompanyBillings } from "@/components/company/company-billings"
+import { GoogleBusinessCard } from "@/components/company/google-business-card"
 import { CustomersSection } from "@/components/company/sections/customers-section"
 import { useCompanyPage, type CompanySectionKey } from "@/components/company/company-page-context"
 import { CompanyVisitors } from "@/components/company/company-visitors"
@@ -41,11 +42,21 @@ function BillingsSection() {
 
 /** On the dashboard this tab is called Home: two sections, Profile and Team. */
 function HomeActivitySection() {
-  const { mode } = useCompanyPage()
-  if (mode !== "tabs") return <ActivitySection />
+  const { mode, company, canSeeVisitors } = useCompanyPage()
+  // Only the company's own people and its agency can see or edit its Google listing.
+  const google = canSeeVisitors ? <GoogleBusinessCard companyId={company.id} /> : null
+  if (mode !== "tabs") {
+    return (
+      <>
+        {google && <div className="mt-5 max-w-xl">{google}</div>}
+        <ActivitySection />
+      </>
+    )
+  }
   return (
     <SectionCards>
       <div className="mx-auto mt-2 min-w-0 max-w-xl pb-28">
+        {google && <div className="mb-10">{google}</div>}
         <AboutSection singleColumn />
         <div className="mt-10">
           <TeamSection />

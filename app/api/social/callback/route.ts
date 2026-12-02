@@ -23,7 +23,25 @@ export async function GET(request: NextRequest) {
   if (!state) return back("expired")
 
   const accountId = params.get("account_id") || ""
-  if (params.get("status") !== "success" || !accountId) return back("cancelled")
+  const connectionId = params.get("connection_id") || ""
+  const status = params.get("status")
+  if (status === "selection_required" && connectionId) {
+    // The Google sign-in manages more than one Business Profile. Remember who
+    // started it, then let them pick one on the page they came from.
+    const { db } = adminServices()
+    await db.collection("socialPending").doc(connectionId).set({
+      companyId: state.companyId,
+      agencyId: state.agencyId,
+      uid: state.uid,
+      platform: params.get("platform") || "",
+      createdAt: FieldValue.serverTimestamp(),
+    })
+    const url = new URL(state.returnTo || SITE_ORIGIN)
+    url.searchParams.set("social", "choose")
+    url.searchParams.set("connection", connectionId)
+    return NextResponse.redirect(url)
+  }
+  if (status !== "success" || !accountId) return back("cancelled")
 
   const { db } = adminServices()
   const org = (await db.collection("organizations").doc(state.companyId).get()).data()

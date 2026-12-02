@@ -299,6 +299,7 @@ service cloud.firestore {
     match /polarWebhookDeliveries/{id} { allow read, write: if false; }
     // Social accounts, inbox and webhook receipts go through /api/social only.
     match /socialAccounts/{id} { allow read, write: if false; }
+    match /socialPending/{id} { allow read, write: if false; }
     match /socialInbox/{id} { allow read, write: if false; }
     match /socialWebhookDeliveries/{id} { allow read, write: if false; }
     // Agent operations are surfaced through server routes so raw prompts and
