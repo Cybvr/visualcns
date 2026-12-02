@@ -12,6 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
@@ -59,7 +60,7 @@ function openNow(profile: GoogleBusinessProfile, now = new Date()) {
 }
 
 /** A company's Google Business Profile on Home: the listing as people see it on Google, with editing. */
-export function GoogleBusinessCard({ companyId }: { companyId: string }) {
+export function GoogleBusinessCard({ companyId, companyName = "" }: { companyId: string; companyName?: string }) {
   const request = useSocialRequest()
   const [info, setInfo] = useState<GoogleBusinessInfo | null>(null)
   const [loading, setLoading] = useState(true)
@@ -101,103 +102,133 @@ export function GoogleBusinessCard({ companyId }: { companyId: string }) {
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
   }
 
-  if (loading) return <Card className="h-40 animate-pulse" aria-hidden="true" />
-  if (!info?.configured) return null
-
   if (connection) {
     return <ChooseLocation companyId={companyId} connection={connection} onDone={() => { clearConnection(); void load() }} />
   }
 
-  if (!info.accountId || info.status === "disconnected" || !info.profile) {
-    const reconnect = Boolean(info.accountId)
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Google Business</CardTitle>
-          <CardDescription>
-            {reconnect ? "Google needs you to connect this listing again." : "Connect your Google Business Profile to see and edit your listing here."}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button onClick={() => void connect()} disabled={connecting}>
-            {connecting && <Loader2 className="animate-spin" />}
-            {reconnect ? "Connect again" : "Connect Google Business"}
-          </Button>
-        </CardContent>
-      </Card>
-    )
-  }
-
-  const profile = info.profile
-  const status = openNow(profile)
-  const copyReviewLink = () => navigator.clipboard?.writeText(profile.reviewUri).then(() => toast.success("Review link copied.")).catch(() => {})
+  // The layout always shows. Only what comes from Google waits: placeholders while
+  // loading, a note on what will appear here until the listing is connected.
+  const profile = !loading ? info?.profile ?? null : null
+  const configured = Boolean(info?.configured)
+  const reconnect = Boolean(info?.accountId) && (info?.status === "disconnected" || !info?.profile)
+  const notice = !configured
+    ? "Your agency needs to add its SocialAPI key in Agency settings before Google Business can connect."
+    : reconnect ? "Google needs you to connect this listing again." : "Connect your Google Business Profile to see and edit your listing here."
+  const status = profile ? openNow(profile) : null
+  const copyReviewLink = () => profile && navigator.clipboard?.writeText(profile.reviewUri).then(() => toast.success("Review link copied.")).catch(() => {})
+  const tabEmpty = (what: string) => loading ? <TabSkeleton /> : <Empty>{`Connect Google Business to see your ${what} here.`}</Empty>
 
   return (
-    <section aria-label="Google Business" className="flex flex-col gap-4">
+    <section aria-label="Google Business" aria-busy={loading} className="flex flex-col gap-4">
       {/* The listing's name and status sit on the page, as on Google Maps; the rest is in the card. */}
       <div className="flex flex-col gap-1">
-        <h2 className="text-2xl font-semibold leading-tight">{profile.name}</h2>
-        <div className="flex flex-col gap-1 text-sm text-muted-foreground">
-          {profile.rating !== null && (
-            <div className="flex items-center gap-1.5">
-              <span>{profile.rating.toFixed(1)}</span>
-              <Stars rating={profile.rating} />
-              {profile.reviewCount !== null && <span>({profile.reviewCount})</span>}
+        {profile ? (
+          <>
+            <h2 className="text-2xl font-semibold leading-tight">{profile.name}</h2>
+            <div className="flex flex-col gap-1 text-sm text-muted-foreground">
+              {profile.rating !== null && (
+                <div className="flex items-center gap-1.5">
+                  <span>{profile.rating.toFixed(1)}</span>
+                  <Stars rating={profile.rating} />
+                  {profile.reviewCount !== null && <span>({profile.reviewCount})</span>}
+                </div>
+              )}
+              {profile.category && <p>{profile.category}</p>}
+              {status && (
+                <p>
+                  <span className={status.open ? "font-medium text-green-600 dark:text-green-500" : "font-medium text-red-600 dark:text-red-500"}>{status.open ? "Open" : "Closed"}</span>
+                  {status.text !== "Closed" && <> · {status.text}</>}
+                </p>
+              )}
+              {profile.pendingEdits && <Badge variant="secondary" className="mt-1">Edits waiting for Google</Badge>}
             </div>
-          )}
-          {profile.category && <p>{profile.category}</p>}
-          {status && (
-            <p>
-              <span className={status.open ? "font-medium text-green-600 dark:text-green-500" : "font-medium text-red-600 dark:text-red-500"}>{status.open ? "Open" : "Closed"}</span>
-              {status.text !== "Closed" && <> · {status.text}</>}
-            </p>
-          )}
-          {profile.pendingEdits && <Badge variant="secondary" className="mt-1">Edits waiting for Google</Badge>}
-        </div>
+          </>
+        ) : loading ? (
+          <div className="flex flex-col gap-2" aria-hidden="true">
+            <Skeleton className="h-7 w-56" />
+            <Skeleton className="h-4 w-40" />
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-4 w-36" />
+          </div>
+        ) : (
+          <>
+            <h2 className="text-2xl font-semibold leading-tight">{companyName || "Google Business"}</h2>
+            <p className="text-sm text-muted-foreground">{notice}</p>
+          </>
+        )}
       </div>
 
       <Card className="gap-4 py-5">
-      <CardContent className="flex flex-col gap-4 px-0">
-        {/* Action pills, as on Google Maps: swipe sideways on a phone. */}
-        <div className="scrollbar-none flex gap-2 overflow-x-auto px-5">
-          {info.canEdit && <Button className="shrink-0" onClick={() => setEditing(true)}><Pencil /> Edit</Button>}
-          {profile.mapsUri && (
-            <Button variant="secondary" className="shrink-0" asChild>
-              <a href={profile.mapsUri} target="_blank" rel="noreferrer"><ExternalLink /> View on Google</a>
-            </Button>
-          )}
-          {profile.reviewUri && <Button variant="secondary" className="shrink-0" onClick={copyReviewLink}><Link2 /> Review link</Button>}
-          {profile.phone && (
-            <Button variant="secondary" className="shrink-0" asChild>
-              <a href={`tel:${profile.phone.replace(/\s+/g, "")}`}><Phone /> Call</a>
-            </Button>
-          )}
-        </div>
-
-        {profile.photos.length > 0 && (
+        <CardContent className="flex flex-col gap-4 px-0">
+          {/* Action pills, as on Google Maps: swipe sideways on a phone. */}
           <div className="scrollbar-none flex gap-2 overflow-x-auto px-5">
-            {profile.photos.slice(0, 6).map((photo, index) => (
-              <img key={photo.id || photo.url} src={photo.url} alt={photo.category ? photo.category.toLowerCase() : ""} className={index === 0 ? "h-48 w-64 shrink-0 rounded-xl object-cover" : "h-48 w-36 shrink-0 rounded-xl object-cover"} />
-            ))}
+            {profile ? (
+              <>
+                {info?.canEdit && <Button className="shrink-0" onClick={() => setEditing(true)}><Pencil /> Edit</Button>}
+                {profile.mapsUri && (
+                  <Button variant="secondary" className="shrink-0" asChild>
+                    <a href={profile.mapsUri} target="_blank" rel="noreferrer"><ExternalLink /> View on Google</a>
+                  </Button>
+                )}
+                {profile.reviewUri && <Button variant="secondary" className="shrink-0" onClick={copyReviewLink}><Link2 /> Review link</Button>}
+                {profile.phone && (
+                  <Button variant="secondary" className="shrink-0" asChild>
+                    <a href={`tel:${profile.phone.replace(/\s+/g, "")}`}><Phone /> Call</a>
+                  </Button>
+                )}
+              </>
+            ) : loading ? (
+              [28, 32, 24].map((width) => <Skeleton key={width} className="h-8 shrink-0 rounded-full" style={{ width: `${width * 4}px` }} aria-hidden="true" />)
+            ) : (
+              <Button className="shrink-0" onClick={() => void connect()} disabled={connecting || !configured}>
+                {connecting && <Loader2 className="animate-spin" />}
+                {reconnect ? "Connect again" : "Connect Google Business"}
+              </Button>
+            )}
           </div>
-        )}
 
-        <Tabs defaultValue="overview" className="gap-0">
-          <TabsList className={TAB_LIST}>
-            <TabsTrigger value="overview" className={TAB}>Overview</TabsTrigger>
-            <TabsTrigger value="reviews" className={TAB}>Reviews</TabsTrigger>
-            <TabsTrigger value="photos" className={TAB}>Photos</TabsTrigger>
-            <TabsTrigger value="updates" className={TAB}>Updates</TabsTrigger>
-          </TabsList>
-          <TabsContent value="overview" className="px-5 pt-4"><Overview profile={profile} /></TabsContent>
-          <TabsContent value="reviews" className="px-5 pt-4"><Reviews profile={profile} /></TabsContent>
-          <TabsContent value="photos" className="px-5 pt-4"><Photos profile={profile} /></TabsContent>
-          <TabsContent value="updates" className="px-5 pt-4"><Updates profile={profile} /></TabsContent>
-        </Tabs>
-      </CardContent>
+          {profile ? (
+            profile.photos.length > 0 && (
+              <div className="scrollbar-none flex gap-2 overflow-x-auto px-5">
+                {profile.photos.slice(0, 6).map((photo, index) => (
+                  <img key={photo.id || photo.url} src={photo.url} alt={photo.category ? photo.category.toLowerCase() : ""} className={index === 0 ? "h-48 w-64 shrink-0 rounded-xl object-cover" : "h-48 w-36 shrink-0 rounded-xl object-cover"} />
+                ))}
+              </div>
+            )
+          ) : (
+            <div className="flex gap-2 overflow-hidden px-5" aria-hidden="true">
+              {["w-64", "w-36", "w-36"].map((width, index) => (
+                <div key={index} className={loading ? `h-48 ${width} shrink-0 animate-pulse rounded-xl bg-accent` : `h-48 ${width} shrink-0 rounded-xl bg-muted`} />
+              ))}
+            </div>
+          )}
+
+          <Tabs defaultValue="overview" className="gap-0">
+            <TabsList className={TAB_LIST}>
+              <TabsTrigger value="overview" className={TAB}>Overview</TabsTrigger>
+              <TabsTrigger value="reviews" className={TAB}>Reviews</TabsTrigger>
+              <TabsTrigger value="photos" className={TAB}>Photos</TabsTrigger>
+              <TabsTrigger value="updates" className={TAB}>Updates</TabsTrigger>
+            </TabsList>
+            <TabsContent value="overview" className="px-5 pt-4">{profile ? <Overview profile={profile} /> : tabEmpty("address, phone and opening hours")}</TabsContent>
+            <TabsContent value="reviews" className="px-5 pt-4">{profile ? <Reviews profile={profile} /> : tabEmpty("latest reviews")}</TabsContent>
+            <TabsContent value="photos" className="px-5 pt-4">{profile ? <Photos profile={profile} /> : tabEmpty("listing photos")}</TabsContent>
+            <TabsContent value="updates" className="px-5 pt-4">{profile ? <Updates profile={profile} /> : tabEmpty("Google posts")}</TabsContent>
+          </Tabs>
+        </CardContent>
       </Card>
-      {editing && <EditListing companyId={companyId} profile={profile} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); void load() }} />}
+      {editing && profile && <EditListing companyId={companyId} profile={profile} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); void load() }} />}
     </section>
+  )
+}
+
+function TabSkeleton() {
+  return (
+    <div className="flex flex-col gap-3 py-1" aria-hidden="true">
+      <Skeleton className="h-4 w-full" />
+      <Skeleton className="h-4 w-5/6" />
+      <Skeleton className="h-4 w-2/3" />
+    </div>
   )
 }
 

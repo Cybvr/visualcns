@@ -134,7 +134,7 @@ export default function CompanyHomePage() {
       {/* The company's own people and its agency only. */}
       {canSeeVisitors && (
         <div className="mt-6">
-          <GoogleBusinessCard companyId={company.id} />
+          <GoogleBusinessCard companyId={company.id} companyName={company.name} />
         </div>
       )}
 
