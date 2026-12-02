@@ -133,9 +133,10 @@ export function GoogleBusinessCard({ companyId }: { companyId: string }) {
   const copyReviewLink = () => navigator.clipboard?.writeText(profile.reviewUri).then(() => toast.success("Review link copied.")).catch(() => {})
 
   return (
-    <Card className="gap-4 py-5">
-      <CardHeader className="px-5">
-        <CardTitle className="text-2xl leading-tight">{profile.name}</CardTitle>
+    <section aria-label="Google Business" className="flex flex-col gap-4">
+      {/* The listing's name and status sit on the page, as on Google Maps; the rest is in the card. */}
+      <div className="flex flex-col gap-1">
+        <h2 className="text-2xl font-semibold leading-tight">{profile.name}</h2>
         <div className="flex flex-col gap-1 text-sm text-muted-foreground">
           {profile.rating !== null && (
             <div className="flex items-center gap-1.5">
@@ -153,8 +154,9 @@ export function GoogleBusinessCard({ companyId }: { companyId: string }) {
           )}
           {profile.pendingEdits && <Badge variant="secondary" className="mt-1">Edits waiting for Google</Badge>}
         </div>
-      </CardHeader>
+      </div>
 
+      <Card className="gap-4 py-5">
       <CardContent className="flex flex-col gap-4 px-0">
         {/* Action pills, as on Google Maps: swipe sideways on a phone. */}
         <div className="scrollbar-none flex gap-2 overflow-x-auto px-5">
@@ -193,8 +195,9 @@ export function GoogleBusinessCard({ companyId }: { companyId: string }) {
           <TabsContent value="updates" className="px-5 pt-4"><Updates profile={profile} /></TabsContent>
         </Tabs>
       </CardContent>
+      </Card>
       {editing && <EditListing companyId={companyId} profile={profile} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); void load() }} />}
-    </Card>
+    </section>
   )
 }
 
