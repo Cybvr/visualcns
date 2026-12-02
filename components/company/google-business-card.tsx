@@ -123,6 +123,7 @@ export function GoogleBusinessCard({ companyId, about, links = [], onSaveAbout, 
     const params = new URLSearchParams(searchParams.toString())
     params.delete("connection")
     params.delete("social")
+    params.delete("social_reason")
     const query = params.toString()
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
   }

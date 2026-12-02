@@ -41,10 +41,12 @@ export function SocialAccounts({ companyId, variant = "default" }: { companyId: 
   useEffect(() => {
     if (!result) return
     const [ok, message] = RESULT_MESSAGES[result] ?? RESULT_MESSAGES.error
+    const reason = searchParams.get("social_reason")
     if (ok) toast.success(message)
-    else toast.error(message)
+    else toast.error(message, reason ? { description: reason } : undefined)
     const params = new URLSearchParams(searchParams.toString())
     params.delete("social")
+    params.delete("social_reason")
     const query = params.toString()
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
     // eslint-disable-next-line react-hooks/exhaustive-deps
