@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { Globe, Palette, X } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
-import { GoogleBusinessCard } from "@/components/company/google-business-card"
+import { companyAbout, GoogleBusinessCard } from "@/components/company/google-business-card"
 import { isCompanySection, useCompanyPage } from "@/components/company/company-page-context"
 import { Button } from "@/components/ui/button"
 import { GrowthScene, SupportScene } from "@/components/home-feature-illustrations"
@@ -94,8 +94,6 @@ export default function CompanyHomePage() {
     { label: "Brand Kit", icon: Palette, href: `${companyPath}/brand-kit` },
   ]
 
-  const whatsapp = company.links?.find((link) => /wa\.me|whatsapp/i.test(`${link.url} ${link.label}`))?.url
-  const about = { name: company.name, description: company.description, industry: company.industry, address: company.address, phone: company.phone, website: company.website, tags: company.tags, whatsapp }
   const promo = (
     <Link href={`${companyPath}/pricing/${SUPPORT.tab}`} className="flex items-center gap-4 rounded-2xl bg-muted/50 p-3 transition-colors hover:bg-muted">
       <span className={`flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl p-2 ${SCENE_BACKGROUND}`}>
@@ -142,7 +140,7 @@ export default function CompanyHomePage() {
       {/* The Google listing is for the company's own people and its agency; everyone else gets just the links. */}
       <div className="mt-6 mb-8">
         {canSeeVisitors ? (
-          <GoogleBusinessCard companyId={company.id} about={about} links={quickActions} onSaveAbout={admin?.onUpdateCompany} promo={promo} />
+          <GoogleBusinessCard companyId={company.id} about={companyAbout(company)} links={quickActions} onSaveAbout={admin?.onUpdateCompany} promo={promo} />
         ) : (
           <div className="scrollbar-none -mx-3 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:px-0">
             {quickActions.map(({ label, href, icon: Icon }, index) => (

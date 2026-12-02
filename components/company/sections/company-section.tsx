@@ -4,7 +4,7 @@ import type { ComponentType } from "react"
 
 import { CompanySettingsLayout } from "@/components/company/company-settings-layout"
 import { CompanyBillings } from "@/components/company/company-billings"
-import { GoogleBusinessCard } from "@/components/company/google-business-card"
+import { companyAbout, GoogleBusinessCard } from "@/components/company/google-business-card"
 import { CustomersSection } from "@/components/company/sections/customers-section"
 import { useCompanyPage, type CompanySectionKey } from "@/components/company/company-page-context"
 import { CompanyVisitors } from "@/components/company/company-visitors"
@@ -46,7 +46,7 @@ function HomeActivitySection() {
   // Only the company's own people and its agency can see or edit its Google listing.
   const google = canSeeVisitors ? <GoogleBusinessCard
     companyId={company.id}
-    about={{ name: company.name, description: company.description, industry: company.industry, address: company.address, phone: company.phone, website: company.website, tags: company.tags, whatsapp: company.links?.find((link) => /wa\.me|whatsapp/i.test(`${link.url} ${link.label}`))?.url }}
+    about={companyAbout(company)}
     onSaveAbout={admin?.onUpdateCompany}
   /> : null
   // On the routed company page the card sits on Home itself (app/[clientSlug]/(profile)/page.tsx).
@@ -54,8 +54,8 @@ function HomeActivitySection() {
   return (
     <SectionCards>
       <div className="mx-auto mt-2 min-w-0 max-w-xl pb-28">
-        {google && <div className="mb-10">{google}</div>}
-        <AboutSection singleColumn />
+        {/* The company's details are edited from the listing's About; the full forms stay in Account. */}
+        {google ? <div className="mb-10">{google}</div> : <AboutSection singleColumn />}
         <div className="mt-10">
           <TeamSection />
         </div>

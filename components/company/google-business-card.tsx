@@ -3,12 +3,16 @@
 import Link from "next/link"
 import { useCallback, useEffect, useRef, useState, type ComponentType, type FormEvent, type ReactNode } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { ArrowLeft, ChevronRight, Clock, ExternalLink, FileText, Globe, Link2, Loader2, MapPin, MessageCircle, Pencil, Phone, Shapes, Star, Store } from "lucide-react"
+import { ArrowLeft, Building2, ChevronRight, Clock, ExternalLink, FileText, Globe, Link2, Linkedin, Loader2, MapPin, MessageCircle, Navigation, Pencil, Phone, Shapes, Star, Store, Tags, Users } from "lucide-react"
 import { toast } from "sonner"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { GoogleBusinessLogo } from "@/components/company/google-business-logo"
 import { Badge } from "@/components/ui/badge"
+import { CompanyLinks } from "@/components/company/company-links"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { INDUSTRIES } from "@/lib/industries"
+import { COMPANY_SIZES, type CompanyLink } from "@/lib/organizations"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -65,8 +69,29 @@ function openNow(profile: GoogleBusinessProfile, now = new Date()) {
 export type ListingLink = { label: string; href: string; icon: ComponentType<{ className?: string }> }
 
 /** The company's own details, saved in the app. They come first; Google fills what's missing. */
-export type CompanyAbout = { name: string; description?: string; industry?: string; address?: string; phone?: string; website?: string; tags?: string[]; whatsapp?: string }
-export type AboutPatch = Partial<Pick<CompanyAbout, "name" | "description" | "industry" | "address" | "phone" | "website">>
+/** The company's details as the listing reads them. */
+export function companyAbout(company: Omit<CompanyAbout, "name"> & { name: string }): CompanyAbout {
+  const { name, description, industry, location, address, phone, website, linkedIn, companySize, tags, links } = company
+  return { name, description, industry, location, address, phone, website, linkedIn, companySize, tags, links }
+}
+
+export type CompanyAbout = {
+  name: string
+  description?: string
+  industry?: string
+  location?: string
+  address?: string
+  phone?: string
+  website?: string
+  linkedIn?: string
+  companySize?: string
+  tags?: string[]
+  links?: CompanyLink[]
+}
+export type AboutPatch = Partial<Omit<CompanyAbout, "name">> & { name?: string }
+
+const isWhatsApp = (link: CompanyLink) => /wa\.me|whatsapp/i.test(`${link.url} ${link.label}`)
+const href = (url: string) => (/^(https?:|mailto:|tel:)/i.test(url) ? url : `https://${url}`)
 
 /**
  * `links` are the company's own pages (Sites, Brand Kit), shown first in the pill row.
@@ -299,11 +324,18 @@ const plainUrl = (url: string) => url.replace(/^https?:\/\//, "").replace(/\/$/,
 function Overview({ about, profile, loading, onEdit, promo }: { about: CompanyAbout; profile: GoogleBusinessProfile | null; loading: boolean; onEdit?: () => void; promo?: ReactNode }) {
   const description = about.description || profile?.description || ""
   const website = about.website || profile?.website || ""
+  const phone = about.phone || profile?.phone || ""
+  const links = about.links ?? []
+  // Every detail saved on the company, in the order Google Maps lists them.
   const rows = [
-    { icon: MapPin, value: about.address || profile?.address || "", href: profile?.mapsUri || "" },
-    { icon: Phone, value: about.phone || profile?.phone || "", href: `tel:${(about.phone || profile?.phone || "").replace(/\s+/g, "")}` },
-    { icon: Globe, value: plainUrl(website), href: website && !/^https?:/.test(website) ? `https://${website}` : website },
-    { icon: MessageCircle, value: about.whatsapp ? "WhatsApp" : "", href: about.whatsapp || "" },
+    { key: "address", icon: MapPin, value: about.address || profile?.address || "", href: profile?.mapsUri || "" },
+    { key: "location", icon: Navigation, value: about.location && about.location !== about.address ? about.location : "", href: "" },
+    { key: "phone", icon: Phone, value: phone, href: phone ? `tel:${phone.replace(/\s+/g, "")}` : "" },
+    { key: "website", icon: Globe, value: plainUrl(website), href: website ? href(website) : "" },
+    ...links.map((link) => ({ key: link.id, icon: isWhatsApp(link) ? MessageCircle : Link2, value: isWhatsApp(link) ? "WhatsApp" : link.label || plainUrl(link.url), href: href(link.url) })),
+    { key: "linkedin", icon: Linkedin, value: about.linkedIn ? "LinkedIn" : "", href: about.linkedIn ? href(about.linkedIn) : "" },
+    { key: "industry", icon: Building2, value: about.industry || "", href: "" },
+    { key: "size", icon: Users, value: about.companySize ? `${about.companySize} employees` : "", href: "" },
   ].filter((row) => row.value)
   return (
     <div className="flex flex-col gap-6 text-sm">
@@ -315,12 +347,14 @@ function Overview({ about, profile, loading, onEdit, promo }: { about: CompanyAb
         {description && <p className="leading-relaxed text-muted-foreground">{description}</p>}
         {rows.length > 0 && (
           <div className="flex flex-col gap-0.5 overflow-hidden rounded-2xl">
-            {rows.map(({ icon: Icon, value, href }) => (
-              <a key={value} href={href || undefined} target={href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className="flex items-center gap-4 bg-muted px-4 py-3.5 transition-colors hover:bg-accent">
-                <Icon className="size-5 shrink-0" aria-hidden="true" />
-                <span className="min-w-0 break-words">{value}</span>
-              </a>
-            ))}
+            {rows.map(({ key, icon: Icon, value, href: target }) => {
+              const body = <><Icon className="size-5 shrink-0" aria-hidden="true" /><span className="min-w-0 break-words">{value}</span></>
+              return target ? (
+                <a key={key} href={target} target={target.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className="flex items-center gap-4 bg-muted px-4 py-3.5 transition-colors hover:bg-accent">{body}</a>
+              ) : (
+                <div key={key} className="flex items-center gap-4 bg-muted px-4 py-3.5">{body}</div>
+              )
+            })}
           </div>
         )}
         {profile && profile.hours.length > 0 && (
@@ -481,7 +515,8 @@ function toWeek(periods: GoogleHoursPeriod[]): Record<string, DayHours> {
   }))
 }
 
-type Field = "name" | "industry" | "address" | "hours" | "phone" | "website" | "description"
+type Field = "name" | "industry" | "location" | "address" | "hours" | "phone" | "website" | "linkedIn" | "companySize" | "description" | "tags" | "links"
+type TextField = Exclude<Field, "hours" | "tags" | "links">
 
 /**
  * "Edit", laid out like Google's edit sheet: a list of details, each opening on its own.
@@ -495,23 +530,33 @@ function EditListing({ companyId, about, profile, onSaveAbout, onClose, onSaved 
   const [saving, setSaving] = useState(false)
   const splitHours = Boolean(profile) && WEEK.some((day) => profile!.hours.filter((period) => period.open_day === day).length > 1)
 
-  const current: Record<Exclude<Field, "hours">, string> = {
+  const [links, setLinks] = useState<CompanyLink[]>(about.links ?? [])
+  const current: Record<TextField, string> = {
     name: about.name || profile?.name || "",
-    industry: about.industry || profile?.category || "",
+    industry: about.industry || "",
+    location: about.location || "",
     address: about.address || profile?.address || "",
     phone: about.phone || profile?.phone || "",
     website: about.website || profile?.website || "",
+    linkedIn: about.linkedIn || "",
+    companySize: about.companySize || "",
     description: about.description || profile?.description || "",
   }
+  const tagText = (about.tags ?? []).join(", ")
   const status = profile ? openNow(profile) : null
   const rows: { key: Field; icon: ComponentType<{ className?: string }>; label: string; value: string; app: boolean; google: boolean }[] = [
     { key: "name", icon: Store, label: "Business name", value: current.name, app: true, google: true },
-    { key: "industry", icon: Shapes, label: "Category", value: current.industry, app: true, google: false },
+    { key: "industry", icon: Shapes, label: "Industry", value: current.industry, app: true, google: false },
     { key: "address", icon: MapPin, label: "Address", value: current.address, app: true, google: false },
+    { key: "location", icon: Navigation, label: "Location", value: current.location, app: true, google: false },
     { key: "hours", icon: Clock, label: "Hours", value: status ? `${status.open ? "Open" : "Closed"}${status.text !== "Closed" ? ` · ${status.text}` : ""}` : "", app: false, google: true },
     { key: "phone", icon: Phone, label: "Phone", value: current.phone, app: true, google: true },
     { key: "website", icon: Globe, label: "Website", value: current.website, app: true, google: true },
+    { key: "linkedIn", icon: Linkedin, label: "LinkedIn", value: current.linkedIn, app: true, google: false },
+    { key: "links", icon: Link2, label: "Links", value: links.length ? links.map((link) => (isWhatsApp(link) ? "WhatsApp" : link.label)).join(", ") : "", app: true, google: false },
+    { key: "companySize", icon: Users, label: "Company size", value: current.companySize ? `${current.companySize} employees` : "", app: true, google: false },
     { key: "description", icon: FileText, label: "Description", value: current.description, app: true, google: true },
+    { key: "tags", icon: Tags, label: "Services", value: tagText, app: true, google: false },
   ]
   // A row shows when something can save it: the app for company details, Google for hours.
   const visible = rows.filter((row) => (row.app && onSaveAbout) || (row.google && profile))
@@ -519,7 +564,8 @@ function EditListing({ companyId, about, profile, onSaveAbout, onClose, onSaved 
 
   function open(key: Field) {
     setField(key)
-    if (key !== "hours") setValue(current[key])
+    if (key === "tags") setValue(tagText)
+    else if (key !== "hours" && key !== "links") setValue(current[key])
   }
 
   function setDay(day: string, change: Partial<DayHours>) {
@@ -539,9 +585,13 @@ function EditListing({ companyId, about, profile, onSaveAbout, onClose, onSaved 
         })
         await request("google", { method: "PUT", body: { companyId, changes: { hours } } })
         toast.success("Sent to Google. Hours change once Google approves them.")
-      } else {
+      } else if (active.key === "tags") {
+        const tags = [...new Set(value.split(",").map((tag) => tag.trim()).filter(Boolean))]
+        if (tags.join(", ") !== tagText && onSaveAbout) await onSaveAbout({ tags })
+        toast.success("Saved.")
+      } else if (active.key !== "links") {
         const next = value.trim()
-        if (active.key !== "description" && active.key !== "website" && !next) throw new Error(`Add the ${active.label.toLowerCase()}.`)
+        if (active.key === "name" && !next) throw new Error("Add the business name.")
         if (next !== current[active.key]) {
           if (onSaveAbout) await onSaveAbout({ [active.key]: next })
           // The app is the source; Google gets the same change when it has the field.
@@ -583,6 +633,12 @@ function EditListing({ companyId, about, profile, onSaveAbout, onClose, onSaved 
               </button>
             ))}
           </div>
+        ) : active.key === "links" ? (
+          // Links save as they're added or removed, so this view has its own form.
+          <div className="flex flex-col gap-4">
+            <CompanyLinks links={links} onSave={onSaveAbout ? async (next) => { await onSaveAbout({ links: next }); setLinks(next); onSaved() } : undefined} />
+            <DialogFooter><Button type="button" variant="outline" onClick={() => setField(null)}>Back</Button></DialogFooter>
+          </div>
         ) : (
           <form onSubmit={save} className="flex flex-col gap-4">
             {active.key === "hours" ? (
@@ -604,10 +660,24 @@ function EditListing({ companyId, about, profile, onSaveAbout, onClose, onSaved 
                   </div>
                 ))}
               </fieldset>
+            ) : active.key === "industry" || active.key === "companySize" ? (
+              <Select value={value || undefined} onValueChange={setValue}>
+                <SelectTrigger aria-label={active.label} className="w-full"><SelectValue placeholder={`Pick ${active.label.toLowerCase()}`} /></SelectTrigger>
+                <SelectContent>
+                  {(active.key === "industry" ? INDUSTRIES : COMPANY_SIZES).map((option) => (
+                    <SelectItem key={option} value={option}>{active.key === "companySize" ? `${option} employees` : option}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : active.key === "tags" ? (
+              <div className="flex flex-col gap-2">
+                <Input aria-label={active.label} value={value} onChange={(event) => setValue(event.target.value)} placeholder="Legal advice, Real estate" autoFocus />
+                <p className="text-xs text-muted-foreground">Separate services with commas.</p>
+              </div>
             ) : active.key === "description" ? (
               <Textarea aria-label={active.label} rows={5} maxLength={750} value={value} onChange={(event) => setValue(event.target.value)} autoFocus />
             ) : (
-              <Input aria-label={active.label} type={active.key === "phone" ? "tel" : active.key === "website" ? "url" : "text"} value={value} onChange={(event) => setValue(event.target.value)} autoFocus />
+              <Input aria-label={active.label} type={active.key === "phone" ? "tel" : active.key === "website" || active.key === "linkedIn" ? "url" : "text"} value={value} onChange={(event) => setValue(event.target.value)} autoFocus />
             )}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setField(null)}>Back</Button>
