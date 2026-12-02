@@ -147,7 +147,7 @@ export function GoogleBusinessCard({ companyId }: { companyId: string }) {
           {profile.category && <p>{profile.category}</p>}
           {status && (
             <p>
-              <span className={status.open ? "font-medium text-primary" : "font-medium text-destructive"}>{status.open ? "Open" : "Closed"}</span>
+              <span className={status.open ? "font-medium text-green-600 dark:text-green-500" : "font-medium text-red-600 dark:text-red-500"}>{status.open ? "Open" : "Closed"}</span>
               {status.text !== "Closed" && <> · {status.text}</>}
             </p>
           )}
@@ -204,7 +204,7 @@ const TAB = "h-auto flex-none rounded-none border-0 border-b-2 border-transparen
 
 function Stars({ rating }: { rating: number }) {
   return (
-    <span className="flex text-primary" aria-label={`${rating.toFixed(1)} out of 5 stars`}>
+    <span className="flex text-yellow-500" aria-label={`${rating.toFixed(1)} out of 5 stars`}>
       {[1, 2, 3, 4, 5].map((n) => <Star key={n} className={n <= Math.round(rating) ? "size-4 fill-current" : "size-4"} aria-hidden="true" />)}
     </span>
   )
