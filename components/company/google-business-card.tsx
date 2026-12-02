@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { ExternalLink, Link2, Loader2, Pencil, Star } from "lucide-react"
+import { Clock, ExternalLink, Globe, Link2, Loader2, MapPin, Pencil, Phone, Star } from "lucide-react"
 import { toast } from "sonner"
 
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -12,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import type { GoogleBusinessInfo, GoogleBusinessProfile, GoogleHoursPeriod, GoogleLocationChoice } from "@/lib/social"
 import { useSocialRequest } from "@/lib/social-client"
@@ -128,18 +130,17 @@ export function GoogleBusinessCard({ companyId }: { companyId: string }) {
 
   const profile = info.profile
   const status = openNow(profile)
+  const copyReviewLink = () => navigator.clipboard?.writeText(profile.reviewUri).then(() => toast.success("Review link copied.")).catch(() => {})
 
   return (
-    <Card>
-      <CardHeader>
+    <Card className="gap-4 py-5">
+      <CardHeader className="px-5">
         <CardTitle className="text-2xl leading-tight">{profile.name}</CardTitle>
         <div className="flex flex-col gap-1 text-sm text-muted-foreground">
           {profile.rating !== null && (
             <div className="flex items-center gap-1.5">
               <span>{profile.rating.toFixed(1)}</span>
-              <span className="flex text-primary" aria-label={`${profile.rating.toFixed(1)} out of 5 stars`}>
-                {[1, 2, 3, 4, 5].map((n) => <Star key={n} className={n <= Math.round(profile.rating ?? 0) ? "size-4 fill-current" : "size-4"} aria-hidden="true" />)}
-              </span>
+              <Stars rating={profile.rating} />
               {profile.reviewCount !== null && <span>({profile.reviewCount})</span>}
             </div>
           )}
@@ -153,24 +154,165 @@ export function GoogleBusinessCard({ companyId }: { companyId: string }) {
           {profile.pendingEdits && <Badge variant="secondary" className="mt-1">Edits waiting for Google</Badge>}
         </div>
       </CardHeader>
-      <CardContent className="flex flex-wrap gap-2">
-        {info.canEdit && <Button onClick={() => setEditing(true)}><Pencil /> Edit listing</Button>}
-        {profile.mapsUri && (
-          <Button variant="outline" asChild>
-            <a href={profile.mapsUri} target="_blank" rel="noreferrer"><ExternalLink /> View on Google</a>
-          </Button>
+
+      <CardContent className="flex flex-col gap-4 px-0">
+        {/* Action pills, as on Google Maps: swipe sideways on a phone. */}
+        <div className="scrollbar-none flex gap-2 overflow-x-auto px-5">
+          {info.canEdit && <Button className="shrink-0" onClick={() => setEditing(true)}><Pencil /> Edit</Button>}
+          {profile.mapsUri && (
+            <Button variant="secondary" className="shrink-0" asChild>
+              <a href={profile.mapsUri} target="_blank" rel="noreferrer"><ExternalLink /> View on Google</a>
+            </Button>
+          )}
+          {profile.reviewUri && <Button variant="secondary" className="shrink-0" onClick={copyReviewLink}><Link2 /> Review link</Button>}
+          {profile.phone && (
+            <Button variant="secondary" className="shrink-0" asChild>
+              <a href={`tel:${profile.phone.replace(/\s+/g, "")}`}><Phone /> Call</a>
+            </Button>
+          )}
+        </div>
+
+        {profile.photos.length > 0 && (
+          <div className="scrollbar-none flex gap-2 overflow-x-auto px-5">
+            {profile.photos.slice(0, 6).map((photo, index) => (
+              <img key={photo.id || photo.url} src={photo.url} alt={photo.category ? photo.category.toLowerCase() : ""} className={index === 0 ? "h-48 w-64 shrink-0 rounded-xl object-cover" : "h-48 w-36 shrink-0 rounded-xl object-cover"} />
+            ))}
+          </div>
         )}
-        {profile.reviewUri && (
-          <Button
-            variant="outline"
-            onClick={() => navigator.clipboard?.writeText(profile.reviewUri).then(() => toast.success("Review link copied.")).catch(() => {})}
-          >
-            <Link2 /> Copy review link
-          </Button>
-        )}
+
+        <Tabs defaultValue="overview" className="gap-0">
+          <TabsList className={TAB_LIST}>
+            <TabsTrigger value="overview" className={TAB}>Overview</TabsTrigger>
+            <TabsTrigger value="reviews" className={TAB}>Reviews</TabsTrigger>
+            <TabsTrigger value="photos" className={TAB}>Photos</TabsTrigger>
+            <TabsTrigger value="updates" className={TAB}>Updates</TabsTrigger>
+          </TabsList>
+          <TabsContent value="overview" className="px-5 pt-4"><Overview profile={profile} /></TabsContent>
+          <TabsContent value="reviews" className="px-5 pt-4"><Reviews profile={profile} /></TabsContent>
+          <TabsContent value="photos" className="px-5 pt-4"><Photos profile={profile} /></TabsContent>
+          <TabsContent value="updates" className="px-5 pt-4"><Updates profile={profile} /></TabsContent>
+        </Tabs>
       </CardContent>
       {editing && <EditListing companyId={companyId} profile={profile} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); void load() }} />}
     </Card>
+  )
+}
+
+/* Underlined tabs, as on Google Maps. */
+const TAB_LIST = "scrollbar-none h-auto w-full justify-start gap-6 overflow-x-auto rounded-none border-b border-border bg-transparent p-0 px-5"
+const TAB = "h-auto flex-none rounded-none border-0 border-b-2 border-transparent px-0 pb-2.5 pt-1 text-muted-foreground shadow-none data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none dark:data-[state=active]:border-primary dark:data-[state=active]:bg-transparent dark:data-[state=active]:text-primary"
+
+function Stars({ rating }: { rating: number }) {
+  return (
+    <span className="flex text-primary" aria-label={`${rating.toFixed(1)} out of 5 stars`}>
+      {[1, 2, 3, 4, 5].map((n) => <Star key={n} className={n <= Math.round(rating) ? "size-4 fill-current" : "size-4"} aria-hidden="true" />)}
+    </span>
+  )
+}
+
+const shortDate = (value: string) => {
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
+}
+
+function Empty({ children }: { children: string }) {
+  return <p className="py-4 text-sm text-muted-foreground">{children}</p>
+}
+
+function Overview({ profile }: { profile: GoogleBusinessProfile }) {
+  const rows = [
+    { icon: MapPin, value: profile.address },
+    { icon: Phone, value: profile.phone },
+    { icon: Globe, value: profile.website.replace(/^https?:\/\//, "").replace(/\/$/, "") },
+  ].filter((row) => row.value)
+  return (
+    <div className="flex flex-col gap-4 text-sm">
+      {profile.description && <p className="leading-relaxed text-muted-foreground">{profile.description}</p>}
+      {rows.map(({ icon: Icon, value }) => (
+        <div key={value} className="flex items-start gap-3">
+          <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <span className="min-w-0 break-words">{value}</span>
+        </div>
+      ))}
+      {profile.hours.length > 0 && (
+        <div className="flex items-start gap-3">
+          <Clock className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <dl className="grid flex-1 grid-cols-[6rem_1fr] gap-y-1">
+            {WEEK.map((day) => {
+              const periods = profile.hours.filter((period) => period.open_day === day)
+              return (
+                <div key={day} className="contents">
+                  <dt className="text-muted-foreground">{dayLabel(day)}</dt>
+                  <dd>{periods.length ? periods.map((period) => `${clock(period.open_time || "00:00")} – ${clock(period.close_time || "24:00")}`).join(", ") : "Closed"}</dd>
+                </div>
+              )
+            })}
+          </dl>
+        </div>
+      )}
+      {!profile.description && !rows.length && !profile.hours.length && <Empty>No details on this listing yet.</Empty>}
+    </div>
+  )
+}
+
+function Reviews({ profile }: { profile: GoogleBusinessProfile }) {
+  if (!profile.reviews.length) return <Empty>No reviews yet.</Empty>
+  return (
+    <ul className="flex flex-col divide-y divide-border">
+      {profile.reviews.map((review) => (
+        <li key={review.id} className="flex flex-col gap-2 py-4 first:pt-0">
+          <div className="flex items-center gap-3">
+            <Avatar className="size-8">
+              {review.avatar && <AvatarImage src={review.avatar} alt="" />}
+              <AvatarFallback>{review.author.slice(0, 1).toUpperCase()}</AvatarFallback>
+            </Avatar>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium">{review.author}</p>
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Stars rating={review.rating} />
+                <span>{shortDate(review.createdAt)}</span>
+              </div>
+            </div>
+          </div>
+          {review.text && <p className="text-sm leading-relaxed">{review.text}</p>}
+          {review.reply && (
+            <div className="rounded-lg bg-muted p-3 text-sm">
+              <p className="text-xs font-medium text-muted-foreground">Your reply</p>
+              <p className="mt-1 leading-relaxed">{review.reply}</p>
+            </div>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Photos({ profile }: { profile: GoogleBusinessProfile }) {
+  if (!profile.photos.length) return <Empty>No photos on this listing yet.</Empty>
+  return (
+    <div className="grid grid-cols-3 gap-2">
+      {profile.photos.map((photo) => (
+        <img key={photo.id || photo.url} src={photo.url} alt={photo.category ? photo.category.toLowerCase() : ""} className="aspect-square w-full rounded-lg object-cover" />
+      ))}
+    </div>
+  )
+}
+
+function Updates({ profile }: { profile: GoogleBusinessProfile }) {
+  if (!profile.posts.length) return <Empty>No posts yet. Posts you publish to Google from Posts show here.</Empty>
+  return (
+    <ul className="flex flex-col divide-y divide-border">
+      {profile.posts.map((post) => (
+        <li key={post.id} className="flex flex-col gap-2 py-4 first:pt-0">
+          {post.image && <img src={post.image} alt="" className="aspect-video w-full rounded-lg object-cover" />}
+          <p className="whitespace-pre-line text-sm leading-relaxed">{post.text}</p>
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <span>{shortDate(post.publishedAt)}</span>
+            {post.url && <a href={post.url} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline">View on Google</a>}
+          </div>
+        </li>
+      ))}
+    </ul>
   )
 }
 

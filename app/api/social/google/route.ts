@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 
 import { authorizeSocial, canPublish, companyAccountIds, listOf, socialApi, socialApiKey, socialFailure, text } from "@/lib/server/social-api"
-import type { GoogleBusinessInfo, GoogleBusinessProfile, GoogleHoursPeriod } from "@/lib/social"
+import type { GoogleBusinessInfo, GoogleBusinessProfile, GoogleHoursPeriod, GooglePhoto, GooglePost, GoogleReview } from "@/lib/social"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -42,6 +42,46 @@ function address(value: unknown) {
   return [...lines, text(place.locality), text(place.administrative_area), text(place.postal_code)].filter(Boolean).join(", ")
 }
 
+const PHOTOS = 12
+const REVIEWS = 5
+const POSTS = 5
+
+const http = (value: unknown) => (typeof value === "string" && /^https?:\/\//.test(value) ? value : "")
+
+function photos(value: unknown): GooglePhoto[] {
+  return listOf(value).map((item) => {
+    const media = record(item.media)
+    return { id: text(item.id), url: http(media.url) || http(item.thumbnail_url), category: text(item.category), type: text(media.type) }
+  }).filter((photo) => photo.url && photo.type !== "video").slice(0, PHOTOS).map(({ id, url, category }) => ({ id, url, category }))
+}
+
+function reviewList(value: unknown): GoogleReview[] {
+  return listOf(value).slice(0, REVIEWS).map((item) => {
+    const author = record(item.author)
+    return {
+      id: text(item.id),
+      author: text(author.name) || "A Google user",
+      avatar: http(author.avatar_url),
+      rating: numberOrNull(item.rating) ?? 0,
+      text: text(item.text),
+      createdAt: text(item.created_at),
+      reply: text(record(item.reply).text),
+    }
+  })
+}
+
+/** The latest published posts on this location, newest first. */
+function postList(value: unknown, accountId: string): GooglePost[] {
+  return listOf(value).flatMap((item): GooglePost[] => {
+    const targets = Array.isArray(item.targets) ? item.targets.map(record) : []
+    const target = targets.find((entry) => text(entry.account_id) === accountId)
+    if (!target || text(target.status) !== "published") return []
+    const media = Array.isArray(item.media) ? item.media.map(record) : []
+    const image = media.map((entry) => http(entry.url) || http(entry.source)).find(Boolean) || ""
+    return [{ id: text(item.id), text: text(target.text) || text(item.text), image, url: http(target.permalink), publishedAt: text(target.published_at) || text(item.published_at) }]
+  }).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, POSTS)
+}
+
 export async function GET(request: NextRequest) {
   try {
     const companyId = request.nextUrl.searchParams.get("companyId")?.trim() || ""
@@ -62,10 +102,13 @@ export async function GET(request: NextRequest) {
     const loginId = text(account.login_id)
     if (!loginId) return NextResponse.json(info)
 
-    const [locations, reviews] = await Promise.all([
+    const account_ = encodeURIComponent(saved.id)
+    // Only the listing itself is required; photos, reviews and posts show when Google has them.
+    const [locations, reviews, media, posts] = await Promise.all([
       socialApi(agencyId, `/platforms/google/logins/${encodeURIComponent(loginId)}/locations`),
-      // Reviews are served for verified locations only; the listing still shows without them.
-      socialApi(agencyId, `/inbox/reviews/${encodeURIComponent(saved.id)}`, { query: { limit: "1" } }).catch(() => ({})),
+      socialApi(agencyId, `/inbox/reviews/${account_}`, { query: { limit: String(REVIEWS), order: "newest" } }).catch(() => ({})),
+      socialApi(agencyId, `/platforms/google/accounts/${account_}/media`, { query: { limit: String(PHOTOS) } }).catch(() => ({})),
+      socialApi(agencyId, "/posts", { query: { platform: "google", account_ids: saved.id, limit: "20" } }).catch(() => ({})),
     ])
     const list = Array.isArray(locations.locations) ? locations.locations.map(record) : []
     const location = list.find((item) => text(item.assigned_account_id) === saved.id)
@@ -87,6 +130,9 @@ export async function GET(request: NextRequest) {
       rating: numberOrNull(summary.average_rating),
       reviewCount: numberOrNull(summary.total_count),
       pendingEdits: details.has_pending_edits === true,
+      photos: photos(media),
+      reviews: reviewList(reviews),
+      posts: postList(posts, saved.id),
     }
     info.profile = profile
     return NextResponse.json(info)

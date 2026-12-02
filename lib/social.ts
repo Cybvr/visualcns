@@ -117,6 +117,33 @@ export interface GoogleBusinessProfile {
   rating: number | null
   reviewCount: number | null
   pendingEdits: boolean
+  photos: GooglePhoto[]
+  reviews: GoogleReview[]
+  posts: GooglePost[]
+}
+
+export interface GooglePhoto {
+  id: string
+  url: string
+  category: string
+}
+
+export interface GoogleReview {
+  id: string
+  author: string
+  avatar: string
+  rating: number
+  text: string
+  createdAt: string
+  reply: string
+}
+
+export interface GooglePost {
+  id: string
+  text: string
+  image: string
+  url: string
+  publishedAt: string
 }
 
 export interface GoogleBusinessInfo {
