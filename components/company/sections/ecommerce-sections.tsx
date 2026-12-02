@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowLeft, Bell, Check, ChevronDown, ChevronRight, CirclePlus, Copy, FileArchive, FileText, ImagePlus, Play, Share2, Store, Ticket, UserRound, X } from "lucide-react"
+import { ArrowLeft, Check, ChevronDown, ChevronRight, CirclePlus, Copy, FileArchive, FileText, ImagePlus, Play, Share2, Store, Ticket, UserRound, X } from "lucide-react"
 
 import { CompanyDocuments } from "@/components/company/company-documents"
 import { useCompanyPage } from "@/components/company/company-page-context"
@@ -20,13 +20,6 @@ const types = [
   { name: "Membership", detail: "Recurring monthly or annual access", icon: Store },
 ]
 
-function ShopFrame({ children }: { children: React.ReactNode }) {
-  return <div className="mt-5 overflow-hidden rounded-[24px] border border-zinc-800 bg-[#141414] text-zinc-100 shadow-sm">{children}</div>
-}
-
-function ShopHeader({ title }: { title: string }) {
-  return <header className="flex h-14 items-center gap-3 border-b border-zinc-800 px-4"><span className="grid size-9 place-items-center rounded-full bg-emerald-900/70 text-emerald-200"><Store className="size-4" aria-hidden="true" /></span><h2 className="text-base font-semibold">{title}</h2><div className="ml-auto flex items-center gap-3 text-zinc-400"><Bell className="size-[18px]" aria-hidden="true" /><span className="grid size-8 place-items-center rounded-full bg-emerald-800 text-sm text-white">J</span></div></header>
-}
 
 export function InvoicesSection() {
   const { invoices, sectionHref } = useCompanyPage()
@@ -45,7 +38,7 @@ function ProductList({ onManage, compact = false }: { onManage?: () => void; com
   const products = initialProducts.filter((product) => filter === "All" || product.category === filter)
   return <div className="flex flex-col gap-3">
     {!compact && <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter products">{categories.map((item) => <button key={item} onClick={() => setFilter(item)} aria-pressed={filter === item} className={`shrink-0 rounded-full border px-4 py-1.5 text-sm transition ${filter === item ? "border-emerald-700 bg-emerald-800 text-white" : "border-zinc-700 text-zinc-400 hover:border-zinc-500"}`}>{item}</button>)}</div>}
-    {products.length ? products.map((product) => <article key={product.title} className="flex items-center gap-3 rounded-2xl bg-zinc-900 p-3 sm:gap-4 sm:p-4">
+    {products.length ? products.map((product) => <article key={product.title} className="flex items-center gap-3 border-b border-zinc-800 py-4 sm:gap-4">
       <div className={`grid size-[68px] shrink-0 place-items-center rounded-xl bg-gradient-to-br ${product.art} text-xl font-black tracking-wider text-white/85 sm:size-20`} aria-hidden="true">{product.mark}</div>
       <div className="min-w-0 flex-1"><div className="flex items-start justify-between gap-2"><h3 className="truncate text-sm font-semibold sm:text-base">{product.title}</h3><span className="rounded-md bg-emerald-950 px-2 py-1 text-[10px] font-semibold text-emerald-300">Live</span></div><p className="mt-1 font-semibold">${product.price}</p><p className="text-xs text-zinc-400">{product.sales} sales</p></div>
     </article>) : <div className="rounded-2xl bg-zinc-900 px-4 py-10 text-center text-sm text-zinc-400">No {filter.toLowerCase()} products yet.</div>}
@@ -53,14 +46,14 @@ function ProductList({ onManage, compact = false }: { onManage?: () => void; com
   </div>
 }
 
-function ProductBuilder({ onBack, onPreview, onTitleChange }: { onBack: () => void; onPreview: () => void; onTitleChange: (title: string) => void }) {
+function ProductBuilder({ productType, onBack, onPreview, onTitleChange }: { productType: string; onBack: () => void; onPreview: () => void; onTitleChange: (title: string) => void }) {
   const [title, setTitle] = useState("Creator Notion OS")
   const [description, setDescription] = useState("All-in-one Notion workspace for digital creators and solo founders.")
   const [discount, setDiscount] = useState(true)
   const [payWhatYouWant, setPayWhatYouWant] = useState(false)
   const [published, setPublished] = useState(false)
   return <div className="mx-auto w-full max-w-2xl">
-    <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-3"><button onClick={onBack} className="inline-flex items-center gap-2 text-sm text-zinc-300 hover:text-white"><ArrowLeft className="size-4" /> Back</button><h3 className="text-sm font-semibold">New Digital Product</h3><button onClick={onPreview} className="text-sm text-emerald-300 hover:text-emerald-200">Preview</button></div>
+    <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-3"><button onClick={onBack} className="inline-flex items-center gap-2 text-sm text-zinc-300 hover:text-white"><ArrowLeft className="size-4" /> Back</button><h3 className="text-sm font-semibold">New {productType}</h3><button onClick={onPreview} className="text-sm text-emerald-300 hover:text-emerald-200">Preview</button></div>
     <form onSubmit={(event) => { event.preventDefault(); setPublished(true) }} className="flex flex-col gap-4 p-4 sm:gap-5 sm:p-6">
       <div className="relative grid min-h-36 place-items-center overflow-hidden rounded-2xl bg-zinc-900"><div className="h-24 w-3/5 rounded-xl bg-gradient-to-br from-emerald-700 via-emerald-900 to-zinc-950 shadow-lg sm:h-32" /><button type="button" className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-lg bg-black/50 px-3 py-2 text-xs font-medium"><ImagePlus className="size-4" /> Change cover</button></div>
       <label className="flex flex-col gap-2 text-sm font-medium">Product title<input value={title} onChange={(event) => { setTitle(event.target.value); onTitleChange(event.target.value) }} className="h-12 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base font-normal outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-900" /></label>
@@ -84,29 +77,33 @@ export function EcommerceHomeSection() {
   const [screen, setScreen] = useState<"home" | "types" | "builder" | "preview">("home")
   const [chosenType, setChosenType] = useState("Digital Product")
   const [draftTitle, setDraftTitle] = useState("Creator Notion OS")
-  return <ShopFrame>
-    <ShopHeader title={screen === "home" ? "Products" : screen === "types" ? "Choose Product Type" : screen === "builder" ? `New ${chosenType}` : screen === "preview" ? "Store preview" : "Products"} />
-    {screen === "home" && <div className="flex flex-col gap-4 p-4 sm:p-6">
-      <div className="flex items-center justify-between gap-3 rounded-2xl bg-zinc-900 px-4 py-3"><div className="flex min-w-0 items-center gap-2 text-sm text-zinc-300"><span className="truncate">store.app/j</span><Copy className="size-4 shrink-0 text-zinc-500" /></div><button className="rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold"><Share2 className="mr-2 inline size-4" />Share</button></div>
-      <div className="grid grid-cols-3 divide-x divide-zinc-700 rounded-2xl bg-zinc-900 py-4 text-center">{[{ value: "$2,480", label: "Revenue" }, { value: "64", label: "Sales" }, { value: "4", label: "Products" }].map((stat) => <div key={stat.label}><strong className="block text-xl font-bold sm:text-2xl">{stat.value}</strong><span className="text-xs text-zinc-400 sm:text-sm">{stat.label}</span></div>)}</div>
-      <ProductList onManage={() => setScreen("types")} />
-      <div className="flex justify-end"><button onClick={() => setScreen("types")} className="inline-flex items-center gap-2 rounded-full bg-emerald-700 px-5 py-3 text-sm font-semibold hover:bg-emerald-600"><CirclePlus className="size-4" /> Add Product</button></div>
-    </div>}
-    {screen === "types" && <div className="flex flex-col gap-3 p-4 sm:p-6"><div className="flex items-center justify-between"><p className="text-sm text-zinc-400">Choose what you&apos;re selling</p><button onClick={() => setScreen("home")} aria-label="Close" className="rounded-full p-2 text-zinc-400 hover:bg-zinc-800"><X className="size-5" /></button></div>{types.map(({ name, detail, icon: Icon }) => <button key={name} onClick={() => { setChosenType(name); setScreen("builder") }} className="flex items-center gap-3 rounded-2xl bg-zinc-900 p-4 text-left hover:bg-zinc-800"><span className="grid size-12 shrink-0 place-items-center rounded-full bg-emerald-900 text-emerald-300"><Icon className="size-5" /></span><span className="min-w-0 flex-1"><strong className="block text-sm sm:text-base">{name}</strong><span className="mt-0.5 block text-xs text-zinc-400 sm:text-sm">{detail}</span></span><ChevronRight className="size-5 shrink-0 text-zinc-500" /></button>)}</div>}
-    {screen === "builder" && <ProductBuilder onBack={() => setScreen("types")} onPreview={() => setScreen("preview")} onTitleChange={setDraftTitle} />}
-    {screen === "preview" && <StorePreview title={draftTitle} onBack={() => setScreen("builder")} />}
-  </ShopFrame>
+
+  return (
+    <div className="mt-5 min-w-0 text-foreground">
+      {screen === "home" && <div className="flex flex-col gap-5">
+        <div className="flex items-center justify-between gap-3 border-b border-border pb-4"><span className="truncate text-sm text-muted-foreground">store.app/j</span><button className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"><Share2 className="mr-2 inline size-4" />Share</button></div>
+        <div className="grid grid-cols-3 divide-x divide-border border-b border-border py-4 text-center">{[{ value: "$2,480", label: "Revenue" }, { value: "64", label: "Sales" }, { value: "4", label: "Products" }].map((stat) => <div key={stat.label}><strong className="block text-xl font-bold sm:text-2xl">{stat.value}</strong><span className="text-xs text-muted-foreground sm:text-sm">{stat.label}</span></div>)}</div>
+        <ProductList onManage={() => setScreen("types")} />
+        <div className="flex justify-end"><button onClick={() => setScreen("types")} className="inline-flex items-center gap-2 rounded-md bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"><CirclePlus className="size-4" /> Add Product</button></div>
+      </div>}
+      {screen === "types" && <div className="flex flex-col"><div className="flex items-center justify-between border-b border-border py-3"><p className="text-sm text-muted-foreground">Choose what you&apos;re selling</p><button onClick={() => setScreen("home")} aria-label="Close" className="rounded-md p-2 text-muted-foreground hover:bg-muted"><X className="size-5" /></button></div>{types.map(({ name, detail, icon: Icon }) => <button key={name} onClick={() => { setChosenType(name); setScreen("builder") }} className="flex items-center gap-4 border-b border-border py-5 text-left hover:bg-muted/40"><span className="grid size-11 shrink-0 place-items-center rounded-lg bg-muted text-foreground"><Icon className="size-5" /></span><span className="min-w-0 flex-1"><strong className="block text-sm sm:text-base">{name}</strong><span className="mt-0.5 block text-xs text-muted-foreground sm:text-sm">{detail}</span></span><ChevronRight className="size-5 shrink-0 text-muted-foreground" /></button>)}</div>}
+      {screen === "builder" && <ProductBuilder productType={chosenType} onBack={() => setScreen("types")} onPreview={() => setScreen("preview")} onTitleChange={setDraftTitle} />}
+      {screen === "preview" && <StorePreview title={draftTitle} onBack={() => setScreen("builder")} />}
+    </div>
+  )
 }
 
 export function ProductsSection() {
   const [screen, setScreen] = useState<"products" | "types" | "builder" | "preview">("products")
   const [chosenType, setChosenType] = useState("Digital Product")
   const [title, setTitle] = useState("Creator Notion OS")
-  return <ShopFrame>
-    <ShopHeader title={screen === "products" ? "Products" : screen === "types" ? "Choose Product Type" : screen === "builder" ? `New ${chosenType}` : "Store preview"} />
-    {screen === "products" && <div className="flex flex-col gap-4 p-4 sm:p-6"><div className="flex items-center justify-between gap-3 rounded-2xl bg-zinc-900 px-4 py-3"><span className="truncate text-sm text-zinc-300">store.app/j</span><button aria-label="Copy store link" className="text-zinc-400"><Copy className="size-4" /></button></div><div className="grid grid-cols-3 divide-x divide-zinc-700 rounded-2xl bg-zinc-900 py-4 text-center">{[{ value: "$2,480", label: "Revenue" }, { value: "64", label: "Sales" }, { value: "4", label: "Products" }].map((stat) => <div key={stat.label}><strong className="block text-xl font-bold sm:text-2xl">{stat.value}</strong><span className="text-xs text-zinc-400 sm:text-sm">{stat.label}</span></div>)}</div><ProductList onManage={() => setScreen("types")} /><div className="flex justify-end"><button onClick={() => setScreen("types")} className="inline-flex items-center gap-2 rounded-full bg-emerald-700 px-5 py-3 text-sm font-semibold"><CirclePlus className="size-4" /> Add Product</button></div></div>}
-    {screen === "types" && <div className="flex flex-col gap-3 p-4 sm:p-6"><p className="text-sm text-zinc-400">Choose what you&apos;re selling</p>{types.map(({ name, detail, icon: Icon }) => <button key={name} onClick={() => { setChosenType(name); setScreen("builder") }} className="flex items-center gap-3 rounded-2xl bg-zinc-900 p-4 text-left hover:bg-zinc-800"><span className="grid size-12 shrink-0 place-items-center rounded-full bg-emerald-900 text-emerald-300"><Icon className="size-5" /></span><span className="min-w-0 flex-1"><strong className="block text-sm sm:text-base">{name}</strong><span className="mt-0.5 block text-xs text-zinc-400 sm:text-sm">{detail}</span></span><ChevronRight className="size-5 text-zinc-500" /></button>)}<button onClick={() => setScreen("products")} className="self-start py-2 text-sm text-zinc-400">Cancel</button></div>}
-    {screen === "builder" && <ProductBuilder onBack={() => setScreen("types")} onPreview={() => setScreen("preview")} onTitleChange={setTitle} />}
-    {screen === "preview" && <StorePreview title={title} onBack={() => setScreen("builder")} />}
-  </ShopFrame>
+
+  return (
+    <div className="mt-5 min-w-0 text-foreground">
+      {screen === "products" && <div className="flex flex-col gap-5"><div className="flex items-center justify-between gap-3 border-b border-border pb-4"><span className="truncate text-sm text-muted-foreground">store.app/j</span><button aria-label="Copy store link" className="text-muted-foreground"><Copy className="size-4" /></button></div><div className="grid grid-cols-3 divide-x divide-border border-b border-border py-4 text-center">{[{ value: "$2,480", label: "Revenue" }, { value: "64", label: "Sales" }, { value: "4", label: "Products" }].map((stat) => <div key={stat.label}><strong className="block text-xl font-bold sm:text-2xl">{stat.value}</strong><span className="text-xs text-muted-foreground sm:text-sm">{stat.label}</span></div>)}</div><ProductList onManage={() => setScreen("types")} /><div className="flex justify-end"><button onClick={() => setScreen("types")} className="inline-flex items-center gap-2 rounded-md bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"><CirclePlus className="size-4" /> Add Product</button></div></div>}
+      {screen === "types" && <div className="flex flex-col"><p className="border-b border-border py-3 text-sm text-muted-foreground">Choose what you&apos;re selling</p>{types.map(({ name, detail, icon: Icon }) => <button key={name} onClick={() => { setChosenType(name); setScreen("builder") }} className="flex items-center gap-4 border-b border-border py-5 text-left hover:bg-muted/40"><span className="grid size-11 shrink-0 place-items-center rounded-lg bg-muted text-foreground"><Icon className="size-5" /></span><span className="min-w-0 flex-1"><strong className="block text-sm sm:text-base">{name}</strong><span className="mt-0.5 block text-xs text-muted-foreground sm:text-sm">{detail}</span></span><ChevronRight className="size-5 text-muted-foreground" /></button>)}<button onClick={() => setScreen("products")} className="self-start py-3 text-sm text-muted-foreground">Cancel</button></div>}
+      {screen === "builder" && <ProductBuilder productType={chosenType} onBack={() => setScreen("types")} onPreview={() => setScreen("preview")} onTitleChange={setTitle} />}
+      {screen === "preview" && <StorePreview title={title} onBack={() => setScreen("builder")} />}
+    </div>
+  )
 }
