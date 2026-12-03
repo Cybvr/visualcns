@@ -39,7 +39,7 @@ export async function sendFeedback(data: Omit<Feedback, "id" | "createdAt">): Pr
   }
 }
 
-/** Every response, newest first. Readable by super admins only. */
+/** Every response, newest first. Readable by the agency's admins. */
 export async function getAllFeedback(): Promise<Feedback[]> {
   const snapshot = await getDocs(collection(db, COLLECTION_NAME))
   const items = snapshot.docs.map((d) => ({ ...(d.data() as object), id: d.id })) as Feedback[]

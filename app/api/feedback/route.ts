@@ -5,6 +5,7 @@ import { adminServices } from "@/lib/firebase-admin"
 import { getSiteAgencyId } from "@/lib/require-agency-id"
 import { getAgencySecret } from "@/lib/server/agency-secrets"
 import { normalizeEmailAddress } from "@/lib/server/email-branding"
+import { hasGmailConnection, sendGmailMessage } from "@/lib/server/google-gmail"
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const SITE_ORIGIN = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "https://www.visualcns.com"
@@ -63,15 +64,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Couldn't send your feedback. Try again." }, { status: 503 })
   }
 
-  // Same email settings as the rest of the agency's mail: Admin > Account > Agency, and the agency's saved keys.
+  // Sent like the rest of the agency's mail: through the Gmail connected in
+  // Admin > Account > Integrations, to that same inbox, so it lands in /admin/email.
+  // Resend is the backup when no Gmail is connected.
   const agencyId = getSiteAgencyId()
-  const apiKey = await getAgencySecret(agencyId, "RESEND_API_KEY", process.env.RESEND_API_KEY || "").catch(() => process.env.RESEND_API_KEY || "")
-  const from = normalizeEmailAddress(await getAgencySecret(agencyId, "EMAIL_FROM", process.env.EMAIL_FROM || "").catch(() => process.env.EMAIL_FROM || ""))
-  const replyTo = normalizeEmailAddress(await getAgencySecret(agencyId, "EMAIL_REPLY_TO", process.env.EMAIL_REPLY_TO || "").catch(() => process.env.EMAIL_REPLY_TO || ""))
-  const agency = (await db.collection("agencies").doc(agencyId).get().then((d) => d.data()).catch(() => undefined)) || {}
-  const senderEmail = typeof agency.senderEmail === "string" ? normalizeEmailAddress(agency.senderEmail) : ""
-  const to = senderEmail || replyTo || from
-  if (apiKey && from && to) {
+  const secret = (name: string) => getAgencySecret(agencyId, name, process.env[name] || "").catch(() => process.env[name] || "")
+  const gmailConnected = await hasGmailConnection(agencyId)
+  const gmailEmail = gmailConnected ? normalizeEmailAddress(await secret("GMAIL_CONNECTED_EMAIL")) : ""
+  const apiKey = await secret("RESEND_API_KEY")
+  const from = normalizeEmailAddress(await secret("EMAIL_FROM"))
+  const to = gmailEmail || normalizeEmailAddress(await secret("EMAIL_REPLY_TO")) || from
+  if (to && (gmailEmail || (apiKey && from))) {
     const stars = (n?: unknown) => (typeof n === "number" ? `${"★".repeat(n)}${"☆".repeat(5 - n)}` : "—")
     const rows: [string, string][] = [
       ["Name", name],
@@ -89,17 +92,23 @@ export async function POST(request: Request) {
     ]
     const html = `<h2>New feedback from ${escapeHtml(name)}</h2><table cellpadding="6" style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:14px;">${rows
       .map(([label, value]) => `<tr><td style="font-weight:700;vertical-align:top;">${escapeHtml(label)}</td><td style="white-space:pre-wrap;">${escapeHtml(value)}</td></tr>`)
-      .join("")}</table><p><a href="${SITE_ORIGIN}/feedback">See all feedback</a></p>`
-    const plain = `New feedback from ${name}\n\n${rows.map(([label, value]) => `${label}: ${value}`).join("\n")}\n\nSee all feedback: ${SITE_ORIGIN}/feedback`
+      .join("")}</table><p><a href="${SITE_ORIGIN}/admin/feedback">See all feedback</a></p>`
+    const plain = `New feedback from ${name}\n\n${rows.map(([label, value]) => `${label}: ${value}`).join("\n")}\n\nSee all feedback: ${SITE_ORIGIN}/admin/feedback`
+    const subject = `New feedback from ${name}`
     try {
-      await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
-        body: JSON.stringify({ from, to, reply_to: email, subject: `New feedback from ${name}`, html, text: plain }),
-        cache: "no-store",
-      })
-    } catch {
+      if (gmailEmail) {
+        await sendGmailMessage(agencyId, { from: gmailEmail, to: [gmailEmail], replyTo: email, subject, text: plain, html })
+      } else if (apiKey && from) {
+        await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
+          body: JSON.stringify({ from, to, reply_to: email, subject, html, text: plain }),
+          cache: "no-store",
+        })
+      }
+    } catch (error) {
       // The feedback is saved; a failed email must not fail the request.
+      console.error("Feedback alert email failed:", error)
     }
   }
 

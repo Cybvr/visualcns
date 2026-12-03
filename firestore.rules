@@ -178,21 +178,10 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if agencyAdmin(resource.data);
     }
-    // Feedback from the public form at /feedback: anyone can send, only super admins read.
+    // Feedback from the public form at /feedback. Saved by /api/feedback; read by VisualCNS admins at /admin/feedback.
     match /feedback/{id} {
-      allow read, delete: if isSuperAdmin();
-      allow create: if request.resource.data.keys().hasOnly([
-          'name', 'email', 'company', 'overall', 'quality', 'communication', 'onTime',
-          'wentWell', 'couldImprove', 'recommend', 'testimonialOk', 'other', 'createdAt'
-        ])
-        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 200
-        && request.resource.data.email is string && request.resource.data.email.matches('[^@ ]+@[^@ ]+[.][^@ ]+') && request.resource.data.email.size() <= 200
-        && request.resource.data.overall is int && request.resource.data.overall >= 1 && request.resource.data.overall <= 5
-        && (!('wentWell' in request.resource.data) || request.resource.data.wentWell.size() <= 2000)
-        && (!('couldImprove' in request.resource.data) || request.resource.data.couldImprove.size() <= 2000)
-        && (!('other' in request.resource.data) || request.resource.data.other.size() <= 2000)
-        && (!('company' in request.resource.data) || request.resource.data.company.size() <= 200);
-      allow update: if false;
+      allow read, delete: if isSuperAdmin() || (isAdmin() && agencyId() == 'visualcns');
+      allow create, update: if false;
     }
     match /documents/{id} {
       allow read: if agencyAdmin(resource.data) || owns(resource.data)
