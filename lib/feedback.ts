@@ -1,4 +1,4 @@
-import { addDoc, collection, getDocs, Timestamp } from "firebase/firestore"
+import { collection, getDocs, type Timestamp } from "firebase/firestore"
 
 import { db } from "./firebase"
 import { tsToMillis } from "./tasks"
@@ -26,15 +26,17 @@ export interface Feedback {
 const COLLECTION_NAME = "feedback"
 export const MAX_FEEDBACK_TEXT = 2000
 
+/** Sends a response through /api/feedback, which saves it and emails the agency. */
 export async function sendFeedback(data: Omit<Feedback, "id" | "createdAt">): Promise<void> {
-  const payload: Record<string, unknown> = { ...data, createdAt: Timestamp.now() }
-  for (const key of ["name", "email", "company", "wentWell", "couldImprove", "other"] as const) {
-    const text = data[key]?.trim().slice(0, MAX_FEEDBACK_TEXT)
-    if (text) payload[key] = text
-    else delete payload[key]
+  const response = await fetch("/api/feedback", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  })
+  if (!response.ok) {
+    const { error } = (await response.json().catch(() => ({}))) as { error?: string }
+    throw new Error(error || "Couldn't send your feedback.")
   }
-  for (const [key, value] of Object.entries(payload)) if (value === undefined) delete payload[key]
-  await addDoc(collection(db, COLLECTION_NAME), payload)
 }
 
 /** Every response, newest first. Readable by super admins only. */

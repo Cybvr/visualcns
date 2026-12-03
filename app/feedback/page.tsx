@@ -124,7 +124,7 @@ function FeedbackForm() {
       setSent(true)
     } catch (error) {
       console.error("Error sending feedback:", error)
-      toast.error("Couldn't send your feedback. Try again.")
+      toast.error(error instanceof Error ? error.message : "Couldn't send your feedback. Try again.")
     } finally {
       setSending(false)
     }
