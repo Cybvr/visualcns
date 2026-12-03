@@ -2,6 +2,9 @@ import { NextResponse } from "next/server"
 import { FieldValue } from "firebase-admin/firestore"
 
 import { adminServices } from "@/lib/firebase-admin"
+import { getSiteAgencyId } from "@/lib/require-agency-id"
+import { getAgencySecret } from "@/lib/server/agency-secrets"
+import { normalizeEmailAddress } from "@/lib/server/email-branding"
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const SITE_ORIGIN = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "https://www.visualcns.com"
@@ -53,15 +56,21 @@ export async function POST(request: Request) {
   for (const [key, value] of Object.entries(feedback)) if (value === undefined || value === "") delete feedback[key]
 
   // Save first so nothing is lost if email is down.
+  const { db } = adminServices()
   try {
-    await adminServices().db.collection("feedback").add({ ...feedback, createdAt: FieldValue.serverTimestamp() })
+    await db.collection("feedback").add({ ...feedback, createdAt: FieldValue.serverTimestamp() })
   } catch {
     return NextResponse.json({ error: "Couldn't send your feedback. Try again." }, { status: 503 })
   }
 
-  const apiKey = process.env.RESEND_API_KEY
-  const from = text(process.env.EMAIL_FROM, 200)
-  const to = text(process.env.FEEDBACK_NOTIFY_EMAIL, 200) || text(process.env.BOOKING_NOTIFY_EMAIL, 200) || text(process.env.EMAIL_REPLY_TO, 200) || from
+  // Same email settings as the rest of the agency's mail: Admin > Account > Agency, and the agency's saved keys.
+  const agencyId = getSiteAgencyId()
+  const apiKey = await getAgencySecret(agencyId, "RESEND_API_KEY", process.env.RESEND_API_KEY || "").catch(() => process.env.RESEND_API_KEY || "")
+  const from = normalizeEmailAddress(await getAgencySecret(agencyId, "EMAIL_FROM", process.env.EMAIL_FROM || "").catch(() => process.env.EMAIL_FROM || ""))
+  const replyTo = normalizeEmailAddress(await getAgencySecret(agencyId, "EMAIL_REPLY_TO", process.env.EMAIL_REPLY_TO || "").catch(() => process.env.EMAIL_REPLY_TO || ""))
+  const agency = (await db.collection("agencies").doc(agencyId).get().then((d) => d.data()).catch(() => undefined)) || {}
+  const senderEmail = typeof agency.senderEmail === "string" ? normalizeEmailAddress(agency.senderEmail) : ""
+  const to = senderEmail || replyTo || from
   if (apiKey && from && to) {
     const stars = (n?: unknown) => (typeof n === "number" ? `${"★".repeat(n)}${"☆".repeat(5 - n)}` : "—")
     const rows: [string, string][] = [
