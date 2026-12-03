@@ -178,6 +178,18 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if agencyAdmin(resource.data);
     }
+    // Clients' feedback about the agency's work, sent from their company page.
+    match /feedback/{id} {
+      allow read: if agencyAdmin(resource.data)
+        || (signedIn() && resource.data.get('authorUid', '') == request.auth.uid);
+      allow create: if owns(request.resource.data)
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.overall is int
+        && request.resource.data.overall >= 1
+        && request.resource.data.overall <= 5;
+      allow update: if false;
+      allow delete: if agencyAdmin(resource.data);
+    }
     match /documents/{id} {
       allow read: if agencyAdmin(resource.data) || owns(resource.data)
         || (signedIn() && request.auth.uid in resource.data.get('sharedWithUserIds', []));

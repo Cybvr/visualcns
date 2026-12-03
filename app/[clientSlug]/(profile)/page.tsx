@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Globe, Palette, X } from "lucide-react"
+import { Globe, MessageSquareHeart, Palette, X } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
 import { companyAbout, GoogleBusinessCard } from "@/components/company/google-business-card"
@@ -92,6 +92,7 @@ export default function CompanyHomePage() {
   const quickActions = [
     { label: "Sites", icon: Globe, href: sectionHref("sites") },
     { label: "Brand Kit", icon: Palette, href: `${companyPath}/brand-kit` },
+    { label: "Feedback", icon: MessageSquareHeart, href: `${companyPath}/feedback` },
   ]
 
   const promo = (
