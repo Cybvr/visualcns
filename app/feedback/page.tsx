@@ -5,10 +5,11 @@ import { Star } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
-import { useCompanyPage } from "@/components/company/company-page-context"
+import { BrandLockup } from "@/components/brand-lockup"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { getCompanyFeedback, MAX_FEEDBACK_TEXT, sendFeedback, type Feedback } from "@/lib/feedback"
+import { getAllFeedback, MAX_FEEDBACK_TEXT, sendFeedback, type Feedback } from "@/lib/feedback"
 import { tsToMillis } from "@/lib/tasks"
 import { cn } from "@/lib/utils"
 
@@ -81,9 +82,12 @@ const YES_NO = [
   { value: "no", label: "No" },
 ]
 
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 function FeedbackForm() {
-  const { company } = useCompanyPage()
-  const { user, appUser } = useAuth()
+  const [name, setName] = useState("")
+  const [email, setEmail] = useState("")
+  const [company, setCompany] = useState("")
   const [overall, setOverall] = useState(0)
   const [quality, setQuality] = useState(0)
   const [communication, setCommunication] = useState(0)
@@ -96,24 +100,17 @@ function FeedbackForm() {
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
 
-  const name = appUser?.displayName || user?.displayName || user?.email || ""
-
   async function submit(event: FormEvent) {
     event.preventDefault()
-    if (!user || !company.agencyId) return
-    if (!overall) {
-      toast.error("Please give an overall rating.")
-      return
-    }
+    if (!name.trim()) return toast.error("Please add your name.")
+    if (!EMAIL.test(email.trim())) return toast.error("Please add a valid email.")
+    if (!overall) return toast.error("Please give an overall rating.")
     setSending(true)
     try {
       await sendFeedback({
-        agencyId: company.agencyId,
-        companyId: company.id,
-        companyName: company.name,
-        authorUid: user.uid,
-        authorName: name,
-        authorEmail: user.email || undefined,
+        name,
+        email,
+        company,
         overall,
         quality: quality || undefined,
         communication: communication || undefined,
@@ -133,10 +130,6 @@ function FeedbackForm() {
     }
   }
 
-  if (!user) {
-    return <p className="mt-10 text-center text-sm text-muted-foreground">Sign in to leave feedback.</p>
-  }
-
   if (sent) {
     return (
       <div className="mx-auto mt-16 max-w-md text-center">
@@ -152,10 +145,18 @@ function FeedbackForm() {
     <form onSubmit={submit} className="mx-auto max-w-xl space-y-7 py-4">
       <div>
         <h2 className="text-xl font-semibold">How are we doing?</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Sending as {name || "you"} from {company.name}. Only the overall rating is required.
-        </p>
+        <p className="mt-1 text-sm text-muted-foreground">Fields marked * are required.</p>
       </div>
+
+      <Field label="Name *">
+        <Input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={200} />
+      </Field>
+      <Field label="Email *">
+        <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" maxLength={200} />
+      </Field>
+      <Field label="Company">
+        <Input value={company} onChange={(e) => setCompany(e.target.value)} autoComplete="organization" maxLength={200} />
+      </Field>
 
       <Field label="Overall rating *">
         <Stars value={overall} onChange={setOverall} label="Overall rating" />
@@ -202,25 +203,23 @@ function Row({ label, value }: { label: string; value: ReactNode }) {
 
 const stars = (n?: number) => (n ? `${"★".repeat(n)}${"☆".repeat(5 - n)}` : undefined)
 
-/** What the agency sees: every response from this company. */
+/** What the agency sees: every response. */
 function FeedbackResponses() {
-  const { company } = useCompanyPage()
   const [items, setItems] = useState<Feedback[] | null>(null)
 
   useEffect(() => {
-    if (!company.agencyId) return
-    getCompanyFeedback(company.agencyId, company.id)
+    getAllFeedback()
       .then(setItems)
       .catch((error) => {
         console.error("Error loading feedback:", error)
         toast.error("Couldn't load feedback.")
         setItems([])
       })
-  }, [company.agencyId, company.id])
+  }, [])
 
   if (!items) return <p className="mt-10 text-center text-sm text-muted-foreground">Loading feedback…</p>
   if (!items.length) {
-    return <p className="mt-10 text-center text-sm text-muted-foreground">No feedback from {company.name} yet. Clients can send it from this page.</p>
+    return <p className="mt-10 text-center text-sm text-muted-foreground">No feedback yet.</p>
   }
 
   return (
@@ -228,7 +227,7 @@ function FeedbackResponses() {
       {items.map((item) => (
         <article key={item.id} className="rounded-xl border p-4">
           <header className="mb-3 flex items-baseline justify-between gap-3">
-            <span className="font-medium">{item.authorName || item.authorEmail}</span>
+            <span className="font-medium">{item.name}{item.company ? ` · ${item.company}` : ""} <a href={`mailto:${item.email}`} className="text-sm font-normal text-muted-foreground underline">{item.email}</a></span>
             <time className="text-xs text-muted-foreground">{new Date(tsToMillis(item.createdAt)).toLocaleDateString()}</time>
           </header>
           <dl className="space-y-1.5">
@@ -249,6 +248,13 @@ function FeedbackResponses() {
 }
 
 export default function FeedbackPage() {
-  const { isAdmin } = useCompanyPage()
-  return isAdmin ? <FeedbackResponses /> : <FeedbackForm />
+  const { appUser, loading } = useAuth()
+  // The agency owner sees the responses here; everyone else gets the form.
+  const owner = !loading && appUser?.role === "superadmin"
+  return (
+    <main className="min-h-svh px-5 py-8">
+      <div className="mx-auto mb-6 max-w-xl"><BrandLockup /></div>
+      {owner ? <FeedbackResponses /> : <FeedbackForm />}
+    </main>
+  )
 }

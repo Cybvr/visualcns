@@ -227,10 +227,9 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   const isPricingPage = pageSegment === "pricing"
   const isCartPage = pageSegment === "cart"
   const isBrandKitPage = pageSegment === "brand-kit"
-  const isFeedbackPage = pageSegment === "feedback"
   const sectionLabel = sections.find((item) => item.key === section)?.label
   const settingsPageLabel = settingsSubpage === "account" ? "Account" : settingsSubpage === "social" ? "Social" : settingsSubpage === "analytics" ? "Analytics" : "General"
-  const pageLabel = isSettingsPage ? settingsPageLabel : isCheckoutPage ? "Checkout" : isPricingPage ? "Pricing" : isCartPage ? "Cart" : isBrandKitPage ? "Brand Kit" : isFeedbackPage ? "Feedback" : sectionLabel
+  const pageLabel = isSettingsPage ? settingsPageLabel : isCheckoutPage ? "Checkout" : isPricingPage ? "Pricing" : isCartPage ? "Cart" : isBrandKitPage ? "Brand Kit" : sectionLabel
   const activity = useMemo(() => buildActivity({ projects, tasks, invoices, contracts, documents }, 20), [projects, tasks, invoices, contracts, documents])
   const activityHref = useCallback((item: ActivityItem) => {
     if (item.kind === "task") return sectionHref("projects", { task: item.refId })
@@ -241,7 +240,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   const overdueInvoiceCount = invoices.filter((invoice) => invoiceIsOverdue(invoice)).length
 
   type SectionItem = (typeof sections)[number]
-  const onPage = !isSettingsPage && !isCheckoutPage && !isPricingPage && !isCartPage && !isBrandKitPage && !isFeedbackPage
+  const onPage = !isSettingsPage && !isCheckoutPage && !isPricingPage && !isCartPage && !isBrandKitPage
   // Analytics lives under Settings, so it leaves the main menu.
   const sidebarSections = sections.filter((item) => !["activity", "analytics"].includes(item.key))
   // Help sits at the bottom of the menu as a plain text link.
@@ -391,7 +390,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               section === "ngai" ? "pb-1 md:pb-1" : "pb-16 md:pb-6 has-[[data-ngai-page]]:pb-1 md:has-[[data-ngai-page]]:pb-1",
               recordOpen ? "pt-0 sm:pt-0" : "pt-1 sm:pt-6",
             )}>
-              {(isSettingsPage || isCheckoutPage || isPricingPage || isCartPage || isBrandKitPage || isFeedbackPage || section !== "about") && pageLabel && !recordOpen && (
+              {(isSettingsPage || isCheckoutPage || isPricingPage || isCartPage || isBrandKitPage || section !== "about") && pageLabel && !recordOpen && (
                 <div className="mb-0.5 flex items-center justify-between gap-3">
                   <h2 className="surface-record-title min-w-0 truncate max-md:hidden">{pageLabel}</h2>
                   {/* Pages portal their own action buttons here, opposite the title. */}
