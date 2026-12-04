@@ -137,7 +137,13 @@ export function CollectionView<T>({
   // Phones in list view get one row per item: thumbnail, title and details, and a menu.
   const phone = useIsMobile()
   const view = fixedView ?? savedView
-  const { query, results, bar } = useFilterBar({ items, search: searchFields, sorts, defaultSort, defaultDirection })
+  // Every list sorts. Pages that pass no sorts get Name, plus Date when rows have one.
+  const builtInSorts: SortOption<T>[] = [
+    ...(date ? [{ value: "date", label: "Date", get: (item: T) => { const value = date(item); return value instanceof Date ? value.getTime() : typeof value === "number" ? value : typeof value === "string" ? Date.parse(value) || value : undefined }, ascLabel: "Oldest", descLabel: "Newest" }] : []),
+    { value: "name", label: "Name", get: (item: T) => { const title = card(item).title; return typeof title === "string" || typeof title === "number" ? String(title).toLowerCase() : undefined }, ascLabel: "A-Z", descLabel: "Z-A" },
+  ]
+  const activeSorts = sorts && sorts.length ? sorts : builtInSorts
+  const { query, results, bar } = useFilterBar({ items, search: searchFields, sorts: activeSorts, defaultSort: sorts && sorts.length ? defaultSort : date ? "date" : "name", defaultDirection: sorts && sorts.length ? defaultDirection : date ? "desc" : "asc" })
   const isEmpty = items.length === 0 && !hasExtraCards
   const selected = useRowSelection(results, getKey)
   const [deleting, setDeleting] = useState(false)

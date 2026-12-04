@@ -8,6 +8,7 @@ import { useAuth } from "@/components/auth-provider"
 import { CompanyPageContext } from "@/components/company/company-page-context"
 import { SocialIcon } from "@/components/company/social-icon"
 import { CollectionView } from "@/components/dashboard/collection-view"
+import { useFilterBar, type FilterBarProps } from "@/components/dashboard/filter-bar"
 import { TableFilterBar } from "@/components/dashboard/table-filter-bar"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -569,10 +570,9 @@ function StepPage({ render }: { render: (flow: FlowState, act: Act) => ReactNode
 type Field = { name: string; placeholder: string; required?: boolean; type?: string; multiline?: boolean; options?: { value: string; label: string }[] }
 
 /** The standard filter bar: search, and New opening a small window to add one item. */
-function StepBar({ placeholder, query, onQuery, title, fields, onAdd }: {
+function StepBar({ placeholder, bar, title, fields, onAdd }: {
   placeholder: string
-  query: string
-  onQuery: (value: string) => void
+  bar: FilterBarProps
   title: string
   fields: Field[]
   onAdd: (values: Record<string, string>) => Promise<void>
@@ -580,26 +580,10 @@ function StepBar({ placeholder, query, onQuery, title, fields, onAdd }: {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <TableFilterBar
-        query={query}
-        onQueryChange={onQuery}
-        placeholder={placeholder}
-        sortKey=""
-        onSortKeyChange={() => undefined}
-        direction="desc"
-        onDirectionChange={() => undefined}
-        sorts={[]}
-        createAction={{ label: title, onClick: () => setOpen(true) }}
-      />
+      <TableFilterBar {...bar} placeholder={placeholder} createAction={{ label: title, onClick: () => setOpen(true) }} />
       <FieldsDialog open={open} onOpenChange={setOpen} title={title} fields={fields} submitLabel="Add" onSubmit={onAdd} />
     </>
   )
-}
-
-/** True when every word of the search shows up in one of the texts. */
-function matches(query: string, ...texts: Array<string | undefined>) {
-  const haystack = texts.filter(Boolean).join(" ").toLowerCase()
-  return query.trim().toLowerCase().split(/\s+/).every((word) => haystack.includes(word))
 }
 
 /** A small window of fields, used to add or edit one item. */
@@ -841,19 +825,21 @@ export function OutreachSection() {
 type EmailFilter = "all" | "drafts" | "sent"
 
 function OutreachList({ flow, act }: { flow: FlowState; act: Act }) {
-  const [query, setQuery] = useState("")
   const [filter, setFilter] = useState<EmailFilter>("all")
   const all = flow.emails ?? []
   const counts = { all: all.length, drafts: all.filter((email) => !email.sent).length, sent: all.filter((email) => email.sent).length }
-  const emails = all.filter((email) => {
-    if (filter === "drafts" && email.sent) return false
-    if (filter === "sent" && !email.sent) return false
-    const person = flow.people?.find((p) => p.id === email.personId)
-    return matches(query, email.subject, email.body, email.to, person?.name, person?.company, person?.email)
+  const personOf = (email: (typeof all)[number]) => flow.people?.find((p) => p.id === email.personId)
+  const { results: emails, bar } = useFilterBar({
+    items: all.filter((email) => filter === "all" || (filter === "sent") === Boolean(email.sent)),
+    search: (email) => [email.subject, email.body, email.to, personOf(email)?.name, personOf(email)?.company, personOf(email)?.email],
+    sorts: [
+      { value: "subject", label: "Subject", get: (email) => email.subject.toLowerCase(), ascLabel: "A-Z", descLabel: "Z-A" },
+      { value: "to", label: "Recipient", get: (email) => (personOf(email)?.name ?? email.to ?? "").toLowerCase(), ascLabel: "A-Z", descLabel: "Z-A" },
+    ],
   })
   return (
     <div className="space-y-4">
-      <StepBar placeholder="Search emails" query={query} onQuery={setQuery} title="New draft" fields={EMAIL_FIELDS} onAdd={(values) => act({ action: "add", step: "emails", ...values })} />
+      <StepBar placeholder="Search emails" bar={bar} title="New draft" fields={EMAIL_FIELDS} onAdd={(values) => act({ action: "add", step: "emails", ...values })} />
       <div className="flex gap-2 overflow-x-auto">
         {([["all", "All"], ["drafts", "Drafts"], ["sent", "Sent"]] as const).map(([value, label]) => (
           <button
@@ -884,11 +870,18 @@ export function AdsSection() {
 }
 
 function AdsList({ flow, act }: { flow: FlowState; act: Act }) {
-  const [query, setQuery] = useState("")
-  const ads = (flow.ads ?? []).filter((ad) => matches(query, ad.headline, ad.text, ad.cta, flow.audiences?.find((item) => item.id === ad.audienceId)?.name))
+  const audienceOf = (ad: NonNullable<FlowState["ads"]>[number]) => flow.audiences?.find((item) => item.id === ad.audienceId)?.name
+  const { results: ads, bar } = useFilterBar({
+    items: flow.ads ?? [],
+    search: (ad) => [ad.headline, ad.text, ad.cta, audienceOf(ad)],
+    sorts: [
+      { value: "headline", label: "Headline", get: (ad) => (ad.headline || ad.text).toLowerCase(), ascLabel: "A-Z", descLabel: "Z-A" },
+      { value: "audience", label: "Audience", get: (ad) => (audienceOf(ad) ?? "").toLowerCase(), ascLabel: "A-Z", descLabel: "Z-A" },
+    ],
+  })
   return (
     <div className="space-y-4">
-      <StepBar placeholder="Search ads" query={query} onQuery={setQuery} title="New ad" fields={adFields(flow)} onAdd={(values) => act({ action: "add", step: "ads", ...values })} />
+      <StepBar placeholder="Search ads" bar={bar} title="New ad" fields={adFields(flow)} onAdd={(values) => act({ action: "add", step: "ads", ...values })} />
       {ads.length > 0 && <AdsStep flow={{ ...flow, ads }} act={act} />}
     </div>
   )

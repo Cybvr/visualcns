@@ -95,31 +95,57 @@ function StoreDashboard({ store, products, categories, onAdd, onOpen }: {
   onOpen: (product: StoreProduct) => void
 }) {
   const [filter, setFilter] = useState("All")
-  const [query, setQuery] = useState("")
-  const visible = products.filter((product) =>
-    (filter === "All" || product.category === filter) &&
-    product.title.toLowerCase().includes(query.trim().toLowerCase())
-  )
-  return (
-    <div className="relative flex flex-col gap-4 pb-16">
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-        <Input className="pl-9" placeholder="Search products..." value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search products" />
-      </div>
-      <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter products">
-        {categories.map((item) => (
-          <Button key={item} size="sm" className="shrink-0" variant={filter === item ? "default" : "outline"} aria-pressed={filter === item} onClick={() => setFilter(item)}>{item}</Button>
-        ))}
-      </div>
-      {visible.length ? (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {visible.map((product) => <ProductCard key={product.id} product={product} store={store} onOpen={() => onOpen(product)} />)}
-        </div>
-      ) : (
-        <Card><CardContent className="px-4 py-8 text-center text-sm text-muted-foreground">No products match your search.</CardContent></Card>
-      )}
-      <Button size="lg" className="sticky bottom-4 ml-auto shadow-lg" onClick={onAdd}><Plus /> Add Product</Button>
+  const visible = products.filter((product) => filter === "All" || product.category === filter)
+  const filters = (
+    <div className="flex gap-2 overflow-x-auto" role="group" aria-label="Filter products">
+      {categories.map((item) => (
+        <Button key={item} size="sm" className="shrink-0 rounded-full" variant={filter === item ? "default" : "outline"} aria-pressed={filter === item} onClick={() => setFilter(item)}>{item}</Button>
+      ))}
     </div>
+  )
+  const copyLink = (product: StoreProduct) => void navigator.clipboard?.writeText(`https://${store.url}/${product.id}`)
+  return (
+    <CollectionView
+      items={visible}
+      getKey={(product) => product.id}
+      searchFields={(product) => [product.title, product.type, product.category, product.status]}
+      searchPlaceholder="Search products"
+      viewKey="store-products"
+      initialView="list"
+      filters={filters}
+      createAction={{ label: "New product", onClick: onAdd }}
+      sorts={[
+        { value: "name", label: "Name", get: (product) => product.title.toLowerCase(), ascLabel: "A-Z", descLabel: "Z-A" },
+        { value: "price", label: "Price", get: (product) => product.price, ascLabel: "Lowest", descLabel: "Highest" },
+        { value: "sales", label: "Sales", get: (product) => product.sales, ascLabel: "Fewest", descLabel: "Most" },
+      ]}
+      defaultSort="name"
+      defaultDirection="asc"
+      empty={{ icon: Store, title: "No products yet", description: "Add your first product to start selling.", action: <Button onClick={onAdd}><Plus /> New product</Button> }}
+      gridItem={(product) => <ProductCard product={product} store={store} onOpen={() => onOpen(product)} />}
+      card={(product) => ({
+        title: product.title,
+        imageUrl: product.image,
+        imageAlt: "",
+        icon: <Store className="size-4 text-muted-foreground" aria-hidden="true" />,
+        onClick: () => onOpen(product),
+        ariaLabel: `Open ${product.title}`,
+      })}
+      row={(product) => ({ subtitle: `${product.type} • $${product.price}` })}
+      itemActions={(product) => ({
+        noun: "product",
+        name: product.title,
+        onOpen: () => onOpen(product),
+        extra: <DropdownMenuItem onSelect={() => copyLink(product)}>Copy link</DropdownMenuItem>,
+      })}
+      columns={[
+        { header: "Product", cell: (product) => <NameCell icon={<img src={product.image} alt="" className="size-8 rounded-md object-cover" />} name={product.title} /> },
+        { header: "Type", cell: (product) => <span className="text-muted-foreground">{product.type}</span> },
+        { header: "Price", align: "right", cell: (product) => <span className="font-semibold tabular-nums">${product.price}</span> },
+        { header: "Sales", align: "right", cell: (product) => <span className="tabular-nums">{product.sales}</span> },
+        { header: "Status", cell: (product) => <StatusBadge status={product.status} ok={product.status === "Published"} /> },
+      ] satisfies CollectionColumn<StoreProduct>[]}
+    />
   )
 }
 
