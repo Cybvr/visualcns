@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentProps, type ComponentType, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BadgeDollarSign, ChevronRight, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, LayoutTemplate, Link2, LogIn, Package, Share2, Swords, Tag, Target, Users, UsersRound } from "lucide-react"
+import { BadgeDollarSign, ChevronRight, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Receipt, Share2, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
 
 import { NgaiMark } from "@/components/agent/ngai-mark"
 import { ContactsMark, EcommerceMark, FinanceMark, MarketingMark, SecurityMark, SitesMark } from "@/components/brand/product-marks"
@@ -61,6 +61,10 @@ const SUBMENU_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   invoices: FileText,
   documents: FileText,
   products: Package,
+  orders: Receipt,
+  "store-customers": Users,
+  payouts: Wallet,
+  bank: Landmark,
   billings: CreditCard,
   "security-home": House,
   visitors: Users,
@@ -147,7 +151,7 @@ const MENU_GROUPS = [
     { key: "assets", label: "Assets" },
   ] },
   { key: "finance", label: "Finance", icon: FinanceMark, items: [{ key: "finance-home", label: "Home" }, { key: "invoices", label: "Invoices" }, { key: "documents", label: "Documents" }] },
-  { key: "ecommerce", label: "eCommerce", icon: EcommerceMark, items: [{ key: "products", label: "Products" }] },
+  { key: "ecommerce", label: "eCommerce", icon: EcommerceMark, items: [{ key: "products", label: "Products" }, { key: "orders", label: "Orders" }, { key: "store-customers", label: "Customers" }, { key: "payouts", label: "Payouts" }, { key: "bank", label: "Bank" }] },
   // Leads and customers together: everyone the company is selling to or already serves.
   { key: "contacts", label: "Contacts", icon: ContactsMark, items: [{ key: "leads", label: "Leads" }, { key: "customers", label: "Customers" }] },
   { key: "security", label: "Security", icon: SecurityMark, items: [{ key: "security-home", label: "Home" }, { key: "visitors", label: "Visitors" }] },

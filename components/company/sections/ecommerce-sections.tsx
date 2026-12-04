@@ -577,10 +577,12 @@ function BankWithdrawals({ bank, onBack }: { bank: StoreBankAccount; onBack: () 
   )
 }
 
+type StoreScreen = "list" | "detail" | "types" | "builder" | "preview" | "order" | "success" | "orders" | "customers" | "payouts" | "bank"
+
 /** Store home and Products share one flow: list, product page, add product, preview, order, success. */
-function StoreFlow() {
+function StoreFlow({ initialScreen = "list" }: { initialScreen?: StoreScreen }) {
   const { store, products, categories, orders, latestOrder, stats, customers, customerStats, wallet, payouts, bank } = useStoreData()
-  const [screen, setScreen] = useState<"list" | "detail" | "types" | "builder" | "preview" | "order" | "success" | "orders" | "customers" | "payouts" | "bank">("list")
+  const [screen, setScreen] = useState<StoreScreen>(initialScreen)
   const [product, setProduct] = useState<StoreProduct>(products[0])
   const [order, setOrder] = useState<StoreOrder>(latestOrder)
   const [chosenType, setChosenType] = useState("Digital Product")
@@ -607,4 +609,20 @@ function StoreFlow() {
 
 export function ProductsSection() {
   return <StoreFlow />
+}
+
+export function OrdersSection() {
+  return <StoreFlow initialScreen="orders" />
+}
+
+export function StoreCustomersSection() {
+  return <StoreFlow initialScreen="customers" />
+}
+
+export function PayoutsSection() {
+  return <StoreFlow initialScreen="payouts" />
+}
+
+export function BankSection() {
+  return <StoreFlow initialScreen="bank" />
 }

@@ -22,7 +22,7 @@ export { COMPANY_SECTIONS, isCompanySection, type CompanySectionKey } from "@/co
 
 /** Marketing pages after Social Media, in menu order. Overview comes first, before Campaigns. */
 const OLD_MARKETING_KEYS = ["brand-health", "pulse", "reports", "insights", "seo", "reviews", "google-ads", "business-profile", "marketing-settings"]
-const MARKETING_KEYS: CompanySectionKey[] = ["marketing", "keywords", "competitors", "audiences", "leads", "outreach", "ads", "websites-home", "finance-home", "products", "invoices", "security-home"]
+const MARKETING_KEYS: CompanySectionKey[] = ["marketing", "keywords", "competitors", "audiences", "leads", "outreach", "ads", "websites-home", "finance-home", "products", "orders", "store-customers", "payouts", "bank", "invoices", "security-home"]
 
 export interface CompanyPagePerson {
   id: string
@@ -212,6 +212,10 @@ export function CompanyPageProvider({
       find("invoices"),
       find("documents"),
       find("products"),
+      find("orders"),
+      find("store-customers"),
+      find("payouts"),
+      find("bank"),
       find("billings"),
       find("leads"),
       find("customers"),

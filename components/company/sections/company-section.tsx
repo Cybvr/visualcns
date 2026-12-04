@@ -22,7 +22,7 @@ import { DomainsSection } from "@/components/company/sections/domains-section"
 import { TeamSection } from "@/components/company/sections/team-section"
 import { AdsSection, AudiencesSection, CompetitorsSection, KeywordsSection, MarketingFlowSection, OutreachSection } from "@/components/company/sections/marketing-flow"
 import { FinanceHomeSection, SecurityHomeSection, WebsitesHomeSection } from "@/components/company/sections/area-homes"
-import { InvoicesSection, ProductsSection } from "@/components/company/sections/ecommerce-sections"
+import { BankSection, InvoicesSection, OrdersSection, PayoutsSection, ProductsSection, StoreCustomersSection } from "@/components/company/sections/ecommerce-sections"
 
 /** Documents and media in one grid. An open document takes the whole page. On the dashboard it's Artifacts, with assets in it too. */
 function DriveSection() {
@@ -128,6 +128,10 @@ const SECTION_COMPONENTS: Record<CompanySectionKey, ComponentType> = {
   "finance-home": FinanceHomeSection,
   invoices: InvoicesSection,
   products: ProductsSection,
+  orders: OrdersSection,
+  "store-customers": StoreCustomersSection,
+  payouts: PayoutsSection,
+  bank: BankSection,
   "security-home": SecurityHomeSection,
   ngai: NgaiSection,
   sites: SitesSection,
