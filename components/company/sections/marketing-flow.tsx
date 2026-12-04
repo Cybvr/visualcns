@@ -840,6 +840,7 @@ function OutreachList({ flow, act }: { flow: FlowState; act: Act }) {
   })
   return (
     <div className="space-y-4">
+      <StepBar placeholder="Search emails" bar={bar} title="New draft" fields={EMAIL_FIELDS} onAdd={(values) => act({ action: "add", step: "emails", ...values })} />
       <Tabs value={filter} onValueChange={(value) => setFilter(value as EmailFilter)}>
         <TabsList>
           {([["all", "All"], ["drafts", "Drafts"], ["sent", "Sent"]] as const).map(([value, label]) => (
@@ -847,7 +848,6 @@ function OutreachList({ flow, act }: { flow: FlowState; act: Act }) {
           ))}
         </TabsList>
       </Tabs>
-      <StepBar placeholder="Search emails" bar={bar} title="New draft" fields={EMAIL_FIELDS} onAdd={(values) => act({ action: "add", step: "emails", ...values })} />
       {emails.length > 0 && <EmailsStep flow={{ ...flow, emails }} act={act} />}
     </div>
   )
