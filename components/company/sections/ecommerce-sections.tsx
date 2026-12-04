@@ -191,23 +191,25 @@ function StoreDashboard({ store, products, categories, stats, order, orderProduc
 
 function ProductTypes({ onClose, onPick }: { onClose: () => void; onPick: (type: string) => void }) {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-3">
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">Choose what you&apos;re selling</p>
         <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close"><X /></Button>
       </div>
-      {TYPES.map(({ name, detail, icon: Icon }) => (
-        <Card key={name} className="cursor-pointer py-4 transition-colors hover:bg-accent/40" onClick={() => onPick(name)}>
-          <CardContent className="flex items-center gap-4 px-4">
-            <Icon className="size-5 shrink-0 text-muted-foreground" />
-            <div className="min-w-0 flex-1">
-              <p className="font-medium">{name}</p>
-              <p className="text-sm text-muted-foreground">{detail}</p>
-            </div>
-            <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
-          </CardContent>
-        </Card>
-      ))}
+      <div className="grid gap-3 sm:grid-cols-2">
+        {TYPES.map(({ name, detail, icon: Icon }) => (
+          <Card key={name} className="cursor-pointer py-4 transition-colors hover:bg-accent/40" onClick={() => onPick(name)}>
+            <CardContent className="flex items-center gap-4 px-4">
+              <Icon className="size-5 shrink-0 text-muted-foreground" />
+              <div className="min-w-0 flex-1">
+                <p className="font-medium">{name}</p>
+                <p className="text-sm text-muted-foreground">{detail}</p>
+              </div>
+              <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+            </CardContent>
+          </Card>
+        ))}
+      </div>
     </div>
   )
 }
@@ -218,56 +220,62 @@ function ProductBuilder({ productType, title, onTitleChange, onBack, onPreview }
   const [payWhatYouWant, setPayWhatYouWant] = useState(false)
   const [published, setPublished] = useState(false)
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
       <div className="flex items-center justify-between">
         <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft /> Back</Button>
         <h3 className="text-sm font-medium">New {productType}</h3>
         <Button variant="ghost" size="sm" onClick={onPreview}>Preview</Button>
       </div>
       <form onSubmit={(event) => { event.preventDefault(); setPublished(true) }} className="flex flex-col gap-5">
-        <div className="relative">
-          <img src="/placeholder.svg" alt="" className="aspect-video w-full rounded-xl object-cover" />
-          <Button type="button" variant="secondary" size="sm" className="absolute bottom-3 right-3"><ImagePlus /> Change cover</Button>
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="product-title">Product title</Label>
-          <Input id="product-title" value={title} onChange={(event) => onTitleChange(event.target.value)} />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="product-description">Description</Label>
-          <Textarea id="product-description" value={description} onChange={(event) => setDescription(event.target.value)} rows={3} />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="product-price">Price</Label>
-          <div className="grid grid-cols-2 gap-2">
-            <Select defaultValue="USD">
-              <SelectTrigger aria-label="Currency" className="w-full"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="USD">USD $</SelectItem>
-                <SelectItem value="EUR">EUR €</SelectItem>
-                <SelectItem value="GBP">GBP £</SelectItem>
-              </SelectContent>
-            </Select>
-            <Input id="product-price" type="number" min="0" step="0.01" defaultValue="29.00" />
+        <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+          <div className="flex flex-col gap-5">
+            <div className="relative">
+              <img src="/placeholder.svg" alt="" className="aspect-video w-full rounded-xl object-cover" />
+              <Button type="button" variant="secondary" size="sm" className="absolute bottom-3 right-3"><ImagePlus /> Change cover</Button>
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="product-title">Product title</Label>
+              <Input id="product-title" value={title} onChange={(event) => onTitleChange(event.target.value)} />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="product-description">Description</Label>
+              <Textarea id="product-description" value={description} onChange={(event) => setDescription(event.target.value)} rows={3} />
+            </div>
+          </div>
+          <div className="flex flex-col gap-5">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="product-price">Price</Label>
+              <div className="grid grid-cols-2 gap-2">
+                <Select defaultValue="USD">
+                  <SelectTrigger aria-label="Currency" className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="USD">USD $</SelectItem>
+                    <SelectItem value="EUR">EUR €</SelectItem>
+                    <SelectItem value="GBP">GBP £</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Input id="product-price" type="number" min="0" step="0.01" defaultValue="29.00" />
+              </div>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <Label htmlFor="product-discount">Discount / strike-through price</Label>
+              <Switch id="product-discount" checked={discount} onCheckedChange={setDiscount} />
+            </div>
+            {discount && <Input type="number" defaultValue="49.00" aria-label="Original price" />}
+            <div className="flex items-center justify-between gap-3">
+              <Label htmlFor="product-pwyw">Pay what you want</Label>
+              <Switch id="product-pwyw" checked={payWhatYouWant} onCheckedChange={setPayWhatYouWant} />
+            </div>
+            <Card className="py-3">
+              <CardContent className="flex items-center gap-3 px-4 text-sm">
+                <FileArchive className="size-5 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 flex-1 truncate">Creator_Notion_OS_v2.zip <span className="text-muted-foreground">(14.2 MB)</span></span>
+                <CircleCheck className="size-5 shrink-0 text-primary" />
+              </CardContent>
+            </Card>
           </div>
         </div>
-        <div className="flex items-center justify-between gap-3">
-          <Label htmlFor="product-discount">Discount / strike-through price</Label>
-          <Switch id="product-discount" checked={discount} onCheckedChange={setDiscount} />
-        </div>
-        {discount && <Input type="number" defaultValue="49.00" aria-label="Original price" />}
-        <div className="flex items-center justify-between gap-3">
-          <Label htmlFor="product-pwyw">Pay what you want</Label>
-          <Switch id="product-pwyw" checked={payWhatYouWant} onCheckedChange={setPayWhatYouWant} />
-        </div>
-        <Card className="py-3">
-          <CardContent className="flex items-center gap-3 px-4 text-sm">
-            <FileArchive className="size-5 shrink-0 text-muted-foreground" />
-            <span className="min-w-0 flex-1 truncate">Creator_Notion_OS_v2.zip <span className="text-muted-foreground">(14.2 MB)</span></span>
-            <CircleCheck className="size-5 shrink-0 text-primary" />
-          </CardContent>
-        </Card>
-        <Button type="submit" size="lg">{published ? "Product published" : "Publish Product"}</Button>
+        <Button type="submit" size="lg" className="lg:self-start lg:px-10">{published ? "Product published" : "Publish Product"}</Button>
         {published && <p role="status" className="text-center text-sm text-muted-foreground">Product published in this demo.</p>}
       </form>
     </div>
@@ -327,41 +335,45 @@ function Storefront({ store, products, categories, onBack, onOpen }: { store: St
 function ProductDetail({ product, store, onBack, onBuy }: { product: StoreProduct; store: StoreInfo; onBack: () => void; onBuy: () => void }) {
   const off = product.compareAt ? Math.round((1 - product.price / product.compareAt) * 100) : 0
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
         <Button variant="ghost" size="icon" onClick={onBack} aria-label="Back"><ArrowLeft /></Button>
         <Badge variant="outline">{store.url}</Badge>
         <Button variant="ghost" size="sm"><Share2 /> Share</Button>
       </div>
-      <img src={product.image} alt="" className="aspect-video w-full rounded-xl object-cover" />
-      <div className="flex flex-col gap-2">
-        <h2 className="text-2xl font-semibold">{product.title}</h2>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm text-muted-foreground">By {store.sellerName}</span>
-          <div className="flex items-center gap-2">
-            <span className="text-lg font-semibold">{money(product.price)}</span>
-            {product.compareAt && <s className="text-sm text-muted-foreground">{money(product.compareAt)}</s>}
-            {off > 0 && <Badge variant="secondary">{off}% OFF</Badge>}
+      <div className="grid gap-4 lg:grid-cols-5 lg:items-start">
+        <div className="flex flex-col gap-4 lg:col-span-3">
+          <img src={product.image} alt="" className="aspect-video w-full rounded-xl object-cover" />
+          <div className="flex flex-col gap-2">
+            <h2 className="text-2xl font-semibold">{product.title}</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm text-muted-foreground">By {store.sellerName}</span>
+              <div className="flex items-center gap-2">
+                <span className="text-lg font-semibold">{money(product.price)}</span>
+                {product.compareAt && <s className="text-sm text-muted-foreground">{money(product.compareAt)}</s>}
+                {off > 0 && <Badge variant="secondary">{off}% OFF</Badge>}
+              </div>
+            </div>
           </div>
+          <Card className="gap-4">
+            <CardHeader><CardTitle>What&apos;s Included</CardTitle></CardHeader>
+            <CardContent>
+              <ul className="flex flex-col gap-3 text-sm">
+                {product.included.map((item) => (
+                  <li key={item} className="flex items-center gap-3"><CircleCheck className="size-5 shrink-0 text-primary" />{item}</li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
         </div>
+        <Card className="gap-4 lg:col-span-2 lg:sticky lg:top-4">
+          <CardHeader><CardTitle>Checkout</CardTitle></CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <Input type="email" placeholder="you@example.com" aria-label="Email" />
+            <Button size="lg" onClick={onBuy}>Buy Now - {money(product.price)}</Button>
+          </CardContent>
+        </Card>
       </div>
-      <Card className="gap-4">
-        <CardHeader><CardTitle>What&apos;s Included</CardTitle></CardHeader>
-        <CardContent>
-          <ul className="flex flex-col gap-3 text-sm">
-            {product.included.map((item) => (
-              <li key={item} className="flex items-center gap-3"><CircleCheck className="size-5 shrink-0 text-primary" />{item}</li>
-            ))}
-          </ul>
-        </CardContent>
-      </Card>
-      <Card className="gap-4">
-        <CardHeader><CardTitle>Checkout</CardTitle></CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <Input type="email" placeholder="you@example.com" aria-label="Email" />
-          <Button size="lg" onClick={onBuy}>Buy Now - {money(product.price)}</Button>
-        </CardContent>
-      </Card>
     </div>
   )
 }
@@ -379,7 +391,7 @@ function DetailRow({ label, value }: { label: string; value: ReactNode }) {
 function OrderDetail({ product, order, onBack, onWallet }: { product: StoreProduct; order: StoreOrder; onBack: () => void; onWallet: () => void }) {
   const date = `${new Date(order.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} • ${new Date(order.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
         <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft /> Order #{order.id}</Button>
         <Badge className="border-primary/30 bg-primary/10 text-primary">Paid</Badge>
@@ -391,26 +403,28 @@ function OrderDetail({ product, order, onBack, onWallet }: { product: StoreProdu
           <p className="text-sm"><span className="text-primary">{money(order.amount)} sale</span> <span className="text-muted-foreground">• {money(feeOf(order.amount, order.feeRate))} fee</span></p>
         </CardContent>
       </Card>
-      <Card className="gap-3">
-        <CardHeader><CardTitle>Product Sold</CardTitle></CardHeader>
-        <CardContent className="flex items-center gap-4">
-          <img src={product.image} alt="" className="size-16 shrink-0 rounded-md object-cover" />
-          <div className="min-w-0">
-            <p className="font-medium">{product.title}</p>
-            <p className="text-sm text-muted-foreground">{product.type} • Auto-delivered</p>
-            <Badge className="mt-1 border-primary/30 bg-primary/10 text-primary">Delivered</Badge>
-          </div>
-        </CardContent>
-      </Card>
-      <Card className="gap-3">
-        <CardHeader><CardTitle>Customer Details</CardTitle></CardHeader>
-        <CardContent className="flex flex-col divide-y divide-border text-sm">
-          <DetailRow label="Buyer" value={order.buyerName} />
-          <DetailRow label="Email" value={order.buyerEmail} />
-          <DetailRow label="Date" value={date} />
-          <DetailRow label="Payout" value={<span className="text-primary">Added to Wallet</span>} />
-        </CardContent>
-      </Card>
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <Card className="gap-3">
+          <CardHeader><CardTitle>Product Sold</CardTitle></CardHeader>
+          <CardContent className="flex items-center gap-4">
+            <img src={product.image} alt="" className="size-16 shrink-0 rounded-md object-cover" />
+            <div className="min-w-0">
+              <p className="font-medium">{product.title}</p>
+              <p className="text-sm text-muted-foreground">{product.type} • Auto-delivered</p>
+              <Badge className="mt-1 border-primary/30 bg-primary/10 text-primary">Delivered</Badge>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="gap-3">
+          <CardHeader><CardTitle>Customer Details</CardTitle></CardHeader>
+          <CardContent className="flex flex-col divide-y divide-border text-sm">
+            <DetailRow label="Buyer" value={order.buyerName} />
+            <DetailRow label="Email" value={order.buyerEmail} />
+            <DetailRow label="Date" value={date} />
+            <DetailRow label="Payout" value={<span className="text-primary">Added to Wallet</span>} />
+          </CardContent>
+        </Card>
+      </div>
       <div className="flex gap-3">
         <Button variant="outline" size="lg" className="flex-1"><Send /> Resend File</Button>
         <Button size="lg" className="flex-1" onClick={onWallet}><Wallet /> View Wallet</Button>
@@ -422,7 +436,7 @@ function OrderDetail({ product, order, onBack, onWallet }: { product: StoreProdu
 /** Buyer's confirmation after checkout: delivery and receipt. */
 function CheckoutSuccess({ product, store, order, onBack }: { product: StoreProduct; store: StoreInfo; order: StoreOrder; onBack: () => void }) {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
       <div className="flex items-center justify-center">
         <Badge variant="outline" className="gap-2 py-1 pl-1 pr-3">
           <span className="grid size-5 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">{store.sellerName}</span>
@@ -434,29 +448,31 @@ function CheckoutSuccess({ product, store, order, onBack }: { product: StoreProd
         <h2 className="text-2xl font-semibold">Payment Successful!</h2>
         <p className="text-sm text-muted-foreground">Receipt &amp; link sent to {order.buyerEmail}</p>
       </div>
-      <Card className="gap-3">
-        <CardHeader><CardTitle>Instant Delivery</CardTitle></CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <div className="flex items-center gap-3">
-            <FileText className="size-8 shrink-0 text-muted-foreground" />
-            <div className="min-w-0">
-              <p className="font-medium">{product.title}</p>
-              <p className="truncate text-sm text-muted-foreground">{fileLabel(product.title)} • 14.2 MB</p>
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <Card className="gap-3">
+          <CardHeader><CardTitle>Instant Delivery</CardTitle></CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <div className="flex items-center gap-3">
+              <FileText className="size-8 shrink-0 text-muted-foreground" />
+              <div className="min-w-0">
+                <p className="font-medium">{product.title}</p>
+                <p className="truncate text-sm text-muted-foreground">{fileLabel(product.title)} • 14.2 MB</p>
+              </div>
             </div>
-          </div>
-          <Button size="lg"><Download /> Download File</Button>
-        </CardContent>
-      </Card>
-      <Card className="gap-3">
-        <CardHeader><CardTitle>Order Summary</CardTitle></CardHeader>
-        <CardContent className="flex flex-col divide-y divide-border text-sm">
-          <DetailRow label="Order ID" value={`#${order.id}`} />
-          <DetailRow label="Amount Paid" value={money(product.price)} />
-          <DetailRow label="Payment Method" value={order.paymentMethod} />
-          <DetailRow label="Access" value={order.access} />
-        </CardContent>
-      </Card>
-      <Button variant="outline" size="lg" onClick={onBack}>Back to Store</Button>
+            <Button size="lg"><Download /> Download File</Button>
+          </CardContent>
+        </Card>
+        <Card className="gap-3">
+          <CardHeader><CardTitle>Order Summary</CardTitle></CardHeader>
+          <CardContent className="flex flex-col divide-y divide-border text-sm">
+            <DetailRow label="Order ID" value={`#${order.id}`} />
+            <DetailRow label="Amount Paid" value={money(product.price)} />
+            <DetailRow label="Payment Method" value={order.paymentMethod} />
+            <DetailRow label="Access" value={order.access} />
+          </CardContent>
+        </Card>
+      </div>
+      <Button variant="outline" size="lg" className="lg:mx-auto lg:w-64" onClick={onBack}>Back to Store</Button>
     </div>
   )
 }
@@ -539,37 +555,41 @@ function CustomersList({ customers, stats, onBack }: { customers: StoreCustomer[
 /** Wallet balance and payout history. */
 function PayoutsWallet({ wallet, payouts, onBack, onBank }: { wallet: StoreWallet; payouts: StorePayout[]; onBack: () => void; onBank: () => void }) {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
       <div className="flex items-center gap-2">
         <Button variant="ghost" size="icon" onClick={onBack} aria-label="Back"><ArrowLeft /></Button>
         <h2 className="text-lg font-semibold">Payouts &amp; Wallet</h2>
       </div>
-      <Card>
-        <CardContent className="flex flex-col items-center gap-2 py-6 text-center">
-          <p className="text-sm text-muted-foreground">Available to Withdraw</p>
-          <p className="text-4xl font-bold tabular-nums">{money(wallet.available)}</p>
-          <p className="flex items-center gap-1 text-sm"><span className="text-primary">{money(wallet.pending)}</span> <span className="text-muted-foreground">pending settlement</span> <Clock className="size-4 text-muted-foreground" /></p>
-          <Button size="lg" className="mt-2 w-full" onClick={onBank}>Withdraw Funds</Button>
-        </CardContent>
-      </Card>
-      <div className="flex flex-col gap-2">
-        <h3 className="text-lg font-semibold">Payout History</h3>
-        {payouts.map((payout) => (
-          <Card key={payout.id} className="py-0">
-            <CardContent className="flex items-center justify-between gap-3 p-3">
-              <div className="min-w-0">
-                <p className="font-medium">{fmtDate(payout.date)}</p>
-                <p className="truncate text-sm text-muted-foreground">{payout.bankLabel}</p>
-              </div>
-              <div className="flex shrink-0 flex-col items-end gap-1">
-                <span className="font-semibold tabular-nums">{money(payout.amount)}</span>
-                <Badge className="gap-1 border-primary/30 bg-primary/10 text-primary"><Check className="size-3" />{payout.status}</Badge>
-              </div>
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <div className="flex flex-col gap-4">
+          <Card>
+            <CardContent className="flex flex-col items-center gap-2 py-6 text-center">
+              <p className="text-sm text-muted-foreground">Available to Withdraw</p>
+              <p className="text-4xl font-bold tabular-nums">{money(wallet.available)}</p>
+              <p className="flex items-center gap-1 text-sm"><span className="text-primary">{money(wallet.pending)}</span> <span className="text-muted-foreground">pending settlement</span> <Clock className="size-4 text-muted-foreground" /></p>
+              <Button size="lg" className="mt-2 w-full" onClick={onBank}>Withdraw Funds</Button>
             </CardContent>
           </Card>
-        ))}
+          <Button variant="outline" size="lg" onClick={onBank}><Landmark /> Bank account &amp; withdrawals</Button>
+        </div>
+        <div className="flex flex-col gap-2">
+          <h3 className="text-lg font-semibold">Payout History</h3>
+          {payouts.map((payout) => (
+            <Card key={payout.id} className="py-0">
+              <CardContent className="flex items-center justify-between gap-3 p-3">
+                <div className="min-w-0">
+                  <p className="font-medium">{fmtDate(payout.date)}</p>
+                  <p className="truncate text-sm text-muted-foreground">{payout.bankLabel}</p>
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  <span className="font-semibold tabular-nums">{money(payout.amount)}</span>
+                  <Badge className="gap-1 border-primary/30 bg-primary/10 text-primary"><Check className="size-3" />{payout.status}</Badge>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       </div>
-      <Button variant="outline" size="lg" onClick={onBank}><Landmark /> Bank account &amp; withdrawals</Button>
     </div>
   )
 }
@@ -579,7 +599,7 @@ function BankWithdrawals({ bank, onBack }: { bank: StoreBankAccount; onBack: () 
   const [autoPayout, setAutoPayout] = useState(bank.autoPayoutWeekly)
   const [saved, setSaved] = useState(false)
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
       <div className="flex items-center gap-2">
         <Button variant="ghost" size="icon" onClick={onBack} aria-label="Back"><ArrowLeft /></Button>
         <h2 className="text-lg font-semibold">Bank Account &amp; Withdrawals</h2>
@@ -597,29 +617,31 @@ function BankWithdrawals({ bank, onBack }: { bank: StoreBankAccount; onBack: () 
         </CardContent>
       </Card>
       <form onSubmit={(event) => { event.preventDefault(); setSaved(true) }} className="flex flex-col gap-4">
-        <Card className="py-4">
-          <CardContent className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="bank-holder">Account Holder Name</Label>
-              <Input id="bank-holder" defaultValue={bank.accountHolder} />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="bank-routing">Routing / Sort Code</Label>
-              <Input id="bank-routing" defaultValue={bank.routing} inputMode="numeric" />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="bank-account">Account Number</Label>
-              <Input id="bank-account" defaultValue={`•••• •••• ${bank.last4}`} />
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="py-0">
-          <CardContent className="flex items-center justify-between gap-3 p-4">
-            <Label htmlFor="bank-auto" className="font-normal">Auto-payout every Monday</Label>
-            <Switch id="bank-auto" checked={autoPayout} onCheckedChange={setAutoPayout} />
-          </CardContent>
-        </Card>
-        <Button type="submit" size="lg">{saved ? "Saved" : "Save Withdrawal Settings"}</Button>
+        <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+          <Card className="py-4">
+            <CardContent className="flex flex-col gap-4">
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="bank-holder">Account Holder Name</Label>
+                <Input id="bank-holder" defaultValue={bank.accountHolder} />
+              </div>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="bank-routing">Routing / Sort Code</Label>
+                <Input id="bank-routing" defaultValue={bank.routing} inputMode="numeric" />
+              </div>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="bank-account">Account Number</Label>
+                <Input id="bank-account" defaultValue={`•••• •••• ${bank.last4}`} />
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="py-0">
+            <CardContent className="flex items-center justify-between gap-3 p-4">
+              <Label htmlFor="bank-auto" className="font-normal">Auto-payout every Monday</Label>
+              <Switch id="bank-auto" checked={autoPayout} onCheckedChange={setAutoPayout} />
+            </CardContent>
+          </Card>
+        </div>
+        <Button type="submit" size="lg" className="lg:self-start lg:px-10">{saved ? "Saved" : "Save Withdrawal Settings"}</Button>
         {saved && <p role="status" className="text-center text-sm text-muted-foreground">Settings saved in this demo.</p>}
       </form>
     </div>
