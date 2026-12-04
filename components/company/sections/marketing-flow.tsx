@@ -739,41 +739,42 @@ function AudiencesList({ flow, act }: { flow: FlowState; act: Act }) {
 
 function KeywordsList({ flow, act }: { flow: FlowState; act: Act }) {
   const [open, setOpen] = useState(false)
-  const allFound = flow.research?.keywords ?? []
-  const allMine = flow.myKeywords ?? []
-  const rows = [
-    ...allMine.map((word) => ({ word, mine: true })),
-    ...allFound.filter((word) => !allMine.some((item) => item.toLowerCase() === word.toLowerCase())).map((word) => ({ word, mine: false })),
-  ]
+  // Your keywords and the ones research turned up, as one editable list (deduped, yours first).
+  const seen = new Set<string>()
+  const words: string[] = []
+  for (const word of [...(flow.myKeywords ?? []), ...(flow.research?.keywords ?? [])]) {
+    const key = word.toLowerCase()
+    if (key && !seen.has(key)) { seen.add(key); words.push(word) }
+  }
+  const save = (next: string[]) => act({ action: "keywords", keywords: next })
 
   async function add(value: string) {
-    const all = [...allFound, ...allMine].map((item) => item.toLowerCase())
-    const fresh = value.split(",").map((item) => item.trim()).filter((item) => item && !all.includes(item.toLowerCase()))
-    if (fresh.length) await act({ action: "keywords", keywords: [...allMine, ...fresh] })
+    const fresh = value.split(",").map((item) => item.trim()).filter((item) => item && !seen.has(item.toLowerCase()))
+    if (fresh.length) await save([...words, ...fresh])
   }
 
   return (
     <>
       <CollectionView
-        items={rows}
-        getKey={(row) => row.word}
-        searchFields={(row) => [row.word]}
+        items={words}
+        getKey={(word) => word}
+        searchFields={(word) => [word]}
         searchPlaceholder="Search keywords"
         viewKey="marketing-keywords"
         fixedView="list"
         createAction={{ label: "New keyword", onClick: () => setOpen(true) }}
         empty={{ icon: Tag, title: "No keywords yet", description: "Add the terms you want to rank and be found for.", action: <Button onClick={() => setOpen(true)}>New keyword</Button> }}
-        card={(row) => ({
-          title: row.word,
+        card={(word) => ({
+          title: word,
           icon: <Tag className="size-4 text-muted-foreground" aria-hidden="true" />,
           placeholder: <Tag className="size-8 text-muted-foreground/60" aria-hidden="true" />,
         })}
-        row={(row) => ({ trailing: row.mine ? undefined : <span className="text-xs text-muted-foreground">Suggested</span> })}
-        itemActions={(row) => ({
+        itemActions={(word) => ({
           noun: "keyword",
-          name: row.word,
-          onDelete: row.mine ? () => act({ action: "keywords", keywords: allMine.filter((word) => word !== row.word) }) : undefined,
-          deleteMessage: `${row.word} will be removed from your keywords.`,
+          name: word,
+          onRename: (name) => save(words.map((item) => (item === word ? name.trim() : item)).filter(Boolean)),
+          onDelete: () => save(words.filter((item) => item !== word)),
+          deleteMessage: `${word} will be removed from your keywords.`,
         })}
       />
       <FieldsDialog open={open} onOpenChange={setOpen} title="New keyword" fields={[{ name: "keyword", placeholder: "Keyword", required: true }]} submitLabel="Add" onSubmit={(values) => add(values.keyword)} />
