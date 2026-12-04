@@ -48,7 +48,7 @@ import {
 } from "@/components/ui/sidebar"
 import { cn } from "@/lib/utils"
 
-type MenuGroupItem = { key: string; label: string; href: string; icon?: ComponentType<{ className?: string }>; count?: number; alert?: number }
+type MenuGroupItem = { key: string; label: string; href: string; /** Opens in a new window on larger screens. */ newWindow?: boolean; icon?: ComponentType<{ className?: string }>; count?: number; alert?: number }
 
 /** Icons for the pages under each menu heading. */
 const SUBMENU_ICONS: Record<string, ComponentType<{ className?: string }>> = {
@@ -122,7 +122,7 @@ function MenuGroup({ icon: Icon, label, items, active }: {
           {items.map((item) => (
             <SidebarMenuSubItem key={item.key}>
               <SidebarMenuSubButton asChild isActive={active === item.key} className="h-8 max-md:h-11">
-                <CompanySidebarLink href={item.href}>
+                <CompanySidebarLink href={item.href} {...(item.newWindow && !isMobile ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
                   {item.icon && <item.icon className="size-4 shrink-0 max-md:size-[18px]" aria-hidden="true" />}
                   <span className="sidebar-nav-label">{item.label}</span>
                   {item.count !== undefined && (
@@ -328,6 +328,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
           label: entry.label,
           href: entry.key === "storefront" ? `/${encodeURIComponent(company.slug || company.id)}/store` : sectionHref(entry.key as SectionItem["key"]),
           icon: SUBMENU_ICONS[entry.key],
+          newWindow: entry.key === "storefront",
           count: entry.key === "projects" ? projects.length : undefined,
         }))
       // A group with one page the viewer can open is a plain link under the group's name.
