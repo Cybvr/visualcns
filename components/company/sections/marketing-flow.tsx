@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { CLIENT_FILE_MAX_BYTES, uploadFileToStorage } from "@/lib/documents"
 import { FLOW_STEPS, hostOf, type FlowState, type FlowStep, type Person } from "@/lib/marketing-flow"
@@ -839,20 +840,14 @@ function OutreachList({ flow, act }: { flow: FlowState; act: Act }) {
   })
   return (
     <div className="space-y-4">
+      <Tabs value={filter} onValueChange={(value) => setFilter(value as EmailFilter)}>
+        <TabsList>
+          {([["all", "All"], ["drafts", "Drafts"], ["sent", "Sent"]] as const).map(([value, label]) => (
+            <TabsTrigger key={value} value={value}>{label} <span className="ml-1 text-xs text-muted-foreground">{counts[value]}</span></TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
       <StepBar placeholder="Search emails" bar={bar} title="New draft" fields={EMAIL_FIELDS} onAdd={(values) => act({ action: "add", step: "emails", ...values })} />
-      <div className="flex gap-2 overflow-x-auto">
-        {([["all", "All"], ["drafts", "Drafts"], ["sent", "Sent"]] as const).map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={filter === value}
-            onClick={() => setFilter(value)}
-            className={cn("shrink-0 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors", filter === value ? "border-foreground bg-foreground text-background" : "border-border text-foreground hover:bg-muted")}
-          >
-            {label} <span className={filter === value ? "text-background/70" : "text-muted-foreground"}>{counts[value]}</span>
-          </button>
-        ))}
-      </div>
       {emails.length > 0 && <EmailsStep flow={{ ...flow, emails }} act={act} />}
     </div>
   )

@@ -326,7 +326,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
         .map((entry): MenuGroupItem => ({
           key: entry.key,
           label: entry.label,
-          href: sectionHref(entry.key as SectionItem["key"]),
+          href: entry.key === "storefront" ? `/${encodeURIComponent(company.slug || company.id)}/store` : sectionHref(entry.key as SectionItem["key"]),
           icon: SUBMENU_ICONS[entry.key],
           count: entry.key === "projects" ? projects.length : undefined,
         }))

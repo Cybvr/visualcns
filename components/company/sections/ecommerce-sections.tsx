@@ -1,8 +1,8 @@
 "use client"
 
-import { useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react"
+import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowLeft, BadgeCheck, Check, ChevronRight, CircleCheck, Clock, Copy, Download, FileArchive, FileText, ImagePlus, Landmark, Play, Plus, Receipt, Search, Send, Share2, Store, Ticket, UserRound, Users, Wallet, X } from "lucide-react"
+import { ArrowLeft, BadgeCheck, Check, ChevronRight, CircleCheck, Clock, Download, FileArchive, FileText, ImagePlus, Landmark, Play, Plus, Receipt, Send, Share2, Store, Ticket, UserRound, Users, Wallet, X } from "lucide-react"
 
 import { CompanyDocuments } from "@/components/company/company-documents"
 import { useCompanyPage } from "@/components/company/company-page-context"
@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 
 /** Product-type catalog for the "Add product" step. UI config (carries icons), not store data. */
@@ -51,42 +52,6 @@ export function InvoicesSection() {
   )
 }
 
-function ProductCard({ product, store, onOpen }: { product: StoreProduct; store: StoreInfo; onOpen: () => void }) {
-  const [copied, setCopied] = useState(false)
-  const copyLink = (event: ReactMouseEvent) => {
-    event.stopPropagation()
-    navigator.clipboard?.writeText(`https://${store.url}/${product.id}`).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
-    }).catch(() => {})
-  }
-  const published = product.status === "Published"
-  return (
-    <Card {...interactiveCard(onOpen)}>
-      <CardContent className="flex flex-col gap-3 p-3">
-        <div className="flex gap-3">
-          <img src={product.image} alt="" className="size-16 shrink-0 rounded-md object-cover" />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-2">
-              <Badge variant="secondary">{product.type}</Badge>
-              <Badge className={published ? "border-primary/30 bg-primary/10 text-primary" : "border-border bg-muted text-muted-foreground"}>{product.status}</Badge>
-            </div>
-            <h3 className="mt-1 truncate font-medium">{product.title}</h3>
-            <div className="mt-1 flex items-center justify-between gap-2">
-              <p className="flex items-baseline gap-1.5">
-                <span className="font-semibold">${product.price}</span>
-                {product.compareAt && <s className="text-sm text-muted-foreground">${product.compareAt}</s>}
-              </p>
-              <span className="text-sm text-muted-foreground">{product.sales} sales</span>
-            </div>
-          </div>
-        </div>
-        <Button variant="outline" size="sm" onClick={copyLink}>{copied ? <Check /> : <Copy />} {copied ? "Copied link" : "Copy Link"}</Button>
-      </CardContent>
-    </Card>
-  )
-}
-
 function StoreDashboard({ store, products, categories, onAdd, onOpen }: {
   store: StoreInfo
   products: StoreProduct[]
@@ -96,15 +61,16 @@ function StoreDashboard({ store, products, categories, onAdd, onOpen }: {
 }) {
   const [filter, setFilter] = useState("All")
   const visible = products.filter((product) => filter === "All" || product.category === filter)
-  const filters = (
-    <div className="flex gap-2 overflow-x-auto" role="group" aria-label="Filter products">
-      {categories.map((item) => (
-        <Button key={item} size="sm" className="shrink-0 rounded-full" variant={filter === item ? "default" : "outline"} aria-pressed={filter === item} onClick={() => setFilter(item)}>{item}</Button>
-      ))}
-    </div>
-  )
   const copyLink = (product: StoreProduct) => void navigator.clipboard?.writeText(`https://${store.url}/${product.id}`)
   return (
+    <>
+    <Tabs value={filter} onValueChange={setFilter}>
+      <TabsList className="max-w-full overflow-x-auto">
+        {categories.map((item) => (
+          <TabsTrigger key={item} value={item}>{item} <span className="ml-1 text-xs text-muted-foreground">{item === "All" ? products.length : products.filter((product) => product.category === item).length}</span></TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
     <CollectionView
       items={visible}
       getKey={(product) => product.id}
@@ -112,7 +78,6 @@ function StoreDashboard({ store, products, categories, onAdd, onOpen }: {
       searchPlaceholder="Search products"
       viewKey="store-products"
       initialView="list"
-      filters={filters}
       createAction={{ label: "New product", onClick: onAdd }}
       sorts={[
         { value: "name", label: "Name", get: (product) => product.title.toLowerCase(), ascLabel: "A-Z", descLabel: "Z-A" },
@@ -122,12 +87,13 @@ function StoreDashboard({ store, products, categories, onAdd, onOpen }: {
       defaultSort="name"
       defaultDirection="asc"
       empty={{ icon: Store, title: "No products yet", description: "Add your first product to start selling.", action: <Button onClick={onAdd}><Plus /> New product</Button> }}
-      gridItem={(product) => <ProductCard product={product} store={store} onOpen={() => onOpen(product)} />}
       card={(product) => ({
         title: product.title,
         imageUrl: product.image,
         imageAlt: "",
+        subtitle: `${product.type} · $${product.price} · ${product.sales} sales`,
         icon: <Store className="size-4 text-muted-foreground" aria-hidden="true" />,
+        placeholder: <Store className="size-8 text-muted-foreground/60" aria-hidden="true" />,
         onClick: () => onOpen(product),
         ariaLabel: `Open ${product.title}`,
       })}
@@ -146,6 +112,7 @@ function StoreDashboard({ store, products, categories, onAdd, onOpen }: {
         { header: "Status", cell: (product) => <StatusBadge status={product.status} ok={product.status === "Published"} /> },
       ] satisfies CollectionColumn<StoreProduct>[]}
     />
+    </>
   )
 }
 
@@ -243,13 +210,13 @@ function ProductBuilder({ productType, title, onTitleChange, onBack, onPreview }
 }
 
 /** The public storefront a buyer lands on: store header and product list. */
-function Storefront({ store, products, categories, onBack, onOpen }: { store: StoreInfo; products: StoreProduct[]; categories: string[]; onBack: () => void; onOpen: (product: StoreProduct) => void }) {
+function Storefront({ store, products, categories, onBack, onOpen }: { store: StoreInfo; products: StoreProduct[]; categories: string[]; onBack?: () => void; onOpen: (product: StoreProduct) => void }) {
   const [filter, setFilter] = useState("All")
   const visible = products.filter((product) => filter === "All" || product.category === filter)
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
-        <Button variant="ghost" size="icon" onClick={onBack} aria-label="Back"><ArrowLeft /></Button>
+        {onBack ? <Button variant="ghost" size="icon" onClick={onBack} aria-label="Back"><ArrowLeft /></Button> : <span className="size-9" />}
         <Badge variant="outline" className="gap-2 py-1 pl-1 pr-3">
           <span className="grid size-5 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">{store.sellerName}</span>
           {store.url}
@@ -524,19 +491,23 @@ function CustomersList({ customers, onDelete }: { customers: StoreCustomer[]; on
 /** Wallet balance and payout history. */
 function PayoutsWallet({ wallet, payouts, onBank, onDelete }: { wallet: StoreWallet; payouts: StorePayout[]; onBank: () => void; onDelete: (id: string) => void }) {
   const summary = (
-    <div className="mt-4 grid gap-4 sm:grid-cols-2 sm:items-start">
-      <Card>
-        <CardContent className="flex flex-col items-center gap-2 py-6 text-center">
-          <p className="text-sm text-muted-foreground">Available to Withdraw</p>
-          <p className="text-4xl font-bold tabular-nums">{money(wallet.available)}</p>
-          <p className="flex items-center gap-1 text-sm"><span className="text-primary">{money(wallet.pending)}</span> <span className="text-muted-foreground">pending settlement</span> <Clock className="size-4 text-muted-foreground" /></p>
-          <Button size="lg" className="mt-2 w-full" onClick={onBank}>Withdraw Funds</Button>
-        </CardContent>
-      </Card>
-      <Button variant="outline" size="lg" onClick={onBank}><Landmark /> Bank account &amp; withdrawals</Button>
-    </div>
+    <Card className="py-0">
+      <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
+        <div>
+          <p className="text-sm text-muted-foreground">Available to withdraw</p>
+          <p className="text-3xl font-semibold tabular-nums">{money(wallet.available)}</p>
+          <p className="flex items-center gap-1 text-sm text-muted-foreground"><Clock className="size-4" aria-hidden="true" />{money(wallet.pending)} pending settlement</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={onBank}><Landmark /> Bank account</Button>
+          <Button onClick={onBank}>Withdraw funds</Button>
+        </div>
+      </CardContent>
+    </Card>
   )
   return (
+    <>
+    {summary}
     <CollectionView
       items={payouts}
       getKey={(payout) => payout.id}
@@ -551,7 +522,6 @@ function PayoutsWallet({ wallet, payouts, onBank, onDelete }: { wallet: StoreWal
         onDelete: () => onDelete(payout.id),
         deleteMessage: "This payout will be removed from your history.",
       })}
-      before={summary}
       empty={{ icon: Wallet, title: "No payouts yet", description: "Your withdrawals to the bank will be listed here." }}
       card={(payout) => ({
         title: fmtDate(payout.date),
@@ -566,6 +536,7 @@ function PayoutsWallet({ wallet, payouts, onBank, onDelete }: { wallet: StoreWal
         { header: "Status", cell: (payout) => <Badge className="gap-1 border-primary/30 bg-primary/10 text-primary"><Check className="size-3" />{payout.status}</Badge> },
       ] satisfies CollectionColumn<StorePayout>[]}
     />
+    </>
   )
 }
 
@@ -623,7 +594,7 @@ function BankWithdrawals({ bank, onBack }: { bank: StoreBankAccount; onBack: () 
   )
 }
 
-type StoreScreen = "list" | "detail" | "types" | "builder" | "preview" | "order" | "success" | "orders" | "customers" | "payouts" | "bank" | "storefront"
+type StoreScreen = "list" | "detail" | "types" | "builder" | "preview" | "order" | "success" | "orders" | "customers" | "payouts" | "bank"
 
 /** Store home and Products share one flow: list, product page, add product, preview, order, success. */
 function StoreFlow({ initialScreen = "list" }: { initialScreen?: StoreScreen }) {
@@ -645,7 +616,6 @@ function StoreFlow({ initialScreen = "list" }: { initialScreen?: StoreScreen }) 
   return (
     <div className="mx-auto mt-5 w-full max-w-6xl min-w-0">
       {screen === "list" && <StoreDashboard store={store} products={products} categories={categories} onAdd={() => setScreen("types")} onOpen={(item) => openDetail(item, "list")} />}
-      {screen === "storefront" && <Storefront store={store} products={products} categories={categories} onBack={() => setScreen("list")} onOpen={(item) => openDetail(item, "storefront")} />}
       {screen === "detail" && <ProductDetail product={product} store={store} onBack={() => setScreen(detailBack)} onBuy={() => setScreen("success")} />}
       {screen === "types" && <ProductTypes onClose={() => setScreen("list")} onPick={(type) => { setChosenType(type); setScreen("builder") }} />}
       {screen === "builder" && <ProductBuilder productType={chosenType} title={draftTitle} onTitleChange={setDraftTitle} onBack={() => setScreen("types")} onPreview={() => setScreen("preview")} />}
@@ -664,8 +634,29 @@ export function ProductsSection() {
   return <StoreFlow />
 }
 
+/** The dashboard's Storefront entry sends you to the public store page. */
 export function StorefrontSection() {
-  return <StoreFlow initialScreen="storefront" />
+  const router = useRouter()
+  const { company } = useCompanyPage()
+  const href = `/${encodeURIComponent(company.slug || company.id)}/store`
+  useEffect(() => { router.replace(href) }, [router, href])
+  return <p className="mt-6 text-sm text-muted-foreground">Opening your storefront...</p>
+}
+
+type PublicScreen = "store" | "detail" | "success"
+
+/** The public store page buyers visit at /{company}/store: products, product page, checkout. No dashboard around it. */
+export function PublicStore() {
+  const { store, products, categories, latestOrder } = useStoreData()
+  const [screen, setScreen] = useState<PublicScreen>("store")
+  const [product, setProduct] = useState<StoreProduct>(products[0])
+  return (
+    <main className="mx-auto w-full max-w-5xl px-4 py-6">
+      {screen === "store" && <Storefront store={store} products={products} categories={categories} onOpen={(item) => { setProduct(item); setScreen("detail") }} />}
+      {screen === "detail" && <ProductDetail product={product} store={store} onBack={() => setScreen("store")} onBuy={() => setScreen("success")} />}
+      {screen === "success" && <CheckoutSuccess product={product} store={store} order={latestOrder} onBack={() => setScreen("store")} />}
+    </main>
+  )
 }
 
 export function CreateProductSection() {
