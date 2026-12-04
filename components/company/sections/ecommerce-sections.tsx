@@ -178,7 +178,7 @@ function StoreDashboard({ store, products, categories, stats, order, orderProduc
         ))}
       </div>
       {visible.length ? (
-        <div className="flex flex-col gap-3">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {visible.map((product) => <ProductCard key={product.id} product={product} store={store} onOpen={() => onOpen(product)} />)}
         </div>
       ) : (
@@ -279,7 +279,7 @@ function Storefront({ store, products, categories, onBack, onOpen }: { store: St
   const [filter, setFilter] = useState("All")
   const visible = products.filter((product) => filter === "All" || product.category === filter)
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
         <Button variant="ghost" size="icon" onClick={onBack} aria-label="Back"><ArrowLeft /></Button>
         <Badge variant="outline" className="gap-2 py-1 pl-1 pr-3">
@@ -305,7 +305,7 @@ function Storefront({ store, products, categories, onBack, onOpen }: { store: St
           <Button key={item} size="sm" className="shrink-0" variant={filter === item ? "default" : "outline"} aria-pressed={filter === item} onClick={() => setFilter(item)}>{item}</Button>
         ))}
       </div>
-      <div className="flex flex-col gap-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         {visible.map((product) => (
           <Card key={product.id} className="py-0">
             <CardContent className="flex items-center gap-3 p-3">
@@ -465,12 +465,12 @@ function CheckoutSuccess({ product, store, order, onBack }: { product: StoreProd
 function OrdersList({ orders, products, onBack, onOpen }: { orders: StoreOrder[]; products: StoreProduct[]; onBack: () => void; onOpen: (order: StoreOrder) => void }) {
   const titleOf = (id: string) => products.find((product) => product.id === id)?.title ?? "Product"
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
       <div className="flex items-center gap-2">
         <Button variant="ghost" size="icon" onClick={onBack} aria-label="Back"><ArrowLeft /></Button>
         <h2 className="text-lg font-semibold">Orders</h2>
       </div>
-      <div className="flex flex-col gap-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         {orders.map((order) => (
           <Card key={order.id} className="cursor-pointer py-0 transition-colors hover:bg-accent/40" onClick={() => onOpen(order)}>
             <CardContent className="flex items-center justify-between gap-3 p-3">
@@ -496,7 +496,7 @@ function CustomersList({ customers, stats, onBack }: { customers: StoreCustomer[
   const [query, setQuery] = useState("")
   const visible = customers.filter((customer) => `${customer.name} ${customer.email}`.toLowerCase().includes(query.trim().toLowerCase()))
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
       <div className="flex items-center gap-2">
         <Button variant="ghost" size="icon" onClick={onBack} aria-label="Back"><ArrowLeft /></Button>
         <h2 className="text-lg font-semibold">Customers &amp; Subscribers</h2>
@@ -512,7 +512,7 @@ function CustomersList({ customers, stats, onBack }: { customers: StoreCustomer[
         </CardContent>
       </Card>
       {visible.length ? (
-        <div className="flex flex-col gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           {visible.map((customer) => (
             <Card key={customer.id} className="py-0">
               <CardContent className="flex items-center gap-3 p-3">
@@ -642,7 +642,7 @@ function StoreFlow({ initialScreen = "list" }: { initialScreen?: StoreScreen }) 
   const openDetail = (item: StoreProduct, from: StoreScreen) => { setProduct(item); setDetailBack(from); setScreen("detail") }
 
   return (
-    <div className="mt-5 min-w-0">
+    <div className="mx-auto mt-5 w-full max-w-6xl min-w-0">
       {screen === "list" && <StoreDashboard store={store} products={products} categories={categories} stats={stats} order={latestOrder} orderProduct={products.find((item) => item.id === latestOrder.productId) ?? products[0]} onAdd={() => setScreen("types")} onOpen={(item) => openDetail(item, "list")} onPreviewStore={() => setScreen("storefront")} onOpenOrder={() => openOrder(latestOrder)} onOpenOrders={() => setScreen("orders")} onOpenCustomers={() => setScreen("customers")} onOpenPayouts={() => setScreen("payouts")} />}
       {screen === "storefront" && <Storefront store={store} products={products} categories={categories} onBack={() => setScreen("list")} onOpen={(item) => openDetail(item, "storefront")} />}
       {screen === "detail" && <ProductDetail product={product} store={store} onBack={() => setScreen(detailBack)} onBuy={() => setScreen("success")} />}
