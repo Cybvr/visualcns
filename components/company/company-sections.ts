@@ -25,7 +25,6 @@ export const COMPANY_SECTIONS = [
   { key: "websites-home", label: "Websites", icon: Globe },
   { key: "finance-home", label: "Finance", icon: CreditCard },
   { key: "invoices", label: "Invoices", icon: FileText },
-  { key: "ecommerce-home", label: "Home", icon: Store },
   { key: "products", label: "Products", icon: Package },
   { key: "security-home", label: "Security", icon: Fingerprint },
   { key: "sites", label: "Websites", icon: Globe },

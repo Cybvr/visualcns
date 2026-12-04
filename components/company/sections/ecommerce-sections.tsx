@@ -289,10 +289,6 @@ function StoreFlow() {
   )
 }
 
-export function EcommerceHomeSection() {
-  return <StoreFlow />
-}
-
 export function ProductsSection() {
   return <StoreFlow />
 }

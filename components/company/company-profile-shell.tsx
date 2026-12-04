@@ -60,7 +60,6 @@ const SUBMENU_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   "finance-home": House,
   invoices: FileText,
   documents: FileText,
-  "ecommerce-home": House,
   products: Package,
   billings: CreditCard,
   "security-home": House,
@@ -148,7 +147,7 @@ const MENU_GROUPS = [
     { key: "assets", label: "Assets" },
   ] },
   { key: "finance", label: "Finance", icon: FinanceMark, items: [{ key: "finance-home", label: "Home" }, { key: "invoices", label: "Invoices" }, { key: "documents", label: "Documents" }] },
-  { key: "ecommerce", label: "eCommerce", icon: Store, items: [{ key: "ecommerce-home", label: "Home" }, { key: "products", label: "Products" }] },
+  { key: "ecommerce", label: "eCommerce", icon: Store, items: [{ key: "products", label: "Products" }] },
   // Leads and customers together: everyone the company is selling to or already serves.
   { key: "contacts", label: "Contacts", icon: ContactsMark, items: [{ key: "leads", label: "Leads" }, { key: "customers", label: "Customers" }] },
   { key: "security", label: "Security", icon: SecurityMark, items: [{ key: "security-home", label: "Home" }, { key: "visitors", label: "Visitors" }] },
