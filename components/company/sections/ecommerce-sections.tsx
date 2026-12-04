@@ -6,7 +6,7 @@ import { ArrowLeft, BadgeCheck, Check, ChevronRight, CircleCheck, Clock, Copy, D
 
 import { CompanyDocuments } from "@/components/company/company-documents"
 import { useCompanyPage } from "@/components/company/company-page-context"
-import { CollectionView } from "@/components/dashboard/collection-view"
+import { CollectionView, type CollectionColumn } from "@/components/dashboard/collection-view"
 import { fileLabel, feeOf, initials, money, netOf, useStoreData, type StoreBankAccount, type StoreCustomer, type StoreCustomerStats, type StoreInfo, type StoreOrder, type StorePayout, type StoreProduct, type StoreWallet } from "@/lib/store"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -410,6 +410,11 @@ function CheckoutSuccess({ product, store, order, onBack }: { product: StoreProd
   )
 }
 
+/** First table column: icon and name side by side. */
+function NameCell({ icon, name }: { icon: ReactNode; name: string }) {
+  return <span className="flex items-center gap-3">{icon}<span className="truncate">{name}</span></span>
+}
+
 /** All orders for the store. */
 function StatusBadge({ status, ok }: { status: string; ok: boolean }) {
   return <Badge className={ok ? "border-primary/30 bg-primary/10 text-primary" : "border-border bg-muted text-muted-foreground"}>{status}</Badge>
@@ -433,16 +438,15 @@ function OrdersList({ orders, products, onOpen }: { orders: StoreOrder[]; produc
         onClick: () => onOpen(order),
         ariaLabel: `Open order ${order.id}`,
       })}
-      row={(order) => ({
-        subtitle: `#${order.id} • ${order.buyerName}`,
-        description: fmtDate(order.createdAt),
-        trailing: (
-          <span className="flex items-center gap-2">
-            <span className="font-semibold tabular-nums">{money(order.amount)}</span>
-            <StatusBadge status={order.status} ok={order.status === "Paid"} />
-          </span>
-        ),
-      })}
+      row={(order) => ({ subtitle: `#${order.id} • ${order.buyerName}` })}
+      columns={[
+        { header: "Product", cell: (order) => <NameCell icon={<Receipt className="size-4 text-muted-foreground" aria-hidden="true" />} name={titleOf(order.productId)} /> },
+        { header: "Order", cell: (order) => <span className="text-muted-foreground tabular-nums">#{order.id}</span> },
+        { header: "Buyer", cell: (order) => order.buyerName },
+        { header: "Date", cell: (order) => <span className="text-muted-foreground">{fmtDate(order.createdAt)}</span> },
+        { header: "Amount", align: "right", cell: (order) => <span className="font-semibold tabular-nums">{money(order.amount)}</span> },
+        { header: "Status", cell: (order) => <StatusBadge status={order.status} ok={order.status === "Paid"} /> },
+      ] satisfies CollectionColumn<StoreOrder>[]}
     />
   )
 }
@@ -472,11 +476,14 @@ function CustomersList({ customers, stats }: { customers: StoreCustomer[]; stats
         icon: <span className="grid size-6 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">{initials(customer.name)}</span>,
         placeholder: <Users className="size-8 text-muted-foreground/60" aria-hidden="true" />,
       })}
-      row={(customer) => ({
-        subtitle: customer.email,
-        description: `${money(customer.spent)} spent • ${customer.orders} order${customer.orders === 1 ? "" : "s"}`,
-        trailing: <StatusBadge status={customer.type} ok={customer.type === "Subscriber"} />,
-      })}
+      row={(customer) => ({ subtitle: customer.email })}
+      columns={[
+        { header: "Name", cell: (customer) => <NameCell icon={<span className="grid size-7 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">{initials(customer.name)}</span>} name={customer.name} /> },
+        { header: "Email", cell: (customer) => <span className="text-muted-foreground">{customer.email}</span> },
+        { header: "Spent", align: "right", cell: (customer) => <span className="font-semibold tabular-nums">{money(customer.spent)}</span> },
+        { header: "Orders", align: "right", cell: (customer) => <span className="tabular-nums">{customer.orders}</span> },
+        { header: "Type", cell: (customer) => <StatusBadge status={customer.type} ok={customer.type === "Subscriber"} /> },
+      ] satisfies CollectionColumn<StoreCustomer>[]}
     />
   )
 }
@@ -511,15 +518,13 @@ function PayoutsWallet({ wallet, payouts, onBank }: { wallet: StoreWallet; payou
         icon: <Wallet className="size-4 text-muted-foreground" aria-hidden="true" />,
         placeholder: <Wallet className="size-8 text-muted-foreground/60" aria-hidden="true" />,
       })}
-      row={(payout) => ({
-        subtitle: payout.bankLabel,
-        trailing: (
-          <span className="flex items-center gap-2">
-            <span className="font-semibold tabular-nums">{money(payout.amount)}</span>
-            <Badge className="gap-1 border-primary/30 bg-primary/10 text-primary"><Check className="size-3" />{payout.status}</Badge>
-          </span>
-        ),
-      })}
+      row={(payout) => ({ subtitle: payout.bankLabel })}
+      columns={[
+        { header: "Date", cell: (payout) => <NameCell icon={<Wallet className="size-4 text-muted-foreground" aria-hidden="true" />} name={fmtDate(payout.date)} /> },
+        { header: "Bank", cell: (payout) => <span className="text-muted-foreground">{payout.bankLabel}</span> },
+        { header: "Amount", align: "right", cell: (payout) => <span className="font-semibold tabular-nums">{money(payout.amount)}</span> },
+        { header: "Status", cell: (payout) => <Badge className="gap-1 border-primary/30 bg-primary/10 text-primary"><Check className="size-3" />{payout.status}</Badge> },
+      ] satisfies CollectionColumn<StorePayout>[]}
     />
   )
 }

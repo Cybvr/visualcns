@@ -14,6 +14,7 @@ import { TableBulkBar } from "@/components/dashboard/table-bulk-bar"
 import { PhoneListItem, ThumbnailListItem } from "@/components/dashboard/thumbnail-list-item"
 import { useViewMode, ViewToggle, type ViewMode } from "@/components/dashboard/view-toggle"
 import { Checkbox } from "@/components/ui/checkbox"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useLongPress } from "@/hooks/use-long-press"
 import { useRowSelection } from "@/hooks/use-row-selection"
@@ -21,6 +22,14 @@ import { formatTimestamp } from "@/lib/tasks"
 
 /** What a row shows in list view. The icon, open action and menu come from the card. */
 export type CollectionRow = Pick<MobileDataCardProps, "subtitle" | "description" | "trailing">
+
+/** One column of a list shown as a table: a header and what each row shows under it. */
+export type CollectionColumn<T> = {
+  header: string
+  cell: (item: T) => ReactNode
+  align?: "left" | "right"
+  className?: string
+}
 
 /** The standard menu for one item. Kept under this name for the lists that already use it. */
 export type CollectionItemActions = ItemActions
@@ -55,6 +64,7 @@ export function CollectionView<T>({
   gridClassName,
   row,
   listItem,
+  columns,
   before,
   cardsAfter,
   hasExtraCards = false,
@@ -96,6 +106,8 @@ export function CollectionView<T>({
   row?: (item: T) => CollectionRow
   /** Optional complete list-row renderer for collections that need a richer compact layout. */
   listItem?: (item: T) => ReactNode
+  /** Show the list as a table with these columns, each value in its own column. Phones keep the one-line rows. */
+  columns?: CollectionColumn<T>[]
   /** Shown between the filter bar and the items, e.g. totals or a folder path. */
   before?: ReactNode
   /** More cards at the end of the grid, filtered by the search text. */
@@ -237,6 +249,35 @@ export function CollectionView<T>({
           })}
           {cardsAfter?.(query)}
         </div>
+      ) : view === "list" && columns ? (
+        <Table className="mt-2 text-sm">
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              {columns.map((column) => (
+                <TableHead key={column.header} className={[column.align === "right" ? "text-right" : "", column.className ?? ""].join(" ")}>{column.header}</TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {results.map((item) => {
+              const { onClick, ariaLabel } = cardFor(item)
+              return (
+                <TableRow
+                  key={getKey(item)}
+                  className={onClick ? "cursor-pointer" : undefined}
+                  onClick={onClick ? () => onClick() : undefined}
+                  onKeyDown={onClick ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onClick() } } : undefined}
+                  tabIndex={onClick ? 0 : undefined}
+                  aria-label={onClick ? ariaLabel : undefined}
+                >
+                  {columns.map((column) => (
+                    <TableCell key={column.header} className={[column.align === "right" ? "text-right" : "", column.className ?? ""].join(" ")}>{column.cell(item)}</TableCell>
+                  ))}
+                </TableRow>
+              )
+            })}
+          </TableBody>
+        </Table>
       ) : view === "grid" ? (
         <GridCardList className={gridClassName}>
           {results.map((item) => gridItem ? <Fragment key={getKey(item)}>{gridItem(item)}</Fragment> : (
