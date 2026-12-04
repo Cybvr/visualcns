@@ -739,12 +739,17 @@ function AudiencesList({ flow, act }: { flow: FlowState; act: Act }) {
 
 function KeywordsList({ flow, act }: { flow: FlowState; act: Act }) {
   const [open, setOpen] = useState(false)
-  const words = flow.myKeywords ?? []
+  // Your keywords and the ones research found, as one list (deduped, yours first).
+  const seen = new Set<string>()
+  const words: string[] = []
+  for (const word of [...(flow.myKeywords ?? []), ...(flow.research?.keywords ?? [])]) {
+    const key = word.toLowerCase()
+    if (key && !seen.has(key)) { seen.add(key); words.push(word) }
+  }
   const save = (next: string[]) => act({ action: "keywords", keywords: next })
 
   async function add(value: string) {
-    const have = new Set(words.map((item) => item.toLowerCase()))
-    const fresh = value.split(",").map((item) => item.trim()).filter((item) => item && !have.has(item.toLowerCase()))
+    const fresh = value.split(",").map((item) => item.trim()).filter((item) => item && !seen.has(item.toLowerCase()))
     if (fresh.length) await save([...words, ...fresh])
   }
 
