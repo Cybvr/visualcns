@@ -2,10 +2,19 @@
 
 import { useCallback, useEffect, useMemo, useState, type ComponentProps, type ComponentType, type ReactNode } from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
-import { BadgeDollarSign, ChevronRight, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
+import { usePathname, useRouter } from "next/navigation"
+import { BadgeDollarSign, Check, ChevronRight, ChevronsUpDown, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
 
 import { NgaiMark } from "@/components/agent/ngai-mark"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { getOrganizations, organizationRef, type Organization } from "@/lib/organizations"
 import { ContactsMark, EcommerceMark, FinanceMark, MarketingMark, SecurityMark, SitesMark } from "@/components/brand/product-marks"
 import { useAuth } from "@/components/auth-provider"
 import { BrandLockup } from "@/components/brand-lockup"
@@ -174,27 +183,69 @@ function CompanySidebarLink({ onClick, ...props }: ComponentProps<typeof Link>) 
   )
 }
 
-function CompanyIdentity() {
-  const { company } = useCompanyPage()
+/** A company's logo, or its initial on a tinted tile when it has none. */
+function WorkspaceAvatar({ name, logoUrl, className }: { name: string; logoUrl?: string; className?: string }) {
+  if (logoUrl) return <img src={logoUrl} alt="" className={cn("shrink-0 rounded-md object-cover", className)} />
   return (
-    <div className="flex h-12 min-w-0 flex-1 items-center overflow-hidden">
-      {company.logoUrl ? (
-        <BrandLockup
-          logoSize={20}
-          wordmarkScale={0.9}
-          gapClassName="gap-1"
-          className="min-w-0"
-          textClassName="truncate"
-          brandName={company.name}
-          logoUrl={company.logoUrl}
-        />
-      ) : (
-        <span className="inline-flex min-w-0 items-center gap-1 text-foreground">
-          <span className="grid size-5 shrink-0 place-items-center text-xs font-semibold">{company.name.trim().charAt(0).toUpperCase() || "?"}</span>
-          <span className="truncate text-lg">{company.name}</span>
-        </span>
-      )}
-    </div>
+    <span className={cn("grid shrink-0 place-items-center rounded-md bg-sidebar-primary font-semibold text-sidebar-primary-foreground", className)}>
+      {name.trim().charAt(0).toUpperCase() || "?"}
+    </span>
+  )
+}
+
+/** Current workspace with a menu of the agency's other companies to switch to. Visitors see the name only. */
+function WorkspaceSwitcher() {
+  const { company } = useCompanyPage()
+  const { user } = useAuth()
+  const { isMobile } = useSidebar()
+  const router = useRouter()
+  const [orgs, setOrgs] = useState<Organization[]>([])
+
+  useEffect(() => {
+    if (!user) return
+    let active = true
+    getOrganizations().then((list) => { if (active) setOrgs(list) }).catch(() => {})
+    return () => { active = false }
+  }, [user])
+
+  const others = orgs.filter((org) => org.id !== company.id)
+
+  const trigger = (
+    <SidebarMenuButton size="lg" className="gap-2 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground">
+      <WorkspaceAvatar name={company.name} logoUrl={company.logoUrl} className="size-8 text-sm" />
+      <div className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
+        <span className="truncate text-sm font-medium">{company.name}</span>
+        <span className="truncate text-xs text-muted-foreground">Workspace</span>
+      </div>
+      {user && <ChevronsUpDown className="ml-auto size-4 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden" aria-hidden="true" />}
+    </SidebarMenuButton>
+  )
+
+  if (!user) return <SidebarMenu><SidebarMenuItem>{trigger}</SidebarMenuItem></SidebarMenu>
+
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
+          <DropdownMenuContent className="w-(--radix-dropdown-menu-trigger-width) min-w-60 rounded-lg" align="start" side={isMobile ? "bottom" : "right"} sideOffset={4}>
+            <DropdownMenuLabel className="text-xs text-muted-foreground">Workspaces</DropdownMenuLabel>
+            <DropdownMenuItem className="gap-2 p-2">
+              <WorkspaceAvatar name={company.name} logoUrl={company.logoUrl} className="size-6 text-[11px]" />
+              <span className="truncate">{company.name}</span>
+              <Check className="ml-auto size-4 shrink-0" aria-hidden="true" />
+            </DropdownMenuItem>
+            {others.length > 0 && <DropdownMenuSeparator />}
+            {others.map((org) => (
+              <DropdownMenuItem key={org.id} className="gap-2 p-2" onClick={() => router.push(`/${encodeURIComponent(organizationRef(org))}`)}>
+                <WorkspaceAvatar name={org.name} logoUrl={org.logoUrl} className="size-6 text-[11px]" />
+                <span className="truncate">{org.name}</span>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarMenuItem>
+    </SidebarMenu>
   )
 }
 
@@ -329,13 +380,14 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
       <SidebarProvider className="!min-h-0 flex-1">
         <Sidebar collapsible="icon" className="dashboard-sidebar bg-sidebar text-foreground group-data-[side=left]:!border-r-0 print:hidden">
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden text-foreground">
-            <SidebarHeader className="group-data-[collapsible=icon]:p-1">
-              <div className="flex items-center gap-2 group-data-[collapsible=icon]:justify-center">
+            <SidebarHeader className="gap-2 group-data-[collapsible=icon]:p-1">
+              <div className="flex h-12 items-center gap-2 group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:justify-center">
                 <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
-                  <CompanyIdentity />
+                  <BrandLockup logoSize={22} className="min-w-0" textClassName="truncate" />
                 </div>
                 <SidebarTrigger className="size-8 shrink-0" />
               </div>
+              <WorkspaceSwitcher />
             </SidebarHeader>
             <SidebarContent>
               <SidebarGroup className="group-data-[collapsible=icon]:p-1">
