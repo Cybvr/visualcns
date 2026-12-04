@@ -67,6 +67,16 @@ export function ContactsMark(props: MarkProps) {
   )
 }
 
+/** eCommerce: a shopping bag with its handle over the top. */
+export function EcommerceMark(props: MarkProps) {
+  return (
+    <Mark {...props}>
+      <rect x="18" y="34" width="60" height="54" rx="12" fill="#17c964" style={blend} />
+      <path d="M34 42 V32 A16 16 0 0 1 66 32 V42" fill="none" stroke="#0aa2ff" strokeWidth={9} strokeLinecap="round" style={blend} />
+    </Mark>
+  )
+}
+
 /** Security: a shield with a lock block over it. */
 export function SecurityMark(props: MarkProps) {
   return (
