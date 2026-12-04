@@ -47,6 +47,12 @@ function usePhone() {
 
 export type { CompanyPageAdmin, CompanyPageCompany, CompanyPagePerson } from "@/components/company/company-page-context"
 
+/** Marketing and eCommerce pages use the full width of the screen; other pages keep the 7xl container. */
+const FULL_WIDTH_SECTIONS = new Set<string>([
+  "marketing", "keywords", "competitors", "audiences", "outreach", "projects", "social", "ads", "assets",
+  "ecommerce-home", "products", "create-product", "storefront", "orders", "store-customers", "payouts", "bank",
+])
+
 function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean; onBack?: () => void }) {
   const { company, people, admin, sections, section, sectionHref, projects, updateParams } = useCompanyPage()
   const searchParams = useSearchParams()
@@ -239,7 +245,7 @@ function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean
   const inSidebar = false
 
   return (
-    <main className={embedded ? "w-full min-w-0" : "mx-auto min-h-screen w-full max-w-7xl max-md:bg-page px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 sm:pb-16 sm:pt-8 md:pt-6"}>
+    <main className={embedded ? "w-full min-w-0" : cn("mx-auto min-h-screen w-full max-md:bg-page px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 sm:pb-16 sm:pt-8 md:pt-6", !FULL_WIDTH_SECTIONS.has(section) && "max-w-7xl")}>
       <div className={cn(!inSidebar && "md:grid md:grid-cols-[8rem_minmax(0,1fr)] md:items-start md:gap-6")}>
         <aside className={cn("hidden md:sticky md:top-6", !inSidebar && "md:block")}>
           <SectionNav sections={sections} active={section} href={sectionHref} vertical />

@@ -10,44 +10,16 @@ import { useSubscription } from "@/components/company/company-plan"
 import { SiteThumbnail } from "@/components/ngai/site-thumbnail"
 import { useNgaiChats } from "@/components/ngai/use-ngai-chats"
 import { useNgaiTemplates } from "@/components/ngai/use-ngai-templates"
-import { Button } from "@/components/ui/button"
 import { formatMoney } from "@/lib/billing"
 import { invoiceIsOpen, invoiceIsOverdue } from "@/lib/invoice-reminders"
 import { ngaiPublishedUrl, openInBuilder } from "@/lib/ngai"
 import { invoiceBalance } from "@/lib/portal-model"
 import { planAccess } from "@/lib/subscription"
 import { cn } from "@/lib/utils"
-import { visitDay, visitTime, watchKiosk, watchVisitors, type Visitor, type VisitorKiosk } from "@/lib/visitors"
+import { visitDay, visitTime, watchVisitors, type Visitor } from "@/lib/visitors"
 import { money, useStoreData } from "@/lib/store"
 
-/* Home pages for Websites, Finance and Security: the next step, the key numbers, then the latest items. */
-
-type Step = { title: string; text: string; cta: string; href?: string; onClick?: () => void }
-
-/** `step` is undefined while loading, null when there's nothing to do. */
-function NextStep({ step, done }: { step: Step | null | undefined; done: string }) {
-  if (step === undefined) return <div className="h-40 animate-pulse rounded-lg bg-muted/50" aria-hidden="true" />
-  if (!step) {
-    return (
-      <section aria-label="Next recommended step" className="rounded-lg border border-border bg-card p-5 shadow-sm sm:p-7">
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">All set</p>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{done}</p>
-      </section>
-    )
-  }
-  return (
-    <section aria-label="Next recommended step" className="rounded-lg border border-border bg-card p-5 shadow-sm sm:p-7">
-      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">Next recommended step</p>
-      <h2 className="mt-2 text-xl font-semibold leading-snug tracking-[-0.02em] text-foreground sm:text-2xl">{step.title}</h2>
-      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.text}</p>
-      {step.href ? (
-        <Button asChild className="mt-5"><Link href={step.href}>{step.cta}</Link></Button>
-      ) : (
-        <Button type="button" className="mt-5" onClick={step.onClick}>{step.cta}</Button>
-      )}
-    </section>
-  )
-}
+/* Home pages for Websites, Finance and Security: the key numbers, then the latest items. */
 
 function Stats({ items }: { items: { label: string; value: ReactNode; tone?: "bad" }[] }) {
   return (
@@ -96,20 +68,10 @@ export function WebsitesHomeSection() {
   const open = (path: string) => void openInBuilder(path, async () => user ? user.getIdToken() : null)
   const sites = chats ?? []
   const live = sites.filter((site) => site.slug)
-  const draft = sites.find((site) => !site.slug)
   const connected = (domains ?? []).filter((domain) => domain.status === "connected").length
-
-  const step: Step | null = !sites.length
-    ? { title: "Build your website", text: "Describe your business and get a fast website you can edit yourself, in minutes.", cta: "Start building", onClick: () => open("/admin") }
-    : !live.length && draft
-      ? { title: `Publish ${draft.title}`, text: "Your site is ready to go live. Pick a name and it gets its own address straight away.", cta: "Open and publish", onClick: () => open(`/chat/${encodeURIComponent(draft.id)}`) }
-      : domains && !domains.length
-        ? { title: "Use your own domain", text: "Point yourbusiness.com at your website so customers find you at your own address.", cta: "Connect a domain", href: sectionHref("domains") }
-        : null
 
   return (
     <div className="mt-4">
-      <NextStep step={chats === null || domains === null ? undefined : step} done="Your website is live on your own domain." />
       <Stats items={[
         { label: "Websites", value: chats === null ? "–" : sites.length },
         { label: "Live", value: chats === null ? "–" : live.length },
@@ -168,23 +130,13 @@ export function WebsitesHomeSection() {
   )
 }
 
-/** eCommerce: the store's next step, key numbers and latest orders. */
+/** eCommerce: key numbers and latest orders. */
 export function EcommerceHomeSection() {
   const { sectionHref } = useCompanyPage()
-  const { products, orders, stats, wallet } = useStoreData()
-  const draft = products.find((product) => product.status === "Draft")
-
-  const step: Step | null = !products.length
-    ? { title: "Add your first product", text: "List a digital product, course or service and start selling from your storefront.", cta: "Add product", href: sectionHref("create-product") }
-    : draft
-      ? { title: `Publish ${draft.title}`, text: "You have a product in draft. Publish it so buyers can find and buy it.", cta: "Go to products", href: sectionHref("products") }
-      : wallet.available > 0
-        ? { title: "Withdraw your earnings", text: `${money(wallet.available)} is available to withdraw to your bank.`, cta: "View wallet", href: sectionHref("payouts") }
-        : null
+  const { products, orders, stats } = useStoreData()
 
   return (
     <div className="mt-4">
-      <NextStep step={step} done="Your store is live and selling." />
       <Stats items={[
         { label: "Products", value: stats.products },
         { label: "Total Sales", value: stats.totalSales.toLocaleString() },
@@ -215,14 +167,6 @@ export function FinanceHomeSection() {
   const access = billing === undefined ? null : planAccess(billing)
   const invoiceHref = (id: string) => sectionHref("documents", { doc: `invoice:${id}` })
 
-  const step: Step | null = overdue.length
-    ? { title: `Pay invoice ${overdue[0].invoiceNumber}`, text: `${formatMoney(invoiceBalance(overdue[0]), overdue[0].currency)} is overdue${overdue.length > 1 ? `, with ${overdue.length - 1} more overdue` : ""}.`, cta: "View invoice", href: invoiceHref(overdue[0].id) }
-    : open.length
-      ? { title: `Invoice ${open[0].invoiceNumber} is due`, text: `${formatMoney(invoiceBalance(open[0]), open[0].currency)}${open[0].dueOn ? ` due ${new Date(open[0].dueOn).toLocaleDateString(undefined, { dateStyle: "medium" })}` : ""}.`, cta: "View invoice", href: invoiceHref(open[0].id) }
-      : access && !access.allowed
-        ? { title: "Choose a plan", text: "Your plan is paused. Pick a plan to keep Marketing, Pass and more running.", cta: "See plans", href: sectionHref("billings") }
-        : null
-
   const recent = [
     ...invoices.map((item) => ({ id: `invoice-${item.id}`, title: item.title || `Invoice ${item.invoiceNumber}`, meta: invoiceIsOverdue(item) ? "Overdue" : invoiceIsOpen(item) ? "Due" : item.status === "paid" ? "Paid" : "Invoice", href: invoiceHref(item.id), at: String(item.issuedOn || "") })),
     ...contracts.map((item) => ({ id: `contract-${item.id}`, title: item.title, meta: "Contract", href: sectionHref("documents", { doc: `contract:${item.id}` }), at: "" })),
@@ -231,7 +175,6 @@ export function FinanceHomeSection() {
 
   return (
     <div className="mt-4">
-      <NextStep step={step} done="Nothing to pay right now." />
       <Stats items={[
         { label: "Outstanding", value: formatMoney(owed, currency) },
         { label: "Overdue", value: overdue.length, tone: overdue.length ? "bad" : undefined },
@@ -251,17 +194,15 @@ export function FinanceHomeSection() {
   )
 }
 
-/** Security (Pass): who's in now, recent visits, and the front-desk sign-in. */
+/** Security (Pass): who's in now and recent visits. */
 export function SecurityHomeSection() {
   const { company, visitorAgencyId, sectionHref } = useCompanyPage()
   const [visitors, setVisitors] = useState<Visitor[] | null>(null)
-  const [kiosk, setKiosk] = useState<VisitorKiosk | null | undefined>(undefined)
 
   useEffect(() => {
     if (!visitorAgencyId) return
     return watchVisitors(visitorAgencyId, company.id, setVisitors, () => setVisitors([]))
   }, [company.id, visitorAgencyId])
-  useEffect(() => watchKiosk(company.id, setKiosk, () => setKiosk(null)), [company.id])
 
   const counts = useMemo(() => {
     const list = visitors ?? []
@@ -275,17 +216,8 @@ export function SecurityHomeSection() {
     }
   }, [visitors])
 
-  const step: Step | null | undefined = kiosk === undefined || visitors === null
-    ? undefined
-    : !kiosk?.enabled
-      ? { title: "Set up front-desk sign-in", text: "Turn on visitor sign-in to replace the paper visitor book. Guests sign in on a tablet or their phone, and hosts get an email.", cta: "Set up sign-in", href: sectionHref("visitors") }
-      : counts.onSite
-        ? { title: `${counts.onSite} ${counts.onSite === 1 ? "visitor is" : "visitors are"} on site`, text: "Sign people out when they leave, so your list stays accurate.", cta: "See who's in", href: sectionHref("visitors") }
-        : null
-
   return (
     <div className="mt-4">
-      <NextStep step={step} done="Front-desk sign-in is on. Nobody is on site right now." />
       <Stats items={[
         { label: "On site now", value: visitors === null ? "–" : counts.onSite },
         { label: "Today", value: visitors === null ? "–" : counts.today },

@@ -124,7 +124,7 @@ function StoreDashboard({ store, products, categories, onAdd, onOpen }: {
 
 function ProductTypes({ onClose, onPick }: { onClose: () => void; onPick: (type: string) => void }) {
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-3">
+    <div className="flex w-full min-w-0 flex-col gap-3">
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">Choose what you&apos;re selling</p>
         <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close"><X /></Button>
@@ -153,7 +153,7 @@ function ProductBuilder({ productType, title, onTitleChange, onBack, onPreview }
   const [payWhatYouWant, setPayWhatYouWant] = useState(false)
   const [published, setPublished] = useState(false)
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
+    <div className="flex w-full min-w-0 flex-col gap-4">
       <div className="flex items-center justify-between">
         <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft /> Back</Button>
         <h3 className="text-sm font-medium">New {productType}</h3>
@@ -220,7 +220,7 @@ function Storefront({ store, products, categories, onBack, onOpen }: { store: St
   const [filter, setFilter] = useState("All")
   const visible = products.filter((product) => filter === "All" || product.category === filter)
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
+    <div className="flex w-full min-w-0 flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
         <Button variant="ghost" size="icon" onClick={onBack} aria-label="Back"><ArrowLeft /></Button>
         <Badge variant="outline" className="gap-2 py-1 pl-1 pr-3">
@@ -268,7 +268,7 @@ function Storefront({ store, products, categories, onBack, onOpen }: { store: St
 function ProductDetail({ product, store, onBack, onBuy }: { product: StoreProduct; store: StoreInfo; onBack: () => void; onBuy: () => void }) {
   const off = product.compareAt ? Math.round((1 - product.price / product.compareAt) * 100) : 0
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+    <div className="flex w-full min-w-0 flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
         <Button variant="ghost" size="icon" onClick={onBack} aria-label="Back"><ArrowLeft /></Button>
         <Badge variant="outline">{store.url}</Badge>
@@ -324,7 +324,7 @@ function DetailRow({ label, value }: { label: string; value: ReactNode }) {
 function OrderDetail({ product, order, onBack, onWallet }: { product: StoreProduct; order: StoreOrder; onBack: () => void; onWallet: () => void }) {
   const date = `${new Date(order.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} • ${new Date(order.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
+    <div className="flex w-full min-w-0 flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
         <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft /> Order #{order.id}</Button>
         <Badge className="border-primary/30 bg-primary/10 text-primary">Paid</Badge>
@@ -369,7 +369,7 @@ function OrderDetail({ product, order, onBack, onWallet }: { product: StoreProdu
 /** Buyer's confirmation after checkout: delivery and receipt. */
 function CheckoutSuccess({ product, store, order, onBack }: { product: StoreProduct; store: StoreInfo; order: StoreOrder; onBack: () => void }) {
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
+    <div className="flex w-full min-w-0 flex-col gap-4">
       <div className="flex items-center justify-center">
         <Badge variant="outline" className="gap-2 py-1 pl-1 pr-3">
           <span className="grid size-5 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">{store.sellerName}</span>
@@ -529,7 +529,7 @@ function BankWithdrawals({ bank, onBack }: { bank: StoreBankAccount; onBack: () 
   const [autoPayout, setAutoPayout] = useState(bank.autoPayoutWeekly)
   const [saved, setSaved] = useState(false)
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
+    <div className="flex w-full min-w-0 flex-col gap-4">
       <div className="flex items-center gap-2">
         <Button variant="ghost" size="icon" onClick={onBack} aria-label="Back"><ArrowLeft /></Button>
         <h2 className="text-lg font-semibold">Bank Account &amp; Withdrawals</h2>
@@ -594,7 +594,7 @@ function StoreFlow({ initialScreen = "list" }: { initialScreen?: StoreScreen }) 
   const openDetail = (item: StoreProduct, from: StoreScreen) => { setProduct(item); setDetailBack(from); setScreen("detail") }
 
   return (
-    <div className="mx-auto mt-5 w-full max-w-6xl min-w-0">
+    <div className="mt-5 w-full min-w-0">
       {screen === "list" && <StoreDashboard store={store} products={products} categories={categories} onAdd={() => setScreen("types")} onOpen={(item) => openDetail(item, "list")} />}
       {screen === "storefront" && <Storefront store={store} products={products} categories={categories} onBack={() => setScreen("list")} onOpen={(item) => openDetail(item, "storefront")} />}
       {screen === "detail" && <ProductDetail product={product} store={store} onBack={() => setScreen(detailBack)} onBuy={() => setScreen("success")} />}

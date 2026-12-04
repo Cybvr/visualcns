@@ -237,7 +237,7 @@ export function MarketingFlowSection() {
   const done = FLOW_STEPS.filter((step) => has(flow, step.key)).length
 
   return (
-    <div className="mx-auto mt-5 w-full max-w-3xl min-w-0">
+    <div className="mt-5 w-full min-w-0">
       {!started ? (
         <form onSubmit={start} className="mx-auto flex max-w-xl flex-col items-center py-10 text-center sm:py-16">
           <h2 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
@@ -562,8 +562,8 @@ function StepPage({ render }: { render: (flow: FlowState, act: Act) => ReactNode
   const { flow, error, signedOut, act } = useFlow()
   if (signedOut) return <p className="mt-6 text-sm text-muted-foreground">Please sign in to use Marketing.</p>
   if (error) return <p className="mt-6 text-sm text-destructive">{error}</p>
-  if (!flow) return <div className="mx-auto mt-6 h-40 w-full max-w-3xl animate-pulse rounded-xl bg-muted/50" aria-busy="true" />
-  return <div className="mx-auto mt-5 w-full max-w-3xl min-w-0">{render(flow, act)}</div>
+  if (!flow) return <div className="mt-6 h-40 w-full animate-pulse rounded-xl bg-muted/50" aria-busy="true" />
+  return <div className="mt-5 w-full min-w-0">{render(flow, act)}</div>
 }
 
 type Field = { name: string; placeholder: string; required?: boolean; type?: string; multiline?: boolean; options?: { value: string; label: string }[] }
