@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
+import { useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, BadgeCheck, Check, ChevronRight, CircleCheck, Clock, Copy, Download, FileArchive, FileText, ImagePlus, Landmark, Play, Plus, Receipt, Search, Send, Share2, Store, Ticket, UserRound, Users, Wallet, X } from "lucide-react"
 
@@ -26,6 +26,17 @@ const TYPES = [
 ]
 
 const fmtDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+
+/** Props that make a Card behave like a button: pointer, keyboard, focus ring. */
+function interactiveCard(onActivate: () => void) {
+  return {
+    role: "button" as const,
+    tabIndex: 0,
+    onClick: onActivate,
+    onKeyDown: (event: ReactKeyboardEvent) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onActivate() } },
+    className: "cursor-pointer py-0 transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+  }
+}
 
 export function InvoicesSection() {
   const { invoices, sectionHref } = useCompanyPage()
@@ -84,7 +95,8 @@ function StoreStats({ stats }: { stats: { products: number; totalSales: number; 
 
 function ProductCard({ product, store, onOpen }: { product: StoreProduct; store: StoreInfo; onOpen: () => void }) {
   const [copied, setCopied] = useState(false)
-  const copyLink = () => {
+  const copyLink = (event: ReactMouseEvent) => {
+    event.stopPropagation()
     navigator.clipboard?.writeText(`https://${store.url}/${product.id}`).then(() => {
       setCopied(true)
       setTimeout(() => setCopied(false), 1500)
@@ -92,7 +104,7 @@ function ProductCard({ product, store, onOpen }: { product: StoreProduct; store:
   }
   const published = product.status === "Published"
   return (
-    <Card className="py-0">
+    <Card {...interactiveCard(onOpen)}>
       <CardContent className="flex flex-col gap-3 p-3">
         <div className="flex gap-3">
           <img src={product.image} alt="" className="size-16 shrink-0 rounded-md object-cover" />
@@ -111,10 +123,7 @@ function ProductCard({ product, store, onOpen }: { product: StoreProduct; store:
             </div>
           </div>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" className="flex-1" onClick={copyLink}>{copied ? <Check /> : <Copy />} {copied ? "Copied" : "Copy Link"}</Button>
-          <Button variant="outline" size="sm" className="flex-1" onClick={onOpen}>Preview</Button>
-        </div>
+        <Button variant="outline" size="sm" onClick={copyLink}>{copied ? <Check /> : <Copy />} {copied ? "Copied link" : "Copy Link"}</Button>
       </CardContent>
     </Card>
   )
@@ -122,7 +131,7 @@ function ProductCard({ product, store, onOpen }: { product: StoreProduct; store:
 
 function RecentOrder({ product, order, onOpen }: { product: StoreProduct; order: StoreOrder; onOpen: () => void }) {
   return (
-    <Card className="cursor-pointer py-0 transition-colors hover:bg-accent/40" onClick={onOpen}>
+    <Card {...interactiveCard(onOpen)}>
       <CardContent className="flex items-center justify-between gap-3 p-3">
         <div className="min-w-0">
           <p className="text-sm font-medium">Latest order · #{order.id}</p>
@@ -315,14 +324,14 @@ function Storefront({ store, products, categories, onBack, onOpen }: { store: St
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         {visible.map((product) => (
-          <Card key={product.id} className="py-0">
+          <Card key={product.id} {...interactiveCard(() => onOpen(product))}>
             <CardContent className="flex items-center gap-3 p-3">
               <img src={product.image} alt="" className="size-16 shrink-0 rounded-md object-cover" />
               <div className="min-w-0 flex-1">
                 <h3 className="truncate font-medium">{product.title}</h3>
                 <p className="font-semibold">{money(product.price)}</p>
               </div>
-              <Button className="shrink-0" onClick={() => onOpen(product)}>View</Button>
+              <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
             </CardContent>
           </Card>
         ))}
@@ -488,7 +497,7 @@ function OrdersList({ orders, products, onBack, onOpen }: { orders: StoreOrder[]
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         {orders.map((order) => (
-          <Card key={order.id} className="cursor-pointer py-0 transition-colors hover:bg-accent/40" onClick={() => onOpen(order)}>
+          <Card key={order.id} {...interactiveCard(() => onOpen(order))}>
             <CardContent className="flex items-center justify-between gap-3 p-3">
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">{titleOf(order.productId)}</p>
