@@ -14,7 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { getOrganizations, organizationRef, type Organization } from "@/lib/organizations"
+import { getOrganization, organizationRef, type Organization } from "@/lib/organizations"
 import { ContactsMark, EcommerceMark, FinanceMark, MarketingMark, SecurityMark, SitesMark } from "@/components/brand/product-marks"
 import { useAuth } from "@/components/auth-provider"
 import { BrandLockup } from "@/components/brand-lockup"
@@ -193,22 +193,27 @@ function WorkspaceAvatar({ name, logoUrl, className }: { name: string; logoUrl?:
   )
 }
 
-/** Current workspace with a menu of the agency's other companies to switch to. Visitors see the name only. */
+/** Current company, with a menu of the signed-in user's other companies to switch between. */
 function WorkspaceSwitcher() {
   const { company } = useCompanyPage()
-  const { user } = useAuth()
+  const { user, appUser } = useAuth()
   const { isMobile } = useSidebar()
   const router = useRouter()
   const [orgs, setOrgs] = useState<Organization[]>([])
 
   useEffect(() => {
-    if (!user) return
+    if (!user || !appUser) return
+    const ids = Array.from(new Set([appUser.companyId, ...(appUser.companyIds ?? [])].filter(Boolean))) as string[]
+    if (ids.length < 2) return
     let active = true
-    getOrganizations().then((list) => { if (active) setOrgs(list) }).catch(() => {})
+    Promise.all(ids.map((id) => getOrganization(id).catch(() => null)))
+      .then((list) => { if (active) setOrgs(list.filter((org): org is Organization => Boolean(org))) })
     return () => { active = false }
-  }, [user])
+  }, [user, appUser])
 
   const others = orgs.filter((org) => org.id !== company.id)
+  // One company (or a visitor): nothing to switch to, so no menu.
+  const canSwitch = others.length > 0
 
   const trigger = (
     <SidebarMenuButton size="lg" className="gap-2 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground">
@@ -217,11 +222,11 @@ function WorkspaceSwitcher() {
         <span className="truncate text-sm font-medium">{company.name}</span>
         <span className="truncate text-xs text-muted-foreground">Workspace</span>
       </div>
-      {user && <ChevronsUpDown className="ml-auto size-4 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden" aria-hidden="true" />}
+      {canSwitch && <ChevronsUpDown className="ml-auto size-4 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden" aria-hidden="true" />}
     </SidebarMenuButton>
   )
 
-  if (!user) return <SidebarMenu><SidebarMenuItem>{trigger}</SidebarMenuItem></SidebarMenu>
+  if (!canSwitch) return <SidebarMenu><SidebarMenuItem>{trigger}</SidebarMenuItem></SidebarMenu>
 
   return (
     <SidebarMenu>
@@ -229,13 +234,13 @@ function WorkspaceSwitcher() {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
           <DropdownMenuContent className="w-(--radix-dropdown-menu-trigger-width) min-w-60 rounded-lg" align="start" side={isMobile ? "bottom" : "right"} sideOffset={4}>
-            <DropdownMenuLabel className="text-xs text-muted-foreground">Workspaces</DropdownMenuLabel>
+            <DropdownMenuLabel className="text-xs text-muted-foreground">Switch company</DropdownMenuLabel>
             <DropdownMenuItem className="gap-2 p-2">
               <WorkspaceAvatar name={company.name} logoUrl={company.logoUrl} className="size-6 text-[11px]" />
               <span className="truncate">{company.name}</span>
               <Check className="ml-auto size-4 shrink-0" aria-hidden="true" />
             </DropdownMenuItem>
-            {others.length > 0 && <DropdownMenuSeparator />}
+            <DropdownMenuSeparator />
             {others.map((org) => (
               <DropdownMenuItem key={org.id} className="gap-2 p-2" onClick={() => router.push(`/${encodeURIComponent(organizationRef(org))}`)}>
                 <WorkspaceAvatar name={org.name} logoUrl={org.logoUrl} className="size-6 text-[11px]" />
