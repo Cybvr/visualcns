@@ -1,8 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowLeft, Check, ChevronRight, CircleCheck, Copy, FileArchive, FileText, ImagePlus, Play, Plus, Search, Share2, Store, Ticket, UserRound, X } from "lucide-react"
+import { ArrowLeft, Check, ChevronRight, CircleCheck, Copy, Download, FileArchive, FileText, ImagePlus, Play, Plus, Search, Send, Share2, Store, Ticket, UserRound, Wallet, X } from "lucide-react"
 
 import { CompanyDocuments } from "@/components/company/company-documents"
 import { useCompanyPage } from "@/components/company/company-page-context"
@@ -46,8 +46,15 @@ const TYPES = [
 ]
 
 const STORE_URL = "store.app/j"
+const ORDER_ID = "ORD-8492"
+const BUYER = "Alex Rivera"
+const BUYER_EMAIL = "you@example.com"
+const FEE_RATE = 0.05
 
 const money = (value: number) => `$${value.toFixed(2)}`
+const feeOf = (price: number) => +(price * FEE_RATE).toFixed(2)
+const netOf = (price: number) => +(price - feeOf(price)).toFixed(2)
+const fileLabel = (title: string) => `${title.replace(/\s+/g, "_")}_v2.zip`
 
 export function InvoicesSection() {
   const { invoices, sectionHref } = useCompanyPage()
@@ -144,7 +151,24 @@ function ProductCard({ product, onOpen }: { product: Product; onOpen: () => void
   )
 }
 
-function StoreDashboard({ onAdd, onOpen, onPreviewStore }: { onAdd: () => void; onOpen: (product: Product) => void; onPreviewStore: () => void }) {
+function RecentOrder({ product, onOpen }: { product: Product; onOpen: () => void }) {
+  return (
+    <Card className="cursor-pointer py-0 transition-colors hover:bg-accent/40" onClick={onOpen}>
+      <CardContent className="flex items-center justify-between gap-3 p-3">
+        <div className="min-w-0">
+          <p className="text-sm font-medium">Latest order · #{ORDER_ID}</p>
+          <p className="truncate text-sm text-muted-foreground">{product.title} • {BUYER}</p>
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          <span className="font-semibold tabular-nums text-primary">+{money(netOf(product.price))}</span>
+          <ChevronRight className="size-4 text-muted-foreground" />
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+function StoreDashboard({ onAdd, onOpen, onPreviewStore, onOpenOrder, orderProduct }: { onAdd: () => void; onOpen: (product: Product) => void; onPreviewStore: () => void; onOpenOrder: () => void; orderProduct: Product }) {
   const [filter, setFilter] = useState("All")
   const [query, setQuery] = useState("")
   const products = PRODUCTS.filter((product) =>
@@ -155,6 +179,7 @@ function StoreDashboard({ onAdd, onOpen, onPreviewStore }: { onAdd: () => void; 
     <div className="relative flex flex-col gap-4 pb-16">
       <StoreLink onPreview={onPreviewStore} />
       <StoreStats />
+      <RecentOrder product={orderProduct} onOpen={onOpenOrder} />
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
         <Input className="pl-9" placeholder="Search products..." value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search products" />
@@ -262,7 +287,7 @@ function ProductBuilder({ productType, title, onTitleChange, onBack, onPreview }
 }
 
 /** The public product page a buyer sees. */
-function ProductDetail({ product, onBack }: { product: Product; onBack: () => void }) {
+function ProductDetail({ product, onBack, onBuy }: { product: Product; onBack: () => void; onBuy: () => void }) {
   const off = product.compareAt ? Math.round((1 - product.price / product.compareAt) * 100) : 0
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
@@ -297,27 +322,128 @@ function ProductDetail({ product, onBack }: { product: Product; onBack: () => vo
         <CardHeader><CardTitle>Checkout</CardTitle></CardHeader>
         <CardContent className="flex flex-col gap-3">
           <Input type="email" placeholder="you@example.com" aria-label="Email" />
-          <Button size="lg">Buy Now - {money(product.price)}</Button>
+          <Button size="lg" onClick={onBuy}>Buy Now - {money(product.price)}</Button>
         </CardContent>
       </Card>
     </div>
   )
 }
 
+function DetailRow({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="text-right font-medium">{value}</span>
+    </div>
+  )
+}
+
+/** Seller's view of a completed order: earnings, delivery and buyer. */
+function OrderDetail({ product, onBack, onWallet }: { product: Product; onBack: () => void; onWallet: () => void }) {
+  const now = new Date()
+  const date = `${now.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} • ${now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`
+  return (
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+      <div className="flex items-center justify-between gap-2">
+        <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft /> Order #{ORDER_ID}</Button>
+        <Badge className="border-primary/30 bg-primary/10 text-primary">Paid</Badge>
+      </div>
+      <Card>
+        <CardContent className="flex flex-col items-center gap-1 py-6 text-center">
+          <p className="text-sm text-muted-foreground">Net Earnings</p>
+          <p className="text-4xl font-bold tabular-nums">{money(netOf(product.price))}</p>
+          <p className="text-sm"><span className="text-primary">{money(product.price)} sale</span> <span className="text-muted-foreground">• {money(feeOf(product.price))} fee</span></p>
+        </CardContent>
+      </Card>
+      <Card className="gap-3">
+        <CardHeader><CardTitle>Product Sold</CardTitle></CardHeader>
+        <CardContent className="flex items-center gap-4">
+          <img src={product.image} alt="" className="size-16 shrink-0 rounded-md object-cover" />
+          <div className="min-w-0">
+            <p className="font-medium">{product.title}</p>
+            <p className="text-sm text-muted-foreground">{product.type} • Auto-delivered</p>
+            <Badge className="mt-1 border-primary/30 bg-primary/10 text-primary">Delivered</Badge>
+          </div>
+        </CardContent>
+      </Card>
+      <Card className="gap-3">
+        <CardHeader><CardTitle>Customer Details</CardTitle></CardHeader>
+        <CardContent className="flex flex-col divide-y divide-border text-sm">
+          <DetailRow label="Buyer" value={BUYER} />
+          <DetailRow label="Email" value={BUYER_EMAIL} />
+          <DetailRow label="Date" value={date} />
+          <DetailRow label="Payout" value={<span className="text-primary">Added to Wallet</span>} />
+        </CardContent>
+      </Card>
+      <div className="flex gap-3">
+        <Button variant="outline" size="lg" className="flex-1"><Send /> Resend File</Button>
+        <Button size="lg" className="flex-1" onClick={onWallet}><Wallet /> View Wallet</Button>
+      </div>
+    </div>
+  )
+}
+
+/** Buyer's confirmation after checkout: delivery and receipt. */
+function CheckoutSuccess({ product, onBack }: { product: Product; onBack: () => void }) {
+  return (
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+      <div className="flex items-center justify-center">
+        <Badge variant="outline" className="gap-2 py-1 pl-1 pr-3">
+          <span className="grid size-5 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">J</span>
+          {STORE_URL}
+        </Badge>
+      </div>
+      <div className="flex flex-col items-center gap-2 py-2 text-center">
+        <span className="grid size-16 place-items-center rounded-full bg-primary"><Check className="size-8 text-primary-foreground" /></span>
+        <h2 className="text-2xl font-semibold">Payment Successful!</h2>
+        <p className="text-sm text-muted-foreground">Receipt &amp; link sent to {BUYER_EMAIL}</p>
+      </div>
+      <Card className="gap-3">
+        <CardHeader><CardTitle>Instant Delivery</CardTitle></CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          <div className="flex items-center gap-3">
+            <FileText className="size-8 shrink-0 text-muted-foreground" />
+            <div className="min-w-0">
+              <p className="font-medium">{product.title}</p>
+              <p className="truncate text-sm text-muted-foreground">{fileLabel(product.title)} • 14.2 MB</p>
+            </div>
+          </div>
+          <Button size="lg"><Download /> Download File</Button>
+        </CardContent>
+      </Card>
+      <Card className="gap-3">
+        <CardHeader><CardTitle>Order Summary</CardTitle></CardHeader>
+        <CardContent className="flex flex-col divide-y divide-border text-sm">
+          <DetailRow label="Order ID" value={`#${ORDER_ID}`} />
+          <DetailRow label="Amount Paid" value={money(product.price)} />
+          <DetailRow label="Payment Method" value="Card ••• 4242" />
+          <DetailRow label="Access" value="Lifetime Updates" />
+        </CardContent>
+      </Card>
+      <Button variant="outline" size="lg" onClick={onBack}>Back to Store</Button>
+    </div>
+  )
+}
+
 /** Store home and Products share one flow: list, product page, add product, preview. */
 function StoreFlow() {
-  const [screen, setScreen] = useState<"list" | "detail" | "types" | "builder" | "preview">("list")
+  const router = useRouter()
+  const { sectionHref } = useCompanyPage()
+  const [screen, setScreen] = useState<"list" | "detail" | "types" | "builder" | "preview" | "order" | "success">("list")
   const [product, setProduct] = useState<Product>(PRODUCTS[0])
   const [chosenType, setChosenType] = useState("Digital Product")
   const [draftTitle, setDraftTitle] = useState("Creator Notion OS")
+  const orderProduct = PRODUCTS.find((item) => item.id === "notion-os") ?? PRODUCTS[0]
 
   return (
     <div className="mt-5 min-w-0">
-      {screen === "list" && <StoreDashboard onAdd={() => setScreen("types")} onOpen={(item) => { setProduct(item); setScreen("detail") }} onPreviewStore={() => { setProduct(PRODUCTS[0]); setScreen("detail") }} />}
-      {screen === "detail" && <ProductDetail product={product} onBack={() => setScreen("list")} />}
+      {screen === "list" && <StoreDashboard onAdd={() => setScreen("types")} onOpen={(item) => { setProduct(item); setScreen("detail") }} onPreviewStore={() => { setProduct(PRODUCTS[0]); setScreen("detail") }} onOpenOrder={() => setScreen("order")} orderProduct={orderProduct} />}
+      {screen === "detail" && <ProductDetail product={product} onBack={() => setScreen("list")} onBuy={() => setScreen("success")} />}
       {screen === "types" && <ProductTypes onClose={() => setScreen("list")} onPick={(type) => { setChosenType(type); setScreen("builder") }} />}
       {screen === "builder" && <ProductBuilder productType={chosenType} title={draftTitle} onTitleChange={setDraftTitle} onBack={() => setScreen("types")} onPreview={() => setScreen("preview")} />}
-      {screen === "preview" && <ProductDetail product={{ ...PRODUCTS[0], title: draftTitle }} onBack={() => setScreen("builder")} />}
+      {screen === "preview" && <ProductDetail product={{ ...PRODUCTS[0], title: draftTitle }} onBack={() => setScreen("builder")} onBuy={() => setScreen("success")} />}
+      {screen === "order" && <OrderDetail product={orderProduct} onBack={() => setScreen("list")} onWallet={() => router.push(sectionHref("billings"))} />}
+      {screen === "success" && <CheckoutSuccess product={product} onBack={() => setScreen("list")} />}
     </div>
   )
 }
