@@ -1,12 +1,13 @@
 "use client"
 
+import { EllipsisVertical } from "lucide-react"
 import { Fragment, useEffect, useState, type ComponentType, type ReactNode } from "react"
 
 import { CompanyEmptyState } from "@/components/company/empty-state"
 import { MOBILE_LIST_CARD } from "@/components/dashboard/compact-list-row"
 import { useFilterBar, type SortDirection, type SortOption } from "@/components/dashboard/filter-bar"
 import { GridCard, GridCardList, type GridCardProps } from "@/components/dashboard/grid-card"
-import type { ItemActions } from "@/components/dashboard/item-menu"
+import { hasItemActions, ItemActionsMenu, type ItemActions } from "@/components/dashboard/item-menu"
 import { ListSkeleton } from "@/components/dashboard/list-search"
 import { MobileDataCard, type MobileDataCardProps } from "@/components/dashboard/mobile-data-card"
 import { TableFilterBar, type TableFilterBarProps } from "@/components/dashboard/table-filter-bar"
@@ -14,6 +15,7 @@ import { TableBulkBar } from "@/components/dashboard/table-bulk-bar"
 import { PhoneListItem, ThumbnailListItem } from "@/components/dashboard/thumbnail-list-item"
 import { useViewMode, ViewToggle, type ViewMode } from "@/components/dashboard/view-toggle"
 import { Checkbox } from "@/components/ui/checkbox"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useLongPress } from "@/hooks/use-long-press"
@@ -256,11 +258,13 @@ export function CollectionView<T>({
               {columns.map((column) => (
                 <TableHead key={column.header} className={[column.align === "right" ? "text-right" : "", column.className ?? ""].join(" ")}>{column.header}</TableHead>
               ))}
+              {results.some((item) => hasItemActions(cardFor(item).actions)) && <TableHead className="w-10"><span className="sr-only">Actions</span></TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
             {results.map((item) => {
-              const { onClick, ariaLabel } = cardFor(item)
+              const { onClick, ariaLabel, actions: menuActions, menuLabel = "More options" } = cardFor(item)
+              const hasMenu = results.some((other) => hasItemActions(cardFor(other).actions))
               return (
                 <TableRow
                   key={getKey(item)}
@@ -273,6 +277,20 @@ export function CollectionView<T>({
                   {columns.map((column) => (
                     <TableCell key={column.header} className={[column.align === "right" ? "text-right" : "", column.className ?? ""].join(" ")}>{column.cell(item)}</TableCell>
                   ))}
+                  {hasMenu && (
+                    <TableCell className="w-10 text-right" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
+                      {hasItemActions(menuActions) && (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <button type="button" aria-label={menuLabel} title={menuLabel} className="flex size-8 items-center justify-center rounded-full text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
+                              <EllipsisVertical className="size-5" aria-hidden="true" />
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end"><ItemActionsMenu actions={menuActions} /></DropdownMenuContent>
+                        </DropdownMenu>
+                      )}
+                    </TableCell>
+                  )}
                 </TableRow>
               )
             })}

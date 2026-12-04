@@ -7,10 +7,11 @@ import { ArrowLeft, BadgeCheck, Check, ChevronRight, CircleCheck, Clock, Copy, D
 import { CompanyDocuments } from "@/components/company/company-documents"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { CollectionView, type CollectionColumn } from "@/components/dashboard/collection-view"
-import { fileLabel, feeOf, initials, money, netOf, useStoreData, type StoreBankAccount, type StoreCustomer, type StoreCustomerStats, type StoreInfo, type StoreOrder, type StorePayout, type StoreProduct, type StoreWallet } from "@/lib/store"
+import { fileLabel, feeOf, initials, money, netOf, useStoreData, type StoreBankAccount, type StoreCustomer, type StoreInfo, type StoreOrder, type StorePayout, type StoreProduct, type StoreWallet } from "@/lib/store"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -420,7 +421,7 @@ function StatusBadge({ status, ok }: { status: string; ok: boolean }) {
   return <Badge className={ok ? "border-primary/30 bg-primary/10 text-primary" : "border-border bg-muted text-muted-foreground"}>{status}</Badge>
 }
 
-function OrdersList({ orders, products, onOpen }: { orders: StoreOrder[]; products: StoreProduct[]; onOpen: (order: StoreOrder) => void }) {
+function OrdersList({ orders, products, onOpen, onDelete }: { orders: StoreOrder[]; products: StoreProduct[]; onOpen: (order: StoreOrder) => void; onDelete: (id: string) => void }) {
   const titleOf = (id: string) => products.find((product) => product.id === id)?.title ?? "Product"
   return (
     <CollectionView
@@ -430,6 +431,14 @@ function OrdersList({ orders, products, onOpen }: { orders: StoreOrder[]; produc
       searchPlaceholder="Search orders"
       viewKey="store-orders"
       fixedView="list"
+      itemActions={(order) => ({
+        noun: "order",
+        name: `#${order.id}`,
+        onOpen: () => onOpen(order),
+        extra: <DropdownMenuItem onSelect={() => void navigator.clipboard?.writeText(order.id)}>Copy order ID</DropdownMenuItem>,
+        onDelete: () => onDelete(order.id),
+        deleteMessage: `Order #${order.id} will be removed from your orders.`,
+      })}
       empty={{ icon: Receipt, title: "No orders yet", description: "Orders appear here when someone buys from your store." }}
       card={(order) => ({
         title: titleOf(order.productId),
@@ -452,15 +461,7 @@ function OrdersList({ orders, products, onOpen }: { orders: StoreOrder[]; produc
 }
 
 /** Buyers and subscribers of the store. */
-function CustomersList({ customers, stats }: { customers: StoreCustomer[]; stats: StoreCustomerStats }) {
-  const summary = (
-    <Card className="mt-4 py-0">
-      <CardContent className="grid grid-cols-2 divide-x divide-border px-0 py-4 text-center">
-        <div><p className="text-2xl font-bold tabular-nums">{stats.totalBuyers}</p><p className="text-sm text-muted-foreground">Total Buyers</p></div>
-        <div><p className="text-2xl font-bold tabular-nums">{stats.activeSubscribers}</p><p className="text-sm text-muted-foreground">Active Subscribers</p></div>
-      </CardContent>
-    </Card>
-  )
+function CustomersList({ customers, onDelete }: { customers: StoreCustomer[]; onDelete: (id: string) => void }) {
   return (
     <CollectionView
       items={customers}
@@ -469,7 +470,13 @@ function CustomersList({ customers, stats }: { customers: StoreCustomer[]; stats
       searchPlaceholder="Search customers"
       viewKey="store-customers-list"
       fixedView="list"
-      before={summary}
+      itemActions={(customer) => ({
+        noun: "customer",
+        name: customer.name,
+        extra: <DropdownMenuItem onSelect={() => void navigator.clipboard?.writeText(customer.email)}>Copy email</DropdownMenuItem>,
+        onDelete: () => onDelete(customer.id),
+        deleteMessage: `${customer.name} will be removed from your customers.`,
+      })}
       empty={{ icon: Users, title: "No customers yet", description: "Buyers and subscribers show up here after their first order." }}
       card={(customer) => ({
         title: customer.name,
@@ -489,7 +496,7 @@ function CustomersList({ customers, stats }: { customers: StoreCustomer[]; stats
 }
 
 /** Wallet balance and payout history. */
-function PayoutsWallet({ wallet, payouts, onBank }: { wallet: StoreWallet; payouts: StorePayout[]; onBank: () => void }) {
+function PayoutsWallet({ wallet, payouts, onBank, onDelete }: { wallet: StoreWallet; payouts: StorePayout[]; onBank: () => void; onDelete: (id: string) => void }) {
   const summary = (
     <div className="mt-4 grid gap-4 sm:grid-cols-2 sm:items-start">
       <Card>
@@ -511,6 +518,13 @@ function PayoutsWallet({ wallet, payouts, onBank }: { wallet: StoreWallet; payou
       searchPlaceholder="Search payouts"
       viewKey="store-payouts"
       fixedView="list"
+      itemActions={(payout) => ({
+        noun: "payout",
+        name: `${money(payout.amount)} on ${fmtDate(payout.date)}`,
+        extra: <DropdownMenuItem onSelect={() => void navigator.clipboard?.writeText(money(payout.amount))}>Copy amount</DropdownMenuItem>,
+        onDelete: () => onDelete(payout.id),
+        deleteMessage: "This payout will be removed from your history.",
+      })}
       before={summary}
       empty={{ icon: Wallet, title: "No payouts yet", description: "Your withdrawals to the bank will be listed here." }}
       card={(payout) => ({
@@ -587,7 +601,11 @@ type StoreScreen = "list" | "detail" | "types" | "builder" | "preview" | "order"
 
 /** Store home and Products share one flow: list, product page, add product, preview, order, success. */
 function StoreFlow({ initialScreen = "list" }: { initialScreen?: StoreScreen }) {
-  const { store, products, categories, orders, latestOrder, customers, customerStats, wallet, payouts, bank } = useStoreData()
+  const data = useStoreData()
+  const { store, products, categories, latestOrder, wallet, bank } = data
+  const [orders, setOrders] = useState(data.orders)
+  const [customers, setCustomers] = useState(data.customers)
+  const [payouts, setPayouts] = useState(data.payouts)
   const [screen, setScreen] = useState<StoreScreen>(initialScreen)
   const [product, setProduct] = useState<StoreProduct>(products[0])
   const [order, setOrder] = useState<StoreOrder>(latestOrder)
@@ -606,11 +624,11 @@ function StoreFlow({ initialScreen = "list" }: { initialScreen?: StoreScreen }) 
       {screen === "types" && <ProductTypes onClose={() => setScreen("list")} onPick={(type) => { setChosenType(type); setScreen("builder") }} />}
       {screen === "builder" && <ProductBuilder productType={chosenType} title={draftTitle} onTitleChange={setDraftTitle} onBack={() => setScreen("types")} onPreview={() => setScreen("preview")} />}
       {screen === "preview" && <ProductDetail product={{ ...products[0], title: draftTitle }} store={store} onBack={() => setScreen("builder")} onBuy={() => setScreen("success")} />}
-      {screen === "orders" && <OrdersList orders={orders} products={products} onOpen={openOrder} />}
+      {screen === "orders" && <OrdersList orders={orders} products={products} onOpen={openOrder} onDelete={(id) => setOrders((list) => list.filter((item) => item.id !== id))} />}
       {screen === "order" && <OrderDetail product={orderProduct} order={order} onBack={() => setScreen("orders")} onWallet={() => setScreen("payouts")} />}
       {screen === "success" && <CheckoutSuccess product={product} store={store} order={latestOrder} onBack={() => setScreen("list")} />}
-      {screen === "customers" && <CustomersList customers={customers} stats={customerStats} />}
-      {screen === "payouts" && <PayoutsWallet wallet={wallet} payouts={payouts} onBank={() => setScreen("bank")} />}
+      {screen === "customers" && <CustomersList customers={customers} onDelete={(id) => setCustomers((list) => list.filter((item) => item.id !== id))} />}
+      {screen === "payouts" && <PayoutsWallet wallet={wallet} payouts={payouts} onBank={() => setScreen("bank")} onDelete={(id) => setPayouts((list) => list.filter((item) => item.id !== id))} />}
       {screen === "bank" && <BankWithdrawals bank={bank} onBack={() => setScreen("payouts")} />}
     </div>
   )
