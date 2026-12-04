@@ -1,12 +1,13 @@
 "use client"
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type DragEvent, type FormEvent, type ReactNode } from "react"
-import { ArrowRight, Check, ChevronDown, Copy, Download, ExternalLink, ImageIcon, Loader2, Mail, MoreHorizontal, Pencil, Plus, RotateCcw, Search, Tag, Trash2, Upload, X } from "lucide-react"
+import { ArrowRight, Check, ChevronDown, Copy, Download, ExternalLink, ImageIcon, Loader2, Mail, MoreHorizontal, Pencil, Plus, RotateCcw, Search, Swords, Tag, Trash2, Upload, Users, X } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
 import { CompanyPageContext } from "@/components/company/company-page-context"
 import { SocialIcon } from "@/components/company/social-icon"
+import { CollectionView } from "@/components/dashboard/collection-view"
 import { TableFilterBar } from "@/components/dashboard/table-filter-bar"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -670,35 +671,34 @@ export function CompetitorsSection() {
 }
 
 function CompetitorsList({ flow, act }: { flow: FlowState; act: Act }) {
-  const [query, setQuery] = useState("")
-  const competitors = (flow.competitors?.competitors ?? []).filter((item) => matches(query, item.name, item.url))
+  const [open, setOpen] = useState(false)
+  const competitors = flow.competitors?.competitors ?? []
+  const nameOf = (item: { name: string; url: string }) => item.name || hostOf(item.url) || item.url
   return (
-    <div className="space-y-4">
-      <StepBar
-        placeholder="Search competitors"
-        query={query}
-        onQuery={setQuery}
-        title="New competitor"
-        fields={[{ name: "name", placeholder: "Company name" }, { name: "url", placeholder: "Website", required: true }]}
-        onAdd={(values) => act({ action: "add", step: "competitors", ...values })}
+    <>
+      <CollectionView
+        items={competitors}
+        getKey={(item) => item.url}
+        searchFields={(item) => [item.name, item.url]}
+        searchPlaceholder="Search competitors"
+        viewKey="marketing-competitors"
+        fixedView="list"
+        createAction={{ label: "New competitor", onClick: () => setOpen(true) }}
+        empty={{ icon: Swords, title: "No competitors yet", description: "Add the companies you're up against.", action: <Button onClick={() => setOpen(true)}>New competitor</Button> }}
+        card={(item) => ({
+          title: nameOf(item),
+          icon: <Favicon url={item.url} name={nameOf(item)} />,
+        })}
+        row={(item) => ({ subtitle: <a href={item.url} target="_blank" rel="noreferrer" className="hover:underline">{hostOf(item.url) || item.url}</a> })}
+        itemActions={(item) => ({
+          noun: "competitor",
+          name: nameOf(item),
+          onDelete: () => act({ action: "remove", step: "competitors", id: item.url }),
+          deleteMessage: `${nameOf(item)} will be removed from your competitors.`,
+        })}
       />
-      {competitors.length > 0 && (
-        <Card className="p-0">
-          <ul className="divide-y divide-border">
-            {competitors.map((item) => (
-              <li key={item.url} className="flex items-center gap-3 px-5 py-3">
-                <Favicon url={item.url} name={item.name} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{item.name}</p>
-                  <a href={item.url} target="_blank" rel="noreferrer" className="block truncate text-sm text-muted-foreground hover:underline">{hostOf(item.url)}</a>
-                </div>
-                <RemoveButton label={`Remove ${item.name}`} onClick={() => void act({ action: "remove", step: "competitors", id: item.url })} />
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-    </div>
+      <FieldsDialog open={open} onOpenChange={setOpen} title="New competitor" fields={[{ name: "name", placeholder: "Company name" }, { name: "url", placeholder: "Website", required: true }]} submitLabel="Add" onSubmit={(values) => act({ action: "add", step: "competitors", ...values })} />
+    </>
   )
 }
 
@@ -707,42 +707,44 @@ export function AudiencesSection() {
 }
 
 function AudiencesList({ flow, act }: { flow: FlowState; act: Act }) {
-  const [query, setQuery] = useState("")
-  const audiences = (flow.audiences ?? []).filter((item) => matches(query, item.name))
+  const [open, setOpen] = useState(false)
+  const audiences = flow.audiences ?? []
   return (
-    <div className="space-y-4">
-      <StepBar
-        placeholder="Search audiences"
-        query={query}
-        onQuery={setQuery}
-        title="New audience"
-        fields={[{ name: "name", placeholder: "Audience", required: true }]}
-        onAdd={(values) => act({ action: "add", step: "audiences", ...values })}
+    <>
+      <CollectionView
+        items={audiences}
+        getKey={(audience) => audience.id}
+        searchFields={(audience) => [audience.name]}
+        searchPlaceholder="Search audiences"
+        viewKey="marketing-audiences"
+        fixedView="list"
+        createAction={{ label: "New audience", onClick: () => setOpen(true) }}
+        empty={{ icon: Users, title: "No audiences yet", description: "Add the groups of people you want to reach.", action: <Button onClick={() => setOpen(true)}>New audience</Button> }}
+        card={(audience) => ({
+          title: audience.name,
+          icon: <Users className="size-4 text-muted-foreground" aria-hidden="true" />,
+          placeholder: <Users className="size-8 text-muted-foreground/60" aria-hidden="true" />,
+        })}
+        itemActions={(audience) => ({
+          noun: "audience",
+          name: audience.name,
+          onDelete: () => act({ action: "remove", step: "audiences", id: audience.id }),
+          deleteMessage: `${audience.name} will be removed from your audiences.`,
+        })}
       />
-      {audiences.length > 0 && (
-        <Card className="p-0">
-          <ul className="divide-y divide-border">
-            {audiences.map((audience) => (
-              <li key={audience.id} className="flex items-center gap-3 px-5 py-3">
-                <p className="min-w-0 flex-1 text-[15px] font-medium">{audience.name}</p>
-                <RemoveButton label={`Remove ${audience.name}`} onClick={() => void act({ action: "remove", step: "audiences", id: audience.id })} />
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-    </div>
+      <FieldsDialog open={open} onOpenChange={setOpen} title="New audience" fields={[{ name: "name", placeholder: "Audience", required: true }]} submitLabel="Add" onSubmit={(values) => act({ action: "add", step: "audiences", ...values })} />
+    </>
   )
 }
 
 function KeywordsList({ flow, act }: { flow: FlowState; act: Act }) {
-  const [query, setQuery] = useState("")
+  const [open, setOpen] = useState(false)
   const allFound = flow.research?.keywords ?? []
   const allMine = flow.myKeywords ?? []
   const rows = [
     ...allMine.map((word) => ({ word, mine: true })),
     ...allFound.filter((word) => !allMine.some((item) => item.toLowerCase() === word.toLowerCase())).map((word) => ({ word, mine: false })),
-  ].filter((row) => matches(query, row.word))
+  ]
 
   async function add(value: string) {
     const all = [...allFound, ...allMine].map((item) => item.toLowerCase())
@@ -751,22 +753,31 @@ function KeywordsList({ flow, act }: { flow: FlowState; act: Act }) {
   }
 
   return (
-    <div className="space-y-4">
-      <StepBar placeholder="Search keywords" query={query} onQuery={setQuery} title="New keyword" fields={[{ name: "keyword", placeholder: "Keyword", required: true }]} onAdd={(values) => add(values.keyword)} />
-      {rows.length > 0 && (
-        <Card className="p-0">
-          <ul className="divide-y divide-border">
-            {rows.map((row) => (
-              <li key={row.word} className="flex items-center gap-3 px-5 py-3">
-                <Tag className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <p className="min-w-0 flex-1 text-[15px] font-medium">{row.word}</p>
-                {row.mine && <RemoveButton label={`Remove ${row.word}`} onClick={() => void act({ action: "keywords", keywords: allMine.filter((word) => word !== row.word) })} />}
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-    </div>
+    <>
+      <CollectionView
+        items={rows}
+        getKey={(row) => row.word}
+        searchFields={(row) => [row.word]}
+        searchPlaceholder="Search keywords"
+        viewKey="marketing-keywords"
+        fixedView="list"
+        createAction={{ label: "New keyword", onClick: () => setOpen(true) }}
+        empty={{ icon: Tag, title: "No keywords yet", description: "Add the terms you want to rank and be found for.", action: <Button onClick={() => setOpen(true)}>New keyword</Button> }}
+        card={(row) => ({
+          title: row.word,
+          icon: <Tag className="size-4 text-muted-foreground" aria-hidden="true" />,
+          placeholder: <Tag className="size-8 text-muted-foreground/60" aria-hidden="true" />,
+        })}
+        row={(row) => ({ trailing: row.mine ? undefined : <span className="text-xs text-muted-foreground">Suggested</span> })}
+        itemActions={(row) => ({
+          noun: "keyword",
+          name: row.word,
+          onDelete: row.mine ? () => act({ action: "keywords", keywords: allMine.filter((word) => word !== row.word) }) : undefined,
+          deleteMessage: `${row.word} will be removed from your keywords.`,
+        })}
+      />
+      <FieldsDialog open={open} onOpenChange={setOpen} title="New keyword" fields={[{ name: "keyword", placeholder: "Keyword", required: true }]} submitLabel="Add" onSubmit={(values) => add(values.keyword)} />
+    </>
   )
 }
 
