@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useEffect, useMemo, useState, type ReactNode } from "react"
-import { FileText, Globe } from "lucide-react"
+import { FileText, Globe, Package } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
@@ -18,6 +18,7 @@ import { invoiceBalance } from "@/lib/portal-model"
 import { planAccess } from "@/lib/subscription"
 import { cn } from "@/lib/utils"
 import { visitDay, visitTime, watchKiosk, watchVisitors, type Visitor, type VisitorKiosk } from "@/lib/visitors"
+import { money, useStoreData } from "@/lib/store"
 
 /* Home pages for Websites, Finance and Security: the next step, the key numbers, then the latest items. */
 
@@ -163,6 +164,42 @@ export function WebsitesHomeSection() {
           </div>
         </section>
       )}
+    </div>
+  )
+}
+
+/** eCommerce: the store's next step, key numbers and latest orders. */
+export function EcommerceHomeSection() {
+  const { sectionHref } = useCompanyPage()
+  const { products, orders, stats, wallet } = useStoreData()
+  const draft = products.find((product) => product.status === "Draft")
+
+  const step: Step | null = !products.length
+    ? { title: "Add your first product", text: "List a digital product, course or service and start selling from your storefront.", cta: "Add product", href: sectionHref("create-product") }
+    : draft
+      ? { title: `Publish ${draft.title}`, text: "You have a product in draft. Publish it so buyers can find and buy it.", cta: "Go to products", href: sectionHref("products") }
+      : wallet.available > 0
+        ? { title: "Withdraw your earnings", text: `${money(wallet.available)} is available to withdraw to your bank.`, cta: "View wallet", href: sectionHref("payouts") }
+        : null
+
+  return (
+    <div className="mt-4">
+      <NextStep step={step} done="Your store is live and selling." />
+      <Stats items={[
+        { label: "Products", value: stats.products },
+        { label: "Total Sales", value: stats.totalSales.toLocaleString() },
+        { label: "Revenue", value: money(stats.revenue) },
+      ]} />
+      <ListCard title="Recent orders" href={sectionHref("orders")} link="See all" empty="No orders yet.">
+        {orders.slice(0, 5).map((order) => (
+          <li key={order.id}>
+            <Link href={sectionHref("orders")} className="flex items-center justify-between gap-3 py-2.5 text-sm hover:underline-offset-4">
+              <span className="flex min-w-0 items-center gap-2 text-foreground"><Package className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="truncate">{products.find((product) => product.id === order.productId)?.title ?? "Order"}</span></span>
+              <span className="shrink-0 text-xs text-muted-foreground">{money(order.amount)}</span>
+            </Link>
+          </li>
+        ))}
+      </ListCard>
     </div>
   )
 }

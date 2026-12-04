@@ -2,7 +2,7 @@
 
 import { useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowLeft, BadgeCheck, Check, ChevronRight, CircleCheck, Clock, Copy, Download, FileArchive, FileText, ImagePlus, Landmark, Play, Plus, Receipt, Search, Send, Share2, Store, Ticket, UserRound, Users, Wallet, X } from "lucide-react"
+import { ArrowLeft, BadgeCheck, Check, ChevronRight, CircleCheck, Clock, Copy, Download, FileArchive, FileText, ImagePlus, Landmark, Play, Plus, Search, Send, Share2, Store, Ticket, UserRound, Wallet, X } from "lucide-react"
 
 import { CompanyDocuments } from "@/components/company/company-documents"
 import { useCompanyPage } from "@/components/company/company-page-context"
@@ -49,50 +49,6 @@ export function InvoicesSection() {
   )
 }
 
-function StoreLink({ store, onPreview }: { store: StoreInfo; onPreview: () => void }) {
-  const [copied, setCopied] = useState(false)
-  const copy = () => {
-    navigator.clipboard?.writeText(`https://${store.url}`).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
-    }).catch(() => {})
-  }
-  return (
-    <Card className="py-3">
-      <CardContent className="flex items-center justify-between gap-3 px-4">
-        <div className="flex min-w-0 flex-col">
-          <span className="text-xs uppercase tracking-wide text-muted-foreground">Your store</span>
-          <span className="truncate text-sm font-medium">{store.url}</span>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <Button variant="outline" size="sm" onClick={copy} aria-label="Copy store link">{copied ? <Check /> : <Copy />} {copied ? "Copied" : "Copy"}</Button>
-          <Button variant="ghost" size="sm" onClick={onPreview}>Preview</Button>
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
-
-function StoreStats({ stats }: { stats: { products: number; totalSales: number; revenue: number } }) {
-  const tiles = [
-    { label: "Products", value: String(stats.products) },
-    { label: "Total Sales", value: stats.totalSales.toLocaleString() },
-    { label: "Revenue", value: `$${stats.revenue.toLocaleString()}`, accent: true },
-  ]
-  return (
-    <div className="grid grid-cols-3 gap-3">
-      {tiles.map((tile) => (
-        <Card key={tile.label} className="py-0">
-          <CardContent className="px-3 py-3">
-            <p className="truncate text-sm text-muted-foreground">{tile.label}</p>
-            <p className={`mt-1 text-lg font-semibold tabular-nums sm:text-xl ${tile.accent ? "text-primary" : ""}`}>{tile.value}</p>
-          </CardContent>
-        </Card>
-      ))}
-    </div>
-  )
-}
-
 function ProductCard({ product, store, onOpen }: { product: StoreProduct; store: StoreInfo; onOpen: () => void }) {
   const [copied, setCopied] = useState(false)
   const copyLink = (event: ReactMouseEvent) => {
@@ -129,37 +85,12 @@ function ProductCard({ product, store, onOpen }: { product: StoreProduct; store:
   )
 }
 
-function RecentOrder({ product, order, onOpen }: { product: StoreProduct; order: StoreOrder; onOpen: () => void }) {
-  return (
-    <Card {...interactiveCard(onOpen)}>
-      <CardContent className="flex items-center justify-between gap-3 p-3">
-        <div className="min-w-0">
-          <p className="text-sm font-medium">Latest order · #{order.id}</p>
-          <p className="truncate text-sm text-muted-foreground">{product.title} • {order.buyerName}</p>
-        </div>
-        <div className="flex shrink-0 items-center gap-1">
-          <span className="font-semibold tabular-nums text-primary">+{money(netOf(order.amount, order.feeRate))}</span>
-          <ChevronRight className="size-4 text-muted-foreground" />
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
-
-function StoreDashboard({ store, products, categories, stats, order, orderProduct, onAdd, onOpen, onPreviewStore, onOpenOrder, onOpenOrders, onOpenCustomers, onOpenPayouts }: {
+function StoreDashboard({ store, products, categories, onAdd, onOpen }: {
   store: StoreInfo
   products: StoreProduct[]
   categories: string[]
-  stats: { products: number; totalSales: number; revenue: number }
-  order: StoreOrder
-  orderProduct: StoreProduct
   onAdd: () => void
   onOpen: (product: StoreProduct) => void
-  onPreviewStore: () => void
-  onOpenOrder: () => void
-  onOpenOrders: () => void
-  onOpenCustomers: () => void
-  onOpenPayouts: () => void
 }) {
   const [filter, setFilter] = useState("All")
   const [query, setQuery] = useState("")
@@ -169,14 +100,6 @@ function StoreDashboard({ store, products, categories, stats, order, orderProduc
   )
   return (
     <div className="relative flex flex-col gap-4 pb-16">
-      <StoreLink store={store} onPreview={onPreviewStore} />
-      <StoreStats stats={stats} />
-      <div className="grid grid-cols-3 gap-3">
-        <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={onOpenOrders}><Receipt className="size-5" /> Orders</Button>
-        <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={onOpenCustomers}><Users className="size-5" /> Customers</Button>
-        <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={onOpenPayouts}><Wallet className="size-5" /> Payouts</Button>
-      </div>
-      <RecentOrder product={orderProduct} order={order} onOpen={onOpenOrder} />
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
         <Input className="pl-9" placeholder="Search products..." value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search products" />
@@ -661,7 +584,7 @@ type StoreScreen = "list" | "detail" | "types" | "builder" | "preview" | "order"
 
 /** Store home and Products share one flow: list, product page, add product, preview, order, success. */
 function StoreFlow({ initialScreen = "list" }: { initialScreen?: StoreScreen }) {
-  const { store, products, categories, orders, latestOrder, stats, customers, customerStats, wallet, payouts, bank } = useStoreData()
+  const { store, products, categories, orders, latestOrder, customers, customerStats, wallet, payouts, bank } = useStoreData()
   const [screen, setScreen] = useState<StoreScreen>(initialScreen)
   const [product, setProduct] = useState<StoreProduct>(products[0])
   const [order, setOrder] = useState<StoreOrder>(latestOrder)
@@ -674,7 +597,7 @@ function StoreFlow({ initialScreen = "list" }: { initialScreen?: StoreScreen }) 
 
   return (
     <div className="mx-auto mt-5 w-full max-w-6xl min-w-0">
-      {screen === "list" && <StoreDashboard store={store} products={products} categories={categories} stats={stats} order={latestOrder} orderProduct={products.find((item) => item.id === latestOrder.productId) ?? products[0]} onAdd={() => setScreen("types")} onOpen={(item) => openDetail(item, "list")} onPreviewStore={() => setScreen("storefront")} onOpenOrder={() => openOrder(latestOrder)} onOpenOrders={() => setScreen("orders")} onOpenCustomers={() => setScreen("customers")} onOpenPayouts={() => setScreen("payouts")} />}
+      {screen === "list" && <StoreDashboard store={store} products={products} categories={categories} onAdd={() => setScreen("types")} onOpen={(item) => openDetail(item, "list")} />}
       {screen === "storefront" && <Storefront store={store} products={products} categories={categories} onBack={() => setScreen("list")} onOpen={(item) => openDetail(item, "storefront")} />}
       {screen === "detail" && <ProductDetail product={product} store={store} onBack={() => setScreen(detailBack)} onBuy={() => setScreen("success")} />}
       {screen === "types" && <ProductTypes onClose={() => setScreen("list")} onPick={(type) => { setChosenType(type); setScreen("builder") }} />}
