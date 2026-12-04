@@ -2,11 +2,11 @@
 
 import { useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowLeft, Check, ChevronRight, CircleCheck, Copy, Download, FileArchive, FileText, ImagePlus, Play, Plus, Search, Send, Share2, Store, Ticket, UserRound, Wallet, X } from "lucide-react"
+import { ArrowLeft, Check, ChevronRight, CircleCheck, Clock, Copy, Download, FileArchive, FileText, ImagePlus, Landmark, Play, Plus, Receipt, Search, Send, Share2, Store, Ticket, UserRound, Users, Wallet, X } from "lucide-react"
 
 import { CompanyDocuments } from "@/components/company/company-documents"
 import { useCompanyPage } from "@/components/company/company-page-context"
-import { fileLabel, feeOf, money, netOf, useStoreData, type StoreInfo, type StoreOrder, type StoreProduct } from "@/lib/store"
+import { fileLabel, feeOf, initials, money, netOf, useStoreData, type StoreBankAccount, type StoreCustomer, type StoreCustomerStats, type StoreInfo, type StoreOrder, type StorePayout, type StoreProduct, type StoreWallet } from "@/lib/store"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -24,6 +24,8 @@ const TYPES = [
   { name: "Coaching / Service", detail: "1-on-1 calls, audits & custom services", icon: UserRound },
   { name: "Membership", detail: "Recurring monthly or annual access", icon: Store },
 ]
+
+const fmtDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
 
 export function InvoicesSection() {
   const { invoices, sectionHref } = useCompanyPage()
@@ -135,7 +137,7 @@ function RecentOrder({ product, order, onOpen }: { product: StoreProduct; order:
   )
 }
 
-function StoreDashboard({ store, products, categories, stats, order, orderProduct, onAdd, onOpen, onPreviewStore, onOpenOrder }: {
+function StoreDashboard({ store, products, categories, stats, order, orderProduct, onAdd, onOpen, onPreviewStore, onOpenOrder, onOpenOrders, onOpenCustomers, onOpenPayouts }: {
   store: StoreInfo
   products: StoreProduct[]
   categories: string[]
@@ -146,6 +148,9 @@ function StoreDashboard({ store, products, categories, stats, order, orderProduc
   onOpen: (product: StoreProduct) => void
   onPreviewStore: () => void
   onOpenOrder: () => void
+  onOpenOrders: () => void
+  onOpenCustomers: () => void
+  onOpenPayouts: () => void
 }) {
   const [filter, setFilter] = useState("All")
   const [query, setQuery] = useState("")
@@ -157,6 +162,11 @@ function StoreDashboard({ store, products, categories, stats, order, orderProduc
     <div className="relative flex flex-col gap-4 pb-16">
       <StoreLink store={store} onPreview={onPreviewStore} />
       <StoreStats stats={stats} />
+      <div className="grid grid-cols-3 gap-3">
+        <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={onOpenOrders}><Receipt className="size-5" /> Orders</Button>
+        <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={onOpenCustomers}><Users className="size-5" /> Customers</Button>
+        <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={onOpenPayouts}><Wallet className="size-5" /> Payouts</Button>
+      </div>
       <RecentOrder product={orderProduct} order={order} onOpen={onOpenOrder} />
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
@@ -402,26 +412,195 @@ function CheckoutSuccess({ product, store, order, onBack }: { product: StoreProd
   )
 }
 
+/** All orders for the store. */
+function OrdersList({ orders, products, onBack, onOpen }: { orders: StoreOrder[]; products: StoreProduct[]; onBack: () => void; onOpen: (order: StoreOrder) => void }) {
+  const titleOf = (id: string) => products.find((product) => product.id === id)?.title ?? "Product"
+  return (
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+      <div className="flex items-center gap-2">
+        <Button variant="ghost" size="icon" onClick={onBack} aria-label="Back"><ArrowLeft /></Button>
+        <h2 className="text-lg font-semibold">Orders</h2>
+      </div>
+      <div className="flex flex-col gap-3">
+        {orders.map((order) => (
+          <Card key={order.id} className="cursor-pointer py-0 transition-colors hover:bg-accent/40" onClick={() => onOpen(order)}>
+            <CardContent className="flex items-center justify-between gap-3 p-3">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium">{titleOf(order.productId)}</p>
+                <p className="truncate text-sm text-muted-foreground">#{order.id} • {order.buyerName}</p>
+                <p className="text-xs text-muted-foreground">{fmtDate(order.createdAt)}</p>
+              </div>
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                <span className="font-semibold tabular-nums">{money(order.amount)}</span>
+                <Badge className={order.status === "Paid" ? "border-primary/30 bg-primary/10 text-primary" : "border-border bg-muted text-muted-foreground"}>{order.status}</Badge>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** Buyers and subscribers of the store. */
+function CustomersList({ customers, stats, onBack }: { customers: StoreCustomer[]; stats: StoreCustomerStats; onBack: () => void }) {
+  const [query, setQuery] = useState("")
+  const visible = customers.filter((customer) => `${customer.name} ${customer.email}`.toLowerCase().includes(query.trim().toLowerCase()))
+  return (
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+      <div className="flex items-center gap-2">
+        <Button variant="ghost" size="icon" onClick={onBack} aria-label="Back"><ArrowLeft /></Button>
+        <h2 className="text-lg font-semibold">Customers &amp; Subscribers</h2>
+      </div>
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <Input className="pl-9" placeholder="Search buyers or subscribers..." value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search customers" />
+      </div>
+      <Card className="py-0">
+        <CardContent className="grid grid-cols-2 divide-x divide-border px-0 py-4 text-center">
+          <div><p className="text-2xl font-bold tabular-nums">{stats.totalBuyers}</p><p className="text-sm text-muted-foreground">Total Buyers</p></div>
+          <div><p className="text-2xl font-bold tabular-nums">{stats.activeSubscribers}</p><p className="text-sm text-muted-foreground">Active Subscribers</p></div>
+        </CardContent>
+      </Card>
+      {visible.length ? (
+        <div className="flex flex-col gap-3">
+          {visible.map((customer) => (
+            <Card key={customer.id} className="py-0">
+              <CardContent className="flex items-center gap-3 p-3">
+                <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">{initials(customer.name)}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="truncate font-medium">{customer.name}</p>
+                    <Badge className={customer.type === "Subscriber" ? "border-primary/30 bg-primary/10 text-primary" : "border-border bg-muted text-muted-foreground"}>{customer.type}</Badge>
+                  </div>
+                  <p className="truncate text-sm text-muted-foreground">{customer.email}</p>
+                  <p className="text-sm text-muted-foreground">{money(customer.spent)} spent • {customer.orders} order{customer.orders === 1 ? "" : "s"}</p>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <Card><CardContent className="px-4 py-8 text-center text-sm text-muted-foreground">No customers match your search.</CardContent></Card>
+      )}
+    </div>
+  )
+}
+
+/** Wallet balance and payout history. */
+function PayoutsWallet({ wallet, payouts, onBack, onBank }: { wallet: StoreWallet; payouts: StorePayout[]; onBack: () => void; onBank: () => void }) {
+  return (
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+      <div className="flex items-center gap-2">
+        <Button variant="ghost" size="icon" onClick={onBack} aria-label="Back"><ArrowLeft /></Button>
+        <h2 className="text-lg font-semibold">Payouts &amp; Wallet</h2>
+      </div>
+      <Card>
+        <CardContent className="flex flex-col items-center gap-2 py-6 text-center">
+          <p className="text-sm text-muted-foreground">Available to Withdraw</p>
+          <p className="text-4xl font-bold tabular-nums">{money(wallet.available)}</p>
+          <p className="flex items-center gap-1 text-sm"><span className="text-primary">{money(wallet.pending)}</span> <span className="text-muted-foreground">pending settlement</span> <Clock className="size-4 text-muted-foreground" /></p>
+          <Button size="lg" className="mt-2 w-full" onClick={onBank}>Withdraw Funds</Button>
+        </CardContent>
+      </Card>
+      <div className="flex flex-col gap-2">
+        <h3 className="text-lg font-semibold">Payout History</h3>
+        {payouts.map((payout) => (
+          <Card key={payout.id} className="py-0">
+            <CardContent className="flex items-center justify-between gap-3 p-3">
+              <div className="min-w-0">
+                <p className="font-medium">{fmtDate(payout.date)}</p>
+                <p className="truncate text-sm text-muted-foreground">{payout.bankLabel}</p>
+              </div>
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                <span className="font-semibold tabular-nums">{money(payout.amount)}</span>
+                <Badge className="gap-1 border-primary/30 bg-primary/10 text-primary"><Check className="size-3" />{payout.status}</Badge>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+      <Button variant="outline" size="lg" onClick={onBank}><Landmark /> Bank account &amp; withdrawals</Button>
+    </div>
+  )
+}
+
+/** Bank account and auto-payout settings. */
+function BankWithdrawals({ bank, onBack }: { bank: StoreBankAccount; onBack: () => void }) {
+  const [autoPayout, setAutoPayout] = useState(bank.autoPayoutWeekly)
+  const [saved, setSaved] = useState(false)
+  return (
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+      <div className="flex items-center gap-2">
+        <Button variant="ghost" size="icon" onClick={onBack} aria-label="Back"><ArrowLeft /></Button>
+        <h2 className="text-lg font-semibold">Bank Account &amp; Withdrawals</h2>
+      </div>
+      <Card className="py-0">
+        <CardContent className="flex items-center gap-3 p-4">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/15 text-primary"><Landmark className="size-5" /></span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <p className="truncate font-semibold">{bank.bankName} ••• {bank.last4}</p>
+              {bank.verified && <Badge className="border-primary/30 bg-primary/10 text-primary">Verified</Badge>}
+            </div>
+            <p className="text-sm text-muted-foreground">{bank.currency}{bank.isDefault ? " • Verified & Default" : ""}</p>
+          </div>
+        </CardContent>
+      </Card>
+      <form onSubmit={(event) => { event.preventDefault(); setSaved(true) }} className="flex flex-col gap-4">
+        <Card className="py-4">
+          <CardContent className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="bank-holder">Account Holder Name</Label>
+              <Input id="bank-holder" defaultValue={bank.accountHolder} />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="bank-routing">Routing / Sort Code</Label>
+              <Input id="bank-routing" defaultValue={bank.routing} inputMode="numeric" />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="bank-account">Account Number</Label>
+              <Input id="bank-account" defaultValue={`•••• •••• ${bank.last4}`} />
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="py-0">
+          <CardContent className="flex items-center justify-between gap-3 p-4">
+            <Label htmlFor="bank-auto" className="font-normal">Auto-payout every Monday</Label>
+            <Switch id="bank-auto" checked={autoPayout} onCheckedChange={setAutoPayout} />
+          </CardContent>
+        </Card>
+        <Button type="submit" size="lg">{saved ? "Saved" : "Save Withdrawal Settings"}</Button>
+        {saved && <p role="status" className="text-center text-sm text-muted-foreground">Settings saved in this demo.</p>}
+      </form>
+    </div>
+  )
+}
+
 /** Store home and Products share one flow: list, product page, add product, preview, order, success. */
 function StoreFlow() {
-  const router = useRouter()
-  const { sectionHref } = useCompanyPage()
-  const { store, products, categories, latestOrder, stats } = useStoreData()
-  const [screen, setScreen] = useState<"list" | "detail" | "types" | "builder" | "preview" | "order" | "success">("list")
+  const { store, products, categories, orders, latestOrder, stats, customers, customerStats, wallet, payouts, bank } = useStoreData()
+  const [screen, setScreen] = useState<"list" | "detail" | "types" | "builder" | "preview" | "order" | "success" | "orders" | "customers" | "payouts" | "bank">("list")
   const [product, setProduct] = useState<StoreProduct>(products[0])
+  const [order, setOrder] = useState<StoreOrder>(latestOrder)
   const [chosenType, setChosenType] = useState("Digital Product")
   const [draftTitle, setDraftTitle] = useState(products[0].title)
-  const orderProduct = products.find((item) => item.id === latestOrder.productId) ?? products[0]
+  const orderProduct = products.find((item) => item.id === order.productId) ?? products[0]
+  const openOrder = (next: StoreOrder) => { setOrder(next); setScreen("order") }
 
   return (
     <div className="mt-5 min-w-0">
-      {screen === "list" && <StoreDashboard store={store} products={products} categories={categories} stats={stats} order={latestOrder} orderProduct={orderProduct} onAdd={() => setScreen("types")} onOpen={(item) => { setProduct(item); setScreen("detail") }} onPreviewStore={() => { setProduct(products[0]); setScreen("detail") }} onOpenOrder={() => setScreen("order")} />}
+      {screen === "list" && <StoreDashboard store={store} products={products} categories={categories} stats={stats} order={latestOrder} orderProduct={products.find((item) => item.id === latestOrder.productId) ?? products[0]} onAdd={() => setScreen("types")} onOpen={(item) => { setProduct(item); setScreen("detail") }} onPreviewStore={() => { setProduct(products[0]); setScreen("detail") }} onOpenOrder={() => openOrder(latestOrder)} onOpenOrders={() => setScreen("orders")} onOpenCustomers={() => setScreen("customers")} onOpenPayouts={() => setScreen("payouts")} />}
       {screen === "detail" && <ProductDetail product={product} store={store} onBack={() => setScreen("list")} onBuy={() => setScreen("success")} />}
       {screen === "types" && <ProductTypes onClose={() => setScreen("list")} onPick={(type) => { setChosenType(type); setScreen("builder") }} />}
       {screen === "builder" && <ProductBuilder productType={chosenType} title={draftTitle} onTitleChange={setDraftTitle} onBack={() => setScreen("types")} onPreview={() => setScreen("preview")} />}
       {screen === "preview" && <ProductDetail product={{ ...products[0], title: draftTitle }} store={store} onBack={() => setScreen("builder")} onBuy={() => setScreen("success")} />}
-      {screen === "order" && <OrderDetail product={orderProduct} order={latestOrder} onBack={() => setScreen("list")} onWallet={() => router.push(sectionHref("billings"))} />}
+      {screen === "orders" && <OrdersList orders={orders} products={products} onBack={() => setScreen("list")} onOpen={openOrder} />}
+      {screen === "order" && <OrderDetail product={orderProduct} order={order} onBack={() => setScreen("orders")} onWallet={() => setScreen("payouts")} />}
       {screen === "success" && <CheckoutSuccess product={product} store={store} order={latestOrder} onBack={() => setScreen("list")} />}
+      {screen === "customers" && <CustomersList customers={customers} stats={customerStats} onBack={() => setScreen("list")} />}
+      {screen === "payouts" && <PayoutsWallet wallet={wallet} payouts={payouts} onBack={() => setScreen("list")} onBank={() => setScreen("bank")} />}
+      {screen === "bank" && <BankWithdrawals bank={bank} onBack={() => setScreen("payouts")} />}
     </div>
   )
 }

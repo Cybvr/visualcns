@@ -26,6 +26,8 @@ export type StoreInfo = {
   sellerName: string
 }
 
+export type StoreOrderStatus = "Paid" | "Pending" | "Refunded"
+
 export type StoreOrder = {
   id: string
   productId: string
@@ -35,6 +37,7 @@ export type StoreOrder = {
   amount: number
   /** Platform fee as a fraction of the sale, e.g. 0.05. */
   feeRate: number
+  status: StoreOrderStatus
   paymentMethod: string
   access: string
   /** Epoch milliseconds. */
@@ -45,4 +48,47 @@ export type StoreStats = {
   products: number
   totalSales: number
   revenue: number
+}
+
+export type StoreCustomerType = "Subscriber" | "One-time"
+
+export type StoreCustomer = {
+  id: string
+  name: string
+  email: string
+  type: StoreCustomerType
+  spent: number
+  orders: number
+}
+
+export type StoreCustomerStats = {
+  totalBuyers: number
+  activeSubscribers: number
+}
+
+export type StoreWallet = {
+  available: number
+  pending: number
+}
+
+export type StorePayoutStatus = "Paid" | "Pending"
+
+export type StorePayout = {
+  id: string
+  /** Epoch milliseconds. */
+  date: number
+  bankLabel: string
+  amount: number
+  status: StorePayoutStatus
+}
+
+export type StoreBankAccount = {
+  bankName: string
+  last4: string
+  currency: string
+  verified: boolean
+  isDefault: boolean
+  accountHolder: string
+  routing: string
+  autoPayoutWeekly: boolean
 }

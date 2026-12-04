@@ -4,7 +4,9 @@
  * lib/store/index.ts (useStoreData) and the UI stays unchanged.
  */
 
-import type { StoreInfo, StoreOrder, StoreProduct } from "./types"
+import type { StoreBankAccount, StoreCustomer, StoreCustomerStats, StoreInfo, StoreOrder, StorePayout, StoreProduct, StoreWallet } from "./types"
+
+const DAY = 24 * 60 * 60 * 1000
 
 export const STORE_INFO: StoreInfo = {
   url: "store.app/j",
@@ -20,14 +22,38 @@ export const STORE_PRODUCTS: StoreProduct[] = [
   { id: "notion-os", title: "Creator Notion OS", category: "Digital", type: "Digital Product", status: "Draft", price: 29, compareAt: 49, sales: 58, image: "/placeholder.svg", included: ["Complete Notion dashboard template", "Content calendar & CRM", "Lifetime updates & instant download"] },
 ]
 
-export const STORE_LATEST_ORDER: StoreOrder = {
-  id: "ORD-8492",
-  productId: "notion-os",
-  buyerName: "Alex Rivera",
-  buyerEmail: "you@example.com",
-  amount: 29,
-  feeRate: 0.05,
-  paymentMethod: "Card ••• 4242",
-  access: "Lifetime Updates",
-  createdAt: Date.now(),
+export const STORE_ORDERS: StoreOrder[] = [
+  { id: "ORD-8492", productId: "notion-os", buyerName: "Alex Rivera", buyerEmail: "you@example.com", amount: 29, feeRate: 0.05, status: "Paid", paymentMethod: "Card ••• 4242", access: "Lifetime Updates", createdAt: Date.now() },
+  { id: "ORD-8471", productId: "ui-masterclass", buyerName: "Maya Lin", buyerEmail: "maya@example.com", amount: 79, feeRate: 0.05, status: "Paid", paymentMethod: "Card ••• 1881", access: "Lifetime Updates", createdAt: Date.now() - 2 * DAY },
+  { id: "ORD-8455", productId: "brand-audit", buyerName: "Devon Brooks", buyerEmail: "devon@example.com", amount: 120, feeRate: 0.05, status: "Paid", paymentMethod: "Card ••• 4242", access: "One session", createdAt: Date.now() - 6 * DAY },
+  { id: "ORD-8440", productId: "growth-playbook", buyerName: "Alex Rivera", buyerEmail: "alex@example.com", amount: 29, feeRate: 0.05, status: "Paid", paymentMethod: "Card ••• 4242", access: "Lifetime Updates", createdAt: Date.now() - 14 * DAY },
+]
+
+/** The most recent order, used by the dashboard's latest-order card. */
+export const STORE_LATEST_ORDER: StoreOrder = STORE_ORDERS[0]
+
+export const STORE_CUSTOMER_STATS: StoreCustomerStats = { totalBuyers: 52, activeSubscribers: 19 }
+
+export const STORE_CUSTOMERS: StoreCustomer[] = [
+  { id: "alex-rivera", name: "Alex Rivera", email: "alex@example.com", type: "Subscriber", spent: 108, orders: 2 },
+  { id: "maya-lin", name: "Maya Lin", email: "maya@example.com", type: "One-time", spent: 79, orders: 1 },
+  { id: "devon-brooks", name: "Devon Brooks", email: "devon@example.com", type: "Subscriber", spent: 120, orders: 1 },
+]
+
+export const STORE_WALLET: StoreWallet = { available: 1840.5, pending: 515.5 }
+
+export const STORE_PAYOUTS: StorePayout[] = [
+  { id: "payout-1201", date: new Date("2026-12-01").getTime(), bankLabel: "Chase ••• 4821", amount: 920, status: "Paid" },
+  { id: "payout-1117", date: new Date("2026-11-17").getTime(), bankLabel: "Chase ••• 4821", amount: 920.5, status: "Paid" },
+]
+
+export const STORE_BANK: StoreBankAccount = {
+  bankName: "Chase Checking",
+  last4: "4821",
+  currency: "USD",
+  verified: true,
+  isDefault: true,
+  accountHolder: "Jordan Vance",
+  routing: "021000021",
+  autoPayoutWeekly: true,
 }
