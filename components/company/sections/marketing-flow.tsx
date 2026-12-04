@@ -968,6 +968,16 @@ const adFields = (flow: FlowState): Field[] => [
   ...((flow.audiences ?? []).length ? [{ name: "audienceId", placeholder: "No audience", options: flow.audiences!.map((item) => ({ value: item.id, label: item.name })) }] : []),
 ]
 
+function EmailsStep({ flow, act }: { flow: FlowState; act: Act }) {
+  const emails = flow.emails!
+  if (!emails.length) return <Card><p className="text-sm text-muted-foreground">No emails yet.</p></Card>
+  return (
+    <div className="space-y-3">
+      {emails.map((email) => <EmailCard key={email.id} email={email} person={flow.people?.find((p) => p.id === email.personId)} act={act} />)}
+    </div>
+  )
+}
+
 function EmailCard({ email, person, act }: { email: NonNullable<FlowState["emails"]>[number]; person?: NonNullable<FlowState["people"]>[number]; act: Act }) {
   const [editing, setEditing] = useState(false)
   const address = person?.email || email.to
@@ -1154,6 +1164,14 @@ function download(name: string, content: string) {
   link.download = name
   link.click()
   URL.revokeObjectURL(url)
+}
+
+function AdsStep({ flow, act }: { flow: FlowState; act: Act }) {
+  return (
+    <div className="space-y-3">
+      {flow.ads!.map((ad) => <AdCard key={ad.id} ad={ad} flow={flow} act={act} />)}
+    </div>
+  )
 }
 
 function AdCard({ ad, flow, act }: { ad: NonNullable<FlowState["ads"]>[number]; flow: FlowState; act: Act }) {
