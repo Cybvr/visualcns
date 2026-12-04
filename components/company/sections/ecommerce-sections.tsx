@@ -62,7 +62,7 @@ function StoreDashboard({ store, products, categories, onAdd, onOpen }: {
   const [filter, setFilter] = useState("All")
   const visible = products.filter((product) => filter === "All" || product.category === filter)
   const tabs = (
-    <Tabs value={filter} onValueChange={setFilter} className="mt-2">
+    <Tabs value={filter} onValueChange={setFilter} className="mt-5">
       <TabsList className="max-w-full overflow-x-auto">
         {categories.map((item) => (
           <TabsTrigger key={item} value={item}>{item} <span className="ml-1 text-xs text-muted-foreground">{item === "All" ? products.length : products.filter((product) => product.category === item).length}</span></TabsTrigger>
@@ -72,6 +72,8 @@ function StoreDashboard({ store, products, categories, onAdd, onOpen }: {
   )
   const copyLink = (product: StoreProduct) => void navigator.clipboard?.writeText(`https://${store.url}/${product.id}`)
   return (
+    <>
+    {tabs}
     <CollectionView
       items={visible}
       getKey={(product) => product.id}
@@ -79,7 +81,6 @@ function StoreDashboard({ store, products, categories, onAdd, onOpen }: {
       searchPlaceholder="Search products"
       viewKey="store-products"
       initialView="list"
-      before={tabs}
       createAction={{ label: "New product", onClick: onAdd }}
       sorts={[
         { value: "name", label: "Name", get: (product) => product.title.toLowerCase(), ascLabel: "A-Z", descLabel: "Z-A" },
@@ -114,6 +115,7 @@ function StoreDashboard({ store, products, categories, onAdd, onOpen }: {
         { header: "Status", cell: (product) => <StatusBadge status={product.status} ok={product.status === "Published"} /> },
       ] satisfies CollectionColumn<StoreProduct>[]}
     />
+    </>
   )
 }
 

@@ -355,8 +355,8 @@ export function SocialOverview() {
           searchFields={searchPost}
           searchPlaceholder="Search posts"
           viewKey="social-posts"
-          fixedView="grid"
-          gridClassName="mx-auto w-full max-w-3xl grid-cols-3 gap-0.5 sm:grid-cols-3 sm:gap-1 lg:grid-cols-3"
+          initialView="grid"
+          gridClassName="w-full grid-cols-3 gap-0.5 sm:grid-cols-4 sm:gap-1 lg:grid-cols-6"
           gridItem={(post) => <PostTile post={post} onOpen={() => openFeed(post.id)} />}
           loading={!loaded}
           createAction={{ label: "New post", onClick: () => setWriting(true) }}

@@ -7,9 +7,7 @@ import { toast } from "sonner"
 import { useAuth } from "@/components/auth-provider"
 import { CompanyPageContext } from "@/components/company/company-page-context"
 import { SocialIcon } from "@/components/company/social-icon"
-import { CollectionView } from "@/components/dashboard/collection-view"
-import { useFilterBar, type FilterBarProps } from "@/components/dashboard/filter-bar"
-import { TableFilterBar } from "@/components/dashboard/table-filter-bar"
+import { CollectionView, type CollectionColumn } from "@/components/dashboard/collection-view"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -18,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { CLIENT_FILE_MAX_BYTES, uploadFileToStorage } from "@/lib/documents"
-import { FLOW_STEPS, hostOf, type FlowState, type FlowStep, type Person } from "@/lib/marketing-flow"
+import { FLOW_STEPS, hostOf, type Ad, type Email, type FlowState, type FlowStep, type Person } from "@/lib/marketing-flow"
 import { cn } from "@/lib/utils"
 
 /*
@@ -564,28 +562,11 @@ function StepPage({ render }: { render: (flow: FlowState, act: Act) => ReactNode
   const { flow, error, signedOut, act } = useFlow()
   if (signedOut) return <p className="mt-6 text-sm text-muted-foreground">Please sign in to use Marketing.</p>
   if (error) return <p className="mt-6 text-sm text-destructive">{error}</p>
-  if (!flow) return <div className="mx-auto mt-6 h-40 w-full max-w-3xl animate-pulse rounded-xl bg-muted/50" aria-busy="true" />
-  return <div className="mx-auto mt-5 w-full max-w-3xl min-w-0">{render(flow, act)}</div>
+  if (!flow) return <div className="mt-6 h-40 w-full animate-pulse rounded-xl bg-muted/50" aria-busy="true" />
+  return <div className="mt-5 w-full min-w-0">{render(flow, act)}</div>
 }
 
 type Field = { name: string; placeholder: string; required?: boolean; type?: string; multiline?: boolean; options?: { value: string; label: string }[] }
-
-/** The standard filter bar: search, and New opening a small window to add one item. */
-function StepBar({ placeholder, bar, title, fields, onAdd }: {
-  placeholder: string
-  bar: FilterBarProps
-  title: string
-  fields: Field[]
-  onAdd: (values: Record<string, string>) => Promise<void>
-}) {
-  const [open, setOpen] = useState(false)
-  return (
-    <>
-      <TableFilterBar {...bar} placeholder={placeholder} createAction={{ label: title, onClick: () => setOpen(true) }} />
-      <FieldsDialog open={open} onOpenChange={setOpen} title={title} fields={fields} submitLabel="Add" onSubmit={onAdd} />
-    </>
-  )
-}
 
 /** A small window of fields, used to add or edit one item. */
 function FieldsDialog({ open, onOpenChange, title, fields, initial, submitLabel, onSubmit }: {
@@ -827,20 +808,19 @@ type EmailFilter = "all" | "drafts" | "sent"
 
 function OutreachList({ flow, act }: { flow: FlowState; act: Act }) {
   const [filter, setFilter] = useState<EmailFilter>("all")
+  const [adding, setAdding] = useState(false)
+  const [editing, setEditing] = useState<Email | null>(null)
   const all = flow.emails ?? []
   const counts = { all: all.length, drafts: all.filter((email) => !email.sent).length, sent: all.filter((email) => email.sent).length }
-  const personOf = (email: (typeof all)[number]) => flow.people?.find((p) => p.id === email.personId)
-  const { results: emails, bar } = useFilterBar({
-    items: all.filter((email) => filter === "all" || (filter === "sent") === Boolean(email.sent)),
-    search: (email) => [email.subject, email.body, email.to, personOf(email)?.name, personOf(email)?.company, personOf(email)?.email],
-    sorts: [
-      { value: "subject", label: "Subject", get: (email) => email.subject.toLowerCase(), ascLabel: "A-Z", descLabel: "Z-A" },
-      { value: "to", label: "Recipient", get: (email) => (personOf(email)?.name ?? email.to ?? "").toLowerCase(), ascLabel: "A-Z", descLabel: "Z-A" },
-    ],
-  })
+  const personOf = (email: Email) => flow.people?.find((p) => p.id === email.personId)
+  const recipientOf = (email: Email) => personOf(email)?.name || email.to || ""
+  const mailtoOf = (email: Email) => {
+    const address = personOf(email)?.email || email.to
+    return `mailto:${address ? encodeURIComponent(address) : ""}?subject=${encodeURIComponent(email.subject)}&body=${encodeURIComponent(email.body)}`
+  }
+  const editingPerson = editing ? personOf(editing) : undefined
   return (
-    <div className="space-y-4">
-      <StepBar placeholder="Search emails" bar={bar} title="New draft" fields={EMAIL_FIELDS} onAdd={(values) => act({ action: "add", step: "emails", ...values })} />
+    <>
       <Tabs value={filter} onValueChange={(value) => setFilter(value as EmailFilter)}>
         <TabsList>
           {([["all", "All"], ["drafts", "Drafts"], ["sent", "Sent"]] as const).map(([value, label]) => (
@@ -848,8 +828,63 @@ function OutreachList({ flow, act }: { flow: FlowState; act: Act }) {
           ))}
         </TabsList>
       </Tabs>
-      {emails.length > 0 && <EmailsStep flow={{ ...flow, emails }} act={act} />}
-    </div>
+      <CollectionView
+        items={all.filter((email) => filter === "all" || (filter === "sent") === Boolean(email.sent))}
+        getKey={(email) => email.id}
+        searchFields={(email) => [email.subject, email.body, email.to, personOf(email)?.name, personOf(email)?.company, personOf(email)?.email]}
+        searchPlaceholder="Search emails"
+        viewKey="marketing-outreach"
+        initialView="list"
+        sorts={[
+          { value: "subject", label: "Subject", get: (email) => email.subject.toLowerCase(), ascLabel: "A-Z", descLabel: "Z-A" },
+          { value: "to", label: "Recipient", get: (email) => recipientOf(email).toLowerCase(), ascLabel: "A-Z", descLabel: "Z-A" },
+        ]}
+        defaultSort="subject"
+        defaultDirection="asc"
+        createAction={{ label: "New draft", onClick: () => setAdding(true) }}
+        empty={{ icon: Mail, title: "No emails yet", description: "Write a draft to reach the people you found." }}
+        gridItem={(email) => <EmailCard email={email} person={personOf(email)} act={act} />}
+        gridClassName="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+        card={(email) => ({
+          title: email.subject || "No subject",
+          icon: <Mail className="size-4 text-muted-foreground" aria-hidden="true" />,
+          placeholder: <Mail className="size-8 text-muted-foreground/60" aria-hidden="true" />,
+          onClick: () => setEditing(email),
+          ariaLabel: `Edit ${email.subject || "email"}`,
+        })}
+        row={(email) => ({ subtitle: recipientOf(email) })}
+        itemActions={(email) => ({
+          noun: "email",
+          name: email.subject || "No subject",
+          onOpen: () => setEditing(email),
+          extra: (
+            <>
+              <DropdownMenuItem onSelect={() => setEditing(email)}>Edit</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => copy(`${email.subject}\n\n${email.body}`)}>Copy</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => { window.location.href = mailtoOf(email); if (!email.sent) void act({ action: "email", id: email.id, sent: true }) }}>Open in email</DropdownMenuItem>
+            </>
+          ),
+          onDelete: () => act({ action: "remove", step: "emails", id: email.id }),
+          deleteMessage: "This email will be removed.",
+        })}
+        columns={[
+          { header: "Subject", cell: (email) => <span className="flex items-center gap-3"><Mail className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="truncate">{email.subject || "No subject"}</span></span> },
+          { header: "Recipient", cell: (email) => <span className="text-muted-foreground">{recipientOf(email) || "No recipient"}</span> },
+          { header: "Company", cell: (email) => <span className="text-muted-foreground">{personOf(email)?.company ?? ""}</span> },
+          { header: "Status", cell: (email) => <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">{email.sent ? "Sent" : "Draft"}</span> },
+        ] satisfies CollectionColumn<Email>[]}
+      />
+      <FieldsDialog open={adding} onOpenChange={setAdding} title="New draft" fields={EMAIL_FIELDS} submitLabel="Add" onSubmit={(values) => act({ action: "add", step: "emails", ...values })} />
+      <FieldsDialog
+        open={editing !== null}
+        onOpenChange={(open) => { if (!open) setEditing(null) }}
+        title="Edit email"
+        fields={editingPerson ? EMAIL_FIELDS.slice(1) : EMAIL_FIELDS}
+        initial={editing ? { to: editing.to ?? "", subject: editing.subject, body: editing.body } : undefined}
+        submitLabel="Save"
+        onSubmit={(values) => act({ action: "email", id: editing!.id, ...values })}
+      />
+    </>
   )
 }
 
@@ -865,20 +900,64 @@ export function AdsSection() {
 }
 
 function AdsList({ flow, act }: { flow: FlowState; act: Act }) {
-  const audienceOf = (ad: NonNullable<FlowState["ads"]>[number]) => flow.audiences?.find((item) => item.id === ad.audienceId)?.name
-  const { results: ads, bar } = useFilterBar({
-    items: flow.ads ?? [],
-    search: (ad) => [ad.headline, ad.text, ad.cta, audienceOf(ad)],
-    sorts: [
-      { value: "headline", label: "Headline", get: (ad) => (ad.headline || ad.text).toLowerCase(), ascLabel: "A-Z", descLabel: "Z-A" },
-      { value: "audience", label: "Audience", get: (ad) => (audienceOf(ad) ?? "").toLowerCase(), ascLabel: "A-Z", descLabel: "Z-A" },
-    ],
-  })
+  const [adding, setAdding] = useState(false)
+  const [editing, setEditing] = useState<Ad | null>(null)
+  const audienceOf = (ad: Ad) => flow.audiences?.find((item) => item.id === ad.audienceId)?.name
   return (
-    <div className="space-y-4">
-      <StepBar placeholder="Search ads" bar={bar} title="New ad" fields={adFields(flow)} onAdd={(values) => act({ action: "add", step: "ads", ...values })} />
-      {ads.length > 0 && <AdsStep flow={{ ...flow, ads }} act={act} />}
-    </div>
+    <>
+      <CollectionView
+        items={flow.ads ?? []}
+        getKey={(ad) => ad.id}
+        searchFields={(ad) => [ad.headline, ad.text, ad.cta, audienceOf(ad)]}
+        searchPlaceholder="Search ads"
+        viewKey="marketing-ads"
+        initialView="list"
+        sorts={[
+          { value: "headline", label: "Headline", get: (ad) => (ad.headline || ad.text).toLowerCase(), ascLabel: "A-Z", descLabel: "Z-A" },
+          { value: "audience", label: "Audience", get: (ad) => (audienceOf(ad) ?? "").toLowerCase(), ascLabel: "A-Z", descLabel: "Z-A" },
+        ]}
+        defaultSort="headline"
+        defaultDirection="asc"
+        createAction={{ label: "New ad", onClick: () => setAdding(true) }}
+        empty={{ icon: ImageIcon, title: "No ads yet", description: "Write an ad for one of your audiences." }}
+        gridItem={(ad) => <AdCard ad={ad} flow={flow} act={act} />}
+        gridClassName="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+        card={(ad) => ({
+          title: ad.headline || ad.text,
+          imageUrl: ad.image,
+          imageAlt: ad.headline,
+          icon: <ImageIcon className="size-4 text-muted-foreground" aria-hidden="true" />,
+          placeholder: <ImageIcon className="size-8 text-muted-foreground/60" aria-hidden="true" />,
+          onClick: () => setEditing(ad),
+          ariaLabel: `Edit ${ad.headline || "ad"}`,
+        })}
+        row={(ad) => ({ subtitle: audienceOf(ad) })}
+        itemActions={(ad) => ({
+          noun: "ad",
+          name: ad.headline || "Ad",
+          onOpen: () => setEditing(ad),
+          extra: <DropdownMenuItem onSelect={() => setEditing(ad)}>Edit</DropdownMenuItem>,
+          onDelete: () => act({ action: "remove", step: "ads", id: ad.id }),
+          deleteMessage: "This ad will be removed.",
+        })}
+        columns={[
+          { header: "Headline", cell: (ad) => <span className="flex items-center gap-3">{ad.image ? <img src={ad.image} alt="" className="size-8 shrink-0 rounded-md object-cover" /> : <ImageIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}<span className="truncate">{ad.headline || "No headline"}</span></span> },
+          { header: "Audience", cell: (ad) => <span className="text-muted-foreground">{audienceOf(ad) ?? "No audience"}</span> },
+          { header: "Ad text", className: "max-w-md", cell: (ad) => <span className="block max-w-md truncate text-muted-foreground">{ad.text}</span> },
+          { header: "Button", cell: (ad) => <span className="rounded-full border border-border px-3 py-1 text-xs font-medium">{ad.cta}</span> },
+        ] satisfies CollectionColumn<Ad>[]}
+      />
+      <FieldsDialog open={adding} onOpenChange={setAdding} title="New ad" fields={adFields(flow)} submitLabel="Add" onSubmit={(values) => act({ action: "add", step: "ads", ...values })} />
+      <FieldsDialog
+        open={editing !== null}
+        onOpenChange={(open) => { if (!open) setEditing(null) }}
+        title="Edit ad"
+        fields={adFields(flow)}
+        initial={editing ? { text: editing.text, headline: editing.headline, cta: editing.cta, audienceId: editing.audienceId } : undefined}
+        submitLabel="Save"
+        onSubmit={(values) => act({ action: "ad", id: editing!.id, ...values })}
+      />
+    </>
   )
 }
 
@@ -888,16 +967,6 @@ const adFields = (flow: FlowState): Field[] => [
   { name: "cta", placeholder: "Button text" },
   ...((flow.audiences ?? []).length ? [{ name: "audienceId", placeholder: "No audience", options: flow.audiences!.map((item) => ({ value: item.id, label: item.name })) }] : []),
 ]
-
-function EmailsStep({ flow, act }: { flow: FlowState; act: Act }) {
-  const emails = flow.emails!
-  if (!emails.length) return <Card><p className="text-sm text-muted-foreground">No emails yet.</p></Card>
-  return (
-    <div className="space-y-3">
-      {emails.map((email) => <EmailCard key={email.id} email={email} person={flow.people?.find((p) => p.id === email.personId)} act={act} />)}
-    </div>
-  )
-}
 
 function EmailCard({ email, person, act }: { email: NonNullable<FlowState["emails"]>[number]; person?: NonNullable<FlowState["people"]>[number]; act: Act }) {
   const [editing, setEditing] = useState(false)
@@ -1085,14 +1154,6 @@ function download(name: string, content: string) {
   link.download = name
   link.click()
   URL.revokeObjectURL(url)
-}
-
-function AdsStep({ flow, act }: { flow: FlowState; act: Act }) {
-  return (
-    <div className="space-y-3">
-      {flow.ads!.map((ad) => <AdCard key={ad.id} ad={ad} flow={flow} act={act} />)}
-    </div>
-  )
 }
 
 function AdCard({ ad, flow, act }: { ad: NonNullable<FlowState["ads"]>[number]; flow: FlowState; act: Act }) {
