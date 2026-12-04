@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentProps, type ComponentType, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { BadgeDollarSign, Check, ChevronRight, ChevronsUpDown, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
+import { ArrowUpRight, BadgeDollarSign, Check, ChevronRight, ChevronsUpDown, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
 
 import { NgaiMark } from "@/components/agent/ngai-mark"
 import {
@@ -125,6 +125,7 @@ function MenuGroup({ icon: Icon, label, items, active }: {
                 <CompanySidebarLink href={item.href} {...(item.newWindow && !isMobile ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
                   {item.icon && <item.icon className="size-4 shrink-0 max-md:size-[18px]" aria-hidden="true" />}
                   <span className="sidebar-nav-label">{item.label}</span>
+                  {item.newWindow && <ArrowUpRight className="ml-auto size-4 shrink-0 text-muted-foreground" aria-label="Opens in a new window" />}
                   {item.count !== undefined && (
                     <span className="ml-auto inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-semibold tabular-nums text-primary-foreground">
                       {item.count}
@@ -163,7 +164,7 @@ const MENU_GROUPS = [
     { key: "assets", label: "Assets" },
   ] },
   { key: "finance", label: "Finance", icon: FinanceMark, items: [{ key: "finance-home", label: "Home" }, { key: "invoices", label: "Invoices" }, { key: "documents", label: "Documents" }] },
-  { key: "ecommerce", label: "eCommerce", icon: EcommerceMark, items: [{ key: "ecommerce-home", label: "Home" }, { key: "products", label: "All Products" }, { key: "create-product", label: "New Product" }, { key: "storefront", label: "Storefront" }, { key: "orders", label: "Orders" }, { key: "store-customers", label: "Customers" }, { key: "payouts", label: "Payouts" }, { key: "bank", label: "Bank" }] },
+  { key: "ecommerce", label: "eCommerce", icon: EcommerceMark, items: [{ key: "ecommerce-home", label: "Home" }, { key: "products", label: "All Products" }, { key: "create-product", label: "New Product" }, { key: "orders", label: "Orders" }, { key: "store-customers", label: "Customers" }, { key: "payouts", label: "Payouts" }, { key: "bank", label: "Bank" }, { key: "storefront", label: "Storefront" }] },
   // Leads and customers together: everyone the company is selling to or already serves.
   { key: "contacts", label: "Contacts", icon: ContactsMark, items: [{ key: "leads", label: "Leads" }, { key: "customers", label: "Customers" }] },
   { key: "security", label: "Security", icon: SecurityMark, items: [{ key: "security-home", label: "Home" }, { key: "visitors", label: "Visitors" }] },
