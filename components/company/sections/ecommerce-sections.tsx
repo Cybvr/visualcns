@@ -663,6 +663,14 @@ export function ProductsSection() {
   return <StoreFlow />
 }
 
+export function StorefrontSection() {
+  return <StoreFlow initialScreen="storefront" />
+}
+
+export function CreateProductSection() {
+  return <StoreFlow initialScreen="types" />
+}
+
 export function OrdersSection() {
   return <StoreFlow initialScreen="orders" />
 }
