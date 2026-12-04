@@ -11,6 +11,9 @@ const DAY = 24 * 60 * 60 * 1000
 export const STORE_INFO: StoreInfo = {
   url: "store.app/j",
   sellerName: "J",
+  storeName: "J Creator Store",
+  bio: "Digital templates, design courses & 1-on-1 coaching for creators.",
+  verified: true,
 }
 
 export const STORE_CATEGORIES = ["All", "Digital", "Courses", "Tickets", "Services", "Memberships"]

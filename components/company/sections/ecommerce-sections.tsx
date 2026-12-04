@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowLeft, Check, ChevronRight, CircleCheck, Clock, Copy, Download, FileArchive, FileText, ImagePlus, Landmark, Play, Plus, Receipt, Search, Send, Share2, Store, Ticket, UserRound, Users, Wallet, X } from "lucide-react"
+import { ArrowLeft, BadgeCheck, Check, ChevronRight, CircleCheck, Clock, Copy, Download, FileArchive, FileText, ImagePlus, Landmark, Play, Plus, Receipt, Search, Send, Share2, Store, Ticket, UserRound, Users, Wallet, X } from "lucide-react"
 
 import { CompanyDocuments } from "@/components/company/company-documents"
 import { useCompanyPage } from "@/components/company/company-page-context"
@@ -270,6 +270,55 @@ function ProductBuilder({ productType, title, onTitleChange, onBack, onPreview }
         <Button type="submit" size="lg">{published ? "Product published" : "Publish Product"}</Button>
         {published && <p role="status" className="text-center text-sm text-muted-foreground">Product published in this demo.</p>}
       </form>
+    </div>
+  )
+}
+
+/** The public storefront a buyer lands on: store header and product list. */
+function Storefront({ store, products, categories, onBack, onOpen }: { store: StoreInfo; products: StoreProduct[]; categories: string[]; onBack: () => void; onOpen: (product: StoreProduct) => void }) {
+  const [filter, setFilter] = useState("All")
+  const visible = products.filter((product) => filter === "All" || product.category === filter)
+  return (
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+      <div className="flex items-center justify-between gap-2">
+        <Button variant="ghost" size="icon" onClick={onBack} aria-label="Back"><ArrowLeft /></Button>
+        <Badge variant="outline" className="gap-2 py-1 pl-1 pr-3">
+          <span className="grid size-5 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">{store.sellerName}</span>
+          {store.url}
+        </Badge>
+        <Button variant="ghost" size="icon" aria-label="Share"><Share2 /></Button>
+      </div>
+      <Card className="py-0">
+        <CardContent className="flex items-center gap-4 p-4">
+          <span className="grid size-16 shrink-0 place-items-center rounded-full bg-primary text-2xl font-semibold text-primary-foreground">{store.sellerName}</span>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <h2 className="truncate text-xl font-semibold">{store.storeName}</h2>
+              {store.verified && <BadgeCheck className="size-5 shrink-0 text-primary" aria-label="Verified" />}
+            </div>
+            <p className="text-sm text-muted-foreground">{store.bio}</p>
+          </div>
+        </CardContent>
+      </Card>
+      <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter products">
+        {categories.map((item) => (
+          <Button key={item} size="sm" className="shrink-0" variant={filter === item ? "default" : "outline"} aria-pressed={filter === item} onClick={() => setFilter(item)}>{item}</Button>
+        ))}
+      </div>
+      <div className="flex flex-col gap-3">
+        {visible.map((product) => (
+          <Card key={product.id} className="py-0">
+            <CardContent className="flex items-center gap-3 p-3">
+              <img src={product.image} alt="" className="size-16 shrink-0 rounded-md object-cover" />
+              <div className="min-w-0 flex-1">
+                <h3 className="truncate font-medium">{product.title}</h3>
+                <p className="font-semibold">{money(product.price)}</p>
+              </div>
+              <Button className="shrink-0" onClick={() => onOpen(product)}>View</Button>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
     </div>
   )
 }
@@ -577,7 +626,7 @@ function BankWithdrawals({ bank, onBack }: { bank: StoreBankAccount; onBack: () 
   )
 }
 
-type StoreScreen = "list" | "detail" | "types" | "builder" | "preview" | "order" | "success" | "orders" | "customers" | "payouts" | "bank"
+type StoreScreen = "list" | "detail" | "types" | "builder" | "preview" | "order" | "success" | "orders" | "customers" | "payouts" | "bank" | "storefront"
 
 /** Store home and Products share one flow: list, product page, add product, preview, order, success. */
 function StoreFlow({ initialScreen = "list" }: { initialScreen?: StoreScreen }) {
@@ -587,13 +636,16 @@ function StoreFlow({ initialScreen = "list" }: { initialScreen?: StoreScreen }) 
   const [order, setOrder] = useState<StoreOrder>(latestOrder)
   const [chosenType, setChosenType] = useState("Digital Product")
   const [draftTitle, setDraftTitle] = useState(products[0].title)
+  const [detailBack, setDetailBack] = useState<StoreScreen>("list")
   const orderProduct = products.find((item) => item.id === order.productId) ?? products[0]
   const openOrder = (next: StoreOrder) => { setOrder(next); setScreen("order") }
+  const openDetail = (item: StoreProduct, from: StoreScreen) => { setProduct(item); setDetailBack(from); setScreen("detail") }
 
   return (
     <div className="mt-5 min-w-0">
-      {screen === "list" && <StoreDashboard store={store} products={products} categories={categories} stats={stats} order={latestOrder} orderProduct={products.find((item) => item.id === latestOrder.productId) ?? products[0]} onAdd={() => setScreen("types")} onOpen={(item) => { setProduct(item); setScreen("detail") }} onPreviewStore={() => { setProduct(products[0]); setScreen("detail") }} onOpenOrder={() => openOrder(latestOrder)} onOpenOrders={() => setScreen("orders")} onOpenCustomers={() => setScreen("customers")} onOpenPayouts={() => setScreen("payouts")} />}
-      {screen === "detail" && <ProductDetail product={product} store={store} onBack={() => setScreen("list")} onBuy={() => setScreen("success")} />}
+      {screen === "list" && <StoreDashboard store={store} products={products} categories={categories} stats={stats} order={latestOrder} orderProduct={products.find((item) => item.id === latestOrder.productId) ?? products[0]} onAdd={() => setScreen("types")} onOpen={(item) => openDetail(item, "list")} onPreviewStore={() => setScreen("storefront")} onOpenOrder={() => openOrder(latestOrder)} onOpenOrders={() => setScreen("orders")} onOpenCustomers={() => setScreen("customers")} onOpenPayouts={() => setScreen("payouts")} />}
+      {screen === "storefront" && <Storefront store={store} products={products} categories={categories} onBack={() => setScreen("list")} onOpen={(item) => openDetail(item, "storefront")} />}
+      {screen === "detail" && <ProductDetail product={product} store={store} onBack={() => setScreen(detailBack)} onBuy={() => setScreen("success")} />}
       {screen === "types" && <ProductTypes onClose={() => setScreen("list")} onPick={(type) => { setChosenType(type); setScreen("builder") }} />}
       {screen === "builder" && <ProductBuilder productType={chosenType} title={draftTitle} onTitleChange={setDraftTitle} onBack={() => setScreen("types")} onPreview={() => setScreen("preview")} />}
       {screen === "preview" && <ProductDetail product={{ ...products[0], title: draftTitle }} store={store} onBack={() => setScreen("builder")} onBuy={() => setScreen("success")} />}

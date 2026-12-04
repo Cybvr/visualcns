@@ -24,6 +24,11 @@ export type StoreInfo = {
   url: string
   /** Seller's display name / avatar initial. */
   sellerName: string
+  /** Public storefront name, e.g. "J Creator Store". */
+  storeName: string
+  /** Short storefront bio shown under the name. */
+  bio: string
+  verified: boolean
 }
 
 export type StoreOrderStatus = "Paid" | "Pending" | "Refunded"
