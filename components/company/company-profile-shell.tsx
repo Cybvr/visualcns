@@ -153,7 +153,7 @@ const MENU_GROUPS = [
     { key: "assets", label: "Assets" },
   ] },
   { key: "finance", label: "Finance", icon: FinanceMark, items: [{ key: "finance-home", label: "Home" }, { key: "invoices", label: "Invoices" }, { key: "documents", label: "Documents" }] },
-  { key: "ecommerce", label: "eCommerce", icon: EcommerceMark, items: [{ key: "storefront", label: "Storefront" }, { key: "products", label: "Products" }, { key: "create-product", label: "Add Product" }, { key: "orders", label: "Orders" }, { key: "store-customers", label: "Customers" }, { key: "payouts", label: "Payouts" }, { key: "bank", label: "Bank" }] },
+  { key: "ecommerce", label: "eCommerce", icon: EcommerceMark, items: [{ key: "products", label: "All Products" }, { key: "create-product", label: "New Product" }, { key: "storefront", label: "Storefront" }, { key: "orders", label: "Orders" }, { key: "store-customers", label: "Customers" }, { key: "payouts", label: "Payouts" }, { key: "bank", label: "Bank" }] },
   // Leads and customers together: everyone the company is selling to or already serves.
   { key: "contacts", label: "Contacts", icon: ContactsMark, items: [{ key: "leads", label: "Leads" }, { key: "customers", label: "Customers" }] },
   { key: "security", label: "Security", icon: SecurityMark, items: [{ key: "security-home", label: "Home" }, { key: "visitors", label: "Visitors" }] },
