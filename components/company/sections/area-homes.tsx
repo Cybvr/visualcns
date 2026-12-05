@@ -180,16 +180,31 @@ export function EcommerceHomeSection() {
         { label: "Total Sales", value: stats.totalSales.toLocaleString() },
         { label: "Revenue", value: money(stats.revenue) },
       ]} />
-      <ListCard title="Recent orders" href={sectionHref("orders")} link="See all" empty="No orders yet.">
-        {orders.slice(0, 5).map((order) => (
-          <li key={order.id}>
-            <Link href={sectionHref("orders")} className="flex items-center justify-between gap-3 py-2.5 text-sm hover:underline-offset-4">
-              <span className="flex min-w-0 items-center gap-2 text-foreground"><Package className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="truncate">{products.find((product) => product.id === order.productId)?.title ?? "Order"}</span></span>
-              <span className="shrink-0 text-xs text-muted-foreground">{money(order.amount)}</span>
-            </Link>
-          </li>
-        ))}
-      </ListCard>
+      <section aria-label="Recent orders" className="mt-4 rounded-lg border border-border bg-card p-5 shadow-sm sm:p-6">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-base font-medium text-foreground">Recent orders</h3>
+          <Link href={sectionHref("orders")} className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">See all</Link>
+        </div>
+        {orders.length ? (
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {orders.slice(0, 5).map((order) => (
+              <Link
+                key={order.id}
+                href={sectionHref("orders")}
+                className="group flex min-w-0 items-center gap-3 rounded-lg border border-border bg-muted/30 p-3 transition-colors hover:border-foreground/40 hover:bg-muted/50"
+              >
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"><Package className="size-5" aria-hidden="true" /></span>
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate text-sm font-medium text-foreground">{products.find((product) => product.id === order.productId)?.title ?? "Order"}</span>
+                  <span className="text-xs text-muted-foreground">{money(order.amount)}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-2 text-sm text-muted-foreground">No orders yet.</p>
+        )}
+      </section>
     </div>
   )
 }
