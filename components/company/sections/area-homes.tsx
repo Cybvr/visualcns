@@ -171,20 +171,10 @@ export function WebsitesHomeSection() {
 /** eCommerce: the store's next step, key numbers and latest orders. */
 export function EcommerceHomeSection() {
   const { sectionHref } = useCompanyPage()
-  const { products, orders, stats, wallet } = useStoreData()
-  const draft = products.find((product) => product.status === "Draft")
-
-  const step: Step | null = !products.length
-    ? { title: "Add your first product", text: "List a digital product, course or service and start selling from your storefront.", cta: "Add product", href: sectionHref("create-product") }
-    : draft
-      ? { title: `Publish ${draft.title}`, text: "You have a product in draft. Publish it so buyers can find and buy it.", cta: "Go to products", href: sectionHref("products") }
-      : wallet.available > 0
-        ? { title: "Withdraw your earnings", text: `${money(wallet.available)} is available to withdraw to your bank.`, cta: "View wallet", href: sectionHref("payouts") }
-        : null
+  const { products, orders, stats } = useStoreData()
 
   return (
     <div className="mt-4">
-      <NextStep step={step} done="Your store is live and selling." />
       <Stats items={[
         { label: "Products", value: stats.products },
         { label: "Total Sales", value: stats.totalSales.toLocaleString() },

@@ -52,20 +52,21 @@ export function InvoicesSection() {
   )
 }
 
-function StoreDashboard({ store, products, categories, onAdd, onOpen }: {
+function StoreDashboard({ store, products, categories, onAdd, onOpen, onDelete }: {
   store: StoreInfo
   products: StoreProduct[]
   categories: string[]
   onAdd: () => void
   onOpen: (product: StoreProduct) => void
+  onDelete: (id: string) => void
 }) {
   const [filter, setFilter] = useState("All")
   const visible = products.filter((product) => filter === "All" || product.category === filter)
   const tabs = (
     <Tabs value={filter} onValueChange={setFilter} className="mt-5">
-      <TabsList className="max-w-full overflow-x-auto">
+      <TabsList className="scrollbar-none max-w-full justify-start overflow-x-auto">
         {categories.map((item) => (
-          <TabsTrigger key={item} value={item}>{item} <span className="ml-1 text-xs text-muted-foreground">{item === "All" ? products.length : products.filter((product) => product.category === item).length}</span></TabsTrigger>
+          <TabsTrigger key={item} value={item} className="flex-none shrink-0">{item} <span className="ml-1 text-xs text-muted-foreground">{item === "All" ? products.length : products.filter((product) => product.category === item).length}</span></TabsTrigger>
         ))}
       </TabsList>
     </Tabs>
@@ -106,6 +107,8 @@ function StoreDashboard({ store, products, categories, onAdd, onOpen }: {
         name: product.title,
         onOpen: () => onOpen(product),
         extra: <DropdownMenuItem onSelect={() => copyLink(product)}>Copy link</DropdownMenuItem>,
+        onDelete: () => onDelete(product.id),
+        deleteMessage: `${product.title} will be removed from your store.`,
       })}
       columns={[
         { header: "Product", cell: (product) => <NameCell icon={<img src={product.image} alt="" className="size-8 rounded-md object-cover" />} name={product.title} /> },
@@ -207,6 +210,112 @@ function ProductBuilder({ productType, title, onTitleChange, onBack, onPreview }
         </div>
         <Button type="submit" size="lg" className="lg:self-start lg:px-10">{published ? "Product published" : "Publish Product"}</Button>
         {published && <p role="status" className="text-center text-sm text-muted-foreground">Product published in this demo.</p>}
+      </form>
+    </div>
+  )
+}
+
+/** Seller's CRUD screen for one product: edit every field, preview as a buyer, or delete. */
+function ProductEditor({ product, categories, onBack, onSave, onDelete, onPreview }: {
+  product: StoreProduct
+  categories: string[]
+  onBack: () => void
+  onSave: (next: StoreProduct) => void
+  onDelete: () => void
+  onPreview: (draft: StoreProduct) => void
+}) {
+  const [title, setTitle] = useState(product.title)
+  const [type, setType] = useState(product.type)
+  const [category, setCategory] = useState(product.category)
+  const [status, setStatus] = useState<StoreProduct["status"]>(product.status)
+  const [price, setPrice] = useState(String(product.price))
+  const [compareAt, setCompareAt] = useState(product.compareAt ? String(product.compareAt) : "")
+  const [included, setIncluded] = useState(product.included.join("\n"))
+  const [saved, setSaved] = useState(false)
+  const pickCategories = categories.filter((item) => item !== "All")
+
+  const draft = (): StoreProduct => ({
+    ...product,
+    title: title.trim() || product.title,
+    type,
+    category,
+    status,
+    price: Number(price) || 0,
+    compareAt: compareAt.trim() ? Number(compareAt) : undefined,
+    included: included.split("\n").map((line) => line.trim()).filter(Boolean),
+  })
+
+  return (
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
+      <div className="flex items-center justify-between gap-2">
+        <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft /> Products</Button>
+        <h3 className="truncate text-sm font-medium">Edit product</h3>
+        <Button variant="ghost" size="sm" onClick={() => onPreview(draft())}>Preview</Button>
+      </div>
+      <form onSubmit={(event) => { event.preventDefault(); setSaved(true); onSave(draft()) }} className="flex flex-col gap-5">
+        <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+          <div className="flex flex-col gap-5">
+            <div className="relative">
+              <img src={product.image} alt="" className="aspect-video w-full rounded-xl object-cover" />
+              <Button type="button" variant="secondary" size="sm" className="absolute bottom-3 right-3"><ImagePlus /> Change cover</Button>
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="edit-title">Product title</Label>
+              <Input id="edit-title" value={title} onChange={(event) => setTitle(event.target.value)} />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="edit-included">What&apos;s included</Label>
+              <Textarea id="edit-included" value={included} onChange={(event) => setIncluded(event.target.value)} rows={4} />
+              <p className="text-xs text-muted-foreground">One item per line.</p>
+            </div>
+          </div>
+          <div className="flex flex-col gap-5">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="edit-type">Type</Label>
+                <Input id="edit-type" value={type} onChange={(event) => setType(event.target.value)} />
+              </div>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="edit-category">Category</Label>
+                <Select value={category} onValueChange={setCategory}>
+                  <SelectTrigger id="edit-category" className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {pickCategories.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="edit-price">Price</Label>
+                <Input id="edit-price" type="number" min="0" step="0.01" value={price} onChange={(event) => setPrice(event.target.value)} />
+              </div>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="edit-compare">Compare-at</Label>
+                <Input id="edit-compare" type="number" min="0" step="0.01" value={compareAt} onChange={(event) => setCompareAt(event.target.value)} placeholder="—" />
+              </div>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-col">
+                <Label htmlFor="edit-status">Published</Label>
+                <span className="text-sm text-muted-foreground">{status === "Published" ? "Live on your storefront" : "Hidden from buyers"}</span>
+              </div>
+              <Switch id="edit-status" checked={status === "Published"} onCheckedChange={(on) => setStatus(on ? "Published" : "Draft")} />
+            </div>
+            <Card className="py-3">
+              <CardContent className="flex items-center gap-3 px-4 text-sm">
+                <FileArchive className="size-5 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 flex-1 truncate">{fileLabel(product.title)} <span className="text-muted-foreground">(14.2 MB)</span></span>
+                <CircleCheck className="size-5 shrink-0 text-primary" />
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" size="lg" className="lg:px-10">{saved ? "Saved" : "Save changes"}</Button>
+          <Button type="button" variant="outline" size="lg" className="text-destructive hover:text-destructive" onClick={onDelete}>Delete product</Button>
+          {saved && <p role="status" className="text-sm text-muted-foreground">Changes saved in this demo.</p>}
+        </div>
       </form>
     </div>
   )
@@ -417,7 +526,7 @@ function StatusBadge({ status, ok }: { status: string; ok: boolean }) {
   return <Badge className={ok ? "border-primary/30 bg-primary/10 text-primary" : "border-border bg-muted text-muted-foreground"}>{status}</Badge>
 }
 
-function OrdersList({ orders, products, onOpen, onDelete }: { orders: StoreOrder[]; products: StoreProduct[]; onOpen: (order: StoreOrder) => void; onDelete: (id: string) => void }) {
+function OrdersList({ orders, products, onOpen, onRename, onDuplicate, onDelete }: { orders: StoreOrder[]; products: StoreProduct[]; onOpen: (order: StoreOrder) => void; onRename: (id: string, name: string) => void; onDuplicate: (order: StoreOrder) => void; onDelete: (id: string) => void }) {
   const titleOf = (id: string) => products.find((product) => product.id === id)?.title ?? "Product"
   return (
     <CollectionView
@@ -429,9 +538,11 @@ function OrdersList({ orders, products, onOpen, onDelete }: { orders: StoreOrder
       fixedView="list"
       itemActions={(order) => ({
         noun: "order",
-        name: `#${order.id}`,
+        name: order.id,
         onOpen: () => onOpen(order),
-        extra: <DropdownMenuItem onSelect={() => void navigator.clipboard?.writeText(order.id)}>Copy order ID</DropdownMenuItem>,
+        onRename: (name) => onRename(order.id, name),
+        onDuplicate: () => onDuplicate(order),
+        extra: <DropdownMenuItem onSelect={() => void navigator.clipboard?.writeText(`${titleOf(order.productId)} — order #${order.id}`)}><Share2 className="size-4" /> Share</DropdownMenuItem>,
         onDelete: () => onDelete(order.id),
         deleteMessage: `Order #${order.id} will be removed from your orders.`,
       })}
@@ -457,7 +568,7 @@ function OrdersList({ orders, products, onOpen, onDelete }: { orders: StoreOrder
 }
 
 /** Buyers and subscribers of the store. */
-function CustomersList({ customers, onDelete }: { customers: StoreCustomer[]; onDelete: (id: string) => void }) {
+function CustomersList({ customers, onOpen, onDelete }: { customers: StoreCustomer[]; onOpen: (customer: StoreCustomer) => void; onDelete: (id: string) => void }) {
   return (
     <CollectionView
       items={customers}
@@ -469,6 +580,7 @@ function CustomersList({ customers, onDelete }: { customers: StoreCustomer[]; on
       itemActions={(customer) => ({
         noun: "customer",
         name: customer.name,
+        onOpen: () => onOpen(customer),
         extra: <DropdownMenuItem onSelect={() => void navigator.clipboard?.writeText(customer.email)}>Copy email</DropdownMenuItem>,
         onDelete: () => onDelete(customer.id),
         deleteMessage: `${customer.name} will be removed from your customers.`,
@@ -478,6 +590,8 @@ function CustomersList({ customers, onDelete }: { customers: StoreCustomer[]; on
         title: customer.name,
         icon: <span className="grid size-6 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">{initials(customer.name)}</span>,
         placeholder: <Users className="size-8 text-muted-foreground/60" aria-hidden="true" />,
+        onClick: () => onOpen(customer),
+        ariaLabel: `Open ${customer.name}`,
       })}
       row={(customer) => ({ subtitle: customer.email })}
       columns={[
@@ -488,6 +602,67 @@ function CustomersList({ customers, onDelete }: { customers: StoreCustomer[]; on
         { header: "Type", cell: (customer) => <StatusBadge status={customer.type} ok={customer.type === "Subscriber"} /> },
       ] satisfies CollectionColumn<StoreCustomer>[]}
     />
+  )
+}
+
+/** One customer: profile, totals and the orders they placed. */
+function CustomerDetail({ customer, orders, products, onBack, onOpenOrder }: {
+  customer: StoreCustomer
+  orders: StoreOrder[]
+  products: StoreProduct[]
+  onBack: () => void
+  onOpenOrder: (order: StoreOrder) => void
+}) {
+  const theirs = orders.filter((order) => order.buyerEmail === customer.email || order.buyerName === customer.name)
+  const titleOf = (id: string) => products.find((product) => product.id === id)?.title ?? "Product"
+  return (
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
+      <div className="flex items-center justify-between gap-2">
+        <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft /> Customers</Button>
+        <StatusBadge status={customer.type} ok={customer.type === "Subscriber"} />
+      </div>
+      <Card>
+        <CardContent className="flex flex-wrap items-center gap-4 py-5">
+          <span className="grid size-16 shrink-0 place-items-center rounded-full bg-primary text-2xl font-semibold text-primary-foreground">{initials(customer.name)}</span>
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-xl font-semibold">{customer.name}</h2>
+            <p className="truncate text-sm text-muted-foreground">{customer.email}</p>
+          </div>
+          <div className="flex gap-6 text-right">
+            <div>
+              <p className="text-2xl font-semibold tabular-nums">{money(customer.spent)}</p>
+              <p className="text-sm text-muted-foreground">Spent</p>
+            </div>
+            <div>
+              <p className="text-2xl font-semibold tabular-nums">{customer.orders}</p>
+              <p className="text-sm text-muted-foreground">Orders</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+      <Card className="gap-3">
+        <CardHeader><CardTitle>Orders</CardTitle></CardHeader>
+        <CardContent className="flex flex-col divide-y divide-border">
+          {theirs.length === 0 ? (
+            <p className="py-3 text-sm text-muted-foreground">No orders from this customer yet.</p>
+          ) : theirs.map((order) => (
+            <button key={order.id} type="button" onClick={() => onOpenOrder(order)} className="flex items-center justify-between gap-3 py-3 text-left text-sm first:pt-0 last:pb-0 hover:text-primary">
+              <span className="flex min-w-0 items-center gap-3">
+                <Receipt className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{titleOf(order.productId)}</span>
+                  <span className="block text-xs text-muted-foreground tabular-nums">#{order.id} • {fmtDate(order.createdAt)}</span>
+                </span>
+              </span>
+              <span className="shrink-0 font-semibold tabular-nums">{money(order.amount)}</span>
+            </button>
+          ))}
+        </CardContent>
+      </Card>
+      <div className="flex gap-3">
+        <Button variant="outline" size="lg" className="flex-1" onClick={() => void navigator.clipboard?.writeText(customer.email)}><Send /> Email customer</Button>
+      </div>
+    </div>
   )
 }
 
@@ -597,36 +772,51 @@ function BankWithdrawals({ bank, onBack }: { bank: StoreBankAccount; onBack: () 
   )
 }
 
-type StoreScreen = "list" | "detail" | "types" | "builder" | "preview" | "order" | "success" | "orders" | "customers" | "payouts" | "bank"
+type StoreScreen = "list" | "detail" | "edit" | "types" | "builder" | "preview" | "order" | "success" | "orders" | "customers" | "customer" | "payouts" | "bank"
 
-/** Store home and Products share one flow: list, product page, add product, preview, order, success. */
+/** Store home and Products share one flow: list, product CRUD, orders, customers, payouts. */
 function StoreFlow({ initialScreen = "list" }: { initialScreen?: StoreScreen }) {
   const data = useStoreData()
-  const { store, products, categories, latestOrder, wallet, bank } = data
+  const { store, categories, latestOrder, wallet, bank } = data
+  const [products, setProducts] = useState(data.products)
   const [orders, setOrders] = useState(data.orders)
   const [customers, setCustomers] = useState(data.customers)
   const [payouts, setPayouts] = useState(data.payouts)
   const [screen, setScreen] = useState<StoreScreen>(initialScreen)
-  const [product, setProduct] = useState<StoreProduct>(products[0])
+  const [product, setProduct] = useState<StoreProduct>(data.products[0])
   const [order, setOrder] = useState<StoreOrder>(latestOrder)
+  const [customer, setCustomer] = useState<StoreCustomer>(data.customers[0])
   const [chosenType, setChosenType] = useState("Digital Product")
-  const [draftTitle, setDraftTitle] = useState(products[0].title)
-  const [detailBack, setDetailBack] = useState<StoreScreen>("list")
+  const [draftTitle, setDraftTitle] = useState(data.products[0].title)
   const orderProduct = products.find((item) => item.id === order.productId) ?? products[0]
   const openOrder = (next: StoreOrder) => { setOrder(next); setScreen("order") }
-  const openDetail = (item: StoreProduct, from: StoreScreen) => { setProduct(item); setDetailBack(from); setScreen("detail") }
+  const openEdit = (item: StoreProduct) => { setProduct(item); setScreen("edit") }
+  const openCustomer = (next: StoreCustomer) => { setCustomer(next); setScreen("customer") }
+
+  const saveProduct = (next: StoreProduct) => setProducts((list) => list.map((item) => (item.id === next.id ? next : item)))
+  const deleteProduct = (id: string) => { setProducts((list) => list.filter((item) => item.id !== id)); setScreen("list") }
+  const renameOrder = (id: string, name: string) => {
+    setOrders((list) => list.map((item) => (item.id === id ? { ...item, id: name } : item)))
+    setOrder((current) => (current.id === id ? { ...current, id: name } : current))
+  }
+  const duplicateOrder = (source: StoreOrder) => {
+    const copy: StoreOrder = { ...source, id: `ORD-${Math.floor(1000 + Math.random() * 9000)}`, createdAt: Date.now() }
+    setOrders((list) => [copy, ...list])
+  }
 
   return (
     <div className="mx-auto mt-5 w-full max-w-6xl min-w-0">
-      {screen === "list" && <StoreDashboard store={store} products={products} categories={categories} onAdd={() => setScreen("types")} onOpen={(item) => openDetail(item, "list")} />}
-      {screen === "detail" && <ProductDetail product={product} store={store} onBack={() => setScreen(detailBack)} onBuy={() => setScreen("success")} />}
+      {screen === "list" && <StoreDashboard store={store} products={products} categories={categories} onAdd={() => setScreen("types")} onOpen={openEdit} onDelete={deleteProduct} />}
+      {screen === "edit" && <ProductEditor product={product} categories={categories} onBack={() => setScreen("list")} onSave={(next) => { saveProduct(next); setProduct(next) }} onDelete={() => deleteProduct(product.id)} onPreview={(draft) => { setProduct(draft); setScreen("detail") }} />}
+      {screen === "detail" && <ProductDetail product={product} store={store} onBack={() => setScreen("edit")} onBuy={() => setScreen("success")} />}
       {screen === "types" && <ProductTypes onClose={() => setScreen("list")} onPick={(type) => { setChosenType(type); setScreen("builder") }} />}
       {screen === "builder" && <ProductBuilder productType={chosenType} title={draftTitle} onTitleChange={setDraftTitle} onBack={() => setScreen("types")} onPreview={() => setScreen("preview")} />}
       {screen === "preview" && <ProductDetail product={{ ...products[0], title: draftTitle }} store={store} onBack={() => setScreen("builder")} onBuy={() => setScreen("success")} />}
-      {screen === "orders" && <OrdersList orders={orders} products={products} onOpen={openOrder} onDelete={(id) => setOrders((list) => list.filter((item) => item.id !== id))} />}
+      {screen === "orders" && <OrdersList orders={orders} products={products} onOpen={openOrder} onRename={renameOrder} onDuplicate={duplicateOrder} onDelete={(id) => setOrders((list) => list.filter((item) => item.id !== id))} />}
       {screen === "order" && <OrderDetail product={orderProduct} order={order} onBack={() => setScreen("orders")} onWallet={() => setScreen("payouts")} />}
       {screen === "success" && <CheckoutSuccess product={product} store={store} order={latestOrder} onBack={() => setScreen("list")} />}
-      {screen === "customers" && <CustomersList customers={customers} onDelete={(id) => setCustomers((list) => list.filter((item) => item.id !== id))} />}
+      {screen === "customers" && <CustomersList customers={customers} onOpen={openCustomer} onDelete={(id) => setCustomers((list) => list.filter((item) => item.id !== id))} />}
+      {screen === "customer" && <CustomerDetail customer={customer} orders={orders} products={products} onBack={() => setScreen("customers")} onOpenOrder={openOrder} />}
       {screen === "payouts" && <PayoutsWallet wallet={wallet} payouts={payouts} onBank={() => setScreen("bank")} onDelete={(id) => setPayouts((list) => list.filter((item) => item.id !== id))} />}
       {screen === "bank" && <BankWithdrawals bank={bank} onBack={() => setScreen("payouts")} />}
     </div>
