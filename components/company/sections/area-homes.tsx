@@ -20,6 +20,7 @@ import { planAccess } from "@/lib/subscription"
 import { cn } from "@/lib/utils"
 import { visitDay, visitTime, watchKiosk, watchVisitors, type Visitor, type VisitorKiosk } from "@/lib/visitors"
 import { money, useStoreData } from "@/lib/store"
+import { useStoreScope } from "@/components/company/sections/ecommerce-sections"
 
 /* Home pages for Websites, Finance and Security: the next step, the key numbers, then the latest items. */
 
@@ -172,7 +173,7 @@ export function WebsitesHomeSection() {
 /** eCommerce: the store's next step, key numbers and latest orders. */
 export function EcommerceHomeSection() {
   const { sectionHref } = useCompanyPage()
-  const { products, orders, stats } = useStoreData()
+  const { products, orders, stats } = useStoreData(useStoreScope())
 
   return (
     <div className="mt-4">

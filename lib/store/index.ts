@@ -1,16 +1,32 @@
 /**
  * Store data access + helpers. The UI imports only from here.
  *
- * Migration seam: `useStoreData` returns the static demo data today. When the
- * store goes dynamic, change this one function to subscribe to Firestore (like
- * lib/customers.ts) and return the same shape — no component needs to change.
+ * `useStoreData(scope)` subscribes to the live Firestore source in ./live and
+ * returns the same shape the UI has always used (plus `loading`). Pass the
+ * company's scope; the hook returns empty data until it resolves. Set
+ * `publicOnly` for the buyer-facing storefront: only Published products load,
+ * and the private orders/customers/payouts/finance are left untouched.
  */
 
-import { STORE_BANK, STORE_CATEGORIES, STORE_CUSTOMER_STATS, STORE_CUSTOMERS, STORE_INFO, STORE_LATEST_ORDER, STORE_ORDERS, STORE_PAYOUTS, STORE_PRODUCTS, STORE_WALLET } from "./data"
-import type { StoreBankAccount, StoreCustomer, StoreCustomerStats, StoreInfo, StoreOrder, StorePayout, StoreProduct, StoreStats, StoreWallet } from "./types"
+"use client"
+
+import { useEffect, useMemo, useState } from "react"
+
+import { STORE_CATEGORIES } from "./data"
+import * as live from "./live"
+import type { StoreScope } from "./live"
+import type { StoreBankAccount, StoreCustomer, StoreInfo, StoreOrder, StorePayout, StoreProduct, StoreStats, StoreWallet } from "./types"
 
 export * from "./types"
-export { STORE_BANK, STORE_CATEGORIES, STORE_CUSTOMER_STATS, STORE_CUSTOMERS, STORE_INFO, STORE_LATEST_ORDER, STORE_ORDERS, STORE_PAYOUTS, STORE_PRODUCTS, STORE_WALLET } from "./data"
+export type { StoreScope } from "./live"
+export { STORE_CATEGORIES } from "./data"
+export {
+  addProduct, updateProduct, deleteProduct,
+  putOrder, deleteOrder, renameOrder,
+  deleteCustomer, deletePayout,
+  saveSettings, saveFinance, seedStore, ensureSeeded,
+  type ProductInput,
+} from "./live"
 
 export const DEFAULT_FEE_RATE = 0.05
 
@@ -36,26 +52,68 @@ export type StoreData = {
   latestOrder: StoreOrder
   stats: StoreStats
   customers: StoreCustomer[]
-  customerStats: StoreCustomerStats
+  customerStats: { totalBuyers: number; activeSubscribers: number }
   wallet: StoreWallet
   payouts: StorePayout[]
   bank: StoreBankAccount
 }
 
-/** Single source the store UI reads from. Static now; swap the body for a live subscription later. */
-export function useStoreData(): StoreData {
-  const products = STORE_PRODUCTS
-  return {
-    store: STORE_INFO,
+const EMPTY_INFO: StoreInfo = { url: "", sellerName: "S", storeName: "Store", bio: "", verified: false }
+const EMPTY_WALLET: StoreWallet = { available: 0, pending: 0 }
+const EMPTY_BANK: StoreBankAccount = { bankName: "", last4: "", currency: "USD", verified: false, isDefault: true, accountHolder: "", routing: "", autoPayoutWeekly: false }
+const EMPTY_ORDER: StoreOrder = { id: "", productId: "", buyerName: "", buyerEmail: "", amount: 0, feeRate: DEFAULT_FEE_RATE, status: "Paid", paymentMethod: "", access: "", createdAt: 0 }
+
+/**
+ * Single source the store UI reads from. Live now: subscribes to Firestore for
+ * the given company and keeps the same StoreData shape, with a `loading` flag.
+ */
+export function useStoreData(scope: StoreScope | null, options: { publicOnly?: boolean } = {}): StoreData & { loading: boolean } {
+  const publicOnly = options.publicOnly ?? false
+  const agencyId = scope?.agencyId ?? ""
+  const companyId = scope?.companyId ?? ""
+
+  const [products, setProducts] = useState<StoreProduct[]>([])
+  const [orders, setOrders] = useState<StoreOrder[]>([])
+  const [customers, setCustomers] = useState<StoreCustomer[]>([])
+  const [payouts, setPayouts] = useState<StorePayout[]>([])
+  const [info, setInfo] = useState<StoreInfo | null>(null)
+  const [finance, setFinance] = useState<{ wallet: StoreWallet; bank: StoreBankAccount } | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    if (!companyId) {
+      setProducts([]); setOrders([]); setCustomers([]); setPayouts([]); setInfo(null); setFinance(null); setLoading(false)
+      return
+    }
+    setLoading(true)
+    const scoped: StoreScope = { agencyId, companyId }
+    const unsubscribe: Array<() => void> = [
+      live.watchProducts(scoped, publicOnly, (items) => { setProducts(items); setLoading(false) }, () => { setProducts([]); setLoading(false) }),
+      live.watchSettings(companyId, setInfo, () => setInfo(null)),
+    ]
+    if (!publicOnly) {
+      unsubscribe.push(
+        live.watchOrders(scoped, setOrders, () => setOrders([])),
+        live.watchCustomers(scoped, setCustomers, () => setCustomers([])),
+        live.watchPayouts(scoped, setPayouts, () => setPayouts([])),
+        live.watchFinance(companyId, setFinance, () => setFinance(null)),
+      )
+    }
+    return () => unsubscribe.forEach((stop) => stop())
+  }, [agencyId, companyId, publicOnly])
+
+  return useMemo(() => ({
+    store: info ?? EMPTY_INFO,
     products,
     categories: STORE_CATEGORIES,
-    orders: STORE_ORDERS,
-    latestOrder: STORE_LATEST_ORDER,
+    orders,
+    latestOrder: orders[0] ?? EMPTY_ORDER,
     stats: computeStats(products),
-    customers: STORE_CUSTOMERS,
-    customerStats: STORE_CUSTOMER_STATS,
-    wallet: STORE_WALLET,
-    payouts: STORE_PAYOUTS,
-    bank: STORE_BANK,
-  }
+    customers,
+    customerStats: { totalBuyers: customers.length, activeSubscribers: customers.filter((customer) => customer.type === "Subscriber").length },
+    wallet: finance?.wallet ?? EMPTY_WALLET,
+    payouts,
+    bank: finance?.bank ?? EMPTY_BANK,
+    loading,
+  }), [info, products, orders, customers, payouts, finance, loading])
 }

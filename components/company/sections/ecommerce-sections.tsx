@@ -1,13 +1,14 @@
 "use client"
 
-import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react"
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, BadgeCheck, Check, ChevronRight, CircleCheck, Clock, Download, FileArchive, FileText, ImagePlus, Landmark, Play, Plus, Receipt, Send, Share2, Store, Ticket, UserRound, Users, Wallet, X } from "lucide-react"
 
+import { useAuth } from "@/components/auth-provider"
 import { CompanyDocuments } from "@/components/company/company-documents"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { CollectionView, type CollectionColumn } from "@/components/dashboard/collection-view"
-import { fileLabel, feeOf, initials, money, netOf, useStoreData, type StoreBankAccount, type StoreCustomer, type StoreInfo, type StoreOrder, type StorePayout, type StoreProduct, type StoreWallet } from "@/lib/store"
+import { addProduct, deleteCustomer, deleteOrder, deletePayout, deleteProduct, ensureSeeded, fileLabel, feeOf, initials, money, netOf, putOrder, renameOrder, saveFinance, updateProduct, useStoreData, type ProductInput, type StoreBankAccount, type StoreCustomer, type StoreInfo, type StoreOrder, type StorePayout, type StoreProduct, type StoreScope, type StoreWallet } from "@/lib/store"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -27,6 +28,15 @@ const TYPES = [
   { name: "Coaching / Service", detail: "1-on-1 calls, audits & custom services", icon: UserRound },
   { name: "Membership", detail: "Recurring monthly or annual access", icon: Store },
 ]
+
+/** Which storefront category chip a product type falls under. */
+const CATEGORY_FOR_TYPE: Record<string, string> = {
+  "Digital Product": "Digital",
+  "Online Course": "Courses",
+  "Event / Ticket": "Tickets",
+  "Coaching / Service": "Services",
+  "Membership": "Memberships",
+}
 
 const fmtDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
 
@@ -147,11 +157,34 @@ function ProductTypes({ onClose, onPick }: { onClose: () => void; onPick: (type:
   )
 }
 
-function ProductBuilder({ productType, title, onTitleChange, onBack, onPreview }: { productType: string; title: string; onTitleChange: (title: string) => void; onBack: () => void; onPreview: () => void }) {
-  const [description, setDescription] = useState("All-in-one Notion workspace for digital creators and solo founders.")
+function ProductBuilder({ productType, title, onTitleChange, onBack, onPreview, onCreate }: { productType: string; title: string; onTitleChange: (title: string) => void; onBack: () => void; onPreview: () => void; onCreate: (fields: ProductInput) => Promise<void> }) {
+  const [description, setDescription] = useState("")
+  const [price, setPrice] = useState("29.00")
+  const [compareAt, setCompareAt] = useState("49.00")
   const [discount, setDiscount] = useState(true)
   const [payWhatYouWant, setPayWhatYouWant] = useState(false)
-  const [published, setPublished] = useState(false)
+  const [saving, setSaving] = useState(false)
+
+  async function publish(event: FormEvent) {
+    event.preventDefault()
+    if (saving) return
+    setSaving(true)
+    try {
+      await onCreate({
+        title: title.trim() || `New ${productType}`,
+        type: productType,
+        category: CATEGORY_FOR_TYPE[productType] ?? "Digital",
+        status: "Published",
+        price: Number(price) || 0,
+        compareAt: discount && compareAt.trim() ? Number(compareAt) : undefined,
+        image: "/placeholder.svg",
+        included: description.split("\n").map((line) => line.trim()).filter(Boolean),
+      })
+    } catch {
+      setSaving(false)
+    }
+  }
+
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
       <div className="flex items-center justify-between">
@@ -159,7 +192,7 @@ function ProductBuilder({ productType, title, onTitleChange, onBack, onPreview }
         <h3 className="text-sm font-medium">New {productType}</h3>
         <Button variant="ghost" size="sm" onClick={onPreview}>Preview</Button>
       </div>
-      <form onSubmit={(event) => { event.preventDefault(); setPublished(true) }} className="flex flex-col gap-5">
+      <form onSubmit={publish} className="flex flex-col gap-5">
         <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
           <div className="flex flex-col gap-5">
             <div className="relative">
@@ -171,8 +204,8 @@ function ProductBuilder({ productType, title, onTitleChange, onBack, onPreview }
               <Input id="product-title" value={title} onChange={(event) => onTitleChange(event.target.value)} />
             </div>
             <div className="flex flex-col gap-2">
-              <Label htmlFor="product-description">Description</Label>
-              <Textarea id="product-description" value={description} onChange={(event) => setDescription(event.target.value)} rows={3} />
+              <Label htmlFor="product-description">What&apos;s included</Label>
+              <Textarea id="product-description" value={description} onChange={(event) => setDescription(event.target.value)} rows={3} placeholder="One item per line" />
             </div>
           </div>
           <div className="flex flex-col gap-5">
@@ -187,14 +220,14 @@ function ProductBuilder({ productType, title, onTitleChange, onBack, onPreview }
                     <SelectItem value="GBP">GBP £</SelectItem>
                   </SelectContent>
                 </Select>
-                <Input id="product-price" type="number" min="0" step="0.01" defaultValue="29.00" />
+                <Input id="product-price" type="number" min="0" step="0.01" value={price} onChange={(event) => setPrice(event.target.value)} />
               </div>
             </div>
             <div className="flex items-center justify-between gap-3">
               <Label htmlFor="product-discount">Discount / strike-through price</Label>
               <Switch id="product-discount" checked={discount} onCheckedChange={setDiscount} />
             </div>
-            {discount && <Input type="number" defaultValue="49.00" aria-label="Original price" />}
+            {discount && <Input type="number" value={compareAt} onChange={(event) => setCompareAt(event.target.value)} aria-label="Original price" />}
             <div className="flex items-center justify-between gap-3">
               <Label htmlFor="product-pwyw">Pay what you want</Label>
               <Switch id="product-pwyw" checked={payWhatYouWant} onCheckedChange={setPayWhatYouWant} />
@@ -202,14 +235,13 @@ function ProductBuilder({ productType, title, onTitleChange, onBack, onPreview }
             <Card className="py-3">
               <CardContent className="flex items-center gap-3 px-4 text-sm">
                 <FileArchive className="size-5 shrink-0 text-muted-foreground" />
-                <span className="min-w-0 flex-1 truncate">Creator_Notion_OS_v2.zip <span className="text-muted-foreground">(14.2 MB)</span></span>
+                <span className="min-w-0 flex-1 truncate">{fileLabel(title || productType)} <span className="text-muted-foreground">(14.2 MB)</span></span>
                 <CircleCheck className="size-5 shrink-0 text-primary" />
               </CardContent>
             </Card>
           </div>
         </div>
-        <Button type="submit" size="lg" className="lg:self-start lg:px-10">{published ? "Product published" : "Publish Product"}</Button>
-        {published && <p role="status" className="text-center text-sm text-muted-foreground">Product published in this demo.</p>}
+        <Button type="submit" size="lg" disabled={saving} className="lg:self-start lg:px-10">{saving ? "Publishing..." : "Publish Product"}</Button>
       </form>
     </div>
   )
@@ -719,9 +751,25 @@ function PayoutsWallet({ wallet, payouts, onBank, onDelete }: { wallet: StoreWal
 }
 
 /** Bank account and auto-payout settings. */
-function BankWithdrawals({ bank, onBack }: { bank: StoreBankAccount; onBack: () => void }) {
+function BankWithdrawals({ bank, onBack, onSave }: { bank: StoreBankAccount; onBack: () => void; onSave: (next: StoreBankAccount) => Promise<void> }) {
   const [autoPayout, setAutoPayout] = useState(bank.autoPayoutWeekly)
+  const [accountHolder, setAccountHolder] = useState(bank.accountHolder)
+  const [routing, setRouting] = useState(bank.routing)
   const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
+
+  async function save(event: FormEvent) {
+    event.preventDefault()
+    if (saving) return
+    setSaving(true)
+    try {
+      await onSave({ ...bank, accountHolder: accountHolder.trim(), routing: routing.trim(), autoPayoutWeekly: autoPayout })
+      setSaved(true)
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
       <div className="flex items-center gap-2">
@@ -740,17 +788,17 @@ function BankWithdrawals({ bank, onBack }: { bank: StoreBankAccount; onBack: () 
           </div>
         </CardContent>
       </Card>
-      <form onSubmit={(event) => { event.preventDefault(); setSaved(true) }} className="flex flex-col gap-4">
+      <form onSubmit={save} className="flex flex-col gap-4">
         <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
           <Card className="py-4">
             <CardContent className="flex flex-col gap-4">
               <div className="flex flex-col gap-2">
                 <Label htmlFor="bank-holder">Account Holder Name</Label>
-                <Input id="bank-holder" defaultValue={bank.accountHolder} />
+                <Input id="bank-holder" value={accountHolder} onChange={(event) => { setAccountHolder(event.target.value); setSaved(false) }} />
               </div>
               <div className="flex flex-col gap-2">
                 <Label htmlFor="bank-routing">Routing / Sort Code</Label>
-                <Input id="bank-routing" defaultValue={bank.routing} inputMode="numeric" />
+                <Input id="bank-routing" value={routing} onChange={(event) => { setRouting(event.target.value); setSaved(false) }} inputMode="numeric" />
               </div>
               <div className="flex flex-col gap-2">
                 <Label htmlFor="bank-account">Account Number</Label>
@@ -761,12 +809,11 @@ function BankWithdrawals({ bank, onBack }: { bank: StoreBankAccount; onBack: () 
           <Card className="py-0">
             <CardContent className="flex items-center justify-between gap-3 p-4">
               <Label htmlFor="bank-auto" className="font-normal">Auto-payout every Monday</Label>
-              <Switch id="bank-auto" checked={autoPayout} onCheckedChange={setAutoPayout} />
+              <Switch id="bank-auto" checked={autoPayout} onCheckedChange={(on) => { setAutoPayout(on); setSaved(false) }} />
             </CardContent>
           </Card>
         </div>
-        <Button type="submit" size="lg" className="lg:self-start lg:px-10">{saved ? "Saved" : "Save Withdrawal Settings"}</Button>
-        {saved && <p role="status" className="text-center text-sm text-muted-foreground">Settings saved in this demo.</p>}
+        <Button type="submit" size="lg" disabled={saving} className="lg:self-start lg:px-10">{saving ? "Saving..." : saved ? "Saved" : "Save Withdrawal Settings"}</Button>
       </form>
     </div>
   )
@@ -774,51 +821,78 @@ function BankWithdrawals({ bank, onBack }: { bank: StoreBankAccount; onBack: () 
 
 type StoreScreen = "list" | "detail" | "edit" | "types" | "builder" | "preview" | "order" | "success" | "orders" | "customers" | "customer" | "payouts" | "bank"
 
+/** The company whose store this is: from the open company page and the signed-in user. */
+export function useStoreScope(): StoreScope | null {
+  const { company } = useCompanyPage()
+  const { appUser } = useAuth()
+  if (!company.id) return null
+  return { agencyId: company.agencyId || appUser?.agencyId || "", companyId: company.id, uid: appUser?.uid }
+}
+
 /** Store home and Products share one flow: list, product CRUD, orders, customers, payouts. */
 function StoreFlow({ initialScreen = "list" }: { initialScreen?: StoreScreen }) {
-  const data = useStoreData()
-  const { store, categories, latestOrder, wallet, bank } = data
-  const [products, setProducts] = useState(data.products)
-  const [orders, setOrders] = useState(data.orders)
-  const [customers, setCustomers] = useState(data.customers)
-  const [payouts, setPayouts] = useState(data.payouts)
-  const [screen, setScreen] = useState<StoreScreen>(initialScreen)
-  const [product, setProduct] = useState<StoreProduct>(data.products[0])
-  const [order, setOrder] = useState<StoreOrder>(latestOrder)
-  const [customer, setCustomer] = useState<StoreCustomer>(data.customers[0])
-  const [chosenType, setChosenType] = useState("Digital Product")
-  const [draftTitle, setDraftTitle] = useState(data.products[0].title)
-  const orderProduct = products.find((item) => item.id === order.productId) ?? products[0]
-  const openOrder = (next: StoreOrder) => { setOrder(next); setScreen("order") }
-  const openEdit = (item: StoreProduct) => { setProduct(item); setScreen("edit") }
-  const openCustomer = (next: StoreCustomer) => { setCustomer(next); setScreen("customer") }
+  const scope = useStoreScope()
+  const { store, products, orders, customers, payouts, categories, latestOrder, wallet, bank, loading } = useStoreData(scope)
 
-  const saveProduct = (next: StoreProduct) => setProducts((list) => list.map((item) => (item.id === next.id ? next : item)))
-  const deleteProduct = (id: string) => { setProducts((list) => list.filter((item) => item.id !== id)); setScreen("list") }
-  const renameOrder = (id: string, name: string) => {
-    setOrders((list) => list.map((item) => (item.id === id ? { ...item, id: name } : item)))
-    setOrder((current) => (current.id === id ? { ...current, id: name } : current))
+  const [screen, setScreen] = useState<StoreScreen>(initialScreen)
+  const [productId, setProductId] = useState<string | null>(null)
+  const [orderId, setOrderId] = useState<string | null>(null)
+  const [customerId, setCustomerId] = useState<string | null>(null)
+  const [draft, setDraft] = useState<StoreProduct | null>(null)
+  const [chosenType, setChosenType] = useState("Digital Product")
+  const [draftTitle, setDraftTitle] = useState("")
+  const seedTried = useRef(false)
+
+  // Fill a brand-new company store with the demo catalog, once, so it isn't empty.
+  useEffect(() => {
+    if (!scope || seedTried.current) return
+    seedTried.current = true
+    void ensureSeeded(scope).catch(() => { seedTried.current = false })
+  }, [scope])
+
+  const product = draft ?? products.find((item) => item.id === productId) ?? null
+  const order = orders.find((item) => item.id === orderId) ?? null
+  const customer = customers.find((item) => item.id === customerId) ?? null
+  const orderProduct = (order && products.find((item) => item.id === order.productId)) ?? product ?? products[0] ?? null
+
+  const openOrder = (next: StoreOrder) => { setOrderId(next.id); setScreen("order") }
+  const openEdit = (item: StoreProduct) => { setDraft(null); setProductId(item.id); setScreen("edit") }
+  const openCustomer = (next: StoreCustomer) => { setCustomerId(next.id); setScreen("customer") }
+
+  const onSaveProduct = async (next: StoreProduct) => { await updateProduct(next.id, next); setDraft(null); setProductId(next.id) }
+  const onCreateProduct = async (fields: ProductInput) => {
+    if (!scope) return
+    const id = await addProduct(scope, fields)
+    setProductId(id); setDraft(null); setScreen("list")
   }
-  const duplicateOrder = (source: StoreOrder) => {
-    const copy: StoreOrder = { ...source, id: `ORD-${Math.floor(1000 + Math.random() * 9000)}`, createdAt: Date.now() }
-    setOrders((list) => [copy, ...list])
+  const onDeleteProduct = async (id: string) => { await deleteProduct(id); setScreen("list") }
+  const onRenameOrder = (id: string, name: string) => {
+    const target = orders.find((item) => item.id === id)
+    if (scope && target) void renameOrder(scope, target, name)
+    if (orderId === id) setOrderId(name)
   }
+  const onDuplicateOrder = (source: StoreOrder) => {
+    if (scope) void putOrder(scope, { ...source, id: `ORD-${Math.floor(1000 + Math.random() * 9000)}`, createdAt: Date.now() })
+  }
+  const previewDraft: StoreProduct = draft ?? { id: "preview", title: draftTitle || `New ${chosenType}`, category: CATEGORY_FOR_TYPE[chosenType] ?? "Digital", type: chosenType, status: "Draft", price: 0, sales: 0, image: "/placeholder.svg", included: [] }
+
+  if (loading && !products.length) return <p className="mt-6 text-sm text-muted-foreground">Loading store…</p>
 
   return (
     <div className="mx-auto mt-5 w-full max-w-6xl min-w-0">
-      {screen === "list" && <StoreDashboard store={store} products={products} categories={categories} onAdd={() => setScreen("types")} onOpen={openEdit} onDelete={deleteProduct} />}
-      {screen === "edit" && <ProductEditor product={product} categories={categories} onBack={() => setScreen("list")} onSave={(next) => { saveProduct(next); setProduct(next) }} onDelete={() => deleteProduct(product.id)} onPreview={(draft) => { setProduct(draft); setScreen("detail") }} />}
-      {screen === "detail" && <ProductDetail product={product} store={store} onBack={() => setScreen("edit")} onBuy={() => setScreen("success")} />}
-      {screen === "types" && <ProductTypes onClose={() => setScreen("list")} onPick={(type) => { setChosenType(type); setScreen("builder") }} />}
-      {screen === "builder" && <ProductBuilder productType={chosenType} title={draftTitle} onTitleChange={setDraftTitle} onBack={() => setScreen("types")} onPreview={() => setScreen("preview")} />}
-      {screen === "preview" && <ProductDetail product={{ ...products[0], title: draftTitle }} store={store} onBack={() => setScreen("builder")} onBuy={() => setScreen("success")} />}
-      {screen === "orders" && <OrdersList orders={orders} products={products} onOpen={openOrder} onRename={renameOrder} onDuplicate={duplicateOrder} onDelete={(id) => setOrders((list) => list.filter((item) => item.id !== id))} />}
-      {screen === "order" && <OrderDetail product={orderProduct} order={order} onBack={() => setScreen("orders")} onWallet={() => setScreen("payouts")} />}
-      {screen === "success" && <CheckoutSuccess product={product} store={store} order={latestOrder} onBack={() => setScreen("list")} />}
-      {screen === "customers" && <CustomersList customers={customers} onOpen={openCustomer} onDelete={(id) => setCustomers((list) => list.filter((item) => item.id !== id))} />}
-      {screen === "customer" && <CustomerDetail customer={customer} orders={orders} products={products} onBack={() => setScreen("customers")} onOpenOrder={openOrder} />}
-      {screen === "payouts" && <PayoutsWallet wallet={wallet} payouts={payouts} onBank={() => setScreen("bank")} onDelete={(id) => setPayouts((list) => list.filter((item) => item.id !== id))} />}
-      {screen === "bank" && <BankWithdrawals bank={bank} onBack={() => setScreen("payouts")} />}
+      {screen === "list" && <StoreDashboard store={store} products={products} categories={categories} onAdd={() => setScreen("types")} onOpen={openEdit} onDelete={(id) => void onDeleteProduct(id)} />}
+      {screen === "edit" && product && <ProductEditor product={product} categories={categories} onBack={() => setScreen("list")} onSave={(next) => void onSaveProduct(next)} onDelete={() => void onDeleteProduct(product.id)} onPreview={(next) => { setDraft(next); setScreen("detail") }} />}
+      {screen === "detail" && product && <ProductDetail product={product} store={store} onBack={() => setScreen("edit")} onBuy={() => setScreen("success")} />}
+      {screen === "types" && <ProductTypes onClose={() => setScreen("list")} onPick={(type) => { setChosenType(type); setDraftTitle(""); setScreen("builder") }} />}
+      {screen === "builder" && <ProductBuilder productType={chosenType} title={draftTitle} onTitleChange={setDraftTitle} onBack={() => setScreen("types")} onPreview={() => setScreen("preview")} onCreate={onCreateProduct} />}
+      {screen === "preview" && <ProductDetail product={previewDraft} store={store} onBack={() => setScreen("builder")} onBuy={() => setScreen("builder")} />}
+      {screen === "orders" && <OrdersList orders={orders} products={products} onOpen={openOrder} onRename={onRenameOrder} onDuplicate={onDuplicateOrder} onDelete={(id) => void deleteOrder(id)} />}
+      {screen === "order" && order && orderProduct && <OrderDetail product={orderProduct} order={order} onBack={() => setScreen("orders")} onWallet={() => setScreen("payouts")} />}
+      {screen === "success" && product && <CheckoutSuccess product={product} store={store} order={latestOrder} onBack={() => setScreen("list")} />}
+      {screen === "customers" && <CustomersList customers={customers} onOpen={openCustomer} onDelete={(id) => void deleteCustomer(id)} />}
+      {screen === "customer" && customer && <CustomerDetail customer={customer} orders={orders} products={products} onBack={() => setScreen("customers")} onOpenOrder={openOrder} />}
+      {screen === "payouts" && <PayoutsWallet wallet={wallet} payouts={payouts} onBank={() => setScreen("bank")} onDelete={(id) => void deletePayout(id)} />}
+      {screen === "bank" && <BankWithdrawals bank={bank} onBack={() => setScreen("payouts")} onSave={async (next) => { if (scope) await saveFinance(scope, { bank: next }) }} />}
     </div>
   )
 }
@@ -839,15 +913,19 @@ export function StorefrontSection() {
 type PublicScreen = "store" | "detail" | "success"
 
 /** The public store page buyers visit at /{company}/store: products, product page, checkout. No dashboard around it. */
-export function PublicStore() {
-  const { store, products, categories, latestOrder } = useStoreData()
+export function PublicStore({ scope }: { scope: StoreScope | null }) {
+  const { store, products, categories, latestOrder, loading } = useStoreData(scope, { publicOnly: true })
   const [screen, setScreen] = useState<PublicScreen>("store")
-  const [product, setProduct] = useState<StoreProduct>(products[0])
+  const [productId, setProductId] = useState<string | null>(null)
+  const product = products.find((item) => item.id === productId) ?? products[0] ?? null
+
+  if (loading && !products.length) return <main className="mx-auto w-full max-w-5xl px-4 py-6"><p className="text-sm text-muted-foreground">Loading store…</p></main>
+
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-6">
-      {screen === "store" && <Storefront store={store} products={products} categories={categories} onOpen={(item) => { setProduct(item); setScreen("detail") }} />}
-      {screen === "detail" && <ProductDetail product={product} store={store} onBack={() => setScreen("store")} onBuy={() => setScreen("success")} />}
-      {screen === "success" && <CheckoutSuccess product={product} store={store} order={latestOrder} onBack={() => setScreen("store")} />}
+      {screen === "store" && <Storefront store={store} products={products} categories={categories} onOpen={(item) => { setProductId(item.id); setScreen("detail") }} />}
+      {screen === "detail" && product && <ProductDetail product={product} store={store} onBack={() => setScreen("store")} onBuy={() => setScreen("success")} />}
+      {screen === "success" && product && <CheckoutSuccess product={product} store={store} order={latestOrder} onBack={() => setScreen("store")} />}
     </main>
   )
 }
