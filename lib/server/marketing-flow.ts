@@ -233,10 +233,17 @@ const PEOPLE_LIMIT = 12
 async function runPeople(tools: Tools, state: FlowState): Promise<Person[]> {
   const customers = (state.customers ?? []).slice(0, PEOPLE_LIMIT)
   if (!customers.length) throw new Error("No companies found.")
-  const results = await Promise.all(customers.map(async (customer) => ({
-    customer,
-    rows: await tools.search(`site:linkedin.com/in "${customer.name}" founder OR CEO OR "head of marketing" OR CMO`, 5),
-  })))
+  // Several sources per company, not just LinkedIn (which web search rarely
+  // surfaces): a plain web search, the company's own site, then LinkedIn.
+  const results = await Promise.all(customers.map(async (customer) => {
+    const domain = hostOf(customer.url)
+    const [web, site, linkedin] = await Promise.all([
+      tools.search(`"${customer.name}" (CEO OR founder OR owner OR "head of marketing" OR CMO)`, 5),
+      domain ? tools.search(`site:${domain} (founder OR CEO OR owner OR team OR leadership OR "about us")`, 4) : Promise.resolve([] as Row[]),
+      tools.search(`site:linkedin.com/in "${customer.name}" (founder OR CEO OR "head of marketing")`, 4),
+    ])
+    return { customer, rows: [...web, ...site, ...linkedin] }
+  }))
   const evidence = results.map(({ customer, rows }) => `COMPANY [${customer.id}] ${customer.name} ${customer.url}\n${rowsText(rows)}`).join("\n\n")
   const raw = await tools.ask<{ people: Omit<Person, "id">[] }>(
     "people",
@@ -244,22 +251,32 @@ async function runPeople(tools: Tools, state: FlowState): Promise<Person[]> {
       people: list(
         {
           customerId: text("The company id in brackets."),
-          name: text("The person's full name."),
+          name: text("The person's full name, exactly as written in the evidence."),
           title: text("Their job title."),
           company: text("The company name."),
-          linkedin: text("Their LinkedIn URL, copied from the results."),
+          linkedin: text("Their LinkedIn URL copied from the evidence, or an empty string if none is shown."),
         },
-        "At most one person per company: the founder, CEO or head of marketing. Skip a company when no result clearly shows someone who works there now.",
+        "At most one person per company: the founder, CEO, owner or head of marketing. Use only a name that appears in that company's evidence. Skip a company when no real person is shown.",
       ),
     }),
-    "Find the person at each company who decides on buying this kind of service.",
+    "Find the person at each company who decides on buying this kind of service. Prefer a named founder, CEO, owner or marketing lead from the company's own site or a clear search result.",
     `${about(state)}\n${evidence}`,
   )
+  // Ground each pick in the evidence: a matching LinkedIn URL, or the name
+  // appearing in the text we actually gathered. Keeps hallucinated people out
+  // without demanding the exact LinkedIn URL the old query almost never found.
   const known = new Set(results.flatMap(({ rows }) => rows.map((row) => row.url)))
+  const evidenceText = results.flatMap(({ rows }) => rows.map((row) => `${row.title} ${row.snippet} ${row.url}`)).join(" ").toLowerCase()
   const seen = new Set<string>()
   const people = (raw.people ?? [])
-    .filter((item) => customers.some((c) => c.id === item.customerId) && known.has(item.linkedin) && !seen.has(item.customerId) && seen.add(item.customerId))
-    .map((item) => ({ id: id(), customerId: item.customerId, name: str(item.name, 80), title: str(item.title, 120), company: str(item.company, 80), linkedin: str(item.linkedin, 300) }))
+    .flatMap((item) => {
+      const name = str(item.name, 80).trim()
+      const linkedin = str(item.linkedin, 300)
+      const grounded = (linkedin && known.has(linkedin)) || (name.length > 2 && evidenceText.includes(name.toLowerCase()))
+      if (!name || !grounded || !customers.some((c) => c.id === item.customerId) || seen.has(item.customerId)) return []
+      seen.add(item.customerId)
+      return [{ id: id(), customerId: item.customerId, name, title: str(item.title, 120), company: str(item.company, 80), linkedin }]
+    })
   if (!people.length) throw new Error("No decision makers found.")
   return people
 }
