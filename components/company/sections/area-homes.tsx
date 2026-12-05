@@ -2,11 +2,12 @@
 
 import Link from "next/link"
 import { useEffect, useMemo, useState, type ReactNode } from "react"
-import { FileText, Globe, Package } from "lucide-react"
+import { FileText, Globe, Store } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { useSubscription } from "@/components/company/company-plan"
+import { GridCard, GridCardList } from "@/components/dashboard/grid-card"
 import { SiteThumbnail } from "@/components/ngai/site-thumbnail"
 import { useNgaiChats } from "@/components/ngai/use-ngai-chats"
 import { useNgaiTemplates } from "@/components/ngai/use-ngai-templates"
@@ -180,27 +181,30 @@ export function EcommerceHomeSection() {
         { label: "Total Sales", value: stats.totalSales.toLocaleString() },
         { label: "Revenue", value: money(stats.revenue) },
       ]} />
-      <section aria-label="Recent orders" className="mt-4 rounded-lg border border-border bg-card p-5 shadow-sm sm:p-6">
+      <section aria-label="Recent orders" className="mt-6">
         <div className="flex items-center justify-between gap-3">
           <h3 className="text-base font-medium text-foreground">Recent orders</h3>
           <Link href={sectionHref("orders")} className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">See all</Link>
         </div>
         {orders.length ? (
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {orders.slice(0, 5).map((order) => (
-              <Link
-                key={order.id}
-                href={sectionHref("orders")}
-                className="group flex min-w-0 items-center gap-3 rounded-lg border border-border bg-muted/30 p-3 transition-colors hover:border-foreground/40 hover:bg-muted/50"
-              >
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"><Package className="size-5" aria-hidden="true" /></span>
-                <span className="flex min-w-0 flex-col">
-                  <span className="truncate text-sm font-medium text-foreground">{products.find((product) => product.id === order.productId)?.title ?? "Order"}</span>
-                  <span className="text-xs text-muted-foreground">{money(order.amount)}</span>
-                </span>
-              </Link>
-            ))}
-          </div>
+          <GridCardList className="mt-4">
+            {orders.slice(0, 4).map((order) => {
+              const product = products.find((item) => item.id === order.productId)
+              const title = product?.title ?? "Order"
+              return (
+                <GridCard
+                  key={order.id}
+                  title={title}
+                  imageUrl={product?.image}
+                  subtitle={`${product?.type ? `${product.type} · ` : ""}${money(order.amount)}`}
+                  icon={<Store className="size-4 text-muted-foreground" aria-hidden="true" />}
+                  placeholder={<Store className="size-8 text-muted-foreground/60" aria-hidden="true" />}
+                  href={sectionHref("orders")}
+                  ariaLabel={`Open order for ${title}`}
+                />
+              )
+            })}
+          </GridCardList>
         ) : (
           <p className="mt-2 text-sm text-muted-foreground">No orders yet.</p>
         )}
