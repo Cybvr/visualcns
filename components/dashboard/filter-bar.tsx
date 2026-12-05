@@ -405,7 +405,7 @@ export function FilterBar({
       {(children || controls || actions || desktopActions) && (
         <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2">
           {children && <div className="hidden flex-wrap items-center gap-2 sm:flex">{children}</div>}
-          {controls && <div className={cn(showSearch && mobileSearch && "max-sm:hidden")}>{controls}</div>}
+          {controls && <div className={cn("flex items-center gap-2", showSearch && mobileSearch && "max-sm:hidden")}>{controls}</div>}
           {actions && <div className={cn("flex flex-wrap items-center gap-2", (headerOnMobile || (showSearch && mobileSearch)) && "max-sm:hidden")}>{actions}</div>}
           {desktopActions && <div className="flex flex-wrap items-center gap-2 max-sm:hidden">{desktopActions}</div>}
         </div>

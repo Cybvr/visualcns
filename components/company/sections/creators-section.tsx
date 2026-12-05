@@ -46,7 +46,6 @@ export function LeadsPage() {
   const { flow, act } = useMarketingLeads()
   const [people, setPeople] = useState<CampaignPerson[]>([])
   const [loaded, setLoaded] = useState(false)
-  const [group, setGroup] = useState(EVERYONE)
   const [openId, setOpenId] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
 
@@ -77,22 +76,15 @@ export function LeadsPage() {
       .sort((a, b) => Number(onRoster(b)) - Number(onRoster(a)) || (b.overlap ?? 0) - (a.overlap ?? 0))
       .map((person): Lead => ({ kind: "campaign", id: `c-${person.id}`, person, group: person.projectId })),
   ]
-  const groups = [
-    ...(leads.some((lead) => lead.group === MARKETING) ? [{ value: MARKETING, label: "Marketing" }] : []),
-    ...campaigns.filter((project) => leads.some((lead) => lead.group === project.id)).map((project) => ({ value: project.id, label: project.title || "Campaign" })),
-  ]
-  const activeGroup = groups.some((item) => item.value === group) ? group : EVERYONE
-  // Everyone: one row per person, even when they're on more than one campaign.
+  // One row per person, even when they're on more than one campaign.
   const seenHandles = new Set<string>()
-  const shown = activeGroup === EVERYONE
-    ? leads.filter((lead) => {
-      if (lead.kind === "company") return true
-      const key = `${lead.person.app}:${lead.person.handle.toLowerCase()}`
-      if (seenHandles.has(key)) return false
-      seenHandles.add(key)
-      return true
-    })
-    : leads.filter((lead) => lead.group === activeGroup)
+  const shown = leads.filter((lead) => {
+    if (lead.kind === "company") return true
+    const key = `${lead.person.app}:${lead.person.handle.toLowerCase()}`
+    if (seenHandles.has(key)) return false
+    seenHandles.add(key)
+    return true
+  })
   const open = people.find((person) => person.id === openId) ?? null
 
   if (!loaded) {
@@ -168,15 +160,6 @@ export function LeadsPage() {
         searchPlaceholder="Search leads"
         viewKey="leads"
         initialView="list"
-        filters={groups.length > 1 && (
-          <Select value={activeGroup} onValueChange={setGroup}>
-            <SelectTrigger size="sm" aria-label="Group" className="w-auto min-w-32 max-w-56"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value={EVERYONE}>Everyone</SelectItem>
-              {groups.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        )}
         createAction={{ label: "New lead", onClick: () => setAdding(true) }}
         empty={{ icon: Contact, title: "No leads yet" }}
         card={(lead) => ({

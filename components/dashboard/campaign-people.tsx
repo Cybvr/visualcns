@@ -66,14 +66,9 @@ const fieldClass = "h-9 w-full min-w-0 rounded-md border border-input bg-transpa
 export function CampaignPeople({ people, agencyId, companyId, projectId, projectName, canEdit, canReview = false, startNew = false, onActionHandled }: CampaignPeopleProps) {
   const [openId, setOpenId] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
-  const [role, setRole] = useState(ALL_ROLES)
   const open = people.find((person) => person.id === openId) ?? null
-  // Creators who post, then each opening people applied for, like a graphic designer.
-  const roles = [...new Set(people.map(roleOf))]
-  const activeRole = roles.includes(role) ? role : ALL_ROLES
-  const shown = activeRole === ALL_ROLES ? people : people.filter((person) => roleOf(person) === activeRole)
   // Added creators first, then suggestions, each by best match.
-  const sorted = [...shown].sort((a, b) => Number(onRoster(b)) - Number(onRoster(a)) || (b.overlap ?? 0) - (a.overlap ?? 0))
+  const sorted = [...people].sort((a, b) => Number(onRoster(b)) - Number(onRoster(a)) || (b.overlap ?? 0) - (a.overlap ?? 0))
 
   useEffect(() => {
     if (!canEdit || !startNew) return
@@ -142,15 +137,6 @@ export function CampaignPeople({ people, agencyId, companyId, projectId, project
         searchPlaceholder="Search leads"
         viewKey="campaign-creators-inline"
         initialView="list"
-        filters={roles.length > 1 && (
-          <Select value={activeRole} onValueChange={setRole}>
-            <SelectTrigger size="sm" aria-label="Role" className="w-auto min-w-32"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL_ROLES}>Everyone</SelectItem>
-              {roles.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        )}
         actions={
           <>
             {canEdit && <SectionAddButton label="New lead" disabled={adding} onClick={() => setAdding(true)} />}
@@ -215,13 +201,6 @@ export function CampaignPeople({ people, agencyId, companyId, projectId, project
       {canEdit && <CreatorDialog person={open} onClose={() => setOpenId(null)} />}
     </div>
   )
-}
-
-const ALL_ROLES = "__all"
-
-/** The opening they applied for, or Creators for everyone who posts. */
-function roleOf(person: CampaignPerson) {
-  return person.opening || "Leads"
 }
 
 const PLATFORM_ICONS: Record<string, IconType> = {

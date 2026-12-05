@@ -157,6 +157,7 @@ const MENU_GROUPS = [
     { key: "keywords", label: "Keywords" },
     { key: "competitors", label: "Competitors" },
     { key: "audiences", label: "Audiences" },
+    { key: "leads", label: "Leads" },
     { key: "outreach", label: "Outreach" },
     { key: "projects", label: "Campaigns" },
     { key: "social", label: "Social" },
@@ -165,8 +166,8 @@ const MENU_GROUPS = [
   ] },
   { key: "finance", label: "Finance", icon: FinanceMark, items: [{ key: "finance-home", label: "Home" }, { key: "invoices", label: "Invoices" }, { key: "documents", label: "Documents" }] },
   { key: "ecommerce", label: "eCommerce", icon: EcommerceMark, items: [{ key: "ecommerce-home", label: "Home" }, { key: "products", label: "All Products" }, { key: "create-product", label: "New Product" }, { key: "orders", label: "Orders" }, { key: "store-customers", label: "Customers" }, { key: "payouts", label: "Payouts" }, { key: "bank", label: "Bank" }, { key: "storefront", label: "Storefront" }] },
-  // Leads and customers together: everyone the company is selling to or already serves.
-  { key: "contacts", label: "Contacts", icon: ContactsMark, items: [{ key: "leads", label: "Leads" }, { key: "customers", label: "Customers" }] },
+  // Customers the company already serves. Leads live under Marketing, where they come from.
+  { key: "contacts", label: "Contacts", icon: ContactsMark, items: [{ key: "customers", label: "Customers" }] },
   { key: "security", label: "Security", icon: SecurityMark, items: [{ key: "security-home", label: "Home" }, { key: "visitors", label: "Visitors" }] },
 ] as const
 
