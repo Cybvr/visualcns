@@ -300,6 +300,7 @@ export function MarketingFlowSection() {
                     {isRunning ? <Loader2 className="size-4 animate-spin" /> : isDone ? <Check className="size-4" /> : index + 1}
                   </span>
                   <span className={cn("flex-1 text-base font-semibold sm:text-lg", !isDone && !isRunning && "text-muted-foreground")}>{index + 1}. {step.title}</span>
+                  {step.key === "customers" && isDone && !isSkipped && !isEmptyDone && <LeadsCounts flow={flow} className="hidden shrink-0 text-xs text-muted-foreground sm:inline" />}
                   {isSkipped && <span className="shrink-0 text-sm text-muted-foreground">Skipped</span>}
                   {isDone && !isSkipped && <ChevronDown className={cn("size-5 shrink-0 text-muted-foreground transition-transform", isOpen && "rotate-180")} aria-hidden="true" />}
                 </button>
@@ -415,9 +416,9 @@ function Chips({ items, icon }: { items: string[]; icon?: ReactNode }) {
 
 function Favicon({ url, name, large }: { url: string; name: string; large?: boolean }) {
   const host = hostOf(url)
-  if (!host) return <span className="flex size-6 shrink-0 items-center justify-center rounded bg-muted text-[10px] font-semibold text-muted-foreground" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
+  if (!host) return <span className={cn("flex shrink-0 items-center justify-center bg-muted font-semibold text-muted-foreground", large ? "size-10 rounded-lg text-sm" : "size-6 rounded text-[10px]")} aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`} alt="" className={cn("shrink-0 rounded", large ? "size-10" : "size-6")} loading="lazy" />
+  return <img src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`} alt="" className={cn("shrink-0", large ? "size-10 rounded-lg" : "size-6 rounded")} loading="lazy" />
 }
 
 function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
@@ -498,51 +499,87 @@ function CompetitorsStep({ flow }: { flow: FlowState; act: Act }) {
   )
 }
 
+function LeadsCounts({ flow, className }: { flow: FlowState; className?: string }) {
+  const customers = flow.customers ?? []
+  const contacts = customers.filter((item) => flow.people?.some((person) => person.customerId === item.id)).length
+  const emails = customers.filter((item) => flow.people?.some((person) => person.customerId === item.id && person.email)).length
+  const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
+  return (
+    <span className={className}>
+      {plural(customers.length, "company", "companies")} · {plural(contacts, "contact", "contacts")} · {plural(emails, "email", "emails")}
+    </span>
+  )
+}
+
 /** Step 4 on Home: every company found, each with its decision maker and email. */
 function CustomersStep({ flow, act }: { flow: FlowState; act: Act }) {
   const customers = flow.customers!
   if (!customers.length) return <Card><p className="text-muted-foreground">No companies found.</p></Card>
   const contactFor = (customerId: string) => flow.people?.find((person) => person.customerId === customerId)
+  const cols = "md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_11.5rem_1.75rem] md:items-center md:gap-4"
   return (
-    <div className="space-y-3">
-    <Card className="max-h-[36rem] overflow-y-auto p-0">
-      <ul className="divide-y divide-border">
-        {customers.map((item) => {
-          const contact = contactFor(item.id)
-          return (
-            <li key={item.id} className="px-5 py-4">
-              <div className="flex items-center gap-3">
-                <Favicon url={item.url} name={item.name} />
-                <p className="min-w-0 flex-1 truncate font-semibold">{item.name}</p>
-                {item.url && <a href={item.url} target="_blank" rel="noreferrer" className="shrink-0 text-sm text-muted-foreground hover:underline">{hostOf(item.url)}</a>}
-                <RemoveButton label={`Remove ${item.name}`} onClick={() => void act({ action: "remove", step: "customers", id: item.id })} />
-              </div>
-              <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{item.description}</p>
-              {(item.country || item.industry) && (
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {[item.country, item.industry].filter(Boolean).map((tag) => (
-                    <span key={tag} className="rounded bg-muted px-2 py-0.5 text-xs text-muted-foreground">{tag}</span>
-                  ))}
-                </div>
-              )}
-              {contact && (
-                <div className="mt-3 flex items-center gap-3 rounded-lg bg-muted/50 px-3 py-2">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-background text-xs font-semibold text-muted-foreground" aria-hidden="true">{initials(contact.name)}</span>
+    <div className="space-y-4">
+      <LeadsCounts flow={flow} className="block text-xs text-muted-foreground sm:hidden" />
+      <div>
+        <div className={cn("hidden border-b border-border pb-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground md:grid", cols)}>
+          <span>Company</span>
+          <span>Contact</span>
+          <span>Email</span>
+          <span className="sr-only">Remove</span>
+        </div>
+        <ul className="divide-y divide-border">
+          {customers.map((item) => {
+            const contact = contactFor(item.id)
+            return (
+              <li key={item.id} className={cn("grid grid-cols-1 gap-3 py-5", cols)}>
+                <div className="flex min-w-0 items-start gap-3">
+                  <Favicon url={item.url} name={item.name} large />
                   <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-1.5 text-sm font-semibold">
-                      <span className="truncate">{contact.name}</span>
-                      {contact.linkedin && <a href={contact.linkedin} target="_blank" rel="noreferrer" aria-label={`${contact.name} on LinkedIn`} className="shrink-0"><SocialIcon platform="linkedin" /></a>}
-                    </p>
-                    {contact.title && <p className="truncate text-xs text-muted-foreground">{contact.title}</p>}
-                    <PersonEmail person={contact} act={act} />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-semibold leading-snug">{item.name}</p>
+                      {[item.country, item.industry].filter(Boolean).map((tag) => (
+                        <span key={tag} className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">{tag}</span>
+                      ))}
+                    </div>
+                    {item.url && hostOf(item.url) && (
+                      <a href={item.url} target="_blank" rel="noreferrer" className="mt-0.5 block truncate text-xs text-muted-foreground hover:underline">{hostOf(item.url)}</a>
+                    )}
+                    {item.description && <p className="mt-1 line-clamp-2 text-sm leading-snug text-muted-foreground">{item.description}</p>}
                   </div>
                 </div>
-              )}
-            </li>
-          )
-        })}
-      </ul>
-    </Card>
+
+                <div className="min-w-0">
+                  {contact ? (
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground" aria-hidden="true">{initials(contact.name)}</span>
+                      <div className="min-w-0 flex-1">
+                        <p className="flex items-center gap-1.5 text-sm font-semibold">
+                          <span className="truncate">{contact.name}</span>
+                          {contact.linkedin && <a href={contact.linkedin} target="_blank" rel="noreferrer" aria-label={`${contact.name} on LinkedIn`} className="shrink-0"><SocialIcon platform="linkedin" /></a>}
+                        </p>
+                        {contact.title && <p className="truncate text-xs text-muted-foreground">{contact.title}</p>}
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">No contact yet</p>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between gap-2 md:block">
+                  {contact ? <PersonEmail person={contact} act={act} /> : <FindContactsButton act={act} customerId={item.id} />}
+                  <div className="md:hidden">
+                    <RemoveButton label={`Remove ${item.name}`} onClick={() => void act({ action: "remove", step: "customers", id: item.id })} />
+                  </div>
+                </div>
+
+                <div className="hidden justify-end md:flex">
+                  <RemoveButton label={`Remove ${item.name}`} onClick={() => void act({ action: "remove", step: "customers", id: item.id })} />
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
       <FindMoreButton act={act} />
     </div>
   )
@@ -791,23 +828,30 @@ export function useMarketingLeads() {
 
 export { Favicon as LeadFavicon }
 
-function FindEmailsButton({ act, label, ids, variant = "outline" }: { act: Act; label: string; ids?: string[]; variant?: "outline" | "link" }) {
+function FindContactsButton({ act, customerId }: { act: Act; customerId: string }) {
+  const [busy, setBusy] = useState(false)
+  async function find() {
+    setBusy(true)
+    await act({ action: "find-contacts", ids: [customerId] })
+    setBusy(false)
+  }
+  return (
+    <Button type="button" variant="outline" size="sm" className="h-8 px-3 text-xs font-semibold" disabled={busy} onClick={() => void find()}>
+      {busy && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />} {busy ? "Finding..." : "Find contacts"}
+    </Button>
+  )
+}
+
+function FindEmailsButton({ act, label, ids }: { act: Act; label: string; ids?: string[] }) {
   const [busy, setBusy] = useState(false)
   async function find() {
     setBusy(true)
     await act({ action: "find-emails", ...(ids ? { ids } : {}) })
     setBusy(false)
   }
-  if (variant === "link") {
-    return (
-      <button type="button" disabled={busy} onClick={() => void find()} className="text-xs font-medium text-foreground underline-offset-2 hover:underline disabled:opacity-60">
-        {busy ? "Looking..." : label}
-      </button>
-    )
-  }
   return (
-    <Button type="button" size="sm" disabled={busy} onClick={() => void find()}>
-      {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Mail className="size-4" aria-hidden="true" />} {busy ? "Finding..." : label}
+    <Button type="button" variant="outline" size="sm" className="h-8 px-3 text-xs font-semibold" disabled={busy} onClick={() => void find()}>
+      {busy && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />} {busy ? "Looking..." : label}
     </Button>
   )
 }
@@ -816,22 +860,23 @@ function FindEmailsButton({ act, label, ids, variant = "outline" }: { act: Act; 
 function PersonEmail({ person, act }: { person: Person; act: Act }) {
   if (person.email) {
     return (
-      <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-        <button type="button" className="truncate font-medium text-foreground hover:underline" title="Copy" onClick={() => copy(person.email!)}>{person.email}</button>
-        <span className={cn("rounded px-1.5 py-0.5", person.emailSource === "hunter" && (person.emailScore ?? 0) >= 80 ? "bg-foreground text-background" : "bg-background text-muted-foreground")}>
+      <div className="min-w-0 space-y-1">
+        <button type="button" className="block max-w-full truncate text-left text-xs font-medium text-foreground hover:underline" title="Copy" onClick={() => copy(person.email!)}>{person.email}</button>
+        <span className={cn("inline-block rounded px-1.5 py-0.5 text-[11px]", person.emailSource === "hunter" && (person.emailScore ?? 0) >= 80 ? "bg-foreground text-background" : "bg-muted text-muted-foreground")}>
           {person.emailSource === "website" ? "From their website" : person.emailScore !== undefined ? `${person.emailScore}% sure` : "Found"}
         </span>
-      </p>
+      </div>
     )
   }
   if (person.emailSource === "none") {
     return (
-      <p className="mt-1 text-xs text-muted-foreground">
-        No email. <FindEmailsButton act={act} ids={[person.id]} label="Look again" variant="link" />
-      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs text-muted-foreground">No email</span>
+        <FindEmailsButton act={act} ids={[person.id]} label="Look again" />
+      </div>
     )
   }
-  return <p className="mt-1"><FindEmailsButton act={act} ids={[person.id]} label="Find email" variant="link" /></p>
+  return <FindEmailsButton act={act} ids={[person.id]} label="Find email" />
 }
 
 /** Outreach: one email for each decision maker. */

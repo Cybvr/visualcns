@@ -311,13 +311,10 @@ export async function POST(request: Request) {
     return json({ flow })
   }
 
-  // find-more: search for more leads and add the new companies (and their contacts)
-  // to the list, leaving what's already there and the later steps untouched.
-  if (body.action === "find-more") {
-    if (!flow.customers) return json({ error: "Find leads first." }, 400)
+  const loadLeadTools = async () => {
     const billing = isAdmin ? null : await ensureSubscription(db, agencyId, companyId)
     if (billing && !planAccess(billing as Parameters<typeof planAccess>[0]).allowed) {
-      return json({ error: "Your plan is paused. Choose a plan to use Marketing again." }, 402)
+      return { error: json({ error: "Your plan is paused. Choose a plan to use Marketing again." }, 402) }
     }
     const [firecrawl, openai, apollo, hunter] = await Promise.all([
       getAgencySecret(agencyId, "FIRECRAWL_API_KEY", process.env.FIRECRAWL_API_KEY || ""),
@@ -325,8 +322,35 @@ export async function POST(request: Request) {
       getAgencySecret(agencyId, "APOLLO_API_KEY", process.env.APOLLO_API_KEY || ""),
       getAgencySecret(agencyId, "HUNTER_API_KEY", process.env.HUNTER_API_KEY || ""),
     ])
-    if (!firecrawl) return json({ error: "Web research isn't set up yet. Add a Firecrawl API key." }, 503)
-    if (!openai) return json({ error: "The AI isn't set up yet. Add an OpenAI API key." }, 503)
+    if (!firecrawl) return { error: json({ error: "Web research isn't set up yet. Add a Firecrawl API key." }, 503) }
+    if (!openai) return { error: json({ error: "The AI isn't set up yet. Add an OpenAI API key." }, 503) }
+    return { firecrawl, openai, apollo, hunter }
+  }
+
+  // find-contacts: look up decision makers (and their emails) for companies without one yet. ids limits it to specific companies.
+  if (body.action === "find-contacts") {
+    if (!flow.customers?.length) return json({ error: "Find leads first." }, 400)
+    const tools = await loadLeadTools()
+    if ("error" in tools) return tools.error
+    const only = Array.isArray(body.ids) ? new Set(body.ids.map(String)) : null
+    const targets = flow.customers.filter((customer) => (!only || only.has(customer.id)) && !flow.people?.some((person) => person.customerId === customer.id))
+    if (!targets.length) return json({ flow })
+    const found = await runDecisionMakers(tools, { ...flow, customers: targets })
+    const withEmail = await findEmails({ hunter: tools.hunter, firecrawl: tools.firecrawl }, found, targets)
+    if (!withEmail.length) return json({ flow })
+    flow.people = [...(flow.people ?? []), ...withEmail]
+    await ref.set({ flow: withoutUndefined({ ...flow, updatedAt: new Date().toISOString() }) }, { merge: true })
+    void recordAgencyUsage(agencyId, "marketingFlowSteps").catch(() => undefined)
+    return json({ flow })
+  }
+
+  // find-more: search for more leads and add the new companies (and their contacts)
+  // to the list, leaving what's already there and the later steps untouched.
+  if (body.action === "find-more") {
+    if (!flow.customers) return json({ error: "Find leads first." }, 400)
+    const tools = await loadLeadTools()
+    if ("error" in tools) return tools.error
+    const { firecrawl, openai, apollo, hunter } = tools
     const key = (customer: { url: string; name: string }) => hostOf(customer.url) || customer.name.toLowerCase()
     const known = new Set((flow.customers ?? []).map(key))
     // A fresh search of the same audiences; "No companies found" just means nothing new.
