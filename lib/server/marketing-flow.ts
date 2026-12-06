@@ -6,7 +6,7 @@ import { hostOf, type Ad, type Audience, type Competitors, type Customer, type E
 
 const MODEL = process.env.OPENAI_MODEL || "gpt-6-luna"
 
-export type FlowKeys = { firecrawl: string; openai: string }
+export type FlowKeys = { firecrawl: string; openai: string; hunter?: string; apollo?: string }
 
 type Row = { title: string; url: string; snippet: string }
 
@@ -29,9 +29,13 @@ const SYSTEM = [
 class Tools {
   firecrawl: Firecrawl
   openai: OpenAI
+  hunter: string
+  apollo: string
   constructor(keys: FlowKeys) {
     this.firecrawl = new Firecrawl({ apiKey: keys.firecrawl, apiUrl: process.env.FIRECRAWL_API_URL || undefined })
     this.openai = new OpenAI({ apiKey: keys.openai })
+    this.hunter = keys.hunter || ""
+    this.apollo = keys.apollo || ""
   }
 
   async scrape(url: string, max: number) {
@@ -230,54 +234,151 @@ async function runCustomers(tools: Tools, state: FlowState): Promise<Customer[]>
 
 const PEOPLE_LIMIT = 12
 
+// Pages that tend to name the founder, CEO or leadership.
+const TEAM_WORDS = ["team", "about", "leadership", "people", "management", "our-story", "founder", "company", "contact"]
+
+/** Scrape a company's own site (home + its about/team pages) for named people. */
+async function teamPages(tools: Tools, url: string): Promise<string> {
+  const site = normalizeUrl(url)
+  const host = hostOf(site)
+  let links: string[] = []
+  try {
+    const map = await tools.firecrawl.map(site, { limit: 60 })
+    links = (map.links ?? []).map((link) => link.url).filter((link) => hostOf(link) === host)
+  } catch {
+    links = []
+  }
+  const path = (link: string) => {
+    try { return new URL(link).pathname.toLowerCase() } catch { return "" }
+  }
+  const picks = TEAM_WORDS
+    .map((word) => links.find((link) => path(link).includes(word)))
+    .filter((link): link is string => Boolean(link))
+    .filter((link, index, all) => all.indexOf(link) === index)
+    .slice(0, 3)
+  const pages = await Promise.all([tools.scrape(site, 3000), ...picks.map((link) => tools.scrape(link, 2500))])
+  return pages.map((page) => page.text).filter(Boolean).join("\n").slice(0, 8000)
+}
+
+const ROLE = /founder|ceo|chief exec|owner|president|head of marketing|cmo|\bmarketing\b|managing director|\bdirector\b/i
+// A contact from a people database: a real name and title, maybe a LinkedIn and email.
+type DbPerson = { name: string; title: string; linkedin?: string; email?: string; emailSource?: "apollo" | "hunter" }
+
+/** Apollo people search: decision makers at a company domain, with titles and LinkedIn. No email (that needs enrichment). */
+async function apolloPeople(key: string, domain: string): Promise<DbPerson[]> {
+  if (!key || !domain) return []
+  try {
+    const response = await fetch("https://api.apollo.io/api/v1/mixed_people/api_search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Cache-Control": "no-cache", "x-api-key": key },
+      body: JSON.stringify({
+        q_organization_domains_list: [domain],
+        person_seniorities: ["owner", "founder", "c_suite", "partner", "vp", "head", "director"],
+        page: 1,
+        per_page: 10,
+      }),
+      signal: AbortSignal.timeout(20000),
+    })
+    // 403 on accounts without people-endpoint access, and anything else: just fall through to the next source.
+    if (!response.ok) return []
+    const body = (await response.json()) as { people?: { name?: string | null; title?: string | null; linkedin_url?: string | null; email?: string | null }[] }
+    return (body.people ?? []).flatMap((entry) => {
+      const name = clip(entry.name, 80)
+      // Apollo returns locked emails as "email_not_unlocked@domain.com"; keep only a real one.
+      const email = entry.email && !/email_not_unlocked/i.test(entry.email) ? entry.email.trim().toLowerCase() : undefined
+      return name ? [{ name, title: clip(entry.title, 120), linkedin: clip(entry.linkedin_url, 300), ...(email ? { email, emailSource: "apollo" as const } : {}) }] : []
+    })
+  } catch {
+    return []
+  }
+}
+
+/** Hunter domain search: real people with names and titles for a company domain. Cheap, keyed. */
+async function hunterPeople(key: string, domain: string): Promise<DbPerson[]> {
+  if (!key || !domain) return []
+  const params = new URLSearchParams({ domain, api_key: key, limit: "10", type: "personal" })
+  try {
+    const response = await fetch(`https://api.hunter.io/v2/domain-search?${params}`, { signal: AbortSignal.timeout(20000) })
+    if (!response.ok) return []
+    const body = (await response.json()) as { data?: { emails?: { value?: string; first_name?: string | null; last_name?: string | null; position?: string | null; department?: string | null }[] } }
+    return (body.data?.emails ?? []).flatMap((entry) => {
+      const name = [entry.first_name, entry.last_name].filter(Boolean).join(" ").trim()
+      const email = entry.value?.trim().toLowerCase() || undefined
+      return name ? [{ name, title: clip(entry.position || entry.department, 120), ...(email ? { email, emailSource: "hunter" as const } : {}) }] : []
+    })
+  } catch {
+    return []
+  }
+}
+
+/** The person most likely to decide: a founder/CEO/owner/marketing lead, else the first. */
+function pickDb(people: DbPerson[]): DbPerson | null {
+  return people.find((person) => ROLE.test(person.title)) ?? people[0] ?? null
+}
+
 async function runPeople(tools: Tools, state: FlowState): Promise<Person[]> {
   const customers = (state.customers ?? []).slice(0, PEOPLE_LIMIT)
   if (!customers.length) throw new Error("No companies found.")
-  // Several sources per company, not just LinkedIn (which web search rarely
-  // surfaces): a plain web search, the company's own site, then LinkedIn.
-  const results = await Promise.all(customers.map(async (customer) => {
-    const domain = hostOf(customer.url)
-    const [web, site, linkedin] = await Promise.all([
-      tools.search(`"${customer.name}" (CEO OR founder OR owner OR "head of marketing" OR CMO)`, 5),
-      domain ? tools.search(`site:${domain} (founder OR CEO OR owner OR team OR leadership OR "about us")`, 4) : Promise.resolve([] as Row[]),
-      tools.search(`site:linkedin.com/in "${customer.name}" (founder OR CEO OR "head of marketing")`, 4),
-    ])
-    return { customer, rows: [...web, ...site, ...linkedin] }
-  }))
-  const evidence = results.map(({ customer, rows }) => `COMPANY [${customer.id}] ${customer.name} ${customer.url}\n${rowsText(rows)}`).join("\n\n")
-  const raw = await tools.ask<{ people: Omit<Person, "id">[] }>(
-    "people",
-    object({
-      people: list(
-        {
-          customerId: text("The company id in brackets."),
-          name: text("The person's full name, exactly as written in the evidence."),
-          title: text("Their job title."),
-          company: text("The company name."),
-          linkedin: text("Their LinkedIn URL copied from the evidence, or an empty string if none is shown."),
-        },
-        "At most one person per company: the founder, CEO, owner or head of marketing. Use only a name that appears in that company's evidence. Skip a company when no real person is shown.",
-      ),
-    }),
-    "Find the person at each company who decides on buying this kind of service. Prefer a named founder, CEO, owner or marketing lead from the company's own site or a clear search result.",
-    `${about(state)}\n${evidence}`,
-  )
-  // Ground each pick in the evidence: a matching LinkedIn URL, or the name
-  // appearing in the text we actually gathered. Keeps hallucinated people out
-  // without demanding the exact LinkedIn URL the old query almost never found.
-  const known = new Set(results.flatMap(({ rows }) => rows.map((row) => row.url)))
-  const evidenceText = results.flatMap(({ rows }) => rows.map((row) => `${row.title} ${row.snippet} ${row.url}`)).join(" ").toLowerCase()
-  const seen = new Set<string>()
-  const people = (raw.people ?? [])
-    .flatMap((item) => {
+  // Primary source: a people database keyed by the company's domain returns the
+  // real decision makers with titles. Try Apollo first, then Hunter; whichever
+  // returns a person wins, and a source that's off or empty is simply skipped.
+  const viaDb = (tools.apollo || tools.hunter)
+    ? await Promise.all(customers.map(async (customer) => {
+        const domain = hostOf(customer.url)
+        const pick = pickDb(await apolloPeople(tools.apollo, domain)) ?? pickDb(await hunterPeople(tools.hunter, domain))
+        return pick?.name
+          ? { id: id(), customerId: customer.id, name: pick.name, title: pick.title, company: customer.name, linkedin: pick.linkedin || "", ...(pick.email ? { email: pick.email, emailSource: pick.emailSource } : {}) }
+          : null
+      }))
+    : []
+  const people: Person[] = viaDb.flatMap((person) => (person ? [person] : []))
+
+  // Fallback for companies the database couldn't place: read the web and the
+  // company's own about/team pages, then let the model name the person.
+  const missing = customers.filter((customer) => !people.some((person) => person.customerId === customer.id))
+  if (missing.length) {
+    const results = await Promise.all(missing.map(async (customer) => {
+      const [web, linkedin, pageText] = await Promise.all([
+        tools.search(`"${customer.name}" (CEO OR founder OR owner OR "head of marketing" OR CMO)`, 5),
+        tools.search(`site:linkedin.com/in "${customer.name}" (founder OR CEO OR "head of marketing")`, 4),
+        customer.url ? teamPages(tools, customer.url) : Promise.resolve(""),
+      ])
+      return { customer, rows: [...web, ...linkedin], pageText }
+    }))
+    const evidence = results.map(({ customer, rows, pageText }) => `COMPANY [${customer.id}] ${customer.name} ${customer.url}\n${rowsText(rows)}${pageText ? `\nSITE:\n${pageText}` : ""}`).join("\n\n")
+    const raw = await tools.ask<{ people: Omit<Person, "id">[] }>(
+      "people",
+      object({
+        people: list(
+          {
+            customerId: text("The company id in brackets."),
+            name: text("The person's full name, exactly as written in the evidence."),
+            title: text("Their job title."),
+            company: text("The company name."),
+            linkedin: text("Their LinkedIn URL copied from the evidence, or an empty string if none is shown."),
+          },
+          "At most one person per company: the founder, CEO, owner or head of marketing. Use only a name that appears in that company's evidence. Skip a company when no real person is shown.",
+        ),
+      }),
+      "Find the person at each company who decides on buying this kind of service. Prefer a named founder, CEO, owner or marketing lead from the company's own site or a clear search result.",
+      `${about(state)}\n${evidence}`,
+    )
+    const known = new Set(results.flatMap(({ rows }) => rows.map((row) => row.url)))
+    const evidenceText = results.flatMap(({ rows, pageText }) => [...rows.map((row) => `${row.title} ${row.snippet} ${row.url}`), pageText]).join(" ").toLowerCase()
+    const seen = new Set<string>()
+    for (const item of raw.people ?? []) {
       const name = str(item.name, 80).trim()
       const linkedin = str(item.linkedin, 300)
       const grounded = (linkedin && known.has(linkedin)) || (name.length > 2 && evidenceText.includes(name.toLowerCase()))
-      if (!name || !grounded || !customers.some((c) => c.id === item.customerId) || seen.has(item.customerId)) return []
+      if (!name || !grounded || !missing.some((c) => c.id === item.customerId) || seen.has(item.customerId)) continue
       seen.add(item.customerId)
-      return [{ id: id(), customerId: item.customerId, name, title: str(item.title, 120), company: str(item.company, 80), linkedin }]
-    })
-  if (!people.length) throw new Error("No decision makers found.")
+      people.push({ id: id(), customerId: item.customerId, name, title: str(item.title, 120), company: str(item.company, 80), linkedin })
+    }
+  }
+
+  // Finding no one isn't a failure: the companies are still worth keeping, so
+  // return what we have (possibly empty). The customers step only fails when it
+  // finds no companies at all.
   return people
 }
 
@@ -378,7 +479,6 @@ const RUNNERS: { [K in FlowStep]: (tools: Tools, state: FlowState) => Promise<No
   competitors: runCompetitors,
   audiences: runAudiences,
   customers: runCustomers,
-  people: runPeople,
   emails: runEmails,
   social: runSocial,
   ads: runAds,
@@ -387,4 +487,13 @@ const RUNNERS: { [K in FlowStep]: (tools: Tools, state: FlowState) => Promise<No
 /** Runs one step on what the earlier steps found. */
 export async function runFlowStep<K extends FlowStep>(keys: FlowKeys, step: K, state: FlowState): Promise<NonNullable<FlowState[K]>> {
   return RUNNERS[step](new Tools(keys), state)
+}
+
+/**
+ * The decision makers for the customers in `state`, found with Hunter (real
+ * people and emails) and the web/AI as fallback. Runs right after the customers
+ * step, so finding customers and who decides is one move for the company.
+ */
+export async function runDecisionMakers(keys: FlowKeys, state: FlowState): Promise<Person[]> {
+  return runPeople(new Tools(keys), state)
 }

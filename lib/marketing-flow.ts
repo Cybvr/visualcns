@@ -7,8 +7,7 @@ export const FLOW_STEPS = [
   { key: "research", title: "Research your company" },
   { key: "competitors", title: "Explore competitors" },
   { key: "audiences", title: "Define audiences" },
-  { key: "customers", title: "Find potential customers" },
-  { key: "people", title: "Find decision makers" },
+  { key: "customers", title: "Find leads" },
   { key: "emails", title: "Write emails" },
   { key: "social", title: "Social media" },
   { key: "ads", title: "Ads" },
@@ -39,8 +38,8 @@ export type Person = {
   company: string
   linkedin: string
   email?: string
-  /** hunter: the person's own address. website: published on the company's site. none: looked, found nothing. */
-  emailSource?: "hunter" | "website" | "none"
+  /** apollo/hunter: the person's own address from that database. website: published on the company's site. none: looked, found nothing. */
+  emailSource?: "apollo" | "hunter" | "website" | "none"
   /** Hunter's confidence, 0 to 100. */
   emailScore?: number
 }
@@ -58,6 +57,7 @@ export type FlowState = {
   competitors?: Competitors
   audiences?: Audience[]
   customers?: Customer[]
+  /** Decision makers, one per customer, found together with the customers step. Not a step of its own. */
   people?: Person[]
   emails?: Email[]
   social?: SocialPlan
@@ -89,7 +89,6 @@ export const EMPTY_STEP: { [K in FlowStep]: NonNullable<FlowState[K]> } = {
   competitors: { product: "", points: [], searches: [], competitors: [] },
   audiences: [],
   customers: [],
-  people: [],
   emails: [],
   social: { posts: [] },
   ads: [],

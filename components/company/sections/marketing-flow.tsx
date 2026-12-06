@@ -39,7 +39,9 @@ function useFlowApi(companyId: string) {
       ...(body ? { body: JSON.stringify({ companyId, ...body }) } : {}),
     })
     const data = await response.json().catch(() => ({}))
-    if (!response.ok) throw Object.assign(new Error(data?.error || "Something went wrong. Please try again."), { status: response.status })
+    // `detail` is sent only outside production, so the raw cause surfaces while debugging.
+    const problem = data?.detail ? `${data.error || "That step didn't finish."} — ${data.detail}` : data?.error
+    if (!response.ok) throw Object.assign(new Error(problem || "Something went wrong. Please try again."), { status: response.status })
     return data
   }, [companyId])
 }
@@ -87,7 +89,7 @@ const has = (flow: FlowState | null, step: FlowStep): boolean => {
   const index = FLOW_STEPS.findIndex((item) => item.key === step)
   return FLOW_STEPS.slice(index + 1).some((item) => Boolean(flow?.[item.key]))
 }
-const NOTHING_FOUND: Partial<Record<FlowStep, string>> = { customers: "No companies found.", people: "No decision makers found." }
+const NOTHING_FOUND: Partial<Record<FlowStep, string>> = { customers: "No companies found." }
 
 // One copy of each company's flow, shared by Home, Leads, Outreach, Social and Ads,
 // so a run keeps updating every page while you move between them.
@@ -385,7 +387,6 @@ function StepBody({ step, flow, act }: { step: FlowStep; flow: FlowState; act: A
     case "competitors": return <CompetitorsStep flow={flow} act={act} />
     case "audiences": return <AudiencesStep flow={flow} />
     case "customers": return <CustomersStep flow={flow} act={act} />
-    case "people": return <PeopleStep flow={flow} act={act} />
     case "emails": return <EmailsStep flow={flow} act={act} />
     case "social": return <SocialStep flow={flow} act={act} />
     case "ads": return <AdsStep flow={flow} act={act} />
@@ -497,59 +498,68 @@ function CompetitorsStep({ flow }: { flow: FlowState; act: Act }) {
   )
 }
 
-/** Step 4 on Home: every company found, one card. */
+/** Step 4 on Home: every company found, each with its decision maker and email. */
 function CustomersStep({ flow, act }: { flow: FlowState; act: Act }) {
   const customers = flow.customers!
   if (!customers.length) return <Card><p className="text-muted-foreground">No companies found.</p></Card>
+  const contactFor = (customerId: string) => flow.people?.find((person) => person.customerId === customerId)
   return (
+    <div className="space-y-3">
     <Card className="max-h-[36rem] overflow-y-auto p-0">
       <ul className="divide-y divide-border">
-        {customers.map((item) => (
-          <li key={item.id} className="px-5 py-4">
-            <div className="flex items-center gap-3">
-              <Favicon url={item.url} name={item.name} />
-              <p className="min-w-0 flex-1 truncate font-semibold">{item.name}</p>
-              {item.url && <a href={item.url} target="_blank" rel="noreferrer" className="shrink-0 text-sm text-muted-foreground hover:underline">{hostOf(item.url)}</a>}
-              <RemoveButton label={`Remove ${item.name}`} onClick={() => void act({ action: "remove", step: "customers", id: item.id })} />
-            </div>
-            <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{item.description}</p>
-            {(item.country || item.industry) && (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {[item.country, item.industry].filter(Boolean).map((tag) => (
-                  <span key={tag} className="rounded bg-muted px-2 py-0.5 text-xs text-muted-foreground">{tag}</span>
-                ))}
+        {customers.map((item) => {
+          const contact = contactFor(item.id)
+          return (
+            <li key={item.id} className="px-5 py-4">
+              <div className="flex items-center gap-3">
+                <Favicon url={item.url} name={item.name} />
+                <p className="min-w-0 flex-1 truncate font-semibold">{item.name}</p>
+                {item.url && <a href={item.url} target="_blank" rel="noreferrer" className="shrink-0 text-sm text-muted-foreground hover:underline">{hostOf(item.url)}</a>}
+                <RemoveButton label={`Remove ${item.name}`} onClick={() => void act({ action: "remove", step: "customers", id: item.id })} />
               </div>
-            )}
-          </li>
-        ))}
+              <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{item.description}</p>
+              {(item.country || item.industry) && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {[item.country, item.industry].filter(Boolean).map((tag) => (
+                    <span key={tag} className="rounded bg-muted px-2 py-0.5 text-xs text-muted-foreground">{tag}</span>
+                  ))}
+                </div>
+              )}
+              {contact && (
+                <div className="mt-3 flex items-center gap-3 rounded-lg bg-muted/50 px-3 py-2">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-background text-xs font-semibold text-muted-foreground" aria-hidden="true">{initials(contact.name)}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-1.5 text-sm font-semibold">
+                      <span className="truncate">{contact.name}</span>
+                      {contact.linkedin && <a href={contact.linkedin} target="_blank" rel="noreferrer" aria-label={`${contact.name} on LinkedIn`} className="shrink-0"><SocialIcon platform="linkedin" /></a>}
+                    </p>
+                    {contact.title && <p className="truncate text-xs text-muted-foreground">{contact.title}</p>}
+                    <PersonEmail person={contact} act={act} />
+                  </div>
+                </div>
+              )}
+            </li>
+          )
+        })}
       </ul>
     </Card>
+      <FindMoreButton act={act} />
+    </div>
   )
 }
 
-/** Step 5 on Home: the decision makers. */
-function PeopleStep({ flow, act }: { flow: FlowState; act: Act }) {
-  const people = flow.people!
-  if (!people.length) return <Card><p className="text-muted-foreground">No decision makers found.</p></Card>
+/** Searches for more leads and adds the new companies to the list, keeping what's there. */
+function FindMoreButton({ act }: { act: Act }) {
+  const [busy, setBusy] = useState(false)
+  async function run() {
+    setBusy(true)
+    await act({ action: "find-more", step: "customers" })
+    setBusy(false)
+  }
   return (
-    <Card className="max-h-[36rem] overflow-y-auto p-0">
-      <ul className="divide-y divide-border">
-        {people.map((person) => (
-          <li key={person.id} className="flex items-center gap-3 px-5 py-4">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground" aria-hidden="true">{initials(person.name)}</span>
-            <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-1.5 font-semibold">
-                <span className="truncate">{person.name}</span>
-                <a href={person.linkedin} target="_blank" rel="noreferrer" aria-label={`${person.name} on LinkedIn`} className="shrink-0"><SocialIcon platform="linkedin" /></a>
-              </p>
-              <p className="truncate text-sm text-muted-foreground">{person.title} at {person.company}</p>
-              <PersonEmail person={person} act={act} />
-            </div>
-            <RemoveButton label={`Remove ${person.name}`} onClick={() => void act({ action: "remove", step: "people", id: person.id })} />
-          </li>
-        ))}
-      </ul>
-    </Card>
+    <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void run()}>
+      {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Plus className="size-4" aria-hidden="true" />} {busy ? "Finding more..." : "Find more leads"}
+    </Button>
   )
 }
 

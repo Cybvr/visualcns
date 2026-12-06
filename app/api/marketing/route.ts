@@ -1,11 +1,11 @@
 import { FieldValue } from "firebase-admin/firestore"
 
 import { adminServices } from "@/lib/firebase-admin"
-import { EMPTY_STEP, FLOW_STEPS, isFlowStep, stepsAfter, type FlowState, type FlowStep } from "@/lib/marketing-flow"
+import { EMPTY_STEP, FLOW_STEPS, hostOf, isFlowStep, stepsAfter, type FlowState, type FlowStep } from "@/lib/marketing-flow"
 import { requireAgencyId } from "@/lib/require-agency-id"
 import { getAgencySecret, recordAgencyUsage } from "@/lib/server/agency-secrets"
 import { findEmails } from "@/lib/server/email-finder"
-import { runFlowStep } from "@/lib/server/marketing-flow"
+import { runDecisionMakers, runFlowStep } from "@/lib/server/marketing-flow"
 import { GUEST_COLLECTION, GUEST_FRESH_FOR_MS, guestDocId, type GuestRun } from "@/lib/server/marketing-guest"
 import { ensureSubscription } from "@/lib/server/paystack"
 import { currentPlan, PLANS, planAccess } from "@/lib/subscription"
@@ -275,12 +275,57 @@ export async function POST(request: Request) {
     return json({ flow })
   }
 
+  // find-more: search for more leads and add the new companies (and their contacts)
+  // to the list, leaving what's already there and the later steps untouched.
+  if (body.action === "find-more") {
+    if (!flow.customers) return json({ error: "Find leads first." }, 400)
+    const billing = isAdmin ? null : await ensureSubscription(db, agencyId, companyId)
+    if (billing && !planAccess(billing as Parameters<typeof planAccess>[0]).allowed) {
+      return json({ error: "Your plan is paused. Choose a plan to use Marketing again." }, 402)
+    }
+    const [firecrawl, openai, apollo, hunter] = await Promise.all([
+      getAgencySecret(agencyId, "FIRECRAWL_API_KEY", process.env.FIRECRAWL_API_KEY || ""),
+      getAgencySecret(agencyId, "OPENAI_API_KEY", process.env.OPENAI_API_KEY || ""),
+      getAgencySecret(agencyId, "APOLLO_API_KEY", process.env.APOLLO_API_KEY || ""),
+      getAgencySecret(agencyId, "HUNTER_API_KEY", process.env.HUNTER_API_KEY || ""),
+    ])
+    if (!firecrawl) return json({ error: "Web research isn't set up yet. Add a Firecrawl API key." }, 503)
+    if (!openai) return json({ error: "The AI isn't set up yet. Add an OpenAI API key." }, 503)
+    const key = (customer: { url: string; name: string }) => hostOf(customer.url) || customer.name.toLowerCase()
+    const known = new Set((flow.customers ?? []).map(key))
+    // A fresh search of the same audiences; "No companies found" just means nothing new.
+    let fresh: NonNullable<FlowState["customers"]> = []
+    try {
+      fresh = await runFlowStep({ firecrawl, openai, hunter, apollo }, "customers", flow)
+    } catch (error) {
+      if (!/found\.$/.test(error instanceof Error ? error.message : "")) {
+        console.error("Marketing find-more failed", error)
+        return json({ error: "Couldn't find more leads." }, 502)
+      }
+    }
+    const added = fresh.filter((customer) => !known.has(key(customer))).slice(0, 24)
+    if (!added.length) return json({ flow })
+    const found = await runDecisionMakers({ firecrawl, openai, hunter, apollo }, { ...flow, customers: added })
+    const withEmail = await findEmails({ hunter, firecrawl }, found, added)
+    const next: FlowState = withoutUndefined({
+      ...flow,
+      customers: [...(flow.customers ?? []), ...added],
+      people: [...(flow.people ?? []), ...withEmail],
+      updatedAt: new Date().toISOString(),
+    })
+    await ref.set({ flow: next }, { merge: true })
+    void recordAgencyUsage(agencyId, "marketingFlowSteps").catch(() => undefined)
+    return json({ flow: next })
+  }
+
   // skip: mark a step done with nothing in it, so the run can carry on. Research can't be skipped.
   if (body.action === "skip") {
     if (!isFlowStep(body.step) || body.step === "research") return json({ error: "That step can't be skipped." }, 400)
     const skippedStep: FlowStep = body.step
     const next: FlowState = { ...flow, [skippedStep]: EMPTY_STEP[skippedStep], skipped: Array.from(new Set([...(flow.skipped ?? []), skippedStep])), updatedAt: new Date().toISOString() }
     for (const later of stepsAfter(skippedStep)) delete next[later]
+    // People ride with customers, not as their own step, so a skipped customers step clears them too.
+    if (skippedStep === "customers") next.people = []
     next.skipped = next.skipped?.filter((key) => !stepsAfter(skippedStep).includes(key))
     // update, not a merge, so the cleared later steps are really gone.
     await ref.update({ flow: withoutUndefined(next) })
@@ -321,20 +366,34 @@ export async function POST(request: Request) {
   if (!firecrawl) return json({ error: "Web research isn't set up yet. Add a Firecrawl API key." }, 503)
   if (!openai) return json({ error: "The AI isn't set up yet. Add an OpenAI API key." }, 503)
 
+  // Find leads finds the companies and a contact at each, so the contact databases
+  // (Apollo, then Hunter) are loaded for it. Whichever has the person wins.
+  const [apollo, hunter] = step === "customers"
+    ? await Promise.all([
+        getAgencySecret(agencyId, "APOLLO_API_KEY", process.env.APOLLO_API_KEY || ""),
+        getAgencySecret(agencyId, "HUNTER_API_KEY", process.env.HUNTER_API_KEY || ""),
+      ])
+    : ["", ""]
   try {
-    let result = await runFlowStep({ firecrawl, openai }, step, flow)
-    // Decision makers come with their email addresses where they can be found.
-    if (step === "people") {
-      const hunter = await getAgencySecret(agencyId, "HUNTER_API_KEY", process.env.HUNTER_API_KEY || "")
-      result = (await findEmails({ hunter, firecrawl }, result as NonNullable<FlowState["people"]>, flow.customers ?? [])) as typeof result
+    const result = await runFlowStep({ firecrawl, openai, hunter, apollo }, step, flow)
+    // Find leads also finds the contact at each company, with their email where one
+    // can be found. No contact found is fine: the company is still a lead.
+    let people: NonNullable<FlowState["people"]> | undefined
+    if (step === "customers") {
+      const customers = result as NonNullable<FlowState["customers"]>
+      const found = await runDecisionMakers({ firecrawl, openai, hunter, apollo }, { ...flow, customers })
+      people = await findEmails({ hunter, firecrawl }, found, customers)
     }
     const next: FlowState = withoutUndefined({
       ...flow,
       [step]: result,
+      ...(step === "customers" ? { people } : {}),
       skipped: (flow.skipped ?? []).filter((key) => key !== step && !stepsAfter(step).includes(key)),
       updatedAt: new Date().toISOString(),
     })
     for (const later of stepsAfter(step)) delete next[later]
+    // People live with customers: clear them whenever the customers they belong to go.
+    if (!next.customers) delete next.people
     // set without merge, so cleared steps are really gone.
     await ref.set({ agencyId, companyId, flow: next, runMonth: thisMonth(), runsThisMonth: runs, updatedAt: FieldValue.serverTimestamp() })
     if (step === "research" && !caller.website) {
@@ -345,11 +404,15 @@ export async function POST(request: Request) {
     return json({ flow: next })
   } catch (error) {
     console.error(`Marketing step ${step} failed`, error)
-    const text = error instanceof Error ? error.message : ""
+    const text = error instanceof Error ? error.message : String(error ?? "")
     const message = /website|first\.|found\.$/.test(text) ? text
       : /quota|credit|billing|insufficient/i.test(text) ? "Out of AI credits."
       : /fetch failed|network|timeout|timed out|ECONN|ENOTFOUND|socket/i.test(text) ? "Network error."
       : "That step didn't finish."
-    return json({ error: message }, 502)
+    // Outside production, pass the raw error back so it shows in the browser Network tab and the UI.
+    const detail = process.env.NODE_ENV === "production"
+      ? undefined
+      : [text, (error as { status?: number }).status, (error as { code?: string }).code].filter(Boolean).join(" · ").slice(0, 600)
+    return json(detail ? { error: message, detail } : { error: message }, 502)
   }
 }
