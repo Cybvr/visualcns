@@ -4,7 +4,7 @@ import { adminServices } from "@/lib/firebase-admin"
 import { getAgencySecret, setAgencySecret } from "@/lib/server/agency-secrets"
 
 export const runtime = "nodejs"
-const ALLOWED = ["OPENAI_API_KEY", "FIRECRAWL_API_KEY", "GOOGLE_PLACES_API_KEY", "RESEND_API_KEY", "EMAIL_FROM", "EMAIL_REPLY_TO", "HUNTER_API_KEY"] as const
+const ALLOWED = ["OPENAI_API_KEY", "FIRECRAWL_API_KEY", "GOOGLE_PLACES_API_KEY", "RESEND_API_KEY", "EMAIL_FROM", "EMAIL_REPLY_TO", "HUNTER_API_KEY", "APOLLO_API_KEY"] as const
 
 async function authorize(request: NextRequest) {
   const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "")

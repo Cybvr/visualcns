@@ -6,6 +6,7 @@ import { requireAgencyId } from "@/lib/require-agency-id"
 import { getAgencySecret, recordAgencyUsage } from "@/lib/server/agency-secrets"
 import { findEmails } from "@/lib/server/email-finder"
 import { runDecisionMakers, runFlowStep } from "@/lib/server/marketing-flow"
+import { generateMarketingImage } from "@/lib/server/marketing-image"
 import { GUEST_COLLECTION, GUEST_FRESH_FOR_MS, guestDocId, type GuestRun } from "@/lib/server/marketing-guest"
 import { ensureSubscription } from "@/lib/server/paystack"
 import { currentPlan, PLANS, planAccess } from "@/lib/subscription"
@@ -246,6 +247,41 @@ export async function POST(request: Request) {
     else delete row.image
     await ref.set({ flow: withoutUndefined({ ...flow, updatedAt: new Date().toISOString() }) }, { merge: true })
     return json({ flow })
+  }
+
+  // generate-image: make an image for a post or ad with OpenAI's image model. Running it again retries.
+  if (body.action === "generate-image") {
+    const forAds = body.step === "ads"
+    const rows: { id: string; image?: string; title?: string; text?: string; headline?: string; audienceId?: string }[] | undefined =
+      body.step === "social" ? flow.social?.posts : forAds ? flow.ads : undefined
+    const row = rows?.find((item) => item.id === body.id)
+    if (!row) return json({ error: "That post or ad doesn't exist." }, 404)
+    const billing = isAdmin ? null : await ensureSubscription(db, agencyId, companyId)
+    if (billing && !planAccess(billing as Parameters<typeof planAccess>[0]).allowed) {
+      return json({ error: "Your plan is paused. Choose a plan to use Marketing again." }, 402)
+    }
+    const openaiKey = await getAgencySecret(agencyId, "OPENAI_API_KEY", process.env.OPENAI_API_KEY || "")
+    if (!openaiKey) return json({ error: "The AI isn't set up yet. Add an OpenAI API key." }, 503)
+    const business = flow.research?.name || hostOf(flow.website) || "the business"
+    const summary = flow.research?.summary || ""
+    const audience = forAds ? flow.audiences?.find((item) => item.id === row.audienceId)?.name : ""
+    const subject = forAds
+      ? `advertisement. Headline: "${row.headline ?? ""}". ${row.text ?? ""}${audience ? ` Aimed at ${audience}.` : ""}`
+      : `social media post titled "${row.title ?? ""}". ${row.text ?? ""}`
+    const prompt = `A clean, modern, professional marketing image for ${business}${summary ? ` (${summary})` : ""}. It accompanies a ${subject} Tasteful composition and lighting, brand-neutral. Avoid long text, watermarks, logos or gibberish lettering.`.slice(0, 1800)
+    try {
+      row.image = await generateMarketingImage(openaiKey, prompt, `marketing/${companyId}/${forAds ? "ads" : "social"}`)
+      await ref.set({ flow: withoutUndefined({ ...flow, updatedAt: new Date().toISOString() }) }, { merge: true })
+      void recordAgencyUsage(agencyId, "marketingImages").catch(() => undefined)
+      return json({ flow })
+    } catch (error) {
+      console.error("Marketing image generation failed", error)
+      const text = error instanceof Error ? error.message : ""
+      const message = /OpenAI API key/.test(text) ? text
+        : /quota|credit|billing|exceeded|RESOURCE_EXHAUSTED|429/i.test(text) ? "Out of image credits."
+        : "Couldn't generate the image."
+      return json({ error: message }, 502)
+    }
   }
 
   // find-emails: look up addresses for decision makers that don't have one. ids limits it to some people.

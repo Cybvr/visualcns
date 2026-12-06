@@ -1,7 +1,7 @@
 "use client"
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type DragEvent, type FormEvent, type ReactNode } from "react"
-import { ArrowRight, Check, ChevronDown, Copy, Download, ExternalLink, ImageIcon, Loader2, Mail, MoreHorizontal, Pencil, Plus, RotateCcw, Search, Swords, Tag, Trash2, Upload, Users, X } from "lucide-react"
+import { ArrowRight, Check, ChevronDown, Copy, Download, ExternalLink, ImageIcon, Loader2, Mail, MoreHorizontal, Pencil, Plus, RotateCcw, Search, Sparkles, Swords, Tag, Trash2, Upload, Users, X } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
@@ -563,6 +563,21 @@ function FindMoreButton({ act }: { act: Act }) {
   )
 }
 
+/** Generate an image for a post or ad; running it again retries. */
+function GenerateImageButton({ act, step, id, hasImage }: { act: Act; step: "social" | "ads"; id: string; hasImage: boolean }) {
+  const [busy, setBusy] = useState(false)
+  async function run() {
+    setBusy(true)
+    await act({ action: "generate-image", step, id })
+    setBusy(false)
+  }
+  return (
+    <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void run()}>
+      {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Sparkles className="size-4" aria-hidden="true" />} {busy ? "Generating..." : hasImage ? "Regenerate" : "Generate image"}
+    </Button>
+  )
+}
+
 function AudiencesStep({ flow }: { flow: FlowState }) {
   return (
     <Card className="p-0">
@@ -1073,6 +1088,7 @@ function SocialStep({ flow, act }: { flow: FlowState; act: Act }) {
               </div>
               <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed">{post.text}</p>
               <Thumbnail image={post.image} alt={post.title} className="mt-3" onChange={(url) => act({ action: "image", step: "social", id: post.id, url })} />
+              <div className="mt-2"><GenerateImageButton act={act} step="social" id={post.id} hasImage={Boolean(post.image)} /></div>
             </li>
           ))}
         </ol>
@@ -1231,6 +1247,7 @@ function AdCard({ ad, flow, act }: { ad: NonNullable<FlowState["ads"]>[number]; 
           <span className="shrink-0 rounded-full border border-border px-3 py-1 text-xs font-medium">{ad.cta}</span>
         </div>
       </div>
+      <div className="mt-3"><GenerateImageButton act={act} step="ads" id={ad.id} hasImage={Boolean(ad.image)} /></div>
       <FieldsDialog
         open={editing}
         onOpenChange={setEditing}
