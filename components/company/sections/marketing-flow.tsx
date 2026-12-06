@@ -276,6 +276,9 @@ export function MarketingFlowSection() {
             const isFailed = failed?.step === step.key
             const isOpen = open === step.key && isDone
             const isSkipped = flow.skipped?.includes(step.key)
+            // Found nothing but the run went on past it (so it reads as done): offer a retry.
+            const value = flow[step.key]
+            const isEmptyDone = isDone && !isSkipped && Boolean(NOTHING_FOUND[step.key]) && Array.isArray(value) && value.length === 0
             return (
               <li key={step.key}>
                 <button
@@ -313,7 +316,14 @@ export function MarketingFlowSection() {
                 )}
                 {isOpen && !isSkipped && (
                   <div className="pb-5">
-                    <StepBody step={step.key} flow={flow} act={act} />
+                    {isEmptyDone ? (
+                      <Card className="flex items-center gap-3">
+                        <p className="min-w-0 flex-1 text-muted-foreground">{NOTHING_FOUND[step.key]}</p>
+                        <Button type="button" size="icon" variant="outline" className="size-8 shrink-0" aria-label="Try again" title="Try again" onClick={() => void runFrom(step.key)}><RotateCcw className="size-4" aria-hidden="true" /></Button>
+                      </Card>
+                    ) : (
+                      <StepBody step={step.key} flow={flow} act={act} />
+                    )}
                   </div>
                 )}
               </li>
