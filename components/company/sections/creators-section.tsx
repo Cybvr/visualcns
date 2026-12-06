@@ -1,14 +1,11 @@
 "use client"
 
-import { useEffect, useMemo, useState, type FormEvent } from "react"
+import { useState, type FormEvent } from "react"
 import { Contact } from "lucide-react"
 import { toast } from "sonner"
 
-import { useAuth } from "@/components/auth-provider"
-import { useCompanyPage } from "@/components/company/company-page-context"
 import { LeadFavicon, useMarketingLeads } from "@/components/company/sections/marketing-flow"
-import { AddCreatorRow, CreatorDialog, CreatorThumbnail } from "@/components/dashboard/campaign-people"
-import { CollectionView } from "@/components/dashboard/collection-view"
+import { CollectionView, type CollectionColumn } from "@/components/dashboard/collection-view"
 import type { ItemActions } from "@/components/dashboard/item-menu"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -16,189 +13,143 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
-import {
-  compactCount,
-  deleteCampaignPerson,
-  onRoster,
-  personStatusLabel,
-  profileUrl,
-  updateCampaignPerson,
-  watchCompanyCampaignPeople,
-  type CampaignPerson,
-} from "@/lib/campaign-people"
 import { hostOf, type Customer, type Person } from "@/lib/marketing-flow"
-import { isProjectArchived, type Project } from "@/lib/projects"
 
-type Lead =
-  | { kind: "company"; id: string; company: Customer; contact?: Person; group: string }
-  | { kind: "campaign"; id: string; person: CampaignPerson; group: string }
+type MarketingLead = { id: string; company: Customer; contact?: Person }
 
 const EVERYONE = "__all"
-const MARKETING = "__marketing"
 
-/** Leads: the Marketing run's companies and every campaign's people, in one list. */
+/** Leads: the companies and contacts from Marketing. */
 export function LeadsPage() {
-  const { company, projects, admin } = useCompanyPage()
-  const { appUser } = useAuth()
   const { flow, act } = useMarketingLeads()
-  const [people, setPeople] = useState<CampaignPerson[]>([])
-  const [loaded, setLoaded] = useState(false)
-  const [openId, setOpenId] = useState<string | null>(null)
-  const [editingCompany, setEditingCompany] = useState<{ company: Customer; contact?: Person } | null>(null)
+  const [editing, setEditing] = useState<MarketingLead | null>(null)
   const [adding, setAdding] = useState(false)
 
-  useEffect(() => {
-    setLoaded(false)
-    return watchCompanyCampaignPeople(
-      company.id,
-      (rows) => { setPeople(rows); setLoaded(true) },
-      () => { setPeople([]); setLoaded(true) },
-    )
-  }, [company.id])
-
-  // Live campaigns first; archived ones only if they have people.
-  const campaigns = useMemo(() => [...projects]
-    .filter((project) => !isProjectArchived(project) || people.some((person) => person.projectId === project.id))
-    .sort((a, b) => Number(isProjectArchived(a)) - Number(isProjectArchived(b))), [projects, people])
-
-  const canEdit = Boolean(admin)
-  const canReview = !admin && appUser?.companyId === company.id
   const audiences = flow?.audiences ?? []
   const audienceName = (id: string) => audiences.find((item) => item.id === id)?.name ?? ""
-  const campaignName = (id: string) => campaigns.find((project) => project.id === id)?.title || "Campaign"
 
-  const leads: Lead[] = [
-    ...(flow?.customers ?? []).map((item): Lead => ({ kind: "company", id: `m-${item.id}`, company: item, contact: flow?.people?.find((person) => person.customerId === item.id), group: MARKETING })),
-    ...people
-      .filter((person) => campaigns.some((project) => project.id === person.projectId))
-      .sort((a, b) => Number(onRoster(b)) - Number(onRoster(a)) || (b.overlap ?? 0) - (a.overlap ?? 0))
-      .map((person): Lead => ({ kind: "campaign", id: `c-${person.id}`, person, group: person.projectId })),
-  ]
-  // One row per person, even when they're on more than one campaign.
-  const seenHandles = new Set<string>()
-  const shown = leads.filter((lead) => {
-    if (lead.kind === "company") return true
-    const key = `${lead.person.app}:${lead.person.handle.toLowerCase()}`
-    if (seenHandles.has(key)) return false
-    seenHandles.add(key)
-    return true
-  })
-  const open = people.find((person) => person.id === openId) ?? null
-
-  if (!loaded) {
-    return (
-      <div className="mt-5 space-y-3">
-        <Skeleton className="h-11 w-full rounded-full" />
-        <Skeleton className="h-40 w-full rounded-2xl" />
-      </div>
-    )
-  }
+  const leads: MarketingLead[] = (flow?.customers ?? []).map((company) => ({
+    id: company.id,
+    company,
+    contact: flow?.people?.find((person) => person.customerId === company.id),
+  }))
 
   const openUrl = (url: string) => window.open(url, "_blank", "noopener,noreferrer")
 
-  function actionsFor(lead: Lead): ItemActions {
-    if (lead.kind === "company") {
-      const { company: item, contact } = lead
-      return {
-        noun: "lead",
-        name: item.name,
-        onOpen: item.url ? () => openUrl(item.url) : undefined,
-        extra: (
-          <>
-            <DropdownMenuItem onSelect={() => setEditingCompany({ company: item, contact })}>Edit</DropdownMenuItem>
-            {contact?.email && <DropdownMenuItem asChild><a href={`mailto:${encodeURIComponent(contact.email)}`}>Email {contact.name}</a></DropdownMenuItem>}
-            {contact?.email && <DropdownMenuItem onSelect={() => void navigator.clipboard?.writeText(contact.email!).then(() => toast.success("Copied."))}>Copy email</DropdownMenuItem>}
-            {contact && !contact.email && <DropdownMenuItem onSelect={() => void act({ action: "find-emails", ids: [contact.id] })}>Find email</DropdownMenuItem>}
-            {!contact && <DropdownMenuItem onSelect={() => void act({ action: "find-contacts", ids: [item.id] })}>Find contacts</DropdownMenuItem>}
-            {contact?.linkedin && <DropdownMenuItem asChild><a href={contact.linkedin} target="_blank" rel="noreferrer">LinkedIn</a></DropdownMenuItem>}
-          </>
-        ),
-        onDelete: () => act({ action: "remove", step: "customers", id: item.id }),
-        deleteMessage: "They'll be removed from your leads.",
-      }
-    }
-    const { person } = lead
-    const href = profileUrl(person)
-    const canAdd = !onRoster(person) && (canEdit || canReview)
+  function actionsFor(lead: MarketingLead): ItemActions {
+    const { company, contact } = lead
     return {
       noun: "lead",
-      name: person.handle,
-      onOpen: href ? () => openUrl(href) : undefined,
-      extra: (canEdit || canAdd) && (
+      name: company.name,
+      onOpen: company.url ? () => openUrl(company.url) : undefined,
+      extra: (
         <>
-          {canEdit && <DropdownMenuItem onSelect={() => setOpenId(person.id)}>Edit</DropdownMenuItem>}
-          {canAdd && <DropdownMenuItem onSelect={() => void updateCampaignPerson(person.id, { onRoster: true }).catch(() => toast.error("That didn't save."))}>Add to campaign</DropdownMenuItem>}
+          <DropdownMenuItem onSelect={() => setEditing(lead)}>Edit</DropdownMenuItem>
+          {contact?.email && <DropdownMenuItem asChild><a href={`mailto:${encodeURIComponent(contact.email)}`}>Email {contact.name}</a></DropdownMenuItem>}
+          {contact?.email && <DropdownMenuItem onSelect={() => void navigator.clipboard?.writeText(contact.email!).then(() => toast.success("Copied."))}>Copy email</DropdownMenuItem>}
+          {contact && !contact.email && <DropdownMenuItem onSelect={() => void act({ action: "find-emails", ids: [contact.id] })}>Find email</DropdownMenuItem>}
+          {!contact && <DropdownMenuItem onSelect={() => void act({ action: "find-contacts", ids: [company.id] })}>Find contacts</DropdownMenuItem>}
+          {contact?.linkedin && <DropdownMenuItem asChild><a href={contact.linkedin} target="_blank" rel="noreferrer">LinkedIn</a></DropdownMenuItem>}
         </>
       ),
-      onDelete: canEdit ? () => deleteCampaignPerson(person.id).catch(() => { toast.error("Couldn't delete them.") }) : undefined,
-      deleteMessage: "They'll be removed from this campaign.",
+      onDelete: () => act({ action: "remove", step: "customers", id: company.id }),
+      deleteMessage: "They'll be removed from your leads.",
     }
   }
 
-  function openLead(lead: Lead) {
-    if (lead.kind === "company") return setEditingCompany({ company: lead.company, contact: lead.contact })
-    if (canEdit) return setOpenId(lead.person.id)
-    const href = profileUrl(lead.person)
-    if (href) openUrl(href)
-  }
+  const subtitle = (lead: MarketingLead) => [lead.contact?.name, lead.contact?.title, lead.contact?.email].filter(Boolean).join(" · ") || hostOf(lead.company.url)
 
-  const subtitle = (lead: Lead) => lead.kind === "company"
-    ? (lead.contact ? [lead.contact.name, lead.contact.title, lead.contact.email].filter(Boolean).join(" · ") : hostOf(lead.company.url))
-    : lead.person.opening || [lead.person.app, lead.person.category, `${compactCount(lead.person.followers)} followers`].filter(Boolean).join(" · ")
-  const tag = (lead: Lead) => lead.kind === "company" ? audienceName(lead.company.audienceId) || "Marketing" : campaignName(lead.person.projectId)
-  const title = (lead: Lead) => lead.kind === "company" ? lead.company.name : lead.person.handle
-  const icon = (lead: Lead, large = false) => lead.kind === "company" ? <LeadFavicon url={lead.company.url} name={lead.company.name} large={large} /> : <CreatorThumbnail person={lead.person} compact={!large} />
+  const columns: CollectionColumn<MarketingLead>[] = [
+    {
+      header: "Company",
+      className: "w-[22%]",
+      cell: (lead) => (
+        <span className="flex min-w-0 items-center gap-3">
+          <LeadFavicon url={lead.company.url} name={lead.company.name} />
+          <span className="min-w-0 truncate font-medium">{lead.company.name}</span>
+        </span>
+      ),
+    },
+    {
+      header: "Website",
+      className: "w-[14%]",
+      cell: (lead) => <span className="block truncate text-muted-foreground">{hostOf(lead.company.url) || "—"}</span>,
+    },
+    {
+      header: "Contact",
+      className: "w-[16%]",
+      cell: (lead) => <span className="block truncate">{lead.contact?.name || "—"}</span>,
+    },
+    {
+      header: "Role",
+      cell: (lead) => <span className="block truncate text-muted-foreground">{lead.contact?.title || "—"}</span>,
+    },
+    {
+      header: "Email",
+      className: "w-[18%]",
+      cell: (lead) => <span className="block truncate text-muted-foreground">{lead.contact?.email || "—"}</span>,
+    },
+    {
+      header: "Status",
+      className: "w-[12%]",
+      cell: (lead) => (
+        <Badge variant="secondary" className="max-w-full rounded-full">
+          <span className="truncate">{lead.contact?.email ? "Email ready" : lead.contact ? "Contact found" : "Lead"}</span>
+        </Badge>
+      ),
+    },
+  ]
 
   return (
     <div className="mt-5">
       <CollectionView
         className=""
-        items={shown}
+        items={leads}
         getKey={(lead) => lead.id}
-        searchFields={(lead) => [title(lead), subtitle(lead), tag(lead)]}
+        loading={!flow}
+        searchFields={(lead) => [
+          lead.company.name,
+          lead.company.url,
+          lead.company.country,
+          lead.company.industry,
+          lead.company.description,
+          lead.contact?.name,
+          lead.contact?.title,
+          lead.contact?.email,
+          audienceName(lead.company.audienceId),
+        ]}
         searchPlaceholder="Search leads"
         viewKey="leads"
         initialView="list"
         createAction={{ label: "New lead", onClick: () => setAdding(true) }}
         empty={{ icon: Contact, title: "No leads yet" }}
         card={(lead) => ({
-          icon: icon(lead),
-          title: title(lead),
+          icon: <LeadFavicon url={lead.company.url} name={lead.company.name} />,
+          title: lead.company.name,
           subtitle: subtitle(lead),
-          preview: lead.kind === "campaign" ? <CreatorThumbnail person={lead.person} /> : undefined,
-          placeholder: lead.kind === "company" ? icon(lead, true) : undefined,
-          onClick: () => openLead(lead),
-          ariaLabel: `Open ${title(lead)}`,
-          menuLabel: `Options for ${title(lead)}`,
+          placeholder: <LeadFavicon url={lead.company.url} name={lead.company.name} large />,
+          onClick: () => setEditing(lead),
+          ariaLabel: `Edit ${lead.company.name}`,
+          menuLabel: `Options for ${lead.company.name}`,
         })}
         itemActions={actionsFor}
-        row={(lead) => ({
-          subtitle: subtitle(lead),
-          trailing: (
-            <span className="flex items-center gap-2">
-              {lead.kind === "campaign" && <Badge variant="secondary" className="rounded-full">{personStatusLabel(lead.person)}</Badge>}
-              <Badge variant="outline" className="max-w-40 truncate rounded-full max-sm:hidden">{tag(lead)}</Badge>
-            </span>
-          ),
-        })}
+        columns={columns}
+        tableClassName="table-fixed"
+        row={(lead) => ({ subtitle: subtitle(lead) })}
       />
       <NewLeadDialog
         open={adding}
         onClose={() => setAdding(false)}
-        campaigns={canEdit ? campaigns.filter((project) => !isProjectArchived(project)) : []}
         audiences={audiences.map((item) => ({ value: item.id, label: item.name }))}
-        companyId={company.id}
         addCompany={(values) => act({ action: "add", step: "customers", ...values })}
       />
       <EditCompanyLeadDialog
-        lead={editingCompany}
+        lead={editing}
         audiences={audiences.map((item) => ({ value: item.id, label: item.name }))}
-        onClose={() => setEditingCompany(null)}
-        onSave={(values) => act({ action: "customer", id: editingCompany!.company.id, ...values })}
+        onClose={() => setEditing(null)}
+        onSave={(values) => act({ action: "customer", id: editing!.company.id, ...values })}
       />
-      {canEdit && <CreatorDialog person={open} onClose={() => setOpenId(null)} />}
     </div>
   )
 }
@@ -293,7 +244,7 @@ function EditCompanyLeadDialog({
   onClose,
   onSave,
 }: {
-  lead: { company: Customer; contact?: Person } | null
+  lead: MarketingLead | null
   audiences: { value: string; label: string }[]
   onClose: () => void
   onSave: (values: Record<string, string>) => Promise<void>
@@ -331,18 +282,12 @@ function EditCompanyLeadDialog({
   )
 }
 
-/** + New: a company for Marketing, or a person for one of the campaigns. */
-function NewLeadDialog({ open, onClose, campaigns, audiences, companyId, addCompany }: {
+function NewLeadDialog({ open, onClose, audiences, addCompany }: {
   open: boolean
   onClose: () => void
-  campaigns: Project[]
   audiences: { value: string; label: string }[]
-  companyId: string
   addCompany: (values: Record<string, string>) => Promise<void>
 }) {
-  const [where, setWhere] = useState(MARKETING)
-  const campaign = campaigns.find((project) => project.id === where)
-
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) onClose() }}>
       <DialogContent className="max-h-[85vh] overflow-y-auto">
@@ -350,26 +295,13 @@ function NewLeadDialog({ open, onClose, campaigns, audiences, companyId, addComp
           <DialogTitle>New lead</DialogTitle>
           <DialogDescription className="sr-only">New lead</DialogDescription>
         </DialogHeader>
-        {campaigns.length > 0 && (
-          <Select value={where} onValueChange={setWhere}>
-            <SelectTrigger aria-label="Add to" className="w-full"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value={MARKETING}>Marketing</SelectItem>
-              {campaigns.map((project) => <SelectItem key={project.id} value={project.id}>{project.title || "Campaign"}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        )}
-        {campaign ? (
-          <AddCreatorRow scope={{ agencyId: campaign.agencyId, companyId: campaign.companyId || companyId, projectId: campaign.id }} onDone={onClose} onCancel={onClose} />
-        ) : (
-          <CompanyLeadFields
-            key={String(open)}
-            audiences={audiences}
-            submitLabel="Add"
-            onCancel={onClose}
-            onSubmit={async (values) => { await addCompany(values); onClose() }}
-          />
-        )}
+        <CompanyLeadFields
+          key={String(open)}
+          audiences={audiences}
+          submitLabel="Add"
+          onCancel={onClose}
+          onSubmit={async (values) => { await addCompany(values); onClose() }}
+        />
       </DialogContent>
     </Dialog>
   )

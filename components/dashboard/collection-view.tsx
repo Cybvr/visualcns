@@ -67,6 +67,7 @@ export function CollectionView<T>({
   row,
   listItem,
   columns,
+  tableClassName,
   before,
   cardsAfter,
   hasExtraCards = false,
@@ -110,6 +111,8 @@ export function CollectionView<T>({
   listItem?: (item: T) => ReactNode
   /** Show the list as a table with these columns, each value in its own column. Phones keep the one-line rows. */
   columns?: CollectionColumn<T>[]
+  /** Optional classes on the table element in column view (e.g. `table-fixed`). */
+  tableClassName?: string
   /** Shown between the filter bar and the items, e.g. totals or a folder path. */
   before?: ReactNode
   /** More cards at the end of the grid, filtered by the search text. */
@@ -258,7 +261,7 @@ export function CollectionView<T>({
           {cardsAfter?.(query)}
         </div>
       ) : view === "list" && columns ? (
-        <Table className="mt-2 text-sm">
+        <Table className={["mt-2 text-sm", tableClassName].filter(Boolean).join(" ")}>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               {columns.map((column) => (
