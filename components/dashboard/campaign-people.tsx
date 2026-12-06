@@ -26,8 +26,6 @@ import {
   onRoster,
   personStatusLabel,
   parseCount,
-  PAY_CURRENCIES,
-  payCurrency,
   PERSON_APPS,
   PERSON_CATEGORIES,
   PERSON_STATUSES,
@@ -94,10 +92,6 @@ export function CampaignPeople({ people, agencyId, companyId, projectId, project
     }
   }
 
-  function payLabel(person: CampaignPerson) {
-    return person.source === "ngai" && !person.pay ? "Pay unknown" : person.pay ? formatPay(person.pay, payCurrency(person)) : "Free"
-  }
-
   function actionsFor(person: CampaignPerson): ItemActions {
     const href = profileUrl(person)
     const canAdd = !onRoster(person) && (canEdit || canReview)
@@ -157,12 +151,7 @@ export function CampaignPeople({ people, agencyId, companyId, projectId, project
           return {
             icon: <CreatorThumbnail person={person} compact />,
             title: person.handle,
-            subtitle: (
-              <span className="inline-flex min-w-0 items-center gap-2">
-                <Badge variant="secondary" className="rounded-full">{status}</Badge>
-                <span className="truncate">{payLabel(person)}</span>
-              </span>
-            ),
+            subtitle: <Badge variant="secondary" className="rounded-full">{status}</Badge>,
             preview: <CreatorThumbnail person={person} />,
             onClick: canEdit || profileUrl(person) ? () => openPerson(person) : undefined,
             ariaLabel: canEdit ? `Edit ${person.handle}` : `Open ${person.handle}`,
@@ -174,12 +163,7 @@ export function CampaignPeople({ people, agencyId, companyId, projectId, project
           const status = personStatusLabel(person)
           return {
             subtitle: person.opening || [person.app, person.category, `${compactCount(person.followers)} followers`].filter(Boolean).join(" · "),
-            trailing: (
-              <span className="grid w-56 max-w-[42vw] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 max-sm:w-auto max-sm:max-w-none">
-                <Badge variant="secondary" className="max-w-full justify-self-start rounded-full">{status}</Badge>
-                <span className="whitespace-nowrap">{payLabel(person)}</span>
-              </span>
-            ),
+            trailing: <Badge variant="secondary" className="max-w-full justify-self-start rounded-full">{status}</Badge>,
           }
         }}
         listItem={(person) => {
@@ -189,7 +173,6 @@ export function CampaignPeople({ people, agencyId, companyId, projectId, project
               key={person.id}
               person={person}
               status={status}
-              pay={payLabel(person)}
               onOpen={() => openPerson(person)}
               profileHref={profileUrl(person)}
               actions={actionsFor(person)}
@@ -217,14 +200,12 @@ const PLATFORM_ICONS: Record<string, IconType> = {
 function CreatorListRow({
   person,
   status,
-  pay,
   onOpen,
   profileHref,
   actions,
 }: {
   person: CampaignPerson
   status: string
-  pay: string
   onOpen: () => void
   profileHref?: string
   actions?: ItemActions
@@ -250,7 +231,6 @@ function CreatorListRow({
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1.5">
         <Badge variant="secondary" className={cn("rounded-full px-2.5 py-1 text-xs", isSuggested ? "bg-amber-500/15 text-amber-700" : "bg-emerald-500/15 text-emerald-700")}>{status}</Badge>
-        <span className="whitespace-nowrap text-xs text-muted-foreground sm:text-sm">{pay}</span>
       </div>
       {hasItemActions(actions) && (
         <DropdownMenu>
@@ -285,8 +265,6 @@ export function AddCreatorRow({ scope, onDone, onCancel }: { scope: Scope; onDon
   const [app, setApp] = useState<string>(PERSON_APPS[0])
   const [category, setCategory] = useState("")
   const [followers, setFollowers] = useState("")
-  const [currency, setCurrency] = useState<string>(PAY_CURRENCIES[0])
-  const [pay, setPay] = useState("")
   const [busy, setBusy] = useState(false)
 
   async function handleAdd(event: FormEvent) {
@@ -299,14 +277,12 @@ export function AddCreatorRow({ scope, onDone, onCancel }: { scope: Scope; onDon
       category: category.trim(),
       followers: parseCount(followers),
       tier: PERSON_TIERS[0],
-      currency,
-      pay: parseCount(pay),
+      pay: 0,
     }])
     setBusy(false)
     if (!saved) return
     setHandle("")
     setFollowers("")
-    setPay("")
     onDone()
   }
 
@@ -316,12 +292,10 @@ export function AddCreatorRow({ scope, onDone, onCancel }: { scope: Scope; onDon
       <Pick label="App" value={app} options={PERSON_APPS} onChange={setApp} />
       <Pick label="Category" placeholder="Category" value={category} options={PERSON_CATEGORIES} onChange={setCategory} />
       <input value={followers} onChange={(event) => setFollowers(event.target.value)} placeholder="Followers" inputMode="numeric" aria-label="Followers" className={fieldClass} />
-      <div className="flex gap-1">
-        <Pick label="Currency" value={currency} options={PAY_CURRENCIES} onChange={setCurrency} className="w-20 shrink-0" />
-        <input value={pay} onChange={(event) => setPay(event.target.value)} placeholder="Pay" inputMode="numeric" aria-label="Pay" className={fieldClass} />
+      <div className="col-span-2 flex justify-end gap-2 sm:col-span-3">
+        <Button type="button" variant="ghost" onClick={onCancel} disabled={busy}>Cancel</Button>
+        <Button type="submit" disabled={busy || !normalizeHandle(handle)}>Add lead</Button>
       </div>
-      <Button type="button" variant="ghost" onClick={onCancel} disabled={busy}>Cancel</Button>
-      <Button type="submit" disabled={busy || !normalizeHandle(handle)}>Add lead</Button>
     </form>
   )
 }
@@ -356,16 +330,9 @@ function CreatorForm({ person, onDone }: { person: CampaignPerson; onDone: () =>
     app: person.app,
     followers: String(person.followers || ""),
     category: person.category ?? "",
-    overlap: String(person.overlap || ""),
-    tier: person.tier,
     status: person.status,
     wave: person.wave,
     postLink: person.postLink,
-    currency: payCurrency(person),
-    pay: String(person.pay || ""),
-    paid: person.paid,
-    labelled: person.labelled,
-    onRoster: onRoster(person),
   })
   const [saving, setSaving] = useState(false)
   const set = <K extends keyof typeof draft>(key: K, value: (typeof draft)[K]) => setDraft((current) => ({ ...current, [key]: value }))
@@ -381,16 +348,9 @@ function CreatorForm({ person, onDone }: { person: CampaignPerson; onDone: () =>
         app: draft.app,
         followers: parseCount(draft.followers),
         category: draft.category,
-        overlap: Math.min(100, parseCount(draft.overlap.replace("%", ""))),
-        tier: draft.tier,
         status: draft.status,
         wave: draft.wave,
         postLink: draft.postLink.trim(),
-        currency: draft.currency,
-        pay: parseCount(draft.pay),
-        paid: draft.paid,
-        labelled: draft.labelled,
-        onRoster: draft.onRoster,
       })
       onDone()
     } catch (error) {
@@ -409,34 +369,12 @@ function CreatorForm({ person, onDone }: { person: CampaignPerson; onDone: () =>
         <Field label="App"><Pick label="App" value={draft.app} options={PERSON_APPS} onChange={(value) => set("app", value)} /></Field>
         <Field label="Category"><Pick label="Category" value={draft.category} options={["", ...PERSON_CATEGORIES]} onChange={(value) => set("category", value)} /></Field>
       </div>
-      <div className="grid grid-cols-3 gap-3">
-        <Field label="Followers"><Input value={draft.followers} onChange={(event) => set("followers", event.target.value)} inputMode="numeric" /></Field>
-        <Field label="Match %"><Input value={draft.overlap} onChange={(event) => set("overlap", event.target.value)} inputMode="numeric" /></Field>
-        <Field label="Size"><Pick label="Size" value={draft.tier} options={PERSON_TIERS} onChange={(value) => set("tier", value)} /></Field>
-      </div>
+      <Field label="Followers"><Input value={draft.followers} onChange={(event) => set("followers", event.target.value)} inputMode="numeric" /></Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Status"><Pick label="Status" value={draft.status} options={PERSON_STATUSES} onChange={(value) => set("status", value)} /></Field>
         <Field label="Posting day"><Pick label="Posting day" value={draft.wave} options={PERSON_WAVES} onChange={(value) => set("wave", value)} show={(option) => (option ? `Day ${option}` : "—")} /></Field>
       </div>
       <Field label="Post link"><Input value={draft.postLink} onChange={(event) => set("postLink", event.target.value)} placeholder="https://" /></Field>
-      <div className="grid grid-cols-[6rem_1fr] gap-3">
-        <Field label="Currency"><Pick label="Currency" value={draft.currency} options={PAY_CURRENCIES} onChange={(value) => set("currency", value)} /></Field>
-        <Field label="Pay"><Input value={draft.pay} onChange={(event) => set("pay", event.target.value)} inputMode="numeric" placeholder="0 if free" /></Field>
-      </div>
-      <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-foreground">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={draft.paid} onChange={(event) => set("paid", event.target.checked)} className="size-4 accent-foreground" />
-          Paid
-        </label>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={draft.labelled} onChange={(event) => set("labelled", event.target.checked)} className="size-4 accent-foreground" />
-          Marked as ad
-        </label>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={!draft.onRoster} onChange={(event) => set("onRoster", !event.target.checked)} className="size-4 accent-foreground" />
-          Suggestion only
-        </label>
-      </div>
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onDone}>Cancel</Button>
         <Button type="submit" disabled={saving || !normalizeHandle(draft.handle)}>{saving ? "Saving…" : "Save"}</Button>

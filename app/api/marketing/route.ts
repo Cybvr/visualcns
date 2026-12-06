@@ -89,7 +89,7 @@ export async function GET(request: Request) {
   return json({ flow: stored?.flow ?? { website: caller.website } })
 }
 
-type Body = { companyId?: string; action?: string; step?: string; website?: string; id?: string; ids?: unknown[]; url?: string; subject?: string; body?: string; to?: string; keywords?: unknown[]; name?: string; audienceId?: string; headline?: string; text?: string; cta?: string; sent?: boolean }
+type Body = { companyId?: string; action?: string; step?: string; website?: string; id?: string; ids?: unknown[]; url?: string; subject?: string; body?: string; to?: string; keywords?: unknown[]; name?: string; audienceId?: string; headline?: string; text?: string; cta?: string; sent?: boolean; description?: string; country?: string; industry?: string; contactName?: string; contactTitle?: string; contactEmail?: string; contactLinkedin?: string }
 
 const REMOVABLE = ["customers", "people", "emails", "competitors", "ads"] as const
 const adFields = (body: Body, flow: FlowState) => ({
@@ -199,7 +199,32 @@ export async function POST(request: Request) {
     } else if (body.step === "customers") {
       if (!name) return json({ error: "Enter the company name." }, 400)
       const audienceId = flow.audiences?.some((item) => item.id === body.audienceId) ? String(body.audienceId) : ""
-      flow.customers = [...(flow.customers ?? []), { id: newId(), audienceId, name, url: siteUrl(body.url), description: "", country: "" }]
+      const industry = clip(body.industry, 60)
+      const customerId = newId()
+      flow.customers = [...(flow.customers ?? []), {
+        id: customerId,
+        audienceId,
+        name,
+        url: siteUrl(body.url),
+        description: String(body.description ?? "").trim().slice(0, 500),
+        country: clip(body.country, 60),
+        ...(industry ? { industry } : {}),
+      }]
+      const contactName = clip(body.contactName, 80)
+      const contactTitle = clip(body.contactTitle, 120)
+      const contactEmail = clip(body.contactEmail, 200)
+      const contactLinkedin = siteUrl(body.contactLinkedin)
+      if (contactName || contactTitle || contactEmail || contactLinkedin) {
+        flow.people = [...(flow.people ?? []), {
+          id: newId(),
+          customerId,
+          name: contactName || contactEmail || "Contact",
+          title: contactTitle,
+          company: name,
+          linkedin: contactLinkedin,
+          ...(contactEmail ? { email: contactEmail } : {}),
+        }]
+      }
     } else if (body.step === "emails") {
       const subject = clip(body.subject, 120)
       const text = String(body.body ?? "").trim().slice(0, 4000)
@@ -211,6 +236,55 @@ export async function POST(request: Request) {
       flow.ads = [...(flow.ads ?? []), { id: newId(), jobTitles: [], ...ad }]
     } else {
       return json({ error: "That can't be added." }, 400)
+    }
+    await ref.set({ flow: withoutUndefined({ ...flow, updatedAt: new Date().toISOString() }) }, { merge: true })
+    return json({ flow })
+  }
+
+  // customer: save an edited marketing lead and its contact.
+  if (body.action === "customer") {
+    const customer = flow.customers?.find((item) => item.id === body.id)
+    if (!customer) return json({ error: "That lead doesn't exist." }, 404)
+    const name = clip(body.name, 80)
+    if (name) customer.name = name
+    if (body.url !== undefined) customer.url = siteUrl(body.url)
+    if (body.description !== undefined) customer.description = String(body.description ?? "").trim().slice(0, 500)
+    if (body.country !== undefined) customer.country = clip(body.country, 60)
+    if (body.industry !== undefined) {
+      const industry = clip(body.industry, 60)
+      if (industry) customer.industry = industry
+      else delete customer.industry
+    }
+    if (body.audienceId !== undefined) {
+      customer.audienceId = flow.audiences?.some((item) => item.id === body.audienceId) ? String(body.audienceId) : ""
+    }
+    const hasContactPatch = [body.contactName, body.contactTitle, body.contactEmail, body.contactLinkedin].some((v) => v !== undefined)
+    if (hasContactPatch) {
+      const existing = flow.people?.find((item) => item.customerId === customer.id)
+      const contactName = clip(body.contactName, 80)
+      const contactTitle = clip(body.contactTitle, 120)
+      const contactEmail = clip(body.contactEmail, 200)
+      const contactLinkedin = siteUrl(body.contactLinkedin)
+      if (existing) {
+        if (body.contactName !== undefined && contactName) existing.name = contactName
+        if (body.contactTitle !== undefined) existing.title = contactTitle
+        existing.company = customer.name
+        if (body.contactLinkedin !== undefined) existing.linkedin = contactLinkedin
+        if (body.contactEmail !== undefined) {
+          if (contactEmail) existing.email = contactEmail
+          else delete existing.email
+        }
+      } else if (contactName || contactTitle || contactEmail || contactLinkedin) {
+        flow.people = [...(flow.people ?? []), {
+          id: newId(),
+          customerId: customer.id,
+          name: contactName || contactEmail || "Contact",
+          title: contactTitle,
+          company: customer.name,
+          linkedin: contactLinkedin,
+          ...(contactEmail ? { email: contactEmail } : {}),
+        }]
+      }
     }
     await ref.set({ flow: withoutUndefined({ ...flow, updatedAt: new Date().toISOString() }) }, { merge: true })
     return json({ flow })

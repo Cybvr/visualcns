@@ -17,12 +17,11 @@ import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Textarea } from "@/components/ui/textarea"
 import {
   compactCount,
   deleteCampaignPerson,
-  formatPay,
   onRoster,
-  payCurrency,
   personStatusLabel,
   profileUrl,
   updateCampaignPerson,
@@ -47,6 +46,7 @@ export function LeadsPage() {
   const [people, setPeople] = useState<CampaignPerson[]>([])
   const [loaded, setLoaded] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
+  const [editingCompany, setEditingCompany] = useState<{ company: Customer; contact?: Person } | null>(null)
   const [adding, setAdding] = useState(false)
 
   useEffect(() => {
@@ -96,7 +96,6 @@ export function LeadsPage() {
     )
   }
 
-  const pay = (person: CampaignPerson) => person.source === "ngai" && !person.pay ? "Pay unknown" : person.pay ? formatPay(person.pay, payCurrency(person)) : "Free"
   const openUrl = (url: string) => window.open(url, "_blank", "noopener,noreferrer")
 
   function actionsFor(lead: Lead): ItemActions {
@@ -106,12 +105,14 @@ export function LeadsPage() {
         noun: "lead",
         name: item.name,
         onOpen: item.url ? () => openUrl(item.url) : undefined,
-        extra: contact && (
+        extra: (
           <>
-            {contact.email && <DropdownMenuItem asChild><a href={`mailto:${encodeURIComponent(contact.email)}`}>Email {contact.name}</a></DropdownMenuItem>}
-            {contact.email && <DropdownMenuItem onSelect={() => void navigator.clipboard?.writeText(contact.email!).then(() => toast.success("Copied."))}>Copy email</DropdownMenuItem>}
-            {!contact.email && <DropdownMenuItem onSelect={() => void act({ action: "find-emails", ids: [contact.id] })}>Find email</DropdownMenuItem>}
-            {contact.linkedin && <DropdownMenuItem asChild><a href={contact.linkedin} target="_blank" rel="noreferrer">LinkedIn</a></DropdownMenuItem>}
+            <DropdownMenuItem onSelect={() => setEditingCompany({ company: item, contact })}>Edit</DropdownMenuItem>
+            {contact?.email && <DropdownMenuItem asChild><a href={`mailto:${encodeURIComponent(contact.email)}`}>Email {contact.name}</a></DropdownMenuItem>}
+            {contact?.email && <DropdownMenuItem onSelect={() => void navigator.clipboard?.writeText(contact.email!).then(() => toast.success("Copied."))}>Copy email</DropdownMenuItem>}
+            {contact && !contact.email && <DropdownMenuItem onSelect={() => void act({ action: "find-emails", ids: [contact.id] })}>Find email</DropdownMenuItem>}
+            {!contact && <DropdownMenuItem onSelect={() => void act({ action: "find-contacts", ids: [item.id] })}>Find contacts</DropdownMenuItem>}
+            {contact?.linkedin && <DropdownMenuItem asChild><a href={contact.linkedin} target="_blank" rel="noreferrer">LinkedIn</a></DropdownMenuItem>}
           </>
         ),
         onDelete: () => act({ action: "remove", step: "customers", id: item.id }),
@@ -137,7 +138,7 @@ export function LeadsPage() {
   }
 
   function openLead(lead: Lead) {
-    if (lead.kind === "company") return lead.company.url ? openUrl(lead.company.url) : undefined
+    if (lead.kind === "company") return setEditingCompany({ company: lead.company, contact: lead.contact })
     if (canEdit) return setOpenId(lead.person.id)
     const href = profileUrl(lead.person)
     if (href) openUrl(href)
@@ -178,7 +179,6 @@ export function LeadsPage() {
           trailing: (
             <span className="flex items-center gap-2">
               {lead.kind === "campaign" && <Badge variant="secondary" className="rounded-full">{personStatusLabel(lead.person)}</Badge>}
-              {lead.kind === "campaign" && <span className="whitespace-nowrap max-sm:hidden">{pay(lead.person)}</span>}
               <Badge variant="outline" className="max-w-40 truncate rounded-full max-sm:hidden">{tag(lead)}</Badge>
             </span>
           ),
@@ -192,8 +192,142 @@ export function LeadsPage() {
         companyId={company.id}
         addCompany={(values) => act({ action: "add", step: "customers", ...values })}
       />
+      <EditCompanyLeadDialog
+        lead={editingCompany}
+        audiences={audiences.map((item) => ({ value: item.id, label: item.name }))}
+        onClose={() => setEditingCompany(null)}
+        onSave={(values) => act({ action: "customer", id: editingCompany!.company.id, ...values })}
+      />
       {canEdit && <CreatorDialog person={open} onClose={() => setOpenId(null)} />}
     </div>
+  )
+}
+
+function CompanyLeadFields({
+  audiences,
+  initial,
+  submitLabel,
+  onCancel,
+  onSubmit,
+}: {
+  audiences: { value: string; label: string }[]
+  initial?: {
+    name: string
+    url: string
+    audienceId: string
+    country: string
+    industry: string
+    description: string
+    contactName: string
+    contactTitle: string
+    contactEmail: string
+    contactLinkedin: string
+  }
+  submitLabel: string
+  onCancel: () => void
+  onSubmit: (values: Record<string, string>) => Promise<void>
+}) {
+  const [values, setValues] = useState({
+    name: initial?.name ?? "",
+    url: initial?.url ?? "",
+    audienceId: initial?.audienceId ?? "",
+    country: initial?.country ?? "",
+    industry: initial?.industry ?? "",
+    description: initial?.description ?? "",
+    contactName: initial?.contactName ?? "",
+    contactTitle: initial?.contactTitle ?? "",
+    contactEmail: initial?.contactEmail ?? "",
+    contactLinkedin: initial?.contactLinkedin ?? "",
+  })
+  const [busy, setBusy] = useState(false)
+  const set = (key: keyof typeof values, value: string) => setValues((current) => ({ ...current, [key]: value }))
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    if (!values.name.trim() || busy) return
+    setBusy(true)
+    await onSubmit(values)
+    setBusy(false)
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-3">
+      <Input value={values.name} onChange={(event) => set("name", event.target.value)} placeholder="Company name" aria-label="Company name" maxLength={80} />
+      <Input value={values.url} onChange={(event) => set("url", event.target.value)} placeholder="Website" aria-label="Website" maxLength={300} />
+      {audiences.length > 0 && (
+        <Select value={values.audienceId || EVERYONE} onValueChange={(value) => set("audienceId", value === EVERYONE ? "" : value)}>
+          <SelectTrigger aria-label="Audience" className="w-full"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value={EVERYONE}>No audience</SelectItem>
+            {audiences.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      )}
+      <div className="grid grid-cols-2 gap-3">
+        <Input value={values.country} onChange={(event) => set("country", event.target.value)} placeholder="Country" aria-label="Country" maxLength={60} />
+        <Input value={values.industry} onChange={(event) => set("industry", event.target.value)} placeholder="Industry" aria-label="Industry" maxLength={60} />
+      </div>
+      <Textarea value={values.description} onChange={(event) => set("description", event.target.value)} placeholder="Description" aria-label="Description" rows={3} maxLength={500} />
+      <div className="space-y-3 border-t border-border pt-3">
+        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Contact</p>
+        <div className="grid grid-cols-2 gap-3">
+          <Input value={values.contactName} onChange={(event) => set("contactName", event.target.value)} placeholder="Contact name" aria-label="Contact name" maxLength={80} />
+          <Input value={values.contactTitle} onChange={(event) => set("contactTitle", event.target.value)} placeholder="Job title" aria-label="Job title" maxLength={120} />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Input type="email" value={values.contactEmail} onChange={(event) => set("contactEmail", event.target.value)} placeholder="Email" aria-label="Email" maxLength={200} />
+          <Input value={values.contactLinkedin} onChange={(event) => set("contactLinkedin", event.target.value)} placeholder="LinkedIn URL" aria-label="LinkedIn URL" maxLength={300} />
+        </div>
+      </div>
+      <DialogFooter>
+        <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
+        <Button type="submit" disabled={busy || !values.name.trim()}>{busy ? "Saving..." : submitLabel}</Button>
+      </DialogFooter>
+    </form>
+  )
+}
+
+function EditCompanyLeadDialog({
+  lead,
+  audiences,
+  onClose,
+  onSave,
+}: {
+  lead: { company: Customer; contact?: Person } | null
+  audiences: { value: string; label: string }[]
+  onClose: () => void
+  onSave: (values: Record<string, string>) => Promise<void>
+}) {
+  return (
+    <Dialog open={Boolean(lead)} onOpenChange={(next) => { if (!next) onClose() }}>
+      <DialogContent className="max-h-[85vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Edit {lead?.company.name ?? "lead"}</DialogTitle>
+          <DialogDescription className="sr-only">Change this lead&apos;s details.</DialogDescription>
+        </DialogHeader>
+        {lead && (
+          <CompanyLeadFields
+            key={lead.company.id}
+            audiences={audiences}
+            initial={{
+              name: lead.company.name,
+              url: lead.company.url,
+              audienceId: lead.company.audienceId,
+              country: lead.company.country,
+              industry: lead.company.industry ?? "",
+              description: lead.company.description,
+              contactName: lead.contact?.name ?? "",
+              contactTitle: lead.contact?.title ?? "",
+              contactEmail: lead.contact?.email ?? "",
+              contactLinkedin: lead.contact?.linkedin ?? "",
+            }}
+            submitLabel="Save"
+            onCancel={onClose}
+            onSubmit={async (values) => { await onSave(values); onClose() }}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -207,28 +341,10 @@ function NewLeadDialog({ open, onClose, campaigns, audiences, companyId, addComp
   addCompany: (values: Record<string, string>) => Promise<void>
 }) {
   const [where, setWhere] = useState(MARKETING)
-  const [name, setName] = useState("")
-  const [url, setUrl] = useState("")
-  const [audienceId, setAudienceId] = useState("")
-  const [busy, setBusy] = useState(false)
   const campaign = campaigns.find((project) => project.id === where)
 
-  function close() {
-    setName(""); setUrl(""); setAudienceId("")
-    onClose()
-  }
-
-  async function submit(event: FormEvent) {
-    event.preventDefault()
-    if (!name.trim() || busy) return
-    setBusy(true)
-    await addCompany({ name, url, audienceId })
-    setBusy(false)
-    close()
-  }
-
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!next) close() }}>
+    <Dialog open={open} onOpenChange={(next) => { if (!next) onClose() }}>
       <DialogContent className="max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>New lead</DialogTitle>
@@ -244,25 +360,15 @@ function NewLeadDialog({ open, onClose, campaigns, audiences, companyId, addComp
           </Select>
         )}
         {campaign ? (
-          <AddCreatorRow scope={{ agencyId: campaign.agencyId, companyId: campaign.companyId || companyId, projectId: campaign.id }} onDone={close} onCancel={close} />
+          <AddCreatorRow scope={{ agencyId: campaign.agencyId, companyId: campaign.companyId || companyId, projectId: campaign.id }} onDone={onClose} onCancel={onClose} />
         ) : (
-          <form onSubmit={submit} className="space-y-3">
-            <Input value={name} onChange={(event) => setName(event.target.value)} placeholder="Company name" aria-label="Company name" maxLength={80} />
-            <Input value={url} onChange={(event) => setUrl(event.target.value)} placeholder="Website" aria-label="Website" maxLength={300} />
-            {audiences.length > 0 && (
-              <Select value={audienceId || EVERYONE} onValueChange={(value) => setAudienceId(value === EVERYONE ? "" : value)}>
-                <SelectTrigger aria-label="Audience" className="w-full"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={EVERYONE}>No audience</SelectItem>
-                  {audiences.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            )}
-            <DialogFooter>
-              <Button type="button" variant="ghost" onClick={close}>Cancel</Button>
-              <Button type="submit" disabled={busy || !name.trim()}>{busy ? "Adding..." : "Add"}</Button>
-            </DialogFooter>
-          </form>
+          <CompanyLeadFields
+            key={String(open)}
+            audiences={audiences}
+            submitLabel="Add"
+            onCancel={onClose}
+            onSubmit={async (values) => { await addCompany(values); onClose() }}
+          />
         )}
       </DialogContent>
     </Dialog>
