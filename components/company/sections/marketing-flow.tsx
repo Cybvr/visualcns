@@ -1,7 +1,7 @@
 "use client"
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type DragEvent, type FormEvent, type ReactNode } from "react"
-import { ArrowRight, Check, ChevronDown, Copy, Download, ExternalLink, ImageIcon, Loader2, Mail, MoreHorizontal, Pencil, Plus, RotateCcw, Search, Sparkles, Swords, Tag, Trash2, Upload, Users, X } from "lucide-react"
+import { ArrowRight, ArrowUpRight, Check, ChevronDown, Copy, Download, ImageIcon, Loader2, Mail, MoreHorizontal, Pencil, Plus, RotateCcw, Search, Sparkles, Swords, Tag, Trash2, Upload, Users, X } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { CLIENT_FILE_MAX_BYTES, uploadFileToStorage } from "@/lib/documents"
-import { FLOW_STEPS, hostOf, type Ad, type Email, type FlowState, type FlowStep, type Person } from "@/lib/marketing-flow"
+import { FLOW_STEPS, hostOf, type Ad, type Audience, type Customer, type Email, type FlowState, type FlowStep, type Person } from "@/lib/marketing-flow"
 import { cn } from "@/lib/utils"
 
 /*
@@ -564,7 +564,7 @@ function FindMoreButton({ act }: { act: Act }) {
 }
 
 /** Generate an image for a post or ad; running it again retries. */
-function GenerateImageButton({ act, step, id, hasImage }: { act: Act; step: "social" | "ads"; id: string; hasImage: boolean }) {
+function GenerateImageButton({ act, step, id, hasImage, variant = "outline", className }: { act: Act; step: "social" | "ads"; id: string; hasImage: boolean; variant?: "outline" | "default"; className?: string }) {
   const [busy, setBusy] = useState(false)
   async function run() {
     setBusy(true)
@@ -572,7 +572,7 @@ function GenerateImageButton({ act, step, id, hasImage }: { act: Act; step: "soc
     setBusy(false)
   }
   return (
-    <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void run()}>
+    <Button type="button" variant={variant} size="sm" className={className} disabled={busy} onClick={() => void run()}>
       {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Sparkles className="size-4" aria-hidden="true" />} {busy ? "Generating..." : hasImage ? "Regenerate" : "Generate image"}
     </Button>
   )
@@ -1057,43 +1057,148 @@ function EmailCard({ email, person, act }: { email: NonNullable<FlowState["email
   )
 }
 
+function DraftsListHeader({ label, items }: { label: string; items: { image?: string }[] }) {
+  const ready = items.filter((item) => Boolean(item.image)).length
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-border pb-3">
+      <Label>{label} · {items.length}</Label>
+      <p className="text-xs text-muted-foreground">{ready} of {items.length} images ready</p>
+    </div>
+  )
+}
+
 function SocialStep({ flow, act }: { flow: FlowState; act: Act }) {
   const people = flow.people ?? []
+  const posts = flow.social!.posts
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-8">
       {people.length > 0 && (
-        <Card>
+        <div className="space-y-3">
           <Label>Follow</Label>
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          <ul className="grid gap-3 sm:grid-cols-3">
             {people.map((person) => (
               <li key={person.id}>
-                <a href={person.linkedin} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-2 rounded-lg bg-muted/60 px-3 py-2 text-sm hover:bg-muted">
+                <a href={person.linkedin} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-2 rounded-xl border border-border px-3.5 py-2.5 text-sm transition-colors hover:bg-muted/60">
                   <SocialIcon platform="linkedin" />
-                  <span className="min-w-0 flex-1 truncate"><span className="font-medium">{person.name}</span> · {person.company}</span>
-                  <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <span className="min-w-0 flex-1 truncate"><span className="font-semibold">{person.name}</span> <span className="text-muted-foreground">{person.company}</span></span>
+                  <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 </a>
               </li>
             ))}
           </ul>
-        </Card>
+        </div>
       )}
-      <Card>
-        <Label>Posts</Label>
-        <ol className="mt-3 space-y-4">
-          {flow.social!.posts.map((post, index) => (
-            <li key={post.id} className="rounded-lg bg-muted/60 p-4">
-              <div className="flex items-start justify-between gap-3">
-                <p className="text-sm font-semibold">{post.title}</p>
-                <button type="button" aria-label="Copy post" title="Copy" className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground" onClick={() => copy(post.text)}><Copy className="size-4" aria-hidden="true" /></button>
-              </div>
-              <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed">{post.text}</p>
-              <Thumbnail image={post.image} alt={post.title} className="mt-3" onChange={(url) => act({ action: "image", step: "social", id: post.id, url })} />
-              <div className="mt-2"><GenerateImageButton act={act} step="social" id={post.id} hasImage={Boolean(post.image)} /></div>
-            </li>
+
+      <div>
+        <DraftsListHeader label="Post drafts" items={posts} />
+        <ul className="divide-y divide-border">
+          {posts.map((post) => (
+            <DraftMediaRow
+              key={post.id}
+              step="social"
+              id={post.id}
+              title={post.title}
+              text={post.text}
+              image={post.image}
+              act={act}
+            />
           ))}
-        </ol>
-      </Card>
+        </ul>
+      </div>
     </div>
+  )
+}
+
+const IMAGE_BADGE = {
+  ready: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+  missing: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
+}
+
+function DraftMediaRow({
+  step,
+  id,
+  title,
+  text,
+  image,
+  act,
+  meta,
+  headerAction,
+}: {
+  step: "social" | "ads"
+  id: string
+  title: string
+  text: string
+  image?: string
+  act: Act
+  meta?: ReactNode
+  headerAction?: ReactNode
+}) {
+  const input = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+
+  async function upload(file: File | undefined) {
+    if (!file) return
+    if (!file.type.startsWith("image/")) return toast.error("Choose an image.")
+    if (file.size > CLIENT_FILE_MAX_BYTES) return toast.error("That image is too large.")
+    setBusy(true)
+    try {
+      await act({ action: "image", step, id, url: await uploadFileToStorage(file) })
+    } catch {
+      toast.error("Couldn't upload that image.")
+    } finally {
+      setBusy(false)
+      if (input.current) input.current.value = ""
+    }
+  }
+
+  return (
+    <li className="grid gap-5 py-6 sm:grid-cols-[168px_minmax(0,1fr)]">
+      <button
+        type="button"
+        onClick={() => input.current?.click()}
+        disabled={busy}
+        aria-label={image ? "Replace image" : "Upload image"}
+        className={cn(
+          "relative flex aspect-square w-full max-w-[168px] items-center justify-center overflow-hidden rounded-xl",
+          image ? "bg-muted" : "border border-dashed border-border bg-muted/30 text-muted-foreground transition-colors hover:bg-muted/50"
+        )}
+      >
+        {image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={image} alt={title} className="size-full object-cover" />
+        ) : busy ? (
+          <Loader2 className="size-6 animate-spin" aria-hidden="true" />
+        ) : (
+          <Plus className="size-6" aria-hidden="true" />
+        )}
+      </button>
+
+      <div className="min-w-0">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <h3 className="text-lg font-semibold leading-snug">{title}</h3>
+            <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium", image ? IMAGE_BADGE.ready : IMAGE_BADGE.missing)}>
+              {image ? "Image ready" : "Needs image"}
+            </span>
+          </div>
+          {headerAction}
+        </div>
+        {meta}
+        <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-muted-foreground">{text}</p>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <Button type="button" variant="outline" size="sm" className="h-9 px-3.5 text-sm" onClick={() => copy(text)}>
+            <Copy className="size-4" aria-hidden="true" /> Copy text
+          </Button>
+          <GenerateImageButton act={act} step={step} id={id} hasImage={Boolean(image)} variant={image ? "outline" : "default"} className="h-9 px-3.5 text-sm" />
+          <Button type="button" variant="outline" size="sm" className="h-9 px-3.5 text-sm" disabled={busy} onClick={() => input.current?.click()}>
+            {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Upload className="size-4" aria-hidden="true" />}
+            {image ? "Replace" : "Upload"}
+          </Button>
+        </div>
+        <input ref={input} type="file" accept="image/*" className="hidden" onChange={(event) => void upload(event.target.files?.[0])} />
+      </div>
+    </li>
   )
 }
 
@@ -1150,45 +1255,6 @@ function AdImageDrop({ image, alt, onChange }: { image?: string; alt: string; on
   )
 }
 
-/** The post or ad's image: the uploaded one, or a plain placeholder, with upload, replace and remove. */
-function Thumbnail({ image, alt, className, onChange }: { image?: string; alt: string; className?: string; onChange: (url: string) => Promise<void> }) {
-  const input = useRef<HTMLInputElement>(null)
-  const [busy, setBusy] = useState(false)
-
-  async function upload(file: File | undefined) {
-    if (!file) return
-    if (!file.type.startsWith("image/")) return toast.error("Choose an image.")
-    if (file.size > CLIENT_FILE_MAX_BYTES) return toast.error("That image is too large.")
-    setBusy(true)
-    try {
-      await onChange(await uploadFileToStorage(file))
-    } catch {
-      toast.error("Couldn't upload that image.")
-    } finally {
-      setBusy(false)
-      if (input.current) input.current.value = ""
-    }
-  }
-
-  return (
-    <div className={cn("relative aspect-square w-full overflow-hidden rounded-lg bg-muted", className)}>
-      {image ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={image} alt={alt} className="size-full object-cover" />
-      ) : (
-        <div className="flex size-full items-center justify-center text-muted-foreground"><ImageIcon className="size-10" aria-hidden="true" /></div>
-      )}
-      <div className="absolute bottom-3 right-3 flex gap-2">
-        {image && <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => void onChange("")}>Remove</Button>}
-        <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => input.current?.click()}>
-          {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Upload className="size-4" aria-hidden="true" />} {image ? "Replace" : "Upload"}
-        </Button>
-      </div>
-      <input ref={input} type="file" accept="image/*" className="hidden" onChange={(event) => void upload(event.target.files?.[0])} />
-    </div>
-  )
-}
-
 function csv(rows: string[][]) {
   return rows.map((row) => row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(",")).join("\n")
 }
@@ -1203,10 +1269,102 @@ function download(name: string, content: string) {
 }
 
 function AdsStep({ flow, act }: { flow: FlowState; act: Act }) {
+  const ads = flow.ads ?? []
+  if (!ads.length) return <Card><p className="text-sm text-muted-foreground">No ads yet.</p></Card>
+
   return (
-    <div className="space-y-3">
-      {flow.ads!.map((ad) => <AdCard key={ad.id} ad={ad} flow={flow} act={act} />)}
+    <div>
+      <DraftsListHeader label="Ad drafts" items={ads} />
+      <ul className="divide-y divide-border">
+        {ads.map((ad) => (
+          <AdRow key={ad.id} ad={ad} flow={flow} act={act} />
+        ))}
+      </ul>
     </div>
+  )
+}
+
+function AdOptionsMenu({
+  ad,
+  audience,
+  companies,
+  act,
+  onEdit,
+  onRemoveImage,
+}: {
+  ad: Ad
+  audience?: Audience
+  companies: Customer[]
+  act: Act
+  onEdit: () => void
+  onRemoveImage?: () => void
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0 rounded-full" aria-label="Ad options"><MoreHorizontal className="size-4" aria-hidden="true" /></Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onSelect={onEdit}>Edit</DropdownMenuItem>
+        {companies.length > 0 && (
+          <DropdownMenuItem onSelect={() => download(`${(audience?.name || "companies").toLowerCase().replace(/\W+/g, "-")}.csv`, csv([["companyname", "companywebsite"], ...companies.map((item) => [item.name, item.url])]))}>Download company list</DropdownMenuItem>
+        )}
+        {onRemoveImage && ad.image && (
+          <DropdownMenuItem onSelect={onRemoveImage}>Remove image</DropdownMenuItem>
+        )}
+        <DropdownMenuItem className="text-destructive" onSelect={() => void act({ action: "remove", step: "ads", id: ad.id })}>Delete</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+function EditAdDialog({ ad, flow, act, open, onOpenChange }: { ad: Ad; flow: FlowState; act: Act; open: boolean; onOpenChange: (open: boolean) => void }) {
+  return (
+    <FieldsDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Edit ad"
+      fields={adFields(flow)}
+      initial={{ text: ad.text, headline: ad.headline, cta: ad.cta, audienceId: ad.audienceId }}
+      submitLabel="Save"
+      onSubmit={(values) => act({ action: "ad", id: ad.id, ...values })}
+    />
+  )
+}
+
+function AdRow({ ad, flow, act }: { ad: Ad; flow: FlowState; act: Act }) {
+  const [editing, setEditing] = useState(false)
+  const audience = flow.audiences?.find((item) => item.id === ad.audienceId)
+  const companies = (flow.customers ?? []).filter((item) => ad.audienceId && item.audienceId === ad.audienceId)
+  return (
+    <>
+      <DraftMediaRow
+        step="ads"
+        id={ad.id}
+        title={ad.headline || "Untitled ad"}
+        text={ad.text}
+        image={ad.image}
+        act={act}
+        headerAction={(
+          <AdOptionsMenu
+            ad={ad}
+            audience={audience}
+            companies={companies}
+            act={act}
+            onEdit={() => setEditing(true)}
+            onRemoveImage={() => void act({ action: "image", step: "ads", id: ad.id, url: "" })}
+          />
+        )}
+        meta={(audience?.name || ad.cta) ? (
+          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            {audience?.name && <span>{audience.name}</span>}
+            {audience?.name && ad.cta && <span aria-hidden="true">·</span>}
+            {ad.cta && <span className="rounded-full border border-border px-2.5 py-0.5 font-medium text-foreground">{ad.cta}</span>}
+          </div>
+        ) : undefined}
+      />
+      <EditAdDialog ad={ad} flow={flow} act={act} open={editing} onOpenChange={setEditing} />
+    </>
   )
 }
 
@@ -1219,18 +1377,7 @@ function AdCard({ ad, flow, act }: { ad: NonNullable<FlowState["ads"]>[number]; 
     <Card>
       <div className="flex items-center justify-between gap-3">
         <Label className="min-w-0 truncate">{audience?.name}</Label>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0 rounded-full" aria-label="Ad options"><MoreHorizontal className="size-4" aria-hidden="true" /></Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => setEditing(true)}>Edit</DropdownMenuItem>
-            {companies.length > 0 && (
-              <DropdownMenuItem onSelect={() => download(`${(audience?.name || "companies").toLowerCase().replace(/\W+/g, "-")}.csv`, csv([["companyname", "companywebsite"], ...companies.map((item) => [item.name, item.url])]))}>Download company list</DropdownMenuItem>
-            )}
-            <DropdownMenuItem className="text-destructive" onSelect={() => void act({ action: "remove", step: "ads", id: ad.id })}>Delete</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <AdOptionsMenu ad={ad} audience={audience} companies={companies} act={act} onEdit={() => setEditing(true)} />
       </div>
       <div className="mt-3 overflow-hidden rounded-lg border border-border">
         <div className="flex items-center gap-2 px-4 pt-3">
@@ -1248,15 +1395,7 @@ function AdCard({ ad, flow, act }: { ad: NonNullable<FlowState["ads"]>[number]; 
         </div>
       </div>
       <div className="mt-3"><GenerateImageButton act={act} step="ads" id={ad.id} hasImage={Boolean(ad.image)} /></div>
-      <FieldsDialog
-        open={editing}
-        onOpenChange={setEditing}
-        title="Edit ad"
-        fields={adFields(flow)}
-        initial={{ text: ad.text, headline: ad.headline, cta: ad.cta, audienceId: ad.audienceId }}
-        submitLabel="Save"
-        onSubmit={(values) => act({ action: "ad", id: ad.id, ...values })}
-      />
+      <EditAdDialog ad={ad} flow={flow} act={act} open={editing} onOpenChange={setEditing} />
     </Card>
   )
 }
