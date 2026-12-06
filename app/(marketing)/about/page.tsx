@@ -45,6 +45,16 @@ const values = [
   },
 ]
 
+const work = [
+  { company: "BBDO West Africa", role: "Chief Creative Director", years: "2026" },
+  { company: "Pasive.cc", role: "Founder", years: "2023–26" },
+  { company: "Umba", role: "Head of Design", years: "2022–23" },
+  { company: "Working Group", role: "Product Designer", years: "2022–23" },
+  { company: "Fennel Markets", role: "Product Designer", years: "2022" },
+  { company: "User XD", role: "Product Designer", years: "2021–22" },
+  { company: "YellowBrickRoad", role: "Senior Art Director", years: "2014–20" },
+]
+
 const team = getTeamMembers()
 
 function TeamMemberCard({ member }: { member: TeamMember }) {
@@ -153,6 +163,27 @@ export default function AboutPage() {
             <div className="aspect-square bg-muted rounded-lg overflow-hidden">
               <img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/pexels-eniforo-kelvin-2147697922-29715199-xWkruvbP3vXKzdsjBdSomWtqM5Y8r7.jpg" alt="VisualHQ Office" className="w-full h-full object-cover" />
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Work Section */}
+      <section className="px-4 py-20 sm:px-8 md:px-20">
+        <div className="max-w-7xl mx-auto">
+          <div className="mb-12">
+            <p className="text-sm font-medium text-muted-foreground mb-2">Experience</p>
+            <h2 className="font-bold">Work</h2>
+          </div>
+          <div className="max-w-2xl divide-y divide-border">
+            {work.map((item) => (
+              <div key={item.company} className="flex items-baseline justify-between gap-6 py-4">
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <span className="text-lg font-semibold">{item.company}</span>
+                  <span className="text-muted-foreground">{item.role}</span>
+                </div>
+                <span className="shrink-0 tabular-nums text-muted-foreground">{item.years}</span>
+              </div>
+            ))}
           </div>
         </div>
       </section>
