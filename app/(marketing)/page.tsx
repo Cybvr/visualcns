@@ -47,17 +47,15 @@ export default function HomePage() {
             >
               Dream. <span className="text-primary">Execute</span>.
             </h1>
-            <div className="home-rise home-rise-3 mt-5 flex flex-col gap-6 md:mt-6 md:flex-row md:items-end md:justify-between">
-              <p className="max-w-lg text-base text-white/80 md:text-lg">
+            <div className="home-rise home-rise-3 mt-4 max-w-lg">
+              <p className="text-base text-white/80 md:text-lg">
                 Business Growth software for modern brands.
               </p>
-              <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center md:w-auto">
-                <EmailStartForm
-                  id="hero-email"
-                  className="border-white/30 bg-white/10 backdrop-blur-sm md:w-[26rem]"
-                  inputClassName="text-white placeholder:text-white/60"
-                />
-              </div>
+              <EmailStartForm
+                id="hero-email"
+                className="mt-6 border-white/30 bg-white/10 backdrop-blur-sm"
+                inputClassName="text-white placeholder:text-white/60"
+              />
             </div>
           </div>
         </section>

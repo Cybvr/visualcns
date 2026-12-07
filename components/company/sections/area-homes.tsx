@@ -106,13 +106,11 @@ export function WebsitesHomeSection() {
     ? { title: "Build your website", text: "Describe your business and get a fast website you can edit yourself, in minutes.", cta: "Start building", onClick: () => open("/admin") }
     : !live.length && draft
       ? { title: `Publish ${draft.title}`, text: "Your site is ready to go live. Pick a name and it gets its own address straight away.", cta: "Open and publish", onClick: () => open(`/chat/${encodeURIComponent(draft.id)}`) }
-      : domains && !domains.length
-        ? { title: "Use your own domain", text: "Point yourbusiness.com at your website so customers find you at your own address.", cta: "Connect a domain", href: sectionHref("domains") }
-        : null
+      : null
 
   return (
     <div className="mt-4">
-      <NextStep step={chats === null || domains === null ? undefined : step} done="Your website is live on your own domain." />
+      <NextStep step={chats === null || domains === null ? undefined : step} done="Your website is live." />
       <Stats items={[
         { label: "Websites", value: chats === null ? "–" : sites.length },
         { label: "Live", value: chats === null ? "–" : live.length },

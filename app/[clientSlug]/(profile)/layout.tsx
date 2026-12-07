@@ -1,7 +1,7 @@
 "use client"
 
-import { useEffect, useState, type ReactNode } from "react"
-import { useParams } from "next/navigation"
+import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useParams, usePathname, useRouter } from "next/navigation"
 
 import { AuthProvider, useAuth } from "@/components/auth-provider"
 import { AppEntryLoader } from "@/components/app-entry-loader"
@@ -13,12 +13,29 @@ import { updateOrganization } from "@/lib/organizations"
 
 function PublicCompany({ children }: { children: ReactNode }) {
   const params = useParams<{ clientSlug: string }>()
+  const router = useRouter()
+  const pathname = usePathname()
   const { loading, error, client, organization, projects, invoices, contracts, documents, workspaceId, name, categoryLabel, reload } = useCompanyState()
-  const { appUser, role, isImpersonating } = useAuth()
+  const { appUser, role, isImpersonating, user, loading: authLoading } = useAuth()
   // The agency's own admins get the same menus and edit controls here as on the dashboard.
   const agencyAdmin = !isImpersonating && (role === "superadmin" || (role === "admin" && Boolean(appUser?.agencyId) && appUser?.agencyId === organization?.agencyId))
   const [hasOpened, setHasOpened] = useState(false)
   const [entryComplete, setEntryComplete] = useState(false)
+  const retried = useRef(false)
+
+  // A permission error means this viewer doesn't belong on this company page:
+  // signed in, the first read can still land before auth resolves, so retry once,
+  // then send them to their own dashboard; signed out, back to sign in.
+  const denied = Boolean(error && /insufficient permissions|permission-denied/i.test(error))
+  useEffect(() => {
+    if (authLoading || !denied) return
+    if (user && !retried.current) {
+      retried.current = true
+      void reload()
+      return
+    }
+    router.replace(user ? "/admin" : `/login?next=${encodeURIComponent(pathname || "/")}`)
+  }, [authLoading, denied, user, reload, pathname, router])
 
   useEffect(() => {
     if (loading || error || !client || hasOpened) return
@@ -28,6 +45,7 @@ function PublicCompany({ children }: { children: ReactNode }) {
   }, [loading, error, client, hasOpened])
 
   if (loading) return <AppEntryLoader phase="workspace" message="Loading company page" />
+  if (denied) return <AppEntryLoader phase="workspace" message={user ? "Opening your dashboard" : "Taking you to sign in"} />
   if (error || !client) return <main className="mx-auto flex min-h-svh max-w-xl flex-col justify-center px-6"><h1 className="text-xl font-semibold">Company page unavailable</h1><p className="mt-2 text-sm text-muted-foreground">{error ?? "This company could not be loaded."}</p></main>
   if (!hasOpened) return <AppEntryLoader phase={entryComplete ? "complete" : "workspace"} message={entryComplete ? "Company page ready" : "Loading company page"} />
 

@@ -282,6 +282,13 @@ export const marketingFreePlan = {
   ],
 }
 
+/** The 30-day free trial, shown as a card beside the plans it opens. */
+export const trialPlan = {
+  title: "Free trial",
+  description: "For Trying It Out",
+  features: ["30 days free", "No card needed", "Cancel any time"],
+}
+
 export const growthPlanRows: GrowthPlan[] = [
   {
     service: "Free",

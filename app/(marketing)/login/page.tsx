@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
 import { BrandLockup } from "@/components/brand-lockup"
+import { GrowthScene, SupportScene, VisitorScene, WebsiteScene } from "@/components/home-feature-illustrations"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { useAuth } from "@/components/auth-provider"
@@ -13,8 +14,12 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { getOrganization, getOwnerOrganization, organizationRef } from "@/lib/organizations"
 import { safeReturnTo } from "@/lib/navigation"
+import { cn } from "@/lib/utils"
 
 type AuthAction = "email" | "google" | null
+
+/** The home-page scenes, shown one at a time in the blue panel. */
+const SCENES = [GrowthScene, WebsiteScene, SupportScene, VisitorScene]
 
 export default function LoginPage() {
   const router = useRouter()
@@ -26,6 +31,13 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [signupHref, setSignupHref] = useState("/signup")
   const [visitorLogin, setVisitorLogin] = useState(false)
+  const [slide, setSlide] = useState(0)
+
+  // The scenes fade through on their own; picking a dot starts the wait again.
+  useEffect(() => {
+    const timer = window.setInterval(() => setSlide((current) => (current + 1) % SCENES.length), 4500)
+    return () => window.clearInterval(timer)
+  }, [slide])
 
   useEffect(() => {
     const requested = safeReturnTo(new URLSearchParams(window.location.search).get("next"))
@@ -129,98 +141,125 @@ export default function LoginPage() {
   const busy = loading || action !== null
 
   return (
-    <main className="flex min-h-svh items-center justify-center bg-muted/40 px-4 py-8">
-      <section
-        aria-labelledby="login-heading"
-        className="w-full max-w-sm border border-border bg-background px-6 py-7 sm:px-7 sm:py-8"
-      >
-        <div className="flex justify-center">
-          <Link href="/" aria-label="Return to VisualCNS home" className="inline-flex outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4">
-            <BrandLockup logoSize={26} gapClassName="gap-0.5" />
-          </Link>
+    <main className="grid min-h-svh bg-background text-foreground lg:grid-cols-2">
+      {/* Right: the home-page scenes, fading through with dots to pick one. */}
+      <section aria-label="Product scenes" className="hidden flex-col items-center justify-center bg-primary px-8 py-10 lg:order-2 lg:flex xl:px-14">
+        <div className="relative aspect-[16/11] w-full max-w-md">
+          {SCENES.map((Scene, index) => (
+            <div
+              key={index}
+              aria-hidden={index !== slide}
+              className={cn(
+                "absolute inset-0 rounded-2xl border border-border bg-background p-4 shadow-[0_16px_40px_rgba(15,23,42,0.18)] transition-opacity duration-700 ease-out",
+                index === slide ? "opacity-100" : "pointer-events-none opacity-0",
+              )}
+            >
+              <Scene className="h-full w-full" />
+            </div>
+          ))}
         </div>
+        <div className="mt-6 flex items-center gap-2">
+          {SCENES.map((_, index) => (
+            <button
+              key={index}
+              type="button"
+              onClick={() => setSlide(index)}
+              aria-label={`Show scene ${index + 1}`}
+              aria-current={index === slide ? "true" : undefined}
+              className={cn("size-1.5 rounded-full transition-colors", index === slide ? "bg-primary-foreground" : "bg-primary-foreground/40 hover:bg-primary-foreground/70")}
+            />
+          ))}
+        </div>
+      </section>
 
-        <div className="mb-6 mt-7">
-          <h1 id="login-heading" className="text-center text-3xl tracking-[-0.02em] text-foreground">
-            {visitorLogin ? "Sign in to Visitors" : "Sign in"}
+      {/* Left: the brand and the form. */}
+      <section aria-labelledby="login-heading" className="flex min-h-svh items-center justify-center px-5 py-8 sm:px-10 lg:order-1 lg:px-12">
+        <div className="w-full max-w-xs">
+          <Link href="/" aria-label="Return to VisualCNS home" className="mb-6 inline-flex rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <BrandLockup logoSize={20} />
+          </Link>
+
+          <h1 id="login-heading" className="text-2xl font-medium tracking-[-0.035em]">
+            {visitorLogin ? "Sign in to Visitors" : "Welcome back"}
           </h1>
-        </div>
 
-        <form onSubmit={handleEmailSignIn} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="visitor-login-email">Email</Label>
-            <Input id="visitor-login-email" type="email" inputMode="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} disabled={busy} required className="h-10 bg-background text-base md:text-sm" />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="visitor-login-password">Password</Label>
-            <Input id="visitor-login-password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} disabled={busy} required className="h-10 bg-background text-base md:text-sm" />
-          </div>
-          <label htmlFor="visitor-login-keep-signed-in" className="surface-caption flex items-center gap-2">
-            <Checkbox id="visitor-login-keep-signed-in" checked={keepSignedIn} onChange={(event) => setKeepSignedIn(event.target.checked)} disabled={busy} />
-            Keep me signed in
-          </label>
-          <Button type="submit" size="lg" className="h-10 w-full" disabled={busy} aria-busy={action === "email"}>
-            {action === "email" && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-            {action === "email" ? "Signing in…" : "Sign in with email"}
+          <form onSubmit={handleEmailSignIn} className="mt-6 space-y-3">
+            <div className="space-y-2">
+              <Label htmlFor="visitor-login-email">Email</Label>
+              <Input id="visitor-login-email" type="email" inputMode="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} disabled={busy} required className="h-10 bg-background text-base md:text-sm" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="visitor-login-password">Password</Label>
+              <Input id="visitor-login-password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} disabled={busy} required className="h-10 bg-background text-base md:text-sm" />
+            </div>
+            <label htmlFor="visitor-login-keep-signed-in" className="surface-caption flex items-center gap-2">
+              <Checkbox id="visitor-login-keep-signed-in" checked={keepSignedIn} onChange={(event) => setKeepSignedIn(event.target.checked)} disabled={busy} />
+              Keep me signed in
+            </label>
+            <Button type="submit" size="lg" className="h-10 w-full" disabled={busy} aria-busy={action === "email"}>
+              {action === "email" && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+              {action === "email" ? "Signing in…" : "Sign in with email"}
+            </Button>
+          </form>
+
+          <div className="my-4 flex items-center gap-3 text-xs text-muted-foreground" aria-hidden="true"><span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" /></div>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            className="h-10 w-full gap-3 border border-input bg-background hover:bg-muted hover:text-foreground"
+            onClick={handleGoogleSignIn}
+            disabled={busy}
+            aria-busy={action === "google"}
+          >
+            {action === "google" ? (
+              <>
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                Signing in…
+              </>
+            ) : (
+              <>
+                <GoogleIcon />
+                Continue with Google
+              </>
+            )}
           </Button>
-        </form>
-        <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground" aria-hidden="true"><span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" /></div>
 
-        <Button
-          type="button"
-          variant="outline"
-          size="lg"
-          className="h-10 w-full gap-3 border-input bg-background hover:bg-muted hover:text-foreground"
-          onClick={handleGoogleSignIn}
-          disabled={busy}
-          aria-busy={action === "google"}
-        >
-          {action === "google" ? (
-            <>
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-              Signing in…
-            </>
-          ) : (
-            <>
-              <GoogleIcon />
-              Continue with Google
-            </>
+          {error && (
+            <p role="alert" className="mt-3 text-sm leading-5 text-destructive">
+              {error}
+            </p>
           )}
-        </Button>
 
-        {error && (
-          <p role="alert" className="mt-4 text-sm leading-5 text-destructive">
-            {error}
+          {!loading && user && !appUser?.role && (
+            <p className="mt-3 text-sm text-muted-foreground">
+              No business set up yet. <Link href={signupHref} className="font-medium text-foreground underline underline-offset-4">Create an account</Link> to open Visitors.
+            </p>
+          )}
+
+          <p className="mt-5 text-sm text-muted-foreground">
+            Don’t have an account?{" "}
+            <Link href={signupHref} className="font-medium text-foreground underline underline-offset-4 hover:text-primary">
+              Sign up
+            </Link>
           </p>
-        )}
 
-        {!loading && user && !appUser?.role && (
-          <p className="mt-4 text-sm text-muted-foreground">
-            No business set up yet. <Link href={signupHref} className="font-medium text-foreground underline underline-offset-4">Create an account</Link> to open Visitors.
-          </p>
-        )}
-
-        <p className="mt-5 text-center text-sm text-muted-foreground">
-          Don’t have an account?{" "}
-          <Link href={signupHref} className="font-medium text-foreground underline underline-offset-4 hover:text-primary">
-            Sign up
-          </Link>
-        </p>
-
-        {visitorLogin ? (
-          <p className="surface-caption mt-6 text-center">
-            By continuing, you agree to our <Link href="/terms" className="underline">Terms</Link> and <Link href="/privacy" className="underline">Privacy Policy</Link>.
-          </p>
-        ) : <p className="mt-6 text-center text-[10px] leading-4 text-muted-foreground/60">
-          By continuing, you agree to VisualCNS’s{" "}
-          <Link href="/terms" className="text-muted-foreground/75 underline underline-offset-4 transition-colors hover:text-foreground/80">
-            Terms of Service
-          </Link>{" "}
-          and{" "}
-          <Link href="/privacy" className="text-muted-foreground/75 underline underline-offset-4 transition-colors hover:text-foreground/80">
-            Privacy Policy
-          </Link>, and to receive periodic emails with updates.
-        </p>}
+          {visitorLogin ? (
+            <p className="surface-caption mt-4">
+              By continuing, you agree to our <Link href="/terms" className="underline">Terms</Link> and <Link href="/privacy" className="underline">Privacy Policy</Link>.
+            </p>
+          ) : <p className="mt-4 text-[10px] leading-4 text-muted-foreground/60">
+            By continuing, you agree to VisualCNS’s{" "}
+            <Link href="/terms" className="text-muted-foreground/75 underline underline-offset-4 transition-colors hover:text-foreground/80">
+              Terms of Service
+            </Link>{" "}
+            and{" "}
+            <Link href="/privacy" className="text-muted-foreground/75 underline underline-offset-4 transition-colors hover:text-foreground/80">
+              Privacy Policy
+            </Link>, and to receive periodic emails with updates.
+          </p>}
+        </div>
       </section>
     </main>
   )

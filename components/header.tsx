@@ -1,30 +1,42 @@
 "use client"
 
 import Link from "next/link"
+import Image from "next/image"
 import { usePathname } from "next/navigation"
-import { useEffect, useRef, useState, type CSSProperties } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { ArrowUpRight, ChevronDown, CircleUserRound, Menu, Phone, X } from "lucide-react"
 import { onAuthStateChanged, type User } from "firebase/auth"
 import { BrandLockup } from "@/components/brand-lockup"
+import { EcommerceMark, MarketingMark, SecurityMark, SitesMark } from "@/components/brand/product-marks"
 import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { auth } from "@/lib/firebase"
 import { getBrandItems } from "@/lib/brands"
-import { capabilities } from "@/lib/capabilities"
 import { NGAI_APP_URL } from "@/lib/ngai"
 
 import "./header.css"
 
 const brands = getBrandItems()
 
+const LOGO = "size-6 shrink-0 md:size-8"
+
+/** The Products menu's groups, in order. */
+const PRODUCT_GROUPS = ["Marketing", "eCommerce", "Security"] as const
+
 const productNavItems = [
-  { name: "Marketing Suite", href: "/products/marketing", description: "AI that runs your social, SEO, reviews and ads." },
-  { name: "Sites", href: "/products/sites", description: "AI builds your website, included in every Growth plan." },
-  { name: "Pass", href: "/pass", description: "Visitor sign-in, badges and records for every office." },
-  { name: "Pulse", href: "/pulse", description: "A health check for your business and what to fix first." },
+  { name: "Marketing Suite", href: "/products/marketing", description: "Get found by customers who are already looking.", logo: <MarketingMark className={LOGO} />, group: "Marketing" },
+  { name: "Sites", href: "/products/sites", description: "Build your site in minutes and change it whenever you like.", logo: <SitesMark className={LOGO} />, group: "Marketing" },
+  { name: "eCommerce", href: "/products/ecommerce", description: "Set up your store in minutes to sell what you make.", logo: <EcommerceMark className={LOGO} />, group: "eCommerce" },
   ...brands
-    .filter((item) => item.slug !== "visualhq")
-    .map((item) => ({ name: item.name, href: item.href, description: item.description })),
+    .filter((item) => item.slug === "pasive")
+    .map((item) => ({
+      name: item.name,
+      href: item.href,
+      description: item.description,
+      logo: <Image src={item.logo} alt="" width={32} height={32} className={`${LOGO} object-contain`} />,
+      group: "eCommerce",
+    })),
+  { name: "Pass", href: "/pass", description: "Visitor sign-in, badges and records for every office.", logo: <SecurityMark className={LOGO} />, group: "Security" },
 ]
 
 const customerNavItems = [
@@ -35,74 +47,52 @@ const customerNavItems = [
 const consultingNavItems = [
   { name: "VisualHQ", href: "/visualhq", description: "Who we are and what we do." },
   { name: "About", href: "/about", description: "Our story, values, and team." },
-  { name: "Solutions", href: "/capabilities", description: "Explore VisualCNS solutions." },
   { name: "Industries", href: "/industries", description: "See the markets VisualHQ builds for." },
   { name: "FAQ", href: "/faq", description: "Answers about VisualCNS and our services." },
 ]
 
-const bookNowHref = "/contact"
-
 // Rendered after the Help dropdown so the order reads:
-// Customers, Products, Solutions, Help, Pricing.
+// Customers, Products, Help, Pricing.
 const trailingNavItems = [
   { name: "Pricing", href: "/pricing" },
 ]
 
-const serviceNavItems = capabilities.map((service) => ({
-  name: service.title,
-  href: `/capabilities/${service.slug}`,
-  description: service.description,
-}))
-
 const helpNavItems = [
-  { name: "Ask Ngai", href: "/help" },
-  { name: "FAQs", href: "/help?tab=faqs" },
-  { name: "Resources", href: "/help?tab=resources" },
-  { name: "Growth", href: "/help?tab=workflows" },
+  { name: "Ask Ngai", href: "/help", description: "Ask a question and get an answer." },
+  { name: "FAQs", href: "/help?tab=faqs", description: "The questions we get most." },
+  { name: "Resources", href: "/help?tab=resources", description: "Guides and templates to get started." },
+  { name: "Growth", href: "/help?tab=workflows", description: "Workflows for growing your business." },
 ]
 
-type MenuRow =
-  | { number: string; title: string; items: Array<{ name: string; href: string }>; href?: never }
-  | { number: string; title: string; href: string; items?: never }
+type MenuLink = { title: string; href: string; description?: string; logo?: ReactNode }
+type MenuGroup = { title: string; items: Array<{ name: string; href: string }> }
 
-/** Secondary destinations, reorganised as a single numbered menu. */
-const MENU_ROWS: MenuRow[] = [
-  { number: "01", title: "Consulting", items: consultingNavItems },
-]
+// The overlay's link grid: one list per menu.
+const customerLinks: MenuLink[] = customerNavItems.map((item) => ({ title: item.name, href: item.href, description: item.description }))
+const helpLinks: MenuLink[] = helpNavItems.map((item) => ({ title: item.name, href: item.href, description: item.description }))
 
-const num = (i: number) => String(i + 1).padStart(2, "0")
-
-// Customers, Products, Solutions, and Help open the same full-width overlay as More,
-// with their items rendered as the same big numbered rows.
-const customerRows: MenuRow[] = customerNavItems.map((customer, i) => ({
-  number: num(i),
-  title: customer.name,
-  href: customer.href,
+// The Products menu lists its products under their family: Marketing, eCommerce, Security.
+const productGroups = PRODUCT_GROUPS.map((group) => ({
+  title: group,
+  links: productNavItems
+    .filter((item) => item.group === group)
+    .map((item) => ({ title: item.name, href: item.href, description: item.description, logo: item.logo })),
 }))
-const productRows: MenuRow[] = productNavItems.map((product, i) => ({ number: num(i), title: product.name, href: product.href }))
-const solutionsRows: MenuRow[] = [
-  { number: "01", title: "All Solutions", href: "/capabilities" },
-  ...serviceNavItems.map((service, i) => ({ number: num(i + 1), title: service.name, href: service.href })),
-]
-const helpRows: MenuRow[] = helpNavItems.map((item, i) => ({ number: num(i), title: item.name, href: item.href }))
 
-// On mobile there's no separate Customers/Products/Solutions/Help/Pricing button (they're
-// hidden below lg), so the "More" overlay folds them in alongside Consulting.
-const mobileMoreRows: MenuRow[] = [
-  { number: num(0), title: "Customers", items: customerNavItems },
-  { number: num(1), title: "Products", items: productNavItems },
-  { number: num(2), title: "Solutions", items: solutionsRows.map(({ title, href }) => ({ name: title, href: href as string })) },
-  { number: num(3), title: "Help", items: helpNavItems },
-  { number: num(4), title: "Pricing", href: "/pricing" },
-  ...MENU_ROWS.map((row, i) => ({ ...row, number: num(i + 5) }) as MenuRow),
+// On mobile there's no separate Customers/Products/Help/Pricing button (they're
+// hidden below lg), so the "More" overlay folds them in as sections.
+const mobileGroups: MenuGroup[] = [
+  { title: "Customers", items: customerNavItems },
+  { title: "Products", items: productNavItems },
+  { title: "Help", items: helpNavItems },
+  { title: "Consulting", items: consultingNavItems },
 ]
 
-type MenuKind = "more" | "customers" | "products" | "solutions" | "help"
+type MenuKind = "more" | "customers" | "products" | "help"
 const MENU_TITLES: Record<MenuKind, string> = {
   more: "More",
   customers: "Customers",
   products: "Products",
-  solutions: "Solutions",
   help: "Help",
 }
 
@@ -181,58 +171,27 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
     .slice(0, 2)
     .toUpperCase()
 
-  const renderRows = (rows: MenuRow[]) =>
-    rows.map((row, rowIndex) => (
-      <li
-        key={row.number}
-        className="hdr-row border-t border-border"
-        style={{ "--i": rowIndex } as CSSProperties}
-      >
-        {row.href ? (
-          <Link
-            href={row.href}
-            onClick={closeMenu}
-            aria-current={isCurrent(row.href) ? "page" : undefined}
-            className="group grid grid-cols-[2.5rem_minmax(0,1fr)_1.5rem] items-baseline gap-x-4 py-6 outline-none md:grid-cols-[4rem_minmax(0,1fr)_2rem] md:gap-x-10 md:py-8"
-          >
-            <span
-              className={`font-mono text-xs tabular-nums transition-colors group-hover:text-primary ${
-                isCurrent(row.href) ? "text-primary" : "text-muted-foreground"
-              }`}
-            >
-              {row.number}
+  const renderMenuLinks = (links: MenuLink[]) =>
+    links.map((link) => (
+      <li key={link.href}>
+        <Link
+          href={link.href}
+          onClick={closeMenu}
+          aria-current={isCurrent(link.href) ? "page" : undefined}
+          className="group -m-2 flex gap-4 rounded-xl p-2 outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {link.logo && (
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-background" aria-hidden="true">
+              {link.logo}
             </span>
-            <span className="text-3xl tracking-[-0.02em] text-foreground transition-colors group-hover:text-primary md:text-5xl">
-              {row.title}
+          )}
+          <span className="min-w-0">
+            <span className={`block text-base font-medium transition-colors group-hover:text-primary ${isCurrent(link.href) ? "text-primary" : "text-foreground"}`}>
+              {link.title}
             </span>
-            <ArrowUpRight className="size-5 justify-self-end text-muted-foreground transition-[transform,color] duration-500 ease-out group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-primary motion-reduce:transition-none" />
-          </Link>
-        ) : (
-          <div className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-baseline gap-x-4 gap-y-4 py-6 md:grid-cols-[4rem_minmax(0,20rem)_minmax(0,1fr)] md:gap-x-10 md:py-8">
-            <span className="col-start-1 row-start-1 font-mono text-xs tabular-nums text-muted-foreground">
-              {row.number}
-            </span>
-            <span className="col-start-2 row-start-1 text-3xl tracking-[-0.02em] text-foreground md:text-5xl">
-              {row.title}
-            </span>
-            <ul className="col-start-2 row-start-2 flex flex-wrap gap-x-6 gap-y-3 md:col-start-3 md:row-start-1 md:justify-end">
-              {row.items?.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    onClick={closeMenu}
-                    aria-current={isCurrent(item.href) ? "page" : undefined}
-                    className={`transition-colors hover:text-primary ${MONO_LABEL} ${
-                      isCurrent(item.href) ? "text-primary" : "text-muted-foreground"
-                    }`}
-                  >
-                    {item.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+            {link.description && <span className="mt-0.5 block text-sm leading-5 text-muted-foreground">{link.description}</span>}
+          </span>
+        </Link>
       </li>
     ))
 
@@ -242,7 +201,7 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
     <header
       ref={headerRef}
       className={`z-50 flex flex-col ${
-        open ? "fixed inset-0" : pinned ? "fixed inset-x-0 top-0" : "relative"
+        open ? "fixed inset-x-0 top-0" : pinned ? "fixed inset-x-0 top-0" : "relative"
       }`}
     >
       {/* Promo strip for the Juju site builder, above the bar, on the home page only. */}
@@ -297,20 +256,7 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
                 <ChevronDown className={`size-3.5 transition-transform ${activeMenu === "products" ? "rotate-180" : ""}`} aria-hidden="true" />
               </button>
 
-              {/* Products, Solutions and Help open the same full-width overlay as More. */}
-              <button
-                type="button"
-                onClick={() => toggleMenu("solutions")}
-                aria-expanded={activeMenu === "solutions"}
-                aria-controls="site-menu"
-                className={`inline-flex items-center gap-1 outline-none transition-colors hover:text-primary focus-visible:text-primary ${NAV_LABEL} ${
-                  activeMenu === "solutions" || isCurrent("/capabilities") ? "text-primary" : ""
-                }`}
-              >
-                Solutions
-                <ChevronDown className={`size-3.5 transition-transform ${activeMenu === "solutions" ? "rotate-180" : ""}`} aria-hidden="true" />
-              </button>
-
+              {/* Products and Help open the same full-width overlay as More. */}
               <button
                 type="button"
                 onClick={() => toggleMenu("help")}
@@ -387,42 +333,68 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
         </div>
       </div>
 
+      {/* Behind the bar and the panel, above the page: a click anywhere else closes the menu. */}
+      {open && <div className="fixed inset-0 -z-10 bg-foreground/20" onClick={closeMenu} aria-hidden="true" />}
+
       {open && activeMenu && (
         <div
           id="site-menu"
           role="dialog"
           aria-modal="true"
           aria-label={`${MENU_TITLES[activeMenu]} navigation`}
-          className="hdr-panel min-h-0 flex-1 overflow-y-auto bg-background"
+          className="hdr-panel max-h-[calc(100svh-4rem)] shrink-0 overflow-y-auto bg-background shadow-[0_24px_48px_rgba(15,23,42,0.08)]"
         >
-          <div className="mx-auto max-w-7xl px-4 pb-20 pt-6 sm:px-8 md:px-20 md:pt-10">
-            {activeMenu === "more" ? (
-              <>
-                {/* Mobile: Customers/Products/Solutions/Help/Pricing have no other entry point, so fold them in here. */}
-                <ul className="lg:hidden">{renderRows(mobileMoreRows)}</ul>
-                <ul className="hidden lg:block">{renderRows(MENU_ROWS)}</ul>
-              </>
-            ) : (
-              <ul>
-                {renderRows(
-                  activeMenu === "customers"
-                    ? customerRows
-                    : activeMenu === "products"
-                      ? productRows
-                      : activeMenu === "solutions"
-                        ? solutionsRows
-                        : helpRows,
+          <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8 md:px-20 md:py-10">
+                {activeMenu === "more" ? (
+                  // Mobile: Customers/Products/Help have no other entry point, so fold them in here.
+                  <div className="grid gap-8 sm:grid-cols-2">
+                    {mobileGroups.map((group) => (
+                      <section key={group.title}>
+                        <h2 className={`${MONO_LABEL} text-muted-foreground`}>{group.title}</h2>
+                        <ul className="mt-3 space-y-2">
+                          {group.items.map((item) => (
+                            <li key={item.href}>
+                              <Link
+                                href={item.href}
+                                onClick={closeMenu}
+                                aria-current={isCurrent(item.href) ? "page" : undefined}
+                                className={`text-base transition-colors hover:text-primary ${isCurrent(item.href) ? "text-primary" : "text-foreground"}`}
+                              >
+                                {item.name}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    ))}
+                    <section>
+                      <h2 className={`${MONO_LABEL} text-muted-foreground`}>Pricing</h2>
+                      <ul className="mt-3 space-y-2">
+                        <li>
+                          <Link href="/pricing" onClick={closeMenu} aria-current={isCurrent("/pricing") ? "page" : undefined} className="text-base text-foreground transition-colors hover:text-primary">
+                            Plans &amp; pricing
+                          </Link>
+                        </li>
+                      </ul>
+                    </section>
+                  </div>
+                ) : activeMenu === "products" ? (
+                  <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
+                    {productGroups.map((group) => (
+                      <section key={group.title}>
+                        <h2 className={`${MONO_LABEL} text-muted-foreground`}>{group.title}</h2>
+                        <ul className="mt-4 space-y-2">{renderMenuLinks(group.links)}</ul>
+                      </section>
+                    ))}
+                  </div>
+                ) : (
+                  <>
+                    <h2 className={`${MONO_LABEL} text-muted-foreground`}>{MENU_TITLES[activeMenu]}</h2>
+                    <ul className="mt-4 grid gap-x-10 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
+                      {renderMenuLinks(activeMenu === "customers" ? customerLinks : helpLinks)}
+                    </ul>
+                  </>
                 )}
-              </ul>
-            )}
-
-            <div className="mt-10 border-t border-border pt-8 lg:hidden">
-              <Button asChild className={`w-full px-5 ${MONO_LABEL}`}>
-                <Link href={bookNowHref} onClick={closeMenu}>
-                  Contact Us
-                </Link>
-              </Button>
-            </div>
           </div>
         </div>
       )}
