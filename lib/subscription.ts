@@ -156,6 +156,25 @@ export function planAccess(billing: { trialEndsAt?: Stamp; paidUntil?: Stamp } |
   return { state: "paused", allowed: false, endsAt: Math.max(paidUntil, trialEndsAt) }
 }
 
+/**
+ * The id prefix of the eCommerce plans bought through the cart, e.g.
+ * "ecommerce-pro". They are a family of their own (like Marketing and Sites),
+ * so the store only opens for a company that has bought one.
+ */
+export const ECOMMERCE_TIER_PREFIX = "ecommerce"
+
+/** Whether a saved growth tier is one of the eCommerce plans. */
+export function isEcommerceTier(tier: string | null | undefined) {
+  return typeof tier === "string" && tier.startsWith(`${ECOMMERCE_TIER_PREFIX}-`)
+}
+
+/** Whether the company's eCommerce plan is paid for (or still in the grace days). */
+export function hasEcommercePlan(billing: { growthTier?: string; paidUntil?: Stamp; trialEndsAt?: Stamp } | null | undefined, now = Date.now()) {
+  const access = planAccess(billing, now)
+  if (access.state !== "active" && access.state !== "grace") return false
+  return isEcommerceTier(billing?.growthTier)
+}
+
 /** The plan whose allowances apply now: the paid plan, or the trial plan. */
 export function currentPlan(billing: { plan?: string; paidUntil?: Stamp; trialEndsAt?: Stamp } | null | undefined, now = Date.now()): PlanKey {
   const access = planAccess(billing, now)

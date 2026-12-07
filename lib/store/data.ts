@@ -26,10 +26,10 @@ export const STORE_PRODUCTS: StoreProduct[] = [
 ]
 
 export const STORE_ORDERS: StoreOrder[] = [
-  { id: "ORD-8492", productId: "notion-os", buyerName: "Alex Rivera", buyerEmail: "you@example.com", amount: 29, feeRate: 0.05, status: "Paid", paymentMethod: "Card ••• 4242", access: "Lifetime Updates", createdAt: Date.now() },
-  { id: "ORD-8471", productId: "ui-masterclass", buyerName: "Maya Lin", buyerEmail: "maya@example.com", amount: 79, feeRate: 0.05, status: "Paid", paymentMethod: "Card ••• 1881", access: "Lifetime Updates", createdAt: Date.now() - 2 * DAY },
-  { id: "ORD-8455", productId: "brand-audit", buyerName: "Devon Brooks", buyerEmail: "devon@example.com", amount: 120, feeRate: 0.05, status: "Paid", paymentMethod: "Card ••• 4242", access: "One session", createdAt: Date.now() - 6 * DAY },
-  { id: "ORD-8440", productId: "growth-playbook", buyerName: "Alex Rivera", buyerEmail: "alex@example.com", amount: 29, feeRate: 0.05, status: "Paid", paymentMethod: "Card ••• 4242", access: "Lifetime Updates", createdAt: Date.now() - 14 * DAY },
+  { id: "ORD-8492", productId: "notion-os", buyerName: "Alex Rivera", buyerEmail: "you@example.com", amount: 29, feeRate: 0, status: "Paid", paymentMethod: "Card ••• 4242", access: "Lifetime Updates", createdAt: Date.now() },
+  { id: "ORD-8471", productId: "ui-masterclass", buyerName: "Maya Lin", buyerEmail: "maya@example.com", amount: 79, feeRate: 0, status: "Paid", paymentMethod: "Card ••• 1881", access: "Lifetime Updates", createdAt: Date.now() - 2 * DAY },
+  { id: "ORD-8455", productId: "brand-audit", buyerName: "Devon Brooks", buyerEmail: "devon@example.com", amount: 120, feeRate: 0, status: "Paid", paymentMethod: "Card ••• 4242", access: "One session", createdAt: Date.now() - 6 * DAY },
+  { id: "ORD-8440", productId: "growth-playbook", buyerName: "Alex Rivera", buyerEmail: "alex@example.com", amount: 29, feeRate: 0, status: "Paid", paymentMethod: "Card ••• 4242", access: "Lifetime Updates", createdAt: Date.now() - 14 * DAY },
 ]
 
 /** The most recent order, used by the dashboard's latest-order card. */

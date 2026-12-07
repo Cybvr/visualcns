@@ -4,7 +4,7 @@ import { PricingContent } from "./pricing-content"
 
 export const metadata: Metadata = publicPageMetadata({
   title: "Pricing",
-  description: "VisualCNS pricing: Marketing, Sites and Growth plans, plus development and G&D Support.",
+  description: "Simple plans to help your business grow.",
   path: "/pricing",
 })
 

@@ -28,7 +28,8 @@ export {
   type ProductInput,
 } from "./live"
 
-export const DEFAULT_FEE_RATE = 0.05
+/** The cut the platform takes from each sale. The eCommerce plans charge none, so sales keep the full amount. */
+export const DEFAULT_FEE_RATE = 0
 
 export const money = (value: number) => `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 export const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join("")

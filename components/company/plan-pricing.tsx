@@ -12,21 +12,20 @@ import { useCart } from "@/components/dashboard/use-cart"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { useLocalCurrency } from "@/components/use-local-currency"
-import { GROWTH_APP_PLAN, GROWTH_TIERS, MARKETING_TIERS, SITES_TIERS, serviceFor, type BillingInterval } from "@/lib/cart"
+import { ECOMMERCE_TIERS, GROWTH_APP_PLAN, GROWTH_TIERS, MARKETING_TIERS, SITES_TIERS, serviceFor, type BillingInterval } from "@/lib/cart"
 import { formatPrice } from "@/lib/plans"
 import { PLANS, planAccess, type Subscription } from "@/lib/subscription"
 import { cn } from "@/lib/utils"
 
 const POPULAR = "growth-max"
-const FAMILIES = ["Marketing", "Sites", "Growth"] as const
-type Family = (typeof FAMILIES)[number]
-const FAMILY_TIERS: Record<Family, typeof GROWTH_TIERS> = { Marketing: MARKETING_TIERS, Sites: SITES_TIERS, Growth: GROWTH_TIERS }
-
+const FAMILIES = ["Marketing", "Sites", "eCommerce", "Growth"] as const
+export type PlanFamily = (typeof FAMILIES)[number]
+const FAMILY_TIERS: Record<PlanFamily, typeof GROWTH_TIERS> = { Marketing: MARKETING_TIERS, Sites: SITES_TIERS, eCommerce: ECOMMERCE_TIERS, Growth: GROWTH_TIERS }
 /** The Growth plan a company is on now, if it bought one and it hasn't run out. */
 export function activeGrowthTier(billing: Subscription | null | undefined) {
   const access = billing ? planAccess(billing) : null
   if (!access || (access.state !== "active" && access.state !== "grace")) return null
-  return [...GROWTH_TIERS, ...MARKETING_TIERS, ...SITES_TIERS].find((tier) => tier.id === billing?.growthTier) ?? null
+  return [...GROWTH_TIERS, ...MARKETING_TIERS, ...SITES_TIERS, ...ECOMMERCE_TIERS].find((tier) => tier.id === billing?.growthTier) ?? null
 }
 
 /** A free way in, shown as a button above the plans, e.g. "Continue with free". */
@@ -61,8 +60,8 @@ export function PlanPricing({ billing, seats = null, free, onBeforeSubscribe, he
   const cartHref = page ? `/${encodeURIComponent(page.company.slug || page.company.id)}/cart` : "/cart"
   const paystack = usePaystackCheckout(cartHref.replace(/\/cart$/, "/checkout"))
   const current = activeGrowthTier(billing)
-  // Marketing or Sites (do it yourself), or Growth (our team does it); opens on whichever the company is on.
-  const [family, setFamily] = useState<Family>(current?.group === "Growth" || current?.group === "Sites" ? current.group : "Marketing")
+  // Marketing, Sites (do it yourself), eCommerce (sell online) or Growth (our team does it); opens on whichever the company is on.
+  const [family, setFamily] = useState<PlanFamily>(() => (current && (FAMILIES as readonly string[]).includes(current.group) ? current.group as PlanFamily : "Marketing"))
   const tiers = FAMILY_TIERS[family]
 
   async function choose(id: string) {
@@ -132,8 +131,9 @@ export function PlanPricing({ billing, seats = null, free, onBeforeSubscribe, he
           const tier = serviceFor(listed, interval)
           const staff = PLANS[GROWTH_APP_PLAN[listed.id] ?? "business"].staff
           const isCurrent = current?.id === listed.id
-          const tooSmall = seats !== null && seats > staff
-          const popular = listed.id === POPULAR || listed.id === "marketing-pro" || listed.id === "sites-pro"
+          // App-plan staff limits don't apply to the store plans.
+          const tooSmall = seats !== null && family !== "eCommerce" && seats > staff
+          const popular = listed.id === POPULAR || listed.id === "marketing-pro" || listed.id === "sites-pro" || listed.id === "ecommerce-pro"
           const inCart = has(tier.id)
           // On auto-renew already: buying the same plan again would charge twice.
           const renewing = isCurrent && Boolean(billing?.subscriptionCode || billing?.polarSubscriptionId) && billing?.status !== "cancelled"

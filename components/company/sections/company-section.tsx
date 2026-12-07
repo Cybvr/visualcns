@@ -24,6 +24,16 @@ import { OutreachSection, AdsSection, AudiencesSection, CompetitorsSection, Keyw
 import { CompanyEmailSection } from "@/components/company/sections/company-email-section"
 import { EcommerceHomeSection, FinanceHomeSection, SecurityHomeSection, WebsitesHomeSection } from "@/components/company/sections/area-homes"
 import { BankSection, CreateProductSection, InvoicesSection, OrdersSection, PayoutsSection, ProductsSection, StoreCustomersSection, StorefrontSection } from "@/components/company/sections/ecommerce-sections"
+import { MarketingPlanGate } from "@/components/company/marketing-plan-gate"
+
+/** Marketing opens on its plans; the website flow follows once a plan is active. */
+function MarketingGateSection() {
+  return (
+    <MarketingPlanGate>
+      <MarketingFlowSection />
+    </MarketingPlanGate>
+  )
+}
 
 /** Documents and media in one grid. An open document takes the whole page. On the dashboard it's Artifacts, with assets in it too. */
 function DriveSection() {
@@ -118,7 +128,7 @@ const SECTION_COMPONENTS: Record<CompanySectionKey, ComponentType> = {
   projects: MarketingTabSection,
   creators: LeadsPage,
   social: SocialSection,
-  marketing: MarketingFlowSection,
+  marketing: MarketingGateSection,
   keywords: KeywordsSection,
   competitors: CompetitorsSection,
   audiences: AudiencesSection,

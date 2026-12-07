@@ -13,21 +13,24 @@ import { useLocalCurrency } from "@/components/use-local-currency"
 import { usePolarCheckout } from "@/components/use-polar-checkout"
 import { usePaystackCheckout } from "@/components/use-paystack-checkout"
 import { cartService, isPlanService, LISTED_SERVICES, PRICING_TABS, serviceFor, type BillingInterval, type CartService } from "@/lib/cart"
-import { formatPrice } from "@/lib/plans"
+import { ecommerceFreePlan, formatPrice, marketingFreePlan } from "@/lib/plans"
 import { cn } from "@/lib/utils"
 
 const GROUPS = Object.values(PRICING_TABS)
 const TAB_SLUG: Record<string, string> = Object.fromEntries(Object.entries(PRICING_TABS).map(([slug, group]) => [group, slug]))
 /** The "Most popular" plan in each tab. */
-const FEATURED_IDS = new Set(["growth-max", "marketing-pro", "sites-pro"])
+const FEATURED_IDS = new Set(["growth-max", "marketing-pro", "sites-pro", "ecommerce-pro"])
 /** Features per card on the home page; the rest are behind "+N more". */
 const HOME_FEATURES = 5
 
 /** One line under each tab that explains it. */
 const TAB_INTROS: Record<string, string> = {
-  Marketing: "AI runs your marketing for you: it writes and schedules your posts, works your SEO, replies to reviews and builds your ads.",
-  Sites: "AI builds your website from a short description, and you publish it, edit it and connect your own domain yourself.",
-  Growth: "Let our team run your marketing for you. Every plan includes Marketing Advanced and Sites Business.",
+  Marketing: "Get found by customers who are already looking.",
+  Sites: "Build your site in minutes and change it whenever you like.",
+  eCommerce: "Set up your store in minutes to sell what you make.",
+  Growth: "Our team runs your marketing for you.",
+  Development: "We build the site or app you've been putting off.",
+  "G&D Support": "We keep everything running so nothing goes stale.",
 }
 
 const TRIGGER = "h-9 shrink-0 flex-none rounded-full px-4 text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
@@ -174,18 +177,31 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
             <div
               className={cn(
                 "grid grid-cols-1 gap-6 pt-3 md:grid-cols-2",
-                group === "Marketing" ? "xl:grid-cols-4" : "lg:grid-cols-3",
+                group === "Marketing" || group === "eCommerce" ? "xl:grid-cols-4" : "lg:grid-cols-3",
                 compact && "-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-8 sm:scroll-px-8 sm:px-8 md:mx-0 md:grid md:gap-6 md:overflow-visible md:px-0 md:pb-0 [&>*]:h-auto [&>*]:w-[85%] [&>*]:shrink-0 [&>*]:snap-start md:[&>*]:w-auto",
               )}
             >
               {group === "Marketing" && (
                 <OfferCard
-                  title="Free trial"
+                  title={marketingFreePlan.title}
                   icon="pulse"
                   price="Free"
-                  description="For Everyday Use"
-                  features={["Social Media and SEO", "Reviews in one place", "Google Ads tracking", "Marketing insights and score", "Pass for up to 5 staff"]}
+                  description={marketingFreePlan.description}
+                  features={marketingFreePlan.features}
                   ctaLabel="Start free trial"
+                  ctaHref={freeHref}
+                  maxFeatures={compact ? HOME_FEATURES : undefined}
+                  moreHref={compact ? "/pricing" : undefined}
+                />
+              )}
+              {group === "eCommerce" && (
+                <OfferCard
+                  title={ecommerceFreePlan.title}
+                  icon="globe"
+                  price="Free"
+                  description={ecommerceFreePlan.description}
+                  features={ecommerceFreePlan.features}
+                  ctaLabel="Start free"
                   ctaHref={freeHref}
                   maxFeatures={compact ? HOME_FEATURES : undefined}
                   moreHref={compact ? "/pricing" : undefined}

@@ -59,7 +59,7 @@ const MONTH_MS = 30 * 24 * 60 * 60 * 1000
 export async function grantGrowthAccess(db: Firestore, order: Record<string, any>) {
   const companyId = String(order.companyId || "")
   const items = Array.isArray(order.items) ? order.items as { id?: string }[] : []
-  // The highest Growth plan in the order wins; GROWTH_APP_PLAN lists them cheapest first.
+  // The highest plan in the order wins; GROWTH_APP_PLAN lists them cheapest first.
   const tierIds = Object.keys(GROWTH_APP_PLAN)
   const bought = items.map((item) => String(item.id || "")).filter((id) => GROWTH_APP_PLAN[baseServiceId(id)])
     .sort((a, b) => tierIds.indexOf(baseServiceId(b)) - tierIds.indexOf(baseServiceId(a)))[0]
@@ -72,7 +72,11 @@ export async function grantGrowthAccess(db: Firestore, order: Record<string, any
     const current = (await tx.get(ref)).data() ?? {}
     const from = Math.max(Date.now(), current.paidUntil?.toMillis?.() ?? 0)
     const stillPaid = (current.paidUntil?.toMillis?.() ?? 0) > Date.now()
-    const keep = stillPaid && (PLAN_KEYS.indexOf(current.plan) > PLAN_KEYS.indexOf(plan) || tierIds.indexOf(current.growthTier) > tierIds.indexOf(tier))
+    // A plan from another family (Marketing, Sites, eCommerce, Growth) switches the company onto it.
+    // Within one family, buying a smaller plan never downgrades the bigger one it already has.
+    const familyOf = (id?: string) => String(id || "").split("-")[0]
+    const sameFamily = Boolean(current.growthTier) && familyOf(current.growthTier) === familyOf(tier)
+    const keep = stillPaid && sameFamily && (PLAN_KEYS.indexOf(current.plan) > PLAN_KEYS.indexOf(plan) || tierIds.indexOf(current.growthTier) > tierIds.indexOf(tier))
     tx.set(ref, {
       agencyId: String(order.agencyId || current.agencyId || ""),
       companyId,

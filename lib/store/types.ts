@@ -40,7 +40,7 @@ export type StoreOrder = {
   buyerEmail: string
   /** Gross amount the buyer paid. */
   amount: number
-  /** Platform fee as a fraction of the sale, e.g. 0.05. */
+  /** Platform fee as a fraction of the sale, e.g. 0.05. 0 when the store plan charges no transaction fees. */
   feeRate: number
   status: StoreOrderStatus
   paymentMethod: string

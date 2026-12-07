@@ -202,6 +202,86 @@ export const sitesPlanRows: ServiceRow[] = [
   },
 ]
 
+/** eCommerce: the store plans, built like the Marketing plans. Each tier includes everything in the one before it. */
+export const ecommercePlanRows: ServiceRow[] = [
+  {
+    service: "Starter",
+    scope: "Sell products",
+    description: "For Selling Your First Products",
+    price: { amount: 2700, suffix: "/mo", usd: 2 },
+    timeline: "Monthly",
+    included: "Storefront, products and checkout",
+    icon: "cart",
+    features: [
+      "0% transaction fees, no setup fee",
+      "Your own storefront and web address",
+      "Up to 25 products",
+      "Card and bank-transfer checkout",
+      "Orders and customer list",
+      "Instant delivery for digital files",
+    ],
+  },
+  {
+    service: "Pro",
+    scope: "Sell courses and memberships",
+    description: "For Growing Your Store",
+    price: { amount: 4050, suffix: "/mo", usd: 3 },
+    timeline: "Monthly",
+    included: "Everything in Starter, plus courses, tickets and memberships",
+    icon: "layers",
+    features: [
+      "0% transaction fees",
+      "Everything in Starter",
+      "Unlimited products",
+      "Courses, tickets, coaching and memberships",
+      "Discounts and pay-what-you-want pricing",
+      "Payouts and bank withdrawals",
+    ],
+  },
+  {
+    service: "Advanced",
+    scope: "Sell at scale",
+    description: "For Stores Doing It Full Time",
+    price: { amount: 10800, suffix: "/mo", usd: 8 },
+    timeline: "Monthly",
+    included: "Everything in Pro, plus your own domain and priority support",
+    icon: "rocket",
+    features: [
+      "0% transaction fees",
+      "Everything in Pro",
+      "Connect your own domain",
+      "Automatic payout every week",
+      "Priority support",
+    ],
+  },
+]
+
+/** The eCommerce free tier: a way to start a small store, shown beside the paid plans, not bought through the cart. */
+export const ecommerceFreePlan = {
+  title: "Free",
+  description: "For Trying It Out",
+  features: [
+    "Your own storefront and web address",
+    "Up to 5 products",
+    "Card and bank-transfer checkout",
+    "Orders and customer list",
+    "0% transaction fees",
+  ],
+}
+
+/** The Marketing free trial: the way in to the Marketing plans, shown as a card beside them. */
+export const marketingFreePlan = {
+  title: "Free trial",
+  description: "For Everyday Use",
+  features: [
+    "Social Media and SEO",
+    "Reviews in one place",
+    "Google Ads tracking",
+    "Marketing insights and score",
+    "Pass for up to 5 staff",
+  ],
+}
+
 export const growthPlanRows: GrowthPlan[] = [
   {
     service: "Free",

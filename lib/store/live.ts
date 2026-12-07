@@ -54,7 +54,7 @@ function toOrder(id: string, data: DocumentData): StoreOrder {
     buyerName: str(data.buyerName),
     buyerEmail: str(data.buyerEmail),
     amount: num(data.amount),
-    feeRate: num(data.feeRate, 0.05),
+    feeRate: num(data.feeRate, 0),
     status: data.status === "Pending" || data.status === "Refunded" ? data.status : "Paid",
     paymentMethod: str(data.paymentMethod),
     access: str(data.access),

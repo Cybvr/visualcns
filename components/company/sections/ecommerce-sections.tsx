@@ -6,6 +6,7 @@ import { ArrowLeft, BadgeCheck, Check, ChevronRight, CircleCheck, Clock, Downloa
 
 import { useAuth } from "@/components/auth-provider"
 import { CompanyDocuments } from "@/components/company/company-documents"
+import { EcommercePlanGate } from "@/components/company/ecommerce-plan-gate"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { CollectionView, type CollectionColumn } from "@/components/dashboard/collection-view"
 import { addProduct, deleteCustomer, deleteOrder, deletePayout, deleteProduct, ensureSeeded, fileLabel, feeOf, initials, money, netOf, putOrder, renameOrder, saveFinance, updateProduct, useStoreData, type ProductInput, type StoreBankAccount, type StoreCustomer, type StoreInfo, type StoreOrder, type StorePayout, type StoreProduct, type StoreScope, type StoreWallet } from "@/lib/store"
@@ -461,6 +462,7 @@ function DetailRow({ label, value }: { label: string; value: ReactNode }) {
 /** Seller's view of a completed order: earnings, delivery and buyer. */
 function OrderDetail({ product, order, onBack, onWallet }: { product: StoreProduct; order: StoreOrder; onBack: () => void; onWallet: () => void }) {
   const date = `${new Date(order.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} • ${new Date(order.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`
+  const fee = feeOf(order.amount, order.feeRate)
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
@@ -471,7 +473,7 @@ function OrderDetail({ product, order, onBack, onWallet }: { product: StoreProdu
         <CardContent className="flex flex-col items-center gap-1 py-6 text-center">
           <p className="text-sm text-muted-foreground">Net Earnings</p>
           <p className="text-4xl font-bold tabular-nums">{money(netOf(order.amount, order.feeRate))}</p>
-          <p className="text-sm"><span className="text-primary">{money(order.amount)} sale</span> <span className="text-muted-foreground">• {money(feeOf(order.amount, order.feeRate))} fee</span></p>
+          <p className="text-sm"><span className="text-primary">{money(order.amount)} sale</span> <span className="text-muted-foreground">• {fee > 0 ? `${money(fee)} fee` : "0% transaction fees"}</span></p>
         </CardContent>
       </Card>
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
@@ -830,7 +832,7 @@ export function useStoreScope(): StoreScope | null {
 }
 
 /** Store home and Products share one flow: list, product CRUD, orders, customers, payouts. */
-function StoreFlow({ initialScreen = "list" }: { initialScreen?: StoreScreen }) {
+function StoreFlowBody({ initialScreen = "list" }: { initialScreen?: StoreScreen }) {
   const scope = useStoreScope()
   const { store, products, orders, customers, payouts, categories, latestOrder, wallet, bank, loading } = useStoreData(scope)
 
@@ -897,17 +899,34 @@ function StoreFlow({ initialScreen = "list" }: { initialScreen?: StoreScreen }) 
   )
 }
 
+/** Every store screen sits behind the eCommerce plan; before that, its plan shows in their place. */
+function StoreFlow({ initialScreen = "list" }: { initialScreen?: StoreScreen }) {
+  return (
+    <EcommercePlanGate>
+      <StoreFlowBody initialScreen={initialScreen} />
+    </EcommercePlanGate>
+  )
+}
+
 export function ProductsSection() {
   return <StoreFlow />
 }
 
 /** The dashboard's Storefront entry sends you to the public store page. */
-export function StorefrontSection() {
+function StorefrontRedirect() {
   const router = useRouter()
   const { company } = useCompanyPage()
   const href = `/${encodeURIComponent(company.slug || company.id)}/store`
   useEffect(() => { router.replace(href) }, [router, href])
   return <p className="mt-6 text-sm text-muted-foreground">Opening your storefront...</p>
+}
+
+export function StorefrontSection() {
+  return (
+    <EcommercePlanGate>
+      <StorefrontRedirect />
+    </EcommercePlanGate>
+  )
 }
 
 type PublicScreen = "store" | "detail" | "success"
