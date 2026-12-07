@@ -1,11 +1,23 @@
 "use client"
 
-import { EllipsisVertical, Trash2 } from "lucide-react"
+import { EllipsisVertical, Tag, Trash2 } from "lucide-react"
 
 import { CheckAvatar, MobileListRow, shortListDate } from "@/components/dashboard/compact-list-row"
 import { hasItemActions, ItemActionsMenu } from "@/components/dashboard/item-menu"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
+import { EmailLabelBadge } from "./email-labels"
+import type { EmailLabel } from "./types"
 
 export type EmailListRowProps = {
   title: string
@@ -29,6 +41,11 @@ export type EmailListRowProps = {
   read?: boolean
   /** Short body snippet, shown on the mobile row. */
   preview?: string
+  labels?: EmailLabel[]
+  allLabels?: EmailLabel[]
+  appliedLabelIds?: string[]
+  onToggleLabel?: (labelId: string, apply: boolean) => void
+  onManageLabels?: () => void
 }
 
 
@@ -53,17 +70,60 @@ export function EmailListRow({
   unread = false,
   read = false,
   preview,
+  labels,
+  allLabels,
+  appliedLabelIds = [],
+  onToggleLabel,
+  onManageLabels,
 }: EmailListRowProps) {
   const canSelect = selectable && Boolean(onCheckedChange)
+  const canLabel = Boolean(onToggleLabel && (allLabels?.length || onManageLabels))
   const actions = {
     noun: "email",
     name: subject || title,
-    extra: canSelect || onDelete ? <>
+    extra: canSelect || canLabel || onDelete ? <>
       {canSelect && <DropdownMenuItem onSelect={() => onCheckedChange?.(!checked)}>{checked ? "Deselect" : "Select"}</DropdownMenuItem>}
-      {canSelect && onDelete && <DropdownMenuSeparator />}
+      {canLabel && (
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger><Tag className="size-4" aria-hidden="true" />Labels</DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className="max-h-64 overflow-y-auto">
+            {allLabels && allLabels.length > 0 ? allLabels.map((label) => {
+              const applied = appliedLabelIds.includes(label.id)
+              return (
+                <DropdownMenuCheckboxItem
+                  key={label.id}
+                  checked={applied}
+                  onSelect={(event) => {
+                    event.preventDefault()
+                    onToggleLabel?.(label.id, !applied)
+                  }}
+                >
+                  <span className="size-2 shrink-0 rounded-full ring-1 ring-black/10" style={{ backgroundColor: label.backgroundColor || "#e7e7e7" }} aria-hidden="true" />
+                  <span className="truncate">{label.name}</span>
+                </DropdownMenuCheckboxItem>
+              )
+            }) : (
+              <DropdownMenuItem disabled>No labels yet</DropdownMenuItem>
+            )}
+            {onManageLabels && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={onManageLabels}>Manage labels...</DropdownMenuItem>
+              </>
+            )}
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+      )}
+      {(canSelect || canLabel) && onDelete && <DropdownMenuSeparator />}
       {onDelete && <DropdownMenuItem variant="destructive" onSelect={onDelete} aria-label={deleteLabel}>{deleteText}</DropdownMenuItem>}
     </> : undefined,
   }
+  const mobileLabelLine = labels && labels.length > 0 ? (
+    <span className="inline-flex flex-wrap items-center gap-1 pt-0.5">
+      {labels.slice(0, 3).map((label) => <EmailLabelBadge key={label.id} label={label} />)}
+      {labels.length > 3 && <span className="text-[11px] text-muted-foreground">+{labels.length - 3}</span>}
+    </span>
+  ) : undefined
   const mobileRow = (
     <MobileListRow
       className={read ? "bg-muted" : undefined}
@@ -79,7 +139,7 @@ export function EmailListRow({
       titleClassName={unread ? "font-bold" : "font-normal"}
       meta={date ? <time dateTime={date}>{shortListDate(date)}</time> : undefined}
       metaClassName={unread ? "font-semibold text-primary" : undefined}
-      lines={[subject || "(No subject)", preview]}
+      lines={[subject || "(No subject)", preview, mobileLabelLine]}
       lineClassNames={[unread ? "font-semibold text-foreground" : "text-foreground/90"]}
       active={selected || checked}
       onClick={() => selectionMode && onCheckedChange ? onCheckedChange(!checked) : onOpen()}
@@ -105,7 +165,15 @@ export function EmailListRow({
       <span className={cn("pointer-events-none relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold", avatarTone)} aria-hidden="true">{avatarInitials.slice(0, 1)}</span>
       <div className="pointer-events-none relative z-10 flex min-w-0 flex-1 items-baseline gap-3">
         <p className={cn("w-40 shrink-0 truncate text-sm text-foreground", unread && "font-semibold")}>{title}</p>
-        <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground"><span className={cn("text-foreground", unread && "font-semibold")}>{subject || "(No subject)"}</span>{preview && <><span> — </span>{preview}</>}</p>
+        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+          {labels && labels.length > 0 && (
+            <span className="flex shrink-0 items-center gap-1">
+              {labels.slice(0, 2).map((label) => <EmailLabelBadge key={label.id} label={label} />)}
+              {labels.length > 2 && <span className="text-[11px] text-muted-foreground">+{labels.length - 2}</span>}
+            </span>
+          )}
+          <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground"><span className={cn("text-foreground", unread && "font-semibold")}>{subject || "(No subject)"}</span>{preview && <><span> — </span>{preview}</>}</p>
+        </div>
       </div>
       {/* The date gives way to a delete button while the row is hovered or focused. */}
       <div className="relative z-10 flex w-16 shrink-0 items-center justify-end">

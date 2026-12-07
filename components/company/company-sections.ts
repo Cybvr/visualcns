@@ -14,6 +14,7 @@ export const COMPANY_SECTIONS = [
   { key: "audiences", label: "Audiences", icon: UsersRound },
   { key: "leads", label: "Leads", icon: Contact },
   { key: "outreach", label: "Outreach", icon: Mail },
+  { key: "email", label: "Email", icon: Mail },
   { key: "ads", label: "Ads", icon: BadgeDollarSign },
   { key: "documents", label: "Documents", icon: FileText },
   // Images and videos, under Marketing.

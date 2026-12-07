@@ -37,12 +37,26 @@ export async function getAgencySecret(agencyId: string, name: string, fallback =
   const { db } = adminServices()
   const snapshot = await db.collection("agencySecrets").doc(agencyId).get()
   const stored = snapshot.data()?.[name]
-  return typeof stored === "string" && stored ? decrypt(stored) : fallback
+  // An unreadable stored value (e.g. written under a different key) is treated as absent,
+  // never a throw: a caller like hasStoredGmailConnection must not 500 the whole inbox.
+  return typeof stored === "string" && stored ? decryptSecret(stored) || fallback : fallback
 }
 
 export async function setAgencySecret(agencyId: string, name: string, value: string) {
   const { db } = adminServices()
   await db.collection("agencySecrets").doc(agencyId).set({ [name]: value ? encrypt(value) : FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
+}
+
+export async function getCompanySecret(companyId: string, name: string, fallback = "") {
+  const { db } = adminServices()
+  const snapshot = await db.collection("companySecrets").doc(companyId).get()
+  const stored = snapshot.data()?.[name]
+  return typeof stored === "string" && stored ? decryptSecret(stored) || fallback : fallback
+}
+
+export async function setCompanySecret(companyId: string, name: string, value: string) {
+  const { db } = adminServices()
+  await db.collection("companySecrets").doc(companyId).set({ [name]: value ? encrypt(value) : FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
 }
 
 export async function recordAgencyUsage(agencyId: string, metric: string, amount = 1) {

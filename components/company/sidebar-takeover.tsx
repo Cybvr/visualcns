@@ -21,7 +21,7 @@ export type SidebarTakeover = {
   /** Leaves the page. Without it, Back just shows the main menu and the page stays open. */
   onBack?: () => void
   /** onDelete adds a bin button that shows on hover, such as for a past Ngai chat. */
-  items: { key: string; label: string; icon?: SidebarIcon; count?: number; onDelete?: () => void; deleteLabel?: string }[]
+  items: { key: string; label: string; icon?: SidebarIcon; dotColor?: string; count?: number; onDelete?: () => void; deleteLabel?: string }[]
   /** A button above the items, such as New chat. */
   action?: { label: string; icon: SidebarIcon; onClick: () => void; /** Shows it as a filled pill, like Email's Compose. */ prominent?: boolean }
   active: string
@@ -83,7 +83,7 @@ export function useSidebarTakeover(takeover: SidebarTakeover | null) {
   const latest = useRef(takeover)
   latest.current = takeover
   const key = takeover
-    ? JSON.stringify([takeover.title, takeover.titleHref ?? "", takeover.backLabel, takeover.active, takeover.level ?? 1, takeover.action?.label ?? "", takeover.items.map((item) => [item.key, item.label, item.count ?? 0, Boolean(item.onDelete)])])
+    ? JSON.stringify([takeover.title, takeover.titleHref ?? "", takeover.backLabel, takeover.active, takeover.level ?? 1, takeover.action?.label ?? "", takeover.items.map((item) => [item.key, item.label, item.dotColor ?? "", item.count ?? 0, Boolean(item.onDelete)])])
     : ""
 
   useEffect(() => {
@@ -195,16 +195,22 @@ function TakeoverItems({ takeover, closeMobile, onShowMain }: { takeover: Sideba
         </SidebarMenuItem>
       )}
       {takeover.items.map((item) => (
-        <SidebarMenuItem key={item.key} className={!item.icon ? "group-data-[collapsible=icon]:hidden" : undefined}>
+        <SidebarMenuItem key={item.key} className={!item.icon && !item.dotColor ? "group-data-[collapsible=icon]:hidden" : undefined}>
           <SidebarMenuButton
             type="button"
             isActive={takeover.active === item.key}
             tooltip={item.label}
             onClick={() => { closeMobile(); takeover.onSelect(item.key) }}
-            className={cn(SIDEBAR_ITEM_CLASS, !item.icon && "h-8 max-md:h-11 max-md:min-h-11", item.onDelete && "pr-8")}
+            className={cn(SIDEBAR_ITEM_CLASS, !item.icon && !item.dotColor && "h-8 max-md:h-11 max-md:min-h-11", item.onDelete && "pr-8")}
           >
-            {item.icon && <item.icon className="h-4 w-4" aria-hidden="true" />}
-            <span className={cn("sidebar-nav-label", !item.icon && "sidebar-chat-label")}>{item.label}</span>
+            {item.dotColor ? (
+              <span className="flex size-4 shrink-0 items-center justify-center" aria-hidden="true">
+                <span className="size-2.5 rounded-full ring-1 ring-black/10" style={{ backgroundColor: item.dotColor }} />
+              </span>
+            ) : item.icon ? (
+              <item.icon className="h-4 w-4" aria-hidden="true" />
+            ) : null}
+            <span className={cn("sidebar-nav-label", !item.icon && !item.dotColor && "sidebar-chat-label")}>{item.label}</span>
             {item.count ? <span className="ml-auto text-xs tabular-nums text-muted-foreground group-data-[collapsible=icon]:hidden">{item.count}</span> : null}
           </SidebarMenuButton>
           {item.onDelete && (

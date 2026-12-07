@@ -20,7 +20,8 @@ import { NgaiSection } from "@/components/company/sections/ngai-section"
 import { SitesSection } from "@/components/company/sections/sites-section"
 import { DomainsSection } from "@/components/company/sections/domains-section"
 import { TeamSection } from "@/components/company/sections/team-section"
-import { AdsSection, AudiencesSection, CompetitorsSection, KeywordsSection, MarketingFlowSection, OutreachSection } from "@/components/company/sections/marketing-flow"
+import { OutreachSection, AdsSection, AudiencesSection, CompetitorsSection, KeywordsSection, MarketingFlowSection } from "@/components/company/sections/marketing-flow"
+import { CompanyEmailSection } from "@/components/company/sections/company-email-section"
 import { EcommerceHomeSection, FinanceHomeSection, SecurityHomeSection, WebsitesHomeSection } from "@/components/company/sections/area-homes"
 import { BankSection, CreateProductSection, InvoicesSection, OrdersSection, PayoutsSection, ProductsSection, StoreCustomersSection, StorefrontSection } from "@/components/company/sections/ecommerce-sections"
 
@@ -123,6 +124,7 @@ const SECTION_COMPONENTS: Record<CompanySectionKey, ComponentType> = {
   audiences: AudiencesSection,
   leads: LeadsPage,
   outreach: OutreachSection,
+  email: CompanyEmailSection,
   ads: AdsSection,
   "websites-home": WebsitesHomeSection,
   "finance-home": FinanceHomeSection,

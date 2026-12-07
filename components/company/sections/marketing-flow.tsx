@@ -5,9 +5,10 @@ import { ArrowRight, ArrowUpRight, Check, ChevronDown, Copy, Download, ImageIcon
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
-import { CompanyPageContext } from "@/components/company/company-page-context"
+import { CompanyPageContext, useSectionCount } from "@/components/company/company-page-context"
 import { SocialIcon } from "@/components/company/social-icon"
 import { CollectionView, type CollectionColumn } from "@/components/dashboard/collection-view"
+import { QuickEmailComposer } from "@/components/dashboard/email/quick-email-composer"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -300,7 +301,7 @@ export function MarketingFlowSection() {
                     {isRunning ? <Loader2 className="size-4 animate-spin" /> : isDone ? <Check className="size-4" /> : index + 1}
                   </span>
                   <span className={cn("flex-1 text-base font-semibold sm:text-lg", !isDone && !isRunning && "text-muted-foreground")}>{index + 1}. {step.title}</span>
-                  {step.key === "customers" && isDone && !isSkipped && !isEmptyDone && <LeadsCounts flow={flow} className="hidden shrink-0 text-xs text-muted-foreground sm:inline" />}
+                  {isDone && !isSkipped && !isEmptyDone && <StepCounts flow={flow} step={step.key} className="hidden shrink-0 text-xs text-muted-foreground sm:inline" />}
                   {isSkipped && <span className="shrink-0 text-sm text-muted-foreground">Skipped</span>}
                   {isDone && !isSkipped && <ChevronDown className={cn("size-5 shrink-0 text-muted-foreground transition-transform", isOpen && "rotate-180")} aria-hidden="true" />}
                 </button>
@@ -499,11 +500,54 @@ function CompetitorsStep({ flow }: { flow: FlowState; act: Act }) {
   )
 }
 
+function keywordsOf(flow: FlowState) {
+  const seen = new Set<string>()
+  const words: string[] = []
+  for (const word of [...(flow.myKeywords ?? []), ...(flow.research?.keywords ?? [])]) {
+    const key = word.toLowerCase()
+    if (key && !seen.has(key)) { seen.add(key); words.push(word) }
+  }
+  return words
+}
+
+function plural(count: number, one: string, many: string) {
+  return `${count} ${count === 1 ? one : many}`
+}
+
+function StepCounts({ flow, step, className }: { flow: FlowState; step: FlowStep; className?: string }) {
+  if (step === "customers") return <LeadsCounts flow={flow} className={className} />
+  const text = (() => {
+    switch (step) {
+      case "research": {
+        const n = keywordsOf(flow).length
+        return n ? plural(n, "keyword", "keywords") : ""
+      }
+      case "competitors":
+        return plural(flow.competitors?.competitors.length ?? 0, "competitor", "competitors")
+      case "audiences":
+        return plural(flow.audiences?.length ?? 0, "audience", "audiences")
+      case "emails": {
+        const emails = flow.emails ?? []
+        const sent = emails.filter((email) => email.sent).length
+        return sent ? `${plural(emails.length, "email", "emails")} · ${sent} sent` : plural(emails.length, "email", "emails")
+      }
+      case "social": {
+        const posts = flow.social?.posts ?? []
+        return plural(posts.length, "post", "posts")
+      }
+      case "ads": {
+        const ads = flow.ads ?? []
+        return plural(ads.length, "ad", "ads")
+      }
+    }
+  })()
+  return text ? <span className={className}>{text}</span> : null
+}
+
 function LeadsCounts({ flow, className }: { flow: FlowState; className?: string }) {
   const customers = flow.customers ?? []
   const contacts = customers.filter((item) => flow.people?.some((person) => person.customerId === item.id)).length
   const emails = customers.filter((item) => flow.people?.some((person) => person.customerId === item.id && person.email)).length
-  const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
   return (
     <span className={className}>
       {plural(customers.length, "company", "companies")} · {plural(contacts, "contact", "contacts")} · {plural(emails, "email", "emails")}
@@ -711,6 +755,7 @@ export function CompetitorsSection() {
 function CompetitorsList({ flow, act }: { flow: FlowState; act: Act }) {
   const [open, setOpen] = useState(false)
   const competitors = flow.competitors?.competitors ?? []
+  useSectionCount(competitors.length)
   const nameOf = (item: { name: string; url: string }) => item.name || hostOf(item.url) || item.url
   return (
     <>
@@ -747,6 +792,7 @@ export function AudiencesSection() {
 function AudiencesList({ flow, act }: { flow: FlowState; act: Act }) {
   const [open, setOpen] = useState(false)
   const audiences = flow.audiences ?? []
+  useSectionCount(audiences.length)
   return (
     <>
       <CollectionView
@@ -778,12 +824,9 @@ function AudiencesList({ flow, act }: { flow: FlowState; act: Act }) {
 function KeywordsList({ flow, act }: { flow: FlowState; act: Act }) {
   const [open, setOpen] = useState(false)
   // Your keywords and the ones research found, as one list (deduped, yours first).
-  const seen = new Set<string>()
-  const words: string[] = []
-  for (const word of [...(flow.myKeywords ?? []), ...(flow.research?.keywords ?? [])]) {
-    const key = word.toLowerCase()
-    if (key && !seen.has(key)) { seen.add(key); words.push(word) }
-  }
+  const words = keywordsOf(flow)
+  const seen = new Set(words.map((word) => word.toLowerCase()))
+  useSectionCount(words.length)
   const save = (next: string[]) => act({ action: "keywords", keywords: next })
 
   async function add(value: string) {
@@ -887,10 +930,13 @@ export function OutreachSection() {
 type EmailFilter = "all" | "drafts" | "sent"
 
 function OutreachList({ flow, act }: { flow: FlowState; act: Act }) {
+  const company = useContext(CompanyPageContext)?.company
   const [filter, setFilter] = useState<EmailFilter>("all")
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<Email | null>(null)
+  const [sending, setSending] = useState<Email | null>(null)
   const all = flow.emails ?? []
+  useSectionCount(all.length)
   const counts = { all: all.length, drafts: all.filter((email) => !email.sent).length, sent: all.filter((email) => email.sent).length }
   const personOf = (email: Email) => flow.people?.find((p) => p.id === email.personId)
   const recipientOf = (email: Email) => personOf(email)?.name || email.to || ""
@@ -898,7 +944,13 @@ function OutreachList({ flow, act }: { flow: FlowState; act: Act }) {
     const address = personOf(email)?.email || email.to
     return `mailto:${address ? encodeURIComponent(address) : ""}?subject=${encodeURIComponent(email.subject)}&body=${encodeURIComponent(email.body)}`
   }
+  const sendEmail = (email: Email) => {
+    if (company) { setSending(email); return }
+    window.location.href = mailtoOf(email)
+    if (!email.sent) void act({ action: "email", id: email.id, sent: true })
+  }
   const editingPerson = editing ? personOf(editing) : undefined
+  const sendingPerson = sending ? personOf(sending) : undefined
   return (
     <>
       <Tabs value={filter} onValueChange={(value) => setFilter(value as EmailFilter)}>
@@ -941,7 +993,7 @@ function OutreachList({ flow, act }: { flow: FlowState; act: Act }) {
             <>
               <DropdownMenuItem onSelect={() => setEditing(email)}>Edit</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => copy(`${email.subject}\n\n${email.body}`)}>Copy</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => { window.location.href = mailtoOf(email); if (!email.sent) void act({ action: "email", id: email.id, sent: true }) }}>Open in email</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => sendEmail(email)}>{company ? "Send email" : "Open in email"}</DropdownMenuItem>
             </>
           ),
           onDelete: () => act({ action: "remove", step: "emails", id: email.id }),
@@ -964,6 +1016,19 @@ function OutreachList({ flow, act }: { flow: FlowState; act: Act }) {
         submitLabel="Save"
         onSubmit={(values) => act({ action: "email", id: editing!.id, ...values })}
       />
+      {company && sending && (
+        <QuickEmailComposer
+          open
+          onOpenChange={(open) => { if (!open) setSending(null) }}
+          email={sendingPerson?.email || sending.to || ""}
+          name={sendingPerson?.name}
+          companyName={sendingPerson?.company}
+          initialSubject={sending.subject}
+          initialBody={sending.body}
+          companyScope={{ id: company.id, name: company.name, logoUrl: company.logoUrl, website: company.website, address: company.address, phone: company.phone }}
+          onSent={() => { if (!sending.sent) void act({ action: "email", id: sending.id, sent: true }) }}
+        />
+      )}
     </>
   )
 }
@@ -982,11 +1047,13 @@ export function AdsSection() {
 function AdsList({ flow, act }: { flow: FlowState; act: Act }) {
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<Ad | null>(null)
+  const ads = flow.ads ?? []
+  useSectionCount(ads.length)
   const audienceOf = (ad: Ad) => flow.audiences?.find((item) => item.id === ad.audienceId)?.name
   return (
     <>
       <CollectionView
-        items={flow.ads ?? []}
+        items={ads}
         getKey={(ad) => ad.id}
         searchFields={(ad) => [ad.headline, ad.text, ad.cta, audienceOf(ad)]}
         searchPlaceholder="Search ads"
@@ -1059,7 +1126,9 @@ function EmailsStep({ flow, act }: { flow: FlowState; act: Act }) {
 }
 
 function EmailCard({ email, person, act }: { email: NonNullable<FlowState["emails"]>[number]; person?: NonNullable<FlowState["people"]>[number]; act: Act }) {
+  const company = useContext(CompanyPageContext)?.company
   const [editing, setEditing] = useState(false)
+  const [sending, setSending] = useState(false)
   const address = person?.email || email.to
   const recipient = person ? [person.name, person.email].filter(Boolean).join(" · ") : email.to
   const mailto = `mailto:${address ? encodeURIComponent(address) : ""}?subject=${encodeURIComponent(email.subject)}&body=${encodeURIComponent(email.body)}`
@@ -1085,9 +1154,15 @@ function EmailCard({ email, person, act }: { email: NonNullable<FlowState["email
         <button type="button" className={iconButton} aria-label="Edit" title="Edit" onClick={() => setEditing(true)}><Pencil className="size-5" aria-hidden="true" /></button>
         <button type="button" className={iconButton} aria-label="Copy" title="Copy" onClick={() => copy(`${email.subject}\n\n${email.body}`)}><Copy className="size-5" aria-hidden="true" /></button>
         <button type="button" className={iconButton} aria-label="Delete" title="Delete" onClick={() => void act({ action: "remove", step: "emails", id: email.id })}><Trash2 className="size-5" aria-hidden="true" /></button>
-        <Button asChild className="ml-auto rounded-full">
-          <a href={mailto} onClick={() => { if (!email.sent) void act({ action: "email", id: email.id, sent: true }) }}>Open in email <ArrowRight className="size-4" aria-hidden="true" /></a>
-        </Button>
+        {company ? (
+          <Button type="button" className="ml-auto rounded-full" onClick={() => setSending(true)}>
+            Send email <ArrowRight className="size-4" aria-hidden="true" />
+          </Button>
+        ) : (
+          <Button asChild className="ml-auto rounded-full">
+            <a href={mailto} onClick={() => { if (!email.sent) void act({ action: "email", id: email.id, sent: true }) }}>Open in email <ArrowRight className="size-4" aria-hidden="true" /></a>
+          </Button>
+        )}
       </div>
       <FieldsDialog
         open={editing}
@@ -1098,6 +1173,19 @@ function EmailCard({ email, person, act }: { email: NonNullable<FlowState["email
         submitLabel="Save"
         onSubmit={(values) => act({ action: "email", id: email.id, ...values })}
       />
+      {company && sending && (
+        <QuickEmailComposer
+          open
+          onOpenChange={setSending}
+          email={address || ""}
+          name={person?.name}
+          companyName={person?.company}
+          initialSubject={email.subject}
+          initialBody={email.body}
+          companyScope={{ id: company.id, name: company.name, logoUrl: company.logoUrl, website: company.website, address: company.address, phone: company.phone }}
+          onSent={() => { if (!email.sent) void act({ action: "email", id: email.id, sent: true }) }}
+        />
+      )}
     </Card>
   )
 }

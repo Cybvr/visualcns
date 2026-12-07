@@ -9,9 +9,18 @@ export type EmailTemplate = Omit<EmailTemplateRecord, "companyId" | "createdBy">
 export type SentMessage = Omit<EmailMessageRecord, "companyId" | "createdBy"> & { companyId?: string }
 export type ContactList = Omit<EmailContactList, "companyId" | "createdBy"> & Partial<Pick<EmailContactList, "companyId" | "createdBy">>
 
+export type EmailLabel = {
+  id: string
+  name: string
+  type: "system" | "user"
+  backgroundColor?: string
+  textColor?: string
+}
+
 export type ReceivedMessage = {
   id: string
   unread?: boolean
+  labelIds?: string[]
   threadId?: string | null
   from: string
   to: string[]

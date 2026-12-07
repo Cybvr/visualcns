@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto"
 
 import { adminServices } from "@/lib/firebase-admin"
-import { getAgencySecret } from "@/lib/server/agency-secrets"
+import { getAgencySecret, getCompanySecret } from "@/lib/server/agency-secrets"
 import type { EmailAttachment } from "@/lib/email-attachments"
 import { cidReferences, inlineCidImages, normalizeCid } from "@/lib/server/inline-email-images"
 
@@ -47,6 +47,21 @@ export type GmailListResponse = {
 }
 
 export type GmailSender = { email: string; name?: string; display: string }
+
+export type GmailLabel = {
+  id: string
+  name: string
+  type: "system" | "user"
+  backgroundColor?: string
+  textColor?: string
+}
+
+type RawGmailLabel = {
+  id?: string
+  name?: string
+  type?: string
+  color?: { backgroundColor?: string; textColor?: string }
+}
 
 /** Google uses several messages for the same terminal OAuth state. Retrying cannot repair it. */
 export function gmailReconnectRequired(error: unknown) {
@@ -129,8 +144,10 @@ async function settleInBatches<T, R>(items: T[], size: number, run: (item: T) =>
   return results
 }
 
-export async function googleAccessTokenForAgency(agencyId: string) {
-  const refreshToken = await getAgencySecret(agencyId, "GMAIL_REFRESH_TOKEN", "")
+export async function googleAccessTokenForAgency(agencyId: string, companyId?: string) {
+  const refreshToken = companyId
+    ? await getCompanySecret(companyId, "GMAIL_REFRESH_TOKEN", "")
+    : await getAgencySecret(agencyId, "GMAIL_REFRESH_TOKEN", "")
   if (!refreshToken) return null
   const { clientId, clientSecret } = googleOAuthConfig()
   const response = await fetch(GOOGLE_TOKEN_URL, {
@@ -144,20 +161,22 @@ export async function googleAccessTokenForAgency(agencyId: string) {
   return result.access_token
 }
 
-export async function hasGmailConnection(agencyId: string) {
+export async function hasGmailConnection(agencyId: string, companyId?: string) {
   try {
-    return Boolean(await googleAccessTokenForAgency(agencyId))
+    return Boolean(await googleAccessTokenForAgency(agencyId, companyId))
   } catch {
     return false
   }
 }
 
-export async function hasStoredGmailConnection(agencyId: string) {
-  return Boolean(await getAgencySecret(agencyId, "GMAIL_REFRESH_TOKEN", ""))
+export async function hasStoredGmailConnection(agencyId: string, companyId?: string) {
+  return Boolean(companyId
+    ? await getCompanySecret(companyId, "GMAIL_REFRESH_TOKEN", "")
+    : await getAgencySecret(agencyId, "GMAIL_REFRESH_TOKEN", ""))
 }
 
-export async function gmailProfile(agencyId: string) {
-  const token = await googleAccessTokenForAgency(agencyId)
+export async function gmailProfile(agencyId: string, companyId?: string) {
+  const token = await googleAccessTokenForAgency(agencyId, companyId)
   if (!token) return null
   return gmailFetch<{ emailAddress?: string; messagesTotal?: number; threadsTotal?: number }>(token, "/profile")
 }
@@ -166,8 +185,8 @@ function senderDisplay(email: string, name?: string) {
   return name?.trim() ? `${name.trim()} <${email}>` : email
 }
 
-export async function gmailSenders(agencyId: string): Promise<GmailSender[]> {
-  const token = await googleAccessTokenForAgency(agencyId)
+export async function gmailSenders(agencyId: string, companyId?: string): Promise<GmailSender[]> {
+  const token = await googleAccessTokenForAgency(agencyId, companyId)
   if (!token) return []
   const result = await gmailFetch<{
     sendAs?: Array<{
@@ -237,8 +256,8 @@ export function buildRawGmailMessage(input: GmailMessageInput) {
   return base64UrlEncode(buildGmailMimeMessage(input))
 }
 
-export async function sendGmailMessage(agencyId: string, input: Parameters<typeof buildRawGmailMessage>[0] & { threadId?: string }) {
-  const token = await googleAccessTokenForAgency(agencyId)
+export async function sendGmailMessage(agencyId: string, input: Parameters<typeof buildRawGmailMessage>[0] & { threadId?: string }, companyId?: string) {
+  const token = await googleAccessTokenForAgency(agencyId, companyId)
   if (!token) throw new Error("Google mailbox is not connected.")
   // The upload endpoint takes messages up to Gmail's 25 MB cap; the plain JSON endpoint rejects large attachments.
   const boundary = `visualhq_upload_${randomUUID()}`
@@ -304,6 +323,7 @@ function gmailMessagePayload(message: GmailMessage) {
   return {
     id: message.id ? `gmail:${message.id}` : "",
     unread: Boolean(message.labelIds?.includes("UNREAD")),
+    labelIds: message.labelIds || [],
     threadId: message.threadId || null,
     from: headers.from || "",
     to: headers.to ? headers.to.split(",").map((item) => item.trim()).filter(Boolean) : [],
@@ -331,6 +351,7 @@ type GmailInboxSummary = {
   messageId: string | null
   snippet: string | null
   unread?: boolean
+  labelIds?: string[]
 }
 type GmailInboxMessage = GmailInboxSummary & { unread: boolean; html: null; text: null }
 type GmailInbox = { data: GmailInboxMessage[]; hasMore: boolean; partial?: boolean; warning?: string }
@@ -340,13 +361,172 @@ const INBOX_PAGE_SIZE = 50
 const QUOTA_COOLDOWN_MS = 90_000
 const SUMMARY_HEADERS = ["From", "To", "Cc", "Subject", "Message-ID"]
 const inboxRequests = new Map<string, { promise: Promise<GmailInbox>; expiresAt: number }>()
+const labelRequests = new Map<string, { promise: Promise<GmailLabel[]>; expiresAt: number }>()
 
-export function invalidateGmailInbox(agencyId: string) {
-  inboxRequests.delete(agencyId)
+const cacheKey = (agencyId: string, companyId?: string) => companyId ? `company:${companyId}` : `agency:${agencyId}`
+
+export function invalidateGmailInbox(agencyId: string, companyId?: string) {
+  const prefix = `${cacheKey(agencyId, companyId)}:`
+  for (const key of inboxRequests.keys()) {
+    if (key.startsWith(prefix)) inboxRequests.delete(key)
+  }
 }
 
-export async function changeGmailMessage(agencyId: string, id: string, action: "read" | "unread" | "archive" | "trash" | "restore") {
-  const token = await googleAccessTokenForAgency(agencyId)
+export function invalidateGmailLabels(agencyId: string, companyId?: string) {
+  labelRequests.delete(cacheKey(agencyId, companyId))
+}
+
+function mapGmailLabel(label: RawGmailLabel): GmailLabel | null {
+  if (!label.id || !label.name) return null
+  return {
+    id: label.id,
+    name: label.name,
+    type: label.type === "system" ? "system" : "user",
+    ...(label.color?.backgroundColor ? { backgroundColor: label.color.backgroundColor } : {}),
+    ...(label.color?.textColor ? { textColor: label.color.textColor } : {}),
+  }
+}
+
+export async function listGmailLabels(agencyId: string, companyId?: string): Promise<GmailLabel[]> {
+  const key = cacheKey(agencyId, companyId)
+  const cached = labelRequests.get(key)
+  if (cached && cached.expiresAt > Date.now()) return cached.promise
+  const promise = (async () => {
+    const token = await googleAccessTokenForAgency(agencyId, companyId)
+    if (!token) return []
+    const result = await gmailFetch<{ labels?: RawGmailLabel[] }>(token, "/labels")
+    return (result.labels || [])
+      .map(mapGmailLabel)
+      .filter((label): label is GmailLabel => Boolean(label))
+      .sort((a, b) => a.name.localeCompare(b.name))
+  })()
+  labelRequests.set(key, { promise, expiresAt: Date.now() + 15_000 })
+  promise.catch(() => {
+    if (labelRequests.get(key)?.promise === promise) labelRequests.delete(key)
+  })
+  return promise
+}
+
+export async function createGmailLabel(
+  agencyId: string,
+  input: { name: string; backgroundColor?: string; textColor?: string },
+  companyId?: string,
+): Promise<GmailLabel> {
+  const token = await googleAccessTokenForAgency(agencyId, companyId)
+  if (!token) throw new Error("Google mailbox is not connected.")
+  const name = input.name.trim()
+  if (!name) throw new Error("Label name is required.")
+  const color = input.backgroundColor && input.textColor
+    ? { backgroundColor: input.backgroundColor, textColor: input.textColor }
+    : undefined
+  const created = await gmailFetch<RawGmailLabel>(token, "/labels", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name,
+      labelListVisibility: "labelShow",
+      messageListVisibility: "show",
+      ...(color ? { color } : {}),
+    }),
+  })
+  invalidateGmailLabels(agencyId, companyId)
+  const mapped = mapGmailLabel(created)
+  if (!mapped) throw new Error("Google label could not be created.")
+  return mapped
+}
+
+export async function updateGmailLabel(
+  agencyId: string,
+  labelId: string,
+  input: { name?: string; backgroundColor?: string | null; textColor?: string | null },
+  companyId?: string,
+): Promise<GmailLabel> {
+  const token = await googleAccessTokenForAgency(agencyId, companyId)
+  if (!token) throw new Error("Google mailbox is not connected.")
+  const payload: Record<string, unknown> = {}
+  if (input.name !== undefined) {
+    const trimmed = input.name.trim()
+    if (!trimmed) throw new Error("Label name is required.")
+    payload.name = trimmed
+  }
+  if (input.backgroundColor && input.textColor) {
+    payload.color = { backgroundColor: input.backgroundColor, textColor: input.textColor }
+  }
+  const updated = await gmailFetch<RawGmailLabel>(token, `/labels/${encodeURIComponent(labelId)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  })
+  invalidateGmailLabels(agencyId, companyId)
+  const mapped = mapGmailLabel(updated)
+  if (!mapped) throw new Error("Google label could not be updated.")
+  return mapped
+}
+
+export async function deleteGmailLabel(agencyId: string, labelId: string, companyId?: string): Promise<void> {
+  const token = await googleAccessTokenForAgency(agencyId, companyId)
+  if (!token) throw new Error("Google mailbox is not connected.")
+  await gmailFetch<Record<string, never>>(token, `/labels/${encodeURIComponent(labelId)}`, { method: "DELETE" })
+  invalidateGmailLabels(agencyId, companyId)
+  invalidateGmailInbox(agencyId, companyId)
+  try {
+    const cache = await loadInboxCache(agencyId, companyId)
+    let changed = false
+    for (const [id, item] of cache.messages) {
+      if (item.labelIds?.includes(labelId)) {
+        cache.messages.set(id, { ...item, labelIds: item.labelIds.filter((entry) => entry !== labelId) })
+        changed = true
+      }
+    }
+    if (changed) await saveInboxCache(agencyId, cache, companyId)
+    await inboxCacheDoc(agencyId, companyId, labelCacheDocName(labelId)).delete().catch(() => undefined)
+  } catch {
+    // Cache cleanup is best-effort.
+  }
+}
+
+export async function modifyGmailMessageLabels(
+  agencyId: string,
+  messageIds: string[],
+  addLabelIds: string[],
+  removeLabelIds: string[],
+  companyId?: string,
+): Promise<void> {
+  const ids = Array.from(new Set(messageIds.map((id) => id.trim()).filter(Boolean)))
+  if (ids.length === 0 || (addLabelIds.length === 0 && removeLabelIds.length === 0)) return
+  const token = await googleAccessTokenForAgency(agencyId, companyId)
+  if (!token) throw new Error("Google mailbox is not connected.")
+  await gmailFetch<Record<string, never>>(token, "/messages/batchModify", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      ids,
+      ...(addLabelIds.length ? { addLabelIds } : {}),
+      ...(removeLabelIds.length ? { removeLabelIds } : {}),
+    }),
+  })
+  invalidateGmailInbox(agencyId, companyId)
+  try {
+    const cache = await loadInboxCache(agencyId, companyId)
+    let changed = false
+    for (const id of ids) {
+      const existing = cache.messages.get(id)
+      if (!existing) continue
+      const next = new Set(existing.labelIds || [])
+      for (const labelId of addLabelIds) next.add(labelId)
+      for (const labelId of removeLabelIds) next.delete(labelId)
+      const nextUnread = next.has("UNREAD")
+      cache.messages.set(id, { ...existing, unread: nextUnread, labelIds: [...next] })
+      changed = true
+    }
+    if (changed) await saveInboxCache(agencyId, cache, companyId)
+  } catch {
+    // Cache update is best-effort.
+  }
+}
+
+export async function changeGmailMessage(agencyId: string, id: string, action: "read" | "unread" | "archive" | "trash" | "restore", companyId?: string) {
+  const token = await googleAccessTokenForAgency(agencyId, companyId)
   if (!token) throw new Error("Google mailbox is not connected.")
   const path = `/messages/${encodeURIComponent(id)}`
   const init: RequestInit = { method: "POST" }
@@ -358,7 +538,7 @@ export async function changeGmailMessage(agencyId: string, id: string, action: "
     })
   }
   await gmailFetch<GmailMessage>(token, `${path}/${action === "trash" ? "trash" : action === "restore" ? "untrash" : "modify"}`, init)
-  invalidateGmailInbox(agencyId)
+  invalidateGmailInbox(agencyId, companyId)
 }
 
 function splitAddresses(value?: string) {
@@ -377,20 +557,27 @@ function gmailInboxSummary(message: GmailMessage): GmailInboxSummary {
     createdAt: message.internalDate ? new Date(Number(message.internalDate)).toISOString() : null,
     messageId: headers["message-id"] || null,
     snippet: message.snippet || null,
+    labelIds: message.labelIds || [],
   }
+}
+
+function labelCacheDocName(labelId: string) {
+  return `gmailLabel_${labelId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 100)}`
 }
 
 // Server instances start cold often, so the list is also kept in Firestore. Without it every
 // cold start re-read the whole inbox from Gmail, which is what used up the per-minute quota.
-function inboxCacheDoc(agencyId: string) {
-  return adminServices().db.collection("agencies").doc(agencyId).collection("emailCache").doc("gmailInbox")
+function inboxCacheDoc(agencyId: string, companyId?: string, docName = "gmailInbox") {
+  return companyId
+    ? adminServices().db.collection("organizations").doc(companyId).collection("emailCache").doc(docName)
+    : adminServices().db.collection("agencies").doc(agencyId).collection("emailCache").doc(docName)
 }
 
 // One Firestore read per load keeps every server instance on the same list and quota pause.
-async function loadInboxCache(agencyId: string): Promise<InboxCache> {
+async function loadInboxCache(agencyId: string, companyId?: string, docName = "gmailInbox"): Promise<InboxCache> {
   const cache: InboxCache = { messages: new Map(), cooldownUntil: 0 }
   try {
-    const data = (await inboxCacheDoc(agencyId).get()).data()
+    const data = (await inboxCacheDoc(agencyId, companyId, docName).get()).data()
     const stored = Array.isArray(data?.messages) ? data.messages as GmailInboxSummary[] : []
     for (const item of stored) if (item?.id) cache.messages.set(item.id.replace(/^gmail:/, ""), item)
     cache.cooldownUntil = typeof data?.cooldownUntil === "number" ? data.cooldownUntil : 0
@@ -400,8 +587,8 @@ async function loadInboxCache(agencyId: string): Promise<InboxCache> {
   return cache
 }
 
-async function saveInboxCache(agencyId: string, cache: InboxCache) {
-  await inboxCacheDoc(agencyId).set({ messages: [...cache.messages.values()], cooldownUntil: cache.cooldownUntil, updatedAt: Date.now() })
+async function saveInboxCache(agencyId: string, cache: InboxCache, companyId?: string, docName = "gmailInbox") {
+  await inboxCacheDoc(agencyId, companyId, docName).set({ messages: [...cache.messages.values()], cooldownUntil: cache.cooldownUntil, updatedAt: Date.now() })
     .catch((error) => console.error("Gmail inbox cache could not be saved", error))
 }
 
@@ -412,26 +599,31 @@ function cachedInbox(cache: InboxCache, warning: string): GmailInbox {
 
 const QUOTA_WARNING = "Google is limiting how fast your mailbox can be read. Showing saved emails; new ones will appear in a minute or two."
 
-async function fetchGmailInbox(agencyId: string): Promise<GmailInbox> {
-  const token = await googleAccessTokenForAgency(agencyId)
+async function fetchGmailInbox(agencyId: string, companyId?: string, labelId?: string): Promise<GmailInbox> {
+  const token = await googleAccessTokenForAgency(agencyId, companyId)
   if (!token) return { data: [], hasMore: false }
-  const cache = await loadInboxCache(agencyId)
+  const targetLabel = labelId?.trim() || "INBOX"
+  const isInbox = targetLabel === "INBOX"
+  const docName = isInbox ? "gmailInbox" : labelCacheDocName(targetLabel)
+  const cache = await loadInboxCache(agencyId, companyId, docName)
   if (cache.cooldownUntil > Date.now()) {
     if (cache.messages.size) return cachedInbox(cache, QUOTA_WARNING)
     throw new Error(QUOTA_WARNING)
   }
+  const seedMessages = isInbox ? new Map<string, GmailInboxSummary>() : (await loadInboxCache(agencyId, companyId)).messages
   const hadCooldown = cache.cooldownUntil > 0
   cache.cooldownUntil = 0
   try {
-    // Two list calls give the newest inbox ids and which of them are unread. Only ids not seen
-    // before are read, and only their headers and snippet.
+    // Two list calls give the newest ids for this label and which of them are unread. Only ids
+    // not seen before are read, and only their headers and snippet.
+    const encodedLabel = encodeURIComponent(targetLabel)
     const [list, unreadList] = await Promise.all([
-      gmailFetch<GmailListResponse>(token, `/messages?labelIds=INBOX&maxResults=${INBOX_PAGE_SIZE}`),
-      gmailFetch<GmailListResponse>(token, `/messages?labelIds=INBOX&labelIds=UNREAD&maxResults=${INBOX_PAGE_SIZE}`),
+      gmailFetch<GmailListResponse>(token, `/messages?labelIds=${encodedLabel}&maxResults=${INBOX_PAGE_SIZE}`),
+      gmailFetch<GmailListResponse>(token, `/messages?labelIds=${encodedLabel}&labelIds=UNREAD&maxResults=${INBOX_PAGE_SIZE}`),
     ])
     const ids = (list.messages || []).map((item) => item.id).filter((id): id is string => Boolean(id))
     const unreadIds = new Set((unreadList.messages || []).map((item) => item.id).filter(Boolean))
-    const missing = ids.filter((id) => !cache.messages.has(id))
+    const missing = ids.filter((id) => !cache.messages.has(id) && !seedMessages.has(id))
     const headerQuery = SUMMARY_HEADERS.map((name) => `metadataHeaders=${name}`).join("&")
     const results = await settleInBatches(missing, 5, async (id) => {
       const summary = gmailInboxSummary(await gmailFetch<GmailMessage>(token, `/messages/${encodeURIComponent(id)}?format=metadata&${headerQuery}`))
@@ -440,38 +632,48 @@ async function fetchGmailInbox(agencyId: string): Promise<GmailInbox> {
     })
     const failed = results.find((result): result is PromiseRejectedResult => result.status === "rejected")
     if (failed && gmailQuotaExceeded(failed.reason)) cache.cooldownUntil = Date.now() + QUOTA_COOLDOWN_MS
-    // Keep only what is still in the inbox, so the cache stays small.
+    // Keep only what still has this label, so the cache stays small.
     const previous = cache.messages
-    cache.messages = new Map(ids.filter((id) => previous.has(id)).map((id) => [id, { ...previous.get(id)!, unread: unreadIds.has(id) }]))
+    cache.messages = new Map(ids.filter((id) => previous.has(id) || seedMessages.has(id)).map((id) => {
+      const entry = previous.get(id) || seedMessages.get(id)!
+      const nextUnread = unreadIds.has(id)
+      const labelSet = new Set(entry.labelIds || [])
+      labelSet.add(targetLabel)
+      if (nextUnread) labelSet.add("UNREAD")
+      else labelSet.delete("UNREAD")
+      return [id, { ...entry, unread: nextUnread, labelIds: [...labelSet] }]
+    }))
     const changed = missing.length > 0 || previous.size !== cache.messages.size || [...cache.messages].some(([id, item]) => previous.get(id)?.unread !== item.unread)
-    if (changed || failed || hadCooldown) await saveInboxCache(agencyId, cache)
+    if (changed || failed || hadCooldown) await saveInboxCache(agencyId, cache, companyId, docName)
     const data = [...cache.messages.values()].map((item) => ({ ...item, unread: Boolean(item.unread), html: null, text: null }))
     if (failed && data.length === 0) throw failed.reason
     return { data, hasMore: Boolean(list.nextPageToken), partial: Boolean(failed), warning: failed && gmailQuotaExceeded(failed.reason) ? QUOTA_WARNING : undefined }
   } catch (error) {
     if (!gmailQuotaExceeded(error)) throw error
     cache.cooldownUntil = Date.now() + QUOTA_COOLDOWN_MS
-    await saveInboxCache(agencyId, cache)
+    await saveInboxCache(agencyId, cache, companyId, docName)
     if (cache.messages.size) return cachedInbox(cache, QUOTA_WARNING)
     throw new Error(QUOTA_WARNING)
   }
 }
 
 // The inbox page and the unread badge often ask at the same moment; share one Gmail load between them.
-export function listGmailInbox(agencyId: string) {
-  const cached = inboxRequests.get(agencyId)
+export function listGmailInbox(agencyId: string, companyId?: string, labelId?: string) {
+  const targetLabel = labelId?.trim() || "INBOX"
+  const key = `${cacheKey(agencyId, companyId)}:${targetLabel}`
+  const cached = inboxRequests.get(key)
   if (cached && cached.expiresAt > Date.now()) return cached.promise
-  const promise = fetchGmailInbox(agencyId)
-  inboxRequests.set(agencyId, { promise, expiresAt: Date.now() + 30_000 })
+  const promise = fetchGmailInbox(agencyId, companyId, targetLabel)
+  inboxRequests.set(key, { promise, expiresAt: Date.now() + 30_000 })
   promise.then(
-    (result) => { if (result.partial && !result.warning && inboxRequests.get(agencyId)?.promise === promise) inboxRequests.delete(agencyId) },
-    () => { if (inboxRequests.get(agencyId)?.promise === promise) inboxRequests.delete(agencyId) },
+    (result) => { if (result.partial && !result.warning && inboxRequests.get(key)?.promise === promise) inboxRequests.delete(key) },
+    () => { if (inboxRequests.get(key)?.promise === promise) inboxRequests.delete(key) },
   )
   return promise
 }
 
-export async function getGmailMessage(agencyId: string, id: string) {
-  const token = await googleAccessTokenForAgency(agencyId)
+export async function getGmailMessage(agencyId: string, id: string, companyId?: string) {
+  const token = await googleAccessTokenForAgency(agencyId, companyId)
   if (!token) return null
   const message = await gmailFetch<GmailMessage>(token, `/messages/${encodeURIComponent(id)}?format=full`)
   const payload = gmailMessagePayload(message)
@@ -485,8 +687,8 @@ export async function getGmailMessage(agencyId: string, id: string) {
   return { ...payload, html: inlineCidImages(payload.html, images) }
 }
 
-export async function getGmailAttachment(agencyId: string, messageId: string, attachmentId: string) {
-  const token = await googleAccessTokenForAgency(agencyId)
+export async function getGmailAttachment(agencyId: string, messageId: string, attachmentId: string, companyId?: string) {
+  const token = await googleAccessTokenForAgency(agencyId, companyId)
   if (!token) return null
   const result = await gmailFetch<{ data?: string }>(token, `/messages/${encodeURIComponent(messageId)}/attachments/${encodeURIComponent(attachmentId)}`)
   return result.data ? Buffer.from(result.data, "base64url") : null

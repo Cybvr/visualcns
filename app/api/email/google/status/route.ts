@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 
 import { adminServices } from "@/lib/firebase-admin"
-import { getAgencySecret } from "@/lib/server/agency-secrets"
+import { getAgencySecret, getCompanySecret } from "@/lib/server/agency-secrets"
 import { gmailSenders, hasGmailConnection } from "@/lib/server/google-gmail"
 import { hasGoogleCalendarConnection } from "@/lib/server/google-calendar"
 
@@ -15,6 +15,23 @@ export async function GET(request: Request) {
     const account = (await db.collection("users").doc(decoded.uid).get()).data() || {}
     const agencyId = typeof account.agencyId === "string" ? account.agencyId.trim() : ""
     if (!agencyId) return NextResponse.json({ error: "Your account has no agency assigned." }, { status: 403 })
+    const companyId = new URL(request.url).searchParams.get("companyId")?.trim() || ""
+    if (companyId) {
+      const isAdmin = account.role === "admin" || account.role === "superadmin"
+      if (!isAdmin && account.companyId !== companyId) {
+        return NextResponse.json({ error: "You don't have access to this company." }, { status: 403 })
+      }
+      const org = (await db.collection("organizations").doc(companyId).get()).data()
+      if (!org || (org.agencyId && org.agencyId !== agencyId)) {
+        return NextResponse.json({ error: "Company not found." }, { status: 404 })
+      }
+      const configured = await hasGmailConnection(agencyId, companyId)
+      if (!configured) return NextResponse.json({ configured: false, calendarConfigured: false, email: null, senders: [] })
+      const email = await getCompanySecret(companyId, "GMAIL_CONNECTED_EMAIL", "")
+      let senders: Awaited<ReturnType<typeof gmailSenders>> = []
+      try { senders = await gmailSenders(agencyId, companyId) } catch { /* Connected mailbox can still send using its primary address. */ }
+      return NextResponse.json({ configured: true, calendarConfigured: false, email: email || null, senders })
+    }
     const configured = await hasGmailConnection(agencyId)
     const calendarConfigured = configured && await hasGoogleCalendarConnection(agencyId)
     if (!configured) return NextResponse.json({ configured: false, calendarConfigured: false, email: null, senders: [] })

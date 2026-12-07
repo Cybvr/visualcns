@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react"
 import { Contact } from "lucide-react"
 import { toast } from "sonner"
 
+import { useSectionCount } from "@/components/company/company-page-context"
 import { LeadFavicon, useMarketingLeads } from "@/components/company/sections/marketing-flow"
 import { CollectionView, type CollectionColumn } from "@/components/dashboard/collection-view"
 import type { ItemActions } from "@/components/dashboard/item-menu"
@@ -34,6 +35,7 @@ export function LeadsPage() {
     company,
     contact: flow?.people?.find((person) => person.customerId === company.id),
   }))
+  useSectionCount(flow ? leads.length : null)
 
   const openUrl = (url: string) => window.open(url, "_blank", "noopener,noreferrer")
 

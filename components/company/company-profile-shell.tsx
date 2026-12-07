@@ -62,6 +62,7 @@ const SUBMENU_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   leads: Contact,
   customers: Users,
   outreach: Mail,
+  email: Mail,
   ads: BadgeDollarSign,
   projects: Target,
   social: Share2,
@@ -159,6 +160,7 @@ const MENU_GROUPS = [
     { key: "audiences", label: "Audiences" },
     { key: "leads", label: "Leads" },
     { key: "outreach", label: "Outreach" },
+    { key: "email", label: "Email" },
     { key: "projects", label: "Campaigns" },
     { key: "social", label: "Social" },
     { key: "ads", label: "Ads" },
@@ -281,7 +283,7 @@ function SidebarAccount({ header = false }: { header?: boolean }) {
  * card on the tinted background and the page header inside the card.
  */
 export function CompanyProfileShell({ children }: { children: ReactNode }) {
-  const { company, sections, section, sectionHref, projects, tasks, invoices, contracts, documents, recordOpen } = useCompanyPage()
+  const { company, sections, section, sectionHref, projects, tasks, invoices, contracts, documents, recordOpen, sectionCount } = useCompanyPage()
   const { user } = useAuth()
   const pathname = usePathname()
   const pageSegment = pathname.split("/").filter(Boolean)[1]
@@ -441,7 +443,10 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               <Separator orientation="vertical" className="data-[orientation=vertical]:h-4 max-md:data-[orientation=vertical]:h-6" />
             </div>
             <div className="flex min-w-0 items-center gap-1 md:gap-3">
-              <h1 className="surface-title min-w-0 truncate max-md:[--surface-title-size:17px] md:sr-only">{pageLabel ?? company.name}</h1>
+              <h1 className="surface-title flex min-w-0 items-baseline gap-2 truncate max-md:[--surface-title-size:17px] md:sr-only">
+                <span className="truncate">{pageLabel ?? company.name}</span>
+                {pageLabel && sectionCount !== null && <span className="shrink-0 text-xs font-normal tabular-nums text-muted-foreground">{sectionCount}</span>}
+              </h1>
             </div>
             <div className="ml-auto flex shrink-0 items-center gap-1 md:gap-2">
               {user && <NotificationsButton activity={activity} hrefFor={activityHref} viewAllHref={sectionHref("activity")} />}
@@ -458,7 +463,10 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
             )}>
               {(isSettingsPage || isCheckoutPage || isPricingPage || isCartPage || isBrandKitPage || section !== "about") && pageLabel && !recordOpen && (
                 <div className="mb-0.5 flex items-center justify-between gap-3">
-                  <h2 className="surface-record-title min-w-0 truncate max-md:hidden">{pageLabel}</h2>
+                  <h2 className="surface-record-title flex min-w-0 items-baseline gap-2.5 truncate max-md:hidden">
+                    <span className="truncate">{pageLabel}</span>
+                    {sectionCount !== null && <span className="shrink-0 text-lg font-normal tabular-nums text-muted-foreground">{sectionCount}</span>}
+                  </h2>
                   {/* Pages portal their own action buttons here, opposite the title. */}
                   <div id="company-title-actions" className="ml-auto flex shrink-0 items-center gap-2" />
                 </div>

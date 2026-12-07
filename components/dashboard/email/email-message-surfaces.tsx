@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { Archive, CheckCircle2, ChevronLeft, ChevronRight, Clock, EllipsisVertical, FileText, Forward, Inbox, Mail, MailOpen, Paperclip, Reply, Trash2, X } from "lucide-react"
+import { Archive, CheckCircle2, ChevronLeft, ChevronRight, Clock, EllipsisVertical, FileText, Forward, Inbox, Mail, MailOpen, Paperclip, Reply, Tag, Trash2, X } from "lucide-react"
 import type { ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -9,10 +9,11 @@ import { CompactListSkeleton } from "@/components/dashboard/compact-list-row"
 import { cn } from "@/lib/utils"
 import type { EmailDraftRecord } from "@/lib/email-drafts"
 import { EmailContentFrame } from "./email-content-frame"
+import { EmailLabelBadge, EmailLabelPicker } from "./email-labels"
 import { EmailReaderMessageHeader, EmailReaderToolbar } from "./email-reader-header"
 import { EmailListRow } from "./email-list-row"
 import { ReceivedAttachmentGallery } from "./received-attachment-gallery"
-import type { ReceivedAttachment, ReceivedMessage, SentMessage } from "./types"
+import type { EmailLabel, ReceivedAttachment, ReceivedMessage, SentMessage } from "./types"
 
 type MessageView = "list" | "reader"
 
@@ -57,6 +58,13 @@ export type EmailMessageSurfacesProps = {
   onMarkReceivedUnread: () => void
   onToggleReceivedRead: (message: ReceivedMessage) => void
   receivedSortControl?: ReactNode
+  inboxSource?: "gmail" | "other"
+  labels?: EmailLabel[]
+  selectedLabel?: EmailLabel | null
+  onSelectLabel?: (labelId: string | null) => void
+  onToggleReceivedLabels?: (messageIds: string[], labelId: string, apply: boolean) => Promise<void> | void
+  onCreateLabel?: (input: { name: string; backgroundColor?: string; textColor?: string }) => Promise<EmailLabel | null>
+  onManageLabels?: () => void
   drafts: EmailDraftRecord[]
   visibleDrafts: EmailDraftRecord[]
   selectedDraftIds: string[]
@@ -95,6 +103,10 @@ export type EmailMessageSurfacesProps = {
   isScheduledPastDue: (message: SentMessage) => boolean
   /** A routed email detail page shows the reader without its inbox list. */
   detailOnly?: boolean
+  /** Offered on company Email when Gmail isn't connected yet (or needs reconnecting). */
+  canConnectGmail?: boolean
+  onConnectGmail?: () => void
+  connectGmailBusy?: boolean
 }
 
 export function EmailMessageSurfaces({
@@ -126,6 +138,13 @@ export function EmailMessageSurfaces({
   onMarkReceivedUnread,
   onToggleReceivedRead,
   receivedSortControl,
+  inboxSource = "other",
+  labels = [],
+  selectedLabel = null,
+  onSelectLabel,
+  onToggleReceivedLabels,
+  onCreateLabel,
+  onManageLabels,
   drafts,
   visibleDrafts,
   selectedDraftIds,
@@ -163,10 +182,22 @@ export function EmailMessageSurfaces({
   cleanSenderDisplay,
   isScheduledPastDue,
   detailOnly = false,
+  canConnectGmail = false,
+  onConnectGmail,
+  connectGmailBusy = false,
 }: EmailMessageSurfacesProps) {
   if (tab === "inbox" || tab === "updates") {
     const selectedReceivedIndex = selectedReceived ? visibleReceivedMessages.findIndex((message) => message.id === selectedReceived.id) : -1
     const selectedReceivedIsRead = selectedReceived ? readReceivedIds.includes(selectedReceived.id) : false
+    const labelMap = new Map(labels.map((label) => [label.id, label]))
+    const messageLabels = (message: ReceivedMessage): EmailLabel[] =>
+      (message.labelIds || []).map((id) => labelMap.get(id)).filter((label): label is EmailLabel => Boolean(label))
+    const selectedGmailIds = selectedReceivedIds.filter((id) => id.startsWith("gmail:"))
+    const selectedGmailLabelIds = receivedMessages
+      .filter((message) => selectedGmailIds.includes(message.id))
+      .map((message) => message.labelIds || [])
+    const selectedReceivedLabels = selectedReceived ? messageLabels(selectedReceived) : []
+    const canLabelGmail = inboxSource === "gmail" && tab === "inbox" && Boolean(onToggleReceivedLabels && onCreateLabel)
     return (
       <section className={cn(
         "flex min-h-0 w-full min-w-0 max-w-full flex-1 flex-col gap-4 lg:gap-6",
@@ -176,7 +207,11 @@ export function EmailMessageSurfaces({
           <div role="alert" className="flex items-center justify-between gap-3 border-b border-destructive/30 bg-destructive/5 px-4 py-3 text-xs leading-5 text-destructive">
             <span>{receivedError}</span>
             {receivedReconnectRequired ? (
-              <Button asChild variant="outline" size="sm"><Link href="/admin/account/integrations">Reconnect Google</Link></Button>
+              onConnectGmail ? (
+                <Button type="button" variant="outline" size="sm" onClick={onConnectGmail} disabled={connectGmailBusy}>{connectGmailBusy ? "Connecting..." : "Reconnect Google"}</Button>
+              ) : (
+                <Button asChild variant="outline" size="sm"><Link href="/admin/account/integrations">Reconnect Google</Link></Button>
+              )
             ) : (
               <Button type="button" variant="outline" size="sm" onClick={onRetryReceived} disabled={receivedLoading}>Try again</Button>
             )}
@@ -186,6 +221,25 @@ export function EmailMessageSurfaces({
           "min-h-0 shrink-0 overflow-hidden",
           detailOnly && selectedReceived ? "hidden" : mobileMessageView === "list" || !selectedReceived ? "block" : "hidden",
         )}>
+          {tab === "inbox" && selectedLabel && (
+            <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/30 px-3 py-2">
+              <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+                <Tag className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>Label:</span>
+                <EmailLabelBadge label={selectedLabel} />
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                {onManageLabels && (
+                  <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={onManageLabels}>Manage</Button>
+                )}
+                {onSelectLabel && (
+                  <Button type="button" variant="ghost" size="sm" className="h-7 gap-1 px-2 text-xs" onClick={() => onSelectLabel(null)}>
+                    <X className="size-3" aria-hidden="true" />Clear
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
           <div className={cn("flex min-h-12 items-center gap-1 border-b border-border px-2 py-1.5", selectedReceivedIds.length === 0 && "max-sm:hidden")}>
             <input
               type="checkbox"
@@ -198,6 +252,16 @@ export function EmailMessageSurfaces({
               {selectedReceivedIds.length > 0 ? `${selectedReceivedIds.length} selected` : `${receivedMessages.filter((message) => !readReceivedIds.includes(message.id)).length} unread`}
             </span>
             {receivedSortControl}
+            {canLabelGmail && (
+              <EmailLabelPicker
+                labels={labels}
+                messageLabelIds={selectedGmailLabelIds}
+                disabled={selectedGmailIds.length === 0}
+                onToggleLabel={(labelId, apply) => onToggleReceivedLabels!(selectedGmailIds, labelId, apply)}
+                onCreateLabel={onCreateLabel!}
+                onManageLabels={onManageLabels}
+              />
+            )}
             <Button type="button" variant="ghost" size="icon" className="size-8" onClick={onArchiveReceived} disabled={selectedReceivedIds.length === 0} aria-label="Archive selected messages" title="Archive selected messages"><Archive className="size-4" aria-hidden="true" /></Button>
             <Button type="button" variant="ghost" size="icon" className="size-8" onClick={onMarkReceivedRead} disabled={selectedReceivedIds.length === 0} aria-label="Mark selected messages as read" title="Mark as read"><MailOpen className="size-4" aria-hidden="true" /></Button>
             <Button type="button" variant="ghost" size="icon" className="size-8" onClick={onMarkReceivedUnread} disabled={selectedReceivedIds.length === 0} aria-label="Mark selected messages as unread" title="Mark as unread"><Mail className="size-4" aria-hidden="true" /></Button>
@@ -206,35 +270,52 @@ export function EmailMessageSurfaces({
           {receivedLoading && receivedMessages.length === 0 ? (
             <CompactListSkeleton rows={5} />
           ) : receivedMessages.length === 0 ? (
-            <div className="px-4 py-10 text-center"><Inbox className="mx-auto size-5 text-muted-foreground" aria-hidden="true" /><p className="mt-3 text-sm font-medium">{tab === "updates" ? "No updates" : "No received messages"}</p><p className="mt-1 text-xs leading-5 text-muted-foreground">{tab === "updates" ? "Visitor sign-ups and help requests appear here." : "Email sent to your connected inbox appears here."}</p></div>
+            <div className="px-4 py-10 text-center">
+              <Inbox className="mx-auto size-5 text-muted-foreground" aria-hidden="true" />
+              <p className="mt-3 text-sm font-medium">{tab === "updates" ? "No updates" : selectedLabel ? `No emails labeled "${selectedLabel.name}"` : "No received messages"}</p>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">{tab === "updates" ? "Visitor sign-ups and help requests appear here." : selectedLabel ? "Messages with this label in your Gmail mailbox appear here." : "Email sent to your connected inbox appears here."}</p>
+              {tab === "inbox" && canConnectGmail && onConnectGmail && (
+                <Button type="button" size="sm" className="mt-4" onClick={onConnectGmail} disabled={connectGmailBusy}>
+                  {connectGmailBusy ? "Connecting..." : "Connect Gmail"}
+                </Button>
+              )}
+            </div>
           ) : visibleReceivedMessages.length === 0 ? (
             <div className="px-4 py-10 text-center text-sm text-muted-foreground">No messages match your search.</div>
           ) : (
             <div className={MOBILE_LIST_CARD}>
-              {visibleReceivedMessages.map((message) => (
-                <EmailListRow
-                  key={message.id}
-                  title={resolveName(message.from)}
-                  subject={message.subject}
-                  date={message.createdAt}
-                  formattedDate={message.createdAt ? formatListDate(message.createdAt) : undefined}
-                  avatarInitials={contactInitials(resolveName(message.from), message.from)}
-                  avatarTone={contactAvatarTone(message.from)}
-                  selected={selectedReceivedId === message.id}
-                  onOpen={() => onOpenReceived(message)}
-                  onDelete={() => onDeleteReceived(message)}
-                  selectable
-                  selectionMode={selectedReceivedIds.length > 0}
-                  checked={selectedReceivedIds.includes(message.id)}
-                  onCheckedChange={(checked) => onToggleReceived(message.id, checked)}
-                  unread={!readReceivedIds.includes(message.id)}
-                  read={readReceivedIds.includes(message.id)}
-                  preview={snippet(message.text || message.snippet)}
-                  deleteLabel={`Delete message from ${message.from}`}
-                  ariaLabel={`Open received email: ${message.subject}`}
-                  compact={Boolean(selectedReceived)}
-                />
-              ))}
+              {visibleReceivedMessages.map((message) => {
+                const isGmailMessage = inboxSource === "gmail" && message.id.startsWith("gmail:")
+                return (
+                  <EmailListRow
+                    key={message.id}
+                    title={resolveName(message.from)}
+                    subject={message.subject}
+                    date={message.createdAt}
+                    formattedDate={message.createdAt ? formatListDate(message.createdAt) : undefined}
+                    avatarInitials={contactInitials(resolveName(message.from), message.from)}
+                    avatarTone={contactAvatarTone(message.from)}
+                    selected={selectedReceivedId === message.id}
+                    onOpen={() => onOpenReceived(message)}
+                    onDelete={() => onDeleteReceived(message)}
+                    selectable
+                    selectionMode={selectedReceivedIds.length > 0}
+                    checked={selectedReceivedIds.includes(message.id)}
+                    onCheckedChange={(checked) => onToggleReceived(message.id, checked)}
+                    unread={!readReceivedIds.includes(message.id)}
+                    read={readReceivedIds.includes(message.id)}
+                    preview={snippet(message.text || message.snippet)}
+                    labels={isGmailMessage ? messageLabels(message) : undefined}
+                    allLabels={isGmailMessage ? labels : undefined}
+                    appliedLabelIds={isGmailMessage ? (message.labelIds || []) : undefined}
+                    onToggleLabel={isGmailMessage && onToggleReceivedLabels ? (labelId, apply) => void onToggleReceivedLabels([message.id], labelId, apply) : undefined}
+                    onManageLabels={isGmailMessage ? onManageLabels : undefined}
+                    deleteLabel={`Delete message from ${message.from}`}
+                    ariaLabel={`Open received email: ${message.subject}`}
+                    compact={Boolean(selectedReceived)}
+                  />
+                )
+              })}
             </div>
           )}
         </aside>
@@ -242,10 +323,24 @@ export function EmailMessageSurfaces({
           <div className={cn("flex-1 flex-col overflow-hidden bg-card max-lg:min-h-[calc(100svh-8rem)] max-sm:overflow-visible max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent lg:min-h-0", detailOnly ? "rounded-none border-0" : "rounded-lg border border-border", mobileMessageView === "reader" ? "flex" : "hidden")}>
             <EmailReaderToolbar
               onBack={onClearReceived}
-              backLabel={tab === "updates" ? "Back to updates" : "Back to inbox"}
+              backLabel={tab === "updates" ? "Back to updates" : selectedLabel ? `Back to ${selectedLabel.name}` : "Back to inbox"}
               actions={(
                 <>
                   <span className="flex items-center sm:hidden">
+                    {canLabelGmail && selectedReceived.id.startsWith("gmail:") && (
+                      <EmailLabelPicker
+                        labels={labels}
+                        messageLabelIds={[selectedReceived.labelIds || []]}
+                        onToggleLabel={(labelId, apply) => onToggleReceivedLabels!([selectedReceived.id], labelId, apply)}
+                        onCreateLabel={onCreateLabel!}
+                        onManageLabels={onManageLabels}
+                        trigger={
+                          <Button type="button" variant="ghost" size="icon" className="size-10" aria-label="Labels" title="Labels">
+                            <Tag className="size-[18px]" aria-hidden="true" />
+                          </Button>
+                        }
+                      />
+                    )}
                     <Button type="button" variant="ghost" size="icon" className="size-10" onClick={() => onReplyReceived(selectedReceived)} aria-label="Reply" title="Reply"><Reply className="size-[18px]" aria-hidden="true" /></Button>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -263,6 +358,20 @@ export function EmailMessageSurfaces({
                   <span className="hidden items-center sm:flex">
                     <Button type="button" variant="ghost" size="icon" className="size-9" onClick={() => onReplyReceived(selectedReceived)} aria-label="Reply" title="Reply"><Reply className="size-[18px]" aria-hidden="true" /></Button>
                     <Button type="button" variant="ghost" size="icon" className="size-9" onClick={() => onForwardReceived(selectedReceived)} aria-label="Forward" title="Forward"><Forward className="size-[18px]" aria-hidden="true" /></Button>
+                    {canLabelGmail && selectedReceived.id.startsWith("gmail:") && (
+                      <EmailLabelPicker
+                        labels={labels}
+                        messageLabelIds={[selectedReceived.labelIds || []]}
+                        onToggleLabel={(labelId, apply) => onToggleReceivedLabels!([selectedReceived.id], labelId, apply)}
+                        onCreateLabel={onCreateLabel!}
+                        onManageLabels={onManageLabels}
+                        trigger={
+                          <Button type="button" variant="ghost" size="icon" className="size-9" aria-label="Labels" title="Labels">
+                            <Tag className="size-[18px]" aria-hidden="true" />
+                          </Button>
+                        }
+                      />
+                    )}
                     <Button type="button" variant="ghost" size="icon" className="size-9" onClick={() => onArchiveReceivedMessage(selectedReceived)} aria-label="Archive message" title="Archive"><Archive className="size-[18px]" aria-hidden="true" /></Button>
                     <Button type="button" variant="ghost" size="icon" className="size-9" onClick={() => onDeleteReceived(selectedReceived)} aria-label="Delete message" title="Delete"><Trash2 className="size-[18px]" aria-hidden="true" /></Button>
                     <Button type="button" variant="ghost" size="icon" className="size-9" onClick={() => onToggleReceivedRead(selectedReceived)} aria-label={selectedReceivedIsRead ? "Mark as unread" : "Mark as read"} title={selectedReceivedIsRead ? "Mark as unread" : "Mark as read"}>{selectedReceivedIsRead ? <Mail className="size-[18px]" aria-hidden="true" /> : <MailOpen className="size-[18px]" aria-hidden="true" />}</Button>
@@ -282,8 +391,19 @@ export function EmailMessageSurfaces({
                 details={[`From ${resolveName(selectedReceived.from)} <${senderAddress(selectedReceived.from)}>`, `To ${selectedReceived.to.join(", ") || "hello@mail.visualcns.com"}`]}
                 date={selectedReceived.createdAt}
                 formatDate={formatMessageDate}
-                status={<span className="text-[11px] text-neutral-600">{tab === "updates" ? "Updates" : "Inbox"}</span>}
-              />
+                status={<span className="text-[11px] text-neutral-600">{tab === "updates" ? "Updates" : selectedLabel && !selectedReceived.labelIds?.includes("INBOX") ? selectedLabel.name : "Inbox"}</span>}
+              >
+                {canLabelGmail && selectedReceived.id.startsWith("gmail:") && selectedReceivedLabels.length > 0 && (
+                  selectedReceivedLabels.map((label) => (
+                    <EmailLabelBadge
+                      key={label.id}
+                      label={label}
+                      onClick={onSelectLabel ? () => onSelectLabel(label.id) : undefined}
+                      onRemove={onToggleReceivedLabels ? () => void onToggleReceivedLabels([selectedReceived.id], label.id, false) : undefined}
+                    />
+                  ))
+                )}
+              </EmailReaderMessageHeader>
               {loadingReceivedId === selectedReceived.id ? <div className="space-y-4 p-6" role="status" aria-label="Loading message"><Skeleton className="h-6 w-2/3" /><Skeleton className="h-4 w-1/3" /><Skeleton className="h-32 w-full" /><Skeleton className="h-4 w-4/5" /><Skeleton className="h-4 w-3/5" /></div> : (
                 <>
                   <EmailContentFrame

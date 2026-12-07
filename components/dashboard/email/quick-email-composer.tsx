@@ -71,6 +71,7 @@ export function QuickEmailComposer({
   threading,
   draft,
   templateId,
+  companyScope,
   onSent,
   onDraftSaved,
   onDraftTrashed,
@@ -96,14 +97,17 @@ export function QuickEmailComposer({
   draft?: EmailDraftRecord
   /** A template to start from. */
   templateId?: string
+  /** When set, scopes lists, templates, drafts, contacts, branding and Gmail to this company. */
+  companyScope?: { id: string; name: string; logoUrl?: string; website?: string; address?: string; phone?: string }
   onSent?: (message: SentMessage) => void
   onDraftSaved?: (draft: EmailDraftRecord) => void
   onDraftTrashed?: (draft: EmailDraftRecord) => void
 }) {
   const { user, appUser, isAdmin, isImpersonating } = useAuth()
+  const scopedToCompany = Boolean(companyScope)
   // An admin "viewing as" a client sees only what that client sees.
-  const showOpsDetail = isAdmin && !isImpersonating
-  const workspaceId = appUser?.companyId || user?.uid || "workspace"
+  const showOpsDetail = !scopedToCompany && isAdmin && !isImpersonating
+  const workspaceId = companyScope?.id || appUser?.companyId || user?.uid || "workspace"
   const firstName = name?.trim().split(/\s+/)[0] || "there"
   const startingBody = initialBody
     ? (initialBody.includes("<") ? initialBody : plainTextToEditorHtml(initialBody))
@@ -206,8 +210,36 @@ export function QuickEmailComposer({
     getEmailLists(workspaceId, showOpsDetail)
       .then((rows) => { if (active) setLists(rows) })
       .catch(() => { if (active) setLists([]) })
-    // Agency people only: a client's view doesn't list everyone.
-    if (showOpsDetail) {
+    // Agency people only: a client's view doesn't list everyone. Company pages load their own Marketing leads.
+    if (scopedToCompany && user) {
+      void user.getIdToken()
+        .then((idToken) => fetch(`/api/marketing?companyId=${encodeURIComponent(workspaceId)}`, { headers: { Authorization: `Bearer ${idToken}` }, cache: "no-store" }))
+        .then((response) => response.ok ? response.json() : null)
+        .then((data: { flow?: { people?: Array<{ name?: string; company?: string; email?: string }>; emails?: Array<{ to?: string }> } } | null) => {
+          if (!active || !data?.flow) return
+          const seen = new Set<string>()
+          const leadContacts: EmailContact[] = []
+          for (const person of data.flow.people ?? []) {
+            const addr = person.email?.trim().toLowerCase()
+            if (!addr || seen.has(addr)) continue
+            seen.add(addr)
+            leadContacts.push({
+              email: addr,
+              label: [person.company, person.name].filter(Boolean).join(" · ") || addr,
+              name: person.name?.trim() || person.company?.trim() || addr.split("@")[0],
+              companyId: workspaceId,
+            })
+          }
+          for (const item of data.flow.emails ?? []) {
+            const addr = item.to?.trim().toLowerCase()
+            if (!addr || seen.has(addr)) continue
+            seen.add(addr)
+            leadContacts.push({ email: addr, label: addr, name: addr.split("@")[0], companyId: workspaceId })
+          }
+          setContacts(leadContacts)
+        })
+        .catch(() => { if (active) setContacts([]) })
+    } else if (showOpsDetail) {
       getUsers()
         .then((users) => {
           if (!active) return
@@ -229,13 +261,23 @@ export function QuickEmailComposer({
         .catch(() => { if (active) setContacts([]) })
     }
     return () => { active = false }
-  }, [open, showOpsDetail, user?.uid, workspaceId])
+  }, [open, scopedToCompany, showOpsDetail, user, user?.uid, workspaceId])
 
   useEffect(() => {
+    if (companyScope) {
+      setBusinessProfile({
+        name: companyScope.name,
+        logoUrl: companyScope.logoUrl,
+        website: companyScope.website,
+        address: companyScope.address,
+        phone: companyScope.phone,
+      })
+      return
+    }
     let active = true
     void getBusinessProfile().then((profile) => { if (active) setBusinessProfile(profile) })
     return () => { active = false }
-  }, [])
+  }, [companyScope])
 
   const selectedList = lists.find((list) => list.id === selectedListId) ?? null
 
@@ -345,8 +387,9 @@ export function QuickEmailComposer({
   useEffect(() => {
     if (!user) return
     let active = true
+    const statusUrl = scopedToCompany ? `/api/email/google/status?companyId=${encodeURIComponent(workspaceId)}` : "/api/email/google/status"
     void user.getIdToken()
-      .then((idToken) => fetch("/api/email/google/status", { headers: { Authorization: `Bearer ${idToken}` }, cache: "no-store" }))
+      .then((idToken) => fetch(statusUrl, { headers: { Authorization: `Bearer ${idToken}` }, cache: "no-store" }))
       .then(async (response) => {
         const result = await response.json().catch(() => ({})) as { configured?: boolean; email?: string | null; senders?: Array<{ display?: string; email?: string }> }
         if (!active || !result.configured) return
@@ -357,7 +400,7 @@ export function QuickEmailComposer({
       })
       .catch(() => undefined)
     return () => { active = false }
-  }, [user])
+  }, [scopedToCompany, user, workspaceId])
 
   function close() {
     setComposerPreviewOpen(false)
@@ -476,7 +519,7 @@ export function QuickEmailComposer({
           from: senderAddress,
           brand: businessProfile,
           cta: composeContext?.ctaUrl ? { text: composeContext.ctaText || "Open your company page", url: composeContext.ctaUrl } : undefined,
-          companyId: composeContext?.companyId,
+          companyId: composeContext?.companyId || (scopedToCompany ? workspaceId : undefined),
           projectId: composeContext?.projectId,
           documentType: composeContext?.documentType,
           documentId: composeContext?.documentId,
@@ -488,7 +531,7 @@ export function QuickEmailComposer({
             to: recipientsLabel,
             createdAt: new Date().toISOString(),
             recipients: recipientRecords,
-            companyName: composeContext?.companyName || companyName?.trim() || undefined,
+            companyName: composeContext?.companyName || companyName?.trim() || companyScope?.name || undefined,
             projectName: composeContext?.projectName,
             documentTitle: composeContext?.documentTitle,
           },

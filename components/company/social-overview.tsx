@@ -5,7 +5,7 @@ import Link from "next/link"
 import { ChevronLeft, ImageIcon, ImagePlus, Loader2, X } from "lucide-react"
 import { toast } from "sonner"
 
-import { useCompanyPage } from "@/components/company/company-page-context"
+import { useCompanyPage, useSectionCount } from "@/components/company/company-page-context"
 import { formatWhen, PlatformPreviews, PublishPostDialog } from "@/components/company/publish-post-dialog"
 import { CampaignBrandContext, CampaignPostViewDialog, postLabel, postMediaType } from "@/components/dashboard/campaign-creatives"
 import { SocialConnectDialog } from "@/components/company/social-connect-dialog"
@@ -187,6 +187,7 @@ export function SocialOverview() {
     () => posts.filter((post) => isSocialPost(post) || isCampaignContent(post)).sort((a, b) => postTime(b) - postTime(a)),
     [posts],
   )
+  useSectionCount(loaded ? allPosts.length : null)
   const postNumbers = new Map(numbers.posts.map((item) => [item.creativeId, item]))
   const accountNumbers = new Map(numbers.accounts.map((item) => [item.id, item]))
   const accounts = (info?.accounts ?? []).filter((account) => account.status !== "disconnected")

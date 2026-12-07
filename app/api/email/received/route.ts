@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
-import { adminServices } from "@/lib/firebase-admin"
 import { cidReferences, inlineCidImages, normalizeCid } from "@/lib/server/inline-email-images"
-import { changeGmailMessage, getGmailAttachment, getGmailMessage, gmailReconnectRequired, hasStoredGmailConnection, listGmailInbox } from "@/lib/server/google-gmail"
+import { resolveEmailCaller } from "@/lib/server/email-caller"
+import { changeGmailMessage, getGmailAttachment, getGmailMessage, gmailReconnectRequired, hasStoredGmailConnection, listGmailInbox, modifyGmailMessageLabels } from "@/lib/server/google-gmail"
 
 type ReceivedEmail = {
   id?: string
@@ -104,34 +104,25 @@ async function resendRequest(path: string) {
 }
 
 export async function GET(request: Request) {
-  const authorization = request.headers.get("authorization")
-  const idToken = authorization?.startsWith("Bearer ") ? authorization.slice(7) : ""
-  if (!idToken) return NextResponse.json({ error: "Your session has expired. Sign in again and retry." }, { status: 401 })
-  const { auth, db } = adminServices()
-  const decoded = await auth.verifyIdToken(idToken).catch(() => null)
-  if (!decoded) {
-    return NextResponse.json({ error: "Your session has expired. Sign in again and retry." }, { status: 401 })
-  }
-  const account = (await db.collection("users").doc(decoded.uid).get()).data()
-  const agencyId = typeof account?.agencyId === "string" ? account.agencyId.trim() : ""
-  if (!agencyId || (account?.role !== "admin" && account?.role !== "superadmin")) {
-    return NextResponse.json({ error: "You don't have access to this inbox." }, { status: 403 })
-  }
-  const inboxEvents = db.collection("agencies").doc(agencyId).collection("emailInboxEvents")
-  const gmailConnected = await hasStoredGmailConnection(agencyId)
-
   const params = new URL(request.url).searchParams
+  const caller = await resolveEmailCaller(request, params.get("companyId") || "")
+  if ("error" in caller) return caller.error
+  const { db, agencyId, companyId } = caller
+  const inboxEvents = db.collection("agencies").doc(agencyId).collection("emailInboxEvents")
+  const gmailConnected = await hasStoredGmailConnection(agencyId, companyId || undefined)
+
   const emailId = params.get("id")?.trim()
   const attachmentId = params.get("attachment")?.trim()
+  const labelId = params.get("labelId")?.trim() || ""
   if (emailId && attachmentId) {
     const filename = params.get("filename")?.trim() || "attachment"
     const contentType = params.get("type")?.trim() || "application/octet-stream"
     if (emailId.startsWith("gmail:")) {
       if (!gmailConnected) return NextResponse.json({ error: "Google mailbox is not connected." }, { status: 503 })
-      const data = await getGmailAttachment(agencyId, emailId.slice(6), attachmentId).catch(() => null)
+      const data = await getGmailAttachment(agencyId, emailId.slice(6), attachmentId, companyId || undefined).catch(() => null)
       return data ? attachmentResponse(data, filename, contentType) : NextResponse.json({ error: "Attachment not found." }, { status: 404 })
     }
-    if (emailId.startsWith("local:") || !process.env.RESEND_API_KEY) return NextResponse.json({ error: "Attachment not found." }, { status: 404 })
+    if (companyId || emailId.startsWith("local:") || !process.env.RESEND_API_KEY) return NextResponse.json({ error: "Attachment not found." }, { status: 404 })
     const { response, result } = await resendRequest(`/emails/receiving/${encodeURIComponent(emailId)}/attachments/${encodeURIComponent(attachmentId)}`)
     const file = result as { download_url?: string; filename?: string; content_type?: string } | null
     if (!response?.ok || !file?.download_url) return NextResponse.json({ error: "Attachment not found." }, { status: 404 })
@@ -150,7 +141,7 @@ export async function GET(request: Request) {
   if (emailId?.startsWith("gmail:")) {
     if (!gmailConnected) return NextResponse.json({ error: "Google mailbox is not connected." }, { status: 503 })
     try {
-      const email = await getGmailMessage(agencyId, emailId.slice(6))
+      const email = await getGmailMessage(agencyId, emailId.slice(6), companyId || undefined)
       return email ? NextResponse.json(email) : NextResponse.json({ error: "Message not found." }, { status: 404 })
     } catch {
       return NextResponse.json({ error: "The Google message could not be loaded." }, { status: 502 })
@@ -158,6 +149,48 @@ export async function GET(request: Request) {
   }
 
   if (!emailId) {
+    if (companyId) {
+      if (!gmailConnected) return NextResponse.json({ data: [], source: "other", hasMore: false, canConnectGmail: true })
+      try {
+        const gmail = await listGmailInbox(agencyId, companyId, labelId || undefined)
+        return NextResponse.json({ data: gmail.data, source: "gmail", hasMore: gmail.hasMore, partial: gmail.partial, warning: gmail.warning })
+      } catch (error) {
+        const reconnectRequired = gmailReconnectRequired(error)
+        return NextResponse.json({
+          data: [],
+          source: "gmail",
+          hasMore: false,
+          partial: true,
+          reconnectRequired,
+          warning: reconnectRequired
+            ? "Your Google mailbox connection no longer works. Reconnect Google to load your emails."
+            : error instanceof Error
+              ? `Google inbox could not be loaded: ${error.message}`
+              : "Google inbox could not be loaded. Try again in a moment.",
+        })
+      }
+    }
+    if (labelId) {
+      if (!gmailConnected) return NextResponse.json({ data: [], source: "other", hasMore: false })
+      try {
+        const gmail = await listGmailInbox(agencyId, undefined, labelId)
+        return NextResponse.json({ data: gmail.data, source: "gmail", hasMore: gmail.hasMore, partial: gmail.partial, warning: gmail.warning })
+      } catch (error) {
+        const reconnectRequired = gmailReconnectRequired(error)
+        return NextResponse.json({
+          data: [],
+          source: "gmail",
+          hasMore: false,
+          partial: true,
+          reconnectRequired,
+          warning: reconnectRequired
+            ? "Your Google mailbox connection no longer works. The account may have been moved or deleted. Reconnect Google to load your emails."
+            : error instanceof Error
+              ? `Google label could not be loaded: ${error.message}`
+              : "Google label could not be loaded. Try again in a moment.",
+        })
+      }
+    }
     const events = await inboxEvents.orderBy("createdAt", "desc").limit(100).get()
     const localMessages = events.docs.map((event) => localInboxPayload(event.id, event.data()))
     if (gmailConnected) {
@@ -229,23 +262,44 @@ export async function GET(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const authorization = request.headers.get("authorization")
-  const idToken = authorization?.startsWith("Bearer ") ? authorization.slice(7) : ""
-  if (!idToken) return NextResponse.json({ error: "Your session has expired. Sign in again and retry." }, { status: 401 })
-  const { auth, db } = adminServices()
-  const decoded = await auth.verifyIdToken(idToken).catch(() => null)
-  if (!decoded) return NextResponse.json({ error: "Your session has expired. Sign in again and retry." }, { status: 401 })
-  const account = (await db.collection("users").doc(decoded.uid).get()).data()
-  const agencyId = typeof account?.agencyId === "string" ? account.agencyId.trim() : ""
-  if (!agencyId || (account?.role !== "admin" && account?.role !== "superadmin")) {
-    return NextResponse.json({ error: "You don't have access to this inbox." }, { status: 403 })
+  const payload = await request.json().catch(() => ({})) as {
+    id?: string
+    ids?: string[]
+    action?: string
+    addLabelIds?: string[]
+    removeLabelIds?: string[]
+    companyId?: string
   }
-  const payload = await request.json().catch(() => ({})) as { id?: string; action?: string }
+  const caller = await resolveEmailCaller(request, payload.companyId || "")
+  if ("error" in caller) return caller.error
+  const { agencyId, companyId } = caller
+
+  if (payload.action === "labels") {
+    const rawIds = (Array.isArray(payload.ids) ? payload.ids : payload.id ? [payload.id] : [])
+      .filter((item): item is string => typeof item === "string" && /^gmail:[a-zA-Z0-9]+$/.test(item))
+      .map((item) => item.slice(6))
+    const addLabelIds = Array.isArray(payload.addLabelIds)
+      ? payload.addLabelIds.filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+      : []
+    const removeLabelIds = Array.isArray(payload.removeLabelIds)
+      ? payload.removeLabelIds.filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+      : []
+    if (rawIds.length === 0 || (addLabelIds.length === 0 && removeLabelIds.length === 0)) {
+      return NextResponse.json({ error: "Select at least one Gmail message and label change." }, { status: 400 })
+    }
+    try {
+      await modifyGmailMessageLabels(agencyId, rawIds, addLabelIds, removeLabelIds, companyId || undefined)
+      return NextResponse.json({ ok: true })
+    } catch (error) {
+      return NextResponse.json({ error: error instanceof Error ? error.message : "Google message labels could not be updated." }, { status: 502 })
+    }
+  }
+
   if (!payload.id?.startsWith("gmail:") || !/^gmail:[a-zA-Z0-9]+$/.test(payload.id) || !["read", "unread", "archive", "trash", "restore"].includes(payload.action || "")) {
     return NextResponse.json({ error: "Invalid Gmail message action." }, { status: 400 })
   }
   try {
-    await changeGmailMessage(agencyId, payload.id.slice(6), payload.action as "read" | "unread" | "archive" | "trash" | "restore")
+    await changeGmailMessage(agencyId, payload.id.slice(6), payload.action as "read" | "unread" | "archive" | "trash" | "restore", companyId || undefined)
     return NextResponse.json({ ok: true })
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Google message could not be updated." }, { status: 502 })

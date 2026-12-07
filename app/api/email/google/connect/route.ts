@@ -17,7 +17,7 @@ function encodeState(value: Record<string, unknown>) {
   return `${payload}.${signature}`
 }
 
-async function callerFromRequest(request: Request) {
+async function callerFromRequest(request: Request, companyId: string) {
   const authorization = request.headers.get("authorization")
   const idToken = authorization?.startsWith("Bearer ") ? authorization.slice(7) : ""
   if (!idToken) return null
@@ -27,26 +27,45 @@ async function callerFromRequest(request: Request) {
     const snapshot = await db.collection("users").doc(decoded.uid).get()
     if (!snapshot.exists) return null
     const data = snapshot.data() || {}
-    if (data.role !== "admin" && data.role !== "superadmin") return null
-    return { uid: decoded.uid, data }
+    const isAdmin = data.role === "admin" || data.role === "superadmin"
+    if (!isAdmin && (!companyId || data.companyId !== companyId)) return null
+    return { uid: decoded.uid, data, db }
   } catch {
     return null
   }
 }
 
 export async function GET(request: Request) {
-  const caller = await callerFromRequest(request)
-  if (!caller) return NextResponse.json({ error: "Only an agency admin can connect the mailbox." }, { status: 403 })
+  const params = new URL(request.url).searchParams
+  const companyId = params.get("companyId")?.trim() || ""
+  const rawReturnTo = params.get("returnTo")?.trim() || ""
+  const returnTo = rawReturnTo.startsWith("/") && !rawReturnTo.startsWith("//") ? rawReturnTo : ""
+
+  const caller = await callerFromRequest(request, companyId)
+  if (!caller) return NextResponse.json({ error: "You don't have permission to connect this mailbox." }, { status: 403 })
   let agencyId: string
   try {
     agencyId = requireAgencyId(caller.data)
   } catch {
     return NextResponse.json({ error: "Your account has no agency assigned." }, { status: 403 })
   }
+  if (companyId) {
+    const org = (await caller.db.collection("organizations").doc(companyId).get()).data()
+    if (!org || (org.agencyId && org.agencyId !== agencyId)) {
+      return NextResponse.json({ error: "Company not found." }, { status: 404 })
+    }
+  }
 
   try {
     const config = googleOAuthConfig()
-    const state = encodeState({ uid: caller.uid, agencyId, exp: Date.now() + 10 * 60 * 1000, nonce: randomBytes(16).toString("hex") })
+    const state = encodeState({
+      uid: caller.uid,
+      agencyId,
+      ...(companyId ? { companyId } : {}),
+      ...(returnTo ? { returnTo } : {}),
+      exp: Date.now() + 10 * 60 * 1000,
+      nonce: randomBytes(16).toString("hex"),
+    })
     const url = new URL("https://accounts.google.com/o/oauth2/v2/auth")
     url.searchParams.set("client_id", config.clientId)
     url.searchParams.set("redirect_uri", config.redirectUri)
@@ -60,14 +79,13 @@ export async function GET(request: Request) {
     const response = NextResponse.json({ url: url.toString() })
     response.cookies.set(STATE_COOKIE, state, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
-      maxAge: 10 * 60,
+      secure: new URL(config.redirectUri).protocol === "https:",
       path: "/api/email/google",
+      maxAge: 10 * 60,
     })
     return response
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Google mailbox setup is not configured yet." }, { status: 503 })
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Google connection is not configured." }, { status: 503 })
   }
 }
-

@@ -5,7 +5,7 @@ import { FieldValue } from "firebase-admin/firestore"
 import { adminServices } from "@/lib/firebase-admin"
 import { normalizeSubscriptionEmail, subscriptionDocumentId, unsubscribeUrl } from "@/lib/email-unsubscribe"
 import { markdownToHtml } from "@/lib/markdown"
-import { getAgencySecret, recordAgencyUsage } from "@/lib/server/agency-secrets"
+import { getAgencySecret, getCompanySecret, recordAgencyUsage } from "@/lib/server/agency-secrets"
 import { requireAgencyId } from "@/lib/require-agency-id"
 import { parseEmailList } from "@/lib/email-composer"
 import { styleEmailButtons } from "@/lib/email-buttons"
@@ -136,7 +136,34 @@ async function getAdminCaller(idToken: string) {
   }
 }
 
-async function getMarketingRecipients(recipients: string[], agencyId: string) {
+async function getCompanyLeadEmails(db: ReturnType<typeof adminServices>["db"], companyId: string) {
+  const [flowSnapshot, listSnapshot] = await Promise.all([
+    db.collection("marketingFlows").doc(companyId).get(),
+    db.collection("emailLists").where("companyId", "==", companyId).get(),
+  ])
+  const flow = (flowSnapshot.data()?.flow || {}) as { people?: Array<{ email?: string }>; emails?: Array<{ to?: string }> }
+  const emails = new Set<string>()
+  for (const person of flow.people ?? []) {
+    const email = String(person.email || "").trim().toLowerCase()
+    if (email) emails.add(email)
+  }
+  for (const draft of flow.emails ?? []) {
+    const email = String(draft.to || "").trim().toLowerCase()
+    if (email) emails.add(email)
+  }
+  for (const doc of listSnapshot.docs) {
+    const list = doc.data()?.contactEmails
+    if (Array.isArray(list)) {
+      for (const item of list) {
+        const email = String(item || "").trim().toLowerCase()
+        if (email) emails.add(email)
+      }
+    }
+  }
+  return emails
+}
+
+async function getMarketingRecipients(recipients: string[], agencyId: string, scopedCompanyId = "") {
   const { db } = adminServices()
   const clientSnapshot = await db.collection("users").where("agencyId", "==", agencyId).where("role", "==", "client").get()
   const subscribedByDefault = new Set(
@@ -144,6 +171,10 @@ async function getMarketingRecipients(recipients: string[], agencyId: string) {
       .map((item) => normalizeSubscriptionEmail(String(item.data().email || "")))
       .filter(Boolean),
   )
+  if (scopedCompanyId) {
+    const leadEmails = await getCompanyLeadEmails(db, scopedCompanyId)
+    for (const email of leadEmails) subscribedByDefault.add(normalizeSubscriptionEmail(email))
+  }
   const normalizedRecipients = Array.from(new Set(recipients.map(normalizeSubscriptionEmail)))
   const unknownRecipients = normalizedRecipients.filter((email) => !subscribedByDefault.has(email))
   const suppressionSnapshots = await Promise.all(
@@ -264,7 +295,9 @@ async function releaseWelcomeEmail(claim: WelcomeClaim) {
 export async function GET(request: Request) {
   const from = normalizeEmailAddress(process.env.EMAIL_FROM || "")
   const replyTo = normalizeEmailAddress(process.env.EMAIL_REPLY_TO || "") || from
-  const emailId = new URL(request.url).searchParams.get("id")?.trim()
+  const params = new URL(request.url).searchParams
+  const emailId = params.get("id")?.trim()
+  const companyIdParam = params.get("companyId")?.trim() || ""
 
   if (emailId) {
     const authorization = request.headers.get("authorization")
@@ -277,17 +310,19 @@ export async function GET(request: Request) {
     const caller = await getAdminCaller(idToken)
     if (!caller) return NextResponse.json({ error: "Your account has no agency assigned." }, { status: 403 })
     const agencyId = requireAgencyId(caller.data)
-    // Admins can open any sent email; everyone else only the ones they sent.
-    if (caller.data.role !== "admin" && caller.data.role !== "superadmin") {
+    const isAdmin = caller.data.role === "admin" || caller.data.role === "superadmin"
+    const scopedCompanyId = companyIdParam || (!isAdmin ? String(caller.data.companyId || "") : "")
+    // Admins can open any sent email; everyone else only their company's.
+    if (!isAdmin) {
       const record = (await caller.db.collection("emailMessages").doc(emailId).get()).data()
-      if (record?.agencyId !== agencyId || record?.createdBy !== caller.uid) {
+      if (record?.agencyId !== agencyId || record?.companyId !== caller.data.companyId) {
         return NextResponse.json({ error: "The sent email could not be loaded." }, { status: 404 })
       }
     }
 
     if (emailId.startsWith("gmail:")) {
       try {
-        const email = await getGmailMessage(agencyId, emailId.slice(6))
+        const email = await getGmailMessage(agencyId, emailId.slice(6), scopedCompanyId || undefined)
         if (!email) return NextResponse.json({ error: "The sent email could not be loaded." }, { status: 404 })
         return NextResponse.json({ ...email, id: emailId, replyTo: email.headers?.["reply-to"] || null, scheduledAt: null, lastEvent: "delivered" })
       } catch {
@@ -467,6 +502,15 @@ export async function POST(request: Request) {
   const caller = await getAdminCaller(idToken)
   if (!caller) return NextResponse.json({ error: "Your account has no agency assigned." }, { status: 403 })
   const agencyId = requireAgencyId(caller.data)
+  const callerIsAdmin = caller.data.role === "admin" || caller.data.role === "superadmin"
+  const scopedCompanyId = context.companyId || (!callerIsAdmin ? String(caller.data.companyId || "") : "")
+  if (scopedCompanyId && !callerIsAdmin && caller.data.companyId !== scopedCompanyId) {
+    return NextResponse.json({ error: "You don't have access to this company." }, { status: 403 })
+  }
+  const scopedOrg = scopedCompanyId ? (await caller.db.collection("organizations").doc(scopedCompanyId).get()).data() : undefined
+  if (scopedCompanyId && (!scopedOrg || (scopedOrg.agencyId && scopedOrg.agencyId !== agencyId))) {
+    return NextResponse.json({ error: "Company not found." }, { status: 404 })
+  }
   if (storedAttachments.length) {
     const ownedPrefix = `email-attachments/${caller.uid}/`
     if (storedAttachments.some((attachment) => !attachment.storagePath.startsWith(ownedPrefix))) {
@@ -495,25 +539,39 @@ export async function POST(request: Request) {
     }
   }
   if (caller && !payload.brand) {
-    const agency = (await caller.db.collection("agencies").doc(agencyId).get()).data() || {}
-    payload.brand = {
-      name: typeof agency.name === "string" ? agency.name : undefined,
-      logoUrl: typeof agency.logoUrl === "string" ? agency.logoUrl : undefined,
-      email: typeof agency.senderEmail === "string" ? agency.senderEmail : undefined,
+    if (scopedOrg) {
+      payload.brand = {
+        name: typeof scopedOrg.name === "string" ? scopedOrg.name : undefined,
+        logoUrl: typeof scopedOrg.logoUrl === "string" ? scopedOrg.logoUrl : undefined,
+        website: typeof scopedOrg.website === "string" ? scopedOrg.website : undefined,
+        address: typeof scopedOrg.address === "string" ? scopedOrg.address : undefined,
+        phone: typeof scopedOrg.phone === "string" ? scopedOrg.phone : undefined,
+      }
+    } else {
+      const agency = (await caller.db.collection("agencies").doc(agencyId).get()).data() || {}
+      payload.brand = {
+        name: typeof agency.name === "string" ? agency.name : undefined,
+        logoUrl: typeof agency.logoUrl === "string" ? agency.logoUrl : undefined,
+        email: typeof agency.senderEmail === "string" ? agency.senderEmail : undefined,
+      }
     }
   }
   apiKey = await getAgencySecret(agencyId, "RESEND_API_KEY", apiKey)
   const resendFrom = normalizeEmailAddress(await getAgencySecret(agencyId, "EMAIL_FROM", from))
   from = resendFrom
-  const configuredReplyTo = normalizeEmailAddress(await getAgencySecret(agencyId, "EMAIL_REPLY_TO", process.env.EMAIL_REPLY_TO || ""))
+  const companyReplyTo = scopedCompanyId ? normalizeEmailAddress(String(caller.data.email || scopedOrg?.email || "")) : ""
+  const configuredReplyTo = companyReplyTo || normalizeEmailAddress(await getAgencySecret(agencyId, "EMAIL_REPLY_TO", process.env.EMAIL_REPLY_TO || ""))
   replyTo = configuredReplyTo || from
-  const gmailConnected = await hasGmailConnection(agencyId)
+  const gmailScopeCompanyId = scopedCompanyId || undefined
+  const gmailConnected = await hasGmailConnection(agencyId, gmailScopeCompanyId)
   let gmailAvailableSenders: Awaited<ReturnType<typeof gmailSenders>> = []
   if (gmailConnected) {
-    try { gmailAvailableSenders = await gmailSenders(agencyId) } catch { gmailAvailableSenders = [] }
+    try { gmailAvailableSenders = await gmailSenders(agencyId, gmailScopeCompanyId) } catch { gmailAvailableSenders = [] }
   }
   const history = payload.history && typeof payload.history === "object" ? payload.history : {}
-  const gmailConnectedEmail = gmailConnected ? normalizeEmailAddress(await getAgencySecret(agencyId, "GMAIL_CONNECTED_EMAIL", "")) : ""
+  const gmailConnectedEmail = gmailConnected
+    ? normalizeEmailAddress(gmailScopeCompanyId ? await getCompanySecret(gmailScopeCompanyId, "GMAIL_CONNECTED_EMAIL", "") : await getAgencySecret(agencyId, "GMAIL_CONNECTED_EMAIL", ""))
+    : ""
   if (!from) from = gmailAvailableSenders[0]?.display || gmailConnectedEmail
   replyTo = configuredReplyTo || from
   const gmailSenderEmails = new Set(gmailAvailableSenders.map((item) => extractEmailAddress(item.display).toLowerCase()))
@@ -579,33 +637,38 @@ export async function POST(request: Request) {
   if (!text || text.length > 20_000) {
     return NextResponse.json({ error: "Add a message no longer than 20,000 characters." }, { status: 400 })
   }
-  const callerIsAdmin = caller?.data.role === "admin" || caller?.data.role === "superadmin"
   if (context.documentId && (!caller || !callerIsAdmin)) {
     return NextResponse.json({ error: "Only an agency admin can send contextual client communication." }, { status: 403 })
   }
-  // Clients can only email people who have an account here, so the mailbox can't be used to email strangers.
-  if (!callerIsAdmin && !isWelcome) {
-    const members = await caller.db.collection("users").where("agencyId", "==", agencyId).get()
-    const memberEmails = new Set(members.docs.map((item) => String(item.data().email || "").trim().toLowerCase()).filter(Boolean))
-    const outsiders = [...recipients, ...cc].filter((email) => !memberEmails.has(email.toLowerCase()))
+  // Clients without their own Gmail can email agency members and their own Marketing leads/lists.
+  if (!callerIsAdmin && !isWelcome && !useGmail) {
+    const [members, leadEmails] = await Promise.all([
+      caller.db.collection("users").where("agencyId", "==", agencyId).get(),
+      scopedCompanyId ? getCompanyLeadEmails(caller.db, scopedCompanyId) : Promise.resolve(new Set<string>()),
+    ])
+    const allowedEmails = new Set([
+      ...members.docs.map((item) => String(item.data().email || "").trim().toLowerCase()).filter(Boolean),
+      ...leadEmails,
+    ])
+    const outsiders = [...recipients, ...cc].filter((email) => !allowedEmails.has(email.toLowerCase()))
     if (outsiders.length) {
-      return NextResponse.json({ error: `You can only email people with a VisualCNS account. Not found: ${outsiders.join(", ")}` }, { status: 403 })
+      return NextResponse.json({ error: `Connect Gmail or add them to your leads first. Not in leads: ${outsiders.join(", ")}` }, { status: 403 })
     }
   }
   if (messageKind === "marketing") {
-    if (!caller || !callerIsAdmin) {
-      return NextResponse.json({ error: "Only an agency admin can send marketing emails." }, { status: 403 })
+    if (!caller || (!callerIsAdmin && !scopedCompanyId)) {
+      return NextResponse.json({ error: "Only an agency admin or company member can send marketing emails." }, { status: 403 })
     }
 
     try {
-      const marketing = await getMarketingRecipients(recipients, agencyId)
-      if (marketing.unknownRecipients.length > 0) {
+      const marketing = await getMarketingRecipients(recipients, agencyId, useGmail ? "" : scopedCompanyId)
+      if (!useGmail && marketing.unknownRecipients.length > 0) {
         return NextResponse.json(
-          { error: `Marketing emails can only be sent to subscribed client or portal contacts. Not subscribed: ${marketing.unknownRecipients.join(", ")}` },
+          { error: `Marketing emails can only be sent to subscribed contacts or your company leads. Not found: ${marketing.unknownRecipients.join(", ")}` },
           { status: 400 },
         )
       }
-      recipients = marketing.allowedRecipients
+      recipients = useGmail ? recipients.filter((email) => !marketing.suppressedRecipients.includes(normalizeSubscriptionEmail(email))) : marketing.allowedRecipients
       suppressedRecipients = marketing.suppressedRecipients
       if (recipients.length === 0) {
         return NextResponse.json({ error: "All selected contacts have unsubscribed from marketing emails." }, { status: 400 })
@@ -656,7 +719,7 @@ export async function POST(request: Request) {
       ? `${text}${ctaUrl ? `\n\n${ctaText}: ${ctaUrl}` : ""}\n\n---\n${footerText}\nX: ${X_URL}\nLinkedIn: ${LINKEDIN_URL}\nHelp center: ${SITE_ORIGIN}/help\nTerms of use: ${SITE_ORIGIN}/terms${unsubscribeLink ? `\n\n${sentToText} ${unsubscribeLink}` : ""}`
       : `${text}${unsubscribeLink ? `\n\n${sentToText} ${unsubscribeLink}` : ""}`
     if (useGmail) {
-      const result = await sendGmailMessage(agencyId, { from, to, cc: copy, replyTo, subject, text: brandedText, html, attachments, ...threading })
+      const result = await sendGmailMessage(agencyId, { from, to, cc: copy, replyTo, subject, text: brandedText, html, attachments, ...threading }, gmailScopeCompanyId)
       return { response: { ok: Boolean(result.id), status: result.id ? 200 : 502 }, result: { id: result.id ? `gmail:${result.id}` : undefined, threadId: result.threadId } as ResendResponse, html, brandedText }
     }
     const response = await fetch("https://api.resend.com/emails", {

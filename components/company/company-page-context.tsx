@@ -123,6 +123,9 @@ interface CompanyPageValue extends CompanyPageData {
   /** True while a section shows one open record (like a campaign) with its own title. */
   recordOpen: boolean
   setRecordOpen: (open: boolean) => void
+  /** Optional item count shown beside the current section title. */
+  sectionCount: number | null
+  setSectionCount: (count: number | null) => void
 }
 
 export const CompanyPageContext = createContext<CompanyPageValue | null>(null)
@@ -136,6 +139,16 @@ export function useCompanyPage() {
   const value = useContext(CompanyPageContext)
   if (!value) throw new Error("useCompanyPage must be used inside CompanyPageProvider")
   return value
+}
+
+/** Publishes the active page's item count to the shell title while mounted. */
+export function useSectionCount(count: number | null) {
+  const setSectionCount = useContext(CompanyPageContext)?.setSectionCount
+  useEffect(() => {
+    if (!setSectionCount) return
+    setSectionCount(count)
+    return () => setSectionCount(null)
+  }, [count, setSectionCount])
 }
 
 /**
@@ -285,6 +298,7 @@ export function CompanyPageProvider({
   const [taskRevision, setTaskRevision] = useState(0)
   const [deletingTaskId, setDeletingTaskId] = useState<string | null>(null)
   const [recordOpen, setRecordOpen] = useState(false)
+  const [sectionCount, setSectionCount] = useState<number | null>(null)
   // Tasks feed both the Tasks and Activity sections, so they load once here.
   useEffect(() => {
     let active = true
@@ -364,6 +378,8 @@ export function CompanyPageProvider({
     refreshTasks: () => setTaskRevision((current) => current + 1),
     recordOpen,
     setRecordOpen,
+    sectionCount,
+    setSectionCount,
   }
 
   return <CompanyPageContext.Provider value={value}>{children}</CompanyPageContext.Provider>

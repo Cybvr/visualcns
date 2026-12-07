@@ -25,6 +25,7 @@ import {
   Reply,
   Search,
   Send,
+  Tag,
   Trash2,
   Twitter,
   X,
@@ -54,7 +55,7 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { FilterBar, MOBILE_CREATE_BUTTON_CLASS, MobileSearchBar, useFilterBar, type SortOption } from "@/components/dashboard/filter-bar"
 import { deleteEmailList, getEmailLists, saveEmailList, type EmailContactList } from "@/lib/email-lists"
-import { deleteEmailDraft, getEmailDrafts, setEmailDraftTrashed, type EmailDraftRecord } from "@/lib/email-drafts"
+import { deleteEmailDraft, getEmailDrafts, saveEmailDraft, setEmailDraftTrashed, type EmailDraftRecord } from "@/lib/email-drafts"
 import { deleteEmailMessage, getAllEmailMessages, getEmailMessages, saveEmailMessage, setEmailMessageTrashed, updateEmailMessageStatus, type EmailMessageRecord } from "@/lib/email-messages"
 import { getHiddenReceivedEmails, hideReceivedEmail, permanentlyHideReceivedEmail, restoreReceivedEmail, trashReceivedEmail, type HiddenReceivedEmail } from "@/lib/email-received-hidden"
 import { EMAIL_INBOX_REFRESH_EVENT, publishUnreadEmailCount } from "@/components/dashboard/email/use-unread-email-count"
@@ -83,12 +84,14 @@ import {
 import type {
   ContactList,
   EmailContact,
+  EmailLabel,
   EmailTab,
   EmailTemplate,
   ReceivedAttachment,
   ReceivedMessage,
   SentMessage,
 } from "@/components/dashboard/email/types"
+import { EmailLabelsDialog } from "@/components/dashboard/email/email-labels"
 import { QuickEmailComposer } from "@/components/dashboard/email/quick-email-composer"
 import { useRecordTitle } from "@/components/dashboard/page-title-context"
 import { EmailListPicker, EmailLists } from "@/components/dashboard/email/email-lists"
@@ -217,7 +220,18 @@ function firstImageAttributes(value: string) {
   }
 }
 
-export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: EmailTab; initialMessageId?: string }) {
+export type CompanyEmailScope = {
+  id: string
+  name: string
+  logoUrl?: string
+  website?: string
+  address?: string
+  phone?: string
+  basePath?: string
+  routing?: "path" | "state"
+}
+
+export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: { initialTab: EmailTab; initialMessageId?: string; companyScope?: CompanyEmailScope }) {
   // The URL names the open item in every folder, so the phone's Back button returns to the folder's list.
   const receivedRouteId = initialTab === "inbox" || initialTab === "updates" ? initialMessageId : undefined
   const sentRouteId = initialTab === "messages" ? initialMessageId : undefined
@@ -227,15 +241,25 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
   const searchParams = useSearchParams()
   const router = useRouter()
   const isMobile = useIsMobile()
-  // An admin "viewing as" a client sees exactly what that client sees.
-  const showOpsDetail = isAdmin && !isImpersonating
-  const workspaceId = appUser?.companyId || user?.uid || "workspace"
+  const scopedToCompany = Boolean(companyScope)
+  // An admin "viewing as" a client sees only what that client sees; a company workspace stays scoped to that company.
+  const showOpsDetail = !scopedToCompany && isAdmin && !isImpersonating
+  const workspaceId = companyScope?.id || appUser?.companyId || user?.uid || "workspace"
+  const basePath = companyScope?.basePath ?? "/admin/email"
+  const usePathRouting = (companyScope?.routing ?? "path") === "path"
   const templateStorageKey = `visualcns-email-templates:${workspaceId}`
   const messageStorageKey = `visualcns-email-messages:${workspaceId}`
   const listStorageKey = `visualcns-email-lists:${workspaceId}`
   const receivedReadStorageKey = `visualcns-email-received-read:${workspaceId}`
 
   const [tab, setTab] = useState<EmailTab>(initialTab)
+  const routeLabelId = searchParams.get("label")?.trim() || null
+  const [labels, setLabels] = useState<EmailLabel[]>([])
+  const [selectedLabelId, setSelectedLabelId] = useState<string | null>(() => initialTab === "inbox" ? routeLabelId : null)
+  const selectedLabelIdRef = useRef<string | null>(selectedLabelId)
+  selectedLabelIdRef.current = selectedLabelId
+  const lastReceivedLabelRef = useRef<string | null>(selectedLabelId)
+  const [labelsDialogOpen, setLabelsDialogOpen] = useState(false)
   // What the composer opens with; null while it's closed. The key remounts it for each new message.
   const [compose, setCompose] = useState<ComposeStart | null>(null)
   const [composeKey, setComposeKey] = useState(0)
@@ -260,31 +284,49 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
   const [receivedLoading, setReceivedLoading] = useState(false)
   const [receivedError, setReceivedError] = useState("")
   const [receivedReconnectRequired, setReceivedReconnectRequired] = useState(false)
+  const [canConnectGmail, setCanConnectGmail] = useState(false)
+  const [connectGmailBusy, setConnectGmailBusy] = useState(false)
   const successfulInboxRefreshRef = useRef(0)
   const [selectedReceivedId, setSelectedReceivedId] = useState<string | null>(receivedRouteId ?? null)
 
-  const folderHref = (folder: EmailTab) => `/admin/email/${folder === "messages" ? "sent" : folder}`
+  const folderHref = (folder: EmailTab) => `${basePath}/${folder === "messages" ? "sent" : folder}`
   const openFolder = (folder: EmailTab) => {
+    setSelectedLabelId(null)
     setTab(folder)
     setSelectedReceivedId(null)
+    setSelectedSentId(null)
     setMobileMessageView("list")
-    router.push(folderHref(folder))
+    if (usePathRouting) router.push(folderHref(folder))
   }
-  const messageHref = (message: ReceivedMessage) => `${folderHref(tab)}/${encodeURIComponent(message.id)}`
+  const openLabel = (labelId: string | null) => {
+    setSelectedLabelId(labelId)
+    setTab("inbox")
+    setSelectedReceivedId(null)
+    setSelectedSentId(null)
+    setMobileMessageView("list")
+    if (usePathRouting) {
+      router.push(labelId ? `${folderHref("inbox")}?label=${encodeURIComponent(labelId)}` : folderHref("inbox"))
+    }
+  }
+  const messageHref = (message: ReceivedMessage) => {
+    const base = `${folderHref(tab)}/${encodeURIComponent(message.id)}`
+    return tab === "inbox" && selectedLabelId ? `${base}?label=${encodeURIComponent(selectedLabelId)}` : base
+  }
   const itemHref = (folder: EmailTab, id: string) => `${folderHref(folder)}/${encodeURIComponent(id)}`
 
   // True when the open item was opened from its list on this page, so closing it can step Back to that list.
   const openedFromListRef = useRef(false)
   function openItem(folder: EmailTab, id: string) {
     openedFromListRef.current = true
-    router.push(itemHref(folder, id))
+    if (usePathRouting) router.push(itemHref(folder, id))
   }
   function closeItem(folder: EmailTab) {
+    if (!usePathRouting) return
     if (openedFromListRef.current) {
       openedFromListRef.current = false
       router.back()
     } else {
-      router.push(folderHref(folder))
+      router.push(folder === "inbox" && selectedLabelId ? `${folderHref(folder)}?label=${encodeURIComponent(selectedLabelId)}` : folderHref(folder))
     }
   }
 
@@ -295,6 +337,11 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
     setMobileMessageView(initialMessageId && initialTab !== "templates" && initialTab !== "drafts" ? "reader" : "list")
     if (!initialMessageId) openedFromListRef.current = false
   }, [initialMessageId, initialTab, receivedRouteId])
+
+  useEffect(() => {
+    if (!usePathRouting) return
+    setSelectedLabelId(initialTab === "inbox" ? routeLabelId : null)
+  }, [initialTab, routeLabelId, usePathRouting])
   const [loadingReceivedId, setLoadingReceivedId] = useState<string | null>(null)
   const [downloadingAttachmentId, setDownloadingAttachmentId] = useState<string | null>(null)
   const [contacts, setContacts] = useState<EmailContact[]>([])
@@ -369,18 +416,19 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
   useEffect(() => {
     successfulInboxRefreshRef.current = 0
     setReceivedMessages([])
+    setLabels([])
     setInboxSource("other")
     setReceivedError("")
   }, [workspaceId])
 
   useEffect(() => {
-    if (user?.uid && readStateHydrated) publishUnreadEmailCount(workspaceId, unreadReceivedCount)
-  }, [user?.uid, readStateHydrated, workspaceId, unreadReceivedCount])
+    if (user?.uid && readStateHydrated && !selectedLabelId) publishUnreadEmailCount(workspaceId, unreadReceivedCount)
+  }, [user?.uid, readStateHydrated, workspaceId, unreadReceivedCount, selectedLabelId])
 
   useEffect(() => {
     function onInboxRefresh(event: Event) {
       const detail = (event as CustomEvent<{ workspaceId: string; messages: ReceivedMessage[]; source?: string }>).detail
-      if (detail?.workspaceId !== workspaceId) return
+      if (detail?.workspaceId !== workspaceId || selectedLabelIdRef.current) return
       successfulInboxRefreshRef.current += 1
       setReceivedError("")
       setInboxSource(detail.source === "gmail" ? "gmail" : "other")
@@ -591,21 +639,42 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
         : null,
   )
 
+  async function connectGmail() {
+    if (!user || !scopedToCompany || connectGmailBusy) return
+    setConnectGmailBusy(true)
+    try {
+      const idToken = await user.getIdToken()
+      const returnTo = usePathRouting ? basePath : `/${encodeURIComponent(companyScope?.id || workspaceId)}`
+      const response = await fetch(`/api/email/google/connect?companyId=${encodeURIComponent(workspaceId)}&returnTo=${encodeURIComponent(returnTo)}`, {
+        headers: { Authorization: `Bearer ${idToken}` },
+        cache: "no-store",
+      })
+      const result = (await response.json().catch(() => ({}))) as { url?: string; error?: string }
+      if (!response.ok || !result.url) throw new Error(result.error || "Google mailbox could not be connected.")
+      window.location.href = result.url
+    } catch (error) {
+      setReceivedError(error instanceof Error ? error.message : "Google mailbox could not be connected.")
+      setConnectGmailBusy(false)
+    }
+  }
+
   async function loadReceivedMessages() {
     if (!user) return
     const successfulRefreshAtStart = successfulInboxRefreshRef.current
     setReceivedLoading(true)
     try {
       const idToken = await user.getIdToken()
-      const response = await fetch("/api/email/received", {
+      const receivedUrl = scopedToCompany ? `/api/email/received?companyId=${encodeURIComponent(workspaceId)}` : "/api/email/received"
+      const response = await fetch(receivedUrl, {
         headers: { Authorization: `Bearer ${idToken}` },
         cache: "no-store",
       })
-      const result = (await response.json()) as { data?: ReceivedMessage[]; source?: string; error?: string; partial?: boolean; warning?: string; reconnectRequired?: boolean }
+      const result = (await response.json().catch(() => ({}))) as { data?: ReceivedMessage[]; source?: string; error?: string; partial?: boolean; warning?: string; reconnectRequired?: boolean; canConnectGmail?: boolean }
       if (!response.ok) throw new Error(result.error || "Received messages could not be loaded.")
       const data = Array.isArray(result.data) ? result.data : []
       setInboxSource(result.source === "gmail" ? "gmail" : "other")
       setReceivedReconnectRequired(Boolean(result.reconnectRequired))
+      setCanConnectGmail(Boolean(result.canConnectGmail))
       // Gmail didn't answer this time: keep the Gmail messages already on screen.
       setReceivedMessages((current) => result.partial
         ? [...new Map([...current.filter((message) => message.id.startsWith("gmail:")), ...data].map((message) => [message.id, message])).values()]
@@ -633,7 +702,7 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
     setReceivedError("")
     try {
       const idToken = await user.getIdToken()
-      const params = new URLSearchParams({ id: message.id, attachment: file.id, filename: file.filename, type: file.contentType })
+      const params = new URLSearchParams({ id: message.id, attachment: file.id, filename: file.filename, type: file.contentType, ...(scopedToCompany ? { companyId: workspaceId } : {}) })
       const response = await fetch(`/api/email/received?${params}`, {
         headers: { Authorization: `Bearer ${idToken}` },
         cache: "no-store",
@@ -668,11 +737,12 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
     setReceivedError("")
     try {
       const idToken = await user.getIdToken()
-      const response = await fetch(`/api/email/received?id=${encodeURIComponent(message.id)}`, {
+      const query = new URLSearchParams({ id: message.id, ...(scopedToCompany ? { companyId: workspaceId } : {}) })
+      const response = await fetch(`/api/email/received?${query}`, {
         headers: { Authorization: `Bearer ${idToken}` },
         cache: "no-store",
       })
-      const result = (await response.json()) as Partial<ReceivedMessage> & { error?: string }
+      const result = (await response.json().catch(() => ({}))) as Partial<ReceivedMessage> & { error?: string }
       if (!response.ok) throw new Error(result.error || "The received email could not be loaded.")
       setReceivedMessages((current) => current.map((item) => item.id === message.id ? {
         ...item,
@@ -750,7 +820,7 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
     let active = true
     const legacyMessages = readStoredList<SentMessage>(messageStorageKey)
 
-    void (showOpsDetail ? getAllEmailMessages() : getEmailMessages(workspaceId, isAdmin ? undefined : user.uid))
+    void (showOpsDetail ? getAllEmailMessages() : getEmailMessages(workspaceId, isAdmin || scopedToCompany ? undefined : user.uid))
       .then(async (storedMessages) => {
         const storedProviderIds = new Set(storedMessages.map((message) => message.providerId))
         const messagesToMigrate = legacyMessages.filter((message) => !storedProviderIds.has(message.providerId))
@@ -830,6 +900,72 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
   }, [listStorageKey, showOpsDetail, user?.uid, workspaceId])
 
   useEffect(() => {
+    if (scopedToCompany && user && workspaceId) {
+      let active = true
+      void user.getIdToken()
+        .then((idToken) => fetch(`/api/marketing?companyId=${encodeURIComponent(workspaceId)}`, { headers: { Authorization: `Bearer ${idToken}` }, cache: "no-store" }))
+        .then((response) => response.ok ? response.json() : null)
+        .then(async (data: { flow?: { people?: Array<{ id: string; name?: string; company?: string; email?: string }>; emails?: Array<{ id: string; personId?: string; to?: string; subject?: string; body?: string; sent?: boolean }> } } | null) => {
+          if (!active || !data?.flow) return
+          const seen = new Set<string>()
+          const leadContacts: EmailContact[] = []
+          for (const person of data.flow.people ?? []) {
+            const addr = person.email?.trim().toLowerCase()
+            if (!addr || seen.has(addr)) continue
+            seen.add(addr)
+            leadContacts.push({
+              email: addr,
+              label: [person.company, person.name].filter(Boolean).join(" · ") || addr,
+              name: person.name?.trim() || person.company?.trim() || addr.split("@")[0],
+              companyId: workspaceId,
+            })
+          }
+          for (const item of data.flow.emails ?? []) {
+            const addr = item.to?.trim().toLowerCase()
+            if (!addr || seen.has(addr)) continue
+            seen.add(addr)
+            leadContacts.push({ email: addr, label: addr, name: addr.split("@")[0], companyId: workspaceId })
+          }
+          setContacts(leadContacts)
+
+          const importKey = `visualcns-mkt-drafts:${workspaceId}`
+          let imported: string[] = []
+          try { imported = JSON.parse(localStorage.getItem(importKey) || "[]") as string[] } catch { imported = [] }
+          const importedSet = new Set(Array.isArray(imported) ? imported : [])
+          const unsent = (data.flow.emails ?? []).filter((item) => !item.sent && !importedSet.has(item.id) && (item.subject || item.body))
+          if (unsent.length) {
+            const created: EmailDraftRecord[] = []
+            for (const item of unsent) {
+              const person = (data.flow.people ?? []).find((p) => p.id === item.personId)
+              const to = person?.email?.trim() || item.to?.trim() || ""
+              const draft: EmailDraftRecord = {
+                id: `mkt-${workspaceId}-${item.id}`,
+                companyId: workspaceId,
+                createdBy: user.uid,
+                ...(to ? { to } : {}),
+                subject: item.subject || "",
+                body: item.body ? plainTextToEditorHtml(item.body) : "",
+                messageKind: "transactional",
+                brandedEmail: true,
+                updatedAt: new Date().toISOString(),
+              }
+              await saveEmailDraft(draft).catch(() => undefined)
+              importedSet.add(item.id)
+              created.push(draft)
+            }
+            try { localStorage.setItem(importKey, JSON.stringify([...importedSet])) } catch { /* ignore */ }
+            if (active && created.length) {
+              setDrafts((current) => {
+                const existingIds = new Set(current.map((d) => d.id))
+                return [...created.filter((d) => !existingIds.has(d.id)), ...current]
+              })
+            }
+          }
+        })
+        .catch(() => { if (active) setContacts([]) })
+      return () => { active = false }
+    }
+
     if (!showOpsDetail) {
       setContacts([])
       return
@@ -868,7 +1004,7 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
     return () => {
       active = false
     }
-  }, [showOpsDetail])
+  }, [scopedToCompany, showOpsDetail, user, workspaceId])
 
   useEffect(() => {
     const nextContext = readEmailComposeContext(searchParams)
@@ -892,10 +1028,20 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
     })
     // The request to compose is used once. Left in the URL, every refresh,
     // Back, or re-read of the URL would open the composer again.
-    router.replace(folderHref(tab), { scroll: false })
-  }, [router, searchParams])
+    if (usePathRouting) router.replace(folderHref(tab), { scroll: false })
+  }, [router, searchParams, usePathRouting])
 
   useEffect(() => {
+    if (companyScope) {
+      setBusinessProfile({
+        name: companyScope.name,
+        logoUrl: companyScope.logoUrl,
+        website: companyScope.website,
+        address: companyScope.address,
+        phone: companyScope.phone,
+      })
+      return
+    }
     let active = true
     void getBusinessProfile().then((profile) => {
       if (active) setBusinessProfile(profile)
@@ -903,7 +1049,7 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
     return () => {
       active = false
     }
-  }, [])
+  }, [companyScope])
 
   const visibleListContacts = useMemo(() => {
     const query = listContactQuery.trim().toLowerCase()
@@ -949,6 +1095,10 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
 
   /** A draft opens at its own address; the effect below opens the composer for it. */
   function loadDraft(draft: EmailDraftRecord) {
+    if (!usePathRouting) {
+      openCompose({ draft })
+      return
+    }
     openItem("drafts", draft.id)
   }
 
@@ -1060,7 +1210,7 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
       const response = await fetch("/api/email/received", {
         method: "PATCH",
         headers: { Authorization: `Bearer ${idToken}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ id, action }),
+        body: JSON.stringify({ id, action, ...(scopedToCompany ? { companyId: workspaceId } : {}) }),
       })
       const result = await response.json().catch(() => ({})) as { error?: string }
       if (!response.ok) throw new Error(result.error || "Google message could not be updated.")
@@ -1213,7 +1363,8 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
     setMessageViewError("")
     try {
       const idToken = await user.getIdToken()
-      const response = await fetch(`/api/email/send?id=${encodeURIComponent(message.providerId)}`, {
+      const query = new URLSearchParams({ id: message.providerId, ...(scopedToCompany ? { companyId: workspaceId } : {}) })
+      const response = await fetch(`/api/email/send?${query}`, {
         headers: { Authorization: `Bearer ${idToken}` },
         cache: "no-store",
       })
@@ -1269,7 +1420,8 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
     let nextStatus: EmailMessageRecord["status"] = "sent"
     try {
       const idToken = await user.getIdToken()
-      const response = await fetch(`/api/email/send?id=${encodeURIComponent(message.providerId)}`, {
+      const query = new URLSearchParams({ id: message.providerId, ...(scopedToCompany ? { companyId: workspaceId } : {}) })
+      const response = await fetch(`/api/email/send?${query}`, {
         headers: { Authorization: `Bearer ${idToken}` },
         cache: "no-store",
       })
@@ -1288,6 +1440,10 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
 
   /** Opening a sent message gives it its own address; the effect above shows it. */
   function openSentMessage(message: SentMessage) {
+    if (!usePathRouting) {
+      showSentMessage(message)
+      return
+    }
     openItem("messages", message.id)
   }
 
@@ -1317,10 +1473,20 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
   }
 
   function openNewTemplate() {
+    if (!usePathRouting) {
+      resetTemplateEditor()
+      setMobileTemplateView("editor")
+      return
+    }
     openItem("templates", "new")
   }
 
   function openTemplate(template: EmailTemplate) {
+    if (!usePathRouting) {
+      editTemplate(template)
+      setMobileTemplateView("editor")
+      return
+    }
     openItem("templates", template.id)
   }
 
@@ -1335,7 +1501,7 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
       const response = await fetch("/api/email/send", {
         method: "POST",
         headers: { Authorization: `Bearer ${idToken}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ to: [to], type: "transactional", subject, text: htmlToText(html).trim(), html, branded: true, brand: businessProfile }),
+        body: JSON.stringify({ to: [to], type: "transactional", subject, text: htmlToText(html).trim(), html, branded: true, brand: businessProfile, ...(scopedToCompany ? { companyId: workspaceId } : {}) }),
       })
       const result = (await response.json().catch(() => ({}))) as { id?: string; error?: string }
       return response.ok && result.id ? null : result.error || "The test email could not be sent."
@@ -1345,6 +1511,10 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
   }
 
   function closeTemplate() {
+    if (!usePathRouting) {
+      setMobileTemplateView("list")
+      return
+    }
     closeItem("templates")
   }
 
@@ -1423,7 +1593,7 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
       setEditingTemplateId(nextTemplate.id)
       if (!editingTemplateId) {
         handledTemplateRouteRef.current = nextTemplate.id
-        router.replace(itemHref("templates", nextTemplate.id), { scroll: false })
+        if (usePathRouting) router.replace(itemHref("templates", nextTemplate.id), { scroll: false })
       }
       setTemplateNotice({ tone: "success", text: editingTemplateId ? "Template updated." : "Template saved." })
     } catch (error) {
@@ -1703,11 +1873,14 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
             receivedLoading={receivedLoading}
             receivedError={receivedError}
             receivedReconnectRequired={receivedReconnectRequired}
+            canConnectGmail={canConnectGmail}
+            onConnectGmail={scopedToCompany ? () => void connectGmail() : undefined}
+            connectGmailBusy={connectGmailBusy}
             onRetryReceived={() => void loadReceivedMessages()}
             selectedReceived={selectedReceived}
             selectedReceivedId={selectedReceivedId}
             loadingReceivedId={loadingReceivedId}
-            onOpenReceived={(message) => { previewReceivedMessageById(message); openedFromListRef.current = true; router.push(messageHref(message)) }}
+            onOpenReceived={(message) => { previewReceivedMessageById(message); if (usePathRouting) { openedFromListRef.current = true; router.push(messageHref(message)) } }}
             onClearReceived={() => { setSelectedReceivedId(null); setMobileMessageView("list"); closeItem(tab) }}
             onDeleteReceived={(message) => void deleteReceivedMessage(message)}
             onDownloadReceivedAttachment={(message, file) => void downloadReceivedAttachment(message, file)}
@@ -1892,6 +2065,7 @@ export function EmailWorkspace({ initialTab, initialMessageId }: { initialTab: E
           onSent={handleSent}
           onDraftSaved={handleDraftSaved}
           onDraftTrashed={handleDraftTrashed}
+          companyScope={companyScope}
         />
       )}
 
