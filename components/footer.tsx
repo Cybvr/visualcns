@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { Linkedin, Twitter, type LucideIcon } from "lucide-react"
 import { BrandLockup } from "@/components/brand-lockup"
+import { capabilities } from "@/lib/capabilities"
 import { products } from "@/lib/products"
 
 const footerGroups = [
@@ -11,6 +12,11 @@ const footerGroups = [
   },
   {
     number: "02",
+    title: "Solutions",
+    links: [{ name: "All Solutions", href: "/capabilities" }, ...capabilities.map((capability) => ({ name: capability.title, href: `/capabilities/${capability.slug}` }))],
+  },
+  {
+    number: "03",
     title: "Company",
     links: [
       { name: "About", href: "/about" },
@@ -22,7 +28,7 @@ const footerGroups = [
     ],
   },
   {
-    number: "03",
+    number: "04",
     title: "Resources",
     links: [
       { name: "Ask Ngai", href: "/help" },
@@ -76,7 +82,7 @@ export function Footer() {
 
         <div className="my-8 border-t border-border" />
 
-        <div className="grid gap-8 md:grid-cols-3 md:gap-8">
+        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
           {footerGroups.map((group) => (
             <div key={group.title}>
               <h3 className="mb-4 flex items-baseline gap-2 text-xs uppercase tracking-[0.18em] text-foreground">

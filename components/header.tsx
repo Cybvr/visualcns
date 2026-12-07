@@ -404,7 +404,10 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
                     {solutionGroups.map((group) => (
                       <section key={group.title}>
                         <h2 className={`${MONO_LABEL} text-muted-foreground`}>{group.title}</h2>
-                        <ul className="mt-4 grid grid-flow-col grid-rows-4 gap-x-8 gap-y-2">
+                        <ul
+                          className="mt-4 grid grid-flow-col gap-x-8 gap-y-2"
+                          style={{ gridTemplateRows: `repeat(${Math.ceil(group.links.length / 2)}, auto)` }}
+                        >
                           {group.links.map((link) => (
                             <li key={link.href}>
                               <Link
