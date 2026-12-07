@@ -1,0 +1,378 @@
+import type { ComponentType } from "react"
+
+import {
+  ComplianceSearchMark,
+  DocAuditMark,
+  DocuCheckMark,
+  EcommerceMark,
+  MarketResearchMark,
+  MarketingMark,
+  PasiveMark,
+  SecurityMark,
+  SentinelMark,
+  SitesMark,
+} from "@/components/brand/product-marks"
+import { growthPlanRows } from "@/lib/plans"
+import { FREE_STAFF, GROWTH_MAX_STAFF, naira, PLANS, TRIAL_DAYS } from "@/lib/subscription"
+
+/** Growth plan prices in Naira, for the Pass pricing answer. */
+const GROWTH_NGN = Object.fromEntries(growthPlanRows.map((row) => [row.service.toLowerCase(), row.price === "free" ? 0 : row.price.amount])) as Record<string, number>
+
+/**
+ * Every product, in one place: what the menu, the product pages and the
+ * "other products" list all read. Content lives here; layout lives in
+ * components/product-page.tsx.
+ */
+
+export type ProductGroup = "Marketing" | "eCommerce" | "Security" | "Intelligence"
+
+/** The groups, in menu order. */
+export const PRODUCT_GROUPS: ProductGroup[] = ["Marketing", "eCommerce", "Security", "Intelligence"]
+
+export type ProductSection = { icon: string; title: string; body: string }
+export type ProductStep = { title: string; body: string }
+export type ProductFaq = { question: string; answer: string }
+
+export type ProductPage = {
+  headline: string
+  description: string
+  /** Short lines under the hero description. */
+  bullets?: string[]
+  /** The hero's buttons, in order. `style` defaults to a filled button; "link" renders as text. */
+  heroCtas?: Array<{ label: string; href: string; style?: "primary" | "link" }>
+  /** A photo beside the hero copy. */
+  image?: { src: string; alt: string }
+  /** A full-bleed photo behind the hero; the gradient is the fallback when there is none. */
+  banner?: { src: string; alt: string }
+  sections?: ProductSection[]
+  sectionsTitle?: string
+  sectionsIntro?: string
+  /** The pricing tab this product sells on, e.g. "Sites". Omit when it has none. */
+  plans?: { group: string; title: string; description: string }
+  steps?: ProductStep[]
+  stepsTitle?: string
+  faqs?: ProductFaq[]
+  closing?: { title: string; body: string; ctaLabel: string; ctaHref: string; secondaryLabel?: string; secondaryHref?: string }
+}
+
+export type Product = {
+  slug: string
+  name: string
+  group: ProductGroup
+  /** The one-line description used in the menu and lists. */
+  blurb: string
+  /** The product's logo, rendered exactly as stored here. */
+  logo: ComponentType<{ className?: string }>
+  href: string
+  /** Industry slugs (from lib/industries.ts) this product is relevant to. */
+  industries: string[]
+  page?: ProductPage
+}
+
+export const products: Product[] = [
+  {
+    slug: "marketing",
+    name: "Marketing Suite",
+    group: "Marketing",
+    blurb: "Get found by customers who are already looking.",
+    logo: MarketingMark,
+    href: "/products/marketing",
+    industries: ["startups", "commerce", "professional-services", "creative-teams"],
+  },
+  {
+    slug: "sites",
+    name: "Sites",
+    group: "Marketing",
+    blurb: "Build your site in minutes and change it whenever you like.",
+    logo: SitesMark,
+    href: "/products/sites",
+    industries: ["startups", "commerce", "professional-services", "creative-teams"],
+    page: {
+      headline: "Your business deserves a website that feels like you.",
+      description: "You build at your own pace and make the choices yourself. You publish when you are ready.",
+      bullets: [
+        "Start with a template or a blank canvas.",
+        "Make the words, images and design your own.",
+        "Preview every detail before your site goes live.",
+        "Connect your domain when you are ready.",
+        "Keep customer enquiries together in one inbox.",
+      ],
+      heroCtas: [
+        { label: "See plans", href: "#plans" },
+        { label: "Book a call", href: "/contact", style: "link" },
+      ],
+      image: { src: "/images/sites-owner-reviewing-website.png", alt: "A small business owner reviewing their website on a laptop" },
+      sectionsIntro: "You create a site that represents your business and publish it when it feels right. Enquiries from your forms land in the same dashboard as the rest of your work, and you do not need a separate hosting account.",
+      sections: [
+        { icon: "template", title: "A useful place to start", body: "Choose a ready-made starting point for your kind of business. Then make it yours with your own pages, writing and images." },
+        { icon: "chat", title: "You stay in the driving seat", body: "Shape your site around your business. Use the tools that suit you, and ask for help only when you want it." },
+        { icon: "publish", title: "Publish when you are ready", body: "Review your work and put your site online, with hosting included. You decide when it is ready to share." },
+        { icon: "domain", title: "Bring your own domain", body: "Connect a domain like yourbusiness.com so customers can find you at an address that is yours." },
+        { icon: "inbox", title: "Keep enquiries in one place", body: "Contact and booking forms send messages to your dashboard inbox, where you can read and follow up." },
+        { icon: "mobile", title: "Ready for every screen", body: "Your site is designed to work across phones, tablets and computers, wherever customers find you." },
+      ],
+      plans: { group: "Sites", title: "Pick a Sites plan", description: "Choose how many websites and domains you need. If you would rather our team run your marketing too, every Growth plan includes Sites Business." },
+      steps: [
+        { title: "Choose how to begin", body: "Pick a template for a head start. Or open a blank canvas and build at your own pace." },
+        { title: "Make it yours", body: "Add your own content and adjust the look and feel. Help is there if you want it. You never have to use it." },
+        { title: "Review and publish", body: "Check your site and publish when you are happy. Connect your domain whenever you are ready." },
+      ],
+      faqs: [
+        { question: "How much does a website cost?", answer: "Sites plans start at Starter for one website, and every Growth plan includes Sites Business at no extra cost." },
+        { question: "Do I need any help to build my site?", answer: "No. Start from a template and add your own content. Make the decisions yourself." },
+        { question: "Do I need to know how to code or design?", answer: "No. Start with a ready-made template and use the site tools to make it your own. You can also ask for help if you want it." },
+        { question: "Can I use my own domain name?", answer: "Yes. Connect a domain you already own and your site will appear at that address." },
+        { question: "Where do messages from my site go?", answer: "Entries from your site forms go to the Messages inbox in your dashboard, where you can read and follow up on each one." },
+        { question: "Can I change my site after it is live?", answer: "Yes. Update your site whenever you need to and publish again when you are ready." },
+        { question: "Can your team build the site for me?", answer: "Yes. Talk to our team about a custom build and the support you need." },
+      ],
+      closing: {
+        title: "Make a home for your business online",
+        body: "Start with a template and shape it into something that feels like you. Publish when you are ready.",
+        ctaLabel: "Start building",
+        ctaHref: "/signup",
+        secondaryLabel: "Talk to us",
+        secondaryHref: "/contact",
+      },
+    },
+  },
+  {
+    slug: "ecommerce",
+    name: "eCommerce",
+    group: "eCommerce",
+    blurb: "Set up your store in minutes to sell what you make.",
+    logo: EcommerceMark,
+    href: "/products/ecommerce",
+    industries: ["commerce", "creative-teams"],
+    page: {
+      headline: "Everything you need to sell online in one plan.",
+      description: "You get your own store, checkout and orders, and every sale carries 0% transaction fees. Set it up in minutes and start selling what you make.",
+      bullets: [
+        "Open your store and add your first product.",
+        "Take payments by card and bank transfer.",
+        "Deliver files and course access straight away.",
+        "Keep orders, customers and payouts in one place.",
+        "Sell from your own address as you grow.",
+      ],
+      heroCtas: [
+        { label: "See plans", href: "#plans" },
+        { label: "Book a call", href: "/contact", style: "link" },
+      ],
+      sectionsIntro: "Sell your own products from a store that carries your name. Every order, buyer and payout sits in the same dashboard as the rest of your work, and you do not need a separate shop account.",
+      sections: [
+        { icon: "store", title: "A store that is yours", body: "You get your own page with your name, your bio and your products. It is ready to share with a single link." },
+        { icon: "products", title: "Sell whatever you make", body: "Sell digital downloads, courses, tickets, coaching and memberships from the same store." },
+        { icon: "checkout", title: "Simple, familiar checkout", body: "Buyers pay by card or bank transfer. You keep every naira and dollar you charge because the transaction fee is 0%." },
+        { icon: "orders", title: "Every order, handled", body: "Files and course access are delivered the moment a payment lands, and each order is listed with its buyer." },
+        { icon: "customers", title: "Know who buys from you", body: "You see buyers and subscribers in one list, with what they have bought and what they have spent." },
+        { icon: "payouts", title: "Get paid, your way", body: "Withdraw to your bank whenever you like. Or let payouts go out automatically every week." },
+      ],
+      plans: { group: "eCommerce", title: "Pick a store plan", description: "Start with the 30-day free trial and choose a plan when you are ready. Every plan charges 0% transaction fees, and you do not need a card to begin." },
+      steps: [
+        { title: "Pick a plan", body: "Start with the 30-day free trial. Choose Starter, Pro or Advanced when you are ready." },
+        { title: "Add your products", body: "Upload a file or write a course, set a price, and publish. Your store is live straight away." },
+        { title: "Share your store", body: "Send your link. Take payments and watch orders and payouts come in." },
+      ],
+      faqs: [
+        { question: "How much does it cost?", answer: "Plans start at $2 a month and your first days are free. Every plan charges 0% transaction fees, so you keep what you sell." },
+        { question: "What can I sell?", answer: "Digital files, courses, tickets, coaching and memberships. Each product type has its own delivery, so buyers get what they paid for straight away." },
+        { question: "How do buyers pay?", answer: "Buyers pay by card or bank transfer at checkout. You can withdraw to your bank yourself or let payouts go out every week." },
+        { question: "Do I need my own domain?", answer: "No. Your store gets an address the moment you open it, and you can connect a domain of your own on the Advanced plan." },
+        { question: "Are there transaction fees?", answer: "No. You pay for your plan and keep every sale. Nothing is taken from your products." },
+        { question: "Can I start small?", answer: "Yes. Try everything free for 30 days with no card. Move up when you start selling more." },
+      ],
+      closing: {
+        title: "Start selling what you make",
+        body: "Set up your store in minutes and keep every sale. Grow when you are ready.",
+        ctaLabel: "Start selling",
+        ctaHref: "/signup",
+        secondaryLabel: "Talk to us",
+        secondaryHref: "/contact",
+      },
+    },
+  },
+  {
+    slug: "pasive",
+    name: "Pasive",
+    group: "eCommerce",
+    blurb: "Run storefronts, ordering, checkout and the workflows behind online sales.",
+    logo: PasiveMark,
+    href: "/brands/pasive",
+    industries: ["commerce", "creative-teams"],
+  },
+  {
+    slug: "pass",
+    name: "Pass",
+    group: "Security",
+    blurb: "Sign visitors in, print badges and keep every visit on record.",
+    logo: SecurityMark,
+    href: "/pass",
+    industries: ["professional-services", "startups", "commerce"],
+    page: {
+      headline: "Know who's in your building.",
+      description: "Pass is the VisualCNS visitor sign-in system. It handles digital sign-in, prints visitor badges and keeps a record of every visit.",
+      heroCtas: [
+        { label: "Try the demo", href: "/visitors/demo" },
+        { label: "See plans", href: "#plans", style: "link" },
+      ],
+      banner: { src: "/images/visualcns-visitor-reception-nigeria.png", alt: "A visitor signing in at a VisualCNS Pass tablet" },
+      bullets: [
+        "Visitors sign in on a tablet or their own phone.",
+        "Print a badge with their name and host.",
+        "Hosts are told the moment their guest arrives.",
+        "Every visit is recorded, ready when you need it.",
+      ],
+      sectionsIntro: "Pass handles sign-in, tells hosts their guest is here and keeps a record of every visit.",
+      sections: [
+        { icon: "signature", title: "Quick sign-in and signed agreements", body: "Visitors sign in on a tablet at the front desk or scan a QR code with their phone. They sign your visitor agreement on screen, and the record is saved straight away." },
+        { icon: "badge", title: "Visitor badges", body: "Print a visitor badge with the guest's name, who they are visiting and your logo." },
+        { icon: "users", title: "Your staff list", body: "Add the people visitors can pick as their host. Each host gets told when their guest arrives." },
+        { icon: "bell", title: "Instant alerts", body: "Hosts get an email when their visitor arrives. You can also send alerts to Slack, Microsoft Teams or any webhook." },
+      ],
+      plans: {
+        group: "Growth",
+        title: "Pass comes with every Growth plan",
+        description: "Pick the plan that covers your team. Every Growth plan includes Pass, and our team runs your marketing at the same time.",
+      },
+      steps: [
+        { title: "Add your staff", body: "Add your hosts and turn on Slack or Teams alerts if you use them." },
+        { title: "Open it on a tablet", body: "Open your sign-in page on a tablet at the front desk." },
+        { title: "Keep every record", body: "Every visit is saved, so you can find any visitor in seconds." },
+      ],
+      faqs: [
+        { question: "What is Pass?", answer: "Pass is VisualCNS Visitor Sign-in, a digital visitor book for your front desk. Visitors sign in on a tablet at reception, or on their own phone by scanning a QR code. The person they're visiting gets an email, and every visit is kept on record." },
+        { question: "How does it work?", answer: "A visitor signs in on the tablet at reception, or on their own phone. They pick who they're here to see, and that person gets an email straight away. You always know who's in the building, and they sign out when they leave." },
+        { question: "What else can it do?", answer: "Visitors can sign in and out on their own phone with a QR code. You can add your visitor terms, NDA or safety rules for visitors to agree to. Visitors can print a badge. Sign-in alerts can go to Slack, Microsoft Teams or a webhook. You can see who's in now, look back at past visits and download them as a spreadsheet. If the internet drops, the tablet saves sign-ins and sends them when it's back." },
+        { question: "How much does it cost?", answer: `Pass is free for up to ${FREE_STAFF} staff. Beyond that it's part of every Growth plan: Pro is ${naira(GROWTH_NGN.pro)} a month for up to ${PLANS.business.staff} staff, Max is ${naira(GROWTH_NGN.max)} a month for up to ${GROWTH_MAX_STAFF} staff, and Ultra is ${naira(GROWTH_NGN.ultra)} a month for unlimited staff. Paid plans also include Pulse, and every plan includes Ngai.` },
+        { question: "Is there a free trial?", answer: `Yes. Every new office gets a ${TRIAL_DAYS}-day trial with Pulse, no card needed. After that, Pass stays free for up to ${FREE_STAFF} staff.` },
+        { question: "What does staff mean?", answer: "Staff are the people visitors can choose to visit. They get an email when their visitor arrives." },
+        { question: "What if our sign-in link gets shared?", answer: "You can swap it for a new link or QR code in seconds, and the old one stops working straight away." },
+        { question: "Can I try it first?", answer: "Yes. The demo shows exactly what visitors see. It doesn't save anything." },
+      ],
+      closing: {
+        title: "Ready to replace your paper visitor book?",
+        body: "Try the demo to see how your visitors will sign in.",
+        ctaLabel: "Try the demo",
+        ctaHref: "/visitors/demo",
+      },
+    },
+  },
+  {
+    slug: "compliance-search",
+    name: "Compliance Search",
+    group: "Security",
+    blurb: "Screen partners, suppliers and companies against global regulatory records.",
+    logo: ComplianceSearchMark,
+    href: "/products/compliance-search",
+    industries: ["professional-services", "commerce", "finance", "legal"],
+    page: {
+      headline: "Know who you are doing business with.",
+      description: "Screen partners, suppliers and companies against global regulatory records.",
+      heroCtas: [{ label: "Book a call", href: "/contact" }],
+      sections: [
+        { icon: "search", title: "Entity screening", body: "Search a name or a registration number and see what the records say before you sign." },
+        { icon: "shield", title: "Global registry coverage", body: "It checks sanctions, watchlists and public registries across jurisdictions together." },
+        { icon: "clipboard", title: "Audit-ready records", body: "You can save each check with its date and sources, ready for the next review." },
+      ],
+      closing: { title: "See it on your own data", body: "Bring a real example and we will walk through it with you.", ctaLabel: "Book a call", ctaHref: "/contact" },
+    },
+  },
+  {
+    slug: "docucheck",
+    name: "DocuCheck",
+    group: "Security",
+    blurb: "Cross-check shipping documents and flag customs issues before freight moves.",
+    logo: DocuCheckMark,
+    href: "/products/docucheck",
+    industries: ["commerce", "professional-services", "logistics"],
+    page: {
+      headline: "Catch customs problems before the freight moves.",
+      description: "Cross-check shipping documents and flag customs issues before freight moves.",
+      heroCtas: [{ label: "Book a call", href: "/contact" }],
+      sections: [
+        { icon: "clipboard", title: "Document cross-validation", body: "Compare invoices, packing lists and bills of lading against each other." },
+        { icon: "search", title: "Customs discrepancy detection", body: "It flags mismatched values, missing details and codes that will trip the border." },
+        { icon: "globe", title: "Pre-clearance validation", body: "Fix the documents before the goods leave, not after they are held." },
+      ],
+      closing: { title: "See it on your own data", body: "Bring a real shipment and we will walk through it with you.", ctaLabel: "Book a call", ctaHref: "/contact" },
+    },
+  },
+  {
+    slug: "market-research",
+    name: "Market Research",
+    group: "Intelligence",
+    blurb: "Track country risk, sector news and currency signals.",
+    logo: MarketResearchMark,
+    href: "/products/market-research",
+    industries: ["startups", "commerce", "professional-services", "finance"],
+    page: {
+      headline: "See the market before it moves.",
+      description: "Track country risk, sector news, and currency signals with your team.",
+      heroCtas: [{ label: "Book a call", href: "/contact" }],
+      sections: [
+        { icon: "globe", title: "Country risk monitoring", body: "The tool shows what is changing in the places you buy from and sell to." },
+        { icon: "chart", title: "Sector news monitoring", body: "It gathers the stories moving your market in one place." },
+        { icon: "search", title: "Currency signal tracking", body: "It shows the rates that matter to you, the direction they are heading, and shares them with your team." },
+      ],
+      closing: { title: "See it on your own market", body: "Tell us where you buy and sell, and we will walk through what it shows.", ctaLabel: "Book a call", ctaHref: "/contact" },
+    },
+  },
+  {
+    slug: "sentinel",
+    name: "Sentinel",
+    group: "Intelligence",
+    blurb: "Get alerted when rates and markets move against you.",
+    logo: SentinelMark,
+    href: "/products/sentinel",
+    industries: ["commerce", "professional-services", "finance", "logistics"],
+    page: {
+      headline: "Watch the rates that move your margins.",
+      description: "Watch currency rates and market shifts, and get alerted before margins move against you.",
+      heroCtas: [{ label: "Book a call", href: "/contact" }],
+      sections: [
+        { icon: "chart", title: "FX rate monitoring", body: "Follow the pairs you trade in without checking five tabs a day." },
+        { icon: "radar", title: "Volatility detection", body: "See a move as it builds, not after it has eaten your margin." },
+        { icon: "bell", title: "Threshold alerting", body: "You get a message when a rate crosses the line you set, so someone can act." },
+      ],
+      closing: { title: "Watch your own pairs", body: "Tell us the rates that matter and we will set it up with you.", ctaLabel: "Book a call", ctaHref: "/contact" },
+    },
+  },
+  {
+    slug: "docaudit",
+    name: "DocAudit",
+    group: "Intelligence",
+    blurb: "Check originality, grammar and structure before you publish.",
+    logo: DocAuditMark,
+    href: "/products/docaudit",
+    industries: ["creative-teams", "professional-services", "startups", "legal"],
+    page: {
+      headline: "A second pair of eyes before you publish.",
+      description: "Check whitepapers, pitch decks and articles for originality, grammar and structure before you publish.",
+      heroCtas: [{ label: "Book a call", href: "/contact" }],
+      sections: [
+        { icon: "file-search", title: "Originality analysis", body: "See where the writing overlaps with what is already out there." },
+        { icon: "edit", title: "Grammar and clarity review", body: "Fix the small things that make good work look careless." },
+        { icon: "layout", title: "Structural review", body: "Check the argument holds together before it reaches a reader." },
+      ],
+      closing: { title: "Send us something you are about to publish", body: "We will run it through and show you what it finds.", ctaLabel: "Book a call", ctaHref: "/contact" },
+    },
+  },
+]
+
+export function getProduct(slug: string): Product | undefined {
+  return products.find((product) => product.slug === slug)
+}
+
+/** The other products, same group first. */
+export function otherProducts(slug: string, limit = 4): Product[] {
+  const current = getProduct(slug)
+  return products
+    .filter((product) => product.slug !== slug)
+    .sort((a, b) => Number(b.group === current?.group) - Number(a.group === current?.group))
+    .slice(0, limit)
+}
+
+/** The products tagged for one industry, in catalogue order. */
+export function productsForIndustry(industrySlug: string): Product[] {
+  return products.filter((product) => product.industries.includes(industrySlug))
+}

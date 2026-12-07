@@ -1,43 +1,29 @@
 "use client"
 
 import Link from "next/link"
-import Image from "next/image"
 import { usePathname } from "next/navigation"
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ComponentType } from "react"
 import { ArrowUpRight, ChevronDown, CircleUserRound, Menu, Phone, X } from "lucide-react"
 import { onAuthStateChanged, type User } from "firebase/auth"
 import { BrandLockup } from "@/components/brand-lockup"
-import { EcommerceMark, MarketingMark, SecurityMark, SitesMark } from "@/components/brand/product-marks"
 import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { auth } from "@/lib/firebase"
-import { getBrandItems } from "@/lib/brands"
+import { capabilities } from "@/lib/capabilities"
+import { industries } from "@/lib/industries"
+import { PRODUCT_GROUPS, products } from "@/lib/products"
 import { NGAI_APP_URL } from "@/lib/ngai"
 
 import "./header.css"
 
-const brands = getBrandItems()
-
 const LOGO = "size-6 shrink-0 md:size-8"
 
-/** The Products menu's groups, in order. */
-const PRODUCT_GROUPS = ["Marketing", "eCommerce", "Security"] as const
-
-const productNavItems = [
-  { name: "Marketing Suite", href: "/products/marketing", description: "Get found by customers who are already looking.", logo: <MarketingMark className={LOGO} />, group: "Marketing" },
-  { name: "Sites", href: "/products/sites", description: "Build your site in minutes and change it whenever you like.", logo: <SitesMark className={LOGO} />, group: "Marketing" },
-  { name: "eCommerce", href: "/products/ecommerce", description: "Set up your store in minutes to sell what you make.", logo: <EcommerceMark className={LOGO} />, group: "eCommerce" },
-  ...brands
-    .filter((item) => item.slug === "pasive")
-    .map((item) => ({
-      name: item.name,
-      href: item.href,
-      description: item.description,
-      logo: <Image src={item.logo} alt="" width={32} height={32} className={`${LOGO} object-contain`} />,
-      group: "eCommerce",
-    })),
-  { name: "Pass", href: "/pass", description: "Visitor sign-in, badges and records for every office.", logo: <SecurityMark className={LOGO} />, group: "Security" },
-]
+const productGroups = PRODUCT_GROUPS.map((group) => ({
+  title: group,
+  links: products
+    .filter((product) => product.group === group)
+    .map((product) => ({ title: product.name, href: product.href, description: product.blurb, logo: product.logo })),
+}))
 
 const customerNavItems = [
   { name: "Stories", href: "/stories", description: "What our work looks like in the world." },
@@ -47,12 +33,11 @@ const customerNavItems = [
 const consultingNavItems = [
   { name: "VisualHQ", href: "/visualhq", description: "Who we are and what we do." },
   { name: "About", href: "/about", description: "Our story, values, and team." },
-  { name: "Industries", href: "/industries", description: "See the markets VisualHQ builds for." },
   { name: "FAQ", href: "/faq", description: "Answers about VisualCNS and our services." },
 ]
 
-// Rendered after the Help dropdown so the order reads:
-// Customers, Products, Help, Pricing.
+// Rendered after the Resources dropdown so the order reads:
+// Products, Solutions, Customers, Resources, Pricing.
 const trailingNavItems = [
   { name: "Pricing", href: "/pricing" },
 ]
@@ -60,40 +45,52 @@ const trailingNavItems = [
 const helpNavItems = [
   { name: "Ask Ngai", href: "/help", description: "Ask a question and get an answer." },
   { name: "FAQs", href: "/help?tab=faqs", description: "The questions we get most." },
-  { name: "Resources", href: "/help?tab=resources", description: "Guides and templates to get started." },
+  { name: "Guides", href: "/help?tab=resources", description: "Guides and templates to get started." },
   { name: "Growth", href: "/help?tab=workflows", description: "Workflows for growing your business." },
 ]
 
-type MenuLink = { title: string; href: string; description?: string; logo?: ReactNode }
+type MenuLink = { title: string; href: string; description?: string; logo?: ComponentType<{ className?: string }> }
 type MenuGroup = { title: string; items: Array<{ name: string; href: string }> }
 
 // The overlay's link grid: one list per menu.
 const customerLinks: MenuLink[] = customerNavItems.map((item) => ({ title: item.name, href: item.href, description: item.description }))
 const helpLinks: MenuLink[] = helpNavItems.map((item) => ({ title: item.name, href: item.href, description: item.description }))
 
-// The Products menu lists its products under their family: Marketing, eCommerce, Security.
-const productGroups = PRODUCT_GROUPS.map((group) => ({
-  title: group,
-  links: productNavItems
-    .filter((item) => item.group === group)
-    .map((item) => ({ title: item.name, href: item.href, description: item.description, logo: item.logo })),
-}))
+/** Solutions opens on two stacks: what we build, and who we build it for. */
+const solutionGroups: Array<{ title: string; links: MenuLink[] }> = [
+  {
+    title: "By Type",
+    links: [
+      { title: "All Solutions", href: "/capabilities" },
+      ...capabilities.map((service) => ({ title: service.title, href: `/capabilities/${service.slug}` })),
+    ],
+  },
+  {
+    title: "By Industry",
+    links: [
+      { title: "All Industries", href: "/industries" },
+      ...industries.map((industry) => ({ title: industry.name, href: `/industries/${industry.slug}` })),
+    ],
+  },
+]
 
-// On mobile there's no separate Customers/Products/Help/Pricing button (they're
+// On mobile there's no separate Customers/Products/Resources/Pricing button (they're
 // hidden below lg), so the "More" overlay folds them in as sections.
 const mobileGroups: MenuGroup[] = [
+  { title: "Products", items: products.map((product) => ({ name: product.name, href: product.href })) },
+  ...solutionGroups.map((group) => ({ title: group.title, items: group.links.map((link) => ({ name: link.title, href: link.href })) })),
   { title: "Customers", items: customerNavItems },
-  { title: "Products", items: productNavItems },
-  { title: "Help", items: helpNavItems },
+  { title: "Resources", items: helpNavItems },
   { title: "Consulting", items: consultingNavItems },
 ]
 
-type MenuKind = "more" | "customers" | "products" | "help"
+type MenuKind = "more" | "customers" | "products" | "solutions" | "help"
 const MENU_TITLES: Record<MenuKind, string> = {
   more: "More",
   customers: "Customers",
   products: "Products",
-  help: "Help",
+  solutions: "Solutions",
+  help: "Resources",
 }
 
 const MONO_LABEL = "font-mono text-[0.6875rem] uppercase tracking-[0.24em]"
@@ -172,28 +169,31 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
     .toUpperCase()
 
   const renderMenuLinks = (links: MenuLink[]) =>
-    links.map((link) => (
-      <li key={link.href}>
-        <Link
-          href={link.href}
-          onClick={closeMenu}
-          aria-current={isCurrent(link.href) ? "page" : undefined}
-          className="group -m-2 flex gap-4 rounded-xl p-2 outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {link.logo && (
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-background" aria-hidden="true">
-              {link.logo}
+    links.map((link) => {
+      const Logo = link.logo
+      return (
+        <li key={link.href}>
+          <Link
+            href={link.href}
+            onClick={closeMenu}
+            aria-current={isCurrent(link.href) ? "page" : undefined}
+            className="group -m-2 flex gap-4 rounded-xl p-2 outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {Logo && (
+              <span className="flex size-10 shrink-0 items-center justify-center" aria-hidden="true">
+                <Logo className={LOGO} />
+              </span>
+            )}
+            <span className="min-w-0">
+              <span className={`block text-sm font-medium transition-colors group-hover:text-primary ${isCurrent(link.href) ? "text-primary" : "text-foreground"}`}>
+                {link.title}
+              </span>
+              {link.description && <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">{link.description}</span>}
             </span>
-          )}
-          <span className="min-w-0">
-            <span className={`block text-base font-medium transition-colors group-hover:text-primary ${isCurrent(link.href) ? "text-primary" : "text-foreground"}`}>
-              {link.title}
-            </span>
-            {link.description && <span className="mt-0.5 block text-sm leading-5 text-muted-foreground">{link.description}</span>}
-          </span>
-        </Link>
-      </li>
-    ))
+          </Link>
+        </li>
+      )
+    })
 
   return (
     // When the index is open the header owns the viewport, so the panel can be a
@@ -231,6 +231,32 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
             <nav className="hidden items-center gap-4 lg:flex" aria-label="Primary navigation">
               <button
                 type="button"
+                onClick={() => toggleMenu("products")}
+                aria-expanded={activeMenu === "products"}
+                aria-controls="site-menu"
+                className={`inline-flex items-center gap-1 outline-none transition-colors hover:text-primary focus-visible:text-primary ${NAV_LABEL} ${
+                  activeMenu === "products" || productGroups.some((group) => group.links.some((link) => isCurrent(link.href))) ? "text-primary" : ""
+                }`}
+              >
+                Products
+                <ChevronDown className={`size-3.5 transition-transform ${activeMenu === "products" ? "rotate-180" : ""}`} aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => toggleMenu("solutions")}
+                aria-expanded={activeMenu === "solutions"}
+                aria-controls="site-menu"
+                className={`inline-flex items-center gap-1 outline-none transition-colors hover:text-primary focus-visible:text-primary ${NAV_LABEL} ${
+                  activeMenu === "solutions" || isCurrent("/capabilities") || isCurrent("/industries") ? "text-primary" : ""
+                }`}
+              >
+                Solutions
+                <ChevronDown className={`size-3.5 transition-transform ${activeMenu === "solutions" ? "rotate-180" : ""}`} aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
                 onClick={() => toggleMenu("customers")}
                 aria-expanded={activeMenu === "customers"}
                 aria-controls="site-menu"
@@ -242,21 +268,7 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
                 <ChevronDown className={`size-3.5 transition-transform ${activeMenu === "customers" ? "rotate-180" : ""}`} aria-hidden="true" />
               </button>
 
-              <button
-                type="button"
-                onClick={() => toggleMenu("products")}
-                aria-expanded={activeMenu === "products"}
-                aria-controls="site-menu"
-                className={`inline-flex items-center gap-1 outline-none transition-colors hover:text-primary focus-visible:text-primary ${NAV_LABEL} ${
-                  activeMenu === "products" || productNavItems.some((item) => isCurrent(item.href)) ? "text-primary" : ""
-                }`}
-              >
-                Products
-                <span className="rounded-full bg-chart-2 px-1.5 py-0.5 text-[10px] font-semibold uppercase leading-none tracking-wide text-white">New</span>
-                <ChevronDown className={`size-3.5 transition-transform ${activeMenu === "products" ? "rotate-180" : ""}`} aria-hidden="true" />
-              </button>
-
-              {/* Products and Help open the same full-width overlay as More. */}
+              {/* Products, Solutions and Resources open the same full-width overlay as More. */}
               <button
                 type="button"
                 onClick={() => toggleMenu("help")}
@@ -266,7 +278,7 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
                   activeMenu === "help" || isCurrent("/help") ? "text-primary" : ""
                 }`}
               >
-                Help
+                Resources
                 <ChevronDown className={`size-3.5 transition-transform ${activeMenu === "help" ? "rotate-180" : ""}`} aria-hidden="true" />
               </button>
 
@@ -346,7 +358,7 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
         >
           <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8 md:px-20 md:py-10">
                 {activeMenu === "more" ? (
-                  // Mobile: Customers/Products/Help have no other entry point, so fold them in here.
+                  // Mobile: Customers/Products/Resources have no other entry point, so fold them in here.
                   <div className="grid gap-8 sm:grid-cols-2">
                     {mobileGroups.map((group) => (
                       <section key={group.title}>
@@ -358,7 +370,7 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
                                 href={item.href}
                                 onClick={closeMenu}
                                 aria-current={isCurrent(item.href) ? "page" : undefined}
-                                className={`text-base transition-colors hover:text-primary ${isCurrent(item.href) ? "text-primary" : "text-foreground"}`}
+                                className={`text-sm transition-colors hover:text-primary ${isCurrent(item.href) ? "text-primary" : "text-foreground"}`}
                               >
                                 {item.name}
                               </Link>
@@ -371,7 +383,7 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
                       <h2 className={`${MONO_LABEL} text-muted-foreground`}>Pricing</h2>
                       <ul className="mt-3 space-y-2">
                         <li>
-                          <Link href="/pricing" onClick={closeMenu} aria-current={isCurrent("/pricing") ? "page" : undefined} className="text-base text-foreground transition-colors hover:text-primary">
+                          <Link href="/pricing" onClick={closeMenu} aria-current={isCurrent("/pricing") ? "page" : undefined} className="text-sm text-foreground transition-colors hover:text-primary">
                             Plans &amp; pricing
                           </Link>
                         </li>
@@ -379,11 +391,33 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
                     </section>
                   </div>
                 ) : activeMenu === "products" ? (
-                  <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid gap-10 sm:grid-cols-2 xl:grid-cols-4">
                     {productGroups.map((group) => (
                       <section key={group.title}>
                         <h2 className={`${MONO_LABEL} text-muted-foreground`}>{group.title}</h2>
                         <ul className="mt-4 space-y-2">{renderMenuLinks(group.links)}</ul>
+                      </section>
+                    ))}
+                  </div>
+                ) : activeMenu === "solutions" ? (
+                  <div className="grid gap-10 sm:grid-cols-2">
+                    {solutionGroups.map((group) => (
+                      <section key={group.title}>
+                        <h2 className={`${MONO_LABEL} text-muted-foreground`}>{group.title}</h2>
+                        <ul className="mt-4 grid grid-flow-col grid-rows-4 gap-x-8 gap-y-2">
+                          {group.links.map((link) => (
+                            <li key={link.href}>
+                              <Link
+                                href={link.href}
+                                onClick={closeMenu}
+                                aria-current={isCurrent(link.href) ? "page" : undefined}
+                                className={`text-sm transition-colors hover:text-primary ${isCurrent(link.href) ? "text-primary" : "text-foreground"}`}
+                              >
+                                {link.title}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
                       </section>
                     ))}
                   </div>

@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import * as AccordionPrimitive from "@radix-ui/react-accordion"
+import { ChevronDown } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
@@ -25,12 +26,13 @@ function AccordionTrigger({ className, children, ...props }: React.ComponentProp
       <AccordionPrimitive.Trigger
         data-slot="accordion-trigger"
         className={cn(
-          "flex flex-1 items-center justify-between py-4 text-left text-sm font-normal outline-none transition-all hover:text-accent focus-visible:text-accent",
+          "group flex flex-1 items-center justify-between gap-4 py-4 text-left text-sm font-normal outline-none transition-colors hover:text-foreground focus-visible:text-foreground",
           className,
         )}
         {...props}
       >
         {children}
+        <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" aria-hidden="true" />
       </AccordionPrimitive.Trigger>
     </AccordionPrimitive.Header>
   )

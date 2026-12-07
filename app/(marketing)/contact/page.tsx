@@ -1,18 +1,12 @@
-"use client"
-import { useEffect } from "react";
-import { Header } from "@/components/header";
-import { Footer } from "@/components/footer";
-import { Clock, Mail, MapPin } from "lucide-react";
-import Cal, { getCalApi } from "@calcom/embed-react";
+import { Clock, Mail, MapPin } from "lucide-react"
+
+import { Footer } from "@/components/footer"
+import { Header } from "@/components/header"
+
+/** Google Calendar appointment scheduling, embedded as-is. */
+const CALENDAR_SRC = "https://calendar.google.com/calendar/appointments/schedules/AcZssZ0U5ZpzvCLIed-9Z3gNjSFca4jddLbdJV1lC9gTdkJoDbulVSN4-Td5fBCxbTCMEIUNzeocj_mx?gv=true"
 
 export default function ContactPage() {
-  useEffect(() => {
-    (async function () {
-      const cal = await getCalApi({ "namespace": "quick-chat" });
-      cal("ui", { "hideEventTypeDetails": false, "layout": "month_view" });
-    })();
-  }, []);
-
   return (
     <div className="min-h-screen">
       <Header />
@@ -24,7 +18,7 @@ export default function ContactPage() {
               Let&apos;s start a <span className="text-primary">project</span>
             </h1>
             <p className="mt-6 text-lg text-muted-foreground">
-              Have a project in mind? We'd love to hear from you. Book a call below or reach out directly via email.
+              Have a project in mind? We&apos;d love to hear from you. Book a call below or reach out directly via email.
             </p>
           </div>
         </div>
@@ -33,11 +27,14 @@ export default function ContactPage() {
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-16">
             <div className="lg:col-span-2">
-              <Cal
-                namespace="quick-chat"
-                calLink="visual-cns-d9xef2/quick-chat"
-                style={{ width: "100%", height: "100%", overflow: "scroll" }}
-                config={{ "layout": "month_view" }}
+              <iframe
+                src={CALENDAR_SRC}
+                title="Book a call with VisualCNS"
+                style={{ border: 0 }}
+                width="100%"
+                height="600"
+                loading="lazy"
+                className="w-full rounded-lg bg-background"
               />
             </div>
             <div>
@@ -87,7 +84,7 @@ export default function ContactPage() {
                   </li>
                   <li className="flex gap-3">
                     <span className="font-semibold text-foreground">2.</span>
-                    We'll discuss your project goals
+                    We&apos;ll discuss your project goals
                   </li>
                   <li className="flex gap-3">
                     <span className="font-semibold text-foreground">3.</span>

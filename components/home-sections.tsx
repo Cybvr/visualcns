@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { EmailStartForm } from "@/components/email-start-form"
 import { HomeCaseStudies } from "@/components/home-case-studies"
 import { HomeHelpBanner } from "@/components/home-help-banner"
+import { NewsGrid } from "@/components/news-section"
 import { ConsultingScene, NgaiScene, PulseScene, VisitorScene } from "@/components/home-feature-illustrations"
 import type { Capability } from "@/lib/capabilities"
 import type { BlogPost } from "@/lib/blog"
@@ -157,28 +158,7 @@ export function HomeSections({
 
       <div className={`${container} pb-8`}>
       <Section id="news" title="News & Insights" viewAllHref="/blog">
-        <ul className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-          {news.slice(0, 4).map((item) => (
-            <li key={item.slug}>
-              <Link href={`/blog/${item.slug}`} className="group block">
-                <div className="aspect-[16/10] overflow-hidden rounded-[0.75rem] bg-muted">
-                  {item.image ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={item.image}
-                      alt={item.imageAlt || ""}
-                      loading="lazy"
-                      className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04] motion-reduce:transition-none"
-                      style={item.imagePosition ? { objectPosition: item.imagePosition } : undefined}
-                    />
-                  ) : null}
-                </div>
-                {item.categories?.length ? <p className="mt-4 text-xs uppercase tracking-[0.18em] text-muted-foreground">{item.categories[0]}</p> : null}
-                <h3 className="mt-2 line-clamp-2 text-lg tracking-[-0.01em] text-foreground transition-colors group-hover:text-primary">{item.title}</h3>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <NewsGrid posts={news} />
       </Section>
 
       <HomeHelpBanner />

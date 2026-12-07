@@ -1,21 +1,13 @@
 import Link from "next/link"
 import { Linkedin, Twitter, type LucideIcon } from "lucide-react"
 import { BrandLockup } from "@/components/brand-lockup"
+import { products } from "@/lib/products"
 
 const footerGroups = [
   {
     number: "01",
     title: "Product",
-    links: [
-      { name: "Marketing Suite", href: "/products/marketing" },
-      { name: "Sites", href: "/products/sites" },
-      { name: "Pass", href: "/pass" },
-      { name: "Pulse", href: "/pulse" },
-      { name: "Ngai", href: "/help" },
-      { name: "Pasive", href: "/brands/pasive" },
-      { name: "Juju", href: "/brands/juju" },
-      { name: "Waddi", href: "/brands/waddi" },
-    ],
+    links: products.map((product) => ({ name: product.name, href: product.href })),
   },
   {
     number: "02",
@@ -31,11 +23,11 @@ const footerGroups = [
   },
   {
     number: "03",
-    title: "Help",
+    title: "Resources",
     links: [
       { name: "Ask Ngai", href: "/help" },
       { name: "FAQs", href: "/help?tab=faqs" },
-      { name: "Resources", href: "/help?tab=resources" },
+      { name: "Guides", href: "/help?tab=resources" },
       { name: "Growth", href: "/help?tab=workflows" },
     ],
   },

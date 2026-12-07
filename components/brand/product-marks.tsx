@@ -1,4 +1,7 @@
 import type { CSSProperties, ReactNode } from "react"
+import Image from "next/image"
+
+import { cn } from "@/lib/utils"
 
 /*
  * VisualCNS product marks: two translucent shapes whose overlap darkens.
@@ -85,6 +88,65 @@ export function SecurityMark(props: MarkProps) {
       <rect x="42" y="46" width="46" height="40" rx="9" fill="#3f63ff" style={blend} />
     </Mark>
   )
+}
+
+/** Compliance Search: a shield with a magnifier over it. */
+export function ComplianceSearchMark(props: MarkProps) {
+  return (
+    <Mark {...props}>
+      <path d="M44 10 L76 21 V45 C76 66 62 82 44 89 C26 82 12 66 12 45 V21 Z" fill="#2f6bff" style={blend} />
+      <circle cx="60" cy="52" r="20" fill="#22d3ee" style={blend} />
+      <path d="M74 66 L88 80" stroke="#22d3ee" strokeWidth="10" strokeLinecap="round" style={blend} />
+    </Mark>
+  )
+}
+
+/** DocuCheck: a document with a tick over it. */
+export function DocuCheckMark(props: MarkProps) {
+  return (
+    <Mark {...props}>
+      <rect x="20" y="10" width="54" height="80" rx="10" fill="#3f63ff" style={blend} />
+      <path d="M32 52 L45 65 L68 34" fill="none" stroke="#12c96a" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" style={blend} />
+    </Mark>
+  )
+}
+
+/** Market Research: three rising bars. */
+export function MarketResearchMark(props: MarkProps) {
+  return (
+    <Mark {...props}>
+      <rect x="12" y="54" width="18" height="34" rx="5" fill="#8a5cff" style={blend} />
+      <rect x="40" y="36" width="18" height="52" rx="5" fill="#19c8ff" style={blend} />
+      <rect x="68" y="14" width="18" height="74" rx="5" fill="#ff7a1a" style={blend} />
+    </Mark>
+  )
+}
+
+/** Sentinel: a radar ring with a sweep and a contact. */
+export function SentinelMark(props: MarkProps) {
+  return (
+    <Mark {...props}>
+      <circle cx="48" cy="50" r="32" fill="none" stroke="#6d5cff" strokeWidth="8" style={blend} />
+      <path d="M48 50 L80 50 A32 32 0 0 1 64 78 Z" fill="#ffb21a" style={blend} />
+      <circle cx="48" cy="50" r="11" fill="#12c96a" style={blend} />
+    </Mark>
+  )
+}
+
+/** DocAudit: a document with a magnifier over the corner. */
+export function DocAuditMark(props: MarkProps) {
+  return (
+    <Mark {...props}>
+      <rect x="16" y="10" width="52" height="78" rx="9" fill="#3f63ff" style={blend} />
+      <circle cx="64" cy="64" r="18" fill="#ff4fa8" style={blend} />
+      <path d="M77 77 L89 89" stroke="#ff4fa8" strokeWidth="9" strokeLinecap="round" style={blend} />
+    </Mark>
+  )
+}
+
+/** Pasive's own logo, as supplied. */
+export function PasiveMark({ className }: MarkProps) {
+  return <Image src="/images/brands/pasive.png" alt="" width={32} height={32} className={cn(className, "object-contain")} />
 }
 
 /** A mark with the product name beside it. */
