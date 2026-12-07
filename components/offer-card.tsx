@@ -140,13 +140,13 @@ export function OfferCard({
 
   return (
     <div
-      className={`group relative flex h-full flex-col rounded-2xl border p-6 transition-colors ${
+      className={`group relative flex h-full flex-col rounded-2xl border p-4 transition-colors ${
         featured ? "border-primary bg-primary/5 shadow-sm" : "border-border bg-card hover:border-primary/50"
       }`}
     >
       {/* Sits on the top border, so the card's contents line up with the cards beside it. */}
       {badge && (
-        <span className="absolute -top-3 left-6 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
+        <span className="absolute -top-3 left-4 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
           {badge}
         </span>
       )}
@@ -170,7 +170,7 @@ export function OfferCard({
         </div>
 
         {description && (
-          <p className={`mt-3 text-sm leading-6 text-muted-foreground ${maxFeatures ? "line-clamp-2 min-h-12" : ""}`}>{description}</p>
+          <p className="mt-3 line-clamp-2 min-h-12 text-sm leading-6 text-muted-foreground">{description}</p>
         )}
 
         <div className="mt-3 flex items-baseline gap-2">

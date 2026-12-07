@@ -9,6 +9,7 @@ import { usePlanBilling, useSubscription } from "@/components/company/company-pl
 import { usePlanCheckout } from "@/components/company/use-plan-checkout"
 import { useCart } from "@/components/dashboard/use-cart"
 import { OfferCard } from "@/components/offer-card"
+import { PLAN_CARD_ROW } from "@/components/plan-card-row"
 import { MARKETING_TIERS, serviceFor, type BillingInterval } from "@/lib/cart"
 import { formatPrice, marketingFreePlan } from "@/lib/plans"
 import { planAccess } from "@/lib/subscription"
@@ -75,7 +76,7 @@ export function MarketingPlanGate({ children }: { children: ReactNode }) {
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-6 pt-3 md:grid-cols-2 xl:grid-cols-4">
+      <div className={cn("mt-5 pt-3 xl:grid-cols-4", PLAN_CARD_ROW)}>
         <OfferCard
           title={marketingFreePlan.title}
           icon="pulse"
