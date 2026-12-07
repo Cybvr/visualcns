@@ -13,7 +13,7 @@ import { getBlogPosts } from "@/lib/blog"
 import "./home.css"
 
 export const metadata = publicPageMetadata({
-  title: "VisualCNS - Bring Your Ideas To Life",
+  title: "VisualCNS - Dream. Execute.",
   description: "VisualCNS builds software systems, product businesses, and AI-enabled tools from Lagos for modern teams.",
   path: "/",
 })
