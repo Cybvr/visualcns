@@ -5,13 +5,13 @@ import { getProduct } from "@/lib/products"
 import { publicPageMetadata } from "@/lib/public-page-metadata"
 
 export const metadata: Metadata = publicPageMetadata({
-  title: "VisualCNS DocAudit",
-  description: "Check whitepapers, pitch decks, and articles for originality, grammar, and structure before publishing.",
-  path: "/products/docaudit",
+  title: "VisualCNS ThesisAudit",
+  description: "Check an academic project against your university's template and get an audit report before submission.",
+  path: "/products/thesis-audit",
 })
 
-export default function DocAuditPage() {
-  const product = getProduct("docaudit")
+export default function ThesisAuditPage() {
+  const product = getProduct("thesis-audit")
   if (!product) return null
   return <ProductPage product={product} />
 }

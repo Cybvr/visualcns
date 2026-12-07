@@ -50,7 +50,7 @@ export interface Industry {
 
 /** The line every industry page closes on, and the way in from there. */
 const industryOutro = {
-  body: "At VisualCNS we build the software and then run it with you, so what you see on this page is the system we would put in front of your team, not a mock-up.",
+  body: "VisualCNS puts modern operating software within reach of businesses that need practical tools without enterprise overhead. Teams should not have to pick between winning customers and staying compliant, solvent, and safe. We build modular software you can adopt as you grow and stick around until the work actually improves. Dream. Execute.",
   ctaLabel: "Book a demo",
   ctaHref: "/contact",
 }
@@ -64,9 +64,9 @@ export const industries: Industry[] = [
     headline: "Ship the first version before you hire for it.",
     outro: industryOutro,
     body: [
-      "The US Bureau of Labor Statistics finds that about one in five new businesses closes within its first year, and CB Insights puts the failure rate among technology startups at around 70 percent. The usual cause is not the technology but a product nobody needed yet, which is a question the market answers quickly once there is something to sell.",
-      "The work that decides it is unglamorous. You need a site that explains the offer, a way to take payment and a way for people to find you, and most founders build all three at night while running the business during the day.",
-      "The products here cover those three jobs from one account. Start with the site, add the store when someone asks to buy, and turn on marketing once you know which message lands.",
+      "US Bureau of Labor Statistics data shows roughly one in five new businesses shuts down in its first year, and CB Insights puts tech startup failure around 70 percent. Most of the time it comes down to building something people do not want enough to buy yet, which you only find out by putting an offer in front of real buyers.",
+      "Early on, founders usually end up wiring together a landing page, payments, and basic search visibility late at night while running everything else during the day.",
+      "These tools put those basics under one login. You can launch the site first, add checkout when buyers show up, and push marketing once you see which pitch gets traction.",
     ],
     sources: [
       { label: "US Bureau of Labor Statistics, business survival rates", href: "https://www.bls.gov/bdm/bdmage.htm" },
@@ -80,9 +80,9 @@ export const industries: Industry[] = [
     headline: "Sell and market from the same place you keep the records.",
     outro: industryOutro,
     body: [
-      "Online selling is no longer a side channel. UNCTAD has e-commerce at roughly 22 percent of global retail sales, and the same report shows digital trade growing faster than retail overall.",
-      "Getting someone to checkout is the cheap part. Cart abandonment sits near 70 percent worldwide, and the common causes are avoidable: forced account creation, unclear costs, slow pages and a checkout that behaves differently from what the buyer expects.",
-      "The products here cover the path from being found to being paid and recorded. They share one customer record, so a sale in the store shows up next to the emails, the questions and the next campaign.",
+      "UNCTAD estimates e-commerce makes up around 22 percent of global retail sales, with digital trade outpacing broader retail growth.",
+      "Driving traffic is only half the battle when global cart abandonment hovers near 70 percent. Forced logins, surprise fees, sluggish pages, and clunky checkout flows lose buyers right at the finish line.",
+      "Here, discovery, checkout, payments, and customer data live in one system. When someone buys, that order sits right next to their emails, support threads, and follow-up campaigns.",
     ],
     sources: [
       { label: "UNCTAD, e-commerce and digital trade", href: "https://unctad.org/topic/ecommerce-and-digital-economy" },
@@ -96,9 +96,9 @@ export const industries: Industry[] = [
     headline: "Keep the client side and the office side together.",
     outro: industryOutro,
     body: [
-      "A firm that sells expertise spends its money on people, and a lot of their day goes somewhere other than the client. McKinsey's research found that employees spend around 1.8 hours a day looking for information or for the colleague who has it, which is roughly a fifth of the working week.",
-      "The paperwork compounds it. APQC's benchmark for accounts payable puts the median cost of processing a single invoice at about 21 dollars, and that figure assumes a dedicated finance team. Smaller firms pay more per document because the same person does everything.",
-      "The products here keep the client-facing work and the back office on one account. Clients get a site and a portal, the office gets a visitor record, and documents that need checking are checked before they leave.",
+      "Service firms live and die by billable time, yet McKinsey research indicates employees spend about 1.8 hours a day—close to a fifth of the workweek—hunting for information or tracking down whoever has it.",
+      "Back-office overhead eats into that further. APQC benchmarks put median accounts payable processing at roughly $21 per invoice for teams with dedicated finance staff, and lean firms often absorb even more manual work per bill.",
+      "This setup connects client-facing tools with internal operations on one account: a site and portal for clients, visitor logs at the office, and document checks before files go out.",
     ],
     sources: [
       { label: "McKinsey, the social economy", href: "https://www.mckinsey.com/industries/technology-media-and-telecommunications/our-insights/the-social-economy" },
@@ -112,9 +112,9 @@ export const industries: Industry[] = [
     headline: "Spend your time on the work instead of the admin.",
     outro: industryOutro,
     body: [
-      "Creative work is regularly interrupted by the work around it. McKinsey's research suggests people spend close to a fifth of the week looking for information or chasing colleagues, and on a creative team that shows up as approval chains, lost files and the wrong version of a document.",
-      "Publishing adds another round of checks. Originality, grammar and structure are the three things that most often send a deck, report or article back for revision, and none of them are the part the team was hired for.",
-      "The products here take the scheduling, the checks and the admin. The decisions stay with the people whose names are on the work.",
+      "McKinsey's findings on time lost searching for information or chasing coworkers—roughly a fifth of a week—hit creative teams hard through stalled approvals, scattered assets, and outdated drafts.",
+      "Before anything ships, teams also get bogged down checking originality, grammar, and structure across decks, reports, and copy.",
+      "These tools handle scheduling, routine checks, and operational busywork so the people making the work keep control over the creative calls.",
     ],
     sources: [
       { label: "McKinsey, the social economy", href: "https://www.mckinsey.com/industries/technology-media-and-telecommunications/our-insights/the-social-economy" },
@@ -127,9 +127,9 @@ export const industries: Industry[] = [
     headline: "Watch the numbers that move your margins.",
     outro: industryOutro,
     body: [
-      "Compliance has become one of the largest line items in financial services. Benchmark work puts compliance at 13 to 19 percent of operating costs, and Deloitte reports that banks' spending on it has risen by more than 60 percent since the financial crisis.",
-      "Currency is a second exposure. On a large import or export order, a move of a few percent takes a quarter's margin, and most small treasury teams still track it on a spreadsheet that one person maintains.",
-      "The products here screen the counterparties, watch the rates you set and keep the evidence with the file, so the next review starts from records rather than from scratch.",
+      "Compliance eats up a huge share of operating budgets—benchmarks often land between 13 and 19 percent, and Deloitte notes bank compliance spending has climbed more than 60 percent since the financial crisis.",
+      "FX swings add extra pressure on cross-border deals, where a few percentage points can wipe out thin margins—especially when small teams still rely on one-off spreadsheets.",
+      "Here you can screen counterparties, monitor target rates, and attach audit evidence directly to each file so reviews build on existing records.",
     ],
     sources: [
       { label: "Deloitte, risk and financial advisory", href: "https://www.deloitte.com/global/en/services/risk-advisory.html" },
@@ -143,9 +143,9 @@ export const industries: Industry[] = [
     headline: "Clear customs before the freight moves.",
     outro: industryOutro,
     body: [
-      "The World Bank's Doing Business data put documentary compliance for imports in Nigeria at about 96 hours, against 3.4 hours in high-income OECD economies. Most of that time is not transport.",
-      "It is paperwork. A study of manifest filings found error rates as high as 90 percent, and each correction costs around half a day before the cargo can be cleared.",
-      "The products here check the documents before dispatch and watch the rates while the goods are in transit, so the border is a formality rather than a surprise.",
+      "World Bank Doing Business data showed import documentary compliance taking around 96 hours in Nigeria compared to 3.4 hours in high-income OECD economies, largely tied up in border and paperwork steps rather than road or sea miles.",
+      "Manifest mistakes slow things down even more—one study found error rates up to 90 percent, with fixes taking roughly half a day before cargo clears.",
+      "Catching paperwork issues early and tracking rates in transit helps keep shipments moving without last-minute border snags.",
     ],
     sources: [
       { label: "World Bank, Doing Business: trading across borders", href: "https://archive.doingbusiness.org/en/data/exploretopics/trading-across-borders" },
@@ -159,9 +159,9 @@ export const industries: Industry[] = [
     headline: "Check the record before you rely on it.",
     outro: industryOutro,
     body: [
-      "Legal work is mostly reading, and the reading is expensive. McKinsey's research found employees spend around 1.8 hours a day looking for information, and in a law firm a good share of that is finding the right version of a document.",
-      "Due diligence adds a second layer. You need to know who the counterparty is, what they are subject to, and whether the writing in front of you is original.",
-      "The products here run those checks and keep the results with the file, so a review starts from evidence rather than a blank page.",
+      "Legal work leans heavily on document review, where time spent tracking down files or verifying versions—alongside the ~1.8 hours a day McKinsey associates with searching for information—adds up fast.",
+      "Vetting parties and checking text originality or exposure takes extra care before you sign off or rely on a draft.",
+      "These tools run those checks and store findings alongside the matter file so reviews start with verified context.",
     ],
     sources: [
       { label: "McKinsey, the social economy", href: "https://www.mckinsey.com/industries/technology-media-and-telecommunications/our-insights/the-social-economy" },

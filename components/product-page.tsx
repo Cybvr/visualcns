@@ -102,6 +102,15 @@ export function ProductPage({ product }: { product: Product }) {
           </div>
         </section>
 
+        {/* What it is */}
+        {page.content && page.content.length > 0 && (
+          <section className="mx-auto max-w-3xl px-4 pb-0 pt-8 md:px-8 md:pt-12">
+            {page.content.map((paragraph) => (
+              <p key={paragraph} className="mt-5 text-lg leading-8 text-muted-foreground first:mt-0">{paragraph}</p>
+            ))}
+          </section>
+        )}
+
         {/* What it does */}
         {page.sections && page.sections.length > 0 && (
           <section className="mx-auto max-w-6xl px-4 pb-8 pt-16 md:px-8 md:pb-10 md:pt-24">

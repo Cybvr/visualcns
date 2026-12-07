@@ -2,8 +2,6 @@ import type { ComponentType } from "react"
 
 import {
   ComplianceSearchMark,
-  DocAuditMark,
-  DocuCheckMark,
   EcommerceMark,
   MarketResearchMark,
   MarketingMark,
@@ -11,6 +9,7 @@ import {
   SecurityMark,
   SentinelMark,
   SitesMark,
+  ThesisAuditMark,
 } from "@/components/brand/product-marks"
 import { growthPlanRows } from "@/lib/plans"
 import { FREE_STAFF, GROWTH_MAX_STAFF, naira, PLANS, TRIAL_DAYS } from "@/lib/subscription"
@@ -38,6 +37,8 @@ export type ProductPage = {
   description: string
   /** Short lines under the hero description. */
   bullets?: string[]
+  /** What the product actually is and does, one string per paragraph, before the feature cards. */
+  content?: string[]
   /** The hero's buttons, in order. `style` defaults to a filled button; "link" renders as text. */
   heroCtas?: Array<{ label: string; href: string; style?: "primary" | "link" }>
   /** A photo beside the hero copy. */
@@ -269,32 +270,16 @@ export const products: Product[] = [
       headline: "Know who you are doing business with.",
       description: "Screen partners, suppliers and companies against global regulatory records.",
       heroCtas: [{ label: "Book a call", href: "/contact" }],
+      content: [
+        "Compliance Search screens a person, company or topic word against enforcement and regulatory records. Each match comes back with its source, date and name-match strength, alongside the reason for the search, such as client onboarding.",
+        "The records it covers include EFCC conviction registers from 2020 to 2024, EFCC press releases and news archives, the EFCC wanted list and interim forfeiture snapshots, and Nigeria sanctions list snapshots. There is a limited free check allowance before subscription, and every result carries caveats about register dates, name matching and the need for manual review.",
+      ],
       sections: [
         { icon: "search", title: "Entity screening", body: "Search a name or a registration number and see what the records say before you sign." },
         { icon: "shield", title: "Global registry coverage", body: "It checks sanctions, watchlists and public registries across jurisdictions together." },
         { icon: "clipboard", title: "Audit-ready records", body: "You can save each check with its date and sources, ready for the next review." },
       ],
       closing: { title: "See it on your own data", body: "Bring a real example and we will walk through it with you.", ctaLabel: "Book a call", ctaHref: "/contact" },
-    },
-  },
-  {
-    slug: "docucheck",
-    name: "DocuCheck",
-    group: "Security",
-    blurb: "Cross-check shipping documents and flag customs issues before freight moves.",
-    logo: DocuCheckMark,
-    href: "/products/docucheck",
-    industries: ["commerce", "professional-services", "logistics"],
-    page: {
-      headline: "Catch customs problems before the freight moves.",
-      description: "Cross-check shipping documents and flag customs issues before freight moves.",
-      heroCtas: [{ label: "Book a call", href: "/contact" }],
-      sections: [
-        { icon: "clipboard", title: "Document cross-validation", body: "Compare invoices, packing lists and bills of lading against each other." },
-        { icon: "search", title: "Customs discrepancy detection", body: "It flags mismatched values, missing details and codes that will trip the border." },
-        { icon: "globe", title: "Pre-clearance validation", body: "Fix the documents before the goods leave, not after they are held." },
-      ],
-      closing: { title: "See it on your own data", body: "Bring a real shipment and we will walk through it with you.", ctaLabel: "Book a call", ctaHref: "/contact" },
     },
   },
   {
@@ -309,6 +294,10 @@ export const products: Product[] = [
       headline: "See the market before it moves.",
       description: "Track country risk, sector news, and currency signals with your team.",
       heroCtas: [{ label: "Book a call", href: "/contact" }],
+      content: [
+        "Market Research tracks public news, risk signals and connections across 12 African markets over the prior seven days, with updates every ten minutes. The markets covered are Nigeria, Ghana, Kenya, South Africa, Egypt, Côte d'Ivoire, Ethiopia, Tanzania, Uganda, Senegal, Rwanda and Cameroon.",
+        "It surfaces weekly fieldwork risk across currency and prices, regulation and tax, security, strikes and labour, fuel and power, politics and elections, and ports and logistics. Teams can filter by market, sector or topic, inspect headlines and the connections between them, and carry research into projects with member chat, staged tasks with due dates, and a manager view with printable summaries.",
+      ],
       sections: [
         { icon: "globe", title: "Country risk monitoring", body: "The tool shows what is changing in the places you buy from and sell to." },
         { icon: "chart", title: "Sector news monitoring", body: "It gathers the stories moving your market in one place." },
@@ -329,6 +318,10 @@ export const products: Product[] = [
       headline: "Watch the rates that move your margins.",
       description: "Watch currency rates and market shifts, and get alerted before margins move against you.",
       heroCtas: [{ label: "Book a call", href: "/contact" }],
+      content: [
+        "Sentinel is a market-awareness tool that runs in a web browser. It tracks a set of markets live, including crypto and instruments such as semiconductors, and runs standard technical indicators on them across several timeframes, from one minute to one day. It shows trend direction, momentum and the key long-term price levels in one place, and it can alert the team when conditions they choose are met. It does not trade, give investment advice or handle money. It describes what the market is doing and how it has behaved in similar conditions before, so a team can stay informed without checking several sites.",
+        "Because the markets it tracks are a list we control, we can add the ones that a customer cares about, such as gold, silver and platinum, as long as there is a reliable data source for them. We would set up a watchlist around those metals, and could add a short daily summary the team can use alongside the market commentary, guides and videos they already publish. We would confirm exactly which metals and data sources are available before agreeing the scope.",
+      ],
       sections: [
         { icon: "chart", title: "FX rate monitoring", body: "Follow the pairs you trade in without checking five tabs a day." },
         { icon: "radar", title: "Volatility detection", body: "See a move as it builds, not after it has eaten your margin." },
@@ -338,23 +331,27 @@ export const products: Product[] = [
     },
   },
   {
-    slug: "docaudit",
-    name: "DocAudit",
+    slug: "thesis-audit",
+    name: "ThesisAudit",
     group: "Intelligence",
-    blurb: "Check originality, grammar and structure before you publish.",
-    logo: DocAuditMark,
-    href: "/products/docaudit",
-    industries: ["creative-teams", "professional-services", "startups", "legal"],
+    blurb: "Audit an academic project against your university's template.",
+    logo: ThesisAuditMark,
+    href: "/products/thesis-audit",
+    industries: ["professional-services", "legal"],
     page: {
-      headline: "A second pair of eyes before you publish.",
-      description: "Check whitepapers, pitch decks and articles for originality, grammar and structure before you publish.",
+      headline: "Check the project before your department does.",
+      description: "ThesisAudit checks an academic project against the template your university expects and returns an audit report.",
       heroCtas: [{ label: "Book a call", href: "/contact" }],
-      sections: [
-        { icon: "file-search", title: "Originality analysis", body: "See where the writing overlaps with what is already out there." },
-        { icon: "edit", title: "Grammar and clarity review", body: "Fix the small things that make good work look careless." },
-        { icon: "layout", title: "Structural review", body: "Check the argument holds together before it reaches a reader." },
+      content: [
+        "ThesisAudit is an academic auditing product. You choose a university template and upload a project, and it generates an audit report. Word documents get the full audit, while PDFs are checked for references only.",
+        "Templates include a generic Nigerian science and engineering template with its expected APA style, and you can flag a template that is not listed so we can add it. Run the audit and the report opens in the browser, showing what needs fixing before submission.",
       ],
-      closing: { title: "Send us something you are about to publish", body: "We will run it through and show you what it finds.", ctaLabel: "Book a call", ctaHref: "/contact" },
+      sections: [
+        { icon: "layout", title: "University templates", body: "Pick the template your department expects, or flag one that is missing so we can add it." },
+        { icon: "file-search", title: "Full audit or reference check", body: "Word files get the complete audit, while PDFs are checked for their references only." },
+        { icon: "clipboard", title: "Readable audit report", body: "The report lists what to fix, in the order the project needs it." },
+      ],
+      closing: { title: "Run an audit before you submit", body: "Upload a project and see what the report finds.", ctaLabel: "Book a call", ctaHref: "/contact" },
     },
   },
 ]

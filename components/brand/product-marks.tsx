@@ -101,16 +101,6 @@ export function ComplianceSearchMark(props: MarkProps) {
   )
 }
 
-/** DocuCheck: a document with a tick over it. */
-export function DocuCheckMark(props: MarkProps) {
-  return (
-    <Mark {...props}>
-      <rect x="20" y="10" width="54" height="80" rx="10" fill="#3f63ff" style={blend} />
-      <path d="M32 52 L45 65 L68 34" fill="none" stroke="#12c96a" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" style={blend} />
-    </Mark>
-  )
-}
-
 /** Market Research: three rising bars. */
 export function MarketResearchMark(props: MarkProps) {
   return (
@@ -133,8 +123,8 @@ export function SentinelMark(props: MarkProps) {
   )
 }
 
-/** DocAudit: a document with a magnifier over the corner. */
-export function DocAuditMark(props: MarkProps) {
+/** ThesisAudit: a document with a magnifier over the corner. */
+export function ThesisAuditMark(props: MarkProps) {
   return (
     <Mark {...props}>
       <rect x="16" y="10" width="52" height="78" rx="9" fill="#3f63ff" style={blend} />
