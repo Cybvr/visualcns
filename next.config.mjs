@@ -10,7 +10,7 @@ const nextConfig = {
       { source: "/services", destination: "/pricing", permanent: true },
       { source: "/marketing", destination: "/products/marketing", permanent: true },
       { source: "/sites", destination: "/products/sites", permanent: true },
-      { source: "/:clientSlug/services", destination: "/:clientSlug/pricing", permanent: true },
+      { source: "/:clientSlug/services", destination: "/dashboard/:clientSlug/pricing", permanent: true },
       // The rate card page was removed; Pricing has the same services.
       { source: "/ratecard", destination: "/pricing", permanent: true },
     ]

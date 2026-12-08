@@ -34,15 +34,6 @@ function Sparkle({ x, y, r, className }: { x: number; y: number; r: number; clas
   return <path className={className} d={`M${x} ${y - r}Q${x + k} ${y - k} ${x + r} ${y}Q${x + k} ${y + k} ${x} ${y + r}Q${x - k} ${y + k} ${x - r} ${y}Q${x - k} ${y - k} ${x} ${y - r}Z`} />
 }
 
-function Star({ x, y, r, className }: { x: number; y: number; r: number; className: string }) {
-  const points = Array.from({ length: 10 }, (_, i) => {
-    const angle = (Math.PI / 5) * i - Math.PI / 2
-    const radius = i % 2 ? r * 0.45 : r
-    return `${(x + radius * Math.cos(angle)).toFixed(1)},${(y + radius * Math.sin(angle)).toFixed(1)}`
-  })
-  return <polygon className={className} points={points.join(" ")} />
-}
-
 function Tick({ cx, cy, r = 6 }: { cx: number; cy: number; r?: number }) {
   return (
     <>
@@ -157,57 +148,53 @@ export function NgaiScene(props: Props) {
   )
 }
 
-export function PulseScene(props: Props) {
-  const circumference = 2 * Math.PI * 32
+export function EcommerceScene(props: Props) {
   return (
     <Scene {...props}>
-      {/* Score */}
-      <rect className={card} x="16" y="16" width="124" height="128" rx="12" />
-      <T x={28} y={34} size={8.5} bold>Brand score</T>
-      <circle className="fill-none stroke-muted" strokeWidth="10" cx="78" cy="88" r="32" />
-      <circle
-        className="fill-none stroke-primary"
-        strokeWidth="10"
-        strokeLinecap="round"
-        cx="78"
-        cy="88"
-        r="32"
-        strokeDasharray={`${circumference * 0.78} ${circumference}`}
-        transform="rotate(-90 78 88)"
-      />
-      <T x={78} y={94} size={20} bold anchor="middle">78</T>
-      <T x={78} y={106} size={7} anchor="middle" className={muted}>out of 100</T>
+      {/* Storefront */}
+      <rect className={card} x="14" y="12" width="216" height="172" rx="12" />
+      <circle className={warm} cx="26" cy="26" r="2.5" />
+      <circle className={soft} cx="34" cy="26" r="2.5" />
+      <circle className={green} cx="42" cy="26" r="2.5" />
+      <rect className={soft} x="54" y="22" width="104" height="8" rx="4" />
+      <T x={60} y={28.5} size={5.5} className={muted}>amara.store</T>
 
-      {/* Channels */}
-      <rect className={card} x="130" y="40" width="176" height="140" rx="12" />
-      {[62, 92, 122, 152].map((y, i) => i > 0 && <rect key={y} className={soft} x="142" y={y - 15} width="152" height="1" />)}
-      <circle className={card} cx="150" cy="62" r="8" />
-      <T x={150} y={65} size={9} bold anchor="middle" className={blue}>G</T>
-      <T x={164} y={65} size={8} bold>Google</T>
-      {[0, 1, 2, 3, 4].map((i) => <Star key={i} x={248 + i * 11} y={61} r={4.5} className={i < 4 ? warm : soft} />)}
+      <rect className={blue} x="26" y="40" width="192" height="56" rx="8" />
+      <T x={38} y={62} size={12} bold className={paper}>New drops</T>
+      <rect className={paper} opacity="0.65" x="38" y="70" width="78" height="4" rx="2" />
+      <rect className={paper} x="38" y="80" width="46" height="13" rx="6.5" />
+      <T x={61} y={89} size={6.5} bold anchor="middle" className={blue}>Shop now</T>
 
-      <path className={warm} d="M150 84a6 6 0 0 1 6 6c0 4.5-6 10-6 10s-6-5.5-6-10a6 6 0 0 1 6-6z" />
-      <circle className={paper} cx="150" cy="90" r="2.2" />
-      <T x={164} y={95} size={8} bold>Maps</T>
-      <Pill x={296} y={92} label="Missing hours" tone="warm" />
+      {/* Products */}
+      {[
+        { x: 26, color: warm, name: "Ankara tote", price: "₦18,000" },
+        { x: 84, color: blue, name: "Adire tee", price: "₦12,000" },
+        { x: 142, color: green, name: "Kente scarf", price: "₦9,500" },
+      ].map((item) => (
+        <g key={item.name}>
+          <rect className={soft} x={item.x} y="100" width="50" height="58" rx="6" />
+          <rect className={item.color} opacity="0.22" x={item.x + 5} y="105" width="40" height="28" rx="4" />
+          <T x={item.x + 5} y={146} size={6}>{item.name}</T>
+          <T x={item.x + 5} y={157} size={7} bold>{item.price}</T>
+        </g>
+      ))}
+      <T x={26} y={176} size={6.5} className={muted}>Share one link</T>
 
-      <circle className={blue} cx="150" cy="122" r="7" />
-      <path className="fill-none stroke-background" strokeWidth="1.2" d="M143 122h14M150 115c-3 4-3 10 0 14M150 115c3 4 3 10 0 14" />
-      <T x={164} y={125} size={8} bold>Website</T>
-      <Pill x={296} y={122} label="Fast" tone="green" />
+      {/* New order */}
+      <rect className={card} x="196" y="56" width="112" height="108" rx="10" />
+      <T x={208} y={74} size={8.5} bold>New order</T>
+      <rect className={soft} x="208" y="82" width="88" height="1" />
+      <circle className={warm} cx="217" cy="100" r="8" />
+      <T x={217} y={103} size={8} bold anchor="middle" className={paper}>A</T>
+      <T x={231} y={98} size={7.5}>Ada Okafor</T>
+      <T x={231} y={110} size={6.5} className={muted}>Ankara tote</T>
+      <T x={231} y={121} size={6.5} className={muted}>Bank transfer</T>
+      <T x={208} y={141} size={13} bold>₦18,000</T>
+      <Pill x={296} y={154} label="Paid" tone="green" />
 
-      <rect className="fill-none stroke-[#f97316]" strokeWidth="1.8" x="143.5" y="145.5" width="13" height="13" rx="4" />
-      <circle className="fill-none stroke-[#f97316]" strokeWidth="1.6" cx="150" cy="152" r="3" />
-      <T x={164} y={155} size={8} bold>Instagram</T>
-      <Pill x={296} y={152} label="Post more" tone="warm" />
-
-      {/* Fixes */}
-      <rect className={card} x="16" y="154" width="118" height="56" rx="10" />
-      <T x={28} y={170} size={8.5} bold>Fix first</T>
-      <T x={28} y={185} size={7.5}>1  Add opening hours</T>
-      <T x={28} y={199} size={7.5}>2  Reply to reviews</T>
-
-      <Badge x={222} y={8} w={84} h={24}>2-min report</Badge>
+      <Sparkle x={300} y={44} r={9} className={blue} />
+      <Sparkle x={282} y={28} r={5} className={warm} />
+      <Badge x={196} y={178} w={104} h={26}>Store in minutes</Badge>
     </Scene>
   )
 }

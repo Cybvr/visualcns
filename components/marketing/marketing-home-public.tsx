@@ -34,7 +34,7 @@ export function MarketingHomePublic() {
     if (loading || !user || !appUser?.companyId) return
     let active = true
     getOrganization(appUser.companyId)
-      .then((organization) => { if (active && organization) router.replace(`/${encodeURIComponent(organizationRef(organization))}/marketing`) })
+      .then((organization) => { if (active && organization) router.replace(`/dashboard/${encodeURIComponent(organizationRef(organization))}/marketing`) })
       .catch(() => undefined)
     return () => { active = false }
   }, [appUser?.companyId, loading, router, user])
@@ -101,7 +101,7 @@ function SignupGate({ open, onOpenChange, flow }: { open: boolean; onOpenChange:
   async function finish() {
     const { slug, existing, leadEventId } = await createCompany(companyName.trim(), { website: flow?.website })
     if (!existing) trackMetaLead(leadEventId)
-    router.replace(`/${encodeURIComponent(slug)}/marketing`)
+    router.replace(`/dashboard/${encodeURIComponent(slug)}/marketing`)
   }
 
   function missingName() {

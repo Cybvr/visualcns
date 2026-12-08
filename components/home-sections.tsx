@@ -8,7 +8,7 @@ import { EmailStartForm } from "@/components/email-start-form"
 import { HomeCaseStudies } from "@/components/home-case-studies"
 import { HomeHelpBanner } from "@/components/home-help-banner"
 import { NewsGrid } from "@/components/news-section"
-import { ConsultingScene, NgaiScene, PulseScene, VisitorScene } from "@/components/home-feature-illustrations"
+import { ConsultingScene, EcommerceScene, NgaiScene, VisitorScene } from "@/components/home-feature-illustrations"
 import type { Capability } from "@/lib/capabilities"
 import type { BlogPost } from "@/lib/blog"
 
@@ -104,11 +104,11 @@ export function HomeSections({
       illustration: <NgaiScene className="size-full" />,
     },
     {
-      title: "Pulse",
-      description: "See how your business shows up online and what to fix first.",
-      points: ["Checks search, maps, your website and social pages", "Scores what customers see", "A short list of fixes, in order", "First report in about two minutes"],
-      href: "/pulse",
-      illustration: <PulseScene className="size-full" />,
+      title: "eCommerce",
+      description: "Open a store that carries your name and sell what you make.",
+      points: ["Your own storefront and web address", "Card and bank-transfer checkout", "Orders, customers and payouts in one place", "0% transaction fees"],
+      href: "/products/ecommerce",
+      illustration: <EcommerceScene className="size-full" />,
     },
     {
       title: "Consulting",

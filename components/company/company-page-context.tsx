@@ -243,8 +243,10 @@ export function CompanyPageProvider({
     return order.filter((item): item is NonNullable<typeof item> => Boolean(item))
   }, [canSeeVisitors, mode])
 
-  const basePath = mode === "routes" ? `/${pathname.split("/")[1] ?? ""}` : pathname
-  const requested = mode === "routes" ? pathname.split("/")[2] : searchParams.get("tab")
+  // Company pages live at /dashboard/{company}/{section}; the admin tab view keeps the bare path.
+  const segments = pathname.split("/").filter(Boolean)
+  const basePath = mode === "routes" ? `/${segments.slice(0, 2).join("/")}` : pathname
+  const requested = mode === "routes" ? segments[2] : searchParams.get("tab")
   // Old Marketing pages (Pulse, Insights, SEO and the rest) are now the one Marketing page.
   const requestedSection = OLD_MARKETING_KEYS.includes(requested ?? "")
     ? "marketing"

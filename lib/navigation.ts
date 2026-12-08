@@ -10,8 +10,9 @@ export function safeReturnTo(value: string | null): string | null {
   return `${url.pathname}${url.search}${url.hash}`
 }
 
+/** A company's own pages (dashboard, sections, settings) all live under /dashboard/{company}. */
 export function companyPath(company: string): string {
-  return `/${encodeURIComponent(company)}`
+  return `/dashboard/${encodeURIComponent(company)}`
 }
 
 export function companyDocumentPath(company: string, kind: "invoice" | "contract" | "document", id: string): string {

@@ -76,8 +76,8 @@ export async function POST(request: NextRequest) {
       const subtotal = cartTotal(services, currency)
       const discount = body.code ? await discountFor(db, body.code, subtotal, currency) : null
       const total = subtotal - (discount?.amount ?? 0)
-      // Back to the checkout they paid from: the site's or a company page's.
-      const returnTo = typeof body.returnTo === "string" && /^(?:\/[A-Za-z0-9%._~-]+)?\/checkout$/.test(body.returnTo) ? body.returnTo : "/checkout"
+      // Back to the checkout they paid from: the site's, or a company page's at /dashboard/{company}/checkout.
+      const returnTo = typeof body.returnTo === "string" && /^(?:\/dashboard\/[A-Za-z0-9%._~-]+)?\/checkout$/.test(body.returnTo) ? body.returnTo : "/checkout"
       const ref = db.collection("orders").doc()
       const reference = `vcns_${ref.id}`
       await ref.set({

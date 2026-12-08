@@ -14,7 +14,7 @@ export function LegacyClientRedirect() {
     if (!appUser?.companyId) { setFailed(true); return }
     getOrganization(appUser.companyId).then(org => {
       if (!active) return
-      if (org) router.replace(`/${encodeURIComponent(organizationRef(org))}`)
+      if (org) router.replace(`/dashboard/${encodeURIComponent(organizationRef(org))}`)
       else setFailed(true)
     }).catch(() => { if (active) setFailed(true) })
     return () => { active = false }

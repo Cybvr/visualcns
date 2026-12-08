@@ -4,5 +4,5 @@ import { redirect } from "next/navigation"
 export default async function CompanySocialSettingsPage({ params, searchParams }: { params: Promise<{ clientSlug: string }>; searchParams: Promise<{ social?: string }> }) {
   const { clientSlug } = await params
   const { social } = await searchParams
-  redirect(`/${encodeURIComponent(clientSlug)}/marketing-settings${social ? `?social=${encodeURIComponent(social)}` : ""}`)
+  redirect(`/dashboard/${encodeURIComponent(clientSlug)}/marketing-settings${social ? `?social=${encodeURIComponent(social)}` : ""}`)
 }

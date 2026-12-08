@@ -17,6 +17,9 @@ import { getOrganization, organizationRef } from "@/lib/organizations"
 
 type SignupAction = "email" | "google" | null
 
+/** Where a marketing page's "Start free" sends people: the product area they came for. */
+const PRODUCT_AREAS: Record<string, string> = { ecommerce: "ecommerce-home" }
+
 const onboardingFeatures = [
   { icon: Users, label: "Keep your clients and contacts together" },
   { icon: FolderKanban, label: "Manage projects and tasks" },
@@ -24,11 +27,13 @@ const onboardingFeatures = [
 ]
 
 /** Where to go once the company exists. /onboarding is skipped now that the company is made here. */
-function destinationAfterSignup(returnTo: string | null, slug: string) {
-  const companyPage = `/${encodeURIComponent(slug)}`
-  if (!returnTo || returnTo === "/admin/visitors") return companyPage
+function destinationAfterSignup(returnTo: string | null, slug: string, product: string) {
+  const companyPage = `/dashboard/${encodeURIComponent(slug)}`
+  // Sent here by a product's free button: open that product's area, where its own start lives.
+  const area = PRODUCT_AREAS[product]
+  if (!returnTo || returnTo === "/admin/visitors") return area ? `${companyPage}/${area}` : companyPage
   const url = new URL(returnTo, "https://visualhq.invalid")
-  if (url.pathname === "/onboarding") return safeReturnTo(url.searchParams.get("next")) || companyPage
+  if (url.pathname === "/onboarding") return safeReturnTo(url.searchParams.get("next")) || (area ? `${companyPage}/${area}` : companyPage)
   return returnTo
 }
 
@@ -42,6 +47,8 @@ export default function SignupPage() {
   const { user, appUser, loading, signUpWithEmail, signInWithGoogle, createCompany } = useAuth()
   const [inviteToken, setInviteToken] = useState("")
   const [returnTo, setReturnTo] = useState<string | null>(null)
+  /** The product whose free button sent them here, e.g. "ecommerce". */
+  const [product, setProduct] = useState("")
   const [queryReady, setQueryReady] = useState(false)
   const [companyName, setCompanyName] = useState("")
   const [name, setName] = useState("")
@@ -56,6 +63,7 @@ export default function SignupPage() {
     const invite = params.get("invite") || ""
     setInviteToken(invite)
     setReturnTo(safeReturnTo(params.get("next")))
+    setProduct(params.get("product") || "")
     const prefilledEmail = params.get("email") || ""
     if (prefilledEmail) setEmail(prefilledEmail)
     if (invite || prefilledEmail) setEmailFormOpen(true)
@@ -72,10 +80,10 @@ export default function SignupPage() {
     if (!queryReady || loading || action || !user || inviteToken || !appUser?.companyId) return
     let active = true
     getOrganization(appUser.companyId)
-      .then((organization) => { if (active && organization) router.replace(destinationAfterSignup(returnTo, organizationRef(organization))) })
+      .then((organization) => { if (active && organization) router.replace(destinationAfterSignup(returnTo, organizationRef(organization), product)) })
       .catch(() => undefined)
     return () => { active = false }
-  }, [queryReady, loading, action, user, inviteToken, appUser?.companyId, router, returnTo])
+  }, [queryReady, loading, action, user, inviteToken, appUser?.companyId, router, returnTo, product])
 
   // Invites join an existing company, so only a new signup needs a company name.
   function companyNameMissing() {
@@ -92,7 +100,7 @@ export default function SignupPage() {
     }
     const { slug, existing, leadEventId } = await createCompany(companyName.trim())
     if (!existing) trackMetaLead(leadEventId)
-    router.replace(destinationAfterSignup(returnTo, slug))
+    router.replace(destinationAfterSignup(returnTo, slug, product))
   }
 
   // Already signed in: members of a company are sent to it, so the server asks for a name only when needed.

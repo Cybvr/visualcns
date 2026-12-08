@@ -17,7 +17,7 @@ import { usePolarCheckout } from "@/components/use-polar-checkout"
  */
 export function usePlanCheckout() {
   const { company } = useCompanyPage()
-  const companyPath = `/${encodeURIComponent(company.slug || company.id)}`
+  const companyPath = `/dashboard/${encodeURIComponent(company.slug || company.id)}`
   const router = useRouter()
   const currency = useLocalCurrency()
   const { add } = useCart()

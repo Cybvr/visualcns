@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
       const plan = await paystackPlan(db, planKey, interval)
       const slug = String(org.slug || companyId)
       // Back to the page they paid from, on this company's own pages only.
-      const companyPath = `/${encodeURIComponent(slug)}`
+      const companyPath = `/dashboard/${encodeURIComponent(slug)}`
       const returnTo = typeof body.returnTo === "string" && (body.returnTo === companyPath || body.returnTo.startsWith(`${companyPath}/`) || body.returnTo.startsWith("/admin/")) && !body.returnTo.startsWith("//") ? body.returnTo : companyPath
       const checkout = await paystack<{ authorization_url: string; reference: string }>("/transaction/initialize", {
         method: "POST",

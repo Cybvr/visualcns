@@ -64,7 +64,7 @@ function HomeActivitySection() {
     about={companyAbout(company)}
     onSaveAbout={admin?.onUpdateCompany}
   /> : null
-  // On the routed company page the card sits on Home itself (app/[clientSlug]/(profile)/page.tsx).
+  // On the routed company dashboard the card sits on Home itself (app/dashboard/[clientSlug]/page.tsx).
   if (mode !== "tabs") return <ActivitySection />
   return (
     <SectionCards>

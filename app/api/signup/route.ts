@@ -48,7 +48,7 @@ async function uniqueSlug(db: FirebaseFirestore.Firestore, name: string, orgId: 
 function signupNotice(company: { name: string; slug: string }, person: { name: string; email: string }) {
   const subject = `New sign-up: ${company.name}`
   const text = `${person.name || person.email} (${person.email}) just signed up ${company.name} to VisualCNS.\n\nIt's tagged "${SOURCE}" on the company page. If it looks like junk, delete the company.`
-  const url = `${SITE_ORIGIN}/${encodeURIComponent(company.slug)}`
+  const url = `${SITE_ORIGIN}/dashboard/${encodeURIComponent(company.slug)}`
   return { subject, text, url }
 }
 
@@ -95,7 +95,7 @@ async function sendWelcomeEmail(db: FirebaseFirestore.Firestore, agencyId: strin
   const from = normalizeEmailAddress(await getAgencySecret(agencyId, "EMAIL_FROM", process.env.EMAIL_FROM || `VisualCNS <${INBOX_EMAIL}>`))
   if (!apiKey || !from || !person.email) return false
 
-  const url = `${SITE_ORIGIN}/${encodeURIComponent(company.slug)}`
+  const url = `${SITE_ORIGIN}/dashboard/${encodeURIComponent(company.slug)}`
   const name = person.name || "there"
   const template = await signupWelcomeTemplate(db, agencyId).catch(() => null)
   let subject = `Welcome to VisualCNS, ${company.name}`

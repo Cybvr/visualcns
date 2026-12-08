@@ -87,7 +87,7 @@ export default function CompanyHomePage() {
   if (legacySection || legacySettings) return null
 
   const signedInAt = user?.metadata.lastSignInTime ? new Date(user.metadata.lastSignInTime) : null
-  const companyPath = `/${encodeURIComponent(company.slug || company.id)}`
+  const companyPath = `/dashboard/${encodeURIComponent(company.slug || company.id)}`
   // Shown first in the Google Business pill row.
   const quickActions = [
     { label: "Sites", icon: Globe, href: sectionHref("sites") },

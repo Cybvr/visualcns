@@ -195,7 +195,7 @@ function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean
     </AlertDialog>
   ) : null
 
-  const publicHref = `/${encodeURIComponent(company.slug || company.id)}`
+  const publicHref = `/dashboard/${encodeURIComponent(company.slug || company.id)}`
   if (withNgai) {
     return (
       // Ngai first, the company beside it, filling the dashboard card; each side scrolls on its own.

@@ -644,7 +644,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
     setConnectGmailBusy(true)
     try {
       const idToken = await user.getIdToken()
-      const returnTo = usePathRouting ? basePath : `/${encodeURIComponent(companyScope?.id || workspaceId)}`
+      const returnTo = usePathRouting ? basePath : `/dashboard/${encodeURIComponent(companyScope?.id || workspaceId)}`
       const response = await fetch(`/api/email/google/connect?companyId=${encodeURIComponent(workspaceId)}&returnTo=${encodeURIComponent(returnTo)}`, {
         headers: { Authorization: `Bearer ${idToken}` },
         cache: "no-store",

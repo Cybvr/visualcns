@@ -125,7 +125,7 @@ export default function UsersAdminPage() {
   function handleViewAs(u: AppUser) {
     if (!canViewAs(u)) return
     viewAsUser(u)
-    router.push(u.role === "client" ? `/${encodeURIComponent(u.companyId as string)}` : "/admin/overview")
+    router.push(u.role === "client" ? `/dashboard/${encodeURIComponent(u.companyId as string)}` : "/admin/overview")
   }
 
   function emailHref(u: AppUser) {

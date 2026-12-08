@@ -35,7 +35,7 @@ const linkClass = (active: boolean) => cn(
 export function CompanySettingsLayout({ children, includeProfile = true, includeTeam = false, wide = false }: { children: ReactNode; includeProfile?: boolean; includeTeam?: boolean; wide?: boolean }) {
   const { company, mode, sections } = useCompanyPage()
   const pathname = usePathname()
-  const settingsPath = `/${encodeURIComponent(company.slug || company.id)}/settings`
+  const settingsPath = `/dashboard/${encodeURIComponent(company.slug || company.id)}/settings`
   const onSettingsPage = mode !== "routes" || pathname === settingsPath
   const items = (mode === "routes" ? [] : SETTINGS_ITEMS).filter(([id]) =>
     (includeProfile || id !== "company-settings-profile") && (includeTeam || id !== "company-settings-team"))

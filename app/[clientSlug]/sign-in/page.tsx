@@ -72,7 +72,7 @@ export default function VisitorSignInPage() {
     }
     setKey(fromUrl || stored)
     // No kiosk code: this is someone signing in to the company page, not a visitor.
-    if (!fromUrl && !stored) router.replace(`/login?next=${encodeURIComponent(`/${clientSlug}`)}`)
+    if (!fromUrl && !stored) router.replace(`/login?next=${encodeURIComponent(`/dashboard/${clientSlug}`)}`)
   }, [clientSlug, searchParams, router])
 
   const load = useCallback(async () => {

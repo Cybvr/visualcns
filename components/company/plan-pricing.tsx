@@ -50,14 +50,14 @@ export function PlanPricing({ billing, seats = null, free, onBeforeSubscribe, he
   header?: ReactNode
 }) {
   const page = useOptionalCompanyPage()
-  const pricingBase = page ? `/${encodeURIComponent(page.company.slug || page.company.id)}/pricing` : "/pricing"
+  const pricingBase = page ? `/dashboard/${encodeURIComponent(page.company.slug || page.company.id)}/pricing` : "/pricing"
   const router = useRouter()
   const { add, has } = useCart()
   const currency = useLocalCurrency()
   const [busy, setBusy] = useState("")
   const [interval, setInterval] = useState<BillingInterval>("monthly")
   const polar = usePolarCheckout()
-  const cartHref = page ? `/${encodeURIComponent(page.company.slug || page.company.id)}/cart` : "/cart"
+  const cartHref = page ? `/dashboard/${encodeURIComponent(page.company.slug || page.company.id)}/cart` : "/cart"
   const paystack = usePaystackCheckout(cartHref.replace(/\/cart$/, "/checkout"))
   const current = activeGrowthTier(billing)
   // Marketing, Sites (do it yourself), eCommerce (sell online) or Growth (our team does it); opens on whichever the company is on.

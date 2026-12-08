@@ -246,7 +246,7 @@ function WorkspaceSwitcher() {
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             {others.map((org) => (
-              <DropdownMenuItem key={org.id} className="gap-2 p-2" onClick={() => router.push(`/${encodeURIComponent(organizationRef(org))}`)}>
+              <DropdownMenuItem key={org.id} className="gap-2 p-2" onClick={() => router.push(`/dashboard/${encodeURIComponent(organizationRef(org))}`)}>
                 <WorkspaceAvatar name={org.name} logoUrl={org.logoUrl} className="size-6 text-[11px]" />
                 <span className="truncate">{org.name}</span>
               </DropdownMenuItem>
@@ -264,7 +264,7 @@ function SidebarAccount({ header = false }: { header?: boolean }) {
   const { user } = useAuth()
 
   // On a company page, My Account opens that company's own account page rather than the dashboard's.
-  if (user) return <NavUser variant={header ? "header" : "sidebar"} accountLabel="My Account" accountHref={`/${encodeURIComponent(company.slug || company.id)}/settings/account`} backToDashboard />
+  if (user) return <NavUser variant={header ? "header" : "sidebar"} accountLabel="My Account" accountHref={`/dashboard/${encodeURIComponent(company.slug || company.id)}/settings/account`} backToDashboard />
   if (!company.slug) return null
   return (
     <Button asChild className={header ? "h-9" : "w-full group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:p-0"}>

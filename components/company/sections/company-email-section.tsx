@@ -13,7 +13,7 @@ export function CompanyEmailSection({
   initialMessageId?: string
 }) {
   const { company, mode } = useCompanyPage()
-  const basePath = `/${encodeURIComponent(company.slug || company.id)}/email`
+  const basePath = `/dashboard/${encodeURIComponent(company.slug || company.id)}/email`
   return (
     <EmailWorkspace
       initialTab={initialTab}

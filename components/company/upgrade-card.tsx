@@ -37,7 +37,7 @@ export function UpgradeCard() {
   const paid = access?.state === "active" && billing?.status !== "cancelled"
   if (!canManageTeam || paid) return null
 
-  const servicesHref = `/${encodeURIComponent(company.slug || company.id)}/pricing`
+  const servicesHref = `/dashboard/${encodeURIComponent(company.slug || company.id)}/pricing`
   const closeMenu = () => setOpenMobile(false)
 
   return (

@@ -135,7 +135,7 @@ export function ProductPage({ product }: { product: Product }) {
               <h2 className="font-semibold tracking-tight">{page.plans.title}</h2>
               <p className="mb-8 mt-4 max-w-2xl text-muted-foreground">{page.plans.description}</p>
               <AuthProvider>
-                <PricingView cartHref="/cart" freeHref="/signup" only={page.plans.group} />
+                <PricingView cartHref="/cart" freeHref={`/signup?product=${encodeURIComponent(page.plans.group.toLowerCase())}`} only={page.plans.group} />
               </AuthProvider>
             </div>
           </section>

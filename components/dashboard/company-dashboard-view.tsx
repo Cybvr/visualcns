@@ -89,14 +89,14 @@ export function CompanyDashboardView({ embedded, keepParams, onBack }: { embedde
       admin={
         isAdmin
           ? {
-              sharePath: `/${encodeURIComponent(organization?.slug || workspaceId)}`,
+              sharePath: `/dashboard/${encodeURIComponent(organization?.slug || workspaceId)}`,
               onViewWorkspace: (person) => {
                 const canViewClient = person.role === "client" && Boolean(person.companyId)
                 const canViewAdmin = (person.role === "admin" || person.role === "superadmin") && Boolean(person.agencyId)
                 if (!canViewClient && !canViewAdmin) return
                 viewAsUser(person)
                 const clientWorkspace = organization?.slug || person.companyId
-                router.push(canViewClient ? `/${encodeURIComponent(clientWorkspace as string)}` : "/admin/overview")
+                router.push(canViewClient ? `/dashboard/${encodeURIComponent(clientWorkspace as string)}` : "/admin/overview")
               },
               onMediaChange: async (media) => {
                 await updateOrganization(workspaceId, { media })

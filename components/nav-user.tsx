@@ -39,7 +39,7 @@ export function NavUser({ variant = "sidebar", accountLabel = "Account", account
     if (backToDashboard || !isAdmin || isViewingAs || !user) return
     let active = true
     getOwnerOrganization()
-      .then((organization) => { if (active && organization) setOwnPageHref(`/${encodeURIComponent(organizationRef(organization))}`) })
+      .then((organization) => { if (active && organization) setOwnPageHref(`/dashboard/${encodeURIComponent(organizationRef(organization))}`) })
       .catch(() => {})
     return () => { active = false }
   }, [backToDashboard, isAdmin, isViewingAs, user])

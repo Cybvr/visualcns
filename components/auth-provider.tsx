@@ -1,6 +1,7 @@
 "use client"
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
+import { useRouter } from "next/navigation"
 import {
   createUserWithEmailAndPassword,
   browserLocalPersistence,
@@ -36,7 +37,7 @@ async function sendWelcomeEmailIfPending(firebaseUser: User, appUser: AppUser | 
         welcome: true,
         templateId: "welcome-client-portal",
         to: appUser.email,
-        cta: { text: "Open your company page", url: `/${encodeURIComponent(companyRef)}` },
+        cta: { text: "Open your company page", url: `/dashboard/${encodeURIComponent(companyRef)}` },
       }),
     })
   } catch (error) {
@@ -79,6 +80,7 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const router = useRouter()
   const [user, setUser] = useState<User | null>(null)
   // The signed-in user's own doc. Auth/role checks always use this.
   const [realAppUser, setRealAppUser] = useState<AppUser | null>(null)
@@ -261,6 +263,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sessionStorage.removeItem(VIEW_AS_KEY)
     setImpersonated(null)
     await firebaseSignOut(auth)
+    // Signing out leaves whatever page is open behind: land on the site's home instead,
+    // so a company page (or the dashboard) is never left showing after the session ends.
+    router.replace("/")
   }
 
   const role = realAppUser?.role ?? null

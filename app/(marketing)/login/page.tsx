@@ -70,7 +70,7 @@ export default function LoginPage() {
       getOrganization(appUser.companyId)
         .then((organization) => {
           if (!active) return
-          if (organization) router.replace(`/${encodeURIComponent(organizationRef(organization))}/visitors`)
+          if (organization) router.replace(`/dashboard/${encodeURIComponent(organizationRef(organization))}/visitors`)
           else setError("We couldn't find your company. Please contact support.")
         })
         .catch(() => { if (active) setError("We couldn't open your Visitors page. Please try again.") })
@@ -85,7 +85,7 @@ export default function LoginPage() {
       let active = true
       getOwnerOrganization()
         .then((organization) => {
-          if (active) router.replace(organization ? `/${encodeURIComponent(organizationRef(organization))}` : "/admin")
+          if (active) router.replace(organization ? `/dashboard/${encodeURIComponent(organizationRef(organization))}` : "/admin")
         })
         .catch(() => { if (active) router.replace("/admin") })
       return () => { active = false }
@@ -99,7 +99,7 @@ export default function LoginPage() {
     let active = true
     getOrganization(appUser.companyId)
       .then((organization) => {
-        if (active) router.replace(organization ? `/${encodeURIComponent(organizationRef(organization))}` : "/")
+        if (active) router.replace(organization ? `/dashboard/${encodeURIComponent(organizationRef(organization))}` : "/")
       })
       .catch(() => {
         if (active) router.replace("/")
