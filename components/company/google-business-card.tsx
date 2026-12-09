@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useCallback, useEffect, useRef, useState, type ComponentType, type FormEvent, type ReactNode } from "react"
+import { useCallback, useEffect, useState, type ComponentType, type FormEvent, type ReactNode } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { ArrowLeft, Building2, ChevronRight, Clock, ExternalLink, FileText, Globe, Link2, Linkedin, Loader2, MapPin, MessageCircle, Navigation, Pencil, Phone, Shapes, Star, Store, Tags, Users } from "lucide-react"
 import { toast } from "sonner"
@@ -109,17 +109,6 @@ export function GoogleBusinessCard({ companyId, about, links = [], onSaveAbout, 
   const router = useRouter()
   const searchParams = useSearchParams()
   const connection = searchParams.get("connection") || ""
-  const pillsRef = useRef<HTMLDivElement>(null)
-  const [pinned, setPinned] = useState(false)
-
-  // Once the pill row scrolls off the top, it pins to the bottom of the screen, as on Google Maps.
-  useEffect(() => {
-    const row = pillsRef.current
-    if (!row || typeof IntersectionObserver === "undefined") return
-    const observer = new IntersectionObserver(([entry]) => setPinned(!entry.isIntersecting && entry.boundingClientRect.top < 0))
-    observer.observe(row)
-    return () => observer.disconnect()
-  }, [connection])
 
   const load = useCallback(async () => {
     try {
@@ -246,12 +235,7 @@ export function GoogleBusinessCard({ companyId, about, links = [], onSaveAbout, 
       </div>
 
       {/* Action pills, as on Google Maps: swipe sideways on a phone. */}
-      <div ref={pillsRef} className="scrollbar-none -mx-3 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:px-0">{pills}</div>
-      {pinned && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
-          <div className="scrollbar-none mx-auto flex max-w-5xl gap-2 overflow-x-auto px-3">{pills}</div>
-        </div>
-      )}
+      <div className="scrollbar-none -mx-3 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:px-0">{pills}</div>
 
           {profile ? (
             profile.photos.length > 0 && (
