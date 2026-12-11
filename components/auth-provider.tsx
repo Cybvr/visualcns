@@ -24,6 +24,28 @@ import { clearCurrentAgencyId, primeCurrentAgencyId } from "@/lib/agency-scope"
 /** sessionStorage key holding the uid an admin is currently "viewing as". */
 const VIEW_AS_KEY = "viewAsUid"
 
+/**
+ * Keep the server's session cookie in step with Firebase auth. The cookie lets
+ * middleware know a visitor is signed in before any private page renders, so the
+ * login screen never flashes on load. Failures here never block the user.
+ */
+async function syncSessionCookie(firebaseUser: User | null) {
+  try {
+    if (firebaseUser) {
+      const idToken = await firebaseUser.getIdToken()
+      await fetch("/api/auth/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken }),
+      })
+    } else {
+      await fetch("/api/auth/session", { method: "DELETE" })
+    }
+  } catch (error) {
+    console.warn("Could not sync session cookie", error)
+  }
+}
+
 async function sendWelcomeEmailIfPending(firebaseUser: User, appUser: AppUser | null) {
   if (!appUser?.welcomeEmailPending || appUser.welcomeEmailSentAt || appUser.role !== "client" || !appUser.email) return
   try {
@@ -94,6 +116,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const unsubscribe = onAuthStateChanged(auth, async (u) => {
       setLoading(true)
       setUser(u)
+      // Refresh (or clear) the server cookie as soon as auth resolves, so a
+      // reload lands straight on the dashboard instead of flashing login.
+      void syncSessionCookie(u)
       if (u) {
         try {
           const doc = await upsertUserOnLogin({
@@ -263,6 +288,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sessionStorage.removeItem(VIEW_AS_KEY)
     setImpersonated(null)
     await firebaseSignOut(auth)
+    // Drop the server cookie before leaving, so middleware doesn't treat the
+    // next visit as signed in.
+    await syncSessionCookie(null)
     // Signing out leaves whatever page is open behind: land on the site's home instead,
     // so a company page (or the dashboard) is never left showing after the session ends.
     router.replace("/")
