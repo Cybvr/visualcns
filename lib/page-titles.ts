@@ -82,6 +82,8 @@ function recordSection(plural: string, singular: string, record?: string, action
 
 export function dashboardClientRef(pathname: string, searchParams?: SearchParamsReader) {
   const segments = pathname.split("/").filter(Boolean)
+  // The company dashboard's own addresses: /dashboard/{company}/…
+  if (segments[0] === "dashboard") return segments[1] || ""
   return ["clients", "companies"].includes(segments[1] || "")
     ? segments[2] || searchParams?.get("client") || ""
     : ""
@@ -92,6 +94,9 @@ export function dashboardPageTitle(pathname: string, searchParams?: SearchParams
   const section = segments[1]
   const record = segments[2]
   const action = segments[3]
+
+  // A company's own dashboard: /dashboard/{company}/{section}.
+  if (segments[0] === "dashboard") return companySectionTitle(record, "Home")
 
   if (!section) return "New"
 

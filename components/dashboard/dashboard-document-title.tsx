@@ -5,7 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation"
 
 import { useAuth } from "@/components/auth-provider"
 import { usePageHeaderOverride } from "@/components/dashboard/page-title-context"
-import { dashboardPageTitle } from "@/lib/page-titles"
+import { dashboardClientRef, dashboardPageTitle } from "@/lib/page-titles"
 
 const APP_NAME = "VisualCNS"
 
@@ -22,9 +22,13 @@ export function DashboardDocumentTitle() {
   const appName = agency?.name?.trim() || APP_NAME
 
   useEffect(() => {
-    const routeTitle = dashboardPageTitle(pathname ?? "/admin", searchParams)
-    const pageTitle = override?.homeHref ? routeTitle : override?.title ?? routeTitle
-    const activeRecordTitle = recordTitle || (override?.homeHref ? override.title : null)
+    const route = pathname ?? "/admin"
+    const routeTitle = dashboardPageTitle(route, searchParams)
+    // A company page puts the company's name in the header. In the tab the company is
+    // the record and the section is the page, as with an invoice or a contract.
+    const company = dashboardClientRef(route, searchParams) ? override?.title ?? null : null
+    const pageTitle = company ? routeTitle : override?.homeHref ? routeTitle : override?.title ?? routeTitle
+    const activeRecordTitle = recordTitle || company || (override?.homeHref ? override.title : null)
     document.title = documentTitle(pageTitle, activeRecordTitle, appName)
   }, [appName, override?.homeHref, override?.title, pathname, recordTitle, searchParams])
 

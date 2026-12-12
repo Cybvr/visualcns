@@ -81,7 +81,7 @@ export function NavUser({ variant = "sidebar", accountLabel = "Account", account
         <DropdownMenuItem asChild>
           <Link href="/admin" onClick={stopViewingAs}>
             <ArrowLeft />
-            Back to Dashboard
+            Admin Panel
           </Link>
         </DropdownMenuItem>
       )}

@@ -1,10 +1,13 @@
 "use client"
 
 import { useContext, useEffect, useRef, useState, type ChangeEvent, type ClipboardEvent, type DragEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react"
+import Link from "next/link"
 import { ArrowUp, Check, ChevronDown, Copy, Ellipsis, FileText, ListChecks, Loader2, Megaphone, MessageSquare, Mic, Plus, Receipt, RotateCcw, ThumbsDown, ThumbsUp, UploadCloud, X } from "lucide-react"
 import { toast } from "sonner"
 
-import type { AgentArtifact, AgentConversation, AgentFile, AgentForm, AgentMention, AgentMessage, AgentPlan } from "@/components/agent/agent-context"
+import type { AgentArtifact, AgentConversation, AgentFile, AgentForm, AgentMarketingRun, AgentMention, AgentMessage, AgentPlan } from "@/components/agent/agent-context"
+import { useOptionalCompanyPage } from "@/components/company/company-page-context"
+import { FLOW_STEPS } from "@/lib/marketing-flow"
 import { ArtifactCard } from "@/components/dashboard/document-artifact"
 import { NgaiOpenItemContext, itemFromHref } from "@/components/agent/open-item-context"
 import { uploadFileToStorage } from "@/lib/documents"
@@ -331,6 +334,39 @@ function AgentPlanCard({ plan, active, disabled, onSubmit }: { plan: AgentPlan; 
           <span className="mr-auto text-xs text-muted-foreground">Or type what to change.</span>
           <Button type="button" size="sm" disabled={disabled} onClick={() => onSubmit("Go ahead with the plan.")}>
             Go ahead
+          </Button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * A Marketing run to confirm. Start opens the company's Marketing page, which
+ * runs every step there while the user watches; the chat stays open beside it.
+ */
+function MarketingRunCard({ run, active }: { run: AgentMarketingRun; active: boolean }) {
+  const page = useOptionalCompanyPage()
+  const host = run.website.replace(/^https?:\/\//, "").replace(/\/.*$/, "")
+  return (
+    <div className="mt-3 w-full rounded-[16px] border border-border bg-card p-4">
+      <p className="flex items-center gap-2 font-medium">
+        <Megaphone className="size-4 shrink-0 text-primary" aria-hidden="true" />
+        <span className="min-w-0 truncate">Market {host}</span>
+      </p>
+      <ol className="mt-3 space-y-2">
+        {FLOW_STEPS.map((step, index) => (
+          <li key={step.key} className="flex gap-2.5">
+            <span className="mt-px inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-background text-xs tabular-nums text-muted-foreground">{index + 1}</span>
+            <span className="min-w-0">{step.title}</span>
+          </li>
+        ))}
+      </ol>
+      {active && page && (
+        <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+          <span className="mr-auto text-xs text-muted-foreground">Uses one Marketing run. Or type a different website.</span>
+          <Button asChild size="sm">
+            <Link href={page.sectionHref("marketing", { run: run.website })}>Start</Link>
           </Button>
         </div>
       )}
@@ -1046,6 +1082,9 @@ export function AgentChat({
                   )}
                   {message.plan && (
                     <AgentPlanCard plan={message.plan} active={messageIndex === messages.length - 1} disabled={sending} onSubmit={onSend} />
+                  )}
+                  {message.marketingRun && (
+                    <MarketingRunCard run={message.marketingRun} active={messageIndex === messages.length - 1} />
                   )}
                   {message.artifacts?.length && onOpenArtifact ? (
                     <div className="mt-3 flex flex-col gap-2">

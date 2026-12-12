@@ -316,6 +316,19 @@ const AGENT_TOOLS = [
   },
   {
     type: "function",
+    name: "start_marketing_run",
+    description: "Start the company's Marketing run: research their business from their website, then competitors, audiences, leads, emails, social posts and ads. Use when they want any of that done or say they want to grow, get customers or market their business. You need their website: take it from the chat, or ask for it first. This shows them a card to confirm; once they press Start, the run happens on their Marketing page, where they watch each step. This ends your turn.",
+    parameters: {
+      type: "object",
+      properties: {
+        website: { type: "string", description: "The company's website address, e.g. falcon.com." },
+      },
+      required: ["website"],
+      additionalProperties: false,
+    },
+  },
+  {
+    type: "function",
     name: "remember_style",
     description: "Save a note about how this agency wants you to write (tone, spelling, sign-offs, layout, words to avoid). It is applied to everything you write from now on.",
     parameters: {
@@ -606,7 +619,7 @@ const AGENT_TOOLS = [
 ] as const
 
 /** Read-only lookups plus the few writes a client is allowed to make in the portal. */
-const CLIENT_ACTION_TOOLS = ["complete_task"]
+const CLIENT_ACTION_TOOLS = ["complete_task", "start_marketing_run"]
 const PORTAL_TOOLS = AGENT_TOOLS.filter(
   (tool) => tool.name === "query_workspace" || tool.name === "workspace_summary" || CLIENT_ACTION_TOOLS.includes(tool.name),
 )
@@ -615,6 +628,8 @@ const PORTAL_TOOLS = AGENT_TOOLS.filter(
 export const FORM_MARKER = "\n␞::ngai-form::"
 /** Same, for a plan the user approves before Ngai carries it out. */
 const PLAN_MARKER = "\n␞::ngai-plan::"
+/** Same, for a Marketing run the user confirms before it starts on their Marketing page. */
+const MARKETING_MARKER = "\n␞::ngai-marketing::"
 /** Each progress line streamed while Ngai works, then the answer itself. */
 const STEP_MARKER = "␞::ngai-step::"
 const ANSWER_MARKER = "␞::ngai-answer::"
@@ -1576,7 +1591,7 @@ export async function POST(request: Request) {
     })
     // web_search is a hosted tool: OpenAI runs it and returns the results as a
     // web_search_call output item, so it never enters the function_call loop below.
-    const baseTools = portal ? PORTAL_TOOLS : AGENT_TOOLS
+    const baseTools = (portal ? PORTAL_TOOLS : AGENT_TOOLS).filter((tool) => tool.name !== "start_marketing_run" || Boolean(companyId))
     const tools = [...baseTools, { type: "web_search" }] as any
     const [style, knowledge, memories] = await Promise.all([
       portal ? "" : agencyStyle(agencyId),
@@ -1654,6 +1669,18 @@ export async function POST(request: Request) {
                 if (form?.fields?.length) {
                   const text = response.output_text?.trim() || "Here's what I need."
                   return finish(`${text}${FORM_MARKER}${JSON.stringify(form)}`, "asked_for_details")
+                }
+              } catch {
+                // Fall through and let the model answer normally.
+              }
+            }
+            const marketingCall = toolCalls.find((call) => call.name === "start_marketing_run")
+            if (marketingCall) {
+              try {
+                const website = String(JSON.parse(marketingCall.arguments || "{}")?.website || "").trim().slice(0, 300)
+                if (/^[^\s]+\.[^\s]+$/.test(website.replace(/^https?:\/\//, ""))) {
+                  const text = response.output_text?.trim() || "Ready when you are."
+                  return finish(`${text}${MARKETING_MARKER}${JSON.stringify({ website })}`, "planned")
                 }
               } catch {
                 // Fall through and let the model answer normally.

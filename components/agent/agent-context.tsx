@@ -52,6 +52,8 @@ export type AgentMessage = {
   form?: AgentForm
   /** A checklist the agent wants approved before it does a big job. */
   plan?: AgentPlan
+  /** A Marketing run the agent wants confirmed; Start opens the Marketing page and runs it there. */
+  marketingRun?: AgentMarketingRun
   /** What the agent did while working, e.g. "Reading Falcon's records". */
   steps?: string[]
   /** Documents the agent made in this reply, opened beside the chat. */
@@ -66,6 +68,8 @@ export type AgentPlan = {
   steps: string[]
 }
 
+export type AgentMarketingRun = { website: string }
+
 /** Matches FORM_MARKER in the agent route. */
 const FORM_MARKER = "\n␞::ngai-form::"
 
@@ -74,6 +78,20 @@ const PLAN_MARKER = "\n␞::ngai-plan::"
 const STEP_MARKER = "␞::ngai-step::"
 const ANSWER_MARKER = "␞::ngai-answer::"
 const ARTIFACT_MARKER = "\n␞::ngai-artifacts::"
+const MARKETING_MARKER = "\n␞::ngai-marketing::"
+
+/** Takes a Marketing run to confirm off the end of the reply. */
+function splitMarketingRun(raw: string): { rest: string; marketingRun?: AgentMarketingRun } {
+  const at = raw.indexOf(MARKETING_MARKER)
+  if (at === -1) return { rest: raw }
+  try {
+    const spec = JSON.parse(raw.slice(at + MARKETING_MARKER.length))
+    if (spec && typeof spec.website === "string" && spec.website) return { rest: raw.slice(0, at), marketingRun: { website: spec.website } }
+  } catch {
+    // Still streaming, or cut short: hide it until it is whole.
+  }
+  return { rest: raw.slice(0, at) }
+}
 const ARTIFACT_KINDS = ["document", "invoice", "contract"]
 
 /** Takes the list of documents made this turn off the end of the reply. */
@@ -372,10 +390,11 @@ export function AgentProvider({
 
       // A plan lives outside the text, so spell it out for the model to follow on "go ahead".
       // Documents it made are named too, so "change that document" finds the right one.
-      const payload = history.map(({ role, content: c, images: im, files: fl, mentions: mn, plan, artifacts: made }) => ({
+      const payload = history.map(({ role, content: c, images: im, files: fl, mentions: mn, plan, marketingRun, artifacts: made }) => ({
         role,
         content: [
           plan ? `${c}\n\nProposed plan: ${plan.title}\n${plan.steps.map((item, index) => `${index + 1}. ${item}`).join("\n")}` : c,
+          marketingRun ? `Offered a Marketing run for ${marketingRun.website}, with a Start button that opens the Marketing page to run it.` : "",
           made?.length ? `Created: ${made.map((item) => `${item.kind} "${item.title}" (id ${item.id})`).join(", ")}` : "",
         ].filter(Boolean).join("\n\n"),
         ...(im?.length ? { images: im } : {}),
@@ -411,16 +430,17 @@ export function AgentProvider({
             acc += decoder.decode(value, { stream: true })
             // Show progress lines as they land, and hide any trailing form or plan spec.
             const live = splitStream(acc)
-            const visible = splitForm(splitArtifacts(live.answer).rest).text
+            const visible = splitForm(splitMarketingRun(splitArtifacts(live.answer).rest).rest).text
             setMessages((current) =>
               current.map((m) => (m.id === assistantId ? { ...m, content: visible, steps: live.steps } : m)),
             )
           }
           const { steps, answer } = splitStream(acc)
-          const { rest, artifacts } = splitArtifacts(answer)
+          const { rest: withoutArtifacts, artifacts } = splitArtifacts(answer)
+          const { rest, marketingRun } = splitMarketingRun(withoutArtifacts)
           const { text, form, plan } = splitForm(rest)
-          acc = text.trim() ? text : plan ? "Here's what I'll do." : "I did not catch that. Could you rephrase?"
-          const completed = [...history, { id: assistantId, role: "assistant" as const, content: acc, ...(steps.length ? { steps } : {}), ...(form ? { form } : {}), ...(plan ? { plan } : {}), ...(artifacts ? { artifacts } : {}) }]
+          acc = text.trim() ? text : plan ? "Here's what I'll do." : marketingRun ? "Ready when you are." : "I did not catch that. Could you rephrase?"
+          const completed = [...history, { id: assistantId, role: "assistant" as const, content: acc, ...(steps.length ? { steps } : {}), ...(form ? { form } : {}), ...(plan ? { plan } : {}), ...(marketingRun ? { marketingRun } : {}), ...(artifacts ? { artifacts } : {}) }]
           setMessages(completed)
           remember(completed)
         } catch {

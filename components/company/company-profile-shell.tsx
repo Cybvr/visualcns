@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentProps, type ComponentType, type CSSProperties, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ArrowUpRight, BadgeDollarSign, Building2, ChevronRight, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
+import { ArrowUpRight, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
 
 import { CompanyNgaiProvider } from "@/components/agent/ngai"
 import { NgaiMark } from "@/components/agent/ngai-mark"
@@ -110,7 +110,6 @@ function MenuGroup({ icon: Icon, label, items, active }: {
         >
           <Icon className="h-4 w-4" />
           <span className="sidebar-nav-label">{label}</span>
-          <ChevronRight className={cn("ml-auto size-4! transition-transform", open && "rotate-90")} aria-hidden="true" />
         </SidebarMenuButton>
       )}
       {open && !collapsed && (
@@ -337,10 +336,10 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden text-muted-foreground">
             <SidebarHeader className="gap-1 group-data-[collapsible=icon]:p-1">
               <div className="flex h-9 items-center gap-2 group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:justify-center">
-                <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
+                <div className="flex min-w-0 flex-1 items-center group-data-[collapsible=icon]:hidden">
                   <BrandLockup logoSize={22} className="min-w-0" textClassName="truncate" />
                 </div>
-                <SidebarTrigger className="size-8 shrink-0" />
+                <SidebarTrigger className="size-7 shrink-0" />
               </div>
               <CompanySearch />
             </SidebarHeader>

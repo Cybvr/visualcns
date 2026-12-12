@@ -953,7 +953,8 @@
   .dashboard-sidebar [data-slot="sidebar-menu-button"]:is([data-active="true"], [data-state="open"]),
   .dashboard-sidebar [data-slot="sidebar-menu-sub-button"][data-active="true"] {
     background-color: var(--sidebar-accent) !important;
-    color: var(--primary) !important;
+    /* Same ink as a hovered row: the pill carries the state, not a colour change. */
+    color: var(--sidebar-accent-foreground) !important;
   }
 
   .sidebar-recent-label {

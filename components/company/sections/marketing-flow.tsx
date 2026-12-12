@@ -1,12 +1,14 @@
 "use client"
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type DragEvent, type FormEvent, type ReactNode } from "react"
-import { ArrowRight, ArrowUpRight, Check, ChevronDown, Copy, Download, ImageIcon, Loader2, Mail, MoreHorizontal, Pencil, Plus, RotateCcw, Search, Sparkles, Swords, Tag, Trash2, Upload, Users, X } from "lucide-react"
+import { ArrowRight, ArrowUp, ArrowUpRight, Check, ChevronDown, Copy, Download, ImageIcon, Loader2, Mail, MoreHorizontal, Pencil, Plus, RotateCcw, Search, Sparkles, Swords, Tag, Trash2, Upload, Users, X } from "lucide-react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
 import { CompanyPageContext, useSectionCount } from "@/components/company/company-page-context"
 import { SocialIcon } from "@/components/company/social-icon"
+import { NgaiMark } from "@/components/agent/ngai-mark"
 import { CollectionView, type CollectionColumn } from "@/components/dashboard/collection-view"
 import { QuickEmailComposer } from "@/components/dashboard/email/quick-email-composer"
 import { Button } from "@/components/ui/button"
@@ -145,11 +147,16 @@ export function MarketingFlowSection() {
   const [failed, setFailed] = useState<{ step: FlowStep; message: string; gated?: boolean } | null>(null)
   const [open, setOpen] = useState<FlowStep | null>(null)
   const [website, setWebsite] = useState(companyWebsite)
+  // Ngai's Start button opens this page with ?run=<website>: the run starts here, where its steps show.
+  const runParam = useSearchParams().get("run")?.trim() ?? ""
+  const router = useRouter()
+  const pathname = usePathname()
+  const startedFromChat = useRef("")
 
   // Once loaded: the saved website, and the step to show open.
   const loaded = Boolean(flow)
   useEffect(() => {
-    if (!flow) return
+    if (!flow || runParam) return
     // A company that hasn't run yet picks up the run its owner started before signing up.
     const guestRun = source ? null : readGuestRun()
     if (guestRun?.research && !flow.research) {
@@ -174,6 +181,17 @@ export function MarketingFlowSection() {
     else void runFrom(next.key)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded])
+
+  useEffect(() => {
+    if (!flow || !runParam || running || startedFromChat.current === runParam) return
+    startedFromChat.current = runParam
+    // Drop ?run= so a reload doesn't start it again.
+    router.replace(pathname, { scroll: false })
+    setWebsite(runParam)
+    setOpen(null)
+    void runFrom("research", runParam)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, runParam])
 
   /** Runs from one step to the end, saving and ticking off each one. */
   async function runFrom(start: FlowStep, site?: string) {
@@ -242,23 +260,34 @@ export function MarketingFlowSection() {
   return (
     <div className="mx-auto mt-5 w-full max-w-3xl min-w-0">
       {!started ? (
-        <form onSubmit={start} className="mx-auto flex max-w-xl flex-col items-center py-10 text-center sm:py-16">
-          <h2 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
+        <form onSubmit={start} className="mx-auto flex w-full max-w-xl flex-col items-center py-10 text-center sm:py-16">
+          <h2 className="text-xl font-medium leading-snug tracking-[-0.02em] sm:text-2xl">
             Turn your website into customers
           </h2>
-          <p className="mt-4 text-lg text-muted-foreground">Learns what you sell, finds who buys it, and writes your emails, posts and ads.</p>
-          <Input
-            value={website}
-            onChange={(event) => setWebsite(event.target.value)}
-            placeholder="Paste your website, e.g. yourcompany.com"
-            aria-label="Your website"
-            inputMode="url"
-            autoComplete="url"
-            className="mt-8 h-16 rounded-2xl border-2 border-x-2 border-t-2 border-foreground bg-background px-5 text-lg md:text-lg"
-          />
-          <Button type="submit" className="mt-3 h-14 w-full rounded-2xl text-lg" disabled={!website.trim() || Boolean(running)}>
-            Start <ArrowRight className="size-5" aria-hidden="true" />
-          </Button>
+          <p className="mt-4 text-base text-muted-foreground">Learns what you sell, finds who buys it, and writes your emails, posts and ads.</p>
+          {/* The same card as the dashboard's "Work with Ngai" box: a quiet field with a round send button. */}
+          <div className="mt-8 flex w-full flex-col rounded-3xl border border-border bg-card p-4 text-left shadow-[0_6px_24px_rgba(15,23,42,0.06)]">
+            <Input
+              value={website}
+              onChange={(event) => setWebsite(event.target.value)}
+              placeholder="Paste your website, e.g. yourcompany.com"
+              aria-label="Your website"
+              inputMode="url"
+              autoComplete="url"
+              className="h-10 border-0 bg-transparent px-1 text-base shadow-none focus-visible:ring-0 md:text-base"
+            />
+            <div className="mt-2 flex items-center gap-1">
+              <NgaiMark className="size-6 shrink-0" />
+              <button
+                type="submit"
+                disabled={!website.trim() || Boolean(running)}
+                aria-label="Start"
+                className="ml-auto flex size-8 items-center justify-center rounded-full bg-foreground text-background outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30"
+              >
+                <ArrowUp className="size-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
           <HowItWorks />
         </form>
       ) : (

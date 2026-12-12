@@ -37,7 +37,7 @@ export function CompanyNgaiPanel() {
   return (
     <aside
       aria-label="Ngai"
-      className="light-surface fixed inset-0 z-50 flex flex-col bg-card pt-[env(safe-area-inset-top)] animate-in fade-in duration-150 ease-out motion-reduce:animate-none md:static md:z-auto md:my-2 md:mr-2 md:w-[24rem] md:shrink-0 md:overflow-hidden md:rounded-xl md:pt-0 lg:w-[26rem] print:hidden"
+      className="light-surface fixed inset-0 z-50 flex flex-col bg-card pt-[env(safe-area-inset-top)] animate-in fade-in slide-in-from-right-2 duration-300 ease-out motion-reduce:animate-none md:static md:z-auto md:my-2 md:mr-2 md:w-[24rem] md:shrink-0 md:overflow-hidden md:rounded-xl md:pt-0 lg:w-[26rem] print:hidden"
     >
       <Ngai
         scope={{ kind: "company" }}

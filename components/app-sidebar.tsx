@@ -10,6 +10,7 @@ import type { ComponentType, ReactNode } from "react"
 import { useAuth } from "@/components/auth-provider"
 import { useAgent } from "@/components/agent/agent-context"
 import { BrandLockup } from "@/components/brand-lockup"
+import { SearchTrigger } from "@/components/search/global-search"
 import { cn } from "@/lib/utils"
 import { ReactIcon } from "@/components/react-icon"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -70,6 +71,7 @@ export function AppSidebar({
   brandLogoUrl,
   unreadEmailCount = 0,
   navCounts = {},
+  onSearch,
   className,
   ...props
 }: React.ComponentProps<typeof Sidebar> & {
@@ -81,6 +83,8 @@ export function AppSidebar({
   unreadEmailCount?: number
   /** How many records each link holds, shown beside it, keyed by href. */
   navCounts?: Record<string, number>
+  /** Opens the workspace search palette, from the field under the brand. */
+  onSearch?: () => void
 }) {
   const pathname = usePathname()
   const router = useRouter()
@@ -120,6 +124,11 @@ export function AppSidebar({
             </Link>
             <SidebarTrigger className="size-8 shrink-0" />
           </div>
+          {onSearch && (
+            <div className="pb-2 group-data-[collapsible=icon]:pb-1">
+              <SearchTrigger onOpen={onSearch} />
+            </div>
+          )}
         </SidebarHeader>
         <SidebarContent>
           <SidebarGroup className="pt-0 group-data-[collapsible=icon]:p-1">

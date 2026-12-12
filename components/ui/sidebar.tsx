@@ -281,7 +281,7 @@ function SidebarTrigger({
       }}
       {...props}
     >
-      <PanelLeft className="size-5" aria-hidden="true" />
+      <PanelLeft className="size-4" aria-hidden="true" />
       <span className="sr-only">Toggle Sidebar</span>
     </Button>
   )
