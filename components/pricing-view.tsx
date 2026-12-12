@@ -13,8 +13,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useLocalCurrency } from "@/components/use-local-currency"
 import { usePolarCheckout } from "@/components/use-polar-checkout"
 import { usePaystackCheckout } from "@/components/use-paystack-checkout"
-import { cartService, isPlanService, LISTED_SERVICES, PLANS_GROUP, PRICING_TABS, serviceFor, SUPPORT_GROUP, type BillingInterval, type CartService } from "@/lib/cart"
+import { cartService, ENTERPRISE_GROUP, isPlanService, LISTED_SERVICES, PLANS_GROUP, PRICING_TABS, serviceFor, type BillingInterval, type CartService } from "@/lib/cart"
 import { formatPrice, freePlan } from "@/lib/plans"
+import { PLAN_TIER_PREFIX } from "@/lib/subscription"
 import { cn } from "@/lib/utils"
 
 const GROUPS = Object.values(PRICING_TABS)
@@ -27,19 +28,17 @@ const HOME_FEATURES = 6
 /** One line under each tab that explains it. */
 const TAB_INTROS: Record<string, string> = {
   [PLANS_GROUP]: "Your website, store and marketing, in one plan.",
-  Growth: "Our team runs your marketing for you.",
+  [ENTERPRISE_GROUP]: "Our team runs your marketing and keeps everything running for you.",
   Development: "We build the site or app you've been putting off.",
 }
-/** The line under the G&D Support row on the Growth tab. */
-const SUPPORT_INTRO = "We keep everything running so nothing goes stale."
 
 const TRIGGER = "h-9 shrink-0 flex-none rounded-full px-4 text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 
 /**
  * Everything VisualCNS sells, as cards that go in the cart: the plans (Marketing, Sites and eCommerce in one),
- * Growth plans (which include Pass, Pulse and Ngai), development work and G&D (Growth and Development) Support.
+ * Enterprise plans (which include Pass, Pulse, Ngai and support), and development work.
  */
-export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTab, showCompare = true, compact = false, only }: {
+export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTab, showCompare = true, compact = false, only, tabs }: {
   cartHref: string
   freeHref: string
   /** Offset for the comparison table's sticky header. */
@@ -48,17 +47,19 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
   basePath?: string
   /** The tab's slug from the address, e.g. "development". */
   initialTab?: string
-  /** The full "Compare plans" table under the Growth plans; off where only the plan cards fit, as on the home page. */
+  /** The full "Compare plans" table under the plans; off where only the plan cards fit, as on the home page. */
   showCompare?: boolean
   /** Home page version: no cart bar or custom quote box, and the cards swipe sideways on phones. The monthly/yearly switch still shows. */
   compact?: boolean
   /** Show just this tab, with no tab list, e.g. "Marketing" on the Marketing Suite page. */
   only?: string
+  /** The tabs to offer, in order, when a page sells a subset of everything, e.g. Enterprise and Development on /enterprise. Omit for all of them. */
+  tabs?: string[]
 }) {
   const { items, add, has } = useCart()
   const currency = useLocalCurrency()
-  const [tab, setTab] = useState<string>(only ?? PRICING_TABS[initialTab ?? ""] ?? PLANS_GROUP)
-  const groups = only ? [only] : GROUPS
+  const groups = only ? [only] : tabs && tabs.length > 0 ? tabs : GROUPS
+  const [tab, setTab] = useState<string>(only ?? PRICING_TABS[initialTab ?? ""] ?? groups[0])
 
   function changeTab(next: string) {
     setTab(next)
@@ -67,7 +68,7 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
   }
   const [interval, setInterval] = useState<BillingInterval>("monthly")
   const polar = usePolarCheckout()
-  // Naira Growth plans go straight to Paystack for signed-in buyers; everything else uses the cart.
+  // Naira Enterprise plans go straight to Paystack for signed-in buyers; everything else uses the cart.
   const paystack = usePaystackCheckout(cartHref.replace(/\/cart$/, "/checkout"))
   // Dollar buyers go straight to Polar for the one item; Naira buyers use the cart.
   const dollars = currency === "USD"
@@ -110,8 +111,8 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
   }
 
   function ctaFor(plan: string) {
-    const listed = LISTED_SERVICES.find((service) => service.id === `growth-${plan.toLowerCase()}`)
-    if (!listed) return { href: freeHref, label: "Get started" }
+    const listed = LISTED_SERVICES.find((service) => service.id === `${PLAN_TIER_PREFIX}-${plan.toLowerCase()}`)
+    if (!listed) return { href: freeHref, label: "Start free" }
     const service = serviceFor(listed, interval)
     return { href: cartHref, onClick: buy(service.id), label: label(service.id) }
   }
@@ -126,17 +127,17 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
         title={service.name}
         price={formatPrice(service.price, currency)}
         description={service.description ?? service.scope}
-        features={listed.group === "Growth" ? ["Includes Advanced plan websites and marketing", ...(service.features ?? [])] : recurring || !service.timeline ? service.features ?? [] : [...(service.features ?? []), `Delivery: ${service.timeline}`]}
+        features={listed.group === ENTERPRISE_GROUP ? ["Includes Advanced plan websites and marketing", ...(service.features ?? [])] : recurring || !service.timeline ? service.features ?? [] : [...(service.features ?? []), `Delivery: ${service.timeline}`]}
         ctaLabel={label(service.id)}
         ctaHref={cartHref}
         onCtaClick={buy(service.id)}
         maxFeatures={compact ? HOME_FEATURES : undefined}
-        moreHref={compact ? "/pricing" : undefined}
+        moreHref={compact ? (listed.group === PLANS_GROUP ? "/pricing" : "/enterprise") : undefined}
       />
     )
   }
 
-  /** A row of cards: four across for the plans (with Free), three for the rest; swipeable on phones on the home page. */
+  /** A row of cards: four across for the plans (with Free), three for Growth and Development; swipeable on phones on the home page. */
   function rowClass(group: string) {
     return cn(
       "grid grid-cols-1 gap-6 pt-3 md:grid-cols-2",
@@ -157,10 +158,10 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
       )}
 
       <Tabs value={tab} onValueChange={changeTab} className="gap-8">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          {!only && (
+        <div className={cn("flex flex-wrap items-center gap-4", !only && groups.length > 1 ? "justify-between" : "justify-center")}>
+          {!only && groups.length > 1 && (
             <TabsList aria-label="Pricing categories" className="h-auto max-w-full justify-start gap-1 overflow-x-auto rounded-full border border-border bg-muted/70 p-1 [scrollbar-width:none]">
-              {GROUPS.map((group) => <TabsTrigger key={group} value={group} className={TRIGGER}>{group}</TabsTrigger>)}
+              {groups.map((group) => <TabsTrigger key={group} value={group} className={TRIGGER}>{group}</TabsTrigger>)}
             </TabsList>
           )}
           {tab !== "Development" && (
@@ -173,7 +174,7 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
                   onClick={() => setInterval(option)}
                   className={cn("rounded-full px-[14px] py-[6px] text-xs font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring", interval === option ? "bg-primary text-primary-foreground" : "text-muted-foreground")}
                 >
-                  {option === "monthly" ? "Monthly" : "Yearly · 2 months free"}
+                  {option === "monthly" ? "Monthly" : "Yearly"}
                 </button>
               ))}
             </div>
@@ -196,17 +197,7 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
               )}
               {LISTED_SERVICES.filter((service) => service.group === group).map(card)}
             </div>
-            {/* G&D Support is part of Growth: its plans sit under the Growth plans, on the same tab. */}
-            {group === "Growth" && (
-              <div className="mt-12">
-                <h3 className="text-lg font-semibold tracking-[-0.01em]">{SUPPORT_GROUP}</h3>
-                <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{SUPPORT_INTRO}</p>
-                <div className={rowClass(SUPPORT_GROUP)}>
-                  {LISTED_SERVICES.filter((service) => service.group === SUPPORT_GROUP).map(card)}
-                </div>
-              </div>
-            )}
-            {group === "Growth" && showCompare && <div className="mt-16"><PricingCompare ctaFor={ctaFor} stickyTop={stickyTop} /></div>}
+            {group === PLANS_GROUP && showCompare &&<div className="mt-16"><PricingCompare ctaFor={ctaFor} stickyTop={stickyTop} /></div>}
           </TabsContent>
         ))}
       </Tabs>

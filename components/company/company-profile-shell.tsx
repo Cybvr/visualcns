@@ -1,20 +1,11 @@
 "use client"
 
-import { Fragment, useCallback, useEffect, useMemo, useState, type ComponentProps, type ComponentType, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useState, type ComponentProps, type ComponentType, type ReactNode } from "react"
 import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
-import { ArrowUpRight, BadgeDollarSign, Check, ChevronRight, ChevronsUpDown, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
+import { usePathname } from "next/navigation"
+import { ArrowUpRight, BadgeDollarSign, ChevronRight, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
 
 import { NgaiMark } from "@/components/agent/ngai-mark"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { getOrganization, organizationRef, type Organization } from "@/lib/organizations"
 import { ContactsMark, EcommerceMark, FinanceMark, MarketingMark, SecurityMark, SitesMark } from "@/components/brand/product-marks"
 import { useAuth } from "@/components/auth-provider"
 import { BrandLockup } from "@/components/brand-lockup"
@@ -187,77 +178,6 @@ function CompanySidebarLink({ onClick, ...props }: ComponentProps<typeof Link>) 
   )
 }
 
-/** A company's logo, or its initial on a tinted tile when it has none. */
-function WorkspaceAvatar({ name, logoUrl, className }: { name: string; logoUrl?: string; className?: string }) {
-  if (logoUrl) return <img src={logoUrl} alt="" className={cn("shrink-0 rounded-md object-cover", className)} />
-  return (
-    <span className={cn("grid shrink-0 place-items-center rounded-md bg-sidebar-primary font-semibold text-sidebar-primary-foreground", className)}>
-      {name.trim().charAt(0).toUpperCase() || "?"}
-    </span>
-  )
-}
-
-/** Current company, with a menu of the signed-in user's other companies to switch between. */
-function WorkspaceSwitcher() {
-  const { company } = useCompanyPage()
-  const { user, appUser } = useAuth()
-  const { isMobile } = useSidebar()
-  const router = useRouter()
-  const [orgs, setOrgs] = useState<Organization[]>([])
-
-  useEffect(() => {
-    if (!user || !appUser) return
-    const ids = Array.from(new Set([appUser.companyId, ...(appUser.companyIds ?? [])].filter(Boolean))) as string[]
-    if (ids.length < 2) return
-    let active = true
-    Promise.all(ids.map((id) => getOrganization(id).catch(() => null)))
-      .then((list) => { if (active) setOrgs(list.filter((org): org is Organization => Boolean(org))) })
-    return () => { active = false }
-  }, [user, appUser])
-
-  const others = orgs.filter((org) => org.id !== company.id)
-  // One company (or a visitor): nothing to switch to, so no menu.
-  const canSwitch = others.length > 0
-
-  const trigger = (
-    <SidebarMenuButton size="lg" className="gap-2 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground">
-      <WorkspaceAvatar name={company.name} logoUrl={company.logoUrl} className="size-8 text-sm" />
-      <div className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
-        <span className="truncate text-sm font-medium">{company.name}</span>
-        <span className="truncate text-xs text-muted-foreground">Workspace</span>
-      </div>
-      {canSwitch && <ChevronsUpDown className="ml-auto size-4 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden" aria-hidden="true" />}
-    </SidebarMenuButton>
-  )
-
-  if (!canSwitch) return <SidebarMenu><SidebarMenuItem>{trigger}</SidebarMenuItem></SidebarMenu>
-
-  return (
-    <SidebarMenu>
-      <SidebarMenuItem>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
-          <DropdownMenuContent className="w-(--radix-dropdown-menu-trigger-width) min-w-60 rounded-lg" align="start" side={isMobile ? "bottom" : "right"} sideOffset={4}>
-            <DropdownMenuLabel className="text-xs text-muted-foreground">Switch company</DropdownMenuLabel>
-            <DropdownMenuItem className="gap-2 p-2">
-              <WorkspaceAvatar name={company.name} logoUrl={company.logoUrl} className="size-6 text-[11px]" />
-              <span className="truncate">{company.name}</span>
-              <Check className="ml-auto size-4 shrink-0" aria-hidden="true" />
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            {others.map((org) => (
-              <DropdownMenuItem key={org.id} className="gap-2 p-2" onClick={() => router.push(`/dashboard/${encodeURIComponent(organizationRef(org))}`)}>
-                <WorkspaceAvatar name={org.name} logoUrl={org.logoUrl} className="size-6 text-[11px]" />
-                <span className="truncate">{org.name}</span>
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </SidebarMenuItem>
-    </SidebarMenu>
-  )
-}
-
 /** The dashboard's account menu when signed in, a sign-in button for visitors. */
 function SidebarAccount({ header = false }: { header?: boolean }) {
   const { company } = useCompanyPage()
@@ -397,21 +317,11 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                 </div>
                 <SidebarTrigger className="size-8 shrink-0" />
               </div>
-              <WorkspaceSwitcher />
             </SidebarHeader>
             <SidebarContent>
               <SidebarGroup className="group-data-[collapsible=icon]:p-1">
                 <SidebarMenu className="gap-0.5 max-md:gap-1.5">
-                  <SidebarTakeoverMenu sections={<>{menuSections.map((item) => (
-                    <Fragment key={item.key}>
-                      {renderItem(item)}
-                      {item.key === "about" && (
-                        <SidebarMenuItem className="group-data-[collapsible=icon]:hidden">
-                          <p className="surface-section-label px-2 pb-0.5 pt-3">Tasks</p>
-                        </SidebarMenuItem>
-                      )}
-                    </Fragment>
-                  ))}</>} />
+                  <SidebarTakeoverMenu sections={<>{menuSections.map((item) => renderItem(item))}</>} />
                 </SidebarMenu>
               </SidebarGroup>
             </SidebarContent>

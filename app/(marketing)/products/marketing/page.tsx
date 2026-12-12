@@ -36,7 +36,7 @@ const FAQS = [
   { question: "Does AI post without asking me?", answer: "Only if you allow it, since you can choose to approve every post and reply yourself or let AI publish on its own schedule." },
   { question: "Which plan is right for me?", answer: "Basic covers social media and SEO, Grow adds your reviews, and Advanced adds Google Ads. Every plan also includes your website and store, so you can start small and move up as your business grows." },
   { question: "How does ad spend work?", answer: "Your plan pays for the tools, while the money spent on the ads themselves goes to Google separately on a budget that you set." },
-  { question: "Can your team do it for me instead?", answer: "Yes, our Growth plans put our team in charge of your marketing, and every Growth plan includes Marketing Advanced." },
+  { question: "Can your team do it for me instead?", answer: "Yes, our Enterprise plans put our team in charge of your marketing, and every Enterprise plan includes the Advanced plan." },
 ]
 
 export default function MarketingSuitePage() {

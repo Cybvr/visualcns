@@ -64,11 +64,13 @@ export const ECOMMERCE_GROUP = "eCommerce"
 /** The pricing tab and group name for the one do-it-yourself plan list: Marketing, Sites and eCommerce together. */
 export const PLANS_GROUP = "Plans"
 
-/** The pricing tabs in order, by their address: /pricing/plans, /pricing/growth, /pricing/development. G&D Support shows on the Growth tab. */
-export const PRICING_TABS: Record<string, string> = { plans: PLANS_GROUP, growth: "Growth", development: "Development" }
+/** The pricing tabs in order, by their address: /pricing/plans, /pricing/enterprise, /pricing/development. Support is part of the Enterprise plans. */
+/** Our done-for-you plans (Pro, Max, Ultra), once called Growth. Their ids still start with "growth-" so existing subscriptions keep working. */
+export const ENTERPRISE_GROUP = "Enterprise"
+export const PRICING_TABS: Record<string, string> = { plans: PLANS_GROUP, enterprise: ENTERPRISE_GROUP, development: "Development" }
 
 /** Old tab addresses that now live on another tab, e.g. /pricing/sites is /pricing/plans. */
-export const PRICING_TAB_ALIASES: Record<string, string> = { marketing: "plans", sites: "plans", ecommerce: "plans", support: "growth" }
+export const PRICING_TAB_ALIASES: Record<string, string> = { marketing: "plans", sites: "plans", ecommerce: "plans", growth: "enterprise", support: "enterprise" }
 
 /** Everything listed for sale, one entry each, billed as shown (one-off or monthly). */
 export const LISTED_SERVICES: CartService[] = [
@@ -78,20 +80,25 @@ export const LISTED_SERVICES: CartService[] = [
   ...fromRows("Development", customDevelopmentRows.filter((row) => row.service.startsWith("Add-on"))),
   ...fromRows("Development", platformRows.filter((row) => row.service.startsWith("Add-on")), "Platforms"),
   ...fromRows(PLANS_GROUP, planRows, PLAN_TIER_PREFIX),
-  ...fromRows("Growth", growthPlanRows),
-  ...retainers.map((tier) => ({
-    id: tier.id,
-    group: SUPPORT_GROUP,
-    name: tier.name,
-    scope: tier.features.slice(0, 2).join(" - "),
-    description: tier.description,
-    price: { amount: tier.amount, suffix: "/mo" },
-    highlights: tier.highlights,
-    icon: tier.icon,
-    timeline: "Monthly",
-    features: tier.features,
-  })),
+  ...fromRows(ENTERPRISE_GROUP, growthPlanRows, "growth"),
 ]
+
+/**
+ * The retired G&D Support tiers. Support is now part of every Enterprise plan, so these
+ * aren't listed, but companies already paying for one still renew and see it.
+ */
+export const LEGACY_SUPPORT_TIERS: CartService[] = retainers.map((tier) => ({
+  id: tier.id,
+  group: SUPPORT_GROUP,
+  name: tier.name,
+  scope: tier.features.slice(0, 2).join(" - "),
+  description: tier.description,
+  price: { amount: tier.amount, suffix: "/mo" },
+  highlights: tier.highlights,
+  icon: tier.icon,
+  timeline: "Monthly",
+  features: tier.features,
+}))
 
 export type BillingInterval = "monthly" | "yearly"
 
@@ -121,12 +128,12 @@ export const LEGACY_PLAN_TIERS: CartService[] = [
 ]
 
 /** Each monthly service can also be paid a year at a time. */
-const YEARLY_SERVICES: CartService[] = [...LISTED_SERVICES, ...LEGACY_PLAN_TIERS]
+const YEARLY_SERVICES: CartService[] = [...LISTED_SERVICES, ...LEGACY_PLAN_TIERS, ...LEGACY_SUPPORT_TIERS]
   .filter((service) => service.price.suffix === "/mo")
   .map((service) => ({ ...service, id: yearlyId(service.id), price: { ...service.price, amount: service.price.amount * MONTHS_PER_YEARLY_PRICE, ...(service.price.usd ? { usd: service.price.usd * MONTHS_PER_YEARLY_PRICE } : {}), suffix: "/yr" } }))
 
 /** Every service the cart and checkout accept: the listed ones, the retired plans, and their yearly versions. */
-export const CART_SERVICES: CartService[] = [...LISTED_SERVICES, ...LEGACY_PLAN_TIERS, ...YEARLY_SERVICES]
+export const CART_SERVICES: CartService[] = [...LISTED_SERVICES, ...LEGACY_PLAN_TIERS, ...LEGACY_SUPPORT_TIERS, ...YEARLY_SERVICES]
 
 /** The service to show for a listed one at the chosen billing: its yearly version if it has one. */
 export function serviceFor(service: CartService, interval: BillingInterval) {
@@ -155,14 +162,14 @@ export const GROWTH_APP_PLAN: Record<string, PlanKey> = {
   "ecommerce-advanced": "business",
 }
 
-/** The Growth plans someone can buy, cheapest first, billed monthly. */
-export const GROWTH_TIERS: CartService[] = LISTED_SERVICES.filter((service) => service.group === "Growth")
+/** The Enterprise plans someone can buy, cheapest first, billed monthly. */
+export const GROWTH_TIERS: CartService[] = LISTED_SERVICES.filter((service) => service.group === ENTERPRISE_GROUP)
 
 /** The plans sold now (Basic, Grow, Advanced), cheapest first, billed monthly. */
 export const PLAN_TIERS: CartService[] = LISTED_SERVICES.filter((service) => service.group === PLANS_GROUP)
 
 /** The groups that hold plans which renew, as opposed to one-off builds and support. Includes the retired ones, which still renew. */
-export const PLAN_GROUPS = [PLANS_GROUP, "Growth", "Marketing", "Sites", ECOMMERCE_GROUP]
+export const PLAN_GROUPS = [PLANS_GROUP, ENTERPRISE_GROUP, "Marketing", "Sites", ECOMMERCE_GROUP]
 
 /** Plans that renew (the plans, Growth, and the retired ones), as opposed to one-off builds. */
 export function isPlanService(service: CartService | null | undefined) {

@@ -85,7 +85,7 @@ export function HomeSections({
     {
       title: "Sites",
       description: "Describe your business and AI builds you a website you can edit yourself.",
-      points: ["Pages and words written for you", "Change anything by asking in plain words", "Use your own domain", "Included in every Growth plan"],
+      points: ["Pages and words written for you", "Change anything by asking in plain words", "Use your own domain", "Included in every Enterprise plan"],
       href: "/products/sites",
       illustration: <NgaiArt src="/images/ngai/ngai-sites.webp" alt="Ngai, the VisualCNS capybara, types on a laptop while a bakery website builds itself" />,
     },

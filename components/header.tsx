@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useRef, useState, type ComponentType } from "react"
-import { ArrowUpRight, ChevronDown, CircleUserRound, Menu, Phone, X } from "lucide-react"
+import { ArrowRight, ChevronDown, CircleUserRound, Menu, Phone, X } from "lucide-react"
 import { onAuthStateChanged, type User } from "firebase/auth"
 import { BrandLockup } from "@/components/brand-lockup"
 import { Button } from "@/components/ui/button"
@@ -12,7 +12,6 @@ import { auth } from "@/lib/firebase"
 import { capabilities } from "@/lib/capabilities"
 import { industries } from "@/lib/industries"
 import { PRODUCT_GROUPS, products } from "@/lib/products"
-import { NGAI_APP_URL } from "@/lib/ngai"
 
 import "./header.css"
 
@@ -37,8 +36,9 @@ const consultingNavItems = [
 ]
 
 // Rendered after the Resources dropdown so the order reads:
-// Products, Solutions, Customers, Resources, Pricing.
+// Products, Solutions, Resources, Enterprise, Pricing.
 const trailingNavItems = [
+  { name: "Enterprise", href: "/enterprise" },
   { name: "Pricing", href: "/pricing" },
 ]
 
@@ -56,7 +56,7 @@ type MenuGroup = { title: string; items: Array<{ name: string; href: string }> }
 const customerLinks: MenuLink[] = customerNavItems.map((item) => ({ title: item.name, href: item.href, description: item.description }))
 const helpLinks: MenuLink[] = helpNavItems.map((item) => ({ title: item.name, href: item.href, description: item.description }))
 
-/** Solutions opens on two stacks: what we build, and who we build it for. */
+/** Solutions opens on three stacks: what we build, who we build it for, and who we have built it for. */
 const solutionGroups: Array<{ title: string; links: MenuLink[] }> = [
   {
     title: "By Type",
@@ -72,22 +72,24 @@ const solutionGroups: Array<{ title: string; links: MenuLink[] }> = [
       ...industries.map((industry) => ({ title: industry.name, href: `/industries/${industry.slug}` })),
     ],
   },
+  {
+    title: "Customers",
+    links: customerLinks,
+  },
 ]
 
-// On mobile there's no separate Customers/Products/Resources/Pricing button (they're
-// hidden below lg), so the "More" overlay folds them in as sections.
+// On mobile there's no separate Products/Resources/Pricing button (they're hidden
+// below lg), so the "More" overlay folds them in as sections.
 const mobileGroups: MenuGroup[] = [
   { title: "Products", items: products.map((product) => ({ name: product.name, href: product.href })) },
   ...solutionGroups.map((group) => ({ title: group.title, items: group.links.map((link) => ({ name: link.title, href: link.href })) })),
-  { title: "Customers", items: customerNavItems },
   { title: "Resources", items: helpNavItems },
   { title: "Consulting", items: consultingNavItems },
 ]
 
-type MenuKind = "more" | "customers" | "products" | "solutions" | "help"
+type MenuKind = "more" | "products" | "solutions" | "help"
 const MENU_TITLES: Record<MenuKind, string> = {
   more: "More",
-  customers: "Customers",
   products: "Products",
   solutions: "Solutions",
   help: "Resources",
@@ -204,20 +206,18 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
         open ? "fixed inset-x-0 top-0" : pinned ? "fixed inset-x-0 top-0" : "relative"
       }`}
     >
-      {/* Promo strip for the Juju site builder, above the bar, on the home page only. */}
+      {/* Holiday offer, above the bar, on the home page only. */}
       {pathname === "/" && (
-      <a
-        href={NGAI_APP_URL}
-        target="_blank"
-        rel="noopener"
+      <Link
+        href="/pricing"
         className="group block shrink-0 bg-foreground px-4 py-2 text-center text-xs text-background outline-none transition-colors hover:bg-foreground/90 focus-visible:underline sm:text-sm"
       >
-        Set up a simple landing page in minutes with Juju.
+        Happy Holidays. 10% off December plans.
         <span className="ml-2 inline-flex items-center gap-1 font-semibold underline-offset-4 group-hover:underline">
-          Start for free
-          <ArrowUpRight className="size-3.5" aria-hidden="true" />
+          Start now
+          <ArrowRight className="size-3.5" aria-hidden="true" />
         </span>
-      </a>
+      </Link>
       )}
       <div
         className="shrink-0 border-b border-border bg-background/90 text-foreground backdrop-blur-md"
@@ -248,24 +248,11 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
                 aria-expanded={activeMenu === "solutions"}
                 aria-controls="site-menu"
                 className={`inline-flex items-center gap-1 outline-none transition-colors hover:text-primary focus-visible:text-primary ${NAV_LABEL} ${
-                  activeMenu === "solutions" || isCurrent("/capabilities") || isCurrent("/industries") ? "text-primary" : ""
+                  activeMenu === "solutions" || isCurrent("/capabilities") || isCurrent("/industries") || isCurrent("/stories") || isCurrent("/case-studies") ? "text-primary" : ""
                 }`}
               >
                 Solutions
                 <ChevronDown className={`size-3.5 transition-transform ${activeMenu === "solutions" ? "rotate-180" : ""}`} aria-hidden="true" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => toggleMenu("customers")}
-                aria-expanded={activeMenu === "customers"}
-                aria-controls="site-menu"
-                className={`inline-flex items-center gap-1 outline-none transition-colors hover:text-primary focus-visible:text-primary ${NAV_LABEL} ${
-                  activeMenu === "customers" || isCurrent("/stories") || isCurrent("/case-studies") ? "text-primary" : ""
-                }`}
-              >
-                Customers
-                <ChevronDown className={`size-3.5 transition-transform ${activeMenu === "customers" ? "rotate-180" : ""}`} aria-hidden="true" />
               </button>
 
               {/* Products, Solutions and Resources open the same full-width overlay as More. */}
@@ -358,7 +345,7 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
         >
           <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8 md:px-20 md:py-10">
                 {activeMenu === "more" ? (
-                  // Mobile: Customers/Products/Resources have no other entry point, so fold them in here.
+                  // Mobile: Products/Resources/Pricing have no other entry point, so fold them in here.
                   <div className="grid gap-8 sm:grid-cols-2">
                     {mobileGroups.map((group) => (
                       <section key={group.title}>
@@ -400,16 +387,14 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
                     ))}
                   </div>
                 ) : activeMenu === "solutions" ? (
-                  <div className="grid gap-10 sm:grid-cols-2">
+                  <div className="grid gap-10 sm:grid-cols-2 xl:grid-cols-3">
                     {solutionGroups.map((group) => (
                       <section key={group.title}>
                         <h2 className={`${MONO_LABEL} text-muted-foreground`}>{group.title}</h2>
-                        <ul
-                          className="mt-4 grid grid-flow-col gap-x-8 gap-y-2"
-                          style={{ gridTemplateRows: `repeat(${Math.ceil(group.links.length / 2)}, auto)` }}
-                        >
+                        {/* Two newspaper columns, each flowing on its own, so a name that wraps doesn't leave a gap beside it. */}
+                        <ul className="mt-4 columns-2 gap-x-8 text-sm leading-snug">
                           {group.links.map((link) => (
-                            <li key={link.href}>
+                            <li key={link.href} className="mb-2.5 break-inside-avoid">
                               <Link
                                 href={link.href}
                                 onClick={closeMenu}
@@ -428,7 +413,7 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
                   <>
                     <h2 className={`${MONO_LABEL} text-muted-foreground`}>{MENU_TITLES[activeMenu]}</h2>
                     <ul className="mt-4 grid gap-x-10 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
-                      {renderMenuLinks(activeMenu === "customers" ? customerLinks : helpLinks)}
+                      {renderMenuLinks(helpLinks)}
                     </ul>
                   </>
                 )}

@@ -11,22 +11,16 @@ import { isCompanySection, useCompanyPage } from "@/components/company/company-p
 import { Button } from "@/components/ui/button"
 import { SupportScene } from "@/components/home-feature-illustrations"
 import { useLocalCurrency } from "@/components/use-local-currency"
-import { formatPrice, growthPlanRows, type Price } from "@/lib/plans"
-import { LISTED_SERVICES, SUPPORT_GROUP } from "@/lib/cart"
+import { formatPrice, growthPlanRows } from "@/lib/plans"
 
 /** The featured offer, shown above the Google listing until it is dismissed. */
-const FEATURED = { key: "growth", tab: "growth", title: "Grow with a Growth plan", text: "Campaigns, content and reports handled for you every month." }
-/** The cheapest paid Growth plan, shown as the "From" price. */
+const FEATURED = { key: "growth", tab: "enterprise", title: "Grow with an Enterprise plan", text: "Campaigns, content and reports handled for you every month." }
+/** The cheapest paid Enterprise plan, shown as the "From" price. */
 const GROWTH_FROM_PRICE = growthPlanRows.find((row) => row.service === "Pro")?.price ?? "free"
 const FEATURED_DISMISSED_KEY = "home-featured-growth-dismissed"
 
-/** The lowest price among rows, for a "From" label. */
-function lowest(prices: Price[]): Price {
-  return prices.filter((price): price is Exclude<Price, "free"> => price !== "free").sort((a, b) => a.amount - b.amount)[0] ?? "free"
-}
-
-/** Support hours, offered at the end of the listing's Overview. */
-const SUPPORT = { tab: "growth", title: "Keep your business running", from: lowest(LISTED_SERVICES.filter((service) => service.group === SUPPORT_GROUP).map((service) => service.price)) }
+/** Ongoing support, offered at the end of the listing's Overview. It comes with every paid Enterprise plan. */
+const SUPPORT = { tab: "enterprise", title: "Keep your business running", from: GROWTH_FROM_PRICE }
 
 /** The soft blue wash the home page puts behind its feature drawings. */
 const SCENE_BACKGROUND = "bg-gradient-to-br from-primary/30 via-primary/10 to-white dark:from-primary/35 dark:via-primary/10 dark:to-white/10"

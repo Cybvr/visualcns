@@ -133,10 +133,59 @@ export const platformRows: ServiceRow[] = [
   },
 ]
 
+/** A cell in the plan comparison: a tick, a cross, or a short tag like "5 hrs a month". */
+export type ComparisonCell = boolean | string
+
+/** The plan comparison table, one cell per plan in order: Free, Basic, Grow, Advanced. Free is Grow for 30 days. */
+export const PLANS_COMPARISON: { title: string; rows: { label: string; cells: [ComparisonCell, ComparisonCell, ComparisonCell, ComparisonCell] }[] }[] = [
+  {
+    title: "Websites",
+    rows: [
+      { label: "Websites, built and edited with AI", cells: ["30-day trial", "1", "3", "10"] },
+      { label: "Your own domain", cells: ["30-day trial", false, true, true] },
+    ],
+  },
+  {
+    title: "Store",
+    rows: [
+      { label: "Products", cells: ["30-day trial", "Up to 25", "Unlimited", "Unlimited"] },
+      { label: "Courses and memberships", cells: ["30-day trial", false, true, true] },
+      { label: "Transaction fees", cells: ["0%", "0%", "0%", "0%"] },
+      { label: "Automatic payouts every week", cells: [false, false, false, true] },
+    ],
+  },
+  {
+    title: "Marketing",
+    rows: [
+      { label: "Social accounts", cells: ["30-day trial", "2", "3", "5"] },
+      { label: "Posts written with AI", cells: ["30-day trial", true, true, true] },
+      { label: "Step-by-step SEO and keyword tracking", cells: ["30-day trial", true, true, true] },
+      { label: "Google and Facebook reviews in one place", cells: ["30-day trial", false, true, true] },
+      { label: "Google Ads tracking and suggestions", cells: [false, false, false, true] },
+    ],
+  },
+  {
+    title: "Free for good",
+    rows: [
+      { label: "Pass visitor sign-in for 5 staff", cells: [true, true, true, true] },
+      { label: "Ngai assistant", cells: [true, true, true, true] },
+    ],
+  },
+  {
+    title: "Support",
+    rows: [
+      { label: "Priority support", cells: [false, false, false, true] },
+    ],
+  },
+]
+
 /**
  * The one set of do-it-yourself plans: Marketing, Sites and eCommerce together.
  * Each tier includes everything in the one before it, and any of them opens all
  * three areas. Ids come out as plan-basic, plan-grow and plan-advanced.
+ *
+ * The cards show the short list below; the comparison table above holds the full
+ * matrix, and every row in it is covered by one of these lines.
  */
 export const planRows: ServiceRow[] = [
   {
@@ -151,8 +200,8 @@ export const planRows: ServiceRow[] = [
       "1 website, built and edited with AI",
       "A store with up to 25 products",
       "0% transaction fees",
-      "2 social accounts, posts written with AI",
-      "Step-by-step SEO and keyword tracking",
+      "2 social accounts, AI posts and SEO",
+      "Pass for 5 staff and Ngai, free for good",
     ],
   },
   {
@@ -167,8 +216,8 @@ export const planRows: ServiceRow[] = [
       "Everything in Basic",
       "3 websites and your own domain",
       "Unlimited products, courses and memberships",
-      "3 social accounts",
-      "Google and Facebook reviews in one place",
+      "3 social accounts and reviews in one place",
+      "Pass for 5 staff and Ngai, free for good",
     ],
   },
   {
@@ -182,10 +231,10 @@ export const planRows: ServiceRow[] = [
     features: [
       "Everything in Grow",
       "10 websites and domains",
-      "Automatic payouts every week",
+      "Weekly automatic payouts",
       "5 social accounts",
-      "Google Ads tracking and suggestions",
-      "Priority support",
+      "Google Ads tracking and priority support",
+      "Pass for 5 staff and Ngai, free for good",
     ],
   },
 ]
@@ -345,7 +394,7 @@ export const growthPlanRows: GrowthPlan[] = [
     price: { amount: 200000, suffix: "/mo", usd: 500 },
     timeline: "Monthly",
     included: "Social",
-    features: ["2 hrs consulting a month", "5 social media posts and replies a month", "2 newsletters a month, written for you", "2 brand campaigns a month, built for you", "Pass visitor sign-in for up to 25 staff", "Marketing: 4 updates a month", "Ngai assistant", "1,000 emails a month", "Client portal for your team", "Slack, Teams and webhook alerts"],
+    features: ["2 hrs consulting a month, in 1 meeting", "5 social media posts and replies a month", "2 newsletters a month, written for you", "2 brand campaigns a month, built for you", "2 content edits a month", "Monthly site, social and ads audits", "2 Google Business updates a month", "A report every month", "Replies within 48 hours", "Pass visitor sign-in for up to 25 staff", "Marketing: 4 updates a month", "Ngai assistant", "1,000 emails a month", "Client portal for your team", "Slack, Teams and webhook alerts"],
   },
   {
     service: "Max",
@@ -354,7 +403,7 @@ export const growthPlanRows: GrowthPlan[] = [
     price: { amount: 500000, suffix: "/mo", usd: 800 },
     timeline: "Monthly",
     included: "Social, ads, SEO",
-    features: ["Everything in Pro", "Dedicated manager", "5 hrs consulting a month", "15 social media posts and replies a month", "Community management", "Influencer (creator) recommendations", "4 newsletters a month", "5 brand campaigns a month", "Paid ads management", "SEO", "Pass for up to 50 staff", "Marketing: unlimited updates", "5x Ngai usage", "5,000 emails a month", "10% off extra hours"],
+    features: ["Everything in Pro", "Dedicated manager", "5 hrs consulting a month, in 2 meetings", "15 social media posts and replies a month", "5 content edits a month", "4 Google Business updates a month", "Replies within 24 hours", "Community management", "Influencer (creator) recommendations", "4 newsletters a month", "5 brand campaigns a month", "Paid ads management", "SEO", "Pass for up to 50 staff", "Marketing: unlimited updates", "5x Ngai usage", "5,000 emails a month", "10% off extra hours"],
   },
   {
     service: "Ultra",
@@ -363,7 +412,7 @@ export const growthPlanRows: GrowthPlan[] = [
     price: { amount: 850000, suffix: "/mo", usd: 1000 },
     timeline: "Monthly",
     included: "SEO, social, ads, brand health, monitoring",
-    features: ["Everything in Max", "10 hrs consulting a month", "30 social media posts and replies a month", "Influencer (creator) management", "8 newsletters a month", "10 brand campaigns a month", "Pass for unlimited staff", "Ongoing brand health", "Monitoring and alerts", "10x Ngai usage", "20,000 emails a month", "20% off extra hours", "Priority support"],
+    features: ["Everything in Max", "10 hrs consulting a month, in 3 meetings", "30 social media posts and replies a month", "10 content edits a month", "Site, social and ads audits twice a month", "8 Google Business updates a month", "Same-day replies", "Influencer (creator) management", "8 newsletters a month", "10 brand campaigns a month", "Pass for unlimited staff", "Ongoing brand health", "Monitoring and alerts", "10x Ngai usage", "20,000 emails a month", "20% off extra hours", "Priority support"],
   },
 ]
 
@@ -371,65 +420,11 @@ export const growthPlanRows: GrowthPlan[] = [
 export const EMAIL_LIMITS = { "growth-free": 100, "growth-pro": 1000, "growth-max": 5000, "growth-ultra": 20000 } as const
 export type GrowthTierId = keyof typeof EMAIL_LIMITS
 
-/** A cell in the plan comparison: a tick, a cross, or a short tag like "5 hrs a month". */
-export type ComparisonCell = boolean | string
-
-/** The Growth plan comparison table, one cell per plan in order: Free, Pro, Max, Ultra. */
-export const GROWTH_COMPARISON: { title: string; rows: { label: string; cells: [ComparisonCell, ComparisonCell, ComparisonCell, ComparisonCell] }[] }[] = [
-  {
-    title: "Strategy",
-    rows: [
-      { label: "Consulting time", cells: [false, "2 hrs a month", "5 hrs a month", "10 hrs a month"] },
-      { label: "Dedicated manager", cells: [false, false, true, true] },
-      { label: "Extra hours", cells: ["Hourly rate", "Hourly rate", "10% off", "20% off"] },
-    ],
-  },
-  {
-    title: "Security (Visual Pass)",
-    rows: [
-      { label: "Visitor sign-in", cells: ["Up to 5 staff", "Up to 25 staff", "Up to 50 staff", "Unlimited"] },
-      { label: "Front-desk tablet", cells: [true, true, true, true] },
-      { label: "Slack, Teams and webhook alerts", cells: [false, true, true, true] },
-    ],
-  },
-  {
-    title: "Marketing",
-    rows: [
-      { label: "Brand health", cells: ["1 check", false, false, "Ongoing"] },
-      { label: "Marketing updates", cells: ["30-day trial", "4 a month", "Unlimited", "Unlimited"] },
-      { label: "Social media posts and replies", cells: [false, "5 a month", "15 a month", "30 a month"] },
-      { label: "Community management", cells: [false, false, true, true] },
-      { label: "Influencers (creators)", cells: [false, false, "Recommendations", "Management"] },
-      { label: "Newsletters, written for you", cells: ["1 a month", "2 a month", "4 a month", "8 a month"] },
-      { label: "Brand campaigns, built for you", cells: ["1 a month", "2 a month", "5 a month", "10 a month"] },
-      { label: "Ads", cells: [false, false, true, true] },
-      { label: "SEO", cells: [false, false, true, true] },
-      { label: "Monitoring and alerts", cells: [false, false, false, true] },
-    ],
-  },
-  {
-    title: "AI (Ngai)",
-    rows: [
-      { label: "Ngai assistant", cells: [true, true, true, true] },
-      { label: "Usage", cells: ["Limited", "1x", "5x", "10x"] },
-    ],
-  },
-  {
-    title: "Email",
-    rows: [
-      { label: "Emails a month", cells: [EMAIL_LIMITS["growth-free"], EMAIL_LIMITS["growth-pro"], EMAIL_LIMITS["growth-max"], EMAIL_LIMITS["growth-ultra"]].map((count) => count.toLocaleString("en-US")) as [string, string, string, string] },
-      { label: "Scheduled sending", cells: [true, true, true, true] },
-    ],
-  },
-  {
-    title: "Support",
-    rows: [
-      { label: "Priority support", cells: [false, false, false, true] },
-    ],
-  },
-]
-
-/** G&D (Growth and Development) Support: monthly upkeep. Every tier has the same features, with more of each going up. */
+/**
+ * Retired: G&D (Growth and Development) Support, once sold on its own. Its contents are now part of
+ * the Growth plans (Basic in Pro, Priority in Max, Pro in Ultra). No longer listed, but kept so
+ * companies already paying for one still renew.
+ */
 export const retainers: Array<{
   /** Kept from the old tier names so saved carts still match. */
   id: string

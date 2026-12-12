@@ -11,6 +11,7 @@ import {
   SitesMark,
   ThesisAuditMark,
 } from "@/components/brand/product-marks"
+import { ENTERPRISE_GROUP } from "@/lib/cart"
 import { growthPlanRows } from "@/lib/plans"
 import { FREE_STAFF, GROWTH_MAX_STAFF, naira, PLANS, TRIAL_DAYS } from "@/lib/subscription"
 
@@ -231,9 +232,9 @@ export const products: Product[] = [
         { icon: "bell", title: "Instant alerts", body: "Hosts get an email when their visitor arrives. You can also send alerts to Slack, Microsoft Teams or any webhook." },
       ],
       plans: {
-        group: "Growth",
-        title: "Pass comes with every Growth plan",
-        description: "Pick the plan that covers your team. Every Growth plan includes Pass, and our team runs your marketing at the same time.",
+        group: ENTERPRISE_GROUP,
+        title: "Pass comes with every Enterprise plan",
+        description: "Pick the plan that covers your team. Every Enterprise plan includes Pass, and our team runs your marketing at the same time.",
       },
       steps: [
         { title: "Add your staff", body: "Add your hosts and turn on Slack or Teams alerts if you use them." },
@@ -244,7 +245,7 @@ export const products: Product[] = [
         { question: "What is Pass?", answer: "Pass is VisualCNS Visitor Sign-in, a digital visitor book for your front desk. Visitors sign in on a tablet at reception, or on their own phone by scanning a QR code. The person they're visiting gets an email, and every visit is kept on record." },
         { question: "How does it work?", answer: "A visitor signs in on the tablet at reception, or on their own phone. They pick who they're here to see, and that person gets an email straight away. You always know who's in the building, and they sign out when they leave." },
         { question: "What else can it do?", answer: "Visitors can sign in and out on their own phone with a QR code. You can add your visitor terms, NDA or safety rules for visitors to agree to. Visitors can print a badge. Sign-in alerts can go to Slack, Microsoft Teams or a webhook. You can see who's in now, look back at past visits and download them as a spreadsheet. If the internet drops, the tablet saves sign-ins and sends them when it's back." },
-        { question: "How much does it cost?", answer: `Pass is free for up to ${FREE_STAFF} staff. Beyond that it's part of every Growth plan: Pro is ${naira(GROWTH_NGN.pro)} a month for up to ${PLANS.business.staff} staff, Max is ${naira(GROWTH_NGN.max)} a month for up to ${GROWTH_MAX_STAFF} staff, and Ultra is ${naira(GROWTH_NGN.ultra)} a month for unlimited staff. Paid plans also include Pulse, and every plan includes Ngai.` },
+        { question: "How much does it cost?", answer: `Pass is free for up to ${FREE_STAFF} staff. Beyond that it's part of every Enterprise plan: Pro is ${naira(GROWTH_NGN.pro)} a month for up to ${PLANS.business.staff} staff, Max is ${naira(GROWTH_NGN.max)} a month for up to ${GROWTH_MAX_STAFF} staff, and Ultra is ${naira(GROWTH_NGN.ultra)} a month for unlimited staff. Paid plans also include Pulse, and every plan includes Ngai.` },
         { question: "Is there a free trial?", answer: `Yes. Every new office gets a ${TRIAL_DAYS}-day trial with Pulse, no card needed. After that, Pass stays free for up to ${FREE_STAFF} staff.` },
         { question: "What does staff mean?", answer: "Staff are the people visitors can choose to visit. They get an email when their visitor arrives." },
         { question: "What if our sign-in link gets shared?", answer: "You can swap it for a new link or QR code in seconds, and the old one stops working straight away." },

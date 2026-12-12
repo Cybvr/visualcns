@@ -12,16 +12,16 @@ import { useCart } from "@/components/dashboard/use-cart"
 import { OfferCard } from "@/components/offer-card"
 import { Button } from "@/components/ui/button"
 import { useLocalCurrency } from "@/components/use-local-currency"
-import { GROWTH_APP_PLAN, GROWTH_TIERS, LEGACY_PLAN_TIERS, PLAN_TIERS, serviceFor, type BillingInterval } from "@/lib/cart"
+import { ENTERPRISE_GROUP, GROWTH_APP_PLAN, GROWTH_TIERS, LEGACY_PLAN_TIERS, PLAN_TIERS, serviceFor, type BillingInterval } from "@/lib/cart"
 import { formatPrice } from "@/lib/plans"
 import { PLANS, planAccess, type Subscription } from "@/lib/subscription"
 import { cn } from "@/lib/utils"
 
 /** The "Most popular" plan in each family. */
 const POPULAR = new Set(["growth-max", "plan-grow"])
-const FAMILIES = ["Plans", "Growth"] as const
+const FAMILIES = ["Plans", "Enterprise"] as const
 export type PlanFamily = (typeof FAMILIES)[number]
-const FAMILY_TIERS: Record<PlanFamily, typeof GROWTH_TIERS> = { Plans: PLAN_TIERS, Growth: GROWTH_TIERS }
+const FAMILY_TIERS: Record<PlanFamily, typeof GROWTH_TIERS> = { Plans: PLAN_TIERS, Enterprise: GROWTH_TIERS }
 /** The plan a company is on now, if it bought one and it hasn't run out. Includes the retired Marketing, Sites and eCommerce plans. */
 export function activeGrowthTier(billing: Subscription | null | undefined) {
   const access = billing ? planAccess(billing) : null
@@ -37,7 +37,7 @@ export type FreePlanCard = {
 }
 
 /**
- * The Growth plans (which include Pass, Pulse and Ngai) as cards that go in the
+ * The plans (Plans, and Enterprise with Pass, Pulse and Ngai) as cards that go in the
  * company's cart. `free` adds a button above them; `onBeforeSubscribe` runs
  * before going to the cart.
  */
@@ -62,7 +62,7 @@ export function PlanPricing({ billing, seats = null, free, onBeforeSubscribe, he
   const paystack = usePaystackCheckout(cartHref.replace(/\/cart$/, "/checkout"))
   const current = activeGrowthTier(billing)
   // The plans (do it yourself: Marketing, Sites and eCommerce) or Growth (our team does it); opens on Growth for a Growth customer.
-  const [family, setFamily] = useState<PlanFamily>(() => (current?.group === "Growth" ? "Growth" : "Plans"))
+  const [family, setFamily] = useState<PlanFamily>(() => (current?.group === ENTERPRISE_GROUP ? "Enterprise" : "Plans"))
   const tiers = FAMILY_TIERS[family]
 
   async function choose(id: string) {
@@ -113,7 +113,7 @@ export function PlanPricing({ billing, seats = null, free, onBeforeSubscribe, he
               aria-pressed={interval === option}
               className={cn("rounded-md px-3 py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring", interval === option ? "bg-background text-foreground shadow-sm" : "text-muted-foreground")}
             >
-              {option === "monthly" ? "Monthly" : <>Yearly <span className="ml-1 font-semibold text-emerald-600">2 months free</span></>}
+              {option === "monthly" ? "Monthly" : "Yearly"}
             </button>
           ))}
         </div>
