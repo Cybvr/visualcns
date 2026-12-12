@@ -235,6 +235,11 @@ service cloud.firestore {
       allow read, delete: if isSuperAdmin() || (isAdmin() && agencyId() == 'visualcns');
       allow create, update: if false;
     }
+    // Public page views, written only by /api/visits through the admin SDK.
+    match /siteVisits/{id} {
+      allow read, delete: if isSuperAdmin() || (isAdmin() && agencyId() == 'visualcns');
+      allow create, update: if false;
+    }
     match /documents/{id} {
       allow read: if agencyAdmin(resource.data) || owns(resource.data)
         || (signedIn() && request.auth.uid in resource.data.get('sharedWithUserIds', []));

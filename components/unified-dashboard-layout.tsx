@@ -4,7 +4,7 @@ import dynamic from "next/dynamic"
 import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react"
 import Image from "next/image"
 import { usePathname, useRouter } from "next/navigation"
-import { BarChart3, Eye, FolderOpen, LogOut, Megaphone, Plus, UserRound } from "lucide-react"
+import { BarChart3, Eye, FolderOpen, LineChart, LogOut, Megaphone, Plus, UserRound } from "lucide-react"
 import { FiMail, FiUsers } from "react-icons/fi"
 import { AuthProvider, useAuth } from "@/components/auth-provider"
 import { AgentProvider } from "@/components/agent/agent-context"
@@ -26,6 +26,7 @@ const DASHBOARD_NAV: NavLink[] = [
   { label: "Artifacts", href: "/admin/artifacts", icon: FolderOpen, adminOnly: true, alsoActive: ["/admin/drive", "/admin/documents", "/admin/notes", "/admin/invoices"] },
   { label: "Databases", href: "/admin/crm", icon: FiUsers, adminOnly: true, alsoActive: ["/admin/leads", "/admin/companies", "/admin/users", "/admin/projects"] },
   { label: "Analytics", href: "/admin/analytics", icon: BarChart3, adminOnly: true },
+  { label: "Traffic", href: "/admin/traffic", icon: LineChart, adminOnly: true },
 ]
 
 /** Creators sign up by applying to a campaign: they see their campaigns and their account. */
