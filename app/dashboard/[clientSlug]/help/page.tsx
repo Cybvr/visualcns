@@ -2,7 +2,7 @@
 
 import { Ngai } from "@/components/agent/ngai"
 
-/** The company's Ngai page. */
-export function NgaiSection() {
+/** Help: the company's Ngai, as a full page. */
+export default function HelpPage() {
   return <Ngai scope={{ kind: "company" }} />
 }

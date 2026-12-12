@@ -3,8 +3,8 @@
 import { useMarketingLeads } from "@/components/company/sections/marketing-flow"
 import { SocialOverview } from "@/components/company/social-overview"
 
-/** Posts: account performance, then every post, Marketing's included. */
-export function SocialSection() {
+/** Marketing → Social: account performance, then every post, Marketing's included. */
+export default function SocialPage() {
   // Loading Marketing copies its posts into this list.
   useMarketingLeads()
   return (

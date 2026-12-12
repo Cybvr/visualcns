@@ -24,11 +24,10 @@ const SUPPORT = { tab: "enterprise", title: "Keep your business running", from: 
 const SCENE_BACKGROUND = "bg-gradient-to-br from-primary/30 via-primary/10 to-white dark:from-primary/35 dark:via-primary/10 dark:to-white/10"
 
 /**
- * Business: the company's Google listing, with the quick links beside it and the
- * Enterprise offer above. This used to be the dashboard home; the home is now
- * just the greeting.
+ * Marketing → Business: the company's Google listing, with the quick links beside
+ * it and the Enterprise offer above. The dashboard home is only the greeting.
  */
-export function BusinessSection() {
+export default function BusinessPage() {
   const { company, sectionHref, canSeeVisitors, admin } = useCompanyPage()
   const [featuredDismissed, setFeaturedDismissed] = useState(true)
   const currency = useLocalCurrency()

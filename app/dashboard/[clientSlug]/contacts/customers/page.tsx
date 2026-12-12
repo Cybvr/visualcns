@@ -41,7 +41,7 @@ function StatusBadge({ status }: { status: CustomerStatus }) {
 const contactLine = (customer: Customer) => [customer.email, customer.phone].filter(Boolean).join(" · ")
 
 /** The company's own leads and customers: add, edit, search and delete them. */
-export function CustomersSection() {
+export default function CustomersPage() {
   const { company } = useCompanyPage()
   const { user, appUser } = useAuth()
   const agencyId = company.agencyId || appUser?.agencyId || ""

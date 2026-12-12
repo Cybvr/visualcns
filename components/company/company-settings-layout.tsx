@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useState, type ReactNode } from "react"
-import { Settings2, Share2, TrendingUp, User, Users } from "lucide-react"
+import { CreditCard, Gem, Receipt, Settings2, Share2, TrendingUp, User, Users } from "lucide-react"
 
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { cn } from "@/lib/utils"
@@ -14,11 +14,14 @@ const SETTINGS_ITEMS = [
   ["company-settings-team", "Team", Users],
 ] as const
 
-/** Company settings pages, each at /{slug}/settings/{path}. */
-const SETTINGS_PAGES = [
+/** Company settings pages, each at /{slug}/settings/{path}. The last field is the section that must be open for the page to show. */
+export const SETTINGS_PAGES = [
   ["", "General", Settings2, "about"],
   ["account", "Account", User, "about"],
   ["analytics", "Analytics", TrendingUp, "analytics"],
+  ["plan", "Plan", Gem, "billings"],
+  ["billing", "Billing", Receipt, "billings"],
+  ["payments", "Payments", CreditCard, "billings"],
 ] as const
 
 const linkClass = (active: boolean) => cn(
@@ -68,11 +71,14 @@ export function CompanySettingsLayout({ children, includeProfile = true, include
       "mx-auto grid w-full gap-8 lg:items-start",
       // Company-page settings start at the same height as every other company page.
       mode === "routes" && "mt-4",
-      wide
-        ? "max-w-6xl lg:grid-cols-[9rem_minmax(0,1fr)]"
-        : "max-w-5xl lg:w-fit lg:max-w-full lg:grid-cols-[9rem_minmax(0,36rem)] lg:justify-center",
+      // There the sidebar is the settings menu on desktop, so the page needs no menu column.
+      mode === "routes"
+        ? (wide ? "max-w-6xl" : "max-w-xl")
+        : wide
+          ? "max-w-6xl lg:grid-cols-[9rem_minmax(0,1fr)]"
+          : "max-w-5xl lg:w-fit lg:max-w-full lg:grid-cols-[9rem_minmax(0,36rem)] lg:justify-center",
     )}>
-      <aside className="lg:sticky lg:top-6 lg:pt-5">
+      <aside className={cn("lg:sticky lg:top-6 lg:pt-5", mode === "routes" && "md:hidden")}>
         <nav aria-label="Settings pages" className="flex gap-0.5 overflow-x-auto lg:flex-col">
           {items.map(([id, label, Icon]) => {
             const isActive = onSettingsPage && active === id

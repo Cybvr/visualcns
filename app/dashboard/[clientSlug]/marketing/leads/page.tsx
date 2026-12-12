@@ -22,7 +22,7 @@ type MarketingLead = { id: string; company: Customer; contact?: Person }
 const EVERYONE = "__all"
 
 /** Leads: the companies and contacts from Marketing. */
-export function LeadsPage() {
+export default function LeadsPage() {
   const { flow, act } = useMarketingLeads()
   const [editing, setEditing] = useState<MarketingLead | null>(null)
   const [adding, setAdding] = useState(false)

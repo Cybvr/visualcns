@@ -11,8 +11,8 @@ import { getOrganization, getOwnerOrganization, organizationRef } from "@/lib/or
 const DESTINATIONS: Record<string, string> = {
   home: "",
   products: "",
-  billing: "/billings",
-  settings: "/settings/account",
+  billing: "/settings/billing",
+  settings: "/settings",
 }
 
 /**

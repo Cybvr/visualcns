@@ -11,11 +11,10 @@
  *   storeFinance/{companyId}   wallet + bank account (private)
  */
 
-import { collection, deleteDoc, doc, getDoc, onSnapshot, query, setDoc, Timestamp, updateDoc, where, writeBatch, type DocumentData } from "firebase/firestore"
+import { collection, deleteDoc, doc, onSnapshot, query, setDoc, Timestamp, updateDoc, where, type DocumentData } from "firebase/firestore"
 
 import { db } from "../firebase"
 import { tsToMillis } from "../tasks"
-import { STORE_BANK, STORE_CUSTOMERS, STORE_INFO, STORE_ORDERS, STORE_PAYOUTS, STORE_PRODUCTS, STORE_WALLET } from "./data"
 import type { StoreBankAccount, StoreCustomer, StoreInfo, StoreOrder, StorePayout, StoreProduct, StoreWallet } from "./types"
 
 /** Which company's store to read or write. uid is the writer, for audit fields. */
@@ -232,41 +231,3 @@ export async function saveFinance(scope: StoreScope, value: { wallet?: StoreWall
   await setDoc(doc(db, FINANCE, scope.companyId), patch, { merge: true })
 }
 
-/**
- * Fill a brand-new store with the demo catalog so the screens aren't empty.
- * Deterministic ids keep the seeded orders pointing at the seeded products.
- */
-export async function seedStore(scope: StoreScope) {
-  const now = Timestamp.now()
-  const batch = writeBatch(db)
-  const meta = { ...scopeOf(scope), createdAt: now, updatedAt: now }
-  for (const product of STORE_PRODUCTS) {
-    batch.set(doc(db, PRODUCTS, product.id), { ...meta, ...productFields({ ...product }), sales: product.sales })
-  }
-  for (const order of STORE_ORDERS) {
-    const { id, createdAt, ...rest } = order
-    batch.set(doc(db, ORDERS, id), { ...scopeOf(scope), ...rest, createdAt: Timestamp.fromMillis(createdAt), updatedAt: now })
-  }
-  for (const customer of STORE_CUSTOMERS) {
-    const { id, ...rest } = customer
-    batch.set(doc(db, CUSTOMERS, id), { ...meta, ...rest })
-  }
-  for (const payout of STORE_PAYOUTS) {
-    const { id, date, ...rest } = payout
-    batch.set(doc(db, PAYOUTS, id), { ...scopeOf(scope), ...rest, date: Timestamp.fromMillis(date), updatedAt: now })
-  }
-  batch.set(doc(db, SETTINGS, scope.companyId), { ...scopeOf(scope), ...STORE_INFO, seeded: true, updatedAt: now }, { merge: true })
-  batch.set(doc(db, FINANCE, scope.companyId), { ...scopeOf(scope), wallet: STORE_WALLET, bank: STORE_BANK, updatedAt: now }, { merge: true })
-  await batch.commit()
-}
-
-/**
- * Seed a company's store once, the first time it's opened. The settings doc is
- * the "ever seeded" marker, so emptying the store later never re-seeds it.
- */
-export async function ensureSeeded(scope: StoreScope) {
-  if (!scope.companyId) return
-  const settings = await getDoc(doc(db, SETTINGS, scope.companyId))
-  if (settings.exists()) return
-  await seedStore(scope)
-}

@@ -6,7 +6,7 @@ import { Bell, FolderOpen, House } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
-import { COMPANY_SECTIONS, type CompanySectionKey } from "@/components/company/company-sections"
+import { COMPANY_PATH_SECTIONS, COMPANY_SECTION_PATHS, COMPANY_SECTIONS, type CompanySectionKey } from "@/components/company/company-sections"
 import type { SectionNavItem } from "@/components/company/section-nav"
 import type { CompanyDetailsPatch } from "@/components/company/company-sidebar"
 import type { BrandKit } from "@/lib/organizations"
@@ -22,7 +22,7 @@ export { COMPANY_SECTIONS, isCompanySection, type CompanySectionKey } from "@/co
 
 /** Marketing pages after Social Media, in menu order. Overview comes first, before Campaigns. */
 const OLD_MARKETING_KEYS = ["brand-health", "pulse", "reports", "insights", "seo", "reviews", "google-ads", "business-profile", "marketing-settings"]
-const MARKETING_KEYS: CompanySectionKey[] = ["marketing", "keywords", "competitors", "audiences", "leads", "outreach", "ads", "websites-home", "finance-home", "ecommerce-home", "storefront", "products", "create-product", "orders", "store-customers", "payouts", "bank", "invoices", "security-home"]
+const MARKETING_KEYS: CompanySectionKey[] = ["marketing", "keywords", "competitors", "audiences", "leads", "outreach", "ads", "finance-home", "storefront", "products", "create-product", "orders", "store-customers", "payouts", "bank", "invoices", "security-home"]
 
 export interface CompanyPagePerson {
   id: string
@@ -209,7 +209,6 @@ export function CompanyPageProvider({
       { ...about, label: "Home", icon: House },
       find("ngai"),
       // Websites, Marketing, Finance, Contacts, then Security, as the menu shows them.
-      find("websites-home"),
       find("sites"),
       find("domains"),
       find("marketing"),
@@ -225,11 +224,10 @@ export function CompanyPageProvider({
       find("finance-home"),
       find("invoices"),
       find("documents"),
-      find("ecommerce-home"),
+      find("orders"),
       find("products"),
       find("create-product"),
       find("storefront"),
-      find("orders"),
       find("store-customers"),
       find("payouts"),
       find("bank"),
@@ -247,7 +245,13 @@ export function CompanyPageProvider({
   // Company pages live at /dashboard/{company}/{section}; the admin tab view keeps the bare path.
   const segments = pathname.split("/").filter(Boolean)
   const basePath = mode === "routes" ? `/${segments.slice(0, 2).join("/")}` : pathname
-  const requested = mode === "routes" ? segments[2] : searchParams.get("tab")
+  // A nested group route (marketing/business) resolves through the path map first.
+  // Longest prefix wins, so /marketing/email/inbox still reads as Email.
+  const nestedPath = mode === "routes" ? segments.slice(2).join("/") : ""
+  const nestedKey = Object.keys(COMPANY_PATH_SECTIONS)
+    .filter((path) => nestedPath === path || nestedPath.startsWith(`${path}/`))
+    .sort((a, b) => b.length - a.length)[0]
+  const requested = mode === "routes" ? (nestedKey ? COMPANY_PATH_SECTIONS[nestedKey] : segments[2]) : searchParams.get("tab")
   // Old Marketing pages (Pulse, Insights, SEO and the rest) are now the one Marketing page.
   const requestedSection = OLD_MARKETING_KEYS.includes(requested ?? "")
     ? "marketing"
@@ -267,12 +271,14 @@ export function CompanyPageProvider({
     : mode === "routes" ? "about" : searchParams.get("task") || searchParams.get("campaign") ? "projects" : "activity"
 
   function sectionHref(section: CompanySectionKey, query: Record<string, string> = {}) {
-    const key = section === "tasks" ? "projects" : section
+    const key = section === "tasks" ? "projects" : section === "security-home" ? "visitors" : section
     const params = new URLSearchParams({ ...data.keepParams, ...query })
     let path = basePath
     if (mode === "routes") {
+      const nested = COMPANY_SECTION_PATHS[key]
+      if (nested) path = `${basePath}/${nested}`
       // Documents is called Drive, and so is its address.
-      if (key !== "about") path = `${basePath}/${key === "activity" ? "notifications" : key === "documents" ? "drive" : key}`
+      else if (key !== "about") path = `${basePath}/${key === "activity" ? "notifications" : key === "documents" ? "drive" : key}`
     } else if (key !== "activity") {
       params.set("tab", key === "about" ? "settings" : key === "documents" ? "drive" : key)
     }

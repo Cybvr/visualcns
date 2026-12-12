@@ -270,7 +270,7 @@ export function FilterBar({
   const sortMenu = sorts.length > 0 && (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button type="button" variant="ghost" size="icon" className="size-9 shrink-0 rounded-full bg-muted hover:bg-muted/80" aria-label={`Sort by ${active?.label ?? ""}, ${directionLabel}`} title={`Sort by ${active?.label ?? ""}, ${directionLabel}`}>
+        <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0 rounded-full bg-muted hover:bg-muted/80" aria-label={`Sort by ${active?.label ?? ""}, ${directionLabel}`} title={`Sort by ${active?.label ?? ""}, ${directionLabel}`}>
           {direction === "asc" ? <ArrowUp className="size-4" aria-hidden="true" /> : <ArrowDown className="size-4" aria-hidden="true" />}
         </Button>
       </DropdownMenuTrigger>

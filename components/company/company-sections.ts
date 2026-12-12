@@ -1,4 +1,4 @@
-import { Image as ImageIcon, Activity, BadgeDollarSign, Building2, Mail, Bot, Contact, CreditCard, FileText, Fingerprint, Globe, House, Info, Landmark, Link2, ListTodo, Megaphone, Package, Plus, Receipt, Share2, Store, Swords, Tag, TrendingUp, Users, UsersRound, Wallet } from "lucide-react"
+import { Image as ImageIcon, Activity, BadgeDollarSign, Building2, Mail, Bot, Contact, CreditCard, FileText, Fingerprint, Globe, Info, Landmark, Link2, ListTodo, Megaphone, Package, Plus, Receipt, Share2, Store, Swords, Tag, TrendingUp, Users, UsersRound, Wallet } from "lucide-react"
 
 /** The sections of a company page, in menu order. Plain module so server routes can check a section too. */
 export const COMPANY_SECTIONS = [
@@ -24,10 +24,8 @@ export const COMPANY_SECTIONS = [
   { key: "domains", label: "Domains", icon: Link2 },
   // Home pages for the Websites, Finance and Security groups.
   { key: "business", label: "Business", icon: Building2 },
-  { key: "websites-home", label: "Websites", icon: Globe },
   { key: "finance-home", label: "Finance", icon: CreditCard },
   { key: "invoices", label: "Invoices", icon: FileText },
-  { key: "ecommerce-home", label: "eCommerce", icon: House },
   { key: "storefront", label: "Storefront", icon: Store },
   { key: "products", label: "Products", icon: Package },
   { key: "create-product", label: "Add Product", icon: Plus },
@@ -48,6 +46,48 @@ export const COMPANY_SECTIONS = [
 ] as const
 
 export type CompanySectionKey = (typeof COMPANY_SECTIONS)[number]["key"]
+
+/**
+ * Where each section lives under /dashboard/{company}. Sections that share a
+ * menu group nest under that group's folder (marketing/business); the rest stay
+ * flat until they are migrated. A key absent here keeps its old flat path.
+ */
+export const COMPANY_SECTION_PATHS: Partial<Record<CompanySectionKey, string>> = {
+  business: "marketing/business",
+  keywords: "marketing/keywords",
+  competitors: "marketing/competitors",
+  audiences: "marketing/audiences",
+  social: "marketing/social",
+  projects: "marketing/campaigns",
+  leads: "marketing/leads",
+  sites: "websites",
+  domains: "websites/domains",
+  customers: "contacts/customers",
+  activity: "notifications",
+  outreach: "marketing/outreach",
+  ads: "marketing/ads",
+  "finance-home": "finance",
+  visitors: "security/visitors",
+  invoices: "finance/invoices",
+  storefront: "ecommerce/storefront",
+  products: "ecommerce/products",
+  "create-product": "ecommerce/new-product",
+  orders: "ecommerce/orders",
+  "store-customers": "ecommerce/customers",
+  payouts: "ecommerce/payouts",
+  bank: "ecommerce/bank",
+  ngai: "help",
+  analytics: "settings/analytics",
+  documents: "finance/documents",
+  assets: "marketing/assets",
+  email: "marketing/email",
+  billings: "settings/billing",
+}
+
+/** The reverse lookup: a nested path back to its section key. */
+export const COMPANY_PATH_SECTIONS: Record<string, CompanySectionKey> = Object.fromEntries(
+  Object.entries(COMPANY_SECTION_PATHS).map(([key, path]) => [path, key as CompanySectionKey]),
+)
 
 export function isCompanySection(value: string | null | undefined): value is CompanySectionKey {
   return COMPANY_SECTIONS.some((s) => s.key === value)

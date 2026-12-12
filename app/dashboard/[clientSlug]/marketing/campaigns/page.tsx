@@ -18,7 +18,7 @@ import { ProjectDetail } from "@/components/dashboard/project-detail"
 import { deleteProjectWithTasks, duplicateProject, getProject, isProjectArchived, renameProject, setProjectArchived, type Project } from "@/lib/projects"
 import { taskStatusMeta, tsToMillis } from "@/lib/tasks"
 
-export function ProjectsSection() {
+export default function CampaignsPage() {
   const { company, projects: loadedProjects, admin, emptyProjectsLabel, tasks, tasksLoading, updateParams, setRecordOpen, invoices, sectionHref, mode, goToSection } = useCompanyPage()
   const share = useCampaignShare()
   // On the dashboard, the client's public page is one click from an open campaign.

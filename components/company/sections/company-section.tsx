@@ -3,28 +3,40 @@
 import type { ComponentType } from "react"
 
 import { CompanySettingsLayout } from "@/components/company/company-settings-layout"
-import { CompanyBillings } from "@/components/company/company-billings"
+import BillingsPage from "@/app/dashboard/[clientSlug]/settings/billing/page"
 import { companyAbout, GoogleBusinessCard } from "@/components/company/google-business-card"
-import { CustomersSection } from "@/components/company/sections/customers-section"
-import { BusinessSection } from "@/components/company/sections/business-section"
+import CustomersPage from "@/app/dashboard/[clientSlug]/contacts/customers/page"
+import BusinessPage from "@/app/dashboard/[clientSlug]/marketing/business/page"
+import KeywordsPage from "@/app/dashboard/[clientSlug]/marketing/keywords/page"
+import CompetitorsPage from "@/app/dashboard/[clientSlug]/marketing/competitors/page"
+import AudiencesPage from "@/app/dashboard/[clientSlug]/marketing/audiences/page"
 import { useCompanyPage, type CompanySectionKey } from "@/components/company/company-page-context"
-import { CompanyVisitors } from "@/components/company/company-visitors"
 import { AboutSection, SettingsGroup } from "@/components/company/sections/about-section"
 import { SectionCards } from "@/components/dashboard/section-header"
-import { ActivitySection } from "@/components/company/sections/activity-section"
-import { AnalyticsSection } from "@/components/company/sections/analytics-section"
+import NotificationsPage from "@/app/dashboard/[clientSlug]/notifications/page"
+import CompanyAnalyticsPage from "@/app/dashboard/[clientSlug]/settings/analytics/page"
 import { DocumentsSection } from "@/components/company/sections/documents-section"
-import { LeadsPage } from "@/components/company/sections/creators-section"
-import { ProjectsSection } from "@/components/company/sections/projects-section"
-import { SocialSection } from "@/components/company/sections/social-section"
-import { NgaiSection } from "@/components/company/sections/ngai-section"
-import { SitesSection } from "@/components/company/sections/sites-section"
-import { DomainsSection } from "@/components/company/sections/domains-section"
+import LeadsPage from "@/app/dashboard/[clientSlug]/marketing/leads/page"
+import CampaignsPage from "@/app/dashboard/[clientSlug]/marketing/campaigns/page"
+import SocialPage from "@/app/dashboard/[clientSlug]/marketing/social/page"
+import OutreachPage from "@/app/dashboard/[clientSlug]/marketing/outreach/page"
+import AdsPage from "@/app/dashboard/[clientSlug]/marketing/ads/page"
+import HelpPage from "@/app/dashboard/[clientSlug]/help/page"
+import WebsitesPage from "@/app/dashboard/[clientSlug]/websites/page"
+import DomainsPage from "@/app/dashboard/[clientSlug]/websites/domains/page"
 import { TeamSection } from "@/components/company/sections/team-section"
-import { OutreachSection, AdsSection, AudiencesSection, CompetitorsSection, KeywordsSection, MarketingFlowSection } from "@/components/company/sections/marketing-flow"
-import { CompanyEmailSection } from "@/components/company/sections/company-email-section"
-import { EcommerceHomeSection, FinanceHomeSection, SecurityHomeSection, WebsitesHomeSection } from "@/components/company/sections/area-homes"
-import { BankSection, CreateProductSection, InvoicesSection, OrdersSection, PayoutsSection, ProductsSection, StoreCustomersSection, StorefrontSection } from "@/components/company/sections/ecommerce-sections"
+import MarketingPage from "@/app/dashboard/[clientSlug]/marketing/page"
+import CompanyEmailPage from "@/app/dashboard/[clientSlug]/marketing/email/[[...slug]]/page"
+import FinancePage from "@/app/dashboard/[clientSlug]/finance/page"
+import VisitorsPage from "@/app/dashboard/[clientSlug]/security/visitors/page"
+import InvoicesPage from "@/app/dashboard/[clientSlug]/finance/invoices/page"
+import ProductsPage from "@/app/dashboard/[clientSlug]/ecommerce/products/page"
+import NewProductPage from "@/app/dashboard/[clientSlug]/ecommerce/new-product/page"
+import OrdersPage from "@/app/dashboard/[clientSlug]/ecommerce/orders/page"
+import StoreCustomersPage from "@/app/dashboard/[clientSlug]/ecommerce/customers/page"
+import PayoutsPage from "@/app/dashboard/[clientSlug]/ecommerce/payouts/page"
+import BankPage from "@/app/dashboard/[clientSlug]/ecommerce/bank/page"
+import StorefrontPage from "@/app/dashboard/[clientSlug]/ecommerce/storefront/page"
 
 /** Documents and media in one grid. An open document takes the whole page. On the dashboard it's Artifacts, with assets in it too. */
 function DriveSection() {
@@ -38,9 +50,6 @@ function AssetsSection() {
 }
 
 /** The company's VisualCNS subscription and plan billing. */
-function BillingsSection() {
-  return <CompanyBillings />
-}
 
 /** On the dashboard this tab is called Home: two sections, Profile and Team. */
 function HomeActivitySection() {
@@ -52,7 +61,7 @@ function HomeActivitySection() {
     onSaveAbout={admin?.onUpdateCompany}
   /> : null
   // On the routed company dashboard the card sits on Home itself (app/dashboard/[clientSlug]/page.tsx).
-  if (mode !== "tabs") return <ActivitySection />
+  if (mode !== "tabs") return <NotificationsPage />
   return (
     <SectionCards>
       <div className="mx-auto mt-2 min-w-0 max-w-xl pb-28">
@@ -64,11 +73,6 @@ function HomeActivitySection() {
       </div>
     </SectionCards>
   )
-}
-
-function VisitorsSection() {
-  const { company, visitorAgencyId } = useCompanyPage()
-  return <CompanyVisitors agencyId={visitorAgencyId} companyId={company.id} slug={company.slug || company.id} />
 }
 
 /** About, called Account on the dashboard, with the team under it. The plan lives on Billings. */
@@ -101,14 +105,14 @@ function SettingsSection() {
  */
 function MarketingTabSection() {
   const { mode, canSeeVisitors, recordOpen } = useCompanyPage()
-  if (mode === "routes") return <ProjectsSection />
+  if (mode === "routes") return <CampaignsPage />
   return (
     <>
-      <ProjectsSection />
+      <CampaignsPage />
       {canSeeVisitors && !recordOpen && (
         <section aria-labelledby="marketing-social-heading" className="mt-10">
           <h2 id="marketing-social-heading" className="text-base font-semibold">Social media</h2>
-          <SocialSection />
+          <SocialPage />
         </section>
       )}
     </>
@@ -118,41 +122,39 @@ function MarketingTabSection() {
 const SECTION_COMPONENTS: Record<CompanySectionKey, ComponentType> = {
   projects: MarketingTabSection,
   creators: LeadsPage,
-  social: SocialSection,
-  marketing: MarketingFlowSection,
-  keywords: KeywordsSection,
-  competitors: CompetitorsSection,
-  audiences: AudiencesSection,
+  social: SocialPage,
+  marketing: MarketingPage,
+  keywords: KeywordsPage,
+  competitors: CompetitorsPage,
+  audiences: AudiencesPage,
   leads: LeadsPage,
-  outreach: OutreachSection,
-  email: CompanyEmailSection,
-  ads: AdsSection,
-  "websites-home": WebsitesHomeSection,
-  "finance-home": FinanceHomeSection,
-  invoices: InvoicesSection,
-  "ecommerce-home": EcommerceHomeSection,
-  storefront: StorefrontSection,
-  products: ProductsSection,
-  "create-product": CreateProductSection,
-  orders: OrdersSection,
-  "store-customers": StoreCustomersSection,
-  payouts: PayoutsSection,
-  bank: BankSection,
-  "security-home": SecurityHomeSection,
-  ngai: NgaiSection,
-  sites: SitesSection,
-  domains: DomainsSection,
-  analytics: AnalyticsSection,
-  tasks: ProjectsSection,
+  outreach: OutreachPage,
+  email: CompanyEmailPage,
+  ads: AdsPage,
+  "finance-home": FinancePage,
+  invoices: InvoicesPage,
+  storefront: StorefrontPage,
+  products: ProductsPage,
+  "create-product": NewProductPage,
+  orders: OrdersPage,
+  "store-customers": StoreCustomersPage,
+  payouts: PayoutsPage,
+  bank: BankPage,
+  "security-home": VisitorsPage,
+  ngai: HelpPage,
+  sites: WebsitesPage,
+  domains: DomainsPage,
+  analytics: CompanyAnalyticsPage,
+  tasks: CampaignsPage,
   about: SettingsSection,
-  business: BusinessSection,
+  business: BusinessPage,
   team: TeamSection,
   activity: HomeActivitySection,
   documents: DriveSection,
   assets: AssetsSection,
-  billings: BillingsSection,
-  customers: CustomersSection,
-  visitors: VisitorsSection,
+  billings: BillingsPage,
+  customers: CustomersPage,
+  visitors: VisitorsPage,
 }
 
 /**

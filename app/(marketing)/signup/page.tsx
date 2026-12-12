@@ -18,7 +18,7 @@ import { getOrganization, organizationRef } from "@/lib/organizations"
 type SignupAction = "email" | "google" | null
 
 /** Where a marketing page's "Start free" sends people: the product area they came for. */
-const PRODUCT_AREAS: Record<string, string> = { ecommerce: "ecommerce-home" }
+const PRODUCT_AREAS: Record<string, string> = { ecommerce: "orders" }
 
 const onboardingFeatures = [
   { icon: Users, label: "Keep your clients and contacts together" },

@@ -1,14 +1,15 @@
 "use client"
 
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react"
+import { useEffect, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, BadgeCheck, Check, ChevronRight, CircleCheck, Clock, Download, FileArchive, FileText, ImagePlus, Landmark, Play, Plus, Receipt, Send, Share2, Store, Ticket, UserRound, Users, Wallet, X } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
 import { CompanyDocuments } from "@/components/company/company-documents"
 import { useCompanyPage } from "@/components/company/company-page-context"
+import { Stats } from "@/components/company/sections/section-stats"
 import { CollectionView, type CollectionColumn } from "@/components/dashboard/collection-view"
-import { addProduct, deleteCustomer, deleteOrder, deletePayout, deleteProduct, ensureSeeded, fileLabel, feeOf, initials, money, netOf, putOrder, renameOrder, saveFinance, updateProduct, useStoreData, type ProductInput, type StoreBankAccount, type StoreCustomer, type StoreInfo, type StoreOrder, type StorePayout, type StoreProduct, type StoreScope, type StoreWallet } from "@/lib/store"
+import { addProduct, deleteCustomer, deleteOrder, deletePayout, deleteProduct, fileLabel, feeOf, initials, money, netOf, putOrder, renameOrder, saveFinance, updateProduct, useStoreData, type ProductInput, type StoreBankAccount, type StoreCustomer, type StoreInfo, type StoreOrder, type StorePayout, type StoreProduct, type StoreScope, type StoreWallet } from "@/lib/store"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -17,7 +18,6 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 
 /** Product-type catalog for the "Add product" step. UI config (carries icons), not store data. */
@@ -51,42 +51,18 @@ function interactiveCard(onActivate: () => void) {
   }
 }
 
-export function InvoicesSection() {
-  const { invoices, sectionHref } = useCompanyPage()
-  const router = useRouter()
-
-  return (
-    <section className="mt-5">
-      <CompanyDocuments invoices={invoices} contracts={[]} documents={[]} heading="Invoices" emptyTitle="No invoices yet" emptyDescription="Invoices for this company will appear here." onSelect={(kind, id) => router.push(sectionHref("documents", { doc: `${kind}:${id}` }))} />
-    </section>
-  )
-}
-
-function StoreDashboard({ store, products, categories, onAdd, onOpen, onDelete }: {
+function StoreDashboard({ store, products, onAdd, onOpen, onDelete }: {
   store: StoreInfo
   products: StoreProduct[]
-  categories: string[]
   onAdd: () => void
   onOpen: (product: StoreProduct) => void
   onDelete: (id: string) => void
 }) {
-  const [filter, setFilter] = useState("All")
-  const visible = products.filter((product) => filter === "All" || product.category === filter)
-  const tabs = (
-    <Tabs value={filter} onValueChange={setFilter} className="mt-5">
-      <TabsList className="scrollbar-none max-w-full justify-start overflow-x-auto">
-        {categories.map((item) => (
-          <TabsTrigger key={item} value={item} className="flex-none shrink-0">{item} <span className="ml-1 text-xs text-muted-foreground">{item === "All" ? products.length : products.filter((product) => product.category === item).length}</span></TabsTrigger>
-        ))}
-      </TabsList>
-    </Tabs>
-  )
   const copyLink = (product: StoreProduct) => void navigator.clipboard?.writeText(`https://${store.url}/${product.id}`)
   return (
     <>
-    {tabs}
     <CollectionView
-      items={visible}
+      items={products}
       getKey={(product) => product.id}
       searchFields={(product) => [product.title, product.type, product.category, product.status]}
       searchPlaceholder="Search products"
@@ -193,22 +169,22 @@ function ProductBuilder({ productType, title, onTitleChange, onBack, onPreview, 
         <Button variant="ghost" size="sm" onClick={onPreview}>Preview</Button>
       </div>
       <form onSubmit={publish} className="flex flex-col gap-5">
-        <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+        <div className="grid gap-5 lg:grid-cols-[1.86fr_1fr] lg:items-start">
           <div className="flex flex-col gap-5">
-            <div className="relative">
-              <img src="/placeholder.svg" alt="" className="aspect-video w-full rounded-xl object-cover" />
-              <Button type="button" variant="secondary" size="sm" className="absolute bottom-3 right-3"><ImagePlus /> Change cover</Button>
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="product-title">Product title</Label>
-              <Input id="product-title" value={title} onChange={(event) => onTitleChange(event.target.value)} />
-            </div>
+            <Input
+              id="product-title"
+              value={title}
+              onChange={(event) => onTitleChange(event.target.value)}
+              placeholder="Product title"
+              aria-label="Product title"
+              className="h-auto border-0 bg-transparent px-0 text-2xl font-medium text-muted-foreground shadow-none placeholder:text-muted-foreground focus-visible:ring-0 md:text-2xl"
+            />
             <div className="flex flex-col gap-2">
               <Label htmlFor="product-description">What&apos;s included</Label>
               <Textarea id="product-description" value={description} onChange={(event) => setDescription(event.target.value)} rows={3} placeholder="One item per line" />
             </div>
           </div>
-          <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-5 lg:sticky lg:top-4">
             <div className="flex flex-col gap-2">
               <Label htmlFor="product-price">Price</Label>
               <div className="grid grid-cols-2 gap-2">
@@ -285,7 +261,7 @@ function ProductEditor({ product, categories, onBack, onSave, onDelete, onPrevie
         <Button variant="ghost" size="sm" onClick={() => onPreview(draft())}>Preview</Button>
       </div>
       <form onSubmit={(event) => { event.preventDefault(); setSaved(true); onSave(draft()) }} className="flex flex-col gap-5">
-        <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+        <div className="grid gap-5 lg:grid-cols-[1.86fr_1fr] lg:items-start">
           <div className="flex flex-col gap-5">
             <div className="relative">
               <img src={product.image} alt="" className="aspect-video w-full rounded-xl object-cover" />
@@ -302,30 +278,26 @@ function ProductEditor({ product, categories, onBack, onSave, onDelete, onPrevie
             </div>
           </div>
           <div className="flex flex-col gap-5">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="edit-type">Type</Label>
-                <Input id="edit-type" value={type} onChange={(event) => setType(event.target.value)} />
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="edit-category">Category</Label>
-                <Select value={category} onValueChange={setCategory}>
-                  <SelectTrigger id="edit-category" className="w-full"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {pickCategories.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="edit-type">Type</Label>
+              <Input id="edit-type" value={type} onChange={(event) => setType(event.target.value)} />
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="edit-price">Price</Label>
-                <Input id="edit-price" type="number" min="0" step="0.01" value={price} onChange={(event) => setPrice(event.target.value)} />
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="edit-compare">Compare-at</Label>
-                <Input id="edit-compare" type="number" min="0" step="0.01" value={compareAt} onChange={(event) => setCompareAt(event.target.value)} placeholder="—" />
-              </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="edit-category">Category</Label>
+              <Select value={category} onValueChange={setCategory}>
+                <SelectTrigger id="edit-category" className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {pickCategories.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="edit-price">Price</Label>
+              <Input id="edit-price" type="number" min="0" step="0.01" value={price} onChange={(event) => setPrice(event.target.value)} />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="edit-compare">Compare-at</Label>
+              <Input id="edit-compare" type="number" min="0" step="0.01" value={compareAt} onChange={(event) => setCompareAt(event.target.value)} placeholder="—" />
             </div>
             <div className="flex items-center justify-between gap-3">
               <div className="flex flex-col">
@@ -842,14 +814,6 @@ function StoreFlowBody({ initialScreen = "list" }: { initialScreen?: StoreScreen
   const [draft, setDraft] = useState<StoreProduct | null>(null)
   const [chosenType, setChosenType] = useState("Digital Product")
   const [draftTitle, setDraftTitle] = useState("")
-  const seedTried = useRef(false)
-
-  // Fill a brand-new company store with the demo catalog, once, so it isn't empty.
-  useEffect(() => {
-    if (!scope || seedTried.current) return
-    seedTried.current = true
-    void ensureSeeded(scope).catch(() => { seedTried.current = false })
-  }, [scope])
 
   const product = draft ?? products.find((item) => item.id === productId) ?? null
   const order = orders.find((item) => item.id === orderId) ?? null
@@ -881,7 +845,7 @@ function StoreFlowBody({ initialScreen = "list" }: { initialScreen?: StoreScreen
 
   return (
     <div className="mx-auto mt-5 w-full max-w-6xl min-w-0">
-      {screen === "list" && <StoreDashboard store={store} products={products} categories={categories} onAdd={() => setScreen("types")} onOpen={openEdit} onDelete={(id) => void onDeleteProduct(id)} />}
+      {screen === "list" && <StoreDashboard store={store} products={products} onAdd={() => setScreen("types")} onOpen={openEdit} onDelete={(id) => void onDeleteProduct(id)} />}
       {screen === "edit" && product && <ProductEditor product={product} categories={categories} onBack={() => setScreen("list")} onSave={(next) => void onSaveProduct(next)} onDelete={() => void onDeleteProduct(product.id)} onPreview={(next) => { setDraft(next); setScreen("detail") }} />}
       {screen === "detail" && product && <ProductDetail product={product} store={store} onBack={() => setScreen("edit")} onBuy={() => setScreen("success")} />}
       {screen === "types" && <ProductTypes onClose={() => setScreen("list")} onPick={(type) => { setChosenType(type); setDraftTitle(""); setScreen("builder") }} />}
@@ -899,25 +863,8 @@ function StoreFlowBody({ initialScreen = "list" }: { initialScreen?: StoreScreen
 }
 
 /** The store screens. They open for every company, with or without a plan. */
-function StoreFlow({ initialScreen = "list" }: { initialScreen?: StoreScreen }) {
+export function StoreFlow({ initialScreen = "list" }: { initialScreen?: StoreScreen }) {
   return <StoreFlowBody initialScreen={initialScreen} />
-}
-
-export function ProductsSection() {
-  return <StoreFlow />
-}
-
-/** The dashboard's Storefront entry sends you to the public store page. */
-function StorefrontRedirect() {
-  const router = useRouter()
-  const { company } = useCompanyPage()
-  const href = `/${encodeURIComponent(company.slug || company.id)}/store`
-  useEffect(() => { router.replace(href) }, [router, href])
-  return <p className="mt-6 text-sm text-muted-foreground">Opening your storefront...</p>
-}
-
-export function StorefrontSection() {
-  return <StorefrontRedirect />
 }
 
 type PublicScreen = "store" | "detail" | "success"
@@ -940,22 +887,3 @@ export function PublicStore({ scope }: { scope: StoreScope | null }) {
   )
 }
 
-export function CreateProductSection() {
-  return <StoreFlow initialScreen="types" />
-}
-
-export function OrdersSection() {
-  return <StoreFlow initialScreen="orders" />
-}
-
-export function StoreCustomersSection() {
-  return <StoreFlow initialScreen="customers" />
-}
-
-export function PayoutsSection() {
-  return <StoreFlow initialScreen="payouts" />
-}
-
-export function BankSection() {
-  return <StoreFlow initialScreen="bank" />
-}

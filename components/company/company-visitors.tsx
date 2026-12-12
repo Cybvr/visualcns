@@ -224,7 +224,7 @@ export function CompanyVisitors({ agencyId, companyId, slug }: { agencyId: strin
           empty={{ icon: Eye, title: "No visitors yet", description: "People who sign in at the front desk will appear here." }}
           actions={<>
             {allVisitors.length > 0 && (
-            <Button type="button" variant="outline" onClick={() => void exportCsv()} disabled={exporting} className="h-11 rounded-full px-5">
+            <Button type="button" variant="outline" onClick={() => void exportCsv()} disabled={exporting}>
               {exporting ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Download className="size-4" aria-hidden="true" />}
               Export CSV
             </Button>

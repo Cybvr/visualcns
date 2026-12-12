@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentProps, type ComponentType, type CSSProperties, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ArrowUpRight, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
+import { ArrowUpRight, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
 
 import { CompanyNgaiProvider } from "@/components/agent/ngai"
 import { NgaiMark } from "@/components/agent/ngai-mark"
@@ -17,6 +17,7 @@ import { NgaiWorkBar } from "@/components/company/ngai-work-bar"
 import { CompanyNgaiPanel, useCompanyNgai } from "@/components/company/ngai-panel"
 import { ItemActionsProvider } from "@/components/dashboard/item-menu"
 import { SidebarTakeoverMenu, SidebarTakeoverProvider } from "@/components/company/sidebar-takeover"
+import { companySettingsPath, SettingsPanel } from "@/components/company/settings-sidebar"
 import { NotificationsButton } from "@/components/dashboard/notifications-button"
 import { buildActivity, type ActivityItem } from "@/lib/activity"
 import { NavUser } from "@/components/nav-user"
@@ -46,7 +47,6 @@ type MenuGroupItem = { key: string; label: string; href: string; /** Opens in a 
 
 /** Icons for the pages under each menu heading. */
 const SUBMENU_ICONS: Record<string, ComponentType<{ className?: string }>> = {
-  "websites-home": House,
   sites: LayoutTemplate,
   domains: Link2,
   marketing: House,
@@ -65,7 +65,6 @@ const SUBMENU_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   "finance-home": House,
   invoices: FileText,
   documents: FileText,
-  "ecommerce-home": House,
   storefront: Store,
   products: Package,
   "create-product": Plus,
@@ -146,7 +145,7 @@ function MenuGroup({ icon: Icon, label, items, active }: {
 
 /** The main menu headings and the pages each one opens to, in menu order. */
 const MENU_GROUPS = [
-  { key: "websites", label: "Websites", icon: SitesMark, items: [{ key: "websites-home", label: "Home" }, { key: "sites", label: "Sites" }, { key: "domains", label: "Domains" }] },
+  { key: "websites", label: "Websites", icon: SitesMark, items: [{ key: "sites", label: "Sites" }, { key: "domains", label: "Domains" }] },
   { key: "marketing", label: "Marketing", icon: MarketingMark, items: [
     { key: "marketing", label: "Home" },
     { key: "business", label: "Business" },
@@ -162,10 +161,10 @@ const MENU_GROUPS = [
     { key: "assets", label: "Assets" },
   ] },
   { key: "finance", label: "Finance", icon: FinanceMark, items: [{ key: "finance-home", label: "Home" }, { key: "invoices", label: "Invoices" }, { key: "documents", label: "Documents" }] },
-  { key: "ecommerce", label: "eCommerce", icon: EcommerceMark, items: [{ key: "ecommerce-home", label: "Home" }, { key: "products", label: "All Products" }, { key: "create-product", label: "New Product" }, { key: "orders", label: "Orders" }, { key: "store-customers", label: "Customers" }, { key: "payouts", label: "Payouts" }, { key: "bank", label: "Bank" }, { key: "storefront", label: "Storefront" }] },
+  { key: "ecommerce", label: "eCommerce", icon: EcommerceMark, items: [{ key: "orders", label: "Orders" }, { key: "products", label: "All Products" }, { key: "create-product", label: "New Product" }, { key: "store-customers", label: "Customers" }, { key: "payouts", label: "Payouts" }, { key: "bank", label: "Bank" }, { key: "storefront", label: "Storefront" }] },
   // Customers the company already serves. Leads live under Marketing, where they come from.
-  { key: "contacts", label: "Contacts", icon: ContactsMark, items: [{ key: "customers", label: "Customers" }] },
-  { key: "security", label: "Security", icon: SecurityMark, items: [{ key: "security-home", label: "Home" }, { key: "visitors", label: "Visitors" }] },
+  { key: "contacts", label: "Customers", icon: ContactsMark, items: [{ key: "customers", label: "Customers" }] },
+  { key: "security", label: "Security", icon: SecurityMark, items: [{ key: "visitors", label: "Visitors" }] },
 ] as const
 
 function CompanySidebarLink({ onClick, ...props }: ComponentProps<typeof Link>) {
@@ -205,8 +204,8 @@ function SidebarAccount({ header = false }: { header?: boolean }) {
   const { company } = useCompanyPage()
   const { user } = useAuth()
 
-  // On a company page, My Account opens that company's own account page rather than the dashboard's.
-  if (user) return <NavUser variant={header ? "header" : "sidebar"} accountLabel="My Account" accountHref={`/dashboard/${encodeURIComponent(company.slug || company.id)}/settings/account`} backToDashboard />
+  // On a company page, Settings opens that company's own settings rather than the dashboard's.
+  if (user) return <NavUser variant={header ? "header" : "sidebar"} accountLabel="Settings" accountHref={`/dashboard/${encodeURIComponent(company.slug || company.id)}/settings`} backToDashboard />
   if (!company.slug) return null
   return (
     <Button asChild className={header ? "h-9" : "w-full group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:p-0"}>
@@ -228,15 +227,22 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   const { company, sections, section, sectionHref, projects, tasks, invoices, contracts, documents, recordOpen, sectionCount } = useCompanyPage()
   const { user } = useAuth()
   const pathname = usePathname()
-  const pageSegment = pathname.split("/").filter(Boolean)[1]
-  const settingsSubpage = pathname.split("/").filter(Boolean)[2]
+  // Dashboard company pages are /dashboard/{company}/...; the public company page is /{company}/....
+  const segments = pathname.split("/").filter(Boolean)
+  const baseIndex = segments[0] === "dashboard" ? 2 : 1
+  const pageSegment = segments[baseIndex]
+  const settingsSubpage = segments[baseIndex + 1]
   const isSettingsPage = pageSegment === "settings"
   const isCheckoutPage = pageSegment === "checkout"
   const isPricingPage = pageSegment === "pricing"
   const isCartPage = pageSegment === "cart"
   const isBrandKitPage = pageSegment === "brand-kit"
+  const settingsBase = companySettingsPath(company)
+  const inSettings = pathname === settingsBase || pathname.startsWith(`${settingsBase}/`)
+  // The sidebar's own open state; settings force it to the icon rail without changing it.
+  const [sidebarOpen, setSidebarOpen] = useState(true)
   const sectionLabel = sections.find((item) => item.key === section)?.label
-  const settingsPageLabel = settingsSubpage === "account" ? "Account" : settingsSubpage === "social" ? "Social" : settingsSubpage === "analytics" ? "Analytics" : "General"
+  const settingsPageLabel = settingsSubpage === "account" ? "Account" : settingsSubpage === "social" ? "Social" : settingsSubpage === "analytics" ? "Analytics" : settingsSubpage === "plan" ? "Plan" : settingsSubpage === "billing" ? "Billing" : settingsSubpage === "payments" ? "Payments" : "General"
   const pageLabel = isSettingsPage ? settingsPageLabel : isCheckoutPage ? "Checkout" : isPricingPage ? "Pricing" : isCartPage ? "Cart" : isBrandKitPage ? "Brand Kit" : sectionLabel
   const activity = useMemo(() => buildActivity({ projects, tasks, invoices, contracts, documents }, 20), [projects, tasks, invoices, contracts, documents])
   const activityHref = useCallback((item: ActivityItem) => {
@@ -252,12 +258,13 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   // Analytics lives under Settings, so it leaves the main menu.
   const sidebarSections = sections.filter((item) => !["activity", "analytics"].includes(item.key))
   // Help sits at the bottom of the menu as a plain text link.
-  // Billing and Help sit at the bottom of the menu as plain text links, Billing first.
-  const footerSections = ["billings", "ngai"].flatMap((key) => sidebarSections.filter((item) => item.key === key))
+  // Help sits at the bottom of the menu as a plain text link; Billing moved into Settings.
+  const footerSections = ["ngai"].flatMap((key) => sidebarSections.filter((item) => item.key === key))
   const groupOf = (key: string) => MENU_GROUPS.find((group) => group.items.some((item) => item.key === key))
   // Each section shows once: on its own, or as the first page of its group, which then stands for the whole group.
   const menuSections = sidebarSections.filter((item) => {
     if (item.key === "ngai" || item.key === "billings") return false
+    if (item.key === "security-home") return false
     const group = groupOf(item.key)
     if (!group) return true
     return group.items.find((entry) => sidebarSections.some((s) => s.key === entry.key))?.key === item.key
@@ -331,26 +338,45 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
     <ItemActionsProvider>
     {/* On desktop the window is the sidebar's dark, and the page is a white rounded panel set into it. */}
     <div className="company-shell dashboard-body flex h-svh flex-col overflow-hidden bg-background font-dashboard md:bg-[var(--shell-frame)] [&_*]:font-dashboard">
-      <SidebarProvider className="!min-h-0 flex-1" style={{ "--sidebar-width": "14rem" } as CSSProperties}>
+      {/* In settings the main menu shrinks to its icon rail and the settings menu opens beside it, as in Shopify. */}
+      <SidebarProvider
+        className="!min-h-0 flex-1"
+        style={{ "--sidebar-width": "14rem", "--sidebar-width-icon": "3.5rem" } as CSSProperties}
+        open={inSettings ? false : sidebarOpen}
+        onOpenChange={(next) => { if (!inSettings) setSidebarOpen(next) }}
+      >
         <Sidebar collapsible="icon" className="dashboard-sidebar dark bg-sidebar text-muted-foreground group-data-[side=left]:!border-r-0 print:hidden">
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden text-muted-foreground">
-            <SidebarHeader className="gap-1 group-data-[collapsible=icon]:p-1">
+            <SidebarHeader className="gap-1 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2">
               <div className="flex h-9 items-center gap-2 group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:justify-center">
                 <div className="flex min-w-0 flex-1 items-center group-data-[collapsible=icon]:hidden">
-                  <BrandLockup logoSize={22} className="min-w-0" textClassName="truncate" />
+                  <BrandLockup logoSize={18} className="min-w-0" textClassName="truncate" />
                 </div>
-                <SidebarTrigger className="size-7 shrink-0" />
+                {inSettings ? <BrandLockup logoSize={20} textClassName="hidden" className="hidden md:flex" /> : <SidebarTrigger className="size-7 shrink-0" />}
               </div>
               <CompanySearch />
             </SidebarHeader>
             <SidebarContent>
-              <SidebarGroup className="group-data-[collapsible=icon]:p-1">
-                <SidebarMenu className="gap-0.5 max-md:gap-1.5">
+              <SidebarGroup className="group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2">
+                <SidebarMenu className="gap-0.5 max-md:gap-1.5 group-data-[collapsible=icon]:gap-1">
                   <SidebarTakeoverMenu sections={<>{menuSections.map((item) => renderItem(item))}</>} />
                 </SidebarMenu>
               </SidebarGroup>
             </SidebarContent>
-            {footerSections.length > 0 && (
+            {/* The rail's foot while settings are open: Settings itself, lit, and the bell. */}
+            {inSettings && (
+              <div className="mt-auto hidden flex-col items-center gap-1 px-2 pb-3 pt-2 md:flex">
+                <SidebarMenu className="items-center">
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild isActive tooltip="Settings" className="size-9 justify-center p-0 [&>svg]:size-[18px]">
+                      <Link href={settingsBase} aria-current="page"><Settings className="h-4 w-4" aria-hidden="true" /><span className="sr-only">Settings</span></Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                </SidebarMenu>
+                {user && <NotificationsButton activity={activity} hrefFor={activityHref} />}
+              </div>
+            )}
+            {footerSections.length > 0 && !inSettings && (
               <nav aria-label="Billing and help" className="mt-auto flex flex-col gap-1 px-4 pt-3 group-data-[collapsible=icon]:hidden">
                 {footerSections.map((item) => {
                   const isActive = onPage && section === item.key
@@ -385,7 +411,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               </nav>
             )}
             {/* The account and the bell live at the foot of the sidebar, not in the page header. */}
-            <div className={cn("flex items-center gap-1 px-2 pb-2 pt-2", footerSections.length > 0 ? "" : "mt-auto")}>
+            <div className={cn("flex items-center gap-1 px-2 pb-2 pt-2", footerSections.length > 0 ? "" : "mt-auto", inSettings && "md:hidden")}>
               <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
                 <SidebarAccount />
               </div>
@@ -396,8 +422,10 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               )}
             </div>
           </div>
-          <SidebarRail />
+          {!inSettings && <SidebarRail />}
         </Sidebar>
+
+        {inSettings && <SettingsPanel footer={user ? <SidebarAccount /> : undefined} />}
 
         {/* The inset is the page: full screen on phones; on desktop a white rounded panel inset
             8px from the window's top, right and bottom, with the dark frame showing around it.

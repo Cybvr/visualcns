@@ -7,7 +7,8 @@ import { ArrowRight, Loader2 } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
 import { authErrorMessage, GoogleIcon } from "@/components/auth-ui"
-import { FlowSourceContext, GATED, MarketingFlowSection, readGuestRun, saveGuestRun, type FlowSource } from "@/components/company/sections/marketing-flow"
+import { FlowSourceContext, GATED, readGuestRun, saveGuestRun, type FlowSource } from "@/components/company/sections/marketing-flow"
+import MarketingPage from "@/app/dashboard/[clientSlug]/marketing/page"
 import { trackMetaLead } from "@/components/meta-pixel"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -70,7 +71,7 @@ export function MarketingHomePublic() {
 
   return (
     <FlowSourceContext.Provider value={source}>
-      <MarketingFlowSection />
+      <MarketingPage />
       <SignupGate open={gateOpen} onOpenChange={setGateOpen} flow={guestFlow} />
     </FlowSourceContext.Provider>
   )

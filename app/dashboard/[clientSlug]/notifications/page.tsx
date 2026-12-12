@@ -19,7 +19,7 @@ interface ActivitySectionProps {
 
 const PREVIEW_LIMIT = 5
 
-export function ActivitySection({ heading, prominent = false, listLayout = "default", preview = false }: ActivitySectionProps = {}) {
+export default function NotificationsPage({ heading, prominent = false, listLayout = "default", preview = false }: ActivitySectionProps = {}) {
   const { projects, tasks, invoices, contracts, documents, sections, updateParams, sectionHref } = useCompanyPage()
   const title = heading ?? sections.find((item) => item.key === "activity")?.label ?? "Activity"
 

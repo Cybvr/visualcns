@@ -38,7 +38,7 @@ function StatusBadge({ status, label }: { status: ConnectedDomain["status"]; lab
 }
 
 /** The company's custom domains: add one, set its DNS records, check it and choose the website it shows. */
-export function DomainsSection() {
+export default function DomainsPage() {
   const { company } = useCompanyPage()
   const { user } = useAuth()
   const { chats } = useNgaiChats(50)

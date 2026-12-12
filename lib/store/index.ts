@@ -24,7 +24,7 @@ export {
   addProduct, updateProduct, deleteProduct,
   putOrder, deleteOrder, renameOrder,
   deleteCustomer, deletePayout,
-  saveSettings, saveFinance, seedStore, ensureSeeded,
+  saveSettings, saveFinance,
   type ProductInput,
 } from "./live"
 
