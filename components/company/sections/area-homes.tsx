@@ -21,7 +21,6 @@ import { cn } from "@/lib/utils"
 import { visitDay, visitTime, watchKiosk, watchVisitors, type Visitor, type VisitorKiosk } from "@/lib/visitors"
 import { money, useStoreData } from "@/lib/store"
 import { useStoreScope } from "@/components/company/sections/ecommerce-sections"
-import { EcommercePlanGate } from "@/components/company/ecommerce-plan-gate"
 
 /* Home pages for Websites, Finance and Security: the next step, the key numbers, then the latest items. */
 
@@ -175,7 +174,6 @@ export function EcommerceHomeSection() {
   const { products, orders, stats } = useStoreData(useStoreScope())
 
   return (
-    <EcommercePlanGate>
       <div className="mt-4">
       <Stats items={[
         { label: "Products", value: stats.products },
@@ -211,7 +209,6 @@ export function EcommerceHomeSection() {
         )}
       </section>
       </div>
-    </EcommercePlanGate>
   )
 }
 

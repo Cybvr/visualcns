@@ -142,7 +142,7 @@ export const planRows: ServiceRow[] = [
   {
     service: "Basic",
     scope: "Site, store and marketing",
-    description: "For getting online",
+    description: "For small teams",
     price: { amount: 20000, suffix: "/mo", usd: 15 },
     timeline: "Monthly",
     included: "1 site, a store with up to 25 products, social and SEO",
@@ -158,7 +158,7 @@ export const planRows: ServiceRow[] = [
   {
     service: "Grow",
     scope: "More sites, products and reviews",
-    description: "For growing brands",
+    description: "For global reach",
     price: { amount: 35000, suffix: "/mo", usd: 26 },
     timeline: "Monthly",
     included: "3 sites, your own domain, unlimited products, reviews",
@@ -174,7 +174,7 @@ export const planRows: ServiceRow[] = [
   {
     service: "Advanced",
     scope: "Everything, at scale",
-    description: "For going all in",
+    description: "For complex businesses",
     price: { amount: 50000, suffix: "/mo", usd: 37 },
     timeline: "Monthly",
     included: "10 sites and domains, weekly payouts, Google Ads, priority support",
@@ -193,7 +193,7 @@ export const planRows: ServiceRow[] = [
 /** The free way in, shown as the first card beside the plans. It starts the 30-day trial. */
 export const freePlan = {
   title: "Free",
-  description: "For trying it out",
+  description: "For solo entrepreneurs",
   features: [
     "Everything in Grow for 30 days",
     "No card needed",

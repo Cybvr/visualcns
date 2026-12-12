@@ -24,20 +24,6 @@ import { OutreachSection, AdsSection, AudiencesSection, CompetitorsSection, Keyw
 import { CompanyEmailSection } from "@/components/company/sections/company-email-section"
 import { EcommerceHomeSection, FinanceHomeSection, SecurityHomeSection, WebsitesHomeSection } from "@/components/company/sections/area-homes"
 import { BankSection, CreateProductSection, InvoicesSection, OrdersSection, PayoutsSection, ProductsSection, StoreCustomersSection, StorefrontSection } from "@/components/company/sections/ecommerce-sections"
-import { MarketingPlanGate } from "@/components/company/marketing-plan-gate"
-import { SitesPlanGate } from "@/components/company/sites-plan-gate"
-
-/** Websites, Sites and Domains are one area: they open on the Sites plans. */
-const SITES_SECTIONS: CompanySectionKey[] = ["websites-home", "sites", "domains"]
-
-/** Marketing opens on its plans; the website flow follows once a plan is active. */
-function MarketingGateSection() {
-  return (
-    <MarketingPlanGate>
-      <MarketingFlowSection />
-    </MarketingPlanGate>
-  )
-}
 
 /** Documents and media in one grid. An open document takes the whole page. On the dashboard it's Artifacts, with assets in it too. */
 function DriveSection() {
@@ -132,7 +118,7 @@ const SECTION_COMPONENTS: Record<CompanySectionKey, ComponentType> = {
   projects: MarketingTabSection,
   creators: LeadsPage,
   social: SocialSection,
-  marketing: MarketingGateSection,
+  marketing: MarketingFlowSection,
   keywords: KeywordsSection,
   competitors: CompetitorsSection,
   audiences: AudiencesSection,
@@ -175,6 +161,5 @@ export function CompanySection({ section }: { section: CompanySectionKey }) {
   const { sections } = useCompanyPage()
   const key = sections.some((s) => s.key === section) ? section : (sections[0]?.key ?? "projects")
   const Section = SECTION_COMPONENTS[key]
-  const content = <Section />
-  return SITES_SECTIONS.includes(key) ? <SitesPlanGate>{content}</SitesPlanGate> : content
+  return <Section />
 }

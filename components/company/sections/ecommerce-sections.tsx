@@ -6,7 +6,6 @@ import { ArrowLeft, BadgeCheck, Check, ChevronRight, CircleCheck, Clock, Downloa
 
 import { useAuth } from "@/components/auth-provider"
 import { CompanyDocuments } from "@/components/company/company-documents"
-import { EcommercePlanGate } from "@/components/company/ecommerce-plan-gate"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { CollectionView, type CollectionColumn } from "@/components/dashboard/collection-view"
 import { addProduct, deleteCustomer, deleteOrder, deletePayout, deleteProduct, ensureSeeded, fileLabel, feeOf, initials, money, netOf, putOrder, renameOrder, saveFinance, updateProduct, useStoreData, type ProductInput, type StoreBankAccount, type StoreCustomer, type StoreInfo, type StoreOrder, type StorePayout, type StoreProduct, type StoreScope, type StoreWallet } from "@/lib/store"
@@ -899,13 +898,9 @@ function StoreFlowBody({ initialScreen = "list" }: { initialScreen?: StoreScreen
   )
 }
 
-/** Every store screen sits behind the eCommerce plan; before that, its plan shows in their place. */
+/** The store screens. They open for every company, with or without a plan. */
 function StoreFlow({ initialScreen = "list" }: { initialScreen?: StoreScreen }) {
-  return (
-    <EcommercePlanGate>
-      <StoreFlowBody initialScreen={initialScreen} />
-    </EcommercePlanGate>
-  )
+  return <StoreFlowBody initialScreen={initialScreen} />
 }
 
 export function ProductsSection() {
@@ -922,11 +917,7 @@ function StorefrontRedirect() {
 }
 
 export function StorefrontSection() {
-  return (
-    <EcommercePlanGate>
-      <StorefrontRedirect />
-    </EcommercePlanGate>
-  )
+  return <StorefrontRedirect />
 }
 
 type PublicScreen = "store" | "detail" | "success"
