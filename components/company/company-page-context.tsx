@@ -213,6 +213,7 @@ export function CompanyPageProvider({
       find("sites"),
       find("domains"),
       find("marketing"),
+      find("business"),
       find("keywords"),
       find("competitors"),
       find("audiences"),

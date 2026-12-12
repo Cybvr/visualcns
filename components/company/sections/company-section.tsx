@@ -6,6 +6,7 @@ import { CompanySettingsLayout } from "@/components/company/company-settings-lay
 import { CompanyBillings } from "@/components/company/company-billings"
 import { companyAbout, GoogleBusinessCard } from "@/components/company/google-business-card"
 import { CustomersSection } from "@/components/company/sections/customers-section"
+import { BusinessSection } from "@/components/company/sections/business-section"
 import { useCompanyPage, type CompanySectionKey } from "@/components/company/company-page-context"
 import { CompanyVisitors } from "@/components/company/company-visitors"
 import { AboutSection, SettingsGroup } from "@/components/company/sections/about-section"
@@ -144,6 +145,7 @@ const SECTION_COMPONENTS: Record<CompanySectionKey, ComponentType> = {
   analytics: AnalyticsSection,
   tasks: ProjectsSection,
   about: SettingsSection,
+  business: BusinessSection,
   team: TeamSection,
   activity: HomeActivitySection,
   documents: DriveSection,

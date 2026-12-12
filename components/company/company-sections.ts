@@ -1,4 +1,4 @@
-import { Image as ImageIcon, Activity, BadgeDollarSign, Mail, Bot, Contact, CreditCard, FileText, Fingerprint, Globe, House, Info, Landmark, Link2, ListTodo, Megaphone, Package, Plus, Receipt, Share2, Store, Swords, Tag, TrendingUp, Users, UsersRound, Wallet } from "lucide-react"
+import { Image as ImageIcon, Activity, BadgeDollarSign, Building2, Mail, Bot, Contact, CreditCard, FileText, Fingerprint, Globe, House, Info, Landmark, Link2, ListTodo, Megaphone, Package, Plus, Receipt, Share2, Store, Swords, Tag, TrendingUp, Users, UsersRound, Wallet } from "lucide-react"
 
 /** The sections of a company page, in menu order. Plain module so server routes can check a section too. */
 export const COMPANY_SECTIONS = [
@@ -23,6 +23,7 @@ export const COMPANY_SECTIONS = [
   // The viewer's own Ngai builder chats (apps and websites), opened in the builder.
   { key: "domains", label: "Domains", icon: Link2 },
   // Home pages for the Websites, Finance and Security groups.
+  { key: "business", label: "Business", icon: Building2 },
   { key: "websites-home", label: "Websites", icon: Globe },
   { key: "finance-home", label: "Finance", icon: CreditCard },
   { key: "invoices", label: "Invoices", icon: FileText },

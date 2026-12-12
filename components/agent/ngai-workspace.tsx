@@ -126,7 +126,7 @@ export function NgaiWorkspace({ initial }: { initial?: ArtifactRef }) {
       <main
         className={cn(
           // From under the header to the bottom of the screen; the panes scroll inside.
-          "relative grid h-[calc(100dvh-var(--shell-header-h,0px))] w-full min-h-0 overflow-hidden md:h-[calc(100dvh-var(--shell-header-h,0px)-12px)]",
+          "relative grid h-[calc(100dvh-var(--shell-header-h,0px))] w-full min-h-0 overflow-hidden md:h-[calc(100dvh-var(--shell-header-h,0px)-var(--shell-gap,12px))]",
           item ? "grid-rows-[auto_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]" : "grid-rows-[minmax(0,1fr)]",
           !item || expanded ? "grid-cols-[minmax(0,1fr)]" : "grid-cols-[minmax(0,1fr)] lg:grid-cols-[20rem_minmax(0,1fr)]",
         )}

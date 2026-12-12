@@ -43,8 +43,9 @@ export function stripHtml(value: string) {
 }
 
 /** Open the palette on Cmd/Ctrl+K from anywhere in the surface. */
-export function useSearchHotkey(onOpen: () => void) {
+export function useSearchHotkey(onOpen: () => void, enabled = true) {
   useEffect(() => {
+    if (!enabled) return
     function onKey(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault()
@@ -53,23 +54,28 @@ export function useSearchHotkey(onOpen: () => void) {
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [onOpen])
+  }, [onOpen, enabled])
 }
 
 /** The sidebar affordance that opens the palette: a faux input, or an icon in the collapsed rail. */
 export function SearchTrigger({ onOpen }: { onOpen: () => void }) {
+  const [hint, setHint] = useState("Ctrl K")
+  // Apple keyboards say ⌘K; everyone else gets the key they actually press.
+  useEffect(() => {
+    if (/Mac|iPhone|iPad|iPod/.test(`${navigator.platform} ${navigator.userAgent}`)) setHint("⌘K")
+  }, [])
   return (
     <>
       <button
         type="button"
         onClick={onOpen}
         aria-label="Search"
-        className="relative flex h-9 w-full items-center gap-2 rounded-md border border-input bg-background px-3 text-sm text-muted-foreground transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-data-[collapsible=icon]:hidden"
+        className="relative flex h-9 w-full items-center gap-2 rounded-md border border-input bg-muted px-3 text-sm text-muted-foreground transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-data-[collapsible=icon]:hidden"
       >
         <Search className="size-4 shrink-0" aria-hidden="true" />
         <span className="font-medium">Search</span>
         <kbd className="pointer-events-none ml-auto hidden select-none items-center rounded border border-border bg-muted px-1.5 font-mono text-[10px] text-muted-foreground sm:inline-flex">
-          ⌘K
+          {hint}
         </kbd>
       </button>
       <SidebarMenu className="hidden group-data-[collapsible=icon]:flex">

@@ -137,6 +137,11 @@
   border-color: transparent;
 }
 
+/* An always-light area keeps its card outlines, even when the page around it is dark. */
+.dark .light-surface .bg-card.border {
+  border-color: var(--border);
+}
+
 @theme inline {
   /* optional: --font-sans, --font-serif, --font-mono if they are applied in the layout.tsx */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
@@ -214,6 +219,8 @@
   }
   /* Company pages: black buttons, small-rounded instead of the full pill. */
   .company-shell {
+    /* The dark frame around the page panel on desktop: the sidebar's own colour. */
+    --shell-frame: #161616;
     --button: #000000;
     --button-foreground: #ffffff;
   }
@@ -891,6 +898,42 @@
 
   .dashboard-sidebar [data-slot="sidebar-content"]::-webkit-scrollbar-button {
     display: none;
+  }
+
+  /*
+   * The page panel's scrollbar on desktop: a slim pill on a clear track, kept 12px
+   * from the top and bottom so the panel's rounded corners stay round. (The default
+   * Windows scrollbar is a square strip that covers them.) Only -webkit- rules here:
+   * Chrome ignores them on any element that sets scrollbar-color.
+   */
+  @media (min-width: 768px) {
+    .company-shell [data-slot="sidebar-inset"]::-webkit-scrollbar {
+      width: 12px;
+    }
+    .company-shell [data-slot="sidebar-inset"]::-webkit-scrollbar-track {
+      background: transparent;
+      margin-block: 12px;
+    }
+    .company-shell [data-slot="sidebar-inset"]::-webkit-scrollbar-thumb {
+      border: 3px solid transparent;
+      border-radius: 9999px;
+      background: #c9c9c9 padding-box;
+    }
+    .company-shell [data-slot="sidebar-inset"]::-webkit-scrollbar-thumb:hover {
+      background: #a3a3a3 padding-box;
+    }
+    .company-shell [data-slot="sidebar-inset"]::-webkit-scrollbar-button,
+    .company-shell [data-slot="sidebar-inset"]::-webkit-scrollbar-corner {
+      display: none;
+      background: transparent;
+    }
+    /* Firefox has no -webkit- scrollbar: give it the thin one. */
+    @supports not selector(::-webkit-scrollbar) {
+      .company-shell [data-slot="sidebar-inset"] {
+        scrollbar-width: thin;
+        scrollbar-color: #c9c9c9 transparent;
+      }
+    }
   }
 
   .dashboard-sidebar :is([data-slot="sidebar-menu-button"], [data-slot="sidebar-menu-sub-button"])[data-active="true"] .sidebar-nav-label {

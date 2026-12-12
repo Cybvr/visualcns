@@ -519,3 +519,8 @@ export function useAgent(): AgentContextValue {
   if (!context) throw new Error("useAgent must be used inside an AgentProvider")
   return context
 }
+
+/** The nearest chat, or null where there is none (e.g. a viewer who may not chat on this company). */
+export function useOptionalAgent(): AgentContextValue | null {
+  return useContext(AgentContext)
+}

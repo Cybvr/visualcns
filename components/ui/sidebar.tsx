@@ -3,6 +3,7 @@
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { Slot } from "radix-ui"
+import { PanelLeft } from "lucide-react"
 
 import { useIsMobile } from "@/hooks/use-mobile"
 import { cn } from "@/lib/utils"
@@ -280,9 +281,7 @@ function SidebarTrigger({
       }}
       {...props}
     >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-5" aria-hidden="true">
-        <path d="M5 6h14M5 12h14M5 18h14" />
-      </svg>
+      <PanelLeft className="size-5" aria-hidden="true" />
       <span className="sr-only">Toggle Sidebar</span>
     </Button>
   )

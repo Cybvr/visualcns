@@ -1,16 +1,19 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState, type ComponentProps, type ComponentType, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useState, type ComponentProps, type ComponentType, type CSSProperties, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ArrowUpRight, BadgeDollarSign, ChevronRight, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
+import { ArrowUpRight, BadgeDollarSign, Building2, ChevronRight, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
 
+import { CompanyNgaiProvider } from "@/components/agent/ngai"
 import { NgaiMark } from "@/components/agent/ngai-mark"
 import { ContactsMark, EcommerceMark, FinanceMark, MarketingMark, SecurityMark, SitesMark } from "@/components/brand/product-marks"
 import { useAuth } from "@/components/auth-provider"
 import { BrandLockup } from "@/components/brand-lockup"
 import { useCompanyPage } from "@/components/company/company-page-context"
-import { NgaiWidget } from "@/components/company/ngai-widget"
+import { CompanySearch } from "@/components/company/company-search"
+import { MobileNav } from "@/components/company/mobile-nav"
+import { CompanyNgaiPanel, useCompanyNgai } from "@/components/company/ngai-panel"
 import { ItemActionsProvider } from "@/components/dashboard/item-menu"
 import { SidebarTakeoverMenu, SidebarTakeoverProvider } from "@/components/company/sidebar-takeover"
 import { NotificationsButton } from "@/components/dashboard/notifications-button"
@@ -48,6 +51,7 @@ const SUBMENU_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   domains: Link2,
   marketing: House,
   keywords: Tag,
+  business: Building2,
   competitors: Swords,
   audiences: UsersRound,
   leads: Contact,
@@ -146,6 +150,7 @@ const MENU_GROUPS = [
   { key: "websites", label: "Websites", icon: SitesMark, items: [{ key: "websites-home", label: "Home" }, { key: "sites", label: "Sites" }, { key: "domains", label: "Domains" }] },
   { key: "marketing", label: "Marketing", icon: MarketingMark, items: [
     { key: "marketing", label: "Home" },
+    { key: "business", label: "Business" },
     { key: "keywords", label: "Keywords" },
     { key: "competitors", label: "Competitors" },
     { key: "audiences", label: "Audiences" },
@@ -175,6 +180,24 @@ function CompanySidebarLink({ onClick, ...props }: ComponentProps<typeof Link>) 
         setOpenMobile(false)
       }}
     />
+  )
+}
+
+/** Ngai at the foot of the sidebar opens the docked chat beside the page, rather than leaving it. */
+function NgaiSidebarButton({ label, className, fallback }: { label: ReactNode; className: string; fallback: ReactNode }) {
+  const ngai = useCompanyNgai()
+  const { setOpenMobile } = useSidebar()
+  if (!ngai) return <>{fallback}</>
+  return (
+    <button
+      type="button"
+      aria-pressed={ngai.open}
+      onClick={() => { ngai.setOpen(!ngai.open); setOpenMobile(false) }}
+      className={cn(className, ngai.open ? "font-medium text-foreground" : "text-muted-foreground")}
+    >
+      <NgaiMark className="size-4 shrink-0" />
+      {label}
+    </button>
   )
 }
 
@@ -304,19 +327,22 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   }
 
   return (
+    <CompanyNgaiProvider>
     <SidebarTakeoverProvider>
     <ItemActionsProvider>
-    <div className="company-shell dashboard-body flex h-svh flex-col overflow-hidden bg-background font-dashboard [&_*]:font-dashboard">
-      <SidebarProvider className="!min-h-0 flex-1">
-        <Sidebar collapsible="icon" className="dashboard-sidebar bg-sidebar text-foreground group-data-[side=left]:!border-r-0 print:hidden">
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden text-foreground">
-            <SidebarHeader className="gap-2 group-data-[collapsible=icon]:p-1">
-              <div className="flex h-12 items-center gap-2 group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:justify-center">
+    {/* On desktop the window is the sidebar's dark, and the page is a white rounded panel set into it. */}
+    <div className="company-shell dashboard-body flex h-svh flex-col overflow-hidden bg-background font-dashboard md:bg-[var(--shell-frame)] [&_*]:font-dashboard">
+      <SidebarProvider className="!min-h-0 flex-1" style={{ "--sidebar-width": "14rem" } as CSSProperties}>
+        <Sidebar collapsible="icon" className="dashboard-sidebar dark bg-sidebar text-muted-foreground group-data-[side=left]:!border-r-0 print:hidden">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden text-muted-foreground">
+            <SidebarHeader className="gap-1 group-data-[collapsible=icon]:p-1">
+              <div className="flex h-9 items-center gap-2 group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:justify-center">
                 <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
                   <BrandLockup logoSize={22} className="min-w-0" textClassName="truncate" />
                 </div>
                 <SidebarTrigger className="size-8 shrink-0" />
               </div>
+              <CompanySearch />
             </SidebarHeader>
             <SidebarContent>
               <SidebarGroup className="group-data-[collapsible=icon]:p-1">
@@ -326,9 +352,20 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               </SidebarGroup>
             </SidebarContent>
             {footerSections.length > 0 && (
-              <nav aria-label="Billing and help" className="mt-auto flex flex-col gap-1 px-4 pt-3 pb-5 group-data-[collapsible=icon]:hidden">
+              <nav aria-label="Billing and help" className="mt-auto flex flex-col gap-1 px-4 pt-3 group-data-[collapsible=icon]:hidden">
                 {footerSections.map((item) => {
                   const isActive = onPage && section === item.key
+                  const linkClass = "flex items-center gap-2 rounded-sm py-1.5 text-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  if (item.key === "ngai") {
+                    return (
+                      <NgaiSidebarButton
+                        key={item.key}
+                        label={item.label}
+                        className={cn(linkClass, "text-left")}
+                        fallback={<CompanySidebarLink href={sectionHref(item.key)} className={cn(linkClass, isActive ? "font-medium text-foreground" : "text-muted-foreground")}>{item.label}</CompanySidebarLink>}
+                      />
+                    )
+                  }
                   return (
                     <CompanySidebarLink
                       key={item.key}
@@ -348,15 +385,28 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                 })}
               </nav>
             )}
+            {/* The account and the bell live at the foot of the sidebar, not in the page header. */}
+            <div className={cn("flex items-center gap-1 px-2 pb-2 pt-2", footerSections.length > 0 ? "" : "mt-auto")}>
+              <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
+                <SidebarAccount />
+              </div>
+              {user && (
+                <div className="shrink-0 group-data-[collapsible=icon]:hidden">
+                  <NotificationsButton activity={activity} hrefFor={activityHref} viewAllHref={sectionHref("activity")} />
+                </div>
+              )}
+            </div>
           </div>
           <SidebarRail />
         </Sidebar>
 
-        {/* The inset itself is the full-height scroller, flush to the window's right edge,
-            so its scrollbar is the window's. The header sits on the tinted background and
-            sticky strips in that colour hide content passing the card's edges. */}
-        <SidebarInset className="min-h-0 overflow-y-auto bg-card dark:bg-background [--shell-header-h:3.5rem] md:[--shell-header-h:72px] md:!m-0 md:!rounded-none md:bg-background md:!shadow-none">
-          <header className="surface-nav sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 bg-card dark:bg-background px-4 text-foreground max-md:border-b max-md:border-border md:h-[72px] md:bg-background md:px-7 print:hidden">
+        {/* The inset is the page: full screen on phones; on desktop a white rounded panel inset
+            8px from the window's top, right and bottom, with the dark frame showing around it.
+            It is also the scroller, so only the panel scrolls and its corners stay put.
+            Always light inside: the sidebar is always dark, the work area never is. */}
+        <SidebarInset className="light-surface min-h-0 overflow-y-auto bg-card dark:bg-background [--shell-header-h:3.5rem] md:!m-2 md:!ml-0 md:!rounded-xl md:[clip-path:inset(0_round_0.75rem)] md:!shadow-none md:[--shell-gap:16px] md:[--shell-header-h:0px]">
+          {/* On desktop the header only holds the page's (screen-reader) title, so it takes no room. */}
+          <header className="surface-nav sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 bg-card dark:bg-background px-4 text-foreground max-md:border-b max-md:border-border md:h-0 md:px-0 print:hidden">
             <div className="flex shrink-0 items-center gap-2 md:hidden">
               <SidebarTrigger className="-ml-1" />
               <Separator orientation="vertical" className="data-[orientation=vertical]:h-4 max-md:data-[orientation=vertical]:h-6" />
@@ -367,17 +417,13 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                 {pageLabel && sectionCount !== null && <span className="shrink-0 text-xs font-normal tabular-nums text-muted-foreground">{sectionCount}</span>}
               </h1>
             </div>
-            <div className="ml-auto flex shrink-0 items-center gap-1 md:gap-2">
-              {user && <NotificationsButton activity={activity} hrefFor={activityHref} viewAllHref={sectionHref("activity")} />}
-              <SidebarAccount header />
-            </div>
           </header>
           {/* The active section fills the content area below the header. */}
           <div className="flex min-w-0 flex-1">
             <main className={cn(
-              "min-w-0 flex-1 bg-card dark:bg-background px-3 sm:px-6 md:m-3 md:mt-0 md:rounded-2xl md:shadow-[0_6px_24px_rgba(15,23,42,0.04)] lg:px-8",
-              // Ngai, as a page or a campaign tab, runs its composer down to the bottom edge; other pages keep room below.
-              section === "ngai" ? "pb-1 md:pb-1" : "pb-16 md:pb-6 has-[[data-ngai-page]]:pb-1 md:has-[[data-ngai-page]]:pb-1",
+              "min-w-0 flex-1 bg-card dark:bg-background px-3 sm:px-6 lg:px-8",
+              // Ngai, as a page or a campaign tab, runs its composer down to the bottom edge; other pages keep room for the phone bar.
+              section === "ngai" ? "pb-1 md:pb-1" : "pb-28 md:pb-6 has-[[data-ngai-page]]:pb-1 md:has-[[data-ngai-page]]:pb-1",
               recordOpen ? "pt-0 sm:pt-0" : "pt-1 sm:pt-6",
             )}>
               {(isSettingsPage || isCheckoutPage || isPricingPage || isCartPage || isBrandKitPage || section !== "about") && pageLabel && !recordOpen && (
@@ -393,12 +439,16 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               {children}
             </main>
           </div>
+          {/* Phones get the floating bar instead of the sidebar rail. */}
+          {section !== "ngai" && <MobileNav />}
         </SidebarInset>
 
-        <NgaiWidget />
+        {/* Ngai docks beside the page, its own panel in the frame; full screen on phones. */}
+        <CompanyNgaiPanel />
       </SidebarProvider>
     </div>
     </ItemActionsProvider>
     </SidebarTakeoverProvider>
+    </CompanyNgaiProvider>
   )
 }

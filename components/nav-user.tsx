@@ -157,7 +157,8 @@ export function NavUser({ variant = "sidebar", accountLabel = "Account", account
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent
-            className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
+            // The sidebar is always dark, and this menu opens from it.
+            className="dark w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
             side={isMobile ? "bottom" : "top"}
             align="end"
             sideOffset={4}

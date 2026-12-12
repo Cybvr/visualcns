@@ -1,9 +1,9 @@
 "use client"
 
-import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import Image from "next/image"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { History, LogIn, Plus, SquarePen, Trash2, X } from "lucide-react"
+import { ChevronLeft, History, LogIn, Plus, SquarePen, Trash2, X } from "lucide-react"
 import { toast } from "sonner"
 
 import { AgentChat } from "@/components/agent/agent-chat"
@@ -13,7 +13,6 @@ import { useAuth } from "@/components/auth-provider"
 import { useOptionalCompanyPage } from "@/components/company/company-page-context"
 import { ArtifactCard, artifactPageHref, type ArtifactRef } from "@/components/dashboard/document-artifact"
 import { NgaiLoginDialog } from "@/components/company/ngai-login-dialog"
-import { useSidebarTakeover } from "@/components/company/sidebar-takeover"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -64,7 +63,7 @@ const STARTING_OPTIONS: Record<Exclude<NgaiScope["kind"], "app">, string[]> = {
 const iconButton = "flex size-8 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
 
 /** New chat, past chats and (in a panel) close. The same buttons on every Ngai. */
-export function NgaiHeader({ layout, onClose, heading, actions }: { layout: NgaiLayout; onClose?: () => void; heading?: ReactNode; actions?: ReactNode }) {
+export function NgaiHeader({ layout, onClose, heading, actions, onShowHistory }: { layout: NgaiLayout; onClose?: () => void; heading?: ReactNode; actions?: ReactNode; /** Opens the Conversations screen in place of the history menu. */ onShowHistory?: () => void }) {
   const { conversations, activeConversationId, sending, reset, selectConversation } = useAgent()
   const chatted = conversations.filter((conversation) => conversation.messages.length > 0)
   const [deleting, setDeleting] = useState<NgaiChatRef | null>(null)
@@ -84,6 +83,11 @@ export function NgaiHeader({ layout, onClose, heading, actions }: { layout: Ngai
         <button type="button" onClick={reset} disabled={sending} aria-label="New chat" title="New chat" className={iconButton}>
           <Plus className="size-4" aria-hidden="true" />
         </button>
+        {onShowHistory ? (
+          <button type="button" onClick={onShowHistory} aria-label="Conversations" title="Conversations" className={iconButton}>
+            <History className="size-4" aria-hidden="true" />
+          </button>
+        ) : (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button type="button" aria-label="Chat history" title="Chat history" className={iconButton}>
@@ -115,12 +119,104 @@ export function NgaiHeader({ layout, onClose, heading, actions }: { layout: Ngai
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
+        )}
         </>}
         {onClose && (
           <button type="button" onClick={onClose} aria-label="Close Ngai" title="Close Ngai" className={iconButton}>
             <X className="size-4" aria-hidden="true" />
           </button>
         )}
+      </div>
+      <DeleteChatDialog chat={deleting} onClose={() => setDeleting(null)} />
+    </div>
+  )
+}
+
+/** "9m", "3h", "2d", or a date for older chats. */
+function shortAgo(time: number, now: number) {
+  const minutes = Math.max(0, Math.round((now - time) / 60000))
+  if (minutes < 1) return "now"
+  if (minutes < 60) return `${minutes}m`
+  const hours = Math.round(minutes / 60)
+  if (hours < 24) return `${hours}h`
+  const days = Math.round(hours / 24)
+  if (days < 7) return `${days}d`
+  return new Date(time).toLocaleDateString(undefined, { day: "numeric", month: "short" })
+}
+
+/** Which heading a chat sits under: Today, Yesterday, Previous 7 days or Earlier. */
+function dayGroup(time: number | undefined, now: number) {
+  if (!time) return "Earlier"
+  const startOfToday = new Date(now).setHours(0, 0, 0, 0)
+  if (time >= startOfToday) return "Today"
+  if (time >= startOfToday - 86400000) return "Yesterday"
+  if (time >= startOfToday - 7 * 86400000) return "Previous 7 days"
+  return "Earlier"
+}
+
+/**
+ * Past chats as a screen of their own, in place of the chat: a back arrow, a
+ * new chat button, then the chats by day, newest first, with how long ago.
+ */
+export function NgaiConversations({ layout, onBack }: { layout: NgaiLayout; onBack: () => void }) {
+  const { conversations, activeConversationId, reset, selectConversation } = useAgent()
+  const [deleting, setDeleting] = useState<NgaiChatRef | null>(null)
+  const [now] = useState(() => Date.now())
+  const chats = conversations
+    .filter((conversation) => conversation.messages.length > 0)
+    .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
+  const groups = chats.reduce<{ label: string; chats: typeof chats }[]>((list, chat) => {
+    const label = dayGroup(chat.updatedAt, now)
+    const group = list.find((entry) => entry.label === label)
+    if (group) group.chats.push(chat)
+    else list.push({ label, chats: [chat] })
+    return list
+  }, [])
+  const roundButton = "flex size-9 shrink-0 items-center justify-center rounded-full bg-card text-foreground shadow-[0_1px_6px_rgba(15,23,42,0.12)] outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+
+  return (
+    <div className={cn("flex min-h-0 flex-1 flex-col", layout === "page" && "mx-auto w-full max-w-2xl")}>
+      <div className="flex h-14 shrink-0 items-center gap-3 px-3">
+        <button type="button" onClick={onBack} aria-label="Back to chat" title="Back" className={roundButton}>
+          <ChevronLeft className="size-4" aria-hidden="true" />
+        </button>
+        <h2 className="min-w-0 flex-1 truncate text-base font-medium">Conversations</h2>
+        <button type="button" onClick={() => { reset(); onBack() }} aria-label="New chat" title="New chat" className={roundButton}>
+          <SquarePen className="size-4" aria-hidden="true" />
+        </button>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
+        {groups.length === 0 ? (
+          <p className="px-1 pt-4 text-sm text-muted-foreground">No conversations yet.</p>
+        ) : groups.map((group) => (
+          <section key={group.label} className="pt-4">
+            <h3 className="px-1 pb-1 text-sm text-muted-foreground">{group.label}</h3>
+            <ul>
+              {group.chats.map((chat) => (
+                <li key={chat.id} className="group relative">
+                  <button
+                    type="button"
+                    onClick={() => { selectConversation(chat.id); onBack() }}
+                    aria-current={chat.id === activeConversationId ? "true" : undefined}
+                    className={cn("flex w-full items-center gap-3 rounded-lg px-1 py-2.5 text-left text-[15px] outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring", chat.id === activeConversationId && "font-medium")}
+                  >
+                    <span className="min-w-0 flex-1 truncate">{chat.title}</span>
+                    {chat.updatedAt && <span className="shrink-0 text-sm text-muted-foreground transition-opacity group-hover:opacity-0">{shortAgo(chat.updatedAt, now)}</span>}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleting({ id: chat.id, title: chat.title })}
+                    aria-label={`Delete ${chat.title}`}
+                    title="Delete chat"
+                    className="absolute right-0 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground opacity-0 outline-none transition-opacity hover:bg-muted hover:text-destructive focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:hidden"
+                  >
+                    <Trash2 className="size-4" aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
       </div>
       <DeleteChatDialog chat={deleting} onClose={() => setDeleting(null)} />
     </div>
@@ -297,6 +393,40 @@ function NgaiSignIn({ companyName }: { companyName: string }) {
  * gate on company pages and its own sizing. The parent only gives it room:
  * a page or tab of fixed height, or a panel.
  */
+/** True inside CompanyNgaiProvider: the company chat is already provided, so a company Ngai joins it. */
+const CompanyNgaiContext = createContext(false)
+/** Whether the company chat is showing its Conversations screen, shared so Home's Recents can open it in the panel. */
+const NgaiHistoryContext = createContext<[boolean, (show: boolean) => void] | null>(null)
+
+/** Show or hide the company chat's Conversations screen from outside it. */
+export function useNgaiHistory() {
+  return useContext(NgaiHistoryContext)
+}
+
+/** Whether the company dashboard's shared Ngai chat is available here (the viewer may chat on this company). */
+export function useHasCompanyNgai() {
+  return useContext(CompanyNgaiContext)
+}
+
+/**
+ * The company dashboard's one Ngai chat, shared by the docked panel, the Home
+ * composer and the full Ngai page, so a chat carries on wherever it is opened.
+ * Lives in the shell, which stays mounted from page to page.
+ */
+export function CompanyNgaiProvider({ children }: { children: ReactNode }) {
+  const access = useCompanyAccess()
+  const history = useState(false)
+  if (!access.page || !access.allowed) return <>{children}</>
+  const { company } = access.page
+  return (
+    <AgentProvider key={`company-${company.id}`} surface={access.surface} companyContext={{ id: company.id, name: company.name }}>
+      <CompanyNgaiContext.Provider value={true}>
+        <NgaiHistoryContext.Provider value={history}>{children}</NgaiHistoryContext.Provider>
+      </CompanyNgaiContext.Provider>
+    </AgentProvider>
+  )
+}
+
 export function Ngai({ scope, layout = "page", onClose, menuInSidebar = false, className, heading, headerActions }: {
   scope: NgaiScope
   layout?: NgaiLayout
@@ -310,6 +440,11 @@ export function Ngai({ scope, layout = "page", onClose, menuInSidebar = false, c
   headerActions?: ReactNode
 }) {
   const access = useCompanyAccess()
+  const sharedCompanyChat = useContext(CompanyNgaiContext)
+  const sharedHistory = useContext(NgaiHistoryContext)
+  const localHistory = useState(false)
+  // The company chat's screen is shared (Home can open it); every other Ngai keeps its own.
+  const [showHistory, setShowHistory] = scope.kind === "company" && sharedCompanyChat && sharedHistory ? sharedHistory : localHistory
   const pageRef = useRef<HTMLDivElement>(null)
 
   // A page runs from where it starts down to the bottom of the window, measured
@@ -353,9 +488,11 @@ export function Ngai({ scope, layout = "page", onClose, menuInSidebar = false, c
   )
 
   // The chat on its own. Items it makes show as cards that open them in the standard layout.
-  const chat = (startingOptions?: string[], chatsInSidebar = menuInSidebar) => (
+  const chat = (startingOptions?: string[], chatsInSidebar = menuInSidebar) => showHistory ? (
+    <NgaiConversations layout={layout} onBack={() => setShowHistory(false)} />
+  ) : (
     <div className="flex min-h-0 flex-1 flex-col">
-      {!chatsInSidebar && <NgaiHeader layout={layout} onClose={onClose} heading={heading} actions={headerActions} />}
+      {!chatsInSidebar && <NgaiHeader layout={layout} onClose={onClose} heading={heading} actions={headerActions} onShowHistory={heading ? undefined : () => setShowHistory(true)} />}
       <NgaiConversation layout={layout} startingOptions={startingOptions} onOpenArtifact={(item) => setArtifactId(item.id)} activeArtifactId={artifactId} minimalWelcome={scope.kind === "document" || scope.kind === "invoice" || (scope.kind === "company" && layout === "panel")} />
     </div>
   )
@@ -391,6 +528,9 @@ export function Ngai({ scope, layout = "page", onClose, menuInSidebar = false, c
     )
   }
 
+  // In the company dashboard the chat is already provided by the shell: join it.
+  if (scope.kind === "company" && sharedCompanyChat) return frame(chat(STARTING_OPTIONS.company))
+
   return (
     <AgentProvider
       key={scope.kind === "campaign" ? `campaign-${scope.campaign.id}` : `company-${company.id}`}
@@ -398,36 +538,8 @@ export function Ngai({ scope, layout = "page", onClose, menuInSidebar = false, c
       companyContext={{ id: company.id, name: company.name }}
       campaignContext={scope.kind === "campaign" ? scope.campaign : undefined}
     >
-      {layout === "page" && scope.kind === "company"
-        ? <NgaiSidebarChats>{(inSidebar) => frame(chat(STARTING_OPTIONS[scope.kind], inSidebar))}</NgaiSidebarChats>
-        : frame(chat(STARTING_OPTIONS[scope.kind]))}
+      {frame(chat(STARTING_OPTIONS[scope.kind]))}
     </AgentProvider>
-  )
-}
-
-/** On the company page, New chat and past chats sit in the sidebar, as they do on the app's own Ngai page. */
-function NgaiSidebarChats({ children }: { children: (inSidebar: boolean) => ReactNode }) {
-  const { conversations, activeConversationId, reset, selectConversation } = useAgent()
-  const [deleting, setDeleting] = useState<NgaiChatRef | null>(null)
-  const chats = conversations.filter((conversation) => conversation.messages.length > 0)
-  const inSidebar = useSidebarTakeover({
-    title: "Assistant",
-    backLabel: "Back",
-    action: { label: "New chat", icon: SquarePen, onClick: reset },
-    items: chats.map((chat) => ({
-      key: chat.id,
-      label: chat.title,
-      onDelete: () => setDeleting({ id: chat.id, title: chat.title }),
-      deleteLabel: `Delete ${chat.title}`,
-    })),
-    active: activeConversationId,
-    onSelect: selectConversation,
-  })
-  return (
-    <>
-      {children(inSidebar)}
-      <DeleteChatDialog chat={deleting} onClose={() => setDeleting(null)} />
-    </>
   )
 }
 
