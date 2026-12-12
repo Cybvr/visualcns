@@ -7,8 +7,8 @@ import { toast } from "sonner"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { usePlanBilling, useSubscription } from "@/components/company/company-plan"
 import { PlanCardsRow } from "@/components/company/plan-cards-row"
-import { MARKETING_TIERS } from "@/lib/cart"
-import { marketingFreePlan } from "@/lib/plans"
+import { PLAN_TIERS } from "@/lib/cart"
+import { freePlan } from "@/lib/plans"
 
 /**
  * Marketing shows the plans only to a company that has never started. Once a
@@ -52,9 +52,9 @@ export function MarketingPlanGate({ children }: { children: ReactNode }) {
       </div>
 
       <PlanCardsRow
-        tiers={MARKETING_TIERS}
-        popularId="marketing-pro"
-        free={{ ...marketingFreePlan, icon: "pulse", price: "Free", ctaLabel: starting ? "Starting your trial…" : "Start free trial", onSelect: startTrial }}
+        tiers={PLAN_TIERS}
+        popularId="plan-grow"
+        free={{ ...freePlan, price: "Free", ctaLabel: starting ? "Starting your trial…" : "Start free", onSelect: startTrial }}
       />
     </section>
   )

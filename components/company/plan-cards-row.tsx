@@ -13,7 +13,6 @@ import { cn } from "@/lib/utils"
 /** The free way in, shown as the first card in a plan row. Without onSelect it links to the company page. */
 export type GateFreeCard = {
   title: string
-  icon: string
   price: string
   description: string
   features: string[]
@@ -24,7 +23,7 @@ export type GateFreeCard = {
 /**
  * The plan cards, exactly as the pricing page shows them: a billing switch over
  * a swipeable row of plans that buy through Polar, Paystack or the company cart.
- * Shared by the eCommerce, Marketing and Sites gates.
+ * Shared by the eCommerce, Marketing and Sites gates, which all sell the same plans.
  */
 export function PlanCardsRow({ tiers, popularId, free }: { tiers: CartService[]; popularId?: string; free?: GateFreeCard }) {
   const { choose, busy, companyPath, currency } = usePlanCheckout()
@@ -53,7 +52,6 @@ export function PlanCardsRow({ tiers, popularId, free }: { tiers: CartService[];
         {free && (
           <OfferCard
             title={free.title}
-            icon={free.icon}
             price={free.price}
             description={free.description}
             features={free.features}
@@ -70,9 +68,7 @@ export function PlanCardsRow({ tiers, popularId, free }: { tiers: CartService[];
             <OfferCard
               key={listed.id}
               badge={popular ? "Most popular" : undefined}
-              featured={popular}
               title={tier.name}
-              icon={tier.icon}
               price={formatPrice(tier.price, currency)}
               description={tier.description ?? tier.scope}
               features={tier.features ?? []}

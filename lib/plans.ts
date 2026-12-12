@@ -133,8 +133,80 @@ export const platformRows: ServiceRow[] = [
   },
 ]
 
-/** Monthly growth plans. Each tier includes everything in the one before it. */
-/** Marketing: the do-it-yourself plans. Social and SEO, then Reviews, then Ads. */
+/**
+ * The one set of do-it-yourself plans: Marketing, Sites and eCommerce together.
+ * Each tier includes everything in the one before it, and any of them opens all
+ * three areas. Ids come out as plan-basic, plan-grow and plan-advanced.
+ */
+export const planRows: ServiceRow[] = [
+  {
+    service: "Basic",
+    scope: "Site, store and marketing",
+    description: "For getting online",
+    price: { amount: 20000, suffix: "/mo", usd: 15 },
+    timeline: "Monthly",
+    included: "1 site, a store with up to 25 products, social and SEO",
+    icon: "globe",
+    features: [
+      "1 website, built and edited with AI",
+      "A store with up to 25 products",
+      "0% transaction fees",
+      "2 social accounts, posts written with AI",
+      "Step-by-step SEO and keyword tracking",
+    ],
+  },
+  {
+    service: "Grow",
+    scope: "More sites, products and reviews",
+    description: "For growing brands",
+    price: { amount: 35000, suffix: "/mo", usd: 26 },
+    timeline: "Monthly",
+    included: "3 sites, your own domain, unlimited products, reviews",
+    icon: "trending",
+    features: [
+      "Everything in Basic",
+      "3 websites and your own domain",
+      "Unlimited products, courses and memberships",
+      "3 social accounts",
+      "Google and Facebook reviews in one place",
+    ],
+  },
+  {
+    service: "Advanced",
+    scope: "Everything, at scale",
+    description: "For going all in",
+    price: { amount: 50000, suffix: "/mo", usd: 37 },
+    timeline: "Monthly",
+    included: "10 sites and domains, weekly payouts, Google Ads, priority support",
+    icon: "rocket",
+    features: [
+      "Everything in Grow",
+      "10 websites and domains",
+      "Automatic payouts every week",
+      "5 social accounts",
+      "Google Ads tracking and suggestions",
+      "Priority support",
+    ],
+  },
+]
+
+/** The free way in, shown as the first card beside the plans. It starts the 30-day trial. */
+export const freePlan = {
+  title: "Free",
+  description: "For trying it out",
+  features: [
+    "Everything in Grow for 30 days",
+    "No card needed",
+    "Pass visitor sign-in for 5 staff, free for good",
+    "Ngai assistant, free for good",
+  ],
+}
+
+/*
+ * Retired: the separate Marketing, Sites and eCommerce plans, replaced by planRows.
+ * They're no longer sold, but companies already on one keep it, so the cart and
+ * billing still know their ids (marketing-pro, sites-starter, ecommerce-pro, ...).
+ */
 export const marketingPlanRows: ServiceRow[] = [
   {
     service: "Essential",
@@ -255,39 +327,6 @@ export const ecommercePlanRows: ServiceRow[] = [
     ],
   },
 ]
-
-/** The eCommerce free tier: a way to start a small store, shown beside the paid plans, not bought through the cart. */
-export const ecommerceFreePlan = {
-  title: "Free",
-  description: "For Trying It Out",
-  features: [
-    "Your own storefront and web address",
-    "Up to 5 products",
-    "Card and bank-transfer checkout",
-    "Orders and customer list",
-    "0% transaction fees",
-  ],
-}
-
-/** The Marketing free trial: the way in to the Marketing plans, shown as a card beside them. */
-export const marketingFreePlan = {
-  title: "Free trial",
-  description: "For Everyday Use",
-  features: [
-    "Social Media and SEO",
-    "Reviews in one place",
-    "Google Ads tracking",
-    "Marketing insights and score",
-    "Pass for up to 5 staff",
-  ],
-}
-
-/** The 30-day free trial, shown as a card beside the plans it opens. */
-export const trialPlan = {
-  title: "Free trial",
-  description: "For Trying It Out",
-  features: ["30 days free", "No card needed", "Cancel any time"],
-}
 
 export const growthPlanRows: GrowthPlan[] = [
   {

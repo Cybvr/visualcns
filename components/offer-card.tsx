@@ -1,8 +1,7 @@
 "use client"
 
-import { createElement, type ComponentType, type MouseEvent, type ReactNode } from "react"
+import { createElement, type ComponentType, type MouseEvent } from "react"
 import Link from "next/link"
-import { Check } from "lucide-react"
 import type { IconType } from "react-icons"
 import {
   FiActivity,
@@ -28,6 +27,7 @@ import {
 
 import { getToolIconSpecs } from "@/lib/tool-icons"
 import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 
 export const planIcons: Record<string, IconType> = {
   cart: FiShoppingCart,
@@ -88,135 +88,80 @@ export function ToolChip({ tool }: { tool: string }) {
 }
 
 export type OfferCardProps = {
-  /** Small label above the title. Leave out when the page already groups cards, e.g. by tab. */
-  eyebrow?: string
-  badge?: string
-  featured?: boolean
   title: string
-  icon?: string
-  price: string
-  /** Shown as a pill (or beside the price when there is a badge). Leave out when a billing switch already says it. */
-  timeline?: string
+  /** Who it's for, under the title, e.g. "For growing brands". */
   description?: string
   features: string[]
-  featuresLabel?: string
-  chips?: string[]
+  /** As formatPrice gives it, e.g. "$15/mo", "₦200,000/yr" or "Free". */
+  price: string
+  /** A small pill over the price, e.g. "Most popular" or "Current". */
+  badge?: string
+  /** Tints the card, e.g. for the plan a company is on now. */
+  highlighted?: boolean
   ctaLabel: string
-  ctaHref: string
-  /** Opens the CTA in a new tab, for payment links that leave the site. */
-  ctaExternal?: boolean
-  /** Runs before following the CTA link, e.g. to add the item to the cart. */
-  onCtaClick?: (event: MouseEvent<HTMLAnchorElement>) => void
-  /** Rendered under the CTA, e.g. a secondary action on a template card. */
-  footer?: ReactNode
-  /** Shows only this many features, with a "+N more" link to moreHref, and keeps the description to 2 lines so cards line up. */
+  /** A link for the button. Leave out to make it a plain button that only runs onCtaClick. */
+  ctaHref?: string
+  onCtaClick?: (event: MouseEvent<HTMLElement>) => void
+  ctaDisabled?: boolean
+  /** Shows only this many features, with a "+N more" link to moreHref. */
   maxFeatures?: number
   moreHref?: string
+  className?: string
 }
 
-export function OfferCard({
-  eyebrow,
-  badge,
-  featured,
-  title,
-  icon,
-  price,
-  timeline,
-  description,
-  features,
-  featuresLabel = "What's included",
-  chips,
-  ctaLabel,
-  ctaHref,
-  ctaExternal,
-  onCtaClick,
-  footer,
-  maxFeatures,
-  moreHref,
-}: OfferCardProps) {
+/** Splits "$15/mo" into "$15" and "/mo", so the unit can sit small beside the amount. */
+function splitPrice(price: string) {
+  const match = price.match(/^(.*?)(\/(?:mo|yr|hr))?$/)
+  return { amount: match?.[1] ?? price, unit: match?.[2] ?? "" }
+}
+
+/**
+ * The one card for anything we sell: plans, Growth, support and builds, on the
+ * pricing page, the home page and inside the app. Laid out top to bottom: name
+ * (with any badge beside it) and who it's for, then the price and a full-width
+ * button, then one feature per ruled line. The description always takes two
+ * lines' room, so prices and buttons line up across a row.
+ */
+export function OfferCard({ title, description, features, price, badge, highlighted, ctaLabel, ctaHref, onCtaClick, ctaDisabled, maxFeatures, moreHref, className }: OfferCardProps) {
+  const { amount, unit } = splitPrice(price)
   const shown = maxFeatures ? features.slice(0, maxFeatures) : features
   const hidden = features.length - shown.length
-  const Icon = icon ? (planIcons[icon] as ComponentType<{ className?: string }>) : undefined
+  const ctaClass = "mt-4 h-10 w-full rounded-full bg-foreground text-sm text-background hover:bg-foreground/85"
 
   return (
-    <div
-      className={`group relative flex h-full flex-col rounded-2xl border p-4 transition-colors ${
-        featured ? "border-primary bg-primary/5 shadow-sm" : "border-border bg-card hover:border-primary/50"
-      }`}
-    >
-      {/* Sits on the top border, so the card's contents line up with the cards beside it. */}
-      {badge && (
-        <span className="absolute -top-3 left-4 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
-          {badge}
-        </span>
-      )}
-      <div className="flex-1">
-        {(eyebrow || (timeline && !badge)) && <div className="mb-4 flex items-start justify-between gap-3">
-          {eyebrow ? <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">{eyebrow}</p> : <span />}
-          {!badge && timeline ? (
-            <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
-              {timeline}
-            </span>
-          ) : null}
-        </div>}
-
-        <div className="flex items-center gap-3">
-          {Icon && (
-            <span className="flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary">
-              {createElement(Icon, { className: "size-5" })}
-            </span>
-          )}
-          <h3 className="text-2xl font-bold">{title}</h3>
-        </div>
-
-        {description && (
-          <p className="mt-3 line-clamp-2 min-h-12 text-sm leading-6 text-muted-foreground">{description}</p>
-        )}
-
-        <div className="mt-3 flex items-baseline gap-2">
-          <span className="text-3xl font-bold">{price}</span>
-          {badge && timeline && <span className="text-sm text-muted-foreground">{timeline}</span>}
-        </div>
-
-        <Button asChild className="mt-5 h-12 w-full text-base" variant={featured ? "default" : "outline"}>
-          {ctaExternal ? (
-            <a href={ctaHref} target="_blank" rel="noopener noreferrer">
-              {ctaLabel}
-            </a>
-          ) : (
-            <Link href={ctaHref} onClick={onCtaClick}>{ctaLabel}</Link>
-          )}
-        </Button>
-
-        {chips && chips.length > 0 && (
-          <div className="mt-4 flex flex-wrap gap-2">
-            {chips.map((chip) => (
-              <ToolChip key={chip} tool={chip} />
-            ))}
-          </div>
-        )}
-
-        {features.length > 0 && (
-          <div className="mt-6">
-            <p className="mb-3 font-semibold">{featuresLabel}</p>
-            <ul className="space-y-3">
-              {shown.map((feature) => (
-                <li key={feature} className="flex gap-3">
-                  <Check className="mt-0.5 h-5 w-5 flex-shrink-0 text-emerald-600" />
-                  <span className="text-sm text-muted-foreground">{feature}</span>
-                </li>
-              ))}
-            </ul>
-            {hidden > 0 && moreHref && (
-              <Link href={moreHref} className="mt-4 inline-block text-sm font-medium text-primary underline-offset-4 hover:underline">
-                +{hidden} more
-              </Link>
-            )}
-          </div>
+    <div className={cn("flex h-full flex-col rounded-xl border border-border bg-card p-5 text-card-foreground shadow-sm", highlighted && "border-primary bg-primary/5", className)}>
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="text-xl font-semibold leading-tight tracking-[-0.01em]">{title}</h3>
+        {badge && (
+          <span className="mt-0.5 shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">{badge}</span>
         )}
       </div>
+      <p className="mt-0.5 line-clamp-2 min-h-10 text-sm text-muted-foreground">{description}</p>
 
-      {footer}
+      <p className="mt-3 flex items-baseline">
+        <span className="text-3xl font-semibold tracking-[-0.02em]">{amount}</span>
+        {unit && <span className="text-sm text-muted-foreground">{unit}</span>}
+      </p>
+      {ctaHref ? (
+        <Button asChild className={ctaClass}>
+          <Link href={ctaHref} onClick={onCtaClick} aria-disabled={ctaDisabled || undefined} className={cn(ctaDisabled && "pointer-events-none opacity-50")}>{ctaLabel}</Link>
+        </Button>
+      ) : (
+        <Button type="button" className={ctaClass} disabled={ctaDisabled} onClick={onCtaClick}>{ctaLabel}</Button>
+      )}
+
+      {shown.length > 0 && (
+        <ul className="mt-5 divide-y divide-border text-sm leading-snug">
+          {shown.map((feature) => (
+            <li key={feature} className="py-2.5 first:pt-0">{feature}</li>
+          ))}
+        </ul>
+      )}
+      {hidden > 0 && moreHref && (
+        <Link href={moreHref} className="mt-2 text-sm font-medium text-primary underline-offset-4 hover:underline">
+          +{hidden} more
+        </Link>
+      )}
     </div>
   )
 }

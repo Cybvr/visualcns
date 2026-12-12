@@ -157,15 +157,20 @@ export function planAccess(billing: { trialEndsAt?: Stamp; paidUntil?: Stamp } |
 }
 
 /**
- * The id prefix of the eCommerce plans bought through the cart, e.g.
- * "ecommerce-pro". They are a family of their own (like Marketing and Sites),
- * so the store only opens for a company that has bought one.
+ * The id prefix of the retired eCommerce-only plans, e.g. "ecommerce-pro".
+ * No longer sold, but companies already on one keep their store.
  */
 export const ECOMMERCE_TIER_PREFIX = "ecommerce"
 
-/** Whether a saved growth tier is one of the eCommerce plans. */
+/**
+ * The id prefix of the plans sold now (plan-basic, plan-grow, plan-advanced):
+ * one plan that covers Marketing, Sites and eCommerce together.
+ */
+export const PLAN_TIER_PREFIX = "plan"
+
+/** Whether a saved growth tier opens the store: any current plan, or a retired eCommerce one. */
 export function isEcommerceTier(tier: string | null | undefined) {
-  return typeof tier === "string" && tier.startsWith(`${ECOMMERCE_TIER_PREFIX}-`)
+  return typeof tier === "string" && (tier.startsWith(`${PLAN_TIER_PREFIX}-`) || tier.startsWith(`${ECOMMERCE_TIER_PREFIX}-`))
 }
 
 /** Whether the company's eCommerce plan is paid for (or still in the grace days). */

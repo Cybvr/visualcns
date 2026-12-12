@@ -6,13 +6,13 @@ import { toast } from "sonner"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { usePlanBilling, useSubscription } from "@/components/company/company-plan"
 import { PlanCardsRow } from "@/components/company/plan-cards-row"
-import { SITES_TIERS } from "@/lib/cart"
-import { trialPlan } from "@/lib/plans"
+import { PLAN_TIERS } from "@/lib/cart"
+import { freePlan } from "@/lib/plans"
 import { planAccess } from "@/lib/subscription"
 
 /**
  * Websites start at the plans: a company with no plan (or one that has lapsed)
- * sees the Sites plans first, and the sites screens open once there is a trial
+ * sees the plans first, and the sites screens open once there is a trial
  * or a paid plan behind them.
  */
 export function SitesPlanGate({ children }: { children: ReactNode }) {
@@ -49,9 +49,9 @@ export function SitesPlanGate({ children }: { children: ReactNode }) {
       </div>
 
       <PlanCardsRow
-        tiers={SITES_TIERS}
-        popularId="sites-pro"
-        free={{ ...trialPlan, icon: "pulse", price: "Free", ctaLabel: starting ? "Starting your trial…" : "Start free trial", onSelect: startTrial }}
+        tiers={PLAN_TIERS}
+        popularId="plan-grow"
+        free={{ ...freePlan, price: "Free", ctaLabel: starting ? "Starting your trial…" : "Start free", onSelect: startTrial }}
       />
     </section>
   )

@@ -13,32 +13,31 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useLocalCurrency } from "@/components/use-local-currency"
 import { usePolarCheckout } from "@/components/use-polar-checkout"
 import { usePaystackCheckout } from "@/components/use-paystack-checkout"
-import { cartService, isPlanService, LISTED_SERVICES, PRICING_TABS, serviceFor, type BillingInterval, type CartService } from "@/lib/cart"
-import { ecommerceFreePlan, formatPrice, marketingFreePlan } from "@/lib/plans"
+import { cartService, isPlanService, LISTED_SERVICES, PLANS_GROUP, PRICING_TABS, serviceFor, SUPPORT_GROUP, type BillingInterval, type CartService } from "@/lib/cart"
+import { formatPrice, freePlan } from "@/lib/plans"
 import { cn } from "@/lib/utils"
 
 const GROUPS = Object.values(PRICING_TABS)
 const TAB_SLUG: Record<string, string> = Object.fromEntries(Object.entries(PRICING_TABS).map(([slug, group]) => [group, slug]))
 /** The "Most popular" plan in each tab. */
-const FEATURED_IDS = new Set(["growth-max", "marketing-pro", "sites-pro", "ecommerce-pro"])
+const FEATURED_IDS = new Set(["plan-grow", "growth-max"])
 /** Features per card on the home page; the rest are behind "+N more". */
-const HOME_FEATURES = 5
+const HOME_FEATURES = 6
 
 /** One line under each tab that explains it. */
 const TAB_INTROS: Record<string, string> = {
-  Marketing: "Get found by customers who are already looking.",
-  Sites: "Build your site in minutes and change it whenever you like.",
-  eCommerce: "Set up your store in minutes to sell what you make.",
+  [PLANS_GROUP]: "Your website, store and marketing, in one plan.",
   Growth: "Our team runs your marketing for you.",
   Development: "We build the site or app you've been putting off.",
-  "G&D Support": "We keep everything running so nothing goes stale.",
 }
+/** The line under the G&D Support row on the Growth tab. */
+const SUPPORT_INTRO = "We keep everything running so nothing goes stale."
 
 const TRIGGER = "h-9 shrink-0 flex-none rounded-full px-4 text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 
 /**
- * Everything VisualCNS sells, as cards that go in the cart: Marketing and Sites plans, Growth plans (which
- * include Pass, Pulse and Ngai), development work and G&D (Growth and Development) Support.
+ * Everything VisualCNS sells, as cards that go in the cart: the plans (Marketing, Sites and eCommerce in one),
+ * Growth plans (which include Pass, Pulse and Ngai), development work and G&D (Growth and Development) Support.
  */
 export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTab, showCompare = true, compact = false, only }: {
   cartHref: string
@@ -51,14 +50,14 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
   initialTab?: string
   /** The full "Compare plans" table under the Growth plans; off where only the plan cards fit, as on the home page. */
   showCompare?: boolean
-  /** Home page version: no cart bar or custom quote box, and the cards swipe sideways on phones. */
+  /** Home page version: no cart bar or custom quote box, and the cards swipe sideways on phones. The monthly/yearly switch still shows. */
   compact?: boolean
   /** Show just this tab, with no tab list, e.g. "Marketing" on the Marketing Suite page. */
   only?: string
 }) {
   const { items, add, has } = useCart()
   const currency = useLocalCurrency()
-  const [tab, setTab] = useState<string>(only ?? PRICING_TABS[initialTab ?? ""] ?? "Marketing")
+  const [tab, setTab] = useState<string>(only ?? PRICING_TABS[initialTab ?? ""] ?? PLANS_GROUP)
   const groups = only ? [only] : GROUPS
 
   function changeTab(next: string) {
@@ -84,7 +83,7 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
   }, [])
 
   function buy(serviceId: string) {
-    return (event: MouseEvent<HTMLAnchorElement>) => {
+    return (event: MouseEvent<HTMLElement>) => {
       if (dollars) {
         event.preventDefault()
         if (!polar.opening) void polar.open(serviceId)
@@ -124,18 +123,27 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
       <OfferCard
         key={listed.id}
         badge={FEATURED_IDS.has(listed.id) ? "Most popular" : undefined}
-        featured={FEATURED_IDS.has(listed.id)}
         title={service.name}
-        icon={service.icon}
         price={formatPrice(service.price, currency)}
         description={service.description ?? service.scope}
-        features={listed.group === "Growth" ? ["Includes Marketing Advanced", "Includes Sites Business", ...(service.features ?? [])] : recurring || !service.timeline ? service.features ?? [] : [...(service.features ?? []), `Delivery: ${service.timeline}`]}
+        features={listed.group === "Growth" ? ["Includes Advanced plan websites and marketing", ...(service.features ?? [])] : recurring || !service.timeline ? service.features ?? [] : [...(service.features ?? []), `Delivery: ${service.timeline}`]}
         ctaLabel={label(service.id)}
         ctaHref={cartHref}
         onCtaClick={buy(service.id)}
         maxFeatures={compact ? HOME_FEATURES : undefined}
         moreHref={compact ? "/pricing" : undefined}
       />
+    )
+  }
+
+  /** A row of cards: four across for the plans (with Free), three for the rest; swipeable on phones on the home page. */
+  function rowClass(group: string) {
+    return cn(
+      "grid grid-cols-1 gap-6 pt-3 md:grid-cols-2",
+      group === PLANS_GROUP ? "xl:grid-cols-4" : "lg:grid-cols-3",
+      compact
+        ? "-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-8 sm:scroll-px-8 sm:px-8 md:mx-0 md:grid md:gap-6 md:overflow-visible md:px-0 md:pb-0 [&>*]:h-auto [&>*]:w-[85%] [&>*]:shrink-0 [&>*]:snap-start md:[&>*]:w-auto"
+        : PLAN_CARD_ROW,
     )
   }
 
@@ -155,7 +163,7 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
               {GROUPS.map((group) => <TabsTrigger key={group} value={group} className={TRIGGER}>{group}</TabsTrigger>)}
             </TabsList>
           )}
-          {!compact && tab !== "Development" && (
+          {tab !== "Development" && (
             <div className="inline-flex rounded-full border border-border bg-muted p-[3px]" role="group" aria-label="Billing">
               {(["monthly", "yearly"] as const).map((option) => (
                 <button
@@ -175,43 +183,29 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
         {groups.map((group) => (
           <TabsContent key={group} value={group}>
             {!compact && TAB_INTROS[group] && <p className="max-w-2xl text-base text-muted-foreground">{TAB_INTROS[group]}</p>}
-            <div
-              className={cn(
-                "grid grid-cols-1 gap-6 pt-3 md:grid-cols-2",
-                group === "Marketing" || group === "eCommerce" ? "xl:grid-cols-4" : "lg:grid-cols-3",
-                compact
-                  ? "-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-8 sm:scroll-px-8 sm:px-8 md:mx-0 md:grid md:gap-6 md:overflow-visible md:px-0 md:pb-0 [&>*]:h-auto [&>*]:w-[85%] [&>*]:shrink-0 [&>*]:snap-start md:[&>*]:w-auto"
-                  : PLAN_CARD_ROW,
-              )}
-            >
-              {group === "Marketing" && (
+            <div className={rowClass(group)}>
+              {group === PLANS_GROUP && (
                 <OfferCard
-                  title={marketingFreePlan.title}
-                  icon="pulse"
+                  title={freePlan.title}
+                  description={freePlan.description}
+                  features={freePlan.features}
                   price="Free"
-                  description={marketingFreePlan.description}
-                  features={marketingFreePlan.features}
-                  ctaLabel="Start free trial"
-                  ctaHref={freeHref}
-                  maxFeatures={compact ? HOME_FEATURES : undefined}
-                  moreHref={compact ? "/pricing" : undefined}
-                />
-              )}
-              {group === "eCommerce" && (
-                <OfferCard
-                  title={ecommerceFreePlan.title}
-                  icon="globe"
-                  price="Free"
-                  description={ecommerceFreePlan.description}
-                  features={ecommerceFreePlan.features}
                   ctaLabel="Start free"
                   ctaHref={freeHref}
-                  maxFeatures={compact ? HOME_FEATURES : undefined}
-                  moreHref={compact ? "/pricing" : undefined}
                 />
               )}
               {LISTED_SERVICES.filter((service) => service.group === group).map(card)}
             </div>
+            {/* G&D Support is part of Growth: its plans sit under the Growth plans, on the same tab. */}
+            {group === "Growth" && (
+              <div className="mt-12">
+                <h3 className="text-lg font-semibold tracking-[-0.01em]">{SUPPORT_GROUP}</h3>
+                <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{SUPPORT_INTRO}</p>
+                <div className={rowClass(SUPPORT_GROUP)}>
+                  {LISTED_SERVICES.filter((service) => service.group === SUPPORT_GROUP).map(card)}
+                </div>
+              </div>
+            )}
             {group === "Growth" && showCompare && <div className="mt-16"><PricingCompare ctaFor={ctaFor} stickyTop={stickyTop} /></div>}
           </TabsContent>
         ))}

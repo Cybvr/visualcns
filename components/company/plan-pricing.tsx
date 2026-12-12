@@ -2,30 +2,31 @@
 
 import { useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
-import { Check, Loader2 } from "lucide-react"
+import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
 
 import { useOptionalCompanyPage } from "@/components/company/company-page-context"
 import { usePolarCheckout } from "@/components/use-polar-checkout"
 import { usePaystackCheckout } from "@/components/use-paystack-checkout"
 import { useCart } from "@/components/dashboard/use-cart"
-import { Badge } from "@/components/ui/badge"
+import { OfferCard } from "@/components/offer-card"
 import { Button } from "@/components/ui/button"
 import { useLocalCurrency } from "@/components/use-local-currency"
-import { ECOMMERCE_TIERS, GROWTH_APP_PLAN, GROWTH_TIERS, MARKETING_TIERS, SITES_TIERS, serviceFor, type BillingInterval } from "@/lib/cart"
+import { GROWTH_APP_PLAN, GROWTH_TIERS, LEGACY_PLAN_TIERS, PLAN_TIERS, serviceFor, type BillingInterval } from "@/lib/cart"
 import { formatPrice } from "@/lib/plans"
 import { PLANS, planAccess, type Subscription } from "@/lib/subscription"
 import { cn } from "@/lib/utils"
 
-const POPULAR = "growth-max"
-const FAMILIES = ["Marketing", "Sites", "eCommerce", "Growth"] as const
+/** The "Most popular" plan in each family. */
+const POPULAR = new Set(["growth-max", "plan-grow"])
+const FAMILIES = ["Plans", "Growth"] as const
 export type PlanFamily = (typeof FAMILIES)[number]
-const FAMILY_TIERS: Record<PlanFamily, typeof GROWTH_TIERS> = { Marketing: MARKETING_TIERS, Sites: SITES_TIERS, eCommerce: ECOMMERCE_TIERS, Growth: GROWTH_TIERS }
-/** The Growth plan a company is on now, if it bought one and it hasn't run out. */
+const FAMILY_TIERS: Record<PlanFamily, typeof GROWTH_TIERS> = { Plans: PLAN_TIERS, Growth: GROWTH_TIERS }
+/** The plan a company is on now, if it bought one and it hasn't run out. Includes the retired Marketing, Sites and eCommerce plans. */
 export function activeGrowthTier(billing: Subscription | null | undefined) {
   const access = billing ? planAccess(billing) : null
   if (!access || (access.state !== "active" && access.state !== "grace")) return null
-  return [...GROWTH_TIERS, ...MARKETING_TIERS, ...SITES_TIERS, ...ECOMMERCE_TIERS].find((tier) => tier.id === billing?.growthTier) ?? null
+  return [...PLAN_TIERS, ...GROWTH_TIERS, ...LEGACY_PLAN_TIERS].find((tier) => tier.id === billing?.growthTier) ?? null
 }
 
 /** A free way in, shown as a button above the plans, e.g. "Continue with free". */
@@ -60,8 +61,8 @@ export function PlanPricing({ billing, seats = null, free, onBeforeSubscribe, he
   const cartHref = page ? `/dashboard/${encodeURIComponent(page.company.slug || page.company.id)}/cart` : "/cart"
   const paystack = usePaystackCheckout(cartHref.replace(/\/cart$/, "/checkout"))
   const current = activeGrowthTier(billing)
-  // Marketing, Sites (do it yourself), eCommerce (sell online) or Growth (our team does it); opens on whichever the company is on.
-  const [family, setFamily] = useState<PlanFamily>(() => (current && (FAMILIES as readonly string[]).includes(current.group) ? current.group as PlanFamily : "Marketing"))
+  // The plans (do it yourself: Marketing, Sites and eCommerce) or Growth (our team does it); opens on Growth for a Growth customer.
+  const [family, setFamily] = useState<PlanFamily>(() => (current?.group === "Growth" ? "Growth" : "Plans"))
   const tiers = FAMILY_TIERS[family]
 
   async function choose(id: string) {
@@ -126,47 +127,31 @@ export function PlanPricing({ billing, seats = null, free, onBeforeSubscribe, he
       )}
 
       {/* Phones: a swipeable row with the next plan peeking in. Wider screens: three across. */}
-      <div className="scrollbar-none -mx-3 flex snap-x snap-mandatory scroll-px-3 gap-3 overflow-x-auto px-3 pt-2 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0">
+      <div className="scrollbar-none -mx-3 flex snap-x snap-mandatory scroll-px-3 gap-3 overflow-x-auto px-3 pt-2 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 [&>*]:w-[82%] [&>*]:shrink-0 [&>*]:snap-start md:[&>*]:w-auto">
         {tiers.map((listed) => {
           const tier = serviceFor(listed, interval)
           const staff = PLANS[GROWTH_APP_PLAN[listed.id] ?? "business"].staff
           const isCurrent = current?.id === listed.id
-          // App-plan staff limits don't apply to the store plans.
-          const tooSmall = seats !== null && family !== "eCommerce" && seats > staff
-          const popular = listed.id === POPULAR || listed.id === "marketing-pro" || listed.id === "sites-pro" || listed.id === "ecommerce-pro"
+          const tooSmall = seats !== null && seats > staff
+          const popular = POPULAR.has(listed.id)
           const inCart = has(tier.id)
           // On auto-renew already: buying the same plan again would charge twice.
           const renewing = isCurrent && Boolean(billing?.subscriptionCode || billing?.polarSubscriptionId) && billing?.status !== "cancelled"
           return (
-            <div key={listed.id} className={cn("flex w-[82%] shrink-0 snap-start flex-col rounded-xl border p-5 md:w-auto", popular ? "border-2 border-primary" : "border-border", isCurrent && "bg-primary/5")}>
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="surface-record-title">{tier.name}</h3>
-                {isCurrent ? <Badge variant="secondary">Current</Badge> : popular && <Badge>Most popular</Badge>}
-              </div>
-              <div className="surface-body mt-0.5">{tier.scope}</div>
-              <div className="surface-metric mt-4">{formatPrice(tier.price, currency)}</div>
-              <Button
-                type="button"
-                variant={popular ? "default" : "outline"}
-                className="mt-4 h-10 w-full text-sm"
-                disabled={busy !== "" || Boolean(free?.busy) || tooSmall || renewing}
-                onClick={() => void choose(tier.id)}
-              >
-                {busy === tier.id && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-                {tooSmall ? `You have ${seats} staff` : renewing ? "Your plan" : isCurrent ? "Renew" : inCart ? "View cart" : "Get started"}
-              </Button>
-              <ul className="surface-table-cell mt-4 space-y-2.5 text-foreground">
-                {(tier.features ?? []).slice(0, 5).map((feature) => (
-                  <li key={feature} className="flex gap-2.5">
-                    <Check className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-hidden="true" />
-                    {feature}
-                  </li>
-                ))}
-              </ul>
-              {(tier.features ?? []).length > 5 && (
-                <a href={`${pricingBase}/${family.toLowerCase()}`} className="surface-body mt-3 font-medium text-foreground underline-offset-4 hover:underline">See all features</a>
-              )}
-            </div>
+            <OfferCard
+              key={listed.id}
+              title={tier.name}
+              description={tier.description ?? tier.scope}
+              features={tier.features ?? []}
+              maxFeatures={5}
+              moreHref={`${pricingBase}/${family.toLowerCase()}`}
+              price={formatPrice(tier.price, currency)}
+              badge={isCurrent ? "Current" : popular ? "Most popular" : undefined}
+              highlighted={isCurrent}
+              ctaLabel={busy === tier.id ? "Opening checkout…" : tooSmall ? `You have ${seats} staff` : renewing ? "Your plan" : isCurrent ? "Renew" : inCart ? "View cart" : "Get started"}
+              ctaDisabled={busy !== "" || Boolean(free?.busy) || tooSmall || renewing}
+              onCtaClick={() => void choose(tier.id)}
+            />
           )
         })}
       </div>

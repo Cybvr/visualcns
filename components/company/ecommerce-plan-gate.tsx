@@ -6,13 +6,13 @@ import { toast } from "sonner"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { usePlanBilling, useSubscription } from "@/components/company/company-plan"
 import { PlanCardsRow } from "@/components/company/plan-cards-row"
-import { ECOMMERCE_TIERS } from "@/lib/cart"
-import { ecommerceFreePlan } from "@/lib/plans"
+import { PLAN_TIERS } from "@/lib/cart"
+import { freePlan } from "@/lib/plans"
 import { hasEcommercePlan, planAccess } from "@/lib/subscription"
 
 /**
- * The eCommerce area opens on an eCommerce plan, or on the 30-day free trial
- * that the free card starts. Everyone else gets the plans in its place, so a
+ * The eCommerce area opens on any plan (or a retired eCommerce one), or on the
+ * 30-day free trial that the free card starts. Everyone else gets the plans in its place, so a
  * company never lands on a store it can't sell from yet.
  */
 export function EcommercePlanGate({ children }: { children: ReactNode }) {
@@ -30,7 +30,7 @@ export function EcommercePlanGate({ children }: { children: ReactNode }) {
   async function startTrial() {
     // The trial starts once: a company that has already used it needs a store plan.
     if (billing && access && access.state !== "trial") {
-      toast.error("The free trial has already been used. Choose a store plan to open your store.")
+      toast.error("The free trial has already been used. Choose a plan to open your store.")
       return
     }
     setStarting(true)
@@ -55,11 +55,10 @@ export function EcommercePlanGate({ children }: { children: ReactNode }) {
       </div>
 
       <PlanCardsRow
-        tiers={ECOMMERCE_TIERS}
-        popularId="ecommerce-pro"
+        tiers={PLAN_TIERS}
+        popularId="plan-grow"
         free={{
-          ...ecommerceFreePlan,
-          icon: "globe",
+          ...freePlan,
           price: "Free",
           ctaLabel: starting ? "Starting your trial…" : "Start free",
           onSelect: startTrial,

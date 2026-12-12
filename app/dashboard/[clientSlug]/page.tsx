@@ -26,7 +26,7 @@ function lowest(prices: Price[]): Price {
 }
 
 /** Support hours, offered at the end of the listing's Overview. */
-const SUPPORT = { tab: "support", title: "Keep your business running", from: lowest(LISTED_SERVICES.filter((service) => service.group === SUPPORT_GROUP).map((service) => service.price)) }
+const SUPPORT = { tab: "growth", title: "Keep your business running", from: lowest(LISTED_SERVICES.filter((service) => service.group === SUPPORT_GROUP).map((service) => service.price)) }
 
 /** The soft blue wash the home page puts behind its feature drawings. */
 const SCENE_BACKGROUND = "bg-gradient-to-br from-primary/30 via-primary/10 to-white dark:from-primary/35 dark:via-primary/10 dark:to-white/10"
