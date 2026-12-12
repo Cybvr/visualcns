@@ -9,12 +9,11 @@ import { usePlanBilling, useSubscription } from "@/components/company/company-pl
 import { PlanCardsRow } from "@/components/company/plan-cards-row"
 import { MARKETING_TIERS } from "@/lib/cart"
 import { marketingFreePlan } from "@/lib/plans"
-import { planAccess } from "@/lib/subscription"
 
 /**
- * Marketing starts at the plans, not at the website screen: a company with no
- * plan (or one that has lapsed) sees the Marketing plans first, and the site
- * input opens once there is a trial or a paid plan behind it.
+ * Marketing shows the plans only to a company that has never started. Once a
+ * trial has ever begun, the page opens whatever state the plan is in, so an
+ * ended trial lands on the (plan-limited) page instead of the pricing wall.
  */
 export function MarketingPlanGate({ children }: { children: ReactNode }) {
   const { company } = useCompanyPage()
@@ -24,7 +23,8 @@ export function MarketingPlanGate({ children }: { children: ReactNode }) {
 
   // Loading: hold the space, so the plans don't flash before the current one is known.
   if (billing === undefined) return <div className="mt-6 h-64 animate-pulse rounded-2xl bg-muted/50" aria-hidden="true" />
-  if (billing && planAccess(billing).allowed) return <>{children}</>
+  // Any subscription record — trialing, paid or lapsed — opens the page.
+  if (billing) return <>{children}</>
 
   /** Starts the free trial, which is what opens Marketing. */
   async function startTrial() {
