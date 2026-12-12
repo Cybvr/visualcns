@@ -37,21 +37,21 @@ export function NgaiHomeComposer() {
 
   return (
     <section className="mx-auto flex w-full max-w-3xl flex-col items-center px-1 pt-10 sm:pt-20">
-      <h2 className="text-center text-3xl font-medium leading-tight tracking-[-0.02em] sm:text-4xl">
+      <h2 className="text-center text-xl font-medium leading-snug tracking-[-0.02em] sm:text-2xl">
         {name ? `Welcome back, ${name}` : "Welcome back"}
         <span className="block">Let&apos;s grow {company.name}</span>
       </h2>
 
       {ngai && (
         <form onSubmit={submit} className="mt-8 w-full rounded-3xl border border-border bg-card p-4 shadow-[0_6px_24px_rgba(15,23,42,0.06)] sm:mt-10">
-          <label htmlFor="ngai-home-input" className="sr-only">Ask Ngai</label>
+          <label htmlFor="ngai-home-input" className="sr-only">Work with Ngai</label>
           <textarea
             id="ngai-home-input"
             value={text}
             onChange={(event) => setText(event.target.value)}
             onKeyDown={onKeyDown}
             rows={2}
-            placeholder={`Ask Ngai anything about ${company.name}`}
+            placeholder="Work with Ngai"
             className="w-full resize-none bg-transparent text-base outline-none placeholder:text-muted-foreground"
           />
           <div className="mt-2 flex items-center gap-1">

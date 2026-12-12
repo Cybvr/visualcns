@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { useEffect, useState } from "react"
 import { Bell } from "lucide-react"
 
@@ -35,10 +34,9 @@ function readSeenAt() {
  * The bell in the header: recent activity, with a dot for anything new since it was last opened.
  * The dashboard lets it load its own; a company page passes the company's activity in.
  */
-export function NotificationsButton({ activity, hrefFor = notificationHref, viewAllHref }: {
+export function NotificationsButton({ activity, hrefFor = notificationHref }: {
   activity?: ActivityItem[]
   hrefFor?: (item: ActivityItem) => string | undefined
-  viewAllHref?: string
 } = {}) {
   const { user, isAdmin, appUser } = useAuth()
   const companyId = appUser?.companyId ?? ""
@@ -68,16 +66,15 @@ export function NotificationsButton({ activity, hrefFor = notificationHref, view
   const unseenCount = items?.filter((item) => item.at > seenAt).length ?? 0
   const unseen = unseenCount > 0
 
-  function onOpenChange(next: boolean) {
-    setOpen(next)
-    if (!next) return
+  /** Clear the badge on purpose; opening the list no longer marks everything seen. */
+  function markAllRead() {
     const now = Date.now()
     setSeenAt(now)
     try { window.localStorage.setItem(SEEN_KEY, String(now)) } catch { /* Storage blocked; the dot just comes back next visit. */ }
   }
 
   return (
-    <Popover open={open} onOpenChange={onOpenChange}>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
           type="button"
@@ -94,7 +91,11 @@ export function NotificationsButton({ activity, hrefFor = notificationHref, view
       <PopoverContent align="end" className="w-96 max-w-[calc(100vw-2rem)] p-0">
         <div className="flex items-center justify-between border-b border-border px-4 py-3 text-sm font-medium">
           Notifications
-          {viewAllHref && <Link href={viewAllHref} onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">View all</Link>}
+          {unseen && (
+            <button type="button" onClick={markAllRead} className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+              Mark as read
+            </button>
+          )}
         </div>
         <div className="max-h-96 overflow-y-auto px-2 py-1" onClickCapture={(event) => { if ((event.target as HTMLElement).closest("a")) setOpen(false) }}>
           {items === null ? (

@@ -13,6 +13,7 @@ import { BrandLockup } from "@/components/brand-lockup"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { CompanySearch } from "@/components/company/company-search"
 import { MobileNav } from "@/components/company/mobile-nav"
+import { NgaiWorkBar } from "@/components/company/ngai-work-bar"
 import { CompanyNgaiPanel, useCompanyNgai } from "@/components/company/ngai-panel"
 import { ItemActionsProvider } from "@/components/dashboard/item-menu"
 import { SidebarTakeoverMenu, SidebarTakeoverProvider } from "@/components/company/sidebar-takeover"
@@ -21,7 +22,6 @@ import { buildActivity, type ActivityItem } from "@/lib/activity"
 import { NavUser } from "@/components/nav-user"
 
 import { Button } from "@/components/ui/button"
-import { Separator } from "@/components/ui/separator"
 import { invoiceIsOverdue } from "@/lib/invoice-reminders"
 import {
   Sidebar,
@@ -392,7 +392,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               </div>
               {user && (
                 <div className="shrink-0 group-data-[collapsible=icon]:hidden">
-                  <NotificationsButton activity={activity} hrefFor={activityHref} viewAllHref={sectionHref("activity")} />
+                  <NotificationsButton activity={activity} hrefFor={activityHref} />
                 </div>
               )}
             </div>
@@ -404,18 +404,18 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
             8px from the window's top, right and bottom, with the dark frame showing around it.
             It is also the scroller, so only the panel scrolls and its corners stay put.
             Always light inside: the sidebar is always dark, the work area never is. */}
-        <SidebarInset className="light-surface min-h-0 overflow-y-auto bg-card dark:bg-background [--shell-header-h:3.5rem] md:!m-2 md:!ml-0 md:!rounded-xl md:[clip-path:inset(0_round_0.75rem)] md:!shadow-none md:[--shell-gap:16px] md:[--shell-header-h:0px]">
+        <SidebarInset className="light-surface min-h-0 overflow-y-auto bg-card [scrollbar-gutter:stable_both-edges] dark:bg-background [--shell-header-h:3.5rem] md:!m-2 md:!ml-0 md:!rounded-xl md:[clip-path:inset(0_round_0.75rem)] md:!shadow-none md:[--shell-gap:16px] md:[--shell-header-h:0px]">
           {/* On desktop the header only holds the page's (screen-reader) title, so it takes no room. */}
           <header className="surface-nav sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 bg-card dark:bg-background px-4 text-foreground max-md:border-b max-md:border-border md:h-0 md:px-0 print:hidden">
-            <div className="flex shrink-0 items-center gap-2 md:hidden">
-              <SidebarTrigger className="-ml-1" />
-              <Separator orientation="vertical" className="data-[orientation=vertical]:h-4 max-md:data-[orientation=vertical]:h-6" />
-            </div>
             <div className="flex min-w-0 items-center gap-1 md:gap-3">
               <h1 className="surface-title flex min-w-0 items-baseline gap-2 truncate max-md:[--surface-title-size:17px] md:sr-only">
                 <span className="truncate">{pageLabel ?? company.name}</span>
                 {pageLabel && sectionCount !== null && <span className="shrink-0 text-xs font-normal tabular-nums text-muted-foreground">{sectionCount}</span>}
               </h1>
+            </div>
+            {/* Phones keep the account up here, out of the floating bar. */}
+            <div className="ml-auto flex shrink-0 items-center md:hidden">
+              <SidebarAccount header />
             </div>
           </header>
           {/* The active section fills the content area below the header. */}
@@ -441,6 +441,8 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
           </div>
           {/* Phones get the floating bar instead of the sidebar rail. */}
           {section !== "ngai" && <MobileNav />}
+          {/* Web gets the "Work with Ngai" bar along the bottom. */}
+          <NgaiWorkBar />
         </SidebarInset>
 
         {/* Ngai docks beside the page, its own panel in the frame; full screen on phones. */}
