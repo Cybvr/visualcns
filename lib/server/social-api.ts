@@ -42,7 +42,7 @@ export async function socialApiKey(agencyId: string) {
 /** Calls SocialAPI with the agency's key. Throws SocialApiError with SocialAPI's own message. */
 export async function socialApi<T = Record<string, unknown>>(agencyId: string, path: string, init: { method?: string; body?: unknown; query?: Record<string, string> } = {}): Promise<T> {
   const key = await socialApiKey(agencyId)
-  if (!key) throw new SocialApiError("Social accounts aren't set up for this agency yet.", 503, "not_configured")
+  if (!key) throw new SocialApiError("Social posting isn't switched on yet.", 503, "not_configured")
   const url = new URL(`${BASE_URL}${path}`)
   for (const [name, value] of Object.entries(init.query ?? {})) if (value) url.searchParams.set(name, value)
   const response = await fetch(url, {

@@ -1,12 +1,34 @@
 "use client"
 
 import { useEffect, useState, type ReactNode } from "react"
-import { onAuthStateChanged } from "firebase/auth"
+import { onAuthStateChanged, type User } from "firebase/auth"
 import { doc, getDoc } from "firebase/firestore"
 
 import { auth, db } from "@/lib/firebase"
 import { primeCurrentAgencyId } from "@/lib/agency-scope"
 import { getOwnerOrganization, organizationRef } from "@/lib/organizations"
+
+/**
+ * Mint the server session cookie before leaving for a private route.
+ *
+ * The home page isn't wrapped in AuthProvider, so the cookie middleware checks
+ * may be missing or stale here. If we navigate without it, middleware bounces
+ * us to /login first — the login flash. Awaiting this guarantees the server
+ * sees us as signed in, so it serves the dashboard straight away. A failure
+ * here must never trap the user on the home page, so we navigate regardless.
+ */
+async function ensureSessionCookie(user: User) {
+  try {
+    const idToken = await user.getIdToken()
+    await fetch("/api/auth/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ idToken }),
+    })
+  } catch {
+    // Ignore: better to attempt the redirect than to strand the user.
+  }
+}
 
 /**
  * Keep the public home page for signed-out visitors, but send signed-in users
@@ -27,6 +49,9 @@ export function PwaRedirect({ children, to = "/login" }: { children: ReactNode; 
         getDoc(doc(db, "users", user.uid))
           .then(async (snap) => {
             const data = snap.data()
+            // Make sure middleware already sees us as signed in, so it serves
+            // the destination instead of bouncing through /login.
+            await ensureSessionCookie(user)
             // Super admins whose chosen start page is their company dashboard go
             // straight there — no detour through the sign-in page.
             if (data?.role === "superadmin" && data?.landingPage !== "admin") {
@@ -41,7 +66,10 @@ export function PwaRedirect({ children, to = "/login" }: { children: ReactNode; 
             }
             window.location.replace("/admin")
           })
-          .catch(() => window.location.replace("/admin"))
+          .catch(async () => {
+            if (auth.currentUser) await ensureSessionCookie(auth.currentUser)
+            window.location.replace("/admin")
+          })
       }
       else if (standalone) window.location.replace(to)
       else setReady(true)

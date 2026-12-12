@@ -3,13 +3,13 @@
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Globe, Palette, X } from "lucide-react"
+import { Globe, Palette, TrendingUp, X } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
 import { companyAbout, GoogleBusinessCard } from "@/components/company/google-business-card"
 import { isCompanySection, useCompanyPage } from "@/components/company/company-page-context"
 import { Button } from "@/components/ui/button"
-import { GrowthScene, SupportScene } from "@/components/home-feature-illustrations"
+import { SupportScene } from "@/components/home-feature-illustrations"
 import { useLocalCurrency } from "@/components/use-local-currency"
 import { formatPrice, growthPlanRows, type Price } from "@/lib/plans"
 import { LISTED_SERVICES, SUPPORT_GROUP } from "@/lib/cart"
@@ -118,22 +118,20 @@ export default function CompanyHomePage() {
       )}
 
       {!featuredDismissed && (
-        <section aria-label={FEATURED.title} className="relative mt-6 flex items-stretch gap-4 rounded-2xl bg-muted/50 p-4 pr-10">
-          <button type="button" onClick={dismissFeatured} aria-label="Dismiss" className="absolute right-2 top-2 flex size-8 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+        <section aria-label={FEATURED.title} className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-border bg-card px-4 py-3.5 shadow-sm">
+          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-foreground/5 text-foreground" aria-hidden="true">
+            <TrendingUp className="size-5" />
+          </span>
+          <div className="min-w-0 flex-1 basis-56">
+            <p className="text-base font-semibold leading-snug text-foreground">{FEATURED.title}</p>
+            <p className="text-sm leading-relaxed text-muted-foreground">{FEATURED.text} From {formatPrice(GROWTH_FROM_PRICE, currency)}.</p>
+          </div>
+          <Button asChild size="lg" className="shrink-0">
+            <Link href={`${companyPath}/pricing/${FEATURED.tab}`}>Get started</Link>
+          </Button>
+          <button type="button" onClick={dismissFeatured} aria-label="Dismiss" className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
             <X className="size-4" aria-hidden="true" />
           </button>
-          {/* Stretches to the card's text, from the title to the bottom of the button. */}
-          <span className={`flex w-32 shrink-0 items-center justify-center overflow-hidden rounded-xl p-2 sm:w-44 ${SCENE_BACKGROUND}`}>
-            <GrowthScene className="h-auto w-full" />
-          </span>
-          <div className="min-w-0">
-            <p className="text-base font-medium leading-snug text-foreground">{FEATURED.title}</p>
-            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{FEATURED.text}</p>
-            <p className="mt-2 text-sm font-semibold text-foreground">From {formatPrice(GROWTH_FROM_PRICE, currency)}</p>
-            <Button asChild size="sm" className="mt-3">
-              <Link href={`${companyPath}/pricing/${FEATURED.tab}`}>Get started</Link>
-            </Button>
-          </div>
         </section>
       )}
 

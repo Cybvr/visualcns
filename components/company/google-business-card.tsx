@@ -151,10 +151,10 @@ export function GoogleBusinessCard({ companyId, about, links = [], onSaveAbout, 
   const profile = !loading ? info?.profile ?? null : null
   const configured = Boolean(info?.configured)
   const reconnect = Boolean(info?.accountId) && (info?.status === "disconnected" || !info?.profile)
-  // Said once, and only when the pill alone can't explain it.
+  // Said once, and only when the pill alone can't explain it. Setup is ours to sort out, so no advice here.
   const notice = !configured
-    ? "Your agency needs to add its SocialAPI key in Agency settings before Google Business can connect."
-    : reconnect ? "Google needs you to connect this listing again." : ""
+    ? "Google Business isn't connected yet."
+    : reconnect ? "Google needs this listing connected again." : ""
   const status = profile ? openNow(profile) : null
   const copyReviewLink = () => profile && navigator.clipboard?.writeText(profile.reviewUri).then(() => toast.success("Review link copied.")).catch(() => {})
   const tabEmpty = (what: string) => loading ? <TabSkeleton /> : <Empty>{`No ${what} yet.`}</Empty>
@@ -180,12 +180,13 @@ export function GoogleBusinessCard({ companyId, about, links = [], onSaveAbout, 
         </>
       ) : loading ? (
         [28, 32].map((width) => <Skeleton key={width} className="h-10 shrink-0 rounded-full" style={{ width: `${width * 4}px` }} aria-hidden="true" />)
-      ) : (
-        <Button size="lg" variant="outline" className="shrink-0" onClick={() => void connect()} disabled={connecting || !configured}>
+      ) : configured ? (
+        // Nothing to connect until the integration is set up, so the button stays off the row until then.
+        <Button size="lg" variant="outline" className="shrink-0" onClick={() => void connect()} disabled={connecting}>
           {connecting ? <Loader2 className="animate-spin" /> : <GoogleBusinessLogo className="size-5" />}
           My Business
         </Button>
-      )}
+      ) : null}
       {phone && (
         <Button size="lg" variant="outline" className="shrink-0" asChild>
           <a href={`tel:${phone.replace(/\s+/g, "")}`}><Phone /> Call</a>

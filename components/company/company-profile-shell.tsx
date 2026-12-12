@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState, type ComponentProps, type ComponentType, type ReactNode } from "react"
+import { Fragment, useCallback, useEffect, useMemo, useState, type ComponentProps, type ComponentType, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { ArrowUpRight, BadgeDollarSign, Check, ChevronRight, ChevronsUpDown, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
@@ -402,7 +402,16 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
             <SidebarContent>
               <SidebarGroup className="group-data-[collapsible=icon]:p-1">
                 <SidebarMenu className="gap-0.5 max-md:gap-1.5">
-                  <SidebarTakeoverMenu sections={<>{menuSections.map(renderItem)}</>} />
+                  <SidebarTakeoverMenu sections={<>{menuSections.map((item) => (
+                    <Fragment key={item.key}>
+                      {renderItem(item)}
+                      {item.key === "about" && (
+                        <SidebarMenuItem className="group-data-[collapsible=icon]:hidden">
+                          <p className="surface-section-label px-2 pb-0.5 pt-3">Tasks</p>
+                        </SidebarMenuItem>
+                      )}
+                    </Fragment>
+                  ))}</>} />
                 </SidebarMenu>
               </SidebarGroup>
             </SidebarContent>

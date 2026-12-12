@@ -191,7 +191,7 @@ export function PublishPostDialog({ post, companyId, open, onOpenChange }: { pos
         ) : !info.canPublish ? (
           <p className="text-sm text-muted-foreground">Your agency schedules approved posts for you.</p>
         ) : !info.configured ? (
-          <p className="text-sm text-muted-foreground">{info.role === "agency" ? "Add your SocialAPI key in Agency settings, then connect the client's accounts." : "Posting to your accounts isn't switched on yet."}</p>
+          <p className="text-sm text-muted-foreground">Posting isn&apos;t switched on yet.</p>
         ) : !accounts.length ? (
           <p className="text-sm text-muted-foreground">No social accounts connected yet. Connect them on the Social page.</p>
         ) : (

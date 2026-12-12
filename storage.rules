@@ -31,5 +31,19 @@ service firebase.storage {
           && request.resource.size <= 20 * 1024 * 1024)
       );
     }
+
+    // Uploaded by the portfolio app's admin editors: project covers and blog images.
+    match /portfolio/{fileName} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+        && request.resource.contentType.matches('image/.*')
+        && request.resource.size <= 12 * 1024 * 1024;
+    }
+    match /blog/{fileName} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+        && request.resource.contentType.matches('image/.*')
+        && request.resource.size <= 12 * 1024 * 1024;
+    }
   }
 }
