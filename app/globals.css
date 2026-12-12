@@ -236,6 +236,26 @@
     font-size: 0.875rem !important;
     line-height: 1.5rem !important;
   }
+  /* The product page's big, borderless, muted title field. */
+  .dashboard-body .product-title-field {
+    height: auto !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    padding: 0 !important;
+    font-size: 1.25rem !important;
+    line-height: 1.25 !important;
+    font-weight: 600 !important;
+    color: var(--muted-foreground) !important;
+    box-shadow: none !important;
+  }
+  .dashboard-body .product-title-field::placeholder {
+    color: var(--muted-foreground) !important;
+    opacity: 0.6;
+  }
+  @media (min-width: 768px) {
+    .dashboard-body .product-title-field { font-size: 1.5rem !important; }
+  }
   .dashboard-body[data-slot="dialog-content"] :where(p, a, button, label, input, textarea, select, option, th, td) {
     font-family: inherit;
     font-size: inherit;

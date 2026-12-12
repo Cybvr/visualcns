@@ -1,6 +1,6 @@
 /** Store / eCommerce domain types, shared by the static demo data and, later, the live source. */
 
-export type StoreProductStatus = "Published" | "Draft"
+export type StoreProductStatus = "Published" | "Draft" | "Unlisted"
 
 export type StoreProduct = {
   id: string
@@ -17,6 +17,8 @@ export type StoreProduct = {
   image: string
   /** Bullet points shown on the product page. */
   included: string[]
+  /** Free-form labels for organising products. */
+  tags?: string[]
 }
 
 export type StoreInfo = {
@@ -33,6 +35,15 @@ export type StoreInfo = {
 
 export type StoreOrderStatus = "Paid" | "Pending" | "Refunded"
 
+/** One line on an order: a product, how many, and the price it was sold at. */
+export type StoreOrderItem = {
+  productId: string
+  quantity: number
+  price: number
+}
+
+export type StoreOrderFulfillment = "Unfulfilled" | "Fulfilled"
+
 export type StoreOrder = {
   id: string
   productId: string
@@ -47,6 +58,13 @@ export type StoreOrder = {
   access: string
   /** Epoch milliseconds. */
   createdAt: number
+  /** The order's lines. Older single-product orders fall back to `productId`. */
+  items?: StoreOrderItem[]
+  fulfillment?: StoreOrderFulfillment
+  /** Where the order came from, e.g. "Online Store" or "Draft Orders". */
+  channel?: string
+  tags?: string[]
+  note?: string
 }
 
 export type StoreStats = {

@@ -11,11 +11,12 @@
  *   storeFinance/{companyId}   wallet + bank account (private)
  */
 
-import { collection, deleteDoc, doc, onSnapshot, query, setDoc, Timestamp, updateDoc, where, type DocumentData } from "firebase/firestore"
+import { collection, deleteDoc, deleteField, doc, getDoc, onSnapshot, query, setDoc, Timestamp, updateDoc, where, writeBatch, type DocumentData } from "firebase/firestore"
 
 import { db } from "../firebase"
 import { tsToMillis } from "../tasks"
-import type { StoreBankAccount, StoreCustomer, StoreInfo, StoreOrder, StorePayout, StoreProduct, StoreWallet } from "./types"
+import { LEGACY_DEMO_IDS, SAMPLE_CUSTOMER, SAMPLE_ORDER, SAMPLE_PAYOUT, SAMPLE_PRODUCT } from "./data"
+import type { StoreBankAccount, StoreCustomer, StoreCustomerType, StoreInfo, StoreOrder, StorePayout, StoreProduct, StoreWallet } from "./types"
 
 /** Which company's store to read or write. uid is the writer, for audit fields. */
 export type StoreScope = { agencyId: string; companyId: string; uid?: string }
@@ -37,16 +38,22 @@ function toProduct(id: string, data: DocumentData): StoreProduct {
     title: str(data.title, "Untitled"),
     category: str(data.category, "Digital"),
     type: str(data.type, "Digital Product"),
-    status: data.status === "Published" ? "Published" : "Draft",
+    status: data.status === "Published" || data.status === "Unlisted" ? data.status : "Draft",
     price: num(data.price),
     compareAt: typeof data.compareAt === "number" ? data.compareAt : undefined,
     sales: num(data.sales),
     image: str(data.image, "/placeholder.svg"),
     included: Array.isArray(data.included) ? data.included.filter((item): item is string => typeof item === "string") : [],
+    tags: Array.isArray(data.tags) ? data.tags.filter((item): item is string => typeof item === "string") : [],
   }
 }
 
 function toOrder(id: string, data: DocumentData): StoreOrder {
+  const items = Array.isArray(data.items)
+    ? data.items
+        .filter((item): item is DocumentData => Boolean(item) && typeof item === "object")
+        .map((item) => ({ productId: str(item.productId), quantity: num(item.quantity, 1), price: num(item.price) }))
+    : undefined
   return {
     id,
     productId: str(data.productId),
@@ -58,6 +65,11 @@ function toOrder(id: string, data: DocumentData): StoreOrder {
     paymentMethod: str(data.paymentMethod),
     access: str(data.access),
     createdAt: tsToMillis(data.createdAt) || num(data.createdAtMs),
+    items,
+    fulfillment: data.fulfillment === "Fulfilled" ? "Fulfilled" : "Unfulfilled",
+    channel: str(data.channel),
+    tags: Array.isArray(data.tags) ? data.tags.filter((tag): tag is string => typeof tag === "string") : [],
+    note: str(data.note),
   }
 }
 
@@ -177,6 +189,7 @@ function productFields(input: ProductInput) {
     compareAt: input.compareAt ?? null,
     image: input.image,
     included: input.included,
+    tags: input.tags ?? [],
   }
 }
 
@@ -196,6 +209,11 @@ export async function putOrder(scope: StoreScope, order: StoreOrder) {
     status: order.status,
     paymentMethod: order.paymentMethod,
     access: order.access,
+    items: order.items ?? [],
+    fulfillment: order.fulfillment ?? "Unfulfilled",
+    channel: order.channel ?? "",
+    tags: order.tags ?? [],
+    note: order.note ?? "",
     createdAt: Timestamp.fromMillis(order.createdAt || Date.now()),
     updatedAt: Timestamp.now(),
   })
@@ -216,6 +234,25 @@ export async function deleteCustomer(id: string) {
   await deleteDoc(doc(db, CUSTOMERS, id))
 }
 
+/** Fields a seller enters for a customer they add by hand. */
+export type StoreCustomerInput = { name: string; email: string; type: StoreCustomerType }
+
+export async function addCustomer(scope: StoreScope, input: StoreCustomerInput) {
+  const now = Timestamp.now()
+  const ref = doc(collection(db, CUSTOMERS))
+  await setDoc(ref, {
+    ...scopeOf(scope),
+    name: input.name,
+    email: input.email,
+    type: input.type,
+    spent: 0,
+    orders: 0,
+    createdAt: now,
+    updatedAt: now,
+  })
+  return ref.id
+}
+
 export async function deletePayout(id: string) {
   await deleteDoc(doc(db, PAYOUTS, id))
 }
@@ -231,3 +268,64 @@ export async function saveFinance(scope: StoreScope, value: { wallet?: StoreWall
   await setDoc(doc(db, FINANCE, scope.companyId), patch, { merge: true })
 }
 
+
+// ---- Samples --------------------------------------------------------------
+
+/** Bump when the samples change, so stores on an older set get the new one once. */
+const SAMPLES_VERSION = 1
+
+/**
+ * Give a company's store one clearly labelled sample of each record, once.
+ * Stores that got the old four-of-everything demo set have it removed first
+ * (only the documents that still belong to this company). The settings doc
+ * records that it ran, so deleting the samples later never brings them back.
+ */
+const samplesInFlight = new Map<string, Promise<void>>()
+
+export function ensureSamples(scope: StoreScope) {
+  if (!scope.companyId) return Promise.resolve()
+  const running = samplesInFlight.get(scope.companyId)
+  if (running) return running
+  const run = writeSamples(scope).finally(() => samplesInFlight.delete(scope.companyId))
+  samplesInFlight.set(scope.companyId, run)
+  return run
+}
+
+async function writeSamples(scope: StoreScope) {
+  if (!scope.companyId) return
+  const settingsRef = doc(db, SETTINGS, scope.companyId)
+  const settings = await getDoc(settingsRef)
+  if (settings.exists() && num(settings.data().samplesVersion) >= SAMPLES_VERSION) return
+
+  const now = Timestamp.now()
+  const batch = writeBatch(db)
+  const meta = { ...scopeOf(scope), createdAt: now, updatedAt: now }
+
+  // Clear the old demo set, but only this company's copies of it.
+  const legacy: Array<[string, readonly string[]]> = [
+    [PRODUCTS, LEGACY_DEMO_IDS.products],
+    [ORDERS, LEGACY_DEMO_IDS.orders],
+    [CUSTOMERS, LEGACY_DEMO_IDS.customers],
+    [PAYOUTS, LEGACY_DEMO_IDS.payouts],
+  ]
+  const snaps = await Promise.all(legacy.flatMap(([name, ids]) => ids.map((id) => getDoc(doc(db, name, id)))))
+  for (const snap of snaps) {
+    if (snap.exists() && snap.data().companyId === scope.companyId) batch.delete(snap.ref)
+  }
+  const finance = await getDoc(doc(db, FINANCE, scope.companyId))
+  if (finance.exists() && str(finance.data().bank?.last4) === LEGACY_DEMO_IDS.bankLast4) batch.delete(finance.ref)
+  const legacyInfo = settings.exists() && str(settings.data().storeName) === LEGACY_DEMO_IDS.storeName
+    ? { url: deleteField(), sellerName: deleteField(), storeName: deleteField(), bio: deleteField(), verified: deleteField() }
+    : {}
+
+  // One sample of each, with fresh ids so no two companies share a document.
+  const productRef = doc(collection(db, PRODUCTS))
+  batch.set(productRef, { ...meta, ...SAMPLE_PRODUCT, compareAt: null })
+  const orderId = `ORD-SAMPLE-${scope.companyId.slice(-4).toUpperCase()}`
+  batch.set(doc(db, ORDERS, orderId), { ...scopeOf(scope), ...SAMPLE_ORDER, productId: productRef.id, createdAt: now, updatedAt: now })
+  batch.set(doc(collection(db, CUSTOMERS)), { ...meta, ...SAMPLE_CUSTOMER })
+  batch.set(doc(collection(db, PAYOUTS)), { ...scopeOf(scope), ...SAMPLE_PAYOUT, date: now, updatedAt: now })
+
+  batch.set(settingsRef, { ...scopeOf(scope), ...legacyInfo, samplesVersion: SAMPLES_VERSION, updatedAt: now }, { merge: true })
+  await batch.commit()
+}

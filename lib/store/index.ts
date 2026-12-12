@@ -23,13 +23,18 @@ export { STORE_CATEGORIES } from "./data"
 export {
   addProduct, updateProduct, deleteProduct,
   putOrder, deleteOrder, renameOrder,
-  deleteCustomer, deletePayout,
-  saveSettings, saveFinance,
-  type ProductInput,
+  addCustomer, deleteCustomer, deletePayout,
+  saveSettings, saveFinance, ensureSamples,
+  type ProductInput, type StoreCustomerInput,
 } from "./live"
 
 /** The cut the platform takes from each sale. The eCommerce plans charge none, so sales keep the full amount. */
 export const DEFAULT_FEE_RATE = 0
+
+/** The order's lines: its items, or the one product of an older order. */
+export function orderLines(order: StoreOrder): Array<{ productId: string; quantity: number; price: number }> {
+  return order.items?.length ? order.items : order.productId ? [{ productId: order.productId, quantity: 1, price: order.amount }] : []
+}
 
 export const money = (value: number) => `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 export const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join("")

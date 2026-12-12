@@ -19,6 +19,7 @@ import { ItemActionsProvider } from "@/components/dashboard/item-menu"
 import { SidebarTakeoverMenu, SidebarTakeoverProvider } from "@/components/company/sidebar-takeover"
 import { companySettingsPath, SettingsPanel } from "@/components/company/settings-sidebar"
 import { NotificationsButton } from "@/components/dashboard/notifications-button"
+import { usePageHeaderOverride } from "@/components/dashboard/page-title-context"
 import { buildActivity, type ActivityItem } from "@/lib/activity"
 import { NavUser } from "@/components/nav-user"
 
@@ -155,7 +156,6 @@ const MENU_GROUPS = [
     { key: "leads", label: "Leads" },
     { key: "outreach", label: "Outreach" },
     { key: "email", label: "Email" },
-    { key: "projects", label: "Campaigns" },
     { key: "social", label: "Social" },
     { key: "ads", label: "Ads" },
     { key: "assets", label: "Assets" },
@@ -225,6 +225,7 @@ function SidebarAccount({ header = false }: { header?: boolean }) {
  */
 export function CompanyProfileShell({ children }: { children: ReactNode }) {
   const { company, sections, section, sectionHref, projects, tasks, invoices, contracts, documents, recordOpen, sectionCount } = useCompanyPage()
+  const { hidePageTitle, recordTitle } = usePageHeaderOverride()
   const { user } = useAuth()
   const pathname = usePathname()
   // Dashboard company pages are /dashboard/{company}/...; the public company page is /{company}/....
@@ -261,6 +262,10 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   // Help sits at the bottom of the menu as a plain text link; Billing moved into Settings.
   const footerSections = ["ngai"].flatMap((key) => sidebarSections.filter((item) => item.key === key))
   const groupOf = (key: string) => MENU_GROUPS.find((group) => group.items.some((item) => item.key === key))
+  // The page's breadcrumb trail: its group, then the page itself.
+  const breadcrumbGroup = groupOf(section)
+  // The icon shown beside the page label, from the same map the sidebar uses.
+  const PageIcon = breadcrumbGroup?.icon ?? sections.find((item) => item.key === section)?.icon
   // Each section shows once: on its own, or as the first page of its group, which then stands for the whole group.
   const menuSections = sidebarSections.filter((item) => {
     if (item.key === "ngai" || item.key === "billings") return false
@@ -282,7 +287,6 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
           href: entry.key === "storefront" ? `/${encodeURIComponent(company.slug || company.id)}/store` : sectionHref(entry.key as SectionItem["key"]),
           icon: SUBMENU_ICONS[entry.key],
           newWindow: entry.key === "storefront",
-          count: entry.key === "projects" ? projects.length : undefined,
         }))
       // A group with one page the viewer can open is a plain link under the group's name.
       if (items.length > 1) {
@@ -347,7 +351,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
       >
         <Sidebar collapsible="icon" className="dashboard-sidebar dark bg-sidebar text-muted-foreground group-data-[side=left]:!border-r-0 print:hidden">
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden text-muted-foreground">
-            <SidebarHeader className="gap-1 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2">
+            <SidebarHeader className="gap-0.5 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2 !pb-1">
               <div className="flex h-9 items-center gap-2 group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:justify-center">
                 <div className="flex min-w-0 flex-1 items-center group-data-[collapsible=icon]:hidden">
                   <BrandLockup logoSize={18} className="min-w-0" textClassName="truncate" />
@@ -357,7 +361,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               <CompanySearch />
             </SidebarHeader>
             <SidebarContent>
-              <SidebarGroup className="group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2">
+              <SidebarGroup className="group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2 !pt-1">
                 <SidebarMenu className="gap-0.5 max-md:gap-1.5 group-data-[collapsible=icon]:gap-1">
                   <SidebarTakeoverMenu sections={<>{menuSections.map((item) => renderItem(item))}</>} />
                 </SidebarMenu>
@@ -448,20 +452,33 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
           {/* The active section fills the content area below the header. */}
           <div className="flex min-w-0 flex-1">
             <main className={cn(
-              "min-w-0 flex-1 bg-card dark:bg-background px-3 sm:px-6 lg:px-8",
+              "min-w-0 flex-1 bg-card dark:bg-background px-2 sm:px-2 lg:px-3",
               // Ngai, as a page or a campaign tab, runs its composer down to the bottom edge; other pages keep room for the phone bar.
               section === "ngai" ? "pb-1 md:pb-1" : "pb-28 md:pb-6 has-[[data-ngai-page]]:pb-1 md:has-[[data-ngai-page]]:pb-1",
-              recordOpen ? "pt-0 sm:pt-0" : "pt-1 sm:pt-6",
+              recordOpen ? "pt-0 sm:pt-0" : "pt-1 sm:pt-2 lg:pt-3",
             )}>
-              {(isSettingsPage || isCheckoutPage || isPricingPage || isCartPage || isBrandKitPage || section !== "about") && pageLabel && !recordOpen && (
-                <div className="mb-0.5 flex items-center justify-between gap-3">
-                  <h2 className="surface-record-title flex min-w-0 items-baseline gap-2.5 truncate max-md:hidden">
-                    <span className="truncate">{pageLabel}</span>
-                    {sectionCount !== null && <span className="shrink-0 text-lg font-normal tabular-nums text-muted-foreground">{sectionCount}</span>}
-                  </h2>
-                  {/* Pages portal their own action buttons here, opposite the title. */}
+              {(isSettingsPage || isCheckoutPage || isPricingPage || isCartPage || isBrandKitPage || section !== "about") && pageLabel && !hidePageTitle && (
+                <nav aria-label="Breadcrumb" className="sticky top-0 z-30 -mx-2 -mb-3 flex items-center justify-between gap-3 bg-card px-2 pt-2 pb-1 max-md:hidden sm:-mx-2 sm:px-2 lg:-mx-3 lg:px-3">
+                  <div className="flex min-w-0 items-center gap-2 truncate text-sm">
+                    {PageIcon && <PageIcon className="size-4 shrink-0" aria-hidden="true" />}
+                    {breadcrumbGroup && pageLabel !== breadcrumbGroup.label && (
+                      <>
+                        <Link href={sectionHref(breadcrumbGroup.items[0].key as SectionItem["key"])} className="shrink-0 text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">{breadcrumbGroup.label}</Link>
+                        <span className="shrink-0 text-muted-foreground" aria-hidden="true">/</span>
+                      </>
+                    )}
+                    <span className={cn("truncate text-sm", recordTitle ? "text-muted-foreground" : "font-semibold")}>{pageLabel}</span>
+                    {recordTitle && recordTitle !== pageLabel && (
+                      <>
+                        <span className="shrink-0 text-sm text-muted-foreground" aria-hidden="true">/</span>
+                        <span className="truncate text-sm font-semibold">{recordTitle}</span>
+                      </>
+                    )}
+                    {sectionCount !== null && <span className="shrink-0 text-base font-normal tabular-nums text-muted-foreground">{sectionCount}</span>}
+                  </div>
+                  {/* Pages portal their own action buttons here, opposite the breadcrumb. */}
                   <div id="company-title-actions" className="ml-auto flex shrink-0 items-center gap-2" />
-                </div>
+                </nav>
               )}
               {children}
             </main>

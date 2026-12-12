@@ -36,7 +36,7 @@ export function NgaiWorkBar() {
   return (
     <form
       onSubmit={submit}
-      className="sticky bottom-4 z-30 mx-auto my-4 hidden w-[min(34rem,calc(100%_-_2rem))] items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 shadow-[0_10px_30px_rgba(15,23,42,0.14)] md:flex"
+      className="sticky bottom-4 z-30 mx-auto my-4 hidden w-[min(26rem,calc(100%_-_2rem))] items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 shadow-[0_10px_30px_rgba(15,23,42,0.14)] md:flex"
     >
       <NgaiMark className="size-6 shrink-0" />
       <input

@@ -44,6 +44,9 @@ interface PageTitleContextValue {
   /** A client page is open with its own Share, so the header hides the workspace Share and Create. */
   clientOpen: boolean
   setClientOpen: Dispatch<SetStateAction<boolean>>
+  /** The page draws its own title (e.g. a breadcrumb), so the shell hides its title row. */
+  hidePageTitle: boolean
+  setHidePageTitle: Dispatch<SetStateAction<boolean>>
 }
 
 const PageTitleContext = createContext<PageTitleContextValue | null>(null)
@@ -60,9 +63,10 @@ export function PageTitleProvider({ children }: { children: ReactNode }) {
   const [backAction, setBackAction] = useState<{ label: string; onClick: () => void } | null>(null)
   const [clientOpen, setClientOpen] = useState(false)
   const [hideHeader, setHideHeader] = useState(false)
+  const [hidePageTitle, setHidePageTitle] = useState(false)
   const value = useMemo(
-    () => ({ override, setOverride, titleNode, setTitleNode, headerSearch, setHeaderSearch, actions, setActions, replacesMobileDefaults, setReplacesMobileDefaults, headerSlot, setHeaderSlot, hideMobileFooter, setHideMobileFooter, recordTitle, setRecordTitle, backAction, setBackAction, hideHeader, setHideHeader, clientOpen, setClientOpen }),
-    [override, titleNode, headerSearch, actions, replacesMobileDefaults, headerSlot, hideMobileFooter, recordTitle, backAction, hideHeader, clientOpen],
+    () => ({ override, setOverride, titleNode, setTitleNode, headerSearch, setHeaderSearch, actions, setActions, replacesMobileDefaults, setReplacesMobileDefaults, headerSlot, setHeaderSlot, hideMobileFooter, setHideMobileFooter, recordTitle, setRecordTitle, backAction, setBackAction, hideHeader, setHideHeader, clientOpen, setClientOpen, hidePageTitle, setHidePageTitle }),
+    [override, titleNode, headerSearch, actions, replacesMobileDefaults, headerSlot, hideMobileFooter, recordTitle, backAction, hideHeader, clientOpen, hidePageTitle],
   )
   return <PageTitleContext.Provider value={value}>{children}</PageTitleContext.Provider>
 }
@@ -169,4 +173,14 @@ export function useClientOpen(open: boolean) {
     setClientOpen(open)
     return () => setClientOpen(false)
   }, [open, setClientOpen])
+}
+
+/** Hides the shell's page title row while the caller is mounted, e.g. when the page draws a breadcrumb. */
+export function useHidePageTitle(hidden: boolean) {
+  const { setHidePageTitle } = usePageHeaderOverride()
+
+  useEffect(() => {
+    setHidePageTitle(hidden)
+    return () => setHidePageTitle(false)
+  }, [hidden, setHidePageTitle])
 }
