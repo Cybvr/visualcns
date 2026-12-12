@@ -23,7 +23,7 @@ import { TasksView } from "@/components/dashboard/tasks-view"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useOptionalSidebar } from "@/components/ui/sidebar"
-import { useSidebarTakeover, type SidebarIcon } from "@/components/company/sidebar-takeover"
+import { type SidebarIcon } from "@/components/company/sidebar-takeover"
 import { watchCampaignCreatives, type CampaignCreative } from "@/lib/campaign-creatives"
 import { onRoster, watchCampaignPeople, type CampaignPerson } from "@/lib/campaign-people"
 import type { Invoice } from "@/lib/billing"
@@ -406,17 +406,8 @@ export function ProjectDetail({
     ...(canEditCampaign && !embedded ? [{ key: "settings", label: "Settings", icon: MdSettings }] : []),
   ] as { key: CampaignTab; label: string; count?: number; icon: SidebarIcon }[]
 
-  // On the company page the campaign's sections replace the sidebar menu, with a way back to Campaigns.
-  const inSidebar = useSidebarTakeover(onBack ? {
-    title: project.title,
-    backLabel,
-    onBack,
-    items: sections,
-    active: tab,
-    onSelect: (key) => setTab(key as CampaignTab),
-    // A campaign sits inside a client page, so it wins the sidebar while open.
-    level: 2,
-  } : null)
+  // The campaign keeps its sections on the page; the sidebar lists campaigns in its Campaigns dropdown instead of being taken over.
+  const inSidebar = false
 
   const brand = useMemo(() => ({ name: project.client || clientName, logoUrl: project.logoUrl || clientLogoUrl }), [clientLogoUrl, clientName, project.client, project.logoUrl])
 

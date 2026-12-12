@@ -1,4 +1,4 @@
-import { Image as ImageIcon, Activity, BadgeDollarSign, Building2, Mail, Bot, Contact, CreditCard, FileText, Fingerprint, Globe, Info, Landmark, Link2, ListTodo, Megaphone, Package, Plus, Receipt, Share2, Store, Swords, Tag, TrendingUp, Users, UsersRound, Wallet } from "lucide-react"
+import { Image as ImageIcon, Activity, Inbox, BadgeDollarSign, Building2, Mail, Bot, Contact, CreditCard, FileText, Fingerprint, Globe, Info, Landmark, Link2, ListTodo, Megaphone, Package, Plus, Receipt, Share2, Store, Swords, Tag, TrendingUp, Users, UsersRound, Wallet } from "lucide-react"
 
 /** The sections of a company page, in menu order. Plain module so server routes can check a section too. */
 export const COMPANY_SECTIONS = [
@@ -14,7 +14,7 @@ export const COMPANY_SECTIONS = [
   { key: "audiences", label: "Audiences", icon: UsersRound },
   { key: "leads", label: "Leads", icon: Contact },
   { key: "outreach", label: "Outreach", icon: Mail },
-  { key: "email", label: "Email", icon: Mail },
+  { key: "email", label: "Inbox", icon: Inbox },
   { key: "ads", label: "Ads", icon: BadgeDollarSign },
   { key: "documents", label: "Documents", icon: FileText },
   // Images and videos, under Marketing.
@@ -80,7 +80,7 @@ export const COMPANY_SECTION_PATHS: Partial<Record<CompanySectionKey, string>> =
   analytics: "settings/analytics",
   documents: "finance/documents",
   assets: "marketing/assets",
-  email: "marketing/email",
+  email: "inbox",
   billings: "settings/billing",
 }
 

@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState, type ComponentProps, type ComponentType, type CSSProperties, type ReactNode } from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
-import { ArrowUpRight, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
+import { usePathname, useSearchParams } from "next/navigation"
+import { ArrowUpRight, Inbox as InboxIcon, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
 
 import { CompanyNgaiProvider } from "@/components/agent/ngai"
 import { NgaiMark } from "@/components/agent/ngai-mark"
-import { ContactsMark, EcommerceMark, FinanceMark, MarketingMark, SecurityMark, SitesMark } from "@/components/brand/product-marks"
+import { CampaignsMark, ContactsMark, EcommerceMark, FinanceMark, InboxMark, MarketingMark, SecurityMark, SitesMark } from "@/components/brand/product-marks"
 import { useAuth } from "@/components/auth-provider"
 import { BrandLockup } from "@/components/brand-lockup"
 import { useCompanyPage } from "@/components/company/company-page-context"
@@ -25,6 +25,7 @@ import { NavUser } from "@/components/nav-user"
 
 import { Button } from "@/components/ui/button"
 import { invoiceIsOverdue } from "@/lib/invoice-reminders"
+import { tsToMillis } from "@/lib/tasks"
 import {
   Sidebar,
   SidebarContent,
@@ -60,7 +61,7 @@ const SUBMENU_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   outreach: Mail,
   email: Mail,
   ads: BadgeDollarSign,
-  projects: Target,
+  projects: CampaignsMark,
   social: Share2,
   assets: ImageIcon,
   "finance-home": House,
@@ -93,7 +94,7 @@ function MenuGroup({ icon: Icon, label, items, active }: {
   return (
     <SidebarMenuItem>
       {collapsed ? (
-        <SidebarMenuButton asChild isActive={active !== null} tooltip={label} className="h-9 gap-2 px-2">
+        <SidebarMenuButton asChild isActive={active !== null} tooltip={label} className="h-8 gap-2 px-2">
           <CompanySidebarLink href={items[0].href}>
             <Icon className="h-4 w-4" />
             <span className="sidebar-nav-label">{label}</span>
@@ -106,7 +107,7 @@ function MenuGroup({ icon: Icon, label, items, active }: {
           onClick={() => setOpen((value) => !value)}
           isActive={active !== null && !open}
           tooltip={label}
-          className="h-9 gap-2 px-2 max-md:h-12 max-md:min-h-12 max-md:gap-3 max-md:px-3 [&>svg]:size-[18px] [&>svg]:max-md:size-5"
+          className="h-8 gap-2 px-2 max-md:h-12 max-md:min-h-12 max-md:gap-3 max-md:px-3 [&>svg]:size-[18px] [&>svg]:max-md:size-5"
         >
           <Icon className="h-4 w-4" />
           <span className="sidebar-nav-label">{label}</span>
@@ -116,7 +117,7 @@ function MenuGroup({ icon: Icon, label, items, active }: {
         <SidebarMenuSub>
           {items.map((item) => (
             <SidebarMenuSubItem key={item.key}>
-              <SidebarMenuSubButton asChild isActive={active === item.key} className="h-8 max-md:h-11">
+              <SidebarMenuSubButton asChild isActive={active === item.key} className="h-7 max-md:h-11">
                 <CompanySidebarLink href={item.href} {...(item.newWindow && !isMobile ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
                   {item.icon && <item.icon className="size-4 shrink-0 max-md:size-[18px]" aria-hidden="true" />}
                   <span className="sidebar-nav-label">{item.label}</span>
@@ -144,6 +145,16 @@ function MenuGroup({ icon: Icon, label, items, active }: {
   )
 }
 
+/** The Inbox's folders, each at /dashboard/{company}/inbox/{folder}. */
+const INBOX_FOLDERS = [
+  { key: "inbox", label: "Inbox", icon: InboxIcon },
+  { key: "drafts", label: "Drafts", icon: FileText },
+  { key: "sent", label: "Sent", icon: Send },
+  { key: "templates", label: "Templates", icon: LayoutTemplate },
+  { key: "lists", label: "Lists", icon: List },
+  { key: "bin", label: "Bin", icon: Trash2 },
+] as const
+
 /** The main menu headings and the pages each one opens to, in menu order. */
 const MENU_GROUPS = [
   { key: "websites", label: "Websites", icon: SitesMark, items: [{ key: "sites", label: "Sites" }, { key: "domains", label: "Domains" }] },
@@ -155,7 +166,6 @@ const MENU_GROUPS = [
     { key: "audiences", label: "Audiences" },
     { key: "leads", label: "Leads" },
     { key: "outreach", label: "Outreach" },
-    { key: "email", label: "Email" },
     { key: "social", label: "Social" },
     { key: "ads", label: "Ads" },
     { key: "assets", label: "Assets" },
@@ -228,6 +238,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   const { hidePageTitle, recordTitle } = usePageHeaderOverride()
   const { user } = useAuth()
   const pathname = usePathname()
+  const openCampaignId = useSearchParams().get("campaign")
   // Dashboard company pages are /dashboard/{company}/...; the public company page is /{company}/....
   const segments = pathname.split("/").filter(Boolean)
   const baseIndex = segments[0] === "dashboard" ? 2 : 1
@@ -277,6 +288,22 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
 
   function renderItem(item: SectionItem) {
     const isActive = onPage && section === item.key
+    // Campaigns opens to the latest campaigns, rather than an open campaign taking over the sidebar.
+    if (item.key === "projects") {
+      const recent = [...projects].sort((a, b) => (tsToMillis(b.updatedAt) || tsToMillis(b.createdAt)) - (tsToMillis(a.updatedAt) || tsToMillis(a.createdAt))).slice(0, 8)
+      const campaigns: MenuGroupItem[] = [
+        { key: "all", label: "All", href: sectionHref("projects"), count: projects.length },
+        ...recent.map((project): MenuGroupItem => ({ key: project.id, label: project.title || "Untitled campaign", href: sectionHref("projects", { campaign: project.id }) })),
+      ]
+      return <MenuGroup key="projects" icon={CampaignsMark} label="Campaigns" items={campaigns} active={onPage && section === "projects" ? openCampaignId || "all" : null} />
+    }
+    // Inbox opens to its folders, like the other groups, rather than taking over the sidebar.
+    if (item.key === "email") {
+      const inboxBase = sectionHref("email")
+      const folder = inboxBase && pathname.startsWith(`${inboxBase}/`) ? pathname.slice(inboxBase.length + 1).split("/")[0] : "inbox"
+      const folders = INBOX_FOLDERS.map((entry): MenuGroupItem => ({ key: entry.key, label: entry.label, icon: entry.icon, href: entry.key === "inbox" ? inboxBase : `${inboxBase}/${entry.key}` }))
+      return <MenuGroup key="email" icon={InboxMark} label="Inbox" items={folders} active={onPage && section === "email" ? folder : null} />
+    }
     const group = groupOf(item.key)
     if (group) {
       const items = group.items
@@ -308,7 +335,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
           asChild
           isActive={isActive}
           tooltip={item.label}
-          className="h-9 gap-2 px-2 max-md:h-12 max-md:min-h-12 max-md:gap-3 max-md:px-3 [&>svg]:size-[18px] [&>svg]:max-md:size-5"
+          className="h-8 gap-2 px-2 max-md:h-12 max-md:min-h-12 max-md:gap-3 max-md:px-3 [&>svg]:size-[18px] [&>svg]:max-md:size-5"
         >
           <CompanySidebarLink href={sectionHref(item.key)}>
             {item.key === "ngai" ? (
@@ -362,7 +389,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
             </SidebarHeader>
             <SidebarContent>
               <SidebarGroup className="group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2 !pt-1">
-                <SidebarMenu className="gap-0.5 max-md:gap-1.5 group-data-[collapsible=icon]:gap-1">
+                <SidebarMenu className="gap-0 max-md:gap-1.5 group-data-[collapsible=icon]:gap-1">
                   <SidebarTakeoverMenu sections={<>{menuSections.map((item) => renderItem(item))}</>} />
                 </SidebarMenu>
               </SidebarGroup>

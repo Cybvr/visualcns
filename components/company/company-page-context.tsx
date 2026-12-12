@@ -207,6 +207,8 @@ export function CompanyPageProvider({
     const activity = find("activity")
     const order = [
       { ...about, label: "Home", icon: House },
+      // The company's mailbox, on its own rather than under Marketing.
+      find("email"),
       find("ngai"),
       // Websites, Marketing, Finance, Contacts, then Security, as the menu shows them.
       find("sites"),
@@ -246,7 +248,7 @@ export function CompanyPageProvider({
   const segments = pathname.split("/").filter(Boolean)
   const basePath = mode === "routes" ? `/${segments.slice(0, 2).join("/")}` : pathname
   // A nested group route (marketing/business) resolves through the path map first.
-  // Longest prefix wins, so /marketing/email/inbox still reads as Email.
+  // Longest prefix wins, so /marketing/assets/x still reads as Assets.
   const nestedPath = mode === "routes" ? segments.slice(2).join("/") : ""
   const nestedKey = Object.keys(COMPANY_PATH_SECTIONS)
     .filter((path) => nestedPath === path || nestedPath.startsWith(`${path}/`))

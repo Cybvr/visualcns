@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState, type ComponentProps, type FormEvent } from "react"
+import { createPortal } from "react-dom"
 import { useRouter, useSearchParams } from "next/navigation"
 import {
   ArrowDown,
@@ -620,9 +621,14 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
     { key: "lists", label: "Lists", icon: List, count: () => lists.length },
     { key: "bin", label: "Bin", icon: Trash2, count: () => binItems.length },
   ]
-  // The folders replace the dashboard sidebar links while Email is open; Back shows the main menu.
-  const inSidebar = useSidebarTakeover({
-    title: "Email",
+  // On company pages the folders are the sidebar's Inbox dropdown, so the page neither takes over the sidebar nor lists them itself.
+  const foldersInMenu = companyScope?.routing === "path"
+  // With no folder column, Compose sits in the page title bar the company shell provides.
+  const [titleActions, setTitleActions] = useState<HTMLElement | null>(null)
+  useEffect(() => { if (foldersInMenu) setTitleActions(document.getElementById("company-title-actions")) }, [foldersInMenu])
+  // Elsewhere the folders replace the dashboard sidebar links while Email is open; Back shows the main menu.
+  const inSidebar = useSidebarTakeover(foldersInMenu ? null : {
+    title: "Inbox",
     backLabel: "Back",
     items: EMAIL_FOLDERS.map((folder) => ({ key: folder.key, label: folder.label, icon: folder.icon, count: folder.count() })),
     active: tab,
@@ -1761,7 +1767,8 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
       receivedRouteId && (tab === "inbox" || tab === "updates") && "max-w-none px-0 pt-0 pb-0 sm:px-0 sm:pt-0 sm:pb-0 lg:gap-0",
       mobileReaderOpen && "max-sm:px-0 max-sm:pt-0 max-sm:pb-0",
     )}>
-      <nav className={cn("dashboard-sidebar hidden shrink-0 text-foreground lg:w-52 lg:flex-col", !inSidebar && "lg:flex")} aria-label="Email folders">
+      {foldersInMenu && titleActions && createPortal(<Button type="button" onClick={() => openCompose()}><Plus aria-hidden="true" />Compose</Button>, titleActions)}
+      <nav className={cn("dashboard-sidebar hidden shrink-0 text-foreground lg:w-52 lg:flex-col", !inSidebar && !foldersInMenu && "lg:flex")} aria-label="Email folders">
         {!receivedRouteId && !selectedReceived && <Button type="button" size="lg" className="mb-3 w-fit justify-start gap-2 rounded-full px-4 shadow-none" onClick={() => openCompose()}>
           <Plus aria-hidden="true" />Compose
         </Button>}

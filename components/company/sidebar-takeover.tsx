@@ -110,7 +110,7 @@ export function useSidebarTakeover(takeover: SidebarTakeover | null) {
   return Boolean(register && takeover)
 }
 
-const SIDEBAR_ITEM_CLASS = "h-9 gap-2 px-2 max-md:h-12 max-md:min-h-12 max-md:gap-3 max-md:px-3 [&>svg]:size-[18px] [&>svg]:max-md:size-5"
+const SIDEBAR_ITEM_CLASS = "h-8 gap-2 px-2 max-md:h-12 max-md:min-h-12 max-md:gap-3 max-md:px-3 [&>svg]:size-[18px] [&>svg]:max-md:size-5"
 
 /**
  * The sidebar menu: the page's own links, or, while a record such as a campaign is open,
@@ -148,7 +148,7 @@ export function SidebarTakeoverMenu({ sections }: { sections: ReactNode }) {
         key={panelKey}
         onClickCapture={takeover ? undefined : reopenOnSamePage}
         className={cn(
-          "flex w-full min-w-0 flex-col gap-0.5 max-md:gap-1.5",
+          "flex w-full min-w-0 flex-col gap-0 max-md:gap-1.5",
           animate && "duration-200 ease-out animate-in fade-in motion-reduce:animate-none",
           animate && (deeper ? "slide-in-from-right-6" : "slide-in-from-left-6"),
         )}

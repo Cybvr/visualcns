@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { House, Mail, Menu, ReceiptText, Search } from "lucide-react"
+import { House, Inbox, Mail, Menu, ReceiptText, Search } from "lucide-react"
 
 import { NgaiMark } from "@/components/agent/ngai-mark"
 import { useCompanyPage } from "@/components/company/company-page-context"
@@ -31,7 +31,7 @@ export function MobileNav() {
 
   const items = [
     { key: "about", label: "Home", icon: House, href: sectionHref("about") },
-    { key: "email", label: "Email", icon: Mail, href: sectionHref("email") },
+    { key: "email", label: "Inbox", icon: Inbox, href: sectionHref("email") },
     { key: "billings", label: "Billing", icon: ReceiptText, href: sectionHref("billings") },
   ]
 

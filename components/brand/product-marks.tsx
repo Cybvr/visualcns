@@ -60,6 +60,26 @@ export function FinanceMark(props: MarkProps) {
   )
 }
 
+/** Inbox: a letter dropping into a tray. */
+export function InboxMark(props: MarkProps) {
+  return (
+    <Mark {...props}>
+      <path d="M22 14 H78 V48 L50 64 L22 48 Z" fill="#ff4fa8" stroke="#ff4fa8" {...round} style={blend} />
+      <path d="M12 52 H34 L42 64 H58 L66 52 H88 V78 A10 10 0 0 1 78 88 H22 A10 10 0 0 1 12 78 Z" fill="#1830ff" stroke="#1830ff" {...round} style={blend} />
+    </Mark>
+  )
+}
+
+/** Campaigns: a flag over its pole. */
+export function CampaignsMark(props: MarkProps) {
+  return (
+    <Mark {...props}>
+      <rect x="16" y="12" width="14" height="78" rx="7" fill="#8a5cff" style={blend} />
+      <path d="M24 16 H84 L70 36 L84 56 H24 Z" fill="#ffb21a" stroke="#ffb21a" {...round} style={blend} />
+    </Mark>
+  )
+}
+
 /** Contacts: two overlapping people. */
 export function ContactsMark(props: MarkProps) {
   return (
