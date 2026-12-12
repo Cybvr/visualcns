@@ -7,6 +7,7 @@ import { PwaRedirect } from "@/components/pwa-redirect"
 import { HomePricing } from "@/components/home-pricing"
 import { HomeSections } from "@/components/home-sections"
 import { HomeLogoCarousel } from "@/components/home-logo-carousel"
+import { HomeHeroRotator } from "@/components/home-hero-rotator"
 import { getCapabilities } from "@/lib/capabilities"
 import { getBlogPosts } from "@/lib/blog"
 
@@ -20,6 +21,17 @@ export const metadata = publicPageMetadata({
 
 const capabilities = getCapabilities()
 const news = getBlogPosts()
+
+/** Rotating end of the hero headline: "Be the next …". */
+const HERO_WORDS = [
+  "store they line up for",
+  "household name",
+  "category creator",
+  "breakout star",
+  "solo-preneur",
+  "global empire",
+  "big thing",
+]
 
 export default function HomePage() {
   return (
@@ -45,11 +57,13 @@ export default function HomePage() {
               id="home-hero-heading"
               className="home-rise home-rise-2 max-w-4xl text-[clamp(2.25rem,8vw,5.5rem)] font-medium leading-none tracking-[-0.04em]"
             >
-              Dream. <span className="text-primary">Execute</span>.
+              <span className="sr-only">Be the next {HERO_WORDS[0]}</span>
+              <span aria-hidden="true">Be the next</span>
+              <HomeHeroRotator words={HERO_WORDS} className="text-primary" />
             </h1>
             <div className="home-rise home-rise-3 mt-4 max-w-lg">
               <p className="text-base text-white/80 md:text-lg">
-                Business Growth software for modern brands.
+                Smart marketing, instant sites, and zero-fee commerce built to turn ambitious brands into the ones everyone talks about.
               </p>
               <EmailStartForm
                 id="hero-email"
