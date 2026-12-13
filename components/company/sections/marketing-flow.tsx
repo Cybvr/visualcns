@@ -1,7 +1,7 @@
 "use client"
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type DragEvent, type FormEvent, type ReactNode } from "react"
-import { ArrowRight, ArrowUp, ArrowUpRight, Check, ChevronDown, Copy, Download, ImageIcon, Loader2, Mail, MoreHorizontal, Pencil, Plus, RotateCcw, Search, Sparkles, Swords, Tag, Trash2, Upload, Users, X } from "lucide-react"
+import { ArrowRight, ArrowUp, ArrowUpRight, Check, ChevronDown, Copy, Download, ImageIcon, Loader2, Mail, MoreHorizontal, Pencil, Plus, RotateCcw, Search, Sparkles, Swords, Tag, Trash2, Users, X } from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { toast } from "sonner"
 
@@ -11,6 +11,8 @@ import { SocialIcon } from "@/components/company/social-icon"
 import { NgaiMark } from "@/components/agent/ngai-mark"
 import { CollectionView, type CollectionColumn } from "@/components/dashboard/collection-view"
 import { QuickEmailComposer } from "@/components/dashboard/email/quick-email-composer"
+import { SocialDraftCard } from "@/components/social/social-draft-card"
+import { SocialPostDialog } from "@/components/social/social-post-editor"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -703,9 +705,19 @@ function DraftsListHeader({ label, items }: { label: string; items: { image?: st
   )
 }
 
+/** The business as a draft's preview shows it: its name, with the site's favicon for the avatar. */
+function brandOf(flow: FlowState) {
+  const host = hostOf(flow.research?.website || flow.website || "")
+  return {
+    name: flow.research?.name || host || "Your business",
+    logoUrl: host ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64` : undefined,
+  }
+}
+
 function SocialStep({ flow, act }: { flow: FlowState; act: Act }) {
   const people = flow.people ?? []
   const posts = flow.social!.posts
+  const [editing, setEditing] = useState<(typeof posts)[number] | null>(null)
 
   return (
     <div className="space-y-8">
@@ -728,7 +740,7 @@ function SocialStep({ flow, act }: { flow: FlowState; act: Act }) {
 
       <div>
         <DraftsListHeader label="Post drafts" items={posts} />
-        <ul className="divide-y divide-border">
+        <ul className="space-y-3">
           {posts.map((post) => (
             <DraftMediaRow
               key={post.id}
@@ -738,17 +750,37 @@ function SocialStep({ flow, act }: { flow: FlowState; act: Act }) {
               text={post.text}
               image={post.image}
               act={act}
+              brand={brandOf(flow)}
+              onEdit={() => setEditing(post)}
+              headerAction={(
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0 rounded-full" aria-label="Post options"><MoreHorizontal className="size-4" aria-hidden="true" /></Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={() => setEditing(post)}>Edit</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
             />
           ))}
         </ul>
       </div>
+
+      <SocialPostDialog
+        open={editing !== null}
+        onOpenChange={(open) => { if (!open) setEditing(null) }}
+        title="Edit Post"
+        initial={{ text: editing?.text ?? "", image: editing?.image }}
+        brand={brandOf(flow)}
+        onSave={async (draft) => {
+          if (!editing) return
+          await act({ action: "social", id: editing.id, text: draft.text })
+          if ((draft.image ?? "") !== (editing.image ?? "")) await act({ action: "image", step: "social", id: editing.id, url: draft.image ?? "" })
+        }}
+      />
     </div>
   )
-}
-
-const IMAGE_BADGE = {
-  ready: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-  missing: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
 }
 
 function DraftMediaRow({
@@ -758,8 +790,10 @@ function DraftMediaRow({
   text,
   image,
   act,
+  brand,
   meta,
   headerAction,
+  onEdit,
 }: {
   step: "social" | "ads"
   id: string
@@ -767,73 +801,28 @@ function DraftMediaRow({
   text: string
   image?: string
   act: Act
+  brand?: { name: string; logoUrl?: string }
   meta?: ReactNode
   headerAction?: ReactNode
+  onEdit?: () => void
 }) {
-  const input = useRef<HTMLInputElement>(null)
-  const [busy, setBusy] = useState(false)
-
-  async function upload(file: File | undefined) {
-    if (!file) return
-    if (!file.type.startsWith("image/")) return toast.error("Choose an image.")
-    if (file.size > CLIENT_FILE_MAX_BYTES) return toast.error("That image is too large.")
-    setBusy(true)
-    try {
-      await act({ action: "image", step, id, url: await uploadFileToStorage(file) })
-    } catch {
-      toast.error("Couldn't upload that image.")
-    } finally {
-      setBusy(false)
-      if (input.current) input.current.value = ""
-    }
-  }
-
+  const router = useRouter()
+  const page = useContext(CompanyPageContext)
+  // Posts go out from the Social page, so that is where Publish takes them; ads do not.
+  const publish = step === "social" && page ? () => router.push(page.sectionHref("social")) : undefined
   return (
-    <li className="grid gap-5 py-6 sm:grid-cols-[168px_minmax(0,1fr)]">
-      <button
-        type="button"
-        onClick={() => input.current?.click()}
-        disabled={busy}
-        aria-label={image ? "Replace image" : "Upload image"}
-        className={cn(
-          "relative flex aspect-square w-full max-w-[168px] items-center justify-center overflow-hidden rounded-xl",
-          image ? "bg-muted" : "border border-dashed border-border bg-muted/30 text-muted-foreground transition-colors hover:bg-muted/50"
-        )}
-      >
-        {image ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={image} alt={title} className="size-full object-cover" />
-        ) : busy ? (
-          <Loader2 className="size-6 animate-spin" aria-hidden="true" />
-        ) : (
-          <Plus className="size-6" aria-hidden="true" />
-        )}
-      </button>
-
-      <div className="min-w-0">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <h3 className="text-lg font-semibold leading-snug">{title}</h3>
-            <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium", image ? IMAGE_BADGE.ready : IMAGE_BADGE.missing)}>
-              {image ? "Image ready" : "Needs image"}
-            </span>
-          </div>
-          {headerAction}
-        </div>
-        {meta}
-        <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-muted-foreground">{text}</p>
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <Button type="button" variant="outline" size="sm" className="h-9 px-3.5 text-sm" onClick={() => copy(text)}>
-            <Copy className="size-4" aria-hidden="true" /> Copy text
-          </Button>
-          <GenerateImageButton act={act} step={step} id={id} hasImage={Boolean(image)} variant={image ? "outline" : "default"} className="h-9 px-3.5 text-sm" />
-          <Button type="button" variant="outline" size="sm" className="h-9 px-3.5 text-sm" disabled={busy} onClick={() => input.current?.click()}>
-            {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Upload className="size-4" aria-hidden="true" />}
-            {image ? "Replace" : "Upload"}
-          </Button>
-        </div>
-        <input ref={input} type="file" accept="image/*" className="hidden" onChange={(event) => void upload(event.target.files?.[0])} />
-      </div>
+    <li>
+      <SocialDraftCard
+        title={title}
+        text={text}
+        image={image}
+        brand={brand}
+        meta={meta}
+        headerAction={headerAction}
+        onEdit={onEdit}
+        onPublish={publish}
+        onImageChange={(url) => act({ action: "image", step, id, url })}
+      />
     </li>
   )
 }
@@ -911,7 +900,7 @@ function AdsStep({ flow, act }: { flow: FlowState; act: Act }) {
   return (
     <div>
       <DraftsListHeader label="Ad drafts" items={ads} />
-      <ul className="divide-y divide-border">
+      <ul className="space-y-3">
         {ads.map((ad) => (
           <AdRow key={ad.id} ad={ad} flow={flow} act={act} />
         ))}
@@ -956,14 +945,18 @@ function AdOptionsMenu({
 
 function EditAdDialog({ ad, flow, act, open, onOpenChange }: { ad: Ad; flow: FlowState; act: Act; open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
-    <FieldsDialog
+    <SocialPostDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Edit ad"
-      fields={adFields(flow)}
-      initial={{ text: ad.text, headline: ad.headline, cta: ad.cta, audienceId: ad.audienceId }}
-      submitLabel="Save"
-      onSubmit={(values) => act({ action: "ad", id: ad.id, ...values })}
+      title="Edit Ad"
+      kind="ad"
+      initial={{ text: ad.text, headline: ad.headline, cta: ad.cta, audienceId: ad.audienceId, image: ad.image }}
+      brand={brandOf(flow)}
+      audiences={(flow.audiences ?? []).map((audience) => ({ id: audience.id, name: audience.name }))}
+      onSave={async (draft) => {
+        await act({ action: "ad", id: ad.id, text: draft.text, headline: draft.headline ?? "", cta: draft.cta ?? "", audienceId: draft.audienceId ?? "" })
+        if ((draft.image ?? "") !== (ad.image ?? "")) await act({ action: "image", step: "ads", id: ad.id, url: draft.image ?? "" })
+      }}
     />
   )
 }
@@ -981,6 +974,7 @@ function AdRow({ ad, flow, act }: { ad: Ad; flow: FlowState; act: Act }) {
         text={ad.text}
         image={ad.image}
         act={act}
+        brand={brandOf(flow)}
         headerAction={(
           <AdOptionsMenu
             ad={ad}

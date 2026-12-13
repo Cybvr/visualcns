@@ -6,10 +6,12 @@ import { toast } from "sonner"
 
 import { useCompanyPage, useSectionCount } from "@/components/company/company-page-context"
 import { formatWhen, PlatformPreviews, PublishPostDialog } from "@/components/company/publish-post-dialog"
-import { CampaignBrandContext, CampaignPostViewDialog, postLabel, postMediaType } from "@/components/dashboard/campaign-creatives"
+import { postLabel, postMediaType } from "@/components/dashboard/campaign-creatives"
 import { SocialConnectDialog } from "@/components/company/social-connect-dialog"
 import { SocialIcon } from "@/components/company/social-icon"
 import { CollectionView } from "@/components/dashboard/collection-view"
+import { PostCard as QueuePostCard } from "@/components/dashboard/post-card"
+import { SocialPostDialog } from "@/components/social/social-post-editor"
 import { thumbnailIcon } from "@/components/dashboard/grid-card"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -264,20 +266,21 @@ export function SocialOverview() {
 
   const feedStart = feedFromId ? allPosts.find((post) => post.id === feedFromId) : undefined
   const feed = feedStart ? [feedStart, ...allPosts.filter((post) => post.id !== feedStart.id)] : []
+  const editingPost = openId ? allPosts.find((post) => post.id === openId) : undefined
+  // The same editor the marketing steps use, so a post is edited the same way everywhere.
   const viewers = (
     <>
-      <CampaignBrandContext.Provider value={{ name: company.name, logoUrl: company.logoUrl }}>
-        <CampaignPostViewDialog
-          post={allPosts.find((post) => post.id === openId) ?? null}
-          open={openId !== null}
-          onClose={() => setOpenId(null)}
-          canEdit={canEdit}
-          canReview={canReview}
-          posts={allPosts}
-          onNavigate={(post) => setOpenId(post.id)}
-          actions={canEdit || canReview ? (onEdit) => { const post = allPosts.find((item) => item.id === openId); return post ? postActions(post, onEdit) : { noun: "post", name: "Post" } } : undefined}
-        />
-      </CampaignBrandContext.Provider>
+      <SocialPostDialog
+        open={Boolean(editingPost)}
+        onOpenChange={(open) => { if (!open) setOpenId(null) }}
+        title="Edit Post"
+        initial={{ text: editingPost?.body ?? "", image: editingPost?.mediaUrl }}
+        brand={{ name: company.name, logoUrl: company.logoUrl }}
+        onSave={async (draft) => {
+          if (!editingPost) return
+          await updateCampaignCreative(editingPost.id, { body: draft.text, mediaUrl: draft.image ?? "" })
+        }}
+      />
       <PublishPostDialog post={allPosts.find((post) => post.id === publishingId) ?? null} companyId={company.id} open={publishingId !== null} onOpenChange={(open) => { if (!open) setPublishingId(null) }} />
     </>
   )
@@ -350,8 +353,9 @@ export function SocialOverview() {
           getKey={(post) => post.id}
           searchFields={searchPost}
           searchPlaceholder="Search posts"
-          viewKey="social-posts"
-          initialView="grid"
+          // The queue cards are the page now; the grid stays a click away for a gallery view.
+          viewKey="social-posts-cards"
+          initialView="list"
           gridClassName="w-full grid-cols-3 gap-0.5 sm:grid-cols-4 sm:gap-1 lg:grid-cols-6"
           gridItem={(post) => <PostTile post={post} onOpen={() => openFeed(post.id)} />}
           loading={!loaded}
@@ -365,6 +369,26 @@ export function SocialOverview() {
             ...openPost(post),
           })}
           row={(post) => ({ subtitle: subtitle(post), description: statsLine(post) })}
+          listItem={(post) => (
+            // A narrow column of cards, with room under the filter bar.
+            <div className="mx-auto max-w-3xl pt-6">
+              <QueuePostCard
+                brand={{ name: company.name, logoUrl: company.logoUrl }}
+                onEdit={() => setOpenId(post.id)}
+                onPublish={() => setOpenId(post.id)}
+                onDuplicate={() => void duplicatePost(post)}
+                onDelete={() => void removePost(post.id)}
+                post={{
+                  caption: post.body?.trim() || postLabel(post),
+                  mediaUrl: post.mediaUrl,
+                  mediaType: postMediaType(post),
+                  scheduledAt: post.publish?.scheduledAt || post.request?.scheduledAt,
+                  createdAt: tsToMillis(post.createdAt),
+                  status: <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground">{stageLabel(post)}</span>,
+                }}
+              />
+            </div>
+          )}
           itemActions={(post) => postActions(post)}
         />
         )}

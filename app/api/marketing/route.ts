@@ -299,6 +299,15 @@ export async function POST(request: Request) {
     return json({ flow })
   }
 
+  // social: save an edited social post's words.
+  if (body.action === "social") {
+    const post = flow.social?.posts.find((item) => item.id === body.id)
+    if (!post) return json({ error: "That post doesn't exist." }, 404)
+    post.text = String(body.text ?? post.text).trim().slice(0, 3000)
+    await ref.set({ flow: withoutUndefined({ ...flow, updatedAt: new Date().toISOString() }) }, { merge: true })
+    return json({ flow })
+  }
+
   if (body.action === "email") {
     const email = flow.emails?.find((item) => item.id === body.id)
     if (!email) return json({ error: "That email doesn't exist." }, 404)
