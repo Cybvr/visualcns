@@ -68,7 +68,7 @@ export function MobileHome() {
 
       {steps.length > 0 && (
         <section aria-labelledby="mobile-setup-heading">
-          <h3 id="mobile-setup-heading" className="text-lg font-semibold">Get ready to sell</h3>
+          <h3 id="mobile-setup-heading" className="text-lg font-semibold">Grow your business</h3>
           <p className="mt-1 text-muted-foreground">Use this guide to get {company.name} up and running</p>
           <span className="mt-3 inline-flex rounded-full border border-border px-3 py-1 text-sm tabular-nums text-muted-foreground">
             {loading && !flow ? "…" : `${completed} / ${steps.length} completed`}
