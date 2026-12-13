@@ -97,7 +97,7 @@ export function MobileHome() {
           <ol className="mt-4 overflow-hidden rounded-2xl border border-border bg-card">
             {steps.map((step) => (
               <li key={step.key} className="border-b border-border last:border-b-0">
-                <Link href={step.href} className="flex items-center gap-4 px-4 py-4 outline-none transition-colors hover:bg-muted/50 focus-visible:bg-muted/50">
+                <Link href={step.href} className="flex items-center gap-3 px-4 py-2.5 outline-none transition-colors hover:bg-muted/50 focus-visible:bg-muted/50">
                   <span
                     className={cn(
                       "flex size-7 shrink-0 items-center justify-center rounded-full",
