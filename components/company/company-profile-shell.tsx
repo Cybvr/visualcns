@@ -107,7 +107,7 @@ function MenuGroup({ icon: Icon, label, items, active }: {
           onClick={() => setOpen((value) => !value)}
           isActive={active !== null && !open}
           tooltip={label}
-          className="h-8 gap-2 px-2 max-md:h-12 max-md:min-h-12 max-md:gap-3 max-md:px-3 max-md:text-[17px] [&>svg]:size-[18px] [&>svg]:max-md:size-5"
+          className="h-8 gap-2 px-2 max-md:h-12 max-md:min-h-12 max-md:gap-3 max-md:px-3 max-md:text-sm [&>svg]:size-[18px] [&>svg]:max-md:size-5"
         >
           <Icon className="h-4 w-4" />
           <span className="sidebar-nav-label">{label}</span>
@@ -363,7 +363,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
           asChild
           isActive={isActive}
           tooltip={item.label}
-          className="h-8 gap-2 px-2 max-md:h-12 max-md:min-h-12 max-md:gap-3 max-md:px-3 max-md:text-[17px] [&>svg]:size-[18px] [&>svg]:max-md:size-5"
+          className="h-8 gap-2 px-2 max-md:h-12 max-md:min-h-12 max-md:gap-3 max-md:px-3 max-md:text-sm [&>svg]:size-[18px] [&>svg]:max-md:size-5"
         >
           <CompanySidebarLink href={sectionHref(item.key)}>
             {item.key === "ngai" ? (

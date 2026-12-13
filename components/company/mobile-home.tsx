@@ -8,6 +8,7 @@ import { useCompanyPage } from "@/components/company/company-page-context"
 import { useCompanyNgai } from "@/components/company/ngai-panel"
 import { has, useFlow } from "@/components/company/sections/marketing-flow"
 import { useStoreScope } from "@/components/company/sections/ecommerce-sections"
+import { useNgaiChats } from "@/components/ngai/use-ngai-chats"
 import { useStoreData } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
@@ -25,12 +26,15 @@ export function MobileHome() {
   const scope = useStoreScope()
   const { products, store, bank, orders, loading } = useStoreData(scope)
   const can = (key: string) => sections.some((item) => item.key === key)
+  const { chats } = useNgaiChats(8)
   const firstName = ngai?.firstName
 
   const steps: Step[] = [
     can("marketing") && { key: "research", label: "Research your business", done: has(flow, "research"), href: sectionHref("marketing") },
     can("leads") && { key: "leads", label: "Find your first leads", done: has(flow, "customers"), href: sectionHref("leads") },
     can("outreach") && { key: "emails", label: "Write your outreach emails", done: has(flow, "emails"), href: sectionHref("outreach") },
+    can("ads") && { key: "ads", label: "Write your ads", done: has(flow, "ads"), href: sectionHref("ads") },
+    can("sites") && { key: "website", label: "Create your website", done: Boolean(chats?.length), href: sectionHref("sites") },
     can("products") && { key: "product", label: "Add your first product", done: products.length > 0, href: can("create-product") ? sectionHref("create-product") : sectionHref("products") },
     can("storefront") && { key: "store", label: "Name your store", done: Boolean(store.storeName && store.storeName !== "Store"), href: sectionHref("storefront") },
     can("bank") && { key: "bank", label: "Connect a bank for payouts", done: Boolean(bank.last4 || bank.bankName), href: sectionHref("bank") },

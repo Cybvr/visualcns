@@ -1,5 +1,6 @@
 "use client"
 
+import { toast } from "sonner"
 import { useEffect, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, BadgeCheck, Check, ChevronRight, ChevronsUpDown, CircleCheck, Clock, Download, FileArchive, FileText, Landmark, Play, Plus, PlusCircle, Receipt, Send, Share2, Store, Ticket, UserRound, Users, Wallet, X } from "lucide-react"
@@ -258,11 +259,12 @@ export function ProductEditor({ product, categories, onBack, onSave, onDelete, o
   product: StoreProduct
   categories: string[]
   onBack: () => void
-  onSave: (next: StoreProduct) => void
+  onSave: (next: StoreProduct) => void | Promise<void>
   onDelete: () => void
   onPreview: (draft: StoreProduct) => void
   hideHeader?: boolean
 }) {
+  const [saving, setSaving] = useState(false)
   const [title, setTitle] = useState(product.title)
   const [type, setType] = useState(product.type)
   const [category, setCategory] = useState(product.category)
@@ -300,7 +302,32 @@ export function ProductEditor({ product, categories, onBack, onSave, onDelete, o
     tags,
   })
 
-  const dirty = JSON.stringify(draft()) !== JSON.stringify(product)
+  // Compared against the product as the editor would write it back, so a blank new
+  // product (no tags, no compare-at price) doesn't count as changed before anything is typed.
+  const saved = (): StoreProduct => ({
+    ...product,
+    compareAt: product.compareAt || undefined,
+    included: htmlToLines(linesToHtml(product.included)),
+    tags: product.tags ?? [],
+  })
+  const dirty = JSON.stringify(draft()) !== JSON.stringify(saved())
+
+  async function save() {
+    if (saving) return
+    if (!title.trim()) {
+      toast.error("Give the product a title first.")
+      document.getElementById("edit-title")?.focus()
+      return
+    }
+    setSaving(true)
+    try {
+      await onSave(draft())
+    } catch (caught) {
+      toast.error(caught instanceof Error ? caught.message : "Couldn't save the product.")
+    } finally {
+      setSaving(false)
+    }
+  }
 
   function reset() {
     setTitle(product.title)
@@ -323,12 +350,13 @@ export function ProductEditor({ product, categories, onBack, onSave, onDelete, o
           <Button variant="ghost" size="sm" onClick={() => onPreview(draft())}>Preview</Button>
         </div>
       )}
-      <form id="product-form" onSubmit={(event) => { event.preventDefault(); onSave(draft()) }} className="flex flex-col gap-5">
+      <form id="product-form" onSubmit={(event) => { event.preventDefault(); void save() }} className="flex flex-col gap-5">
         {dirty && (
-          <div className="flex flex-wrap items-center gap-2 self-start rounded-full bg-foreground py-1.5 pl-4 pr-1.5 text-background">
+          // Centred over the page and stuck under the header (the breadcrumb on desktop) while you scroll.
+          <div role="status" className="sticky top-[4.5rem] z-30 flex items-center gap-2 self-center whitespace-nowrap rounded-full bg-foreground py-1.5 pl-4 pr-1.5 text-background shadow-lg md:top-12">
             <span className="text-sm font-medium">Unsaved changes</span>
-            <button type="button" onClick={reset} className="rounded-full bg-background/15 px-3 py-1 text-sm font-medium text-background transition-colors hover:bg-background/25">Discard</button>
-            <button type="button" onClick={() => onSave(draft())} className="rounded-full bg-background px-4 py-1 text-sm font-semibold text-foreground">Save</button>
+            <button type="button" onClick={reset} disabled={saving} className="rounded-full bg-background/15 px-3 py-1 text-sm font-medium text-background transition-colors hover:bg-background/25 disabled:opacity-50">Discard</button>
+            <button type="submit" disabled={saving} className="rounded-full bg-background px-4 py-1 text-sm font-semibold text-foreground disabled:opacity-60">{saving ? "Saving…" : "Save"}</button>
           </div>
         )}
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">

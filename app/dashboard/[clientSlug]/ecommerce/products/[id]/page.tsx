@@ -50,9 +50,10 @@ export default function ProductPage() {
   const open = (target: StoreProduct) => router.push(`${companyPath}/ecommerce/products/${encodeURIComponent(target.id)}`)
 
   async function save(value: StoreProduct) {
-    if (!scope) return
+    if (!scope) throw new Error("Couldn't find this store. Reload and try again.")
     if (isNew) await addProduct(scope, value)
     else await updateProduct(value.id, value)
+    toast.success(isNew ? "Product added" : "Product saved")
     router.push(listHref)
   }
 
@@ -105,7 +106,7 @@ export default function ProductPage() {
         product={product ?? NEW_PRODUCT}
         categories={categories}
         onBack={() => router.push(listHref)}
-        onSave={(value) => { void save(value) }}
+        onSave={save}
         onDelete={() => { void remove() }}
         onPreview={(value) => setPreview(value)}
         hideHeader

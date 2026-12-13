@@ -205,6 +205,11 @@
       font-size: 2.25rem;
     }
   }
+  /* Phones keep the sizes we set: no browser font boosting on wide blocks. */
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
   body {
     @apply bg-background text-foreground;
   }
