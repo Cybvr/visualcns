@@ -98,9 +98,10 @@ export function SocialPostEditor({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+      {/* Phones: one column that scrolls as a whole, the words above the preview; wide screens: two panes that scroll apart. */}
+      <div className="flex min-h-0 flex-1 flex-col max-lg:overflow-y-auto lg:flex-row">
         {/* What it says. */}
-        <div className="min-h-0 min-w-0 flex-1 space-y-5 overflow-y-auto p-5 sm:p-6">
+        <div className="min-w-0 shrink-0 space-y-5 p-5 sm:p-6 lg:min-h-0 lg:flex-1 lg:shrink lg:overflow-y-auto">
           <Textarea
             value={value.text}
             onChange={(event) => onChange({ ...value, text: event.target.value })}
@@ -208,7 +209,7 @@ export function SocialPostEditor({
         </div>
 
         {/* How it reads there. */}
-        <aside aria-label={`${label} preview`} className="min-h-0 w-full shrink-0 overflow-y-auto border-t border-border bg-muted/40 p-5 sm:p-6 lg:w-[38%] lg:border-l lg:border-t-0">
+        <aside aria-label={`${label} preview`} className="w-full shrink-0 border-t border-border bg-muted/40 p-5 sm:p-6 lg:min-h-0 lg:w-[38%] lg:overflow-y-auto lg:border-l lg:border-t-0">
           <p className="flex items-center gap-2 text-sm font-medium text-foreground">
             {label} Preview
             <Info className="size-4 text-muted-foreground" aria-hidden="true" />
@@ -248,7 +249,7 @@ export function SocialPostEditor({
         </aside>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-4">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border bg-background px-5 py-4">
         <div className="flex flex-wrap items-center gap-2">{footerStart}</div>
         <div className="flex flex-wrap items-center gap-2">
           {onScheduledAtChange && (
