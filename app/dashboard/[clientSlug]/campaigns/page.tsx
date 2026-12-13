@@ -15,7 +15,7 @@ import { useRecordTitle } from "@/components/dashboard/page-title-context"
 import { SectionAddButton } from "@/components/company/section-add-button"
 import { TaskDetailSheet } from "@/components/company/task-detail-sheet"
 import { campaignGridCardProps, useCampaignShare } from "@/components/dashboard/campaign-grid-card"
-import { CampaignRowStatusControl, CampaignStatusButtons } from "@/components/dashboard/campaign-status-control"
+import { CampaignStatusButtons } from "@/components/dashboard/campaign-status-control"
 import { CollectionView } from "@/components/dashboard/collection-view"
 import { NewProjectDialog } from "@/components/dashboard/new-project-dialog"
 import { ProjectDetail } from "@/components/dashboard/project-detail"
@@ -104,6 +104,9 @@ export default function CampaignsPage() {
     const patched = { ...selectedProject, ...patch }
     setSelectedProject(patched)
     setAddedProjects((list) => [patched, ...list.filter((project) => project.id !== patched.id)])
+    // A new name belongs to the shell's own campaign list too, so refetch it now
+    // rather than leaving the old name in the sidebar until the next page load.
+    if (patch.title) void admin?.reload()
   }
 
   const jobTasks = selectedProject ? tasks.filter((task) => task.projectId === selectedProject.id) : []
@@ -333,7 +336,7 @@ export default function CampaignsPage() {
             row={(project) => ({
               subtitle: project.service || undefined,
               trailing: canManageCampaigns
-                ? <CampaignRowStatusControl status={project.status} onChange={(status) => void handleStatus(project, status)} />
+                ? <CampaignStatusButtons status={project.status} onChange={(status) => void handleStatus(project, status)} />
                 : (projectStatusMeta[project.status]?.label ?? undefined),
             })}
           />

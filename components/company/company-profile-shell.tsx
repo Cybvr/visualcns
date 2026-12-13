@@ -47,7 +47,7 @@ import {
 } from "@/components/ui/sidebar"
 import { cn } from "@/lib/utils"
 
-type MenuGroupItem = { key: string; label: string; href: string; /** Opens in a new window on larger screens. */ newWindow?: boolean; icon?: ComponentType<{ className?: string }>; count?: number; alert?: number }
+type MenuGroupItem = { key: string; label: string; href: string; /** Opens in a new window on larger screens. */ newWindow?: boolean; icon?: ComponentType<{ className?: string }>; count?: number; alert?: number; /** A green dot for a running campaign. */ running?: boolean }
 
 /** Icons for the pages under each menu heading. */
 const SUBMENU_ICONS: Record<string, ComponentType<{ className?: string }>> = {
@@ -124,7 +124,10 @@ function MenuGroup({ icon: Icon, label, items, active }: {
               <SidebarMenuSubButton asChild isActive={active === item.key} className="h-7 max-md:h-9">
                 <CompanySidebarLink href={item.href} {...(item.newWindow && !isMobile ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
                   {item.icon && <item.icon className="size-4 shrink-0 max-md:size-[18px]" aria-hidden="true" />}
-                  <span className="sidebar-nav-label">{item.label}</span>
+                  <span className="sidebar-nav-label min-w-0 flex-1 truncate">{item.label}</span>
+                  {item.running && (
+                    <span className="size-2 shrink-0 rounded-full bg-emerald-500" role="img" aria-label="Running" title="Running" />
+                  )}
                   {item.newWindow && <ArrowUpRight className="ml-auto size-4 shrink-0 text-muted-foreground" aria-label="Opens in a new window" />}
                   {item.count !== undefined && (
                     <span className="ml-auto inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-semibold tabular-nums text-primary-foreground">
@@ -379,7 +382,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
       const recent = [...projects].sort((a, b) => (tsToMillis(b.updatedAt) || tsToMillis(b.createdAt)) - (tsToMillis(a.updatedAt) || tsToMillis(a.createdAt))).slice(0, 8)
       const campaigns: MenuGroupItem[] = [
         { key: "all", label: "All", href: sectionHref("projects"), count: projects.length },
-        ...recent.map((project): MenuGroupItem => ({ key: project.id, label: project.title || "Untitled campaign", href: sectionHref("projects", { campaign: project.id }) })),
+        ...recent.map((project): MenuGroupItem => ({ key: project.id, label: project.title || "Untitled campaign", href: sectionHref("projects", { campaign: project.id }), running: project.status === "in-progress" })),
       ]
       return <MenuGroup key="projects" icon={CampaignsMark} label="Campaigns" items={campaigns} active={onPage && section === "projects" ? openCampaignId || "all" : null} />
     }
@@ -667,14 +670,6 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                           <BreadcrumbPage className={cn("truncate text-sm", recordTitle && "font-normal text-muted-foreground")}>{pageLabel}</BreadcrumbPage>
                         )}
                       </BreadcrumbItem>
-                      {recordTitle && recordTitle !== pageLabel && (
-                        <>
-                          <BreadcrumbSeparator />
-                          <BreadcrumbItem className="min-w-0">
-                            <BreadcrumbPage className="truncate text-sm font-semibold">{recordTitle}</BreadcrumbPage>
-                          </BreadcrumbItem>
-                        </>
-                      )}
                       {sectionCount !== null && <BreadcrumbItem className="shrink-0 text-base font-normal tabular-nums text-muted-foreground">{sectionCount}</BreadcrumbItem>}
                     </BreadcrumbList>
                   </div>
