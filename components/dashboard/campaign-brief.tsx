@@ -8,6 +8,7 @@ import { toast } from "sonner"
 import { useOptionalAgent } from "@/components/agent/agent-context"
 import { useOptionalCompanyPage } from "@/components/company/company-page-context"
 
+import { CampaignAds, CampaignAdsCount } from "@/components/company/sections/campaign-ads"
 import { CampaignBrandContext, postMediaType } from "@/components/dashboard/campaign-creatives"
 import { DateField, Pick, useCreatorBriefDraft } from "@/components/dashboard/creator-brief"
 import { PostCard } from "@/components/dashboard/post-card"
@@ -87,6 +88,7 @@ export function CampaignBrief({
   const [noticeDismissed, setNoticeDismissed] = useState(false)
   const [metric, setMetric] = useState<"visits" | "leads" | "reach">("visits")
   const [mainTab, setMainTab] = useState<"content" | "leads" | "ads">("content")
+  const [adsCount, setAdsCount] = useState(0)
   const [editingPost, setEditingPost] = useState<CampaignCreative | null>(null)
   useEffect(() => setTitle(project.title), [project.title])
   useEffect(() => setAbout(savedAbout), [savedAbout])
@@ -243,11 +245,12 @@ export function CampaignBrief({
 
           {/* The campaign's content, its leads and its ads, one tab each. */}
           <section aria-label="Content, leads and ads">
+            {companyPage && <CampaignAdsCount onChange={setAdsCount} />}
             <Tabs value={mainTab} onValueChange={(value) => setMainTab(value as "content" | "leads" | "ads")} className="gap-0">
               <TabsList variant="line">
                 <TabsTrigger value="content">Content <span className="text-xs tabular-nums opacity-70">{queue.length}</span></TabsTrigger>
                 <TabsTrigger value="leads">Leads <span className="text-xs tabular-nums opacity-70">{leads}</span></TabsTrigger>
-                <TabsTrigger value="ads">Ads</TabsTrigger>
+                <TabsTrigger value="ads">Ads <span className="text-xs tabular-nums opacity-70">{adsCount}</span></TabsTrigger>
               </TabsList>
 
               <TabsContent value="content" className="mt-4">
@@ -278,20 +281,17 @@ export function CampaignBrief({
               </TabsContent>
 
               <TabsContent value="ads" className="mt-4">
-                {adsView ?? (
+                {adsView ?? (companyPage ? (
+                  <CampaignAds />
+                ) : (
                   <div className="rounded-xl border border-border px-5 py-8">
                     <p className="text-sm font-medium text-foreground">No ads yet</p>
                     <p className="mt-1 text-sm text-muted-foreground">Ads written for this campaign will show here.</p>
                     <div className="mt-4 flex flex-wrap items-center gap-2">
                       <Button type="button" size="sm" onClick={() => agent?.setOpen(true)}>Write ads with Ngai</Button>
-                      {companyPage && (
-                        <Button asChild size="sm" variant="outline">
-                          <Link href={companyPage.sectionHref("ads")}>Open Ads</Link>
-                        </Button>
-                      )}
                     </div>
                   </div>
-                )}
+                ))}
               </TabsContent>
             </Tabs>
           </section>

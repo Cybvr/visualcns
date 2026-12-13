@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useState, type ReactNode } from "react"
-import { EllipsisVertical, ImagePlus, Pencil, Send } from "lucide-react"
+import { Clock, EllipsisVertical, ImagePlus, Pencil, Send } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -66,50 +66,17 @@ export function PostCard({ post, brand, actions, menu, headerAction, onPublish, 
   const at = post.scheduledAt ? new Date(post.scheduledAt) : null
   const timed = Boolean(at && !Number.isNaN(at.getTime()))
   const hasMenu = Boolean(post.href || onDuplicate || onDelete || menu)
-  return (
-    <article className={cn("flex gap-4 rounded-xl border border-border px-4 py-5 sm:gap-6 sm:px-5", className)}>
-      {/* When it goes out, and where it stands. */}
-      <div className="w-20 shrink-0 sm:w-24">
-        {timed && at ? (
-          <p className="text-sm font-semibold tabular-nums text-foreground">
-            {at.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}
-          </p>
-        ) : null}
-        <p className={cn("text-xs text-muted-foreground", timed && at && "mt-0.5")}>
-          {timed && at ? at.toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "Unscheduled"}
-        </p>
-        {post.status ? <div className="mt-1.5">{post.status}</div> : null}
-      </div>
-
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <ProfileAvatar name={brand.name} src={brand.logoUrl} />
-            <span className="truncate text-sm font-medium text-foreground">{brand.name || "Your brand"}</span>
-          </div>
-          {headerAction}
-        </div>
-
-        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start">
-          <div className="min-w-0 flex-1">
-            {post.title ? <p className="text-base font-semibold leading-snug text-foreground">{post.title}</p> : null}
-            {post.meta ? <div className={cn("text-sm text-muted-foreground", post.title && "mt-1")}>{post.meta}</div> : null}
-            <p className={cn("whitespace-pre-line text-sm leading-6 text-foreground", (post.title || post.meta) && "mt-1.5", !expanded && "line-clamp-3")}>{caption}</p>
-            {long && !expanded && (
-              <button type="button" onClick={() => setExpanded(true)} className="text-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
-                see more
-              </button>
-            )}
-          </div>
-          {/* Always square, whatever shape the picture is. Clicking it picks or replaces it. */}
-          {post.mediaUrl ? (
+  const created = post.createdAt ? `You created this ${timeAgo(post.createdAt)}` : "Not created yet"
+  // Always square, whatever shape the picture is. Clicking it picks or replaces it.
+  const media = (size: string) => (
+    post.mediaUrl ? (
             onMediaClick ? (
               <button
                 type="button"
                 onClick={onMediaClick}
                 aria-label="Replace image"
                 title="Replace image"
-                className="group aspect-square w-full max-w-64 shrink-0 overflow-hidden rounded-lg bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring sm:aspect-auto sm:size-36"
+                className={cn("group shrink-0 overflow-hidden rounded-lg bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring", size)}
               >
                 {post.mediaType === "video" ? (
                   <VideoThumbnail src={post.mediaUrl} />
@@ -119,7 +86,7 @@ export function PostCard({ post, brand, actions, menu, headerAction, onPublish, 
                 )}
               </button>
             ) : (
-              <span className="aspect-square w-full max-w-64 shrink-0 overflow-hidden rounded-lg bg-muted sm:aspect-auto sm:size-36">
+              <span className={cn("shrink-0 overflow-hidden rounded-lg bg-muted", size)}>
                 {post.mediaType === "video" ? (
                   <VideoThumbnail src={post.mediaUrl} />
                 ) : (
@@ -134,16 +101,14 @@ export function PostCard({ post, brand, actions, menu, headerAction, onPublish, 
               onClick={onMediaClick}
               aria-label="Add an image"
               title="Add an image"
-              className="flex aspect-square w-full max-w-64 shrink-0 items-center justify-center rounded-lg border border-dashed border-border bg-muted/30 text-muted-foreground outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring sm:aspect-auto sm:size-36"
+              className={cn("flex shrink-0 items-center justify-center rounded-lg border border-dashed border-border bg-muted/30 text-muted-foreground outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring", size)}
             >
               <ImagePlus className="size-5" aria-hidden="true" />
             </button>
-          ) : null}
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-muted-foreground">{post.createdAt ? `You created this ${timeAgo(post.createdAt)}` : "Not created yet"}</p>
-          {actions ?? (
+          ) : null
+  )
+  const actionsNode = (
+    actions ?? (
             <div className="flex items-center gap-1.5">
               {!hidePublish && (onPublish ? (
                 <Button type="button" variant="outline" size="sm" onClick={onPublish} aria-label="Publish now" title="Publish now">
@@ -182,10 +147,106 @@ export function PostCard({ post, brand, actions, menu, headerAction, onPublish, 
                 </DropdownMenu>
               )}
             </div>
-          )}
+          )
+  )
+  return (
+    <>
+    {/* Phones, as in Buffer: the time and the words beside a square of the picture, the actions in a footer under a rule. */}
+    <article className={cn("overflow-hidden rounded-2xl border border-border md:hidden", className)}>
+      <div className="flex gap-3 p-4">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <Clock className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span className="text-sm font-semibold tabular-nums text-foreground">
+              {timed && at ? `${at.toLocaleDateString(undefined, { month: "short", day: "numeric" })} · ${at.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}` : "Unscheduled"}
+            </span>
+            {post.status}
+          </div>
+          {post.title ? <p className="mt-2 text-sm font-semibold leading-snug text-foreground">{post.title}</p> : null}
+          <p className={cn("whitespace-pre-line text-sm leading-6 text-foreground line-clamp-3", post.title ? "mt-1" : "mt-2")}>{caption}</p>
+        </div>
+        {media("size-28")}
+      </div>
+      {/* As in Buffer, the footer is one ⋮ holding everything the post can do. */}
+      <div className="flex items-center justify-end gap-1 border-t border-border px-2 py-1">
+        {headerAction}
+        {actions ?? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="ghost" size="icon" aria-label="More" title="More">
+                <EllipsisVertical className="size-5" aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              {!hidePublish && (onPublish ? (
+                <DropdownMenuItem onSelect={onPublish}>Publish now</DropdownMenuItem>
+              ) : post.href ? (
+                <DropdownMenuItem asChild><Link href={post.href}>Publish now</Link></DropdownMenuItem>
+              ) : null)}
+              {onEdit ? (
+                <DropdownMenuItem onSelect={onEdit}>Edit</DropdownMenuItem>
+              ) : post.href ? (
+                <DropdownMenuItem asChild><Link href={post.href}>Edit</Link></DropdownMenuItem>
+              ) : null}
+              {post.href && (
+                <DropdownMenuItem asChild>
+                  <Link href={post.href}>Open in Social</Link>
+                </DropdownMenuItem>
+              )}
+              {onDuplicate && <DropdownMenuItem onSelect={onDuplicate}>Duplicate</DropdownMenuItem>}
+              {onDelete && (
+                <DropdownMenuItem onSelect={onDelete} className="text-destructive focus:text-destructive">Delete</DropdownMenuItem>
+              )}
+              {menu}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
+    </article>
+    <article className={cn("flex gap-4 rounded-xl border border-border px-4 py-5 max-md:hidden sm:gap-6 sm:px-5", className)}>
+      {/* When it goes out, and where it stands. */}
+      <div className="w-20 shrink-0 sm:w-24">
+        {timed && at ? (
+          <p className="text-sm font-semibold tabular-nums text-foreground">
+            {at.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}
+          </p>
+        ) : null}
+        <p className={cn("text-xs text-muted-foreground", timed && at && "mt-0.5")}>
+          {timed && at ? at.toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "Unscheduled"}
+        </p>
+        {post.status ? <div className="mt-1.5">{post.status}</div> : null}
+      </div>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <ProfileAvatar name={brand.name} src={brand.logoUrl} />
+            <span className="truncate text-sm font-medium text-foreground">{brand.name || "Your brand"}</span>
+          </div>
+          {headerAction}
+        </div>
+
+        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start">
+          <div className="min-w-0 flex-1">
+            {post.title ? <p className="text-base font-semibold leading-snug text-foreground">{post.title}</p> : null}
+            {post.meta ? <div className={cn("text-sm text-muted-foreground", post.title && "mt-1")}>{post.meta}</div> : null}
+            <p className={cn("whitespace-pre-line text-sm leading-6 text-foreground", (post.title || post.meta) && "mt-1.5", !expanded && "line-clamp-3")}>{caption}</p>
+            {long && !expanded && (
+              <button type="button" onClick={() => setExpanded(true)} className="text-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
+                see more
+              </button>
+            )}
+          </div>
+          {media("aspect-square w-full max-w-64 sm:aspect-auto sm:size-36")}
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-muted-foreground">{created}</p>
+          {actionsNode}
         </div>
       </div>
     </article>
+    </>
   )
 }
 

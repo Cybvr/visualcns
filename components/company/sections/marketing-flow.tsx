@@ -960,7 +960,7 @@ function AdOptionsMenu({
   )
 }
 
-function EditAdDialog({ ad, flow, act, open, onOpenChange }: { ad: Ad; flow: FlowState; act: Act; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function EditAdDialog({ ad, flow, act, open, onOpenChange }: { ad: Ad; flow: FlowState; act: Act; open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
     <SocialPostDialog
       open={open}
