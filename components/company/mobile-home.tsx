@@ -63,7 +63,7 @@ export function MobileHome() {
       {/* The same holiday offer as the website's header bar, opening this company's plans. */}
       <Link
         href={`/dashboard/${encodeURIComponent(company.slug || company.id)}/pricing`}
-        className="relative flex w-full items-center gap-3 overflow-hidden rounded-xl bg-[linear-gradient(120deg,#1e2a9c,#2337c6_55%,#0f1b7a)] px-3.5 py-2.5 text-white shadow-[0_8px_24px_rgba(30,42,156,0.25)] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="relative flex w-full items-center gap-3 overflow-hidden rounded-xl bg-[linear-gradient(120deg,#1e2a9c,#2337c6_55%,#0f1b7a)] px-3.5 py-2.5 text-white outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {/* Snowflakes scattered across the card, faint so the words stay easy to read. */}
         {SNOWFLAKES.map((flake, index) => (
