@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentProps, type ComponentType, type CSSProperties, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
-import { ArrowLeft, ArrowUpRight, ChevronDown, X, Inbox as InboxIcon, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
+import { ArrowLeft, ArrowUpRight, Check, ChevronDown, CirclePlus, MoreVertical, X, Inbox as InboxIcon, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
 
 import { CompanyNgaiProvider } from "@/components/agent/ngai"
 import { NgaiMark } from "@/components/agent/ngai-mark"
@@ -24,6 +24,7 @@ import { buildActivity, type ActivityItem } from "@/lib/activity"
 import { NavUser } from "@/components/nav-user"
 
 import { Button } from "@/components/ui/button"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb"
 import { invoiceIsOverdue } from "@/lib/invoice-reminders"
 import { tsToMillis } from "@/lib/tasks"
@@ -319,6 +320,49 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   // The icon beside the page label is the very icon the sidebar shows for that page:
   // the page's own submenu icon, else its group's mark, else the section's icon.
   const PageIcon = SUBMENU_ICONS[section] ?? breadcrumbGroup?.icon ?? sections.find((item) => item.key === section)?.icon
+  // Phones: the page's own header (as in Shopify) on every page but Home, which keeps its bar.
+  const showPageHeader = (isSettingsPage || isCheckoutPage || isPricingPage || isCartPage || isBrandKitPage || section !== "about") && Boolean(pageLabel) && !hidePageTitle
+  // The pages beside this one, for the title's dropdown on phones.
+  // The same sub-menu the sidebar shows for this page, with the same icons.
+  type SiblingPage = { key: string; label: string; href: string; icon?: ComponentType<{ className?: string }>; active: boolean }
+  const siblingPages: SiblingPage[] = (() => {
+    if (section === "projects") {
+      const recent = [...projects].sort((a, b) => (tsToMillis(b.updatedAt) || tsToMillis(b.createdAt)) - (tsToMillis(a.updatedAt) || tsToMillis(a.createdAt))).slice(0, 8)
+      return [
+        { key: "all", label: "All campaigns", href: sectionHref("projects"), icon: CampaignsMark, active: !openCampaignId },
+        ...recent.map((project) => ({ key: project.id, label: project.title || "Untitled campaign", href: sectionHref("projects", { campaign: project.id }), active: openCampaignId === project.id })),
+      ]
+    }
+    if (section === "email") {
+      const inboxBase = sectionHref("email")
+      const folder = inboxBase && pathname.startsWith(`${inboxBase}/`) ? pathname.slice(inboxBase.length + 1).split("/")[0] : "inbox"
+      return INBOX_FOLDERS.map((entry) => ({ key: entry.key, label: entry.label, href: entry.key === "inbox" ? inboxBase : `${inboxBase}/${entry.key}`, icon: entry.icon, active: entry.key === folder }))
+    }
+    return (breadcrumbGroup?.items ?? [])
+      .filter((entry) => entry.key !== "storefront" && sidebarSections.some((s) => s.key === entry.key))
+      .map((entry) => ({ key: entry.key, label: entry.label, href: sectionHref(entry.key as SectionItem["key"]), icon: SUBMENU_ICONS[entry.key], active: entry.key === section }))
+  })()
+  // Phones: the page's buttons sit in a sheet under ⋮; the one marked data-primary becomes the ⊕.
+  const [actionsOpen, setActionsOpen] = useState(false)
+  const [phoneActions, setPhoneActions] = useState({ primary: false, others: false })
+  useEffect(() => setActionsOpen(false), [pathname])
+  useEffect(() => {
+    const slot = document.getElementById("company-title-actions")
+    if (!slot) return
+    const read = () => {
+      const children = Array.from(slot.children)
+      setPhoneActions({
+        primary: children.some((child) => child.hasAttribute("data-primary")),
+        others: children.some((child) => !child.hasAttribute("data-primary")),
+      })
+    }
+    read()
+    const observer = new MutationObserver(read)
+    observer.observe(slot, { childList: true })
+    return () => observer.disconnect()
+  }, [showPageHeader, pathname])
+  const runPrimary = () => (document.querySelector("#company-title-actions > [data-primary]") as HTMLElement | null)?.click()
+
   // Each section shows once: on its own, or as the first page of its group, which then stands for the whole group.
   const menuSections = sidebarSections.filter((item) => {
     if (item.key === "ngai" || item.key === "billings") return false
@@ -510,12 +554,14 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
           {/* On desktop the header only holds the page's (screen-reader) title, so it takes no room. */}
           {/* Phones: a dark bar with the account on the left, the page (or, on Home, the company) in
               the middle and the bell on the right; the page sits under it as a rounded white sheet. */}
-          <header className="surface-nav sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 bg-card dark:bg-background px-4 dark text-foreground max-md:h-16 max-md:!bg-black max-md:text-white md:h-0 md:px-0 print:hidden">
+          {/* Phones: only Home keeps this black bar; other pages open straight onto their own header, as in Shopify. */}
+          <header className={cn("surface-nav sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 bg-card dark:bg-background px-4 dark text-foreground max-md:h-16 max-md:!bg-black max-md:text-white md:h-0 md:px-0 print:hidden", showPageHeader && "max-md:hidden")}>
             <div className="flex w-12 shrink-0 items-center md:hidden">
               <SidebarAccount header />
             </div>
             <div className="flex min-w-0 flex-1 items-center justify-center gap-1 md:justify-start md:gap-3">
-              <h1 className="surface-title flex min-w-0 items-center gap-2 truncate max-md:[--surface-title-size:19px] md:sr-only">
+              {/* Pages with their own phone header show the title there, not in this bar. */}
+              <h1 className={cn("surface-title flex min-w-0 items-center gap-2 truncate max-md:[--surface-title-size:19px] md:sr-only", showPageHeader && "max-md:sr-only")}>
                 {onPage && section === "about" && company.logoUrl && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={company.logoUrl} alt="" className="size-8 shrink-0 rounded-lg object-cover md:hidden" />
@@ -529,17 +575,61 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
             </div>
           </header>
           {/* The active section fills the content area below the header. */}
-          <div className="flex min-w-0 flex-1 max-md:bg-black">
+          <div className={cn("flex min-w-0 flex-1", !showPageHeader && "max-md:bg-black")}>
             <main className={cn(
-              "min-w-0 flex-1 bg-card dark:bg-background px-2 max-md:rounded-t-[1.75rem] max-md:px-4 sm:px-2 lg:px-3",
+              "min-w-0 flex-1 bg-card dark:bg-background px-2 max-md:px-4 sm:px-2 lg:px-3",
+              !showPageHeader && "max-md:rounded-t-[1.75rem]",
+              // With no bar above it, the page header clears the phone status bar.
+              showPageHeader && "max-md:pt-[env(safe-area-inset-top)]",
               // Ngai, as a page or a campaign tab, runs its composer down to the bottom edge; other pages keep room for the phone bar.
               section === "ngai" ? "pb-1 md:pb-1" : "pb-28 md:pb-24 has-[[data-ngai-page]]:pb-1 md:has-[[data-ngai-page]]:pb-1",
               // One top padding for every page, record or not, so pages line up under the breadcrumb.
               "pt-1 sm:pt-2 lg:pt-3",
             )}>
-              {(isSettingsPage || isCheckoutPage || isPricingPage || isCartPage || isBrandKitPage || section !== "about") && pageLabel && !hidePageTitle && (
-                <Breadcrumb className="-mx-2 -mb-1 flex items-center justify-between gap-3 bg-card px-2 pt-2 pb-1 max-md:hidden sm:-mx-2 sm:px-2 lg:-mx-3 lg:px-3">
-                  <div className="flex min-w-0 items-center gap-1">
+              {showPageHeader && (
+                <Breadcrumb className="-mx-2 -mb-1 flex items-center justify-between gap-3 bg-card px-2 pt-2 pb-1 max-md:mx-0 max-md:mb-2 max-md:px-0 max-md:pt-4 sm:-mx-2 sm:px-2 lg:-mx-3 lg:px-3">
+                  {/* Phones, as in Shopify: a big title that opens the pages beside it, ⊕ for the page's main action and ⋮ for the rest. */}
+                  <div className="flex min-w-0 flex-1 items-center gap-1 md:hidden">
+                    {/* An open record shows its own name below, so the heading stays the page's name; the
+                        dropdown is the way between pages, and the back arrow only stands in where there is none. */}
+                    {recordTitle && siblingPages.length <= 1 && (
+                      <Link href={sectionHref(section)} aria-label={`Back to ${pageLabel}`} className="-ml-2 flex size-10 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                        <ArrowLeft className="size-5" aria-hidden="true" />
+                      </Link>
+                    )}
+                    <span className="surface-record-title truncate">{pageLabel}</span>
+                    {siblingPages.length > 1 && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger className="ml-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Pages in ${breadcrumbGroup?.label}`}>
+                          <ChevronDown className="size-4" aria-hidden="true" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="max-h-[70svh] min-w-56 overflow-y-auto">
+                          {siblingPages.map((page) => (
+                            <DropdownMenuItem key={page.key} asChild>
+                              <Link href={page.href}>
+                                {page.icon ? <page.icon className="size-4 shrink-0" /> : <span className="size-4 shrink-0" aria-hidden="true" />}
+                                <span className="min-w-0 flex-1 truncate">{page.label}</span>
+                                {page.active && <Check className="size-4 shrink-0" aria-hidden="true" />}
+                              </Link>
+                            </DropdownMenuItem>
+                          ))}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
+                    <div className="ml-auto flex shrink-0 items-center">
+                      {phoneActions.primary && (
+                        <button type="button" aria-label="New" onClick={runPrimary} className="flex size-11 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                          <CirclePlus className="size-6" aria-hidden="true" />
+                        </button>
+                      )}
+                      {phoneActions.others && (
+                        <button type="button" aria-label="More actions" aria-expanded={actionsOpen} onClick={() => setActionsOpen(true)} className="flex size-11 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                          <MoreVertical className="size-6" aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex min-w-0 items-center gap-1 max-md:hidden">
                     {/* The way out of an open record, at the left of its breadcrumb. */}
                     {recordTitle && (
                       <Link
@@ -588,8 +678,29 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                       {sectionCount !== null && <BreadcrumbItem className="shrink-0 text-base font-normal tabular-nums text-muted-foreground">{sectionCount}</BreadcrumbItem>}
                     </BreadcrumbList>
                   </div>
-                  {/* Pages portal their own action buttons here, opposite the breadcrumb. */}
-                  <div id="company-title-actions" className="ml-auto flex shrink-0 items-center gap-2" />
+                  {/* Pages portal their own action buttons here, opposite the breadcrumb. On phones the same
+                      buttons sit in a sheet that rises from the bottom under ⋮, one per row, the ⊕ one left out. */}
+                  {actionsOpen && <div className="fixed inset-0 z-[69] bg-black/40 md:hidden" aria-hidden="true" onClick={() => setActionsOpen(false)} />}
+                  <div
+                    role={actionsOpen ? "dialog" : undefined}
+                    aria-label="Actions"
+                    onClick={(event) => {
+                      // A button that opens its own menu keeps the sheet up; anything else closes it.
+                      if (!(event.target as HTMLElement).closest("[aria-haspopup]")) setActionsOpen(false)
+                    }}
+                    className={cn(
+                      "md:contents",
+                      "max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-[70] max-md:rounded-t-[1.75rem] max-md:bg-card max-md:px-4 max-md:pb-[max(1.5rem,env(safe-area-inset-bottom))] max-md:pt-3 max-md:shadow-2xl max-md:transition-transform",
+                      actionsOpen ? "max-md:translate-y-0" : "max-md:invisible max-md:translate-y-full",
+                    )}
+                  >
+                    <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-muted-foreground/40 md:hidden" aria-hidden="true" />
+                    <p className="mb-2 text-lg font-semibold md:hidden">Actions</p>
+                    <div
+                      id="company-title-actions"
+                      className="ml-auto flex shrink-0 items-center gap-2 max-md:flex-col max-md:items-stretch max-md:[&>*]:w-full max-md:[&>*]:justify-start max-md:[&>[data-primary]]:hidden"
+                    />
+                  </div>
                 </Breadcrumb>
               )}
               {children}

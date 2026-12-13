@@ -31,7 +31,7 @@ export function TableFilterBar({ className, actions, createAction, ...props }: T
 
   const createButton = createAction && (
     createAction.href ? (
-      <Button asChild className={NEW_BUTTON_CLASS}>
+      <Button asChild data-primary className={NEW_BUTTON_CLASS}>
         <Link href={createAction.href} aria-label={createAction.label}>
           <Plus className="size-4" aria-hidden="true" />New
         </Link>
@@ -39,6 +39,7 @@ export function TableFilterBar({ className, actions, createAction, ...props }: T
     ) : (
       <Button
         type="button"
+        data-primary
         aria-label={createAction.label}
         disabled={createAction.disabled}
         onClick={createAction.onClick}
@@ -49,8 +50,8 @@ export function TableFilterBar({ className, actions, createAction, ...props }: T
     )
   )
 
-  // Phones show the same New button as larger screens.
-  const mobileCreate = createButton
+  // Phones: with the shell's header in place its ⊕ is the New button, so the search bar doesn't repeat it.
+  const mobileCreate = breadcrumbSlot ? undefined : createButton
 
   return (
     <>

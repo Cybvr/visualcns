@@ -261,6 +261,10 @@
   @media (min-width: 768px) {
     .dashboard-body .product-title-field { font-size: 1.5rem !important; }
   }
+  /* Phones: the campaign's name sits under the page heading, so it steps down to body-title size. */
+  @media (max-width: 767px) {
+    .dashboard-body .product-title-field.campaign-title-field { font-size: 0.875rem !important; line-height: 1.25rem !important; }
+  }
   /* The campaign's plain-text write-up: small type in a short box. Wins over the
      dashboard's inherited textarea sizing, which is more specific than one class. */
   .dashboard-body:not([data-slot="dialog-content"]) textarea.campaign-about-field {

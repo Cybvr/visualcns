@@ -110,7 +110,9 @@ export default function TrafficPage() {
       setNow(Date.now())
     } catch (loadError) {
       console.error("Error loading traffic:", loadError)
-      setError("Couldn't load site traffic. Try again.")
+      const code = (loadError as { code?: string })?.code
+      const detail = code || (loadError instanceof Error ? loadError.message : String(loadError))
+      setError(`Couldn't load site traffic. Try again. (${detail})`)
     } finally {
       setRefreshing(false)
     }

@@ -1767,7 +1767,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
       receivedRouteId && (tab === "inbox" || tab === "updates") && "max-w-none px-0 pt-0 pb-0 sm:px-0 sm:pt-0 sm:pb-0 lg:gap-0",
       mobileReaderOpen && "max-sm:px-0 max-sm:pt-0 max-sm:pb-0",
     )}>
-      {foldersInMenu && titleActions && createPortal(<Button type="button" onClick={() => openCompose()}><Plus aria-hidden="true" />Compose</Button>, titleActions)}
+      {foldersInMenu && titleActions && createPortal(<Button type="button" data-primary onClick={() => openCompose()}><Plus aria-hidden="true" />Compose</Button>, titleActions)}
       <nav className={cn("dashboard-sidebar hidden shrink-0 text-foreground lg:w-52 lg:flex-col", !inSidebar && !foldersInMenu && "lg:flex")} aria-label="Email folders">
         {!receivedRouteId && !selectedReceived && <Button type="button" size="lg" className="mb-3 w-fit justify-start gap-2 rounded-full px-4 shadow-none" onClick={() => openCompose()}>
           <Plus aria-hidden="true" />Compose

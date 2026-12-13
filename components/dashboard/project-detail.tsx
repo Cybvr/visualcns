@@ -27,6 +27,7 @@ import { type SidebarIcon } from "@/components/company/sidebar-takeover"
 import { watchCampaignCreatives, type CampaignCreative } from "@/lib/campaign-creatives"
 import { onRoster, watchCampaignPeople, type CampaignPerson } from "@/lib/campaign-people"
 import type { Invoice } from "@/lib/billing"
+import { formatClock, useCampaignClock } from "@/lib/campaign-clock"
 import { buildEmailComposeHref, siteUrl } from "@/lib/email-composer"
 import { deleteProjectWithTasks, renameProject, slugify, type Project } from "@/lib/projects"
 import { Stats } from "@/components/company/sections/section-stats"
@@ -412,7 +413,10 @@ export function ProjectDetail({
   const inSidebar = false
 
   const brand = useMemo(() => ({ name: project.client || clientName, logoUrl: project.logoUrl || clientLogoUrl }), [clientLogoUrl, clientName, project.client, project.logoUrl])
+  // PROTOTYPE: time the campaign has been running, counted while it is played.
+  const runningMs = useCampaignClock(project.id, project.status)
   const statsItems = [
+    { label: "Time running", value: <span className="tabular-nums">{formatClock(runningMs)}</span> },
     { label: "Leads", value: roster.length },
     { label: "Social posts", value: contentItems.length },
     { label: "Site visits", value: 1482 },

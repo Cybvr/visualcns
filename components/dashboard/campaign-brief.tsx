@@ -125,7 +125,7 @@ export function CampaignBrief({
     <form onSubmit={save} className="grid grid-cols-1 gap-x-8 pt-4 lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-start">
       <div className="min-w-0">
         {canEdit && (
-          <Input id={`campaign-title-${project.id}`} aria-label="Campaign title" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} className="product-title-field w-full" />
+          <Input id={`campaign-title-${project.id}`} aria-label="Campaign title" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} className="product-title-field campaign-title-field w-full" />
         )}
         {stats && stats.length > 0 && <Stats items={stats} className="mb-6 mt-4" />}
         {!canEdit && (project.about?.trim() ? (
