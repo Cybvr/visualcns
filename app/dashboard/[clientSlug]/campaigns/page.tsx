@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation"
 import { ChevronDown, ChevronUp, Eye, ListTodo, Megaphone } from "lucide-react"
 import { toast } from "sonner"
 
+import { useOptionalAgent } from "@/components/agent/agent-context"
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { PageActions } from "@/components/company/page-actions"
@@ -23,6 +24,7 @@ import { deleteProjectWithTasks, duplicateProject, getProject, isProjectArchived
 import { taskStatusMeta, tsToMillis } from "@/lib/tasks"
 
 export default function CampaignsPage() {
+  const agent = useOptionalAgent()
   const { company, projects: loadedProjects, admin, emptyProjectsLabel, tasks, tasksLoading, updateParams, setRecordOpen, invoices, sectionHref, mode, goToSection } = useCompanyPage()
   const share = useCampaignShare()
   // On the dashboard, the client's public page is one click from an open campaign.
@@ -254,6 +256,9 @@ export default function CampaignsPage() {
         </Button>
       )}
       <Button type="button" variant="outline" onClick={shareCampaign}>Share</Button>
+      {selectedProject && (
+        <Button type="button" onClick={() => agent?.setOpen(true)}>Ask Ngai</Button>
+      )}
       {selectedProject && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

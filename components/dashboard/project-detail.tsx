@@ -541,7 +541,7 @@ export function ProjectDetail({
                 <AnalyticsSkeleton scope="campaign" />
               )
             ) : tab === "about" ? (
-              <CampaignBrief project={project} canEdit={canEditCampaign} onPatched={onProjectPatched} stats={statsItems} />
+              <CampaignBrief project={project} canEdit={canEditCampaign} onPatched={onProjectPatched} stats={statsItems} content={contentItems} />
             ) : tab === "build" && embedded && canEditCampaign ? (
               <Ngai scope={{ kind: "campaign", campaign: { id: project.id, title: project.title } }} />
             ) : tab === "people" ? (
