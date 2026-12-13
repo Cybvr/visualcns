@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { House, Inbox, Mail, Menu, ReceiptText, Search } from "lucide-react"
+import { House, Inbox, Megaphone, Menu, Search } from "lucide-react"
 
 import { NgaiMark } from "@/components/agent/ngai-mark"
 import { useCompanyPage } from "@/components/company/company-page-context"
@@ -30,9 +30,8 @@ export function MobileNav() {
   if (hideMobileFooter) return null
 
   const items = [
-    { key: "about", label: "Home", icon: House, href: sectionHref("about") },
     { key: "email", label: "Inbox", icon: Inbox, href: sectionHref("email") },
-    { key: "billings", label: "Billing", icon: ReceiptText, href: sectionHref("billings") },
+    { key: "projects", label: "Campaigns", icon: Megaphone, href: sectionHref("projects") },
   ]
 
   return (
@@ -40,11 +39,24 @@ export function MobileNav() {
       aria-label="Dashboard"
       className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-center gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
     >
-      <button type="button" onClick={search.openSearch} aria-label="Search" className={cn(CIRCLE, "text-muted-foreground hover:text-foreground")}>
-        <Search className="size-5" aria-hidden="true" />
-      </button>
+      <Link
+        href={sectionHref("about")}
+        aria-label="Home"
+        aria-current={section === "about" ? "page" : undefined}
+        className={cn(CIRCLE, section === "about" ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground")}
+      >
+        <House className="size-5" aria-hidden="true" />
+      </Link>
 
       <div className="flex items-center gap-1 rounded-full border border-border bg-card/95 p-1.5 shadow-[0_6px_20px_rgba(15,23,42,0.12)] backdrop-blur">
+        <button
+          type="button"
+          onClick={search.openSearch}
+          aria-label="Search"
+          className={cn(ITEM, "text-muted-foreground hover:text-foreground")}
+        >
+          <Search className="size-5" aria-hidden="true" />
+        </button>
         {items.map(({ key, label, icon: Icon, href }) => {
           const active = section === key
           return (
