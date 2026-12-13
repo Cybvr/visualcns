@@ -107,7 +107,7 @@ function MenuGroup({ icon: Icon, label, items, active }: {
           onClick={() => setOpen((value) => !value)}
           isActive={active !== null && !open}
           tooltip={label}
-          className="h-8 gap-2 px-2 max-md:h-12 max-md:min-h-12 max-md:gap-3 max-md:px-3 max-md:text-sm [&>svg]:size-[18px] [&>svg]:max-md:size-5"
+          className="h-8 gap-2 px-2 max-md:h-10 max-md:min-h-10 max-md:gap-3 max-md:px-3 [&>svg]:size-[18px] [&>svg]:max-md:size-5"
         >
           <Icon className="h-4 w-4" />
           <span className="sidebar-nav-label">{label}</span>
@@ -119,7 +119,7 @@ function MenuGroup({ icon: Icon, label, items, active }: {
         <SidebarMenuSub>
           {items.map((item) => (
             <SidebarMenuSubItem key={item.key}>
-              <SidebarMenuSubButton asChild isActive={active === item.key} className="h-7 max-md:h-11">
+              <SidebarMenuSubButton asChild isActive={active === item.key} className="h-7 max-md:h-9">
                 <CompanySidebarLink href={item.href} {...(item.newWindow && !isMobile ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
                   {item.icon && <item.icon className="size-4 shrink-0 max-md:size-[18px]" aria-hidden="true" />}
                   <span className="sidebar-nav-label">{item.label}</span>
@@ -363,7 +363,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
           asChild
           isActive={isActive}
           tooltip={item.label}
-          className="h-8 gap-2 px-2 max-md:h-12 max-md:min-h-12 max-md:gap-3 max-md:px-3 max-md:text-sm [&>svg]:size-[18px] [&>svg]:max-md:size-5"
+          className="h-8 gap-2 px-2 max-md:h-10 max-md:min-h-10 max-md:gap-3 max-md:px-3 [&>svg]:size-[18px] [&>svg]:max-md:size-5"
         >
           <CompanySidebarLink href={sectionHref(item.key)}>
             {item.key === "ngai" ? (
@@ -418,7 +418,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
             </SidebarHeader>
             <SidebarContent className="max-md:pt-[max(0.75rem,env(safe-area-inset-top))]">
               <SidebarGroup className="group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2 !pt-1">
-                <SidebarMenu className="gap-0 max-md:gap-1.5 group-data-[collapsible=icon]:gap-1">
+                <SidebarMenu className="gap-0 max-md:gap-0.5 group-data-[collapsible=icon]:gap-1">
                   <SidebarTakeoverMenu sections={<>{menuSections.map((item) => renderItem(item))}</>} />
                 </SidebarMenu>
               </SidebarGroup>

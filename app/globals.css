@@ -894,6 +894,14 @@
     font-weight: 400 !important;
   }
 
+  /* On phones the menu fills the screen, so its labels are bigger and its rows shorter. */
+  @media (max-width: 767px) {
+    .dashboard-sidebar .sidebar-nav-label {
+      font-size: 1.0625rem !important;
+      line-height: 1.5rem !important;
+    }
+  }
+
   .dashboard-sidebar .sidebar-chat-label {
     font-size: 0.8125rem !important;
     line-height: 1.25rem !important;
