@@ -70,10 +70,12 @@ export function PostCard({ post, brand, actions, menu, headerAction, onPublish, 
     <article className={cn("flex gap-4 rounded-xl border border-border px-4 py-5 sm:gap-6 sm:px-5", className)}>
       {/* When it goes out, and where it stands. */}
       <div className="w-20 shrink-0 sm:w-24">
-        <p className="text-sm font-semibold tabular-nums text-foreground">
-          {timed && at ? at.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : "No time"}
-        </p>
-        <p className="mt-0.5 text-xs text-muted-foreground">
+        {timed && at ? (
+          <p className="text-sm font-semibold tabular-nums text-foreground">
+            {at.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}
+          </p>
+        ) : null}
+        <p className={cn("text-xs text-muted-foreground", timed && at && "mt-0.5")}>
           {timed && at ? at.toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "Unscheduled"}
         </p>
         {post.status ? <div className="mt-1.5">{post.status}</div> : null}
@@ -88,7 +90,7 @@ export function PostCard({ post, brand, actions, menu, headerAction, onPublish, 
           {headerAction}
         </div>
 
-        <div className="mt-3 flex items-start gap-4">
+        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start">
           <div className="min-w-0 flex-1">
             {post.title ? <p className="text-base font-semibold leading-snug text-foreground">{post.title}</p> : null}
             {post.meta ? <div className={cn("text-sm text-muted-foreground", post.title && "mt-1")}>{post.meta}</div> : null}
@@ -107,7 +109,7 @@ export function PostCard({ post, brand, actions, menu, headerAction, onPublish, 
                 onClick={onMediaClick}
                 aria-label="Replace image"
                 title="Replace image"
-                className="group hidden size-36 shrink-0 overflow-hidden rounded-lg bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring sm:block"
+                className="group aspect-square w-full max-w-64 shrink-0 overflow-hidden rounded-lg bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring sm:aspect-auto sm:size-36"
               >
                 {post.mediaType === "video" ? (
                   <VideoThumbnail src={post.mediaUrl} />
@@ -117,7 +119,7 @@ export function PostCard({ post, brand, actions, menu, headerAction, onPublish, 
                 )}
               </button>
             ) : (
-              <span className="hidden size-36 shrink-0 overflow-hidden rounded-lg bg-muted sm:block">
+              <span className="aspect-square w-full max-w-64 shrink-0 overflow-hidden rounded-lg bg-muted sm:aspect-auto sm:size-36">
                 {post.mediaType === "video" ? (
                   <VideoThumbnail src={post.mediaUrl} />
                 ) : (
@@ -132,7 +134,7 @@ export function PostCard({ post, brand, actions, menu, headerAction, onPublish, 
               onClick={onMediaClick}
               aria-label="Add an image"
               title="Add an image"
-              className="hidden size-36 shrink-0 items-center justify-center rounded-lg border border-dashed border-border bg-muted/30 text-muted-foreground outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring sm:flex"
+              className="flex aspect-square w-full max-w-64 shrink-0 items-center justify-center rounded-lg border border-dashed border-border bg-muted/30 text-muted-foreground outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring sm:aspect-auto sm:size-36"
             >
               <ImagePlus className="size-5" aria-hidden="true" />
             </button>
