@@ -74,9 +74,9 @@ export function MobileHome() {
             style={{ left: flake.left, top: flake.top, width: flake.size, height: flake.size, opacity: flake.opacity, transform: `rotate(${flake.rotate}deg)` }}
           />
         ))}
-        {/* The VisualCNS mark alone, no wordmark, straight on the blue. */}
+        {/* The VisualCNS mark alone, no wordmark, in white on the blue. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/visualhqlogo.svg" alt="VisualCNS" width={28} height={28} className="relative size-7 shrink-0 object-contain" />
+        <img src="/visualhqlogo.svg" alt="VisualCNS" width={28} height={28} className="relative size-7 shrink-0 object-contain brightness-0 invert" />
         <span className="relative min-w-0 flex-1">
           <span className="block text-sm font-semibold leading-5">Happy Holidays</span>
           <span className="block text-xs leading-4 text-white/80">10% off December plans</span>
