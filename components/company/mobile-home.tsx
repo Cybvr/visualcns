@@ -1,9 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import { Check, ChevronRight } from "lucide-react"
+import { ArrowRight, Check } from "lucide-react"
 
-import { NgaiMark } from "@/components/agent/ngai-mark"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { useCompanyNgai } from "@/components/company/ngai-panel"
 import { has, useFlow } from "@/components/company/sections/marketing-flow"
@@ -49,22 +48,20 @@ export function MobileHome() {
         Here&apos;s your activity
       </h2>
 
-      {ngai && (
-        <button
-          type="button"
-          onClick={() => { ngai.reset(); ngai.setOpen(true) }}
-          className="relative flex w-full items-center gap-3 overflow-hidden rounded-2xl bg-[linear-gradient(120deg,#1e2a9c,#2337c6_55%,#0f1b7a)] px-4 py-4 text-left text-white shadow-[0_8px_24px_rgba(30,42,156,0.25)] outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/15">
-            <NgaiMark className="size-6" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate font-semibold">Work with Ngai</span>
-            <span className="block truncate text-sm text-white/80">Grow {company.name} with your AI marketer</span>
-          </span>
-          <ChevronRight className="size-5 shrink-0 text-white/80" aria-hidden="true" />
-        </button>
-      )}
+      {/* The same holiday offer as the website's header bar, opening this company's plans. */}
+      <Link
+        href={`/dashboard/${encodeURIComponent(company.slug || company.id)}/pricing`}
+        className="flex w-full items-center gap-3 rounded-2xl bg-foreground px-4 py-4 text-background outline-none transition-colors hover:bg-foreground/90 focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">Happy Holidays</span>
+          <span className="block text-sm text-background/75">10% off December plans</span>
+        </span>
+        <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold">
+          Start now
+          <ArrowRight className="size-4" aria-hidden="true" />
+        </span>
+      </Link>
 
       {steps.length > 0 && (
         <section aria-labelledby="mobile-setup-heading">
