@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentProps, type ComponentType, type CSSProperties, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
-import { ArrowUpRight, Inbox as InboxIcon, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
+import { ArrowUpRight, ChevronDown, X, Inbox as InboxIcon, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
 
 import { CompanyNgaiProvider } from "@/components/agent/ngai"
 import { NgaiMark } from "@/components/agent/ngai-mark"
@@ -107,10 +107,12 @@ function MenuGroup({ icon: Icon, label, items, active }: {
           onClick={() => setOpen((value) => !value)}
           isActive={active !== null && !open}
           tooltip={label}
-          className="h-8 gap-2 px-2 max-md:h-12 max-md:min-h-12 max-md:gap-3 max-md:px-3 [&>svg]:size-[18px] [&>svg]:max-md:size-5"
+          className="h-8 gap-2 px-2 max-md:h-12 max-md:min-h-12 max-md:gap-3 max-md:px-3 max-md:text-[17px] [&>svg]:size-[18px] [&>svg]:max-md:size-5"
         >
           <Icon className="h-4 w-4" />
           <span className="sidebar-nav-label">{label}</span>
+          {/* Phones show which headings open, as the full-screen menu does. */}
+          <ChevronDown className={cn("ml-auto transition-transform md:hidden", open && "rotate-180")} aria-hidden="true" />
         </SidebarMenuButton>
       )}
       {open && !collapsed && (
@@ -206,6 +208,32 @@ function NgaiSidebarButton({ label, className, fallback }: { label: ReactNode; c
       <NgaiMark className="size-4 shrink-0" />
       {label}
     </button>
+  )
+}
+
+/** The foot of the full-screen menu on phones: Settings, a new order, and close. */
+function MobileMenuBar({ settingsHref, newOrderHref }: { settingsHref: string; newOrderHref?: string }) {
+  const { setOpenMobile, isMobile } = useSidebar()
+  if (!isMobile) return null
+  const circle = "flex size-14 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white outline-none transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-ring"
+  return (
+    <div className="flex shrink-0 items-center justify-center gap-3 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
+      <CompanySidebarLink href={settingsHref} aria-label="Settings" className={circle}>
+        <Settings className="size-6" aria-hidden="true" />
+      </CompanySidebarLink>
+      {newOrderHref && (
+        <CompanySidebarLink
+          href={newOrderHref}
+          className="flex h-14 items-center gap-2.5 rounded-full bg-[linear-gradient(120deg,#1e3fd0,#14209a)] px-6 text-lg font-medium text-white outline-none shadow-[0_8px_24px_rgba(30,63,208,0.35)] focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span className="flex size-7 items-center justify-center rounded-full bg-white text-[#1e3fd0]"><Plus className="size-4" strokeWidth={3} aria-hidden="true" /></span>
+          New order
+        </CompanySidebarLink>
+      )}
+      <button type="button" onClick={() => setOpenMobile(false)} aria-label="Close menu" className={circle}>
+        <X className="size-6" aria-hidden="true" />
+      </button>
+    </div>
   )
 }
 
@@ -335,7 +363,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
           asChild
           isActive={isActive}
           tooltip={item.label}
-          className="h-8 gap-2 px-2 max-md:h-12 max-md:min-h-12 max-md:gap-3 max-md:px-3 [&>svg]:size-[18px] [&>svg]:max-md:size-5"
+          className="h-8 gap-2 px-2 max-md:h-12 max-md:min-h-12 max-md:gap-3 max-md:px-3 max-md:text-[17px] [&>svg]:size-[18px] [&>svg]:max-md:size-5"
         >
           <CompanySidebarLink href={sectionHref(item.key)}>
             {item.key === "ngai" ? (
@@ -376,9 +404,10 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
         open={inSettings ? false : sidebarOpen}
         onOpenChange={(next) => { if (!inSettings) setSidebarOpen(next) }}
       >
-        <Sidebar collapsible="icon" className="dashboard-sidebar dark bg-sidebar text-muted-foreground group-data-[side=left]:!border-r-0 print:hidden">
+        {/* On phones the sidebar is the full-screen menu: no brand or search (the bar has its own), a bar of actions at the foot. */}
+        <Sidebar collapsible="icon" className="dashboard-sidebar dark bg-sidebar text-muted-foreground group-data-[side=left]:!border-r-0 max-md:!w-full max-md:!max-w-none max-md:bg-black print:hidden">
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden text-muted-foreground">
-            <SidebarHeader className="gap-0.5 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2 !pb-1">
+            <SidebarHeader className="gap-0.5 max-md:hidden group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2 !pb-1">
               <div className="flex h-9 items-center gap-2 group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:justify-center">
                 <div className="flex min-w-0 flex-1 items-center group-data-[collapsible=icon]:hidden">
                   <BrandLockup logoSize={18} className="min-w-0" textClassName="truncate" />
@@ -387,7 +416,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               </div>
               <CompanySearch />
             </SidebarHeader>
-            <SidebarContent>
+            <SidebarContent className="max-md:pt-[max(0.75rem,env(safe-area-inset-top))]">
               <SidebarGroup className="group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2 !pt-1">
                 <SidebarMenu className="gap-0 max-md:gap-1.5 group-data-[collapsible=icon]:gap-1">
                   <SidebarTakeoverMenu sections={<>{menuSections.map((item) => renderItem(item))}</>} />
@@ -442,7 +471,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               </nav>
             )}
             {/* The account and the bell live at the foot of the sidebar, not in the page header. */}
-            <div className={cn("flex items-center gap-1 px-2 pb-2 pt-2", footerSections.length > 0 ? "" : "mt-auto", inSettings && "md:hidden")}>
+            <div className={cn("flex items-center gap-1 px-2 pb-2 pt-2 max-md:hidden", footerSections.length > 0 ? "" : "mt-auto", inSettings && "md:hidden")}>
               <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
                 <SidebarAccount />
               </div>
@@ -453,6 +482,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               )}
             </div>
           </div>
+          <MobileMenuBar settingsHref={settingsBase} newOrderHref={sections.some((item) => item.key === "orders") ? `${sectionHref("orders")}/new` : undefined} />
           {!inSettings && <SidebarRail />}
         </Sidebar>
 
@@ -464,22 +494,30 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
             Always light inside: the sidebar is always dark, the work area never is. */}
         <SidebarInset className="light-surface min-h-0 overflow-y-auto bg-card [scrollbar-gutter:stable_both-edges] dark:bg-background [--shell-header-h:3.5rem] md:!m-2 md:!ml-0 md:!rounded-xl md:[clip-path:inset(0_round_0.75rem)] md:!shadow-none md:[--shell-gap:16px] md:[--shell-header-h:0px]">
           {/* On desktop the header only holds the page's (screen-reader) title, so it takes no room. */}
-          <header className="surface-nav sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 bg-card dark:bg-background px-4 text-foreground max-md:border-b max-md:border-border md:h-0 md:px-0 print:hidden">
-            <div className="flex min-w-0 items-center gap-1 md:gap-3">
-              <h1 className="surface-title flex min-w-0 items-baseline gap-2 truncate max-md:[--surface-title-size:17px] md:sr-only">
-                <span className="truncate">{pageLabel ?? company.name}</span>
-                {pageLabel && sectionCount !== null && <span className="shrink-0 text-xs font-normal tabular-nums text-muted-foreground">{sectionCount}</span>}
+          {/* Phones: a dark bar with the account on the left, the page (or, on Home, the company) in
+              the middle and the bell on the right; the page sits under it as a rounded white sheet. */}
+          <header className="surface-nav sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 bg-card dark:bg-background px-4 dark text-foreground max-md:h-16 max-md:!bg-black max-md:text-white md:h-0 md:px-0 print:hidden">
+            <div className="flex w-12 shrink-0 items-center md:hidden">
+              <SidebarAccount header />
+            </div>
+            <div className="flex min-w-0 flex-1 items-center justify-center gap-1 md:justify-start md:gap-3">
+              <h1 className="surface-title flex min-w-0 items-center gap-2 truncate max-md:[--surface-title-size:19px] md:sr-only">
+                {onPage && section === "about" && company.logoUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={company.logoUrl} alt="" className="size-8 shrink-0 rounded-lg object-cover md:hidden" />
+                )}
+                <span className="truncate">{onPage && section === "about" ? company.name : pageLabel ?? company.name}</span>
+                {pageLabel && section !== "about" && sectionCount !== null && <span className="shrink-0 text-xs font-normal tabular-nums text-muted-foreground">{sectionCount}</span>}
               </h1>
             </div>
-            {/* Phones keep the account up here, out of the floating bar. */}
-            <div className="ml-auto flex shrink-0 items-center md:hidden">
-              <SidebarAccount header />
+            <div className="flex w-12 shrink-0 items-center justify-end md:hidden">
+              {user && <NotificationsButton activity={activity} hrefFor={activityHref} />}
             </div>
           </header>
           {/* The active section fills the content area below the header. */}
-          <div className="flex min-w-0 flex-1">
+          <div className="flex min-w-0 flex-1 max-md:bg-black">
             <main className={cn(
-              "min-w-0 flex-1 bg-card dark:bg-background px-2 sm:px-2 lg:px-3",
+              "min-w-0 flex-1 bg-card dark:bg-background px-2 max-md:rounded-t-[1.75rem] max-md:px-4 sm:px-2 lg:px-3",
               // Ngai, as a page or a campaign tab, runs its composer down to the bottom edge; other pages keep room for the phone bar.
               section === "ngai" ? "pb-1 md:pb-1" : "pb-28 md:pb-6 has-[[data-ngai-page]]:pb-1 md:has-[[data-ngai-page]]:pb-1",
               recordOpen ? "pt-0 sm:pt-0" : "pt-1 sm:pt-2 lg:pt-3",
