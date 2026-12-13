@@ -17,8 +17,8 @@ const CIRCLE = "flex size-14 shrink-0 items-center justify-center rounded-full b
 const ITEM = "flex size-11 items-center justify-center rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring"
 
 /**
- * The dashboard on a phone: search in its own circle, a pill with the pages
- * people reach for, and Ngai on the right. Search opens a full screen of its own,
+ * The dashboard on a phone: Home in its own circle, a pill with search and the
+ * pages people reach for, and Ngai on the right. Search opens a full screen of its own,
  * and the menu button opens the full-screen menu.
  */
 export function MobileNav() {
@@ -33,7 +33,6 @@ export function MobileNav() {
   if (hideMobileFooter) return null
 
   const items = [
-    { key: "about", label: "Home", icon: House, href: sectionHref("about") },
     { key: "email", label: "Inbox", icon: Inbox, href: sectionHref("email") },
     { key: "projects", label: "Campaigns", icon: Megaphone, href: sectionHref("projects") },
   ]
@@ -46,17 +45,26 @@ export function MobileNav() {
         // Above the search screen, so the bar stays put while searching.
         className={cn("fixed inset-x-0 bottom-0 flex items-center justify-center gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden", search.open ? "z-[60]" : "z-30")}
       >
-        <button
-          type="button"
-          onClick={() => search.setOpen(!search.open)}
-          aria-label={search.open ? "Close search" : "Search"}
-          aria-pressed={search.open}
-          className={cn(CIRCLE, search.open && "bg-muted")}
+        <Link
+          href={sectionHref("about")}
+          onClick={closeSearch}
+          aria-label="Home"
+          aria-current={!search.open && section === "about" ? "page" : undefined}
+          className={cn(CIRCLE, !search.open && section === "about" ? "bg-muted" : "text-muted-foreground hover:text-foreground")}
         >
-          <Search className="size-6" aria-hidden="true" />
-        </button>
+          <House className="size-6" aria-hidden="true" />
+        </Link>
 
         <div className="flex items-center gap-1 rounded-full border border-border bg-card/95 p-1.5 shadow-[0_6px_20px_rgba(15,23,42,0.12)] backdrop-blur">
+          <button
+            type="button"
+            onClick={() => search.setOpen(!search.open)}
+            aria-label={search.open ? "Close search" : "Search"}
+            aria-pressed={search.open}
+            className={cn(ITEM, search.open ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground")}
+          >
+            <Search className="size-6" aria-hidden="true" />
+          </button>
           {items.map(({ key, label, icon: Icon, href }) => {
             const active = !search.open && section === key
             return (
