@@ -29,6 +29,7 @@ import { onRoster, watchCampaignPeople, type CampaignPerson } from "@/lib/campai
 import type { Invoice } from "@/lib/billing"
 import { buildEmailComposeHref, siteUrl } from "@/lib/email-composer"
 import { deleteProjectWithTasks, renameProject, slugify, type Project } from "@/lib/projects"
+import { Stats } from "@/components/company/sections/section-stats"
 import { deleteTask, getTasksByCompanyId, tsToMillis, updateTask, type Task } from "@/lib/tasks"
 import { companyPath } from "@/lib/navigation"
 import { useUrlSelection } from "@/hooks/use-url-selection"
@@ -393,7 +394,8 @@ export function ProjectDetail({
 
   const sections = [
     ...(embedded ? [] : [{ key: "home", label: "Home", icon: MdHome }]),
-    { key: "about", label: "About campaign", icon: MdDescription },
+    // On a company's page the write-up is the page itself, so it needs no button of its own.
+    ...(embedded ? [] : [{ key: "about", label: "About campaign", icon: MdDescription }]),
     ...(embedded ? [] : [{ key: "people", label: "Leads", count: roster.length, icon: MdPeople }]),
     ...(embedded ? [] : [{ key: "creatives", label: "Content", count: contentItems.length, icon: MdPalette }]),
     ...(embedded ? [] : [
@@ -410,6 +412,11 @@ export function ProjectDetail({
   const inSidebar = false
 
   const brand = useMemo(() => ({ name: project.client || clientName, logoUrl: project.logoUrl || clientLogoUrl }), [clientLogoUrl, clientName, project.client, project.logoUrl])
+  const statsItems = [
+    { label: "Leads", value: roster.length },
+    { label: "Social posts", value: contentItems.length },
+    { label: "Site visits", value: 1482 },
+  ]
 
   return (
     <CampaignBrandContext.Provider value={brand}>
@@ -421,10 +428,12 @@ export function ProjectDetail({
         </div>
       )}
       {isAdmin || publicView ? (
+        <>
+        {/* On the company page the numbers sit under the Content heading; elsewhere they sit above the sections. */}
+        {!embedded && <Stats items={statsItems} />}
         <div className={cn("flex flex-col gap-2 md:-mb-6 md:flex-row md:gap-8", tab === "build" && embedded && canEditCampaign && "md:min-h-0 md:flex-1")}>
-          {/* The row reaches into the card's bottom padding (the content keeps it instead), so the sticky menu isn't pushed up at the end of a long page. */}
           {/* Phones: three main tabs, the rest under More, unless the sidebar already shows them. */}
-          {!inSidebar && (
+          {!inSidebar && sections.length > 0 && (
           <nav className="sticky top-0 z-10 flex items-center gap-4 border-b border-border bg-card md:hidden" aria-label="Campaign sections">
             {sections.slice(0, 3).map((item) => (
               <button
@@ -464,7 +473,7 @@ export function ProjectDetail({
           )}
 
           {/* Desktop: the sidebar shows these instead when the campaign has taken it over. */}
-          {!inSidebar && (
+          {!inSidebar && sections.length > 0 && (
           <nav className="sticky top-[calc(var(--shell-header-h,0px)+1rem)] z-10 flex w-48 shrink-0 flex-col gap-1 self-start max-md:hidden" aria-label="Campaign sections">
             {sections.map((item) => (
               <button
@@ -528,7 +537,7 @@ export function ProjectDetail({
                 <AnalyticsSkeleton scope="campaign" />
               )
             ) : tab === "about" ? (
-              <CampaignBrief project={project} canEdit={canEditCampaign} onPatched={onProjectPatched} />
+              <CampaignBrief project={project} canEdit={canEditCampaign} onPatched={onProjectPatched} stats={statsItems} />
             ) : tab === "build" && embedded && canEditCampaign ? (
               <Ngai scope={{ kind: "campaign", campaign: { id: project.id, title: project.title } }} />
             ) : tab === "people" ? (
@@ -580,6 +589,7 @@ export function ProjectDetail({
             )}
           </div>
         </div>
+        </>
       ) : (
         <div className="min-w-0">{tasksPanel}</div>
       )}

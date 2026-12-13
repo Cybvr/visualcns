@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentProps, type ComponentType, type CSSProperties, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
-import { ArrowUpRight, ChevronDown, X, Inbox as InboxIcon, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
+import { ArrowLeft, ArrowUpRight, ChevronDown, X, Inbox as InboxIcon, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
 
 import { CompanyNgaiProvider } from "@/components/agent/ngai"
 import { NgaiMark } from "@/components/agent/ngai-mark"
@@ -24,6 +24,7 @@ import { buildActivity, type ActivityItem } from "@/lib/activity"
 import { NavUser } from "@/components/nav-user"
 
 import { Button } from "@/components/ui/button"
+import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb"
 import { invoiceIsOverdue } from "@/lib/invoice-reminders"
 import { tsToMillis } from "@/lib/tasks"
 import {
@@ -262,11 +263,23 @@ function SidebarAccount({ header = false }: { header?: boolean }) {
  * card on the tinted background and the page header inside the card.
  */
 export function CompanyProfileShell({ children }: { children: ReactNode }) {
-  const { company, sections, section, sectionHref, projects, tasks, invoices, contracts, documents, recordOpen, sectionCount } = useCompanyPage()
+  const { company, sections, section, sectionHref, projects, tasks, invoices, contracts, documents, sectionCount } = useCompanyPage()
   const { hidePageTitle, recordTitle } = usePageHeaderOverride()
   const { user } = useAuth()
   const pathname = usePathname()
   const openCampaignId = useSearchParams().get("campaign")
+  // The panel is the scroll container, so nothing resets it between pages: a page opened
+  // from a scrolled list kept the list's offset and showed up with its top cut off. Reset
+  // on the address, and again on the next frame in case the new page lays out taller.
+  useEffect(() => {
+    const reset = () => {
+      const inset = document.querySelector<HTMLElement>('[data-slot="sidebar-inset"]')
+      if (inset) inset.scrollTop = 0
+    }
+    reset()
+    const frame = requestAnimationFrame(reset)
+    return () => cancelAnimationFrame(frame)
+  }, [pathname, openCampaignId])
   // Dashboard company pages are /dashboard/{company}/...; the public company page is /{company}/....
   const segments = pathname.split("/").filter(Boolean)
   const baseIndex = segments[0] === "dashboard" ? 2 : 1
@@ -303,8 +316,9 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   const groupOf = (key: string) => MENU_GROUPS.find((group) => group.items.some((item) => item.key === key))
   // The page's breadcrumb trail: its group, then the page itself.
   const breadcrumbGroup = groupOf(section)
-  // The icon shown beside the page label, from the same map the sidebar uses.
-  const PageIcon = breadcrumbGroup?.icon ?? sections.find((item) => item.key === section)?.icon
+  // The icon beside the page label is the very icon the sidebar shows for that page:
+  // the page's own submenu icon, else its group's mark, else the section's icon.
+  const PageIcon = SUBMENU_ICONS[section] ?? breadcrumbGroup?.icon ?? sections.find((item) => item.key === section)?.icon
   // Each section shows once: on its own, or as the first page of its group, which then stands for the whole group.
   const menuSections = sidebarSections.filter((item) => {
     if (item.key === "ngai" || item.key === "billings") return false
@@ -519,31 +533,64 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
             <main className={cn(
               "min-w-0 flex-1 bg-card dark:bg-background px-2 max-md:rounded-t-[1.75rem] max-md:px-4 sm:px-2 lg:px-3",
               // Ngai, as a page or a campaign tab, runs its composer down to the bottom edge; other pages keep room for the phone bar.
-              section === "ngai" ? "pb-1 md:pb-1" : "pb-28 md:pb-6 has-[[data-ngai-page]]:pb-1 md:has-[[data-ngai-page]]:pb-1",
-              recordOpen ? "pt-0 sm:pt-0" : "pt-1 sm:pt-2 lg:pt-3",
+              section === "ngai" ? "pb-1 md:pb-1" : "pb-28 md:pb-24 has-[[data-ngai-page]]:pb-1 md:has-[[data-ngai-page]]:pb-1",
+              // One top padding for every page, record or not, so pages line up under the breadcrumb.
+              "pt-1 sm:pt-2 lg:pt-3",
             )}>
               {(isSettingsPage || isCheckoutPage || isPricingPage || isCartPage || isBrandKitPage || section !== "about") && pageLabel && !hidePageTitle && (
-                <nav aria-label="Breadcrumb" className="sticky top-0 z-30 -mx-2 -mb-3 flex items-center justify-between gap-3 bg-card px-2 pt-2 pb-1 max-md:hidden sm:-mx-2 sm:px-2 lg:-mx-3 lg:px-3">
-                  <div className="flex min-w-0 items-center gap-2 truncate text-sm">
-                    {PageIcon && <PageIcon className="size-4 shrink-0" aria-hidden="true" />}
-                    {breadcrumbGroup && pageLabel !== breadcrumbGroup.label && (
-                      <>
-                        <Link href={sectionHref(breadcrumbGroup.items[0].key as SectionItem["key"])} className="shrink-0 text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">{breadcrumbGroup.label}</Link>
-                        <span className="shrink-0 text-muted-foreground" aria-hidden="true">/</span>
-                      </>
+                <Breadcrumb className="-mx-2 -mb-1 flex items-center justify-between gap-3 bg-card px-2 pt-2 pb-1 max-md:hidden sm:-mx-2 sm:px-2 lg:-mx-3 lg:px-3">
+                  <div className="flex min-w-0 items-center gap-1">
+                    {/* The way out of an open record, at the left of its breadcrumb. */}
+                    {recordTitle && (
+                      <Link
+                        href={sectionHref(section)}
+                        aria-label={`Back to ${pageLabel}`}
+                        title={`Back to ${pageLabel}`}
+                        className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <ArrowLeft className="size-4" aria-hidden="true" />
+                      </Link>
                     )}
-                    <span className={cn("truncate text-sm", recordTitle ? "text-muted-foreground" : "font-semibold")}>{pageLabel}</span>
-                    {recordTitle && recordTitle !== pageLabel && (
-                      <>
-                        <span className="shrink-0 text-sm text-muted-foreground" aria-hidden="true">/</span>
-                        <span className="truncate text-sm font-semibold">{recordTitle}</span>
-                      </>
-                    )}
-                    {sectionCount !== null && <span className="shrink-0 text-base font-normal tabular-nums text-muted-foreground">{sectionCount}</span>}
+                    <BreadcrumbList className="min-w-0 gap-1.5 text-sm sm:gap-1.5">
+                      {PageIcon && (
+                        <BreadcrumbItem className="shrink-0">
+                          <PageIcon className="size-4" aria-hidden="true" />
+                        </BreadcrumbItem>
+                      )}
+                      {breadcrumbGroup && pageLabel !== breadcrumbGroup.label && (
+                        <>
+                          <BreadcrumbItem className="shrink-0">
+                            <BreadcrumbLink asChild>
+                              <Link href={sectionHref(breadcrumbGroup.items[0].key as SectionItem["key"])}>{breadcrumbGroup.label}</Link>
+                            </BreadcrumbLink>
+                          </BreadcrumbItem>
+                          <BreadcrumbSeparator />
+                        </>
+                      )}
+                      <BreadcrumbItem className="min-w-0">
+                        {/* With a record open, the page crumb goes back to its list. */}
+                        {recordTitle ? (
+                          <BreadcrumbLink asChild>
+                            <Link href={sectionHref(section)} className="truncate">{pageLabel}</Link>
+                          </BreadcrumbLink>
+                        ) : (
+                          <BreadcrumbPage className={cn("truncate text-sm", recordTitle && "font-normal text-muted-foreground")}>{pageLabel}</BreadcrumbPage>
+                        )}
+                      </BreadcrumbItem>
+                      {recordTitle && recordTitle !== pageLabel && (
+                        <>
+                          <BreadcrumbSeparator />
+                          <BreadcrumbItem className="min-w-0">
+                            <BreadcrumbPage className="truncate text-sm font-semibold">{recordTitle}</BreadcrumbPage>
+                          </BreadcrumbItem>
+                        </>
+                      )}
+                      {sectionCount !== null && <BreadcrumbItem className="shrink-0 text-base font-normal tabular-nums text-muted-foreground">{sectionCount}</BreadcrumbItem>}
+                    </BreadcrumbList>
                   </div>
                   {/* Pages portal their own action buttons here, opposite the breadcrumb. */}
                   <div id="company-title-actions" className="ml-auto flex shrink-0 items-center gap-2" />
-                </nav>
+                </Breadcrumb>
               )}
               {children}
             </main>

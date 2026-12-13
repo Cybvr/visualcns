@@ -28,9 +28,9 @@ export function NextStep({ step }: { step: Step | null | undefined }) {
 }
 
 /** Three key numbers for an area, side by side. */
-export function Stats({ items }: { items: { label: string; value: ReactNode; tone?: "bad" }[] }) {
+export function Stats({ items, className }: { items: { label: string; value: ReactNode; tone?: "bad" }[]; className?: string }) {
   return (
-    <dl className="mt-4 grid grid-cols-3 gap-3">
+    <dl className={cn("mt-4 grid grid-cols-3 gap-3", className)}>
       {items.map((item) => (
         <div key={item.label} className="min-w-0 rounded-lg bg-muted/50 p-4">
           <dt className="truncate text-xs text-muted-foreground">{item.label}</dt>

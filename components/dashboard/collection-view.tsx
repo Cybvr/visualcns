@@ -329,7 +329,12 @@ export function CollectionView<T>({
                 icon={icon}
                 subtitle={extra ? extra.subtitle : date ? undefined : subtitle}
                 description={extra?.description}
-                trailing={date ? collectionDate(date(item)) : extra?.trailing}
+                trailing={extra?.trailing !== undefined || date ? (
+                  <span className="flex items-center justify-end gap-3">
+                    {extra?.trailing}
+                    {date ? collectionDate(date(item)) : null}
+                  </span>
+                ) : undefined}
                 href={href}
                 onClick={onClick ? () => onClick() : undefined}
                 ariaLabel={ariaLabel}
@@ -358,8 +363,13 @@ export function CollectionView<T>({
                 title={title}
                 subtitle={extra ? extra.subtitle : date ? undefined : subtitle}
                 description={extra?.description}
-                // The date always sits on the right when the page has one.
-                trailing={date ? collectionDate(date(item)) : extra?.trailing}
+                // The date sits on the right when the page has one, after anything the row adds itself.
+                trailing={extra?.trailing !== undefined || date ? (
+                  <span className="flex items-center justify-end gap-3">
+                    {extra?.trailing}
+                    {date ? collectionDate(date(item)) : null}
+                  </span>
+                ) : undefined}
                 href={selecting ? undefined : href}
                 onClick={selecting ? (event) => selected.toggle(id, event.shiftKey) : onClick ? () => onClick() : undefined}
                 ariaLabel={selecting ? `${checked ? "Deselect" : "Select"} ${itemLabel}` : ariaLabel}

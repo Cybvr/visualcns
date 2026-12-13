@@ -5,7 +5,6 @@ import { CalendarCheck, CalendarClock, CalendarRange, Clapperboard, CreditCard, 
 import { toast } from "sonner"
 
 import { SocialIcon } from "@/components/company/social-icon"
-import { SettingsSection } from "@/components/dashboard/settings-section"
 import { TaskContent } from "@/components/dashboard/task-content"
 import { Button } from "@/components/ui/button"
 import { Combobox } from "@/components/ui/combobox"
@@ -84,21 +83,13 @@ export function CreatorBriefForm({ project, canEdit, value, onChange }: { projec
   if (!canEdit) return project.brief ? <CreatorBriefSummary brief={draft} /> : <p className="text-[15px] text-muted-foreground">Not written yet.</p>
 
   return (
-    <div>
-      <SettingsSection title="Campaign" icon={Target} defaultOpen>
-        <div className="space-y-4">
-          <Pick label="Platform" value={draft.platform} options={BRIEF_PLATFORMS} onChange={(platform) => set({ platform })} />
-          <Pick label="Goal" value={draft.goal} options={BRIEF_GOALS} onChange={(goal) => set({ goal })} />
-        </div>
-      </SettingsSection>
-      <SettingsSection title="Dates" icon={CalendarRange}>
-        <div className="space-y-4">
-          {/* No browser min on End date: inside a collapsed section an invalid date silently blocks Save.
-              A later start moves the end with it instead, and an earlier end pulls the start back. */}
-          <DateField label="Start date" value={draft.postFrom} onChange={(postFrom) => set(postFrom && draft.postTo && draft.postTo < postFrom ? { postFrom, postTo: postFrom } : { postFrom })} />
-          <DateField label="End date" value={draft.postTo} onChange={(postTo) => set(postTo && draft.postFrom && postTo < draft.postFrom ? { postTo, postFrom: postTo } : { postTo })} />
-        </div>
-      </SettingsSection>
+    <div className="space-y-4">
+      <Pick label="Platform" value={draft.platform} options={BRIEF_PLATFORMS} onChange={(platform) => set({ platform })} inline />
+      <Pick label="Goal" value={draft.goal} options={BRIEF_GOALS} onChange={(goal) => set({ goal })} inline />
+      {/* No browser min on End date: an invalid date silently blocks the save. A later start
+          moves the end with it instead, and an earlier end pulls the start back. */}
+      <DateField label="Start date" value={draft.postFrom} onChange={(postFrom) => set(postFrom && draft.postTo && draft.postTo < postFrom ? { postFrom, postTo: postFrom } : { postFrom })} inline />
+      <DateField label="End date" value={draft.postTo} onChange={(postTo) => set(postTo && draft.postFrom && postTo < draft.postFrom ? { postTo, postFrom: postTo } : { postTo })} inline />
     </div>
   )
 }
@@ -397,18 +388,20 @@ function Fact({ label, icon: Icon, children }: { label: string; icon: LucideIcon
   )
 }
 
-export function Pick({ label, value, options, onChange }: {
+export function Pick({ label, value, options, onChange, inline = false }: {
   label: string
   value: string
   options: readonly string[] | readonly { value: string; label: string }[]
   onChange: (value: string) => void
+  /** Label on the left, the control on the right: a settings row rather than a stacked field. */
+  inline?: boolean
 }) {
   const items = options.map((option) => (typeof option === "string" ? { value: option, label: option } : option))
   return (
-    <div className="space-y-2">
-      <Label>{label}</Label>
+    <div className={inline ? "flex items-center justify-between gap-3" : "space-y-2"}>
+      <Label className={inline ? "shrink-0" : undefined}>{label}</Label>
       <Select value={value} onValueChange={onChange}>
-        <SelectTrigger aria-label={label}><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label={label} className={inline ? "min-w-0" : undefined}><SelectValue /></SelectTrigger>
         <SelectContent>{items.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
       </Select>
     </div>
@@ -424,11 +417,11 @@ function Count({ label, value, onChange }: { label: string; value: number; onCha
   )
 }
 
-export function DateField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+export function DateField({ label, value, onChange, inline = false }: { label: string; value: string; onChange: (value: string) => void; inline?: boolean }) {
   return (
-    <div className="space-y-2">
-      <Label>{label}</Label>
-      <Input type="date" value={value} onChange={(event) => onChange(event.target.value)} aria-label={label} />
+    <div className={inline ? "flex items-center justify-between gap-3" : "space-y-2"}>
+      <Label className={inline ? "shrink-0" : undefined}>{label}</Label>
+      <Input type="date" value={value} onChange={(event) => onChange(event.target.value)} aria-label={label} className={inline ? "w-36 shrink-0" : undefined} />
     </div>
   )
 }

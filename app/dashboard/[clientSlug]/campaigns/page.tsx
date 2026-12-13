@@ -1,21 +1,25 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { ChevronRight, Eye, House, ListTodo, Megaphone } from "lucide-react"
+import { ChevronDown, ChevronUp, Eye, ListTodo, Megaphone } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
+import { PageActions } from "@/components/company/page-actions"
 import { Button } from "@/components/ui/button"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { ItemActionsMenu } from "@/components/dashboard/item-menu"
+import { useRecordTitle } from "@/components/dashboard/page-title-context"
 import { SectionAddButton } from "@/components/company/section-add-button"
 import { TaskDetailSheet } from "@/components/company/task-detail-sheet"
 import { campaignGridCardProps, useCampaignShare } from "@/components/dashboard/campaign-grid-card"
+import { CampaignRowStatusControl, CampaignStatusButtons } from "@/components/dashboard/campaign-status-control"
 import { CollectionView } from "@/components/dashboard/collection-view"
 import { NewProjectDialog } from "@/components/dashboard/new-project-dialog"
 import { ProjectDetail } from "@/components/dashboard/project-detail"
-import { deleteProjectWithTasks, duplicateProject, getProject, isProjectArchived, renameProject, setProjectArchived, type Project } from "@/lib/projects"
+import { deleteProjectWithTasks, duplicateProject, getProject, isProjectArchived, projectStatusMeta, renameProject, setProjectArchived, updateProject, type Project, type ProjectStatus } from "@/lib/projects"
 import { taskStatusMeta, tsToMillis } from "@/lib/tasks"
 
 export default function CampaignsPage() {
@@ -50,6 +54,15 @@ export default function CampaignsPage() {
     goToSection("social", { post: oldPostLink })
   }, [oldPostLink, goToSection])
   const [selectedProject, setSelectedProject] = useState<Project | null>(null)
+  // The open campaign reads as the last crumb in the page's breadcrumb bar.
+  useRecordTitle(selectedProject?.title)
+  const openCampaignId = selectedProject?.id
+  // Opening a campaign swaps the page in place, so the panel keeps the list's scroll
+  // position. Take it back to the top so the campaign starts at its heading.
+  useEffect(() => {
+    if (!openCampaignId) return
+    document.querySelector<HTMLElement>('[data-slot="sidebar-inset"]')?.scrollTo({ top: 0 })
+  }, [openCampaignId])
   const projectOpen = Boolean(selectedProject)
   useEffect(() => {
     setRecordOpen(projectOpen)
@@ -153,6 +166,39 @@ export default function CampaignsPage() {
     }
   }
 
+  /** Play, pause or stop a campaign, from its row in the list or its own header. */
+  async function handleStatus(project: Project, status: ProjectStatus) {
+    if (!canManageCampaigns || project.status === status) return
+    const previous = project.status
+    // Show the new state at once, then save it.
+    setAddedProjects((current) => [{ ...project, status }, ...current.filter((item) => item.id !== project.id)])
+    // The open campaign's header shows the same state, so it lights up with the row.
+    setSelectedProject((current) => current?.id === project.id ? { ...current, status } : current)
+    try {
+      await updateProject(project.id, { status })
+      if (admin) await admin.reload()
+    } catch (error) {
+      console.error("Error updating campaign status:", error)
+      setAddedProjects((current) => [{ ...project, status: previous }, ...current.filter((item) => item.id !== project.id)])
+      setSelectedProject((current) => current?.id === project.id ? { ...current, status: previous } : current)
+      toast.error("The campaign status could not be changed.")
+    }
+  }
+
+  /** What a campaign's menu offers, on its row and on its own page. */
+  function actionsFor(project: Project) {
+    return {
+      noun: "campaign",
+      name: project.title,
+      onRename: canManageCampaigns ? (title: string) => handleRename(project, title) : undefined,
+      onDuplicate: canManageCampaigns ? () => handleDuplicate(project) : undefined,
+      onArchive: canManageCampaigns && !isProjectArchived(project) ? () => handleArchive(project, true) : undefined,
+      onRestore: canManageCampaigns && isProjectArchived(project) ? () => handleArchive(project, false) : undefined,
+      extra: canManageCampaigns ? share.shareItem(project) : undefined,
+      onDelete: canDeleteCampaigns ? () => handleDelete(project) : undefined,
+    }
+  }
+
   async function handleDelete(project: Project) {
     if (!canDeleteCampaigns) return
     try {
@@ -185,49 +231,60 @@ export default function CampaignsPage() {
     }
   }
 
+  // The campaign's own page borrows the product page's header: back, preview, share,
+  // an Actions menu and a way to step through the other campaigns.
+  const openIndex = selectedProject ? projects.findIndex((item) => item.id === selectedProject.id) : -1
+  const previousCampaign = openIndex > 0 ? projects[openIndex - 1] : null
+  const nextCampaign = openIndex >= 0 && openIndex < projects.length - 1 ? projects[openIndex + 1] : null
+
+  function shareCampaign() {
+    void navigator.clipboard?.writeText(window.location.href)
+      .then(() => toast.success("Campaign link copied"), () => toast.error("Couldn't copy the link."))
+  }
+
+  const campaignActions = (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      {visitHref && (
+        <Button type="button" variant="outline" onClick={() => window.open(visitHref, "_blank", "noopener,noreferrer")}>
+          <Eye className="size-4" aria-hidden="true" />
+          Preview
+        </Button>
+      )}
+      <Button type="button" variant="outline" onClick={shareCampaign}>Share</Button>
+      {selectedProject && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant="outline">Actions</Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-44">
+            <ItemActionsMenu actions={actionsFor(selectedProject)} />
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+      {/* The campaign's state, where the campaign itself is open. */}
+      {selectedProject && canManageCampaigns && (
+        <CampaignStatusButtons
+          status={selectedProject.status}
+          onChange={(status) => void handleStatus(selectedProject, status)}
+        />
+      )}
+      <div className="flex items-center gap-1">
+        <Button type="button" variant="outline" size="icon" aria-label="Previous campaign" title="Previous campaign" disabled={!previousCampaign} onClick={() => previousCampaign && openCampaign(previousCampaign)}>
+          <ChevronUp className="size-4" aria-hidden="true" />
+        </Button>
+        <Button type="button" variant="outline" size="icon" aria-label="Next campaign" title="Next campaign" disabled={!nextCampaign} onClick={() => nextCampaign && openCampaign(nextCampaign)}>
+          <ChevronDown className="size-4" aria-hidden="true" />
+        </Button>
+      </div>
+    </div>
+  )
+
   return (
     <div className={selectedProject ? "mt-0" : "mt-5"}>
       {selectedProject ? (
         <div>
-          <div className="flex items-center justify-between gap-3 max-sm:justify-end">
-          <nav aria-label="Campaign breadcrumb" className="min-w-0 max-sm:hidden">
-            <ol className="flex min-w-0 items-center gap-1 text-sm">
-              <li className="flex shrink-0 items-center">
-                <Link
-                  href={sectionHref("about")}
-                  aria-label="Home"
-                  title="Home"
-                  className="flex size-9 items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <House className="size-4" aria-hidden="true" />
-                </Link>
-              </li>
-              <li className="flex shrink-0 items-center gap-1">
-                <ChevronRight className="size-4 text-muted-foreground/60" aria-hidden="true" />
-                <button
-                  type="button"
-                  onClick={closeCampaign}
-                  className="rounded-md px-2 py-2 text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  Campaigns
-                </button>
-              </li>
-              <li className="flex min-w-0 items-center gap-1" aria-current="page">
-                <ChevronRight className="size-4 shrink-0 text-muted-foreground/60" aria-hidden="true" />
-                <span className="min-w-0 truncate px-2 py-2 font-medium text-foreground">{selectedProject.title}</span>
-              </li>
-            </ol>
-          </nav>
-          {visitHref && (
-            <Button asChild variant="ghost" size="sm" className="shrink-0 max-sm:hidden">
-              <Link href={visitHref}>
-                <Eye className="size-4" aria-hidden="true" />
-                Visit
-              </Link>
-            </Button>
-          )}
-          </div>
-          <div className="mt-0 sm:mt-2">
+          <PageActions>{campaignActions}</PageActions>
+          <div className="mt-0">
             <ProjectDetail
               project={selectedProject}
               isAdmin={Boolean(admin)}
@@ -263,6 +320,7 @@ export default function CampaignsPage() {
             searchFields={(project) => [project.title, project.service, project.status, project.dueDate]}
             searchPlaceholder="Search campaigns"
             viewKey="company-campaigns"
+            fixedView="list"
             createAction={canCreate ? { label: "New campaign", onClick: () => setCreatingProject(true) } : undefined}
             empty={{
               icon: Megaphone,
@@ -270,18 +328,14 @@ export default function CampaignsPage() {
               action: canCreate ? <SectionAddButton label="New campaign" onClick={() => setCreatingProject(true)} /> : undefined,
             }}
             date={(project) => tsToMillis(project.updatedAt) || tsToMillis(project.createdAt)}
-            itemActions={(project) => ({
-              noun: "campaign",
-              name: project.title,
-              onRename: canManageCampaigns ? (title) => handleRename(project, title) : undefined,
-              onDuplicate: canManageCampaigns ? () => handleDuplicate(project) : undefined,
-              onArchive: canManageCampaigns && !isProjectArchived(project) ? () => handleArchive(project, true) : undefined,
-              onRestore: canManageCampaigns && isProjectArchived(project) ? () => handleArchive(project, false) : undefined,
-              extra: canManageCampaigns ? share.shareItem(project) : undefined,
-              onDelete: canDeleteCampaigns ? () => handleDelete(project) : undefined,
-            })}
+            itemActions={actionsFor}
             card={(project) => campaignGridCardProps(project, { onOpen: () => openCampaign(project) })}
-            row={(project) => ({ subtitle: project.service || undefined })}
+            row={(project) => ({
+              subtitle: project.service || undefined,
+              trailing: canManageCampaigns
+                ? <CampaignRowStatusControl status={project.status} onChange={(status) => void handleStatus(project, status)} />
+                : (projectStatusMeta[project.status]?.label ?? undefined),
+            })}
           />
         </>
       )}

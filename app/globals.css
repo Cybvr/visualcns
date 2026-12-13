@@ -261,6 +261,17 @@
   @media (min-width: 768px) {
     .dashboard-body .product-title-field { font-size: 1.5rem !important; }
   }
+  /* The campaign's plain-text write-up: small type in a short box. Wins over the
+     dashboard's inherited textarea sizing, which is more specific than one class. */
+  .dashboard-body:not([data-slot="dialog-content"]) textarea.campaign-about-field {
+    field-sizing: fixed !important;
+    height: 9rem !important;
+    min-height: 9rem !important;
+    max-height: 9rem !important;
+    font-size: 0.875rem !important;
+    line-height: 1.25rem !important;
+    padding: 0.5rem 0.75rem !important;
+  }
   .dashboard-body[data-slot="dialog-content"] :where(p, a, button, label, input, textarea, select, option, th, td) {
     font-family: inherit;
     font-size: inherit;
