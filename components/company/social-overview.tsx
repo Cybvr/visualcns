@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import { ChevronLeft, ImageIcon, ImagePlus, Loader2, X } from "lucide-react"
 import { toast } from "sonner"
 
+import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage, useSectionCount } from "@/components/company/company-page-context"
 import { formatWhen, PlatformPreviews, PublishPostDialog } from "@/components/company/publish-post-dialog"
 import { postLabel, postMediaType } from "@/components/dashboard/campaign-creatives"
@@ -149,6 +150,7 @@ export function PillFilter<T extends string>({ options, value, onChange }: { opt
  */
 export function SocialOverview() {
   const { company } = useCompanyPage()
+  const { user, appUser } = useAuth()
   const { info, reload, request } = useSocialAccounts(company.id)
   const [numbers, setNumbers] = useState<{ accounts: AccountNumbers[]; posts: PostNumbers[] }>({ accounts: [], posts: [] })
   const [posts, setPosts] = useState<CampaignCreative[]>([])
@@ -264,6 +266,11 @@ export function SocialOverview() {
     }
   }
 
+  // The card wears the signed-in person's profile: their avatar and name, and nothing else.
+  const profileName = appUser?.displayName || user?.displayName || company.name
+  const profileAvatar = appUser?.photoURL || user?.photoURL || company.logoUrl
+  const brandFor = (_post?: CampaignCreative) => ({ name: profileName, logoUrl: profileAvatar })
+
   const feedStart = feedFromId ? allPosts.find((post) => post.id === feedFromId) : undefined
   const feed = feedStart ? [feedStart, ...allPosts.filter((post) => post.id !== feedStart.id)] : []
   const editingPost = openId ? allPosts.find((post) => post.id === openId) : undefined
@@ -275,7 +282,27 @@ export function SocialOverview() {
         onOpenChange={(open) => { if (!open) setOpenId(null) }}
         title="Edit Post"
         initial={{ text: editingPost?.body ?? "", image: editingPost?.mediaUrl }}
-        brand={{ name: company.name, logoUrl: company.logoUrl }}
+        brand={brandFor()}
+        scheduledAt={editingPost?.plannedPublishAt ?? ""}
+        onScheduledAtChange={(value) => {
+          if (!editingPost) return
+          void updateCampaignCreative(editingPost.id, { plannedPublishAt: value })
+        }}
+        footerStart={(
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground"
+            onClick={() => {
+              if (!editingPost) return
+              void updateCampaignCreative(editingPost.id, { plannedPublishAt: "" })
+              setOpenId(null)
+            }}
+          >
+            Move to Drafts
+          </Button>
+        )}
         onSave={async (draft) => {
           if (!editingPost) return
           await updateCampaignCreative(editingPost.id, { body: draft.text, mediaUrl: draft.image ?? "" })
@@ -296,7 +323,7 @@ export function SocialOverview() {
         </div>
         <div className="space-y-10">
           {feed.map((post) => (
-            <PostCard key={post.id} post={post} name={company.name} when={formatWhen(new Date(postTime(post)).toISOString())} onOpen={() => setOpenId(post.id)} />
+            <PostCard key={post.id} post={post} name={profileName} when={formatWhen(new Date(postTime(post)).toISOString())} onOpen={() => setOpenId(post.id)} />
           ))}
         </div>
         {viewers}
@@ -373,7 +400,7 @@ export function SocialOverview() {
             // A narrow column of cards, with room under the filter bar.
             <div className="mx-auto max-w-3xl pt-6">
               <QueuePostCard
-                brand={{ name: company.name, logoUrl: company.logoUrl }}
+                brand={brandFor()}
                 onEdit={() => setOpenId(post.id)}
                 onPublish={() => setOpenId(post.id)}
                 onDuplicate={() => void duplicatePost(post)}

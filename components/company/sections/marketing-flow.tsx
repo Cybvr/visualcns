@@ -773,6 +773,23 @@ function SocialStep({ flow, act }: { flow: FlowState; act: Act }) {
         title="Edit Post"
         initial={{ text: editing?.text ?? "", image: editing?.image }}
         brand={brandOf(flow)}
+        scheduledAt={editing?.scheduledAt ?? ""}
+        onScheduledAtChange={(value) => { if (editing) void act({ action: "social", id: editing.id, scheduledAt: value }) }}
+        footerStart={(
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground"
+            onClick={() => {
+              if (!editing) return
+              void act({ action: "social", id: editing.id, scheduledAt: "" })
+              setEditing(null)
+            }}
+          >
+            Move to Drafts
+          </Button>
+        )}
         onSave={async (draft) => {
           if (!editing) return
           await act({ action: "social", id: editing.id, text: draft.text })
@@ -975,6 +992,7 @@ function AdRow({ ad, flow, act }: { ad: Ad; flow: FlowState; act: Act }) {
         image={ad.image}
         act={act}
         brand={brandOf(flow)}
+        onEdit={() => setEditing(true)}
         headerAction={(
           <AdOptionsMenu
             ad={ad}

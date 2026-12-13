@@ -1,16 +1,18 @@
 "use client"
 
 import { useEffect, useRef, useState, type ReactNode } from "react"
-import { ImagePlus, Info, Loader2, X } from "lucide-react"
+import { ImagePlus, Info, Loader2, Maximize2, Plus, X } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { MediaLightbox } from "@/components/ui/media-lightbox"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { CLIENT_FILE_MAX_BYTES, uploadFileToStorage } from "@/lib/documents"
+import { mediaKindForUrl } from "@/lib/media"
 import { platformInfo, platformLabel } from "@/lib/social"
 import { cn } from "@/lib/utils"
 
@@ -68,6 +70,7 @@ export function SocialPostEditor({
 }: SocialPostEditorProps) {
   const input = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
+  const [lightbox, setLightbox] = useState(false)
   const limit = platformInfo(platform)?.limit ?? Infinity
   const over = Number.isFinite(limit) && value.text.length > limit
   const ready = value.text.trim().length > 0 && !over
@@ -148,39 +151,56 @@ export function SocialPostEditor({
             </div>
           )}
 
-          {/* The picture, dropped in or picked. */}
-          {value.image ? (
-            <div className="relative inline-block">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={value.image} alt="" className="max-h-64 rounded-lg border border-border object-cover" />
-              <button
-                type="button"
-                aria-label="Remove image"
-                title="Remove image"
-                onClick={() => onChange({ ...value, image: undefined })}
-                className="absolute -right-2 -top-2 grid size-7 place-items-center rounded-full bg-foreground text-background"
-              >
-                <X className="size-4" aria-hidden="true" />
-              </button>
-            </div>
-          ) : (
+          {/* The media, square and small, with a tile to swap it. */}
+          <div className="flex flex-wrap items-start gap-3">
+            {value.image && (
+              <div className="relative">
+                <div className="aspect-square w-40 overflow-hidden rounded-lg border border-border bg-muted">
+                  {mediaKindForUrl(value.image) === "video" ? (
+                    <video src={value.image} controls playsInline className="size-full object-cover" />
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={value.image} alt="" className="size-full object-cover" />
+                  )}
+                </div>
+                <button
+                  type="button"
+                  aria-label="View full size"
+                  title="View full size"
+                  onClick={() => setLightbox(true)}
+                  className="absolute bottom-2 left-2 grid size-7 place-items-center rounded-full bg-black/55 text-white outline-none transition-colors hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Maximize2 className="size-3.5" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Remove image"
+                  title="Remove image"
+                  onClick={() => onChange({ ...value, image: undefined })}
+                  className="absolute -right-2 -top-2 grid size-7 place-items-center rounded-full bg-foreground text-background"
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </button>
+              </div>
+            )}
             <button
               type="button"
               disabled={uploading}
               onClick={() => input.current?.click()}
-              className="flex aspect-[4/3] w-full max-w-xs flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-muted/30 px-4 text-center text-sm text-muted-foreground transition-colors hover:bg-muted/50"
+              className="flex aspect-square w-40 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-border bg-muted/30 px-2 text-center text-muted-foreground transition-colors hover:bg-muted/50"
             >
-              {uploading ? <Loader2 className="size-6 animate-spin" aria-hidden="true" /> : <ImagePlus className="size-6" aria-hidden="true" />}
-              {uploading ? "Uploading" : "Drag & drop or select an image"}
+              {uploading ? <Loader2 className="size-5 animate-spin" aria-hidden="true" /> : <ImagePlus className="size-5" aria-hidden="true" />}
+              <span className="text-xs leading-tight">{uploading ? "Uploading" : "Drag & drop or select a file"}</span>
             </button>
-          )}
+          </div>
           <input ref={input} type="file" accept="image/*" className="hidden" onChange={(event) => void upload(event.target.files?.[0])} />
 
           <div className="flex items-center justify-between gap-3 pt-1">
-            <Button type="button" variant="outline" size="sm" disabled={uploading} onClick={() => input.current?.click()}>
-              {uploading ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <ImagePlus className="size-4" aria-hidden="true" />}
-              {value.image ? "Replace image" : "Add image"}
-            </Button>
+            <div className="flex items-center gap-1">
+              <Button type="button" variant="ghost" size="icon" disabled={uploading} onClick={() => input.current?.click()} aria-label="Add a file" title="Add a file">
+                <Plus className="size-4" aria-hidden="true" />
+              </Button>
+            </div>
             <p className={cn("text-xs tabular-nums", over ? "text-destructive" : "text-muted-foreground")}>
               {value.text.length.toLocaleString()}{Number.isFinite(limit) ? ` / ${limit.toLocaleString()}` : ""}
             </p>
@@ -188,7 +208,7 @@ export function SocialPostEditor({
         </div>
 
         {/* How it reads there. */}
-        <aside aria-label={`${label} preview`} className="min-h-0 w-full shrink-0 overflow-y-auto border-t border-border bg-muted/40 p-5 sm:p-6 lg:w-[46%] lg:border-l lg:border-t-0">
+        <aside aria-label={`${label} preview`} className="min-h-0 w-full shrink-0 overflow-y-auto border-t border-border bg-muted/40 p-5 sm:p-6 lg:w-[38%] lg:border-l lg:border-t-0">
           <p className="flex items-center gap-2 text-sm font-medium text-foreground">
             {label} Preview
             <Info className="size-4 text-muted-foreground" aria-hidden="true" />
@@ -211,10 +231,12 @@ export function SocialPostEditor({
             <p className={cn("whitespace-pre-line px-4 pb-4 text-sm leading-6 text-foreground", !value.text.trim() && "text-muted-foreground")}>
               {value.text.trim() || (kind === "ad" ? "Your ad text preview" : "Your post preview")}
             </p>
-            {value.image && (
+            {value.image && (mediaKindForUrl(value.image) === "video" ? (
+              <video src={value.image} controls playsInline className="aspect-square w-full object-cover" />
+            ) : (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={value.image} alt="" className="w-full object-cover" />
-            )}
+              <img src={value.image} alt="" className="aspect-square w-full object-cover" />
+            ))}
             {kind === "ad" && (
               <div className="flex items-center justify-between gap-3 border-t border-border bg-muted/60 px-4 py-3">
                 <p className={cn("min-w-0 truncate text-sm font-semibold", value.headline ? "text-foreground" : "text-muted-foreground")}>{value.headline || "Headline"}</p>
@@ -247,6 +269,13 @@ export function SocialPostEditor({
           </Button>
         </div>
       </div>
+
+      {/* The picture at full size, from the corner of its square. */}
+      <MediaLightbox
+        items={value.image ? [{ id: "draft-media", title: "Post image", url: value.image, type: mediaKindForUrl(value.image) }] : []}
+        activeId={lightbox && value.image ? "draft-media" : null}
+        onChange={(id) => setLightbox(Boolean(id))}
+      />
     </div>
   )
 }
@@ -265,6 +294,8 @@ export function SocialPostDialog({
   platform,
   audiences,
   footerStart,
+  scheduledAt,
+  onScheduledAtChange,
   saveLabel,
   onSave,
   onDelete,
@@ -278,6 +309,9 @@ export function SocialPostDialog({
   platform?: string
   audiences?: { id: string; name: string }[]
   footerStart?: ReactNode
+  /** When it goes out, in the datetime-local shape. Passing a handler shows the picker. */
+  scheduledAt?: string
+  onScheduledAtChange?: (value: string) => void
   saveLabel?: string
   onSave: (draft: SocialDraft) => void | Promise<void>
   onDelete?: () => void
@@ -328,6 +362,8 @@ export function SocialPostDialog({
           platform={platform}
           audiences={audiences}
           footerStart={footerStart}
+          scheduledAt={scheduledAt}
+          onScheduledAtChange={onScheduledAtChange}
           onSave={save}
           saving={saving}
           saveLabel={saveLabel}

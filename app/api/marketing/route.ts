@@ -89,7 +89,7 @@ export async function GET(request: Request) {
   return json({ flow: stored?.flow ?? { website: caller.website } })
 }
 
-type Body = { companyId?: string; action?: string; step?: string; website?: string; id?: string; ids?: unknown[]; url?: string; subject?: string; body?: string; to?: string; keywords?: unknown[]; name?: string; audienceId?: string; headline?: string; text?: string; cta?: string; sent?: boolean; description?: string; country?: string; industry?: string; contactName?: string; contactTitle?: string; contactEmail?: string; contactLinkedin?: string }
+type Body = { companyId?: string; action?: string; step?: string; website?: string; id?: string; ids?: unknown[]; url?: string; subject?: string; body?: string; to?: string; keywords?: unknown[]; name?: string; audienceId?: string; headline?: string; text?: string; cta?: string; sent?: boolean; scheduledAt?: string; description?: string; country?: string; industry?: string; contactName?: string; contactTitle?: string; contactEmail?: string; contactLinkedin?: string }
 
 const REMOVABLE = ["customers", "people", "emails", "competitors", "ads"] as const
 const adFields = (body: Body, flow: FlowState) => ({
@@ -299,11 +299,17 @@ export async function POST(request: Request) {
     return json({ flow })
   }
 
-  // social: save an edited social post's words.
+  // social: save an edited social post's words, and when it is meant to go out.
   if (body.action === "social") {
     const post = flow.social?.posts.find((item) => item.id === body.id)
     if (!post) return json({ error: "That post doesn't exist." }, 404)
     post.text = String(body.text ?? post.text).trim().slice(0, 3000)
+    if (body.scheduledAt !== undefined) {
+      const scheduledAt = String(body.scheduledAt).trim().slice(0, 40)
+      // Moving a post back to drafts clears its slot.
+      if (scheduledAt) post.scheduledAt = scheduledAt
+      else delete post.scheduledAt
+    }
     await ref.set({ flow: withoutUndefined({ ...flow, updatedAt: new Date().toISOString() }) }, { merge: true })
     return json({ flow })
   }

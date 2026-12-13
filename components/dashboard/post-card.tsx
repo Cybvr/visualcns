@@ -82,14 +82,7 @@ export function PostCard({ post, brand, actions, menu, headerAction, onPublish, 
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full border border-border bg-background text-[11px] font-semibold text-foreground">
-              {brand.logoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={brand.logoUrl} alt="" className="size-full object-cover" />
-              ) : (
-                initialsFor(brand.name)
-              )}
-            </span>
+            <ProfileAvatar name={brand.name} src={brand.logoUrl} />
             <span className="truncate text-sm font-medium text-foreground">{brand.name || "Your brand"}</span>
           </div>
           {headerAction}
@@ -210,6 +203,22 @@ function PostAction({ href, label, icon, text }: { href?: string; label: string;
 
 function initialsFor(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "•"
+}
+
+/** The account's picture, with its initials standing in when there is none (or it will not load). */
+function ProfileAvatar({ name, src }: { name: string; src?: string }) {
+  const [failed, setFailed] = useState(false)
+  const broken = !src || failed
+  return (
+    <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full border border-border bg-muted text-xs font-semibold text-foreground">
+      {broken ? (
+        initialsFor(name)
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} className="size-full object-cover" />
+      )}
+    </span>
+  )
 }
 
 /** "2 days ago", for the line that says when the post was written. */

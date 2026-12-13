@@ -40,7 +40,7 @@ export function MediaLightbox({ items, activeId, onChange }: {
 
   return (
     <Dialog open={Boolean(item)} onOpenChange={(next) => { if (!next) onChange(null) }}>
-      <DialogContent className="max-w-none gap-0 border-0 bg-black/95 p-0 text-white sm:max-w-[min(96vw,72rem)] [&>button]:text-white">
+      <DialogContent className="max-w-none gap-0 border-0 bg-black/95! p-0 text-white sm:max-w-[min(96vw,72rem)] [&>button]:text-white">
         <DialogTitle className="sr-only">{item?.title ?? "Media"}</DialogTitle>
         <DialogDescription className="sr-only">Use the left and right arrow keys to move between media.</DialogDescription>
         {item && (
