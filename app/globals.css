@@ -1065,3 +1065,16 @@
   line-height: 20px;
   text-decoration: none !important;
 }
+/* Keep scrollable areas usable without displaying scrollbar tracks or thumbs. */
+html,
+body,
+* {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+*::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
