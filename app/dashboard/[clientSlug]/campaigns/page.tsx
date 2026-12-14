@@ -283,7 +283,7 @@ export default function CampaignsPage() {
   return (
     <div className={selectedProject ? "mt-0" : "mt-5"}>
       {selectedProject ? (
-        <div>
+        <div className="md:px-4">
           <PageActions>{campaignActions}</PageActions>
           <div className="mt-0">
             <ProjectDetail
