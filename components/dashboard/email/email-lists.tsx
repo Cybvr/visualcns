@@ -14,6 +14,7 @@ export type EmailListsProps = {
   editingListId: string | null
   editList: (list: ContactList) => void
   deleteList: (id: string) => void
+  exportList?: (list: ContactList) => void
   contactInitials: (name: string, email: string) => string
   contactAvatarTone: (value: string) => string
 }
@@ -41,6 +42,7 @@ export function EmailLists({
   editingListId,
   editList,
   deleteList,
+  exportList,
   contactInitials,
   contactAvatarTone,
 }: EmailListsProps) {
@@ -62,6 +64,7 @@ export function EmailLists({
               selected={editingListId === list.id}
               onOpen={() => editList(list)}
               onDelete={() => deleteList(list.id)}
+              onExport={exportList ? () => exportList(list) : undefined}
               deleteLabel={`Delete ${list.name}`}
               ariaLabel={`Open ${list.name}`}
             />

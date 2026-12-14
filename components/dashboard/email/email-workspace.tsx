@@ -1967,6 +1967,23 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
               editingListId={editingListId}
               editList={editList}
               deleteList={(id) => setPendingDelete({ kind: "list", ids: [id] })}
+              exportList={isAdmin ? (list) => {
+                const csvCell = (value: string) => {
+                  const safe = /^[\s]*[=+@\-\t\r]/.test(value) ? "'" + value : value
+                  return `"${safe.replace(/"/g, '""')}"`
+                }
+                const byEmail = new Map(contacts.map(contact => [contact.email.trim().toLowerCase(), contact.name]))
+                const rows = [["Name", "Email"], ...list.contactEmails.map(email => [byEmail.get(email.trim().toLowerCase()) || "", email])]
+                const csv = "\uFEFF" + rows.map(row => row.map(csvCell).join(",")).join("\r\n")
+                const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }))
+                const link = document.createElement("a")
+                link.href = url
+                link.download = `${list.name.replace(/[<>:"/\\|?*\x00-\x1f]/g, "-").trim() || "email-list"}.csv`
+                document.body.appendChild(link)
+                link.click()
+                link.remove()
+                window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+              } : undefined}
               contactInitials={contactInitials}
               contactAvatarTone={contactAvatarTone}
             />

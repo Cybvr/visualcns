@@ -1,6 +1,6 @@
 "use client"
 
-import { EllipsisVertical, Tag, Trash2 } from "lucide-react"
+import { Download, EllipsisVertical, Tag, Trash2 } from "lucide-react"
 
 import { CheckAvatar, MobileListRow, shortListDate } from "@/components/dashboard/compact-list-row"
 import { hasItemActions, ItemActionsMenu } from "@/components/dashboard/item-menu"
@@ -29,6 +29,7 @@ export type EmailListRowProps = {
   selected?: boolean
   onOpen: () => void
   onDelete?: () => void
+  onExport?: () => void
   deleteLabel: string
   deleteText?: string
   ariaLabel: string
@@ -60,6 +61,7 @@ export function EmailListRow({
   selected,
   onOpen,
   onDelete,
+  onExport,
   deleteLabel,
   deleteText = "Delete",
   ariaLabel,
@@ -81,7 +83,7 @@ export function EmailListRow({
   const actions = {
     noun: "email",
     name: subject || title,
-    extra: canSelect || canLabel || onDelete ? <>
+    extra: canSelect || canLabel || onDelete || onExport ? <>
       {canSelect && <DropdownMenuItem onSelect={() => onCheckedChange?.(!checked)}>{checked ? "Deselect" : "Select"}</DropdownMenuItem>}
       {canLabel && (
         <DropdownMenuSub>
@@ -114,7 +116,8 @@ export function EmailListRow({
           </DropdownMenuSubContent>
         </DropdownMenuSub>
       )}
-      {(canSelect || canLabel) && onDelete && <DropdownMenuSeparator />}
+      {onExport && <DropdownMenuItem onSelect={onExport}><Download className="size-4" />Export CSV</DropdownMenuItem>}
+      {(canSelect || canLabel || onExport) && onDelete && <DropdownMenuSeparator />}
       {onDelete && <DropdownMenuItem variant="destructive" onSelect={onDelete} aria-label={deleteLabel}>{deleteText}</DropdownMenuItem>}
     </> : undefined,
   }
