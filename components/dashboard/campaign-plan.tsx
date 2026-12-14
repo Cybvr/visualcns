@@ -5,13 +5,14 @@ import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 
 import { useOptionalCompanyPage } from "@/components/company/company-page-context"
-import { useFlow } from "@/components/company/sections/marketing-flow"
+import { EditAdDialog, useFlow } from "@/components/company/sections/marketing-flow"
 import { CollectionView } from "@/components/dashboard/collection-view"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import type { CampaignCreative } from "@/lib/campaign-creatives"
+import { SocialPostDialog } from "@/components/social/social-post-editor"
+import { updateCampaignCreative, type CampaignCreative } from "@/lib/campaign-creatives"
 import { campaignPlanFields, updateProject, type CampaignPlanFields, type Project } from "@/lib/projects"
 import { tsToMillis } from "@/lib/tasks"
 
@@ -35,9 +36,12 @@ export function CampaignPlan({ project, posts, onPatched }: {
   /** Takes the saved plan up to the page, so it shows before the campaign reloads. */
   onPatched?: (patch: Partial<Project>) => void
 }) {
-  const { flow, error } = useFlow()
+  const { flow, error, act } = useFlow()
   const companyPage = useOptionalCompanyPage()
   const [tab, setTab] = useState<Tab>("Overview")
+  const [editingAdId, setEditingAdId] = useState<string | null>(null)
+  const [editingPostId, setEditingPostId] = useState<string | null>(null)
+  const editingPost = posts.find(post => post.id === editingPostId)
   const [selected, setSelected] = useState<string[]>([])
   const [goal, setGoal] = useState("")
   const [plan, setPlan] = useState<CampaignPlanFields>(() => campaignPlanFields(project))
@@ -190,7 +194,7 @@ export function CampaignPlan({ project, posts, onPatched }: {
           })}
         </div>
       </fieldset></>}
-      {section && <fieldset disabled={locked} className="min-w-0 space-y-4">
+      {section && <fieldset className="min-w-0 space-y-4">
         {section === "Outreach" && <h3 className="font-semibold">Email recipients</h3>}
         <CollectionView
           className=""
@@ -212,7 +216,7 @@ export function CampaignPlan({ project, posts, onPatched }: {
             ...(section === "Outreach" ? { onClick: () => setSelected(ids => ids.includes(item.id) ? ids.filter(id => id !== item.id) : [...ids, item.id]) } : {}),
           })}
           columns={[
-            { header: section === "Outreach" ? "Contact" : section === "Leads" ? "Lead" : section === "Ads" ? "Ad" : "Post", cell: (item) => <span className="flex min-w-0 items-center gap-3"><input aria-label={`Select ${item.label}`} type="checkbox" checked={selected.includes(item.id)} onClick={event => event.stopPropagation()} onChange={() => setSelected(ids => ids.includes(item.id) ? ids.filter(id => id !== item.id) : [...ids, item.id])} />{item.thumbnail ? <img src={item.thumbnail} alt="" className="size-10 shrink-0 rounded object-cover" onError={event => { event.currentTarget.style.visibility = "hidden" }} /> : <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded bg-muted text-muted-foreground"><ImageIcon className="size-4" /></span>}<span className="min-w-0 truncate">{item.label}</span></span> },
+            { header: section === "Outreach" ? "Contact" : section === "Leads" ? "Lead" : section === "Ads" ? "Ad" : "Post", cell: (item) => <span className="flex min-w-0 items-center gap-3"><input aria-label={`Select ${item.label}`} type="checkbox" checked={selected.includes(item.id)} onClick={event => event.stopPropagation()} onChange={() => setSelected(ids => ids.includes(item.id) ? ids.filter(id => id !== item.id) : [...ids, item.id])} />{section === "Ads" || section === "Posts" ? <button type="button" aria-label={`Edit ${item.label}`} onClick={event => { event.stopPropagation(); if (section === "Ads") setEditingAdId(item.id.slice(3)); else setEditingPostId(item.id.slice(5)) }} className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded bg-muted text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">{item.thumbnail ? <img src={item.thumbnail} alt="" className="size-full object-cover" /> : <ImageIcon className="size-4" />}</button> : item.thumbnail ? <img src={item.thumbnail} alt="" className="size-10 shrink-0 rounded object-cover" onError={event => { event.currentTarget.style.visibility = "hidden" }} /> : <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded bg-muted text-muted-foreground"><ImageIcon className="size-4" /></span>}<span className="min-w-0 truncate">{item.label}</span></span> },
             { header: "Status", cell: (item) => item.status ? <Badge variant="secondary" className="max-w-full truncate rounded-full">{item.status}</Badge> : <span className="text-muted-foreground">—</span> },
             { header: "Date", cell: (item) => <span className="text-muted-foreground">{item.date ? new Date(item.date).toLocaleDateString() : "—"}</span> },
           ]}
@@ -266,6 +270,8 @@ export function CampaignPlan({ project, posts, onPatched }: {
         </fieldset>
       </aside>
       </div>
+      {flow && editingAdId && flow.ads?.find(ad => ad.id === editingAdId) && <EditAdDialog ad={flow.ads.find(ad => ad.id === editingAdId)!} flow={flow} act={act} open onOpenChange={open => { if (!open) setEditingAdId(null) }} />}
+      {editingPost && <SocialPostDialog open onOpenChange={open => { if (!open) setEditingPostId(null) }} title="Edit Post" initial={{ text: editingPost.body ?? "", image: editingPost.mediaUrl }} brand={{ name: companyPage?.company.name || "Your brand", logoUrl: companyPage?.company.logoUrl }} scheduledAt={editingPost.plannedPublishAt ?? ""} onScheduledAtChange={value => { void updateCampaignCreative(editingPost.id, { plannedPublishAt: value }) }} onSave={async draft => { await updateCampaignCreative(editingPost.id, { body: draft.text, mediaUrl: draft.image ?? "" }) }} />}
     </div>
   )
 }
