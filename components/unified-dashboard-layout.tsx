@@ -4,7 +4,7 @@ import dynamic from "next/dynamic"
 import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react"
 import Image from "next/image"
 import { usePathname, useRouter } from "next/navigation"
-import { BarChart3, Eye, FolderOpen, LineChart, LogOut, Megaphone, Plus, UserRound } from "lucide-react"
+import { BarChart3, Eye, FolderOpen, LineChart, LogOut, Plus } from "lucide-react"
 import { FiMail, FiUsers } from "react-icons/fi"
 import { AuthProvider, useAuth } from "@/components/auth-provider"
 import { AgentProvider } from "@/components/agent/agent-context"
@@ -28,14 +28,6 @@ const DASHBOARD_NAV: NavLink[] = [
   { label: "Analytics", href: "/admin/analytics", icon: BarChart3, adminOnly: true },
   { label: "Traffic", href: "/admin/traffic", icon: LineChart, adminOnly: true },
 ]
-
-/** Creators sign up by applying to a campaign: they see their campaigns and their account. */
-const CREATOR_NAV: NavLink[] = [
-  { label: "Campaigns", href: "/admin/projects", icon: Megaphone },
-  { label: "Account", href: "/admin/account", icon: UserRound },
-]
-
-const CREATOR_PATHS = /^\/admin\/(?:projects$|account(?:\/|$))/
 
 function UnifiedDashboardShell({ children, requireAdmin = false }: { children: ReactNode; requireAdmin?: boolean }) {
   const { user, appUser, role, isAdmin, isImpersonating, isViewingAs, impersonatedUser, stopViewingAs, loading, signOut, agencyStatus } = useAuth()
@@ -72,7 +64,6 @@ function UnifiedDashboardShell({ children, requireAdmin = false }: { children: R
   useEffect(() => {
     if (loading) return
     if (!user && !isTaskDetailRoute) router.replace(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`)
-    else if (role === "creator" && !CREATOR_PATHS.test(pathname ?? "")) router.replace("/admin/projects")
     else if (requireAdmin && !isAdmin) router.replace("/admin")
   }, [loading, user, isAdmin, role, pathname, requireAdmin, router, isTaskDetailRoute])
 
@@ -102,17 +93,6 @@ function UnifiedDashboardShell({ children, requireAdmin = false }: { children: R
 
   if (isAdmin && isImpersonating) return <AppEntryLoader phase="workspace" message="Loading your dashboard" />
   if (role === "client") return <Suspense><LegacyClientRedirect /></Suspense>
-
-  if (role === "creator") {
-    if (!CREATOR_PATHS.test(pathname ?? "")) return null
-    return (
-      <AgentProvider>
-        <PageTitleProvider>
-          <DashboardShell title="VisualCNS" navLinks={CREATOR_NAV} rootHref="/admin/projects">{children}</DashboardShell>
-        </PageTitleProvider>
-      </AgentProvider>
-    )
-  }
 
   if (!isAdmin) {
     return (

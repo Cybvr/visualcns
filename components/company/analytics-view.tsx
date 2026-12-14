@@ -10,7 +10,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton"
 import type { Invoice } from "@/lib/billing"
 import { creativeStatus, CREATIVE_STATUSES, type CampaignCreative } from "@/lib/campaign-creatives"
-import { PERSON_STATUSES, type CampaignPerson } from "@/lib/campaign-people"
 
 type AnalyticsScope =
   | { type: "company"; companyId: string }
@@ -26,26 +25,12 @@ const analyticsRanges: Array<{ value: AnalyticsRange; label: string; days: numbe
   { value: "all", label: "All time", days: null },
 ]
 
-const creatorChartConfig = {
-  creators: { label: "Leads", color: "var(--chart-1)" },
-} satisfies ChartConfig
-
 const contentChartConfig = {
   posts: { label: "Posts", color: "var(--chart-1)" },
 } satisfies ChartConfig
 
-const platformChartConfig = {
-  creators: { label: "Leads", color: "var(--chart-1)" },
-} satisfies ChartConfig
-
 const campaignChartConfig = {
-  creators: { label: "Leads", color: "var(--chart-1)" },
-  posts: { label: "Posts", color: "var(--chart-2)" },
-} satisfies ChartConfig
-
-const creatorPaymentChartConfig = {
-  paid: { label: "Leads paid", color: "var(--chart-1)" },
-  outstanding: { label: "Lead payments due", color: "var(--chart-3)" },
+  posts: { label: "Posts", color: "var(--chart-1)" },
 } satisfies ChartConfig
 
 const billingChartConfig = {
@@ -113,8 +98,8 @@ export function AnalyticsSkeleton({ scope }: { scope: "company" | "campaign" }) 
         <Skeleton className="h-11 w-full rounded-full sm:w-40" />
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {Array.from({ length: 4 }, (_, index) => (
+      <div className="grid grid-cols-2 gap-3">
+        {Array.from({ length: 2 }, (_, index) => (
           <div key={index} className="rounded-2xl bg-muted/60 px-4 py-4">
             <Skeleton className="h-7 w-16" />
             <Skeleton className="mt-2 h-4 w-28 max-w-full" />
@@ -123,10 +108,9 @@ export function AnalyticsSkeleton({ scope }: { scope: "company" | "campaign" }) 
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        {Array.from({ length: scope === "company" ? 6 : 5 }, (_, index) => {
-          const wide = scope === "company" ? index === 0 || index >= 3 : index >= 2
+        {Array.from({ length: scope === "company" ? 3 : 2 }, (_, index) => {
           return (
-            <section key={index} className={wide ? "rounded-2xl border border-border p-5 sm:p-6 xl:col-span-2" : "rounded-2xl border border-border p-5 sm:p-6"}>
+            <section key={index} className="rounded-2xl border border-border p-5 sm:p-6 xl:col-span-2">
               <Skeleton className="h-5 w-36" />
               <Skeleton className="mt-2 h-4 w-64 max-w-full" />
               <Skeleton className="mt-6 h-60 w-full rounded-xl" />
@@ -141,13 +125,11 @@ export function AnalyticsSkeleton({ scope }: { scope: "company" | "campaign" }) 
 /** The shared analytics surface, guarded so every caller can expose only its intended scope. */
 export function AnalyticsView({
   scope,
-  people,
   content,
   campaigns = [],
   invoices = [],
 }: {
   scope: AnalyticsScope
-  people: CampaignPerson[]
   content: CampaignCreative[]
   campaigns?: Array<{ id: string; title: string }>
   invoices?: Invoice[]
@@ -159,29 +141,14 @@ export function AnalyticsView({
   const selectedRange = analyticsRanges.find((option) => option.value === range) ?? analyticsRanges[2]
   const rangeStart = selectedRange.days === null ? null : now - selectedRange.days * 24 * 60 * 60 * 1000
   const isInRange = (time: number) => rangeStart === null || time >= rangeStart
-  const scopePeople = people.filter((person) => scope.type === "company"
-    ? person.companyId === scope.companyId
-    : person.projectId === scope.campaignId)
   const scopeContent = content.filter((post) => scope.type === "company"
     ? post.companyId === scope.companyId
     : post.projectId === scope.campaignId)
   const scopeInvoices = scope.type === "company"
     ? invoices
     : invoices.filter((invoice) => invoice.projectId === scope.campaignId)
-  const allScopedPeople = scopePeople.filter((person) => isInRange(person.createdAt?.toMillis() ?? 0))
   const allScopedContent = scopeContent.filter((post) => isInRange(post.createdAt?.toMillis() ?? 0))
   const allScopedInvoices = scopeInvoices.filter((invoice) => isInRange(invoiceTime(invoice)))
-  const scopedPeople = allScopedPeople.filter((person) => !term || [
-    person.handle,
-    person.app,
-    person.tier,
-    person.status,
-    person.category,
-    person.wave,
-    person.pay,
-    person.currency,
-    person.paid ? "paid" : "outstanding",
-  ].some((value) => String(value ?? "").toLowerCase().includes(term)))
   const scopedContent = allScopedContent.filter((post) => !term || [
     post.title,
     post.status,
@@ -204,9 +171,6 @@ export function AnalyticsView({
   const isCompany = scope.type === "company"
   const scopeId = isCompany ? scope.companyId : scope.campaignId
 
-  const totalReach = scopedPeople.reduce((sum, person) => sum + Math.max(0, person.followers || 0), 0)
-  const hasReachData = scopedPeople.some((person) => Math.max(0, person.followers || 0) > 0)
-  const livePosts = scopedPeople.filter((person) => person.status === "Posted").length
   const approvedPosts = scopedContent.filter((post) => creativeStatus(post) === "Approved").length
   const unpaidInvoices = currentInvoices.filter((invoice) => outstandingInvoiceAmount(invoice) > 0)
   const outstandingByCurrency = [...unpaidInvoices.reduce((totals, invoice) => {
@@ -219,63 +183,32 @@ export function AnalyticsView({
     ? outstandingByCurrency.map(([currency, amount]) => formatMoney(amount, currency)).join(" + ")
     : formatMoney(0, currentInvoices[0]?.currency || scopeInvoices[0]?.currency || "NGN")
 
-  const creatorData = PERSON_STATUSES.map((status) => ({
-    status,
-    creators: scopedPeople.filter((person) => person.status === status).length,
-  }))
-
   const contentData = CREATIVE_STATUSES.map((status) => ({
     status,
     posts: scopedContent.filter((post) => creativeStatus(post) === status).length,
   }))
 
-  const platformData = [...scopedPeople.reduce((platforms, person) => {
-    const platform = person.app?.trim() || "Other"
-    platforms.set(platform, (platforms.get(platform) || 0) + 1)
-    return platforms
-  }, new Map<string, number>())]
-    .map(([platform, creators]) => ({ platform, creators }))
-    .sort((a, b) => b.creators - a.creators)
-
   const campaignData = campaigns
     .map((campaign) => {
       const titleMatches = !term || campaign.title.toLowerCase().includes(term)
-      const campaignPeople = (titleMatches ? allScopedPeople : scopedPeople).filter((person) => person.projectId === campaign.id)
       const campaignContent = (titleMatches ? allScopedContent : scopedContent).filter((post) => post.projectId === campaign.id)
       return {
         campaign: campaign.title,
-        creators: campaignPeople.length,
         posts: campaignContent.length,
-        visible: !term || titleMatches || campaignPeople.length > 0 || campaignContent.length > 0,
+        visible: !term || titleMatches || campaignContent.length > 0,
       }
     })
-    .filter((campaign) => campaign.visible && campaign.creators + campaign.posts > 0)
-    .sort((a, b) => (b.creators + b.posts) - (a.creators + a.posts))
+    .filter((campaign) => campaign.visible && campaign.posts > 0)
+    .sort((a, b) => b.posts - a.posts)
     .slice(0, 8)
 
-  const paymentCampaigns = isCompany
+  const billingScope = isCompany
     ? campaigns
     : [{ id: scope.campaignId, title: "This campaign" }]
-  const creatorPaymentData = paymentCampaigns
-    .map((campaign) => {
-      const titleMatches = !term || campaign.title.toLowerCase().includes(term)
-      const creators = (titleMatches ? allScopedPeople : scopedPeople)
-        .filter((person) => person.projectId === campaign.id && Math.max(0, person.pay || 0) > 0)
-      return {
-        campaign: campaign.title,
-        paid: creators.filter((person) => person.paid).length,
-        outstanding: creators.filter((person) => !person.paid).length,
-        visible: !term || titleMatches || creators.length > 0,
-      }
-    })
-    .filter((campaign) => campaign.visible && campaign.paid + campaign.outstanding > 0)
-    .sort((a, b) => (b.paid + b.outstanding) - (a.paid + a.outstanding))
-    .slice(0, 8)
-
   const campaignIds = new Set(campaigns.map((campaign) => campaign.id))
   const billingCampaigns = isCompany && allScopedInvoices.some((invoice) => !invoice.projectId || !campaignIds.has(invoice.projectId))
-    ? [...paymentCampaigns, { id: "__other__", title: "Other invoices" }]
-    : paymentCampaigns
+    ? [...billingScope, { id: "__other__", title: "Other invoices" }]
+    : billingScope
   const billingData = billingCampaigns
     .flatMap((campaign) => {
       const titleMatches = !term || campaign.title.toLowerCase().includes(term)
@@ -303,16 +236,11 @@ export function AnalyticsView({
 
   const stats = [
     { value: outstandingValue, label: "Outstanding invoices", danger: hasOutstanding },
-    { value: hasReachData ? compactNumber(totalReach) : "—", label: "Potential reach", danger: false },
-    { value: `${livePosts}/${scopedPeople.length}`, label: "Leads posted", danger: false },
     { value: `${approvedPosts}/${scopedContent.length}`, label: "Posts approved", danger: false },
   ]
-  const hasPeopleOutsideRange = scopePeople.length > 0 && allScopedPeople.length === 0
   const hasContentOutsideRange = scopeContent.length > 0 && allScopedContent.length === 0
   const hasInvoicesOutsideRange = scopeInvoices.length > 0 && allScopedInvoices.length === 0
-  const hasActivityOutsideRange = (scopePeople.length > 0 || scopeContent.length > 0) && allScopedPeople.length === 0 && allScopedContent.length === 0
-  const hasCreatorPaymentsOutsideRange = scopePeople.some((person) => Math.max(0, person.pay || 0) > 0)
-    && !allScopedPeople.some((person) => Math.max(0, person.pay || 0) > 0)
+  const hasActivityOutsideRange = scopeContent.length > 0 && allScopedContent.length === 0
 
   const filters = (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -341,7 +269,7 @@ export function AnalyticsView({
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3">
         {stats.map((stat) => (
           <div key={stat.label} className="rounded-2xl bg-muted/60 px-4 py-4">
             <p className={`font-semibold tabular-nums tracking-[-0.02em] ${outstandingByCurrency.length > 1 && stat.label === "Outstanding invoices" ? "text-lg" : "text-2xl"} ${stat.danger ? "text-destructive" : "text-foreground"}`}>{stat.value}</p>
@@ -355,7 +283,7 @@ export function AnalyticsView({
           <section className="rounded-2xl border border-border p-5 sm:p-6 xl:col-span-2">
           <SectionHeader as="h3" title="Campaign activity" />
             {campaignData.length === 0 ? (
-              <EmptyChart>{term && (allScopedPeople.length || allScopedContent.length) ? "No campaign activity matches your search." : hasActivityOutsideRange ? "No campaign activity in this period." : "Add campaigns to compare activity."}</EmptyChart>
+              <EmptyChart>{term && allScopedContent.length ? "No campaign activity matches your search." : hasActivityOutsideRange ? "No campaign activity in this period." : "Add campaigns to compare activity."}</EmptyChart>
             ) : (
               <ChartContainer
                 id={`${scopeId}-campaign-activity`}
@@ -376,7 +304,6 @@ export function AnalyticsView({
                   />
                   <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
                   <ChartLegend content={<ChartLegendContent />} />
-                  <Bar dataKey="creators" fill="var(--color-creators)" radius={[0, 6, 6, 0]} />
                   <Bar dataKey="posts" fill="var(--color-posts)" radius={[0, 6, 6, 0]} />
                 </BarChart>
               </ChartContainer>
@@ -384,29 +311,7 @@ export function AnalyticsView({
           </section>
         )}
 
-        <section className="rounded-2xl border border-border p-5 sm:p-6">
-          <SectionHeader as="h3" title="Lead pipeline" />
-          <p className="mt-1 text-sm text-muted-foreground">
-            {isCompany ? "Where leads are across campaigns." : "Where leads are in the campaign."}
-          </p>
-          {scopedPeople.length === 0 ? (
-            <EmptyChart>{term && allScopedPeople.length ? "No leads match your search." : hasPeopleOutsideRange ? "No leads in this period." : "Add leads to see their progress."}</EmptyChart>
-          ) : (
-            <ChartContainer id={`${scopeId}-creator-pipeline`} config={creatorChartConfig} className="mt-6 min-h-60 w-full">
-              <BarChart accessibilityLayer data={creatorData} layout="vertical" margin={{ left: 4, right: 16 }}>
-                <CartesianGrid horizontal={false} />
-                <XAxis type="number" hide allowDecimals={false} />
-                <YAxis dataKey="status" type="category" tickLine={false} axisLine={false} width={72} />
-                <ChartTooltip cursor={false} content={<ChartTooltipContent hideLabel indicator="line" />} />
-                <Bar dataKey="creators" radius={[0, 6, 6, 0]}>
-                  {creatorData.map((row, index) => <Cell key={row.status} fill={chartColors[index]} />)}
-                </Bar>
-              </BarChart>
-            </ChartContainer>
-          )}
-        </section>
-
-        <section className="rounded-2xl border border-border p-5 sm:p-6">
+        <section className="rounded-2xl border border-border p-5 sm:p-6 xl:col-span-2">
           <SectionHeader as="h3" title="Content pipeline" />
           <p className="mt-1 text-sm text-muted-foreground">
             {isCompany ? "How campaign posts are moving through review." : "How this campaign's posts are moving through review."}
@@ -476,58 +381,6 @@ export function AnalyticsView({
           )}
         </section>
 
-        <section className="rounded-2xl border border-border p-5 sm:p-6 xl:col-span-2">
-          <SectionHeader as="h3" title="Lead payments" />
-          {creatorPaymentData.length === 0 ? (
-            <EmptyChart>{term && allScopedPeople.some((person) => Math.max(0, person.pay || 0) > 0) ? "No payments match your search." : hasCreatorPaymentsOutsideRange ? "No lead payments in this period." : "Add lead fees to track payments."}</EmptyChart>
-          ) : (
-            <ChartContainer
-              id={`${scopeId}-creator-payments`}
-              config={creatorPaymentChartConfig}
-              className="mt-6 min-h-60 w-full"
-              style={{ height: Math.max(240, creatorPaymentData.length * 48) }}
-            >
-              <BarChart accessibilityLayer data={creatorPaymentData} layout="vertical" margin={{ left: 4, right: 24 }}>
-                <CartesianGrid horizontal={false} />
-                <XAxis type="number" hide allowDecimals={false} />
-                <YAxis
-                  dataKey="campaign"
-                  type="category"
-                  tickLine={false}
-                  axisLine={false}
-                  width={116}
-                  tickFormatter={(value: string) => value.length > 18 ? `${value.slice(0, 17)}…` : value}
-                />
-                <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
-                <ChartLegend content={<ChartLegendContent />} />
-                <Bar dataKey="paid" fill="var(--color-paid)" radius={[0, 6, 6, 0]} />
-                <Bar dataKey="outstanding" fill="var(--color-outstanding)" radius={[0, 6, 6, 0]} />
-              </BarChart>
-            </ChartContainer>
-          )}
-        </section>
-
-        <section className="rounded-2xl border border-border p-5 sm:p-6 xl:col-span-2">
-          <SectionHeader as="h3" title="Leads by platform" />
-          {platformData.length === 0 ? (
-            <EmptyChart>{term && allScopedPeople.length ? "No platforms match your search." : hasPeopleOutsideRange ? "No leads in this period." : "Add leads to compare platforms."}</EmptyChart>
-          ) : (
-            <ChartContainer
-              id={`${scopeId}-platforms`}
-              config={platformChartConfig}
-              className="mt-6 min-h-60 w-full"
-              style={{ height: Math.max(240, platformData.length * 44) }}
-            >
-              <BarChart accessibilityLayer data={platformData} layout="vertical" margin={{ left: 4, right: 24 }}>
-                <CartesianGrid horizontal={false} />
-                <XAxis type="number" hide allowDecimals={false} />
-                <YAxis dataKey="platform" type="category" tickLine={false} axisLine={false} width={76} />
-                <ChartTooltip cursor={false} content={<ChartTooltipContent hideLabel indicator="line" />} />
-                <Bar dataKey="creators" fill="var(--color-creators)" radius={[0, 6, 6, 0]} />
-              </BarChart>
-            </ChartContainer>
-          )}
-        </section>
       </div>
     </div>
   )

@@ -13,7 +13,7 @@ import {
 } from "firebase/firestore"
 import { db } from "./firebase"
 import { getCurrentAgencyId } from "./agency-scope"
-import type { CampaignOpening, CreatorBrief } from "./campaign-brief"
+import type { CampaignBrief } from "./campaign-brief"
 import {
   createTask,
   deleteTask,
@@ -38,6 +38,11 @@ export interface Project {
   isArchived?: boolean
   progress: number
   dueDate: string
+  /** yyyy-mm-dd: the day the campaign starts and the day it finishes, set in its plan. */
+  startDate?: string
+  endDate?: string
+  /** The campaign's total ad budget, as typed (EUR), e.g. "500". */
+  budget?: string
   /** Client team member ids assigned to this project. */
   teamMemberIds?: string[]
   /** URL segment for the detail page. Derived from the title when unset. */
@@ -74,6 +79,7 @@ export interface Project {
   rosterTarget?: string
   /** Kinds of creators to look for, suggested by Ngai. */
   creatorSuggestions?: string[]
+  /** Campaign categories, picked from its plan. */
   category?: string[]
   location?: string
   imageUrl?: string
@@ -88,18 +94,42 @@ export interface Project {
   projectUrl?: string
   featured?: boolean
   order?: number
+  /** Campaign tags, added from its plan. */
   tags?: string[]
   technologies?: string[]
-  /** What creators are asked to make, when, for how much, and who it wants. See lib/campaign-brief. */
-  brief?: Partial<CreatorBrief>
-  /** Jobs on the campaign other than posting, each with its own link and applicants. See lib/campaign-brief. */
-  openings?: Partial<CampaignOpening>[]
+  /** The campaign's goal, platform and dates. See lib/campaign-brief. */
+  brief?: Partial<CampaignBrief>
   createdAt?: Timestamp
   updatedAt?: Timestamp
 }
 
 export function projectLastActivity(project: Pick<Project, "updatedAt" | "createdAt">): number {
   return Math.max(tsToMillis(project.updatedAt), tsToMillis(project.createdAt))
+}
+
+/** The campaign settings its plan edits, gathered so one save writes them all. */
+export interface CampaignPlanFields {
+  /** Campaign tags, e.g. "spring", "local". */
+  tags: string[]
+  /** Campaign categories, e.g. "Awareness". */
+  category: string[]
+  /** yyyy-mm-dd. */
+  startDate: string
+  /** yyyy-mm-dd. */
+  endDate: string
+  /** Total ad budget as typed, in EUR. */
+  budget: string
+}
+
+/** The plan fields saved on a campaign, with blanks and empty lists where nothing is set. */
+export function campaignPlanFields(project: Pick<Project, "tags" | "category" | "startDate" | "endDate" | "budget">): CampaignPlanFields {
+  return {
+    tags: project.tags ?? [],
+    category: project.category ?? [],
+    startDate: project.startDate ?? "",
+    endDate: project.endDate ?? "",
+    budget: project.budget ?? "",
+  }
 }
 
 /** Projects are active for 30 days after creation or their latest update. */

@@ -1,95 +1,187 @@
 "use client"
 
-import type { ReactNode } from "react"
-import { Images, Megaphone, PenLine, Share2, UserPlus } from "lucide-react"
+import { useState } from "react"
 
-import { Button } from "@/components/ui/button"
-import type { CampaignCreative } from "@/lib/campaign-creatives"
+import { formatBriefDate, resolveBrief } from "@/lib/campaign-brief"
+import type { Project } from "@/lib/projects"
+import { cn } from "@/lib/utils"
 
-export type CampaignTab = "home" | "build" | "analytics" | "about" | "people" | "creatives" | "media" | "payments" | "tasks" | "settings"
-export type CampaignQuickAction = "run" | "creator" | "post" | "media"
+export type CampaignTab = "home" | "build" | "analytics" | "about" | "creatives" | "media" | "tasks" | "settings"
+export type CampaignQuickAction = "run" | "post" | "media"
 
-/** A campaign at a glance: where it stands and what's waiting on you. */
-export function CampaignHome({
-  content,
-  canEdit,
-  onOpen,
-  onAction,
-  name,
-  bannerImage: campaignImage,
-  latestContent,
-  sharePath,
-}: {
-  content: CampaignCreative[]
-  canEdit: boolean
-  onOpen: (tab: CampaignTab) => void
-  onAction: (action: CampaignQuickAction) => void
-  /** The campaign's name, shown on the banner. */
-  name: string
-  /** The campaign cover/logo/media image, when one has been attached. */
-  bannerImage?: string
-  /** The newest posts, drawn by the Content tab's own list so cards, menus and the viewer match it. */
-  latestContent: ReactNode
-  /** The campaign's public share page, opened from the banner. */
-  sharePath?: string
-}) {
-  const posts = content.filter((item) => item.type === "text")
-  const bannerImage = campaignImage || posts.find((post) => post.mediaUrl && post.mediaType !== "video")?.mediaUrl
+type HomeTab = "overview" | "execution" | "audience" | "results"
+
+/**
+ * MOCKUP: sample figures until the campaign's numbers come from its ad accounts,
+ * leads and sales. Every number on this page reads from here.
+ */
+const SAMPLE = {
+  objective: { label: "Acquire 100 new customers", metric: "Customers acquired", current: 48, target: 100 },
+  revenue: 3840,
+  spend: 420,
+  budget: 500,
+  currency: "EUR",
+  offer: "Spring Sale — 20% off",
+  target: "New customers interested in the product category.",
+  channels: ["Instagram", "Facebook", "Website"],
+  execution: [
+    { label: "Audience research", status: "Completed" },
+    { label: "Social content", status: "Published" },
+    { label: "Paid advertising", status: "Running" },
+    { label: "Website promotion", status: "Live" },
+    { label: "Lead capture", status: "Active" },
+    { label: "Customer follow-up", status: "Running" },
+  ],
+  funnel: [
+    { label: "Prospects identified", value: 1260 },
+    { label: "Interested prospects", value: 310 },
+    { label: "Qualified leads", value: 126 },
+    { label: "New customers", value: 48 },
+  ],
+  visits: 1482,
+  activity: [
+    { label: "New customer acquired", when: "Today" },
+    { label: "Advertising optimised", when: "Today" },
+    { label: "Spring Sale promotion published", when: "Yesterday" },
+  ],
+}
+
+const money = (value: number, digits = 0) =>
+  new Intl.NumberFormat("en-GB", { style: "currency", currency: SAMPLE.currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value)
+const number = (value: number) => new Intl.NumberFormat("en-GB").format(value)
+
+const STATUS_LABEL: Record<string, string> = { "in-progress": "Running", review: "In review", done: "Done", "on-hold": "Paused" }
+
+/** A campaign as one measurable objective: how far along it is, what it earned and cost, and what's being done. */
+export function CampaignHome({ project }: { project: Project }) {
+  const [tab, setTab] = useState<HomeTab>("overview")
+  const brief = resolveBrief(project.brief)
+  // The plan keeps the campaign's own run dates; older campaigns only have the brief's posting window.
+  const dates = [project.startDate || brief.postFrom, project.endDate || brief.postTo].filter(Boolean).map(formatBriefDate).join(" – ")
+  // The budget typed into the plan, when it has one.
+  const budget = Number(project.budget) > 0 ? money(Number(project.budget)) : "Not set"
+  const { objective } = SAMPLE
+  const progress = Math.min(100, Math.round((objective.current / objective.target) * 100))
+  const costPerCustomer = objective.current ? SAMPLE.spend / objective.current : 0
 
   return (
-    <div className="space-y-5">
-      <div aria-label="Campaign overview" className="relative h-20 overflow-hidden rounded-xl bg-muted sm:h-24">
-        {bannerImage && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={bannerImage} alt="" className="absolute inset-0 size-full object-cover" />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/25 to-transparent" />
-        <p className="relative flex h-full items-center px-4 text-sm font-semibold text-white sm:px-5">{name}</p>
-        {sharePath && (
-          <a
-            href={sharePath}
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Open campaign share page"
-            title="Share campaign"
-            className="absolute right-3 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white outline-none transition-colors hover:bg-black/60 focus-visible:ring-2 focus-visible:ring-ring sm:right-4"
-          >
-            <Share2 className="size-4" aria-hidden="true" />
-          </a>
-        )}
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+        <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", project.status === "in-progress" ? "bg-emerald-100 text-emerald-700" : "bg-muted text-muted-foreground")}>
+          {STATUS_LABEL[project.status] ?? "Planned"}
+        </span>
+        {dates && <span>{dates}</span>}
       </div>
 
-      {canEdit && (
-        <section aria-label="Campaign actions" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {[
-            { action: "run" as const, label: "Run Campaign", icon: Megaphone },
-            { action: "creator" as const, label: "New Lead", icon: UserPlus },
-            { action: "post" as const, label: "New Post", icon: PenLine },
-            { action: "media" as const, label: "New Media", icon: Images },
-          ].map(({ action, label, icon: Icon }) => (
-            <button
-              key={action}
-              type="button"
-              onClick={() => onAction(action)}
-              className="group flex min-h-14 items-center gap-2.5 rounded-sm bg-primary/5 p-3 text-left outline-none transition-colors hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <Icon className="size-5 text-primary transition-colors" aria-hidden="true" />
-              <span className="block text-sm font-semibold text-primary">{label}</span>
-            </button>
-          ))}
-        </section>
-      )}
+      <section aria-labelledby="campaign-objective" className="space-y-3 rounded-xl border border-border p-4">
+        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Campaign objective</p>
+        <h3 id="campaign-objective" className="text-lg font-semibold text-foreground">{objective.label}</h3>
+        <div className="flex items-end justify-between gap-3 text-sm">
+          <span className="text-muted-foreground">{objective.metric}</span>
+          <span className="font-semibold tabular-nums text-foreground">{objective.current} / {objective.target}</span>
+        </div>
+        <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={objective.target} aria-valuenow={objective.current} aria-label={objective.metric}>
+          <div className="h-full rounded-full bg-emerald-600" style={{ width: `${progress}%` }} />
+        </div>
+      </section>
 
-      {posts.length > 0 && (
-        <section aria-labelledby="campaign-content-heading" className="space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <h3 id="campaign-content-heading" className="text-lg font-semibold tracking-[-0.01em] text-foreground">Content</h3>
-            <Button type="button" variant="ghost" size="sm" onClick={() => onOpen("creatives")}>View all</Button>
+      <div className="grid grid-cols-2 gap-3">
+        {[
+          { label: "Revenue generated", value: money(SAMPLE.revenue) },
+          { label: "Campaign spend", value: money(SAMPLE.spend) },
+        ].map((item) => (
+          <div key={item.label} className="rounded-xl border border-border p-4">
+            <p className="text-sm text-muted-foreground">{item.label}</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">{item.value}</p>
           </div>
-          {latestContent}
-        </section>
-      )}
+        ))}
+      </div>
 
+      <div role="tablist" aria-label="Campaign details" className="grid grid-cols-4 gap-1 rounded-full bg-muted/50 p-1">
+        {(["overview", "execution", "audience", "results"] as const).map((key) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            onClick={() => setTab(key)}
+            className={cn(
+              "h-8 rounded-full text-sm capitalize outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+              tab === key ? "bg-background font-medium text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {key}
+          </button>
+        ))}
+      </div>
+
+      <div role="tabpanel" className="space-y-4 text-sm">
+        {tab === "overview" && (
+          <>
+            <div className="space-y-1">
+              <h4 className="font-semibold text-foreground">{SAMPLE.offer}</h4>
+              <p className="text-muted-foreground">Target: {SAMPLE.target}</p>
+            </div>
+            <Section title="Campaign settings">
+              <List items={[`Budget: ${budget}`, `Duration: ${dates || "Not set"}`, `Channels: ${SAMPLE.channels.join(", ")}`]} />
+            </Section>
+          </>
+        )}
+
+        {tab === "execution" && (
+          <Section title="Campaign execution">
+            <ul className="divide-y divide-border">
+              {SAMPLE.execution.map((step) => (
+                <li key={step.label} className="flex items-center justify-between gap-3 py-2">
+                  <span className="text-foreground">{step.label}</span>
+                  <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">{step.status}</span>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
+
+        {tab === "audience" && (
+          <Section title="Customer acquisition">
+            <List items={SAMPLE.funnel.map((step) => `${step.label}: ${number(step.value)}`)} />
+          </Section>
+        )}
+
+        {tab === "results" && (
+          <Section title="Campaign results">
+            <List items={[
+              `New customers: ${number(objective.current)}`,
+              `Qualified leads: ${number(SAMPLE.funnel[2].value)}`,
+              `Website visits: ${number(SAMPLE.visits)}`,
+              `Revenue: ${money(SAMPLE.revenue)}`,
+              `Acquisition cost: ${money(costPerCustomer, 2)}`,
+            ]} />
+          </Section>
+        )}
+
+        <div className="border-t border-border pt-4">
+          <Section title="Campaign activity history">
+            <List items={SAMPLE.activity.map((item) => `${item.label} · ${item.when}`)} />
+          </Section>
+        </div>
+      </div>
     </div>
+  )
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-2">
+      <h4 className="font-semibold text-foreground">{title}</h4>
+      {children}
+    </section>
+  )
+}
+
+function List({ items }: { items: string[] }) {
+  return (
+    <ul className="list-disc space-y-1 pl-5 text-foreground">
+      {items.map((item) => <li key={item}>{item}</li>)}
+    </ul>
   )
 }

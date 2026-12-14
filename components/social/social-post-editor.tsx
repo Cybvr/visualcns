@@ -211,7 +211,7 @@ export function SocialPostEditor({
         {/* How it reads there. */}
         <aside aria-label={`${label} preview`} className="w-full shrink-0 border-t border-border bg-muted/40 p-5 sm:p-6 lg:min-h-0 lg:w-[38%] lg:overflow-y-auto lg:border-l lg:border-t-0">
           <p className="flex items-center gap-2 text-sm font-medium text-foreground">
-            {label} Preview
+            Preview
             <Info className="size-4 text-muted-foreground" aria-hidden="true" />
           </p>
           <div className="mt-4 overflow-hidden rounded-xl border border-border bg-background shadow-sm">

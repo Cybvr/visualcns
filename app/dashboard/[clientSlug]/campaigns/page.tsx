@@ -17,7 +17,7 @@ import { SectionAddButton } from "@/components/company/section-add-button"
 import { TaskDetailSheet } from "@/components/company/task-detail-sheet"
 import { campaignGridCardProps, useCampaignShare } from "@/components/dashboard/campaign-grid-card"
 import { CampaignStatusButtons } from "@/components/dashboard/campaign-status-control"
-import { CollectionView } from "@/components/dashboard/collection-view"
+import { CollectionView, collectionDate } from "@/components/dashboard/collection-view"
 import { NewProjectDialog } from "@/components/dashboard/new-project-dialog"
 import { ProjectDetail } from "@/components/dashboard/project-detail"
 import { deleteProjectWithTasks, duplicateProject, getProject, isProjectArchived, projectStatusMeta, renameProject, setProjectArchived, updateProject, type Project, type ProjectStatus } from "@/lib/projects"
@@ -269,13 +269,6 @@ export default function CampaignsPage() {
           </DropdownMenuContent>
         </DropdownMenu>
       )}
-      {/* The campaign's state, where the campaign itself is open. */}
-      {selectedProject && canManageCampaigns && (
-        <CampaignStatusButtons
-          status={selectedProject.status}
-          onChange={(status) => void handleStatus(selectedProject, status)}
-        />
-      )}
       <div className="flex items-center gap-1">
         <Button type="button" variant="outline" size="icon" aria-label="Previous campaign" title="Previous campaign" disabled={!previousCampaign} onClick={() => previousCampaign && openCampaign(previousCampaign)}>
           <ChevronUp className="size-4" aria-hidden="true" />
@@ -294,6 +287,8 @@ export default function CampaignsPage() {
           <PageActions>{campaignActions}</PageActions>
           <div className="mt-0">
             <ProjectDetail
+              key={selectedProject.id}
+              previewRun={canManageCampaigns}
               project={selectedProject}
               isAdmin={Boolean(admin)}
               publicView={!admin}
@@ -308,7 +303,6 @@ export default function CampaignsPage() {
               canEditCampaign={canCreate}
               canReview={!admin && appUser?.companyId === company.id}
               invoices={invoices.filter((invoice) => invoice.projectId === selectedProject.id)}
-              invoiceHref={(invoice) => sectionHref("documents", { doc: `invoice:${invoice.id}` })}
               onProjectPatched={patchSelected}
               onBack={closeCampaign}
               onProjectDeleted={admin ? async () => {
@@ -338,6 +332,11 @@ export default function CampaignsPage() {
             date={(project) => tsToMillis(project.updatedAt) || tsToMillis(project.createdAt)}
             itemActions={actionsFor}
             card={(project) => campaignGridCardProps(project, { onOpen: () => openCampaign(project) })}
+            columns={[
+              { header: "Campaign", cell: (project) => <span className="flex items-center gap-3"><Megaphone className="size-4 text-amber-500" />{project.title}</span> },
+              { header: "Status", cell: (project) => <span onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>{canManageCampaigns ? <CampaignStatusButtons status={project.status} onChange={(status) => void handleStatus(project, status)} /> : projectStatusMeta[project.status]?.label}</span> },
+              { header: "Date", cell: (project) => <span className="text-muted-foreground">{collectionDate(project.updatedAt || project.createdAt) || "—"}</span> },
+            ]}
             row={(project) => ({
               subtitle: project.service || undefined,
               trailing: canManageCampaigns

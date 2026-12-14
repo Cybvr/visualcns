@@ -3,14 +3,13 @@
 import Link from "next/link"
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { ChevronDown, Mail, MoreVertical, Send } from "lucide-react"
-import { MdAssignment, MdBarChart, MdDescription, MdHome, MdPayments, MdPeople, MdPalette, MdPhotoLibrary, MdSettings } from "react-icons/md"
+import { MdAssignment, MdBarChart, MdDescription, MdHome, MdPalette, MdPhotoLibrary, MdSettings } from "react-icons/md"
 
 import { AnalyticsSkeleton, AnalyticsView } from "@/components/company/analytics-view"
 import { CampaignBrief } from "@/components/dashboard/campaign-brief"
+import { CampaignPlan } from "./campaign-plan"
 import { addPostMediaToLibrary, CampaignBrandContext, CampaignCreatives } from "@/components/dashboard/campaign-creatives"
 import { CampaignHome, type CampaignQuickAction, type CampaignTab } from "@/components/dashboard/campaign-home"
-import { CampaignPeople } from "@/components/dashboard/campaign-people"
-import { CampaignPayments } from "@/components/dashboard/campaign-payments"
 import { CampaignGenerateButton } from "@/components/dashboard/campaign-generate"
 import { CampaignSettings } from "@/components/dashboard/campaign-settings"
 import { CaseStudyForm } from "@/components/dashboard/case-study-form"
@@ -25,7 +24,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { useOptionalSidebar } from "@/components/ui/sidebar"
 import { type SidebarIcon } from "@/components/company/sidebar-takeover"
 import { watchCampaignCreatives, type CampaignCreative } from "@/lib/campaign-creatives"
-import { onRoster, watchCampaignPeople, type CampaignPerson } from "@/lib/campaign-people"
 import type { Invoice } from "@/lib/billing"
 import { formatClock, useCampaignClock } from "@/lib/campaign-clock"
 import { buildEmailComposeHref, siteUrl } from "@/lib/email-composer"
@@ -36,7 +34,7 @@ import { companyPath } from "@/lib/navigation"
 import { useUrlSelection } from "@/hooks/use-url-selection"
 import { cn } from "@/lib/utils"
 
-const VIEW_FROM_TAB: Record<CampaignTab, string> = { home: "", build: "build", analytics: "analytics", about: "brief", people: "creators", creatives: "content", media: "media", payments: "payments", tasks: "tasks", settings: "settings" }
+const VIEW_FROM_TAB: Record<CampaignTab, string> = { home: "", build: "build", analytics: "analytics", about: "brief", creatives: "content", media: "media", tasks: "tasks", settings: "settings" }
 const TAB_FROM_VIEW: Record<string, CampaignTab> = Object.fromEntries(Object.entries(VIEW_FROM_TAB).map(([tab, view]) => [view, tab as CampaignTab]))
 
 interface ProjectDetailProps {
@@ -50,6 +48,7 @@ interface ProjectDetailProps {
   /** The client's logo, shown as the poster on campaign posts. */
   clientLogoUrl?: string
   embedded?: boolean
+  previewRun?: boolean
   /** On the company page: where campaign media lives (Marketing Assets). New Media opens it. */
   assetsHref?: string
   onProjectPatched?: (patch: Partial<Project>) => void
@@ -64,7 +63,6 @@ interface ProjectDetailProps {
   canReview?: boolean
   /** Invoices raised for this campaign, and where each one opens. */
   invoices?: Invoice[]
-  invoiceHref?: (invoice: Invoice) => string
   /** The job's shared tasks for the public view, which can't edit them. */
   publicTasks?: ReactNode
 }
@@ -73,11 +71,11 @@ function escapeHtml(value: string) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
 }
 
-/** The starting message for sharing a campaign by email: what it is and the link to apply. */
+/** The starting message for sharing a campaign by email: what it is and the link to it. */
 function campaignInviteHtml(title: string, url: string) {
   const name = escapeHtml(title)
   const href = escapeHtml(url)
-  return `<p>Hi,</p><p>We're looking for creators for ${name}. You can see the brief and apply here:</p><p><a href="${href}">${href}</a></p>`
+  return `<p>Hi,</p><p>Here's the ${name} campaign:</p><p><a href="${href}">${href}</a></p>`
 }
 
 /**
@@ -94,6 +92,7 @@ export function ProjectDetail({
   clientName = "",
   clientLogoUrl,
   embedded = false,
+  previewRun = false,
   assetsHref,
   onProjectPatched,
   onProjectDeleted,
@@ -103,19 +102,18 @@ export function ProjectDetail({
   canEditCampaign = isAdmin,
   canReview = false,
   invoices = [],
-  invoiceHref,
 }: ProjectDetailProps) {
   const [tasks, setTasks] = useState<Task[]>([])
   const [deleting, setDeleting] = useState<string | null>(null)
-  // Each tab has its own address (?view=creators), so it can be linked, refreshed and gone back to.
+  // Each tab has its own address (?view=content), so it can be linked, refreshed and gone back to.
   const [view, setView] = useUrlSelection("view")
   // On the company page campaigns have no Tasks tab, so an old ?view=tasks link opens Home.
   const showTasks = !embedded && !(publicView && !publicTasks)
   const requestedTab = TAB_FROM_VIEW[view ?? ""] ?? "home"
   // On the company page, campaigns keep to the work itself: media lives in Assets, and
   // Ngai, Analytics and Settings stay on the admin pages.
-  // Creators and Content live at company level, and the brief is where a campaign opens, so Home, Creators and Content go too.
-  const hiddenOnCompany: CampaignTab[] = ["build", "analytics", "media", "settings", "payments", "home", "people", "creatives"]
+  // Content lives at company level, and the brief is where a campaign opens, so Home and Content go too.
+  const hiddenOnCompany: CampaignTab[] = ["build", "analytics", "media", "settings", "home", "creatives"]
   const tab = (requestedTab === "tasks" && !showTasks) || (embedded && hiddenOnCompany.includes(requestedTab)) ? (embedded ? "about" : "home") : requestedTab
   const setTab = (next: CampaignTab) => setView(next === "home" || (embedded && next === "about") ? null : VIEW_FROM_TAB[next])
   // Where the campaign keeps its own section menu, the app menu folds to its icon rail while it is open.
@@ -129,17 +127,6 @@ export function ProjectDetail({
     setSidebarOpen.current?.(false)
     return () => setSidebarOpen.current?.(true)
   }, [foldsSidebar])
-  const [people, setPeople] = useState<CampaignPerson[]>([])
-  const [peopleLoaded, setPeopleLoaded] = useState(false)
-
-  useEffect(() => {
-    setPeopleLoaded(false)
-    return watchCampaignPeople(
-      project.id,
-      (rows) => { setPeople(rows); setPeopleLoaded(true) },
-      () => { setPeople([]); setPeopleLoaded(true) },
-    )
-  }, [project.id])
   const [creatives, setCreatives] = useState<CampaignCreative[]>([])
   const [creativesLoaded, setCreativesLoaded] = useState(false)
   useEffect(() => {
@@ -150,8 +137,6 @@ export function ProjectDetail({
       () => { setCreatives([]); setCreativesLoaded(true) },
     )
   }, [project.id])
-  // Suggested creators wait in Roster matching; everything else counts only the roster.
-  const roster = people.filter(onRoster)
   // Content is the written posts; every image, video and link lives in Drive, wherever it was first added.
   const contentItems = creatives.filter((item) => item.type === "text")
   const campaignMedia = creatives.filter((item) => item.type !== "text")
@@ -197,7 +182,7 @@ export function ProjectDetail({
       return
     }
     setQuickAction(action)
-    setTab(action === "creator" ? "people" : action === "post" ? "creatives" : "media")
+    setTab(action === "post" ? "creatives" : "media")
   }
 
   useEffect(() => {
@@ -317,7 +302,7 @@ export function ProjectDetail({
             onOpenChange={setEmailOpen}
             companyName={project.client || clientName}
             context={{ companyId: project.companyId || companyId, companyName: project.client || clientName, projectId: project.id, projectName: project.title }}
-            initialSubject={`Apply for the ${project.title} campaign`}
+            initialSubject={`The ${project.title} campaign`}
             initialBody={campaignInviteHtml(project.title, siteUrl(`/share/campaigns/${encodeURIComponent(project.id)}`))}
           />
         )}
@@ -397,14 +382,11 @@ export function ProjectDetail({
     ...(embedded ? [] : [{ key: "home", label: "Home", icon: MdHome }]),
     // On a company's page the write-up is the page itself, so it needs no button of its own.
     ...(embedded ? [] : [{ key: "about", label: "About campaign", icon: MdDescription }]),
-    ...(embedded ? [] : [{ key: "people", label: "Leads", count: roster.length, icon: MdPeople }]),
     ...(embedded ? [] : [{ key: "creatives", label: "Content", count: contentItems.length, icon: MdPalette }]),
     ...(embedded ? [] : [
       { key: "media", label: "Drive", count: mediaItems.length, icon: MdPhotoLibrary },
       { key: "analytics", label: "Analytics", icon: MdBarChart },
     ]),
-    // On the company page payments live in Finance, with each invoice showing its campaign.
-    ...(embedded ? [] : [{ key: "payments", label: "Payments", icon: MdPayments }]),
     ...(showTasks ? [{ key: "tasks", label: "Tasks", icon: MdAssignment }] : []),
     ...(canEditCampaign && !embedded ? [{ key: "settings", label: "Settings", icon: MdSettings }] : []),
   ] as { key: CampaignTab; label: string; count?: number; icon: SidebarIcon }[]
@@ -417,7 +399,6 @@ export function ProjectDetail({
   const runningMs = useCampaignClock(project.id, project.status)
   const statsItems = [
     { label: "Time running", value: <span className="tabular-nums">{formatClock(runningMs)}</span> },
-    { label: "Leads", value: roster.length },
     { label: "Social posts", value: contentItems.length },
     { label: "Site visits", value: 1482 },
   ]
@@ -434,7 +415,7 @@ export function ProjectDetail({
       {isAdmin || publicView ? (
         <>
         {/* On the company page the numbers sit under the Content heading; elsewhere they sit above the sections. */}
-        {!embedded && <Stats items={statsItems} />}
+        {!embedded && tab !== "home" && <Stats items={statsItems} />}
         <div className={cn("flex flex-col gap-2 md:-mb-6 md:flex-row md:gap-8", tab === "build" && embedded && canEditCampaign && "md:min-h-0 md:flex-1")}>
           {/* Phones: three main tabs, the rest under More, unless the sidebar already shows them. */}
           {!inSidebar && sections.length > 0 && (
@@ -500,29 +481,7 @@ export function ProjectDetail({
           <div className={cn("min-w-0 flex-1 md:pb-6", tab === "build" && embedded && canEditCampaign && "md:min-h-0 md:overflow-hidden md:pb-0")}>
             {tab === "home" ? (
               <>
-                <CampaignHome
-                  content={contentItems}
-                  canEdit={canEditCampaign}
-                  onOpen={setTab}
-                  onAction={startQuickAction}
-                  name={project.title}
-                  bannerImage={campaignImage}
-                  sharePath={`/share/campaigns/${encodeURIComponent(project.id)}`}
-                  latestContent={
-                    <CampaignCreatives
-                      kind="content"
-                      limit={4}
-                      creatives={contentItems}
-                      library={mediaItems}
-                      agencyId={project.agencyId}
-                      companyId={project.companyId || companyId}
-                      projectId={project.id}
-                      canEdit={canEditCampaign}
-                      canReview={canReview}
-                      sharePath={canEditCampaign ? postSharePath : undefined}
-                    />
-                  }
-                />
+                <CampaignHome project={project} />
                 {canEditCampaign && (
                   <CampaignGenerateButton
                     project={project}
@@ -535,40 +494,18 @@ export function ProjectDetail({
                 )}
               </>
             ) : tab === "analytics" ? (
-              peopleLoaded && creativesLoaded ? (
-                <AnalyticsView scope={{ type: "campaign", campaignId: project.id }} people={roster} content={contentItems} invoices={invoices} />
+              creativesLoaded ? (
+                <AnalyticsView scope={{ type: "campaign", campaignId: project.id }} content={contentItems} invoices={invoices} />
               ) : (
                 <AnalyticsSkeleton scope="campaign" />
               )
             ) : tab === "about" ? (
               <CampaignBrief project={project} canEdit={canEditCampaign} onPatched={onProjectPatched} stats={statsItems}
+                workspace={previewRun ? <CampaignPlan project={project} posts={contentItems} onPatched={onProjectPatched} /> : undefined}
                 content={contentItems}
-                leadsView={
-                  <CampaignPeople
-                    people={people}
-                    agencyId={project.agencyId}
-                    companyId={project.companyId || companyId}
-                    projectId={project.id}
-                    projectName={project.title}
-                    canEdit={canEditCampaign}
-                    canReview={canReview}
-                  />
-                }
               />
             ) : tab === "build" && embedded && canEditCampaign ? (
               <Ngai scope={{ kind: "campaign", campaign: { id: project.id, title: project.title } }} />
-            ) : tab === "people" ? (
-              <CampaignPeople
-                people={people}
-                agencyId={project.agencyId}
-                companyId={project.companyId || companyId}
-                projectId={project.id}
-                projectName={project.title}
-                canEdit={canEditCampaign}
-                canReview={canReview}
-                startNew={quickAction === "creator"}
-                onActionHandled={() => setQuickAction(null)}
-              />
             ) : tab === "creatives" || tab === "media" ? (
               <CampaignCreatives
                 key={tab}
@@ -583,13 +520,6 @@ export function ProjectDetail({
                 sharePath={canEditCampaign ? postSharePath : undefined}
                 startNew={quickAction === "post" || quickAction === "media"}
                 onActionHandled={() => setQuickAction(null)}
-              />
-            ) : tab === "payments" ? (
-              <CampaignPayments
-                people={roster}
-                invoices={invoices}
-                canEdit={canEditCampaign}
-                invoiceHref={invoiceHref}
               />
             ) : tab === "settings" ? (
               <div className="space-y-10">

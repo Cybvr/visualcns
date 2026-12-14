@@ -3,13 +3,12 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import type { ComponentType } from "react"
-import { Activity, ArrowLeft, Bell, BookOpen, ChevronRight, Database, Landmark, Link2, LogOut, Palette, Server, Sparkles, TicketPercent, UserRound, Users } from "lucide-react"
+import { Activity, ArrowLeft, Bell, BookOpen, ChevronRight, Database, Link2, LogOut, Palette, Server, Sparkles, TicketPercent, UserRound, Users } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
 
-const LINKS: { label: string; href: string; icon: ComponentType<{ className?: string }>; adminOnly?: boolean; superAdminOnly?: boolean; creatorOnly?: boolean }[] = [
+const LINKS: { label: string; href: string; icon: ComponentType<{ className?: string }>; adminOnly?: boolean; superAdminOnly?: boolean }[] = [
   { label: "Profile Settings", href: "/admin/account/profile", icon: UserRound },
-  { label: "Payouts", href: "/admin/account/payouts", icon: Landmark, creatorOnly: true },
   { label: "Agency Settings", href: "/admin/account/agency", icon: Sparkles, adminOnly: true },
   { label: "Ngai Knowledge", href: "/admin/account/knowledge", icon: BookOpen, adminOnly: true },
   { label: "Ngai Operations", href: "/admin/account/agent-operations", icon: Activity, adminOnly: true },
@@ -39,7 +38,6 @@ export function AccountMenu() {
   const links = LINKS
     .filter((link) => !link.adminOnly || isAdmin)
     .filter((link) => !link.superAdminOnly || role === "superadmin")
-    .filter((link) => !link.creatorOnly || role === "creator")
   const name = appUser?.displayName || user?.displayName || appUser?.email || user?.email || ""
   const photo = appUser?.photoURL || user?.photoURL || ""
 

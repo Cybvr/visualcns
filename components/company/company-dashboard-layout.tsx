@@ -1,11 +1,11 @@
 "use client"
 
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, type ReactNode } from "react"
 import Link from "next/link"
 import { useParams, usePathname, useRouter } from "next/navigation"
 
 import { AuthProvider, useAuth } from "@/components/auth-provider"
-import { AppEntryLoader } from "@/components/app-entry-loader"
+import { DashboardPageSkeleton } from "@/components/dashboard/dashboard-page-skeleton"
 import { CompanyPageProvider } from "@/components/company/company-page-context"
 import { CompanyProfileShell } from "@/components/company/company-profile-shell"
 import { CompanyProvider, useCompanyState } from "@/components/dashboard/company-context"
@@ -26,9 +26,22 @@ function SignedIn({ children }: { children: ReactNode }) {
     router.replace(`/login?next=${encodeURIComponent(pathname || "/")}`)
   }, [loading, user, pathname, router])
 
-  if (loading) return <AppEntryLoader phase="workspace" message="Checking your account" />
-  if (!user) return <AppEntryLoader phase="workspace" message="Taking you to sign in" />
+  if (loading || !user) return <CompanyLoadingShell />
   return <>{children}</>
+}
+
+function CompanyLoadingShell() {
+  const params = useParams<{ clientSlug: string }>()
+  const slug = params?.clientSlug ?? ""
+  return (
+    <PageTitleProvider>
+      <CompanyPageProvider mode="routes" company={{ id: "", name: "", slug, categoryLabel: "" }} people={[]} projects={[]} invoices={[]} contracts={[]}>
+        <CompanyProfileShell>
+          <div className="mt-5"><DashboardPageSkeleton variant="list" /></div>
+        </CompanyProfileShell>
+      </CompanyPageProvider>
+    </PageTitleProvider>
+  )
 }
 
 /** Signed in, but this company is not theirs. */
@@ -54,8 +67,6 @@ function CompanyDashboard({ children }: { children: ReactNode }) {
   const agencyAdmin = !isImpersonating && (role === "superadmin" || (role === "admin" && Boolean(appUser?.agencyId) && appUser?.agencyId === organization?.agencyId))
   // The company's own staff, whatever their role.
   const member = Boolean(appUser && workspaceId && (appUser.companyId === workspaceId || (appUser.companyIds ?? []).includes(workspaceId)))
-  const [hasOpened, setHasOpened] = useState(false)
-  const [entryComplete, setEntryComplete] = useState(false)
   const retried = useRef(false)
 
   // A permission error means this viewer doesn't belong on this company page:
@@ -72,18 +83,9 @@ function CompanyDashboard({ children }: { children: ReactNode }) {
     router.replace(user ? "/admin" : `/login?next=${encodeURIComponent(pathname || "/")}`)
   }, [authLoading, denied, user, reload, pathname, router])
 
-  useEffect(() => {
-    if (loading || error || !client || hasOpened) return
-    setEntryComplete(true)
-    const timeout = window.setTimeout(() => setHasOpened(true), 350)
-    return () => window.clearTimeout(timeout)
-  }, [loading, error, client, hasOpened])
-
-  if (loading) return <AppEntryLoader phase="workspace" message="Loading company page" />
-  if (denied) return <AppEntryLoader phase="workspace" message={user ? "Opening your dashboard" : "Taking you to sign in"} />
+  if (loading || denied || authLoading) return <CompanyLoadingShell />
   if (error || !client) return <main className="mx-auto flex min-h-svh max-w-xl flex-col justify-center px-6"><h1 className="text-xl font-semibold">Company page unavailable</h1><p className="mt-2 text-sm text-muted-foreground">{error ?? "This company could not be loaded."}</p></main>
   if (!agencyAdmin && !member) return <NoAccess />
-  if (!hasOpened) return <AppEntryLoader phase={entryComplete ? "complete" : "workspace"} message={entryComplete ? "Company page ready" : "Loading company page"} />
 
   const publicPeople = organization?.publicTeam ?? []
 

@@ -43,7 +43,6 @@ type ShareDialogProps = {
 function suggestedMessage(path: string, title: string): string {
   const pathname = path.split("?")[0].toLowerCase()
   const query = path.includes("?") ? new URLSearchParams(path.split("?")[1]) : null
-  if (pathname.includes("/jobs/")) return `Hi,\n\nI thought you might be interested in the ${title} opportunity. You can view the details and apply using the link below.`
   if (pathname.includes("/invoices/")) return `Hi,\n\nPlease find your invoice, ${title}, at the link below. Let me know if you have any questions.`
   if (pathname.includes("/estimates/")) return `Hi,\n\nPlease review the estimate for ${title} using the link below. Let me know if you have any questions.`
   if (pathname.includes("/documents/")) return `Hi,\n\nI've shared ${title} for your review. You can open it using the link below.`

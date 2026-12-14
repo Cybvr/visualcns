@@ -80,6 +80,7 @@ export function CollectionView<T>({
   date,
   itemActions,
   selection,
+  keepTableOnMobile = false,
 }: {
   items: T[]
   getKey: (item: T) => string
@@ -135,6 +136,8 @@ export function CollectionView<T>({
   itemActions?: (item: T) => CollectionItemActions
   /** Selection and confirmed bulk delete. Press and hold an item to start, then tap to add more; list rows also have checkboxes. */
   selection?: { noun: string; onDelete: (items: T[]) => Promise<void> }
+  /** Keep column tables on phones when their cells contain selection controls. */
+  keepTableOnMobile?: boolean
 }) {
   const [savedView, setSavedView] = useViewMode(viewKey, initialView)
   // Phones in list view get one row per item: thumbnail, title and details, and a menu.
@@ -230,7 +233,7 @@ export function CollectionView<T>({
         <CompanyEmptyState {...empty} />
       ) : results.length === 0 && !(view === "grid" && cardsAfter && hasExtraCards) ? (
         <p className="px-3 py-8 text-center text-sm text-muted-foreground">Nothing matches your search.</p>
-      ) : phone && view === "list" ? (
+      ) : phone && view === "list" && !(keepTableOnMobile && columns) ? (
         <div className="flex flex-col gap-1">
           {results.map((item) => {
             const props = cardFor(item)
