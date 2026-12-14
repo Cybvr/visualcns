@@ -81,6 +81,7 @@ export function CollectionView<T>({
   itemActions,
   selection,
   keepTableOnMobile = false,
+  hidePhoneThumbnail = false,
 }: {
   items: T[]
   getKey: (item: T) => string
@@ -138,6 +139,7 @@ export function CollectionView<T>({
   selection?: { noun: string; onDelete: (items: T[]) => Promise<void> }
   /** Keep column tables on phones when their cells contain selection controls. */
   keepTableOnMobile?: boolean
+  hidePhoneThumbnail?: boolean
 }) {
   const [savedView, setSavedView] = useViewMode(viewKey, initialView)
   // Phones in list view get one row per item: thumbnail, title and details, and a menu.
@@ -245,6 +247,7 @@ export function CollectionView<T>({
             return (
               <div key={id} className="contents select-none [-webkit-touch-callout:none]" {...longPress(id)}>
                 <PhoneListItem
+                  hideThumbnail={hidePhoneThumbnail}
                   title={props.title}
                   subtitle={[detail, when].filter(Boolean).join(" · ") || undefined}
                   preview={props.preview}

@@ -54,7 +54,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { FilterBar, MOBILE_CREATE_BUTTON_CLASS, MobileSearchBar, useFilterBar, type SortOption } from "@/components/dashboard/filter-bar"
+import { FilterBar, MobileSearchBar, useFilterBar, type SortOption } from "@/components/dashboard/filter-bar"
 import { deleteEmailList, getEmailLists, saveEmailList, type EmailContactList } from "@/lib/email-lists"
 import { deleteEmailDraft, getEmailDrafts, saveEmailDraft, setEmailDraftTrashed, type EmailDraftRecord } from "@/lib/email-drafts"
 import { deleteEmailMessage, getAllEmailMessages, getEmailMessages, saveEmailMessage, setEmailMessageTrashed, updateEmailMessageStatus, type EmailMessageRecord } from "@/lib/email-messages"
@@ -1763,7 +1763,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
 
   return (
     <main className={cn(
-      "mx-auto flex min-h-0 w-full min-w-0 max-w-6xl flex-1 flex-col overflow-visible px-3 pt-3 pb-5 sm:px-6 sm:pt-4 sm:pb-6 lg:flex-row lg:gap-6 lg:overflow-hidden",
+      "mx-auto flex min-h-0 w-full min-w-0 max-w-6xl flex-1 flex-col overflow-visible px-0 pt-3 pb-5 sm:px-6 sm:pt-4 sm:pb-6 lg:flex-row lg:gap-6 lg:overflow-hidden",
       receivedRouteId && (tab === "inbox" || tab === "updates") && "max-w-none px-0 pt-0 pb-0 sm:px-0 sm:pt-0 sm:pb-0 lg:gap-0",
       mobileReaderOpen && "max-sm:px-0 max-sm:pt-0 max-sm:pb-0",
     )}>
@@ -1792,27 +1792,13 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
       </nav>
 
       <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col">
-        {/* Mobile: search with a create button beside it, then pill folders, hidden while reading a message. */}
+        {/* Mobile search is hidden while reading a message. */}
         {!mobileReaderOpen && (
           <div className="sm:hidden">
             <MobileSearchBar
               {...activeFilterBar}
               placeholder={tab === "inbox" ? "Search emails" : tab === "updates" ? "Search updates" : tab === "drafts" ? "Search drafts" : tab === "messages" ? "Search sent" : tab === "bin" ? "Search bin" : tab === "templates" ? "Search templates" : "Search lists"}
               className="mt-1 mb-4"
-              create={
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button type="button" variant="outline" size="icon" className={MOBILE_CREATE_BUTTON_CLASS} aria-label="Create" title="Create">
-                      <Plus className="size-5" aria-hidden="true" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onSelect={() => openCompose()}><Mail aria-hidden="true" />Compose email</DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => { openNewTemplate() }}><FileText aria-hidden="true" />New template</DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => { openFolder("lists"); resetListEditor(); setListPickerOpen(true) }}><List aria-hidden="true" />New list</DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              }
             />
           </div>
         )}
@@ -1849,29 +1835,6 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
             </>
           }
         />
-        <div className={cn("scrollbar-none mb-2 flex w-full items-center gap-1 overflow-x-auto rounded-md bg-muted/50 p-0.5 max-sm:-mx-3 max-sm:mb-4 max-sm:w-auto max-sm:gap-2 max-sm:rounded-none max-sm:bg-transparent max-sm:px-3 lg:hidden", mobileReaderOpen && "max-sm:hidden", inSidebar && "hidden")} role="tablist" aria-label="Email">
-          {EMAIL_FOLDERS.map((folder) => (
-            <button
-              key={folder.key}
-              type="button"
-              role="tab"
-              aria-selected={tab === folder.key}
-              onClick={() => {
-                openFolder(folder.key)
-                if (folder.key === "templates") setMobileTemplateView("list")
-              }}
-              className={cn(
-                "shrink-0 rounded-md px-3 py-1.5 text-xs font-medium transition-colors max-sm:rounded-full max-sm:px-5 max-sm:py-2.5 max-sm:text-base",
-                tab === folder.key
-                  ? "bg-background text-foreground shadow-sm max-sm:bg-foreground max-sm:text-background"
-                  : "text-muted-foreground hover:text-foreground max-sm:border max-sm:border-border max-sm:bg-card",
-              )}
-            >
-              {folder.label}
-            </button>
-          ))}
-        </div>
-
         {(tab === "inbox" || tab === "updates" || tab === "drafts" || tab === "messages") && (
           <EmailMessageSurfaces
             tab={tab}
@@ -2044,19 +2007,6 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
         )}
 
       </div>
-
-      {/* Mobile: compose stays one tap away above the bottom nav. */}
-      {!mobileReaderOpen && !compose && (tab === "inbox" || tab === "updates" || tab === "drafts" || tab === "messages" || tab === "bin") && (
-        <Button
-          type="button"
-          size="lg"
-          onClick={() => openCompose()}
-          className="fixed right-4 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-30 h-14 gap-2 rounded-full px-6 text-base shadow-lg sm:hidden"
-        >
-          <Plus className="size-5" aria-hidden="true" />Write
-        </Button>
-      )}
-
 
       {compose && (
         <QuickEmailComposer

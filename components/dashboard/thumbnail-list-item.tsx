@@ -90,17 +90,18 @@ export function PhoneListItem({
   onClick,
   ariaLabel,
   selected = false,
-}: Omit<ThumbnailListItemProps, "description" | "trailing" | "size"> & { selected?: boolean }) {
+  hideThumbnail = false,
+}: Omit<ThumbnailListItemProps, "description" | "trailing" | "size"> & { selected?: boolean; hideThumbnail?: boolean }) {
   const overlayClass = "absolute inset-0 z-0 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
   return (
     <div className={cn("relative flex min-w-0 items-center gap-4 rounded-2xl py-2", selected && "bg-primary/10")}>
       {href ? <Link href={href} aria-label={ariaLabel} className={overlayClass} /> : onClick ? <button type="button" onClick={onClick} aria-label={ariaLabel} className={overlayClass} /> : null}
-      <div className="pointer-events-none relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-muted ring-1 ring-border/60 [&_svg]:size-7 [&_svg]:text-muted-foreground">
+      {!hideThumbnail && <div className="pointer-events-none relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-muted ring-1 ring-border/60 [&_svg]:size-7 [&_svg]:text-muted-foreground">
         {preview ?? (imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={imageUrl} alt={imageAlt} loading="lazy" referrerPolicy="no-referrer" className="size-full object-cover" />
         ) : icon)}
-      </div>
+      </div>}
       <div className="pointer-events-none relative min-w-0 flex-1">
         <div className="truncate text-base font-medium text-foreground">{title}</div>
         {subtitle !== undefined && subtitle !== null && subtitle !== "" && <div className="mt-1 truncate text-sm text-muted-foreground">{subtitle}</div>}

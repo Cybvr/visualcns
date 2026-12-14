@@ -323,6 +323,7 @@ export default function CampaignsPage() {
             searchPlaceholder="Search campaigns"
             viewKey="company-campaigns"
             fixedView="list"
+            hidePhoneThumbnail
             createAction={canCreate ? { label: "New campaign", onClick: () => setCreatingProject(true) } : undefined}
             empty={{
               icon: Megaphone,
