@@ -1,7 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import { MoreHorizontal, type LucideIcon } from "lucide-react"
+import type { ComponentType } from "react"
+import { MoreHorizontal } from "lucide-react"
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
@@ -9,7 +10,7 @@ import { cn } from "@/lib/utils"
 export interface SectionNavItem<K extends string> {
   key: K
   label: string
-  icon?: LucideIcon
+  icon?: ComponentType<{ className?: string; strokeWidth?: number }>
 }
 
 interface SectionNavProps<K extends string> {

@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
  * on light and dark backgrounds. Size them with a className, like an icon.
  */
 
-type MarkProps = { className?: string; title?: string }
+type MarkProps = { className?: string; title?: string; strokeWidth?: number }
 
 const blend: CSSProperties = { mixBlendMode: "multiply" }
 // Matching stroke rounds the corners of the pointed shapes.
