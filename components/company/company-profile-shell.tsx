@@ -544,17 +544,17 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
           {/* The active section fills the content area below the header. */}
           <div className={cn("flex min-w-0 flex-1", !showPageHeader && "max-md:bg-black")}>
             <main className={cn(
-              "min-w-0 flex-1 bg-card dark:bg-background px-2 max-md:px-4 sm:px-2 lg:px-3",
+              "min-w-0 flex-1 bg-card dark:bg-background px-4 sm:px-6 lg:px-8",
               !showPageHeader && "max-md:rounded-t-[1.75rem]",
               // With no bar above it, the page header clears the phone status bar.
               showPageHeader && "max-md:pt-[env(safe-area-inset-top)]",
               // Ngai, as a page or a campaign tab, runs its composer down to the bottom edge; other pages keep room for the phone bar.
               section === "ngai" ? "pb-1 md:pb-1" : "pb-28 md:pb-24 has-[[data-ngai-page]]:pb-1 md:has-[[data-ngai-page]]:pb-1",
               // One top padding for every page, record or not, so pages line up under the breadcrumb.
-              "pt-1 sm:pt-2 lg:pt-3",
+              "pt-4 sm:pt-6",
             )}>
               {showPageHeader && (
-                <Breadcrumb className="-mx-2 -mb-1 flex items-center justify-between gap-3 bg-card px-2 pt-2 pb-1 max-md:mx-0 max-md:mb-2 max-md:px-0 max-md:pt-4 sm:-mx-2 sm:px-2 lg:-mx-3 lg:px-3">
+                <Breadcrumb className="-mx-4 -mb-1 flex items-center justify-between gap-3 bg-card px-4 pt-2 pb-1 max-md:mx-0 max-md:mb-2 max-md:px-0 max-md:pt-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
                   {/* Phones, as in Shopify: a big title that opens the pages beside it, ⊕ for the page's main action and ⋮ for the rest. */}
                   <div className="flex min-w-0 flex-1 items-center gap-1 md:hidden">
                     {/* An open record shows its own name below, so the heading stays the page's name; the
