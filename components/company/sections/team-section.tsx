@@ -160,7 +160,7 @@ export function TeamSection() {
             <DialogTitle>Remove {removing?.name}?</DialogTitle>
             <DialogDescription>
               {removing?.name} will be removed from {company.name}’s team.
-              {removing?.role === "admin" && " Their agency admin access will remain."}
+              {removing?.role === "admin" && ` They can still open the ${company.name} dashboard because they are an admin for the whole agency.`}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
