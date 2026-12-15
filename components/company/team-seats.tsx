@@ -16,7 +16,10 @@ import type { PlanKey } from "@/lib/subscription"
  * the Visitor Sign-in plan. Staff and agency admins can add and remove people.
  */
 
+export type TeamMember = { id: string; name: string; email: string; role: string }
+
 export type TeamSeatInfo = {
+  members: TeamMember[]
   staff: { id: string; name: string; email: string }[]
   pending: { id: string; email: string }[]
   seats: number
@@ -28,6 +31,8 @@ export type TeamSeatInfo = {
 export function useTeamSeats(companyId: string, enabled = true) {
   const { user } = useAuth()
   const [info, setInfo] = useState<TeamSeatInfo | null>(null)
+
+  const [loadError, setLoadError] = useState(false)
 
   const call = useCallback(async (method: "GET" | "POST" | "DELETE", body?: Record<string, string>) => {
     if (!user) throw new Error("Please sign in again.")
@@ -43,8 +48,10 @@ export function useTeamSeats(companyId: string, enabled = true) {
 
   const reload = useCallback(async () => {
     try {
+      setLoadError(false)
       setInfo(await call("GET") as unknown as TeamSeatInfo)
     } catch {
+      setLoadError(true)
       setInfo(null)
     }
   }, [call])
@@ -58,7 +65,7 @@ export function useTeamSeats(companyId: string, enabled = true) {
     await reload()
   }, [call, reload])
 
-  return { info, reload, call, removePerson }
+  return { info, loadError, reload, call, removePerson }
 }
 
 /** Add team members directly and resolve outstanding invitations. */

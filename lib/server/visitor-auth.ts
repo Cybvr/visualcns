@@ -24,5 +24,5 @@ export async function authorizeVisitorManager(request: NextRequest, companyId: s
     || (user.role === "admin" && user.agencyId === agencyId)
     || (user.agencyId === agencyId && worksAt(user, companyId))
   if (!agencyId || !allowed) throw new VisitorRefused("You can't manage visitor sign-in for this company.")
-  return { auth, db, uid: decoded.uid, agencyId, org }
+  return { auth, db, uid: decoded.uid, agencyId, org, viewerRole: user.role }
 }

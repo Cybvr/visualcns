@@ -9,11 +9,13 @@ export async function visitorStaff(db: Firestore, agencyId: string, companyId: s
   ])
   const now = Date.now()
   const people = new Map([...workspacePeople.docs, ...sharedPeople.docs].map((item) => [item.id, item]))
-  const staff = [...people.values()]
-    .filter((item) => item.data().role === "client")
-    .map((item) => ({ id: item.id, name: String(item.data().displayName || ""), email: String(item.data().email || "") }))
+  const members = [...people.values()].map((item) => {
+    const person = item.data()
+    return { id: item.id, name: String(person.displayName || person.email || "Unnamed member"), email: String(person.email || ""), role: String(person.role || "") }
+  }).filter((person) => ["client", "admin", "superadmin"].includes(person.role))
+  const staff = members.filter((person) => person.role === "client")
   const pending = invites.docs
     .filter((item) => (item.data().expiresAt?.toMillis?.() ?? 0) > now)
     .map((item) => ({ id: item.id, email: String(item.data().email || "") }))
-  return { staff, pending, seats: staff.length + pending.length }
+  return { members, staff, pending, seats: staff.length + pending.length }
 }

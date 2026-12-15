@@ -1,15 +1,15 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useState } from "react"
 import { SectionBody, SectionHeader } from "@/components/dashboard/section-header"
 import { User as UserIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
 import { CollectionView } from "@/components/dashboard/collection-view"
-import { useCompanyPage, type CompanyPagePerson } from "@/components/company/company-page-context"
+import { useCompanyPage } from "@/components/company/company-page-context"
 import { SectionAddButton } from "@/components/company/section-add-button"
-import { TeamMembersPanel, useTeamSeats } from "@/components/company/team-seats"
+import { TeamMembersPanel, useTeamSeats, type TeamMember } from "@/components/company/team-seats"
 
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -17,33 +17,33 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input"
 
 export function TeamSection() {
-  const { company, people, allContacts, projects, admin, canManageTeam } = useCompanyPage()
-  const { appUser } = useAuth()
+  const { company, people, allContacts, admin, canManageTeam } = useCompanyPage()
+  const { user, role } = useAuth()
   const teamSeats = useTeamSeats(company.id, canManageTeam)
-  const [removedPersonIds, setRemovedPersonIds] = useState<string[]>([])
+  const [removing, setRemoving] = useState<TeamMember | null>(null)
+  const [busyRemoving, setBusyRemoving] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [query, setQuery] = useState("")
   const [contactIds, setContactIds] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const members = useMemo<Array<{ person: CompanyPagePerson; projects: string[] }>>(
-    () => [...people.map((person) => ({
-        ...person,
-        email: person.email?.trim() || person.adminUser?.email?.trim() || teamSeats.info?.staff.find((member) => member.id === person.id)?.email,
-      })), ...(teamSeats.info?.staff ?? [])
-      .filter((staff) => !people.some((person) => person.id === staff.id))
-      .map((staff) => ({ id: staff.id, name: staff.name || staff.email, email: staff.email }))]
-      .filter((person) => !removedPersonIds.includes(person.id))
-      .map((person) => ({
-        person,
-        projects: projects
-          .filter((project) => project.teamMemberIds?.includes(person.id))
-          .map((project) => project.title),
-      }))
-      .sort((a, b) => a.person.name.localeCompare(b.person.name)),
-    [people, teamSeats.info?.staff, projects, removedPersonIds],
-  )
+  const members = teamSeats.info?.members ?? []
+
+  async function confirmRemove() {
+    if (!removing || busyRemoving) return
+    setBusyRemoving(true)
+    try {
+      await teamSeats.removePerson(removing.id)
+      toast.success(`${removing.name} removed from the team.`)
+      setRemoving(null)
+      void admin?.reload()
+    } catch (reason) {
+      toast.error(reason instanceof Error ? reason.message : "Could not remove this member.")
+    } finally {
+      setBusyRemoving(false)
+    }
+  }
 
   const availableContacts = (allContacts ?? []).filter((person) => !people.some((current) => current.id === person.id))
   const matchingContacts = availableContacts.filter((person) => {
@@ -94,14 +94,16 @@ export function TeamSection() {
         <TeamMembersPanel info={teamSeats.info} call={teamSeats.call} onChange={() => { void teamSeats.reload(); void admin?.reload() }} />
       )}
 
-      <CollectionView
+      {teamSeats.loadError ? <Button variant="outline" onClick={() => void teamSeats.reload()}>Couldn’t load team members. Retry</Button> : <CollectionView
         className="mt-4"
         items={members}
-        getKey={({ person }) => person.id}
+        getKey={(person) => person.id}
+        keepTableOnMobile
+        loading={canManageTeam && !teamSeats.info && !teamSeats.loadError}
         viewKey="company-team"
         fixedView="list"
         defaultDirection="asc"
-        searchFields={({ person, projects }) => [person.name, person.email, person.phone, ...projects]}
+        searchFields={(person) => [person.name, person.email, person.role]}
         searchPlaceholder="Search team members"
         empty={{
           icon: UserIcon,
@@ -109,34 +111,34 @@ export function TeamSection() {
           description: admin?.onAddExistingContact ? "Add an existing contact or enter a name and email above." : canManageTeam ? "Enter a name and email above to add someone." : undefined,
         }}
         columns={[
-          { header: "Name", cell: ({ person }) => <span className="font-medium">{person.name}</span> },
-          { header: "Email", cell: ({ person }) => person.email || "—" },
-          ...(members.some(({ person }) => person.phone) ? [{
-            header: "Phone",
-            cell: ({ person }: { person: CompanyPagePerson }) => person.phone || "—",
-          }] : []),
-          { header: "Projects", cell: ({ projects }) => projects.join(", ") || "—" },
+          { header: "Name", cell: (person) => <span className="font-medium">{person.name}</span> },
+          { header: "Email", cell: (person) => person.email || "No email on file" },
+          { header: "Role", cell: (person) => <span className="capitalize">{person.role}</span> },
+          { header: "Actions", align: "right", cell: (person) => {
+            if (person.id === user?.uid) return <span className="text-muted-foreground">You</span>
+            if (!canManageTeam || !(person.role === "client" || (role === "superadmin" && person.role === "admin"))) return null
+            return <Button variant="ghost" size="sm" className="text-destructive" aria-label={`Remove ${person.name}`} onClick={() => setRemoving(person)}>Remove</Button>
+          } },
         ]}
-        row={({ person, projects }) => ({
-          subtitle: [person.email, person.phone, ...projects].filter(Boolean).join(" · ") || "Team member",
-        })}
-        card={({ person }) => ({
-          title: person.name,
-          imageUrl: person.photoUrl,
-          icon: <UserIcon className="size-4" aria-hidden="true" />,
-          menuLabel: `Options for ${person.name}`,
-          actions: canManageTeam && person.id !== appUser?.uid && teamSeats.info?.staff.some((member) => member.id === person.id) ? {
-            noun: "team member",
-            name: person.name,
-            onDelete: () => teamSeats.removePerson(person.id)
-              .then(() => { setRemovedPersonIds((current) => [...current, person.id]); toast.success(`${person.name} removed from the team.`) })
-              .catch((reason) => { toast.error(reason instanceof Error ? reason.message : "Couldn't remove them. Try again.") }),
-            deleteLabel: "Remove from team",
-            deleteMessage: `${person.name} will lose access to this company and free up a seat.`,
-          } : undefined,
-        })}
-      />
+        card={(person) => ({ title: person.name })}
+      />}
       </SectionBody>
+
+      <Dialog open={Boolean(removing)} onOpenChange={(open) => { if (!open && !busyRemoving) setRemoving(null) }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Remove {removing?.name}?</DialogTitle>
+            <DialogDescription>
+              {removing?.name} will be removed from {company.name}’s team.
+              {removing?.role === "admin" && " Their agency admin access will remain."}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" disabled={busyRemoving} onClick={() => setRemoving(null)}>Cancel</Button>
+            <Button variant="destructive" disabled={busyRemoving} onClick={() => void confirmRemove()}>{busyRemoving ? "Removing…" : "Remove"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {admin && (
         <Dialog
