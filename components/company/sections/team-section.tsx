@@ -11,7 +11,8 @@ import { useCompanyPage } from "@/components/company/company-page-context"
 import { SectionAddButton } from "@/components/company/section-add-button"
 import { TeamMembersPanel, useTeamSeats, type TeamMember } from "@/components/company/team-seats"
 
-import { Button } from "@/components/ui/button"
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -30,6 +31,12 @@ export function TeamSection() {
   const [error, setError] = useState<string | null>(null)
 
   const members = teamSeats.info?.members ?? []
+
+  function canRemove(person: TeamMember) {
+    if (!canManageTeam || person.id === user?.uid) return false
+    // Removing an admin ends their access to every company, so only the superadmin can.
+    return person.role === "client" || (role === "superadmin" && person.role === "admin")
+  }
 
   function roleLabel(person: TeamMember) {
     if (role === "superadmin" && person.role === "superadmin") return "Superadmin"
@@ -130,7 +137,7 @@ export function TeamSection() {
           description: admin?.onAddExistingContact ? "Add an existing contact or enter an email address above." : canManageTeam ? "Enter an email address above to add someone." : undefined,
         }}
         columns={[
-          { header: "Name", cell: (person) => <span className="font-medium">{person.name}</span> },
+          { header: "Name", cell: (person) => <span className="font-medium">{person.name}{person.id === user?.uid && <span className="ml-2 text-muted-foreground">(you)</span>}</span> },
           { header: "Email", cell: (person) => person.email || "No email on file" },
           { header: "Role", cell: (person) => teamSeats.info?.canEditRoles && person.id !== user?.uid && !person.roleLocked ? (
             <select
@@ -144,31 +151,32 @@ export function TeamSection() {
               <option value="admin">Admin</option>
             </select>
           ) : roleLabel(person) },
-          { header: "Actions", align: "right", cell: (person) => {
-            if (person.id === user?.uid) return <span className="text-muted-foreground">You</span>
-            if (person.role !== "client") return <span className="text-muted-foreground">Agency access</span>
-            if (!canManageTeam) return null
-            return <Button variant="ghost" size="sm" className="text-destructive" aria-label={`Remove ${person.name}`} onClick={() => setRemoving(person)}>Remove</Button>
-          } },
+          ...(members.some(canRemove) ? [{
+            header: "Actions", align: "right" as const, cell: (person: TeamMember) => canRemove(person) && (
+              <Button variant="ghost" size="sm" className="text-destructive" aria-label={`Remove ${person.name}`} onClick={() => setRemoving(person)}>Remove</Button>
+            ),
+          }] : []),
         ]}
         card={(person) => ({ title: person.name })}
       />}
       </SectionBody>
 
-      <Dialog open={Boolean(removing)} onOpenChange={(open) => { if (!open && !busyRemoving) setRemoving(null) }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Remove {removing?.name} from {company.name}?</DialogTitle>
-            <DialogDescription>
-              {removing?.name} will lose access to {company.name}.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" disabled={busyRemoving} onClick={() => setRemoving(null)}>Cancel</Button>
-            <Button variant="destructive" disabled={busyRemoving} onClick={() => void confirmRemove()}>{busyRemoving ? "Removing…" : "Remove"}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <AlertDialog open={Boolean(removing)} onOpenChange={(open) => { if (!open && !busyRemoving) setRemoving(null) }}>
+        <AlertDialogContent className="light-surface text-foreground">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove {removing?.name} from {company.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {removing?.role === "admin"
+                ? "They'll no longer have access to your account."
+                : "They'll no longer have access to this company."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="dark:bg-muted dark:hover:bg-accent" disabled={busyRemoving}>Cancel</AlertDialogCancel>
+            <AlertDialogAction className={buttonVariants({ variant: "destructive", className: "dark:bg-destructive dark:hover:bg-destructive/90" })} disabled={busyRemoving} onClick={(event) => { event.preventDefault(); void confirmRemove() }}>{busyRemoving ? "Removing…" : "Remove"}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {admin && (
         <Dialog
