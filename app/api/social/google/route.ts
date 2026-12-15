@@ -85,15 +85,15 @@ function postList(value: unknown, accountId: string): GooglePost[] {
 export async function GET(request: NextRequest) {
   try {
     const companyId = request.nextUrl.searchParams.get("companyId")?.trim() || ""
-    const { db, agencyId, org, role } = await authorizeSocial(request, companyId)
-    const info: GoogleBusinessInfo = { configured: Boolean(await socialApiKey(agencyId)), canEdit: canPublish(role, org), accountId: "", status: "", profile: null }
+    const { db, org, role } = await authorizeSocial(request, companyId)
+    const info: GoogleBusinessInfo = { configured: Boolean(await socialApiKey()), canEdit: canPublish(role, org), accountId: "", status: "", profile: null }
     if (!info.configured) return NextResponse.json(info)
 
     const saved = await googleAccount(db, companyId)
     if (!saved) return NextResponse.json(info)
     info.accountId = saved.id
 
-    const account = listOf(await socialApi(agencyId, "/accounts")).find((item) => text(item.id) === saved.id)
+    const account = listOf(await socialApi("/accounts")).find((item) => text(item.id) === saved.id)
     if (!account) {
       info.status = "disconnected"
       return NextResponse.json(info)
@@ -105,10 +105,10 @@ export async function GET(request: NextRequest) {
     const account_ = encodeURIComponent(saved.id)
     // Only the listing itself is required; photos, reviews and posts show when Google has them.
     const [locations, reviews, media, posts] = await Promise.all([
-      socialApi(agencyId, `/platforms/google/logins/${encodeURIComponent(loginId)}/locations`),
-      socialApi(agencyId, `/inbox/reviews/${account_}`, { query: { limit: String(REVIEWS), order: "newest" } }).catch(() => ({})),
-      socialApi(agencyId, `/platforms/google/accounts/${account_}/media`, { query: { limit: String(PHOTOS) } }).catch(() => ({})),
-      socialApi(agencyId, "/posts", { query: { platform: "google", account_ids: saved.id, limit: "20" } }).catch(() => ({})),
+      socialApi(`/platforms/google/logins/${encodeURIComponent(loginId)}/locations`),
+      socialApi(`/inbox/reviews/${account_}`, { query: { limit: String(REVIEWS), order: "newest" } }).catch(() => ({})),
+      socialApi(`/platforms/google/accounts/${account_}/media`, { query: { limit: String(PHOTOS) } }).catch(() => ({})),
+      socialApi("/posts", { query: { platform: "google", account_ids: saved.id, limit: "20" } }).catch(() => ({})),
     ])
     const list = Array.isArray(locations.locations) ? locations.locations.map(record) : []
     const location = list.find((item) => text(item.assigned_account_id) === saved.id)
@@ -148,7 +148,7 @@ export async function PUT(request: NextRequest) {
   try {
     const body = (await request.json().catch(() => ({}))) as { companyId?: unknown; changes?: unknown }
     const companyId = typeof body.companyId === "string" ? body.companyId.trim() : ""
-    const { db, agencyId, org, role } = await authorizeSocial(request, companyId)
+    const { db, org, role } = await authorizeSocial(request, companyId)
     if (!canPublish(role, org)) return NextResponse.json({ error: "Your company admin manages this listing." }, { status: 403 })
     const saved = await googleAccount(db, companyId)
     if (!saved) return NextResponse.json({ error: "Connect Google Business first." }, { status: 404 })
@@ -168,7 +168,7 @@ export async function PUT(request: NextRequest) {
     }
     if (!Object.keys(update).length) return NextResponse.json({ error: "Nothing to change." }, { status: 400 })
 
-    await socialApi(agencyId, `/platforms/google/accounts/${encodeURIComponent(saved.id)}`, { method: "PUT", body: update })
+    await socialApi(`/platforms/google/accounts/${encodeURIComponent(saved.id)}`, { method: "PUT", body: update })
     return NextResponse.json({ ok: true })
   } catch (error) {
     return failure(error)

@@ -5,8 +5,7 @@ import { FieldValue } from "firebase-admin/firestore"
 import { adminServices } from "@/lib/firebase-admin"
 import { normalizeSubscriptionEmail, subscriptionDocumentId, unsubscribeUrl } from "@/lib/email-unsubscribe"
 import { markdownToHtml } from "@/lib/markdown"
-import { getAgencySecret, getCompanySecret, recordAgencyUsage } from "@/lib/server/agency-secrets"
-import { requireAgencyId } from "@/lib/require-agency-id"
+import { getPlatformSecret, getCompanySecret, recordPlatformUsage } from "@/lib/server/platform-secrets"
 import { parseEmailList } from "@/lib/email-composer"
 import { styleEmailButtons } from "@/lib/email-buttons"
 import { MAX_EMAIL_ATTACHMENTS, MAX_EMAIL_ATTACHMENT_BYTES, MAX_EMAIL_ATTACHMENT_MEGABYTES, type EmailAttachment, type EmailAttachmentInfo, type StoredEmailAttachment } from "@/lib/email-attachments"
@@ -164,9 +163,9 @@ async function getCompanyLeadEmails(db: ReturnType<typeof adminServices>["db"], 
   return emails
 }
 
-async function getMarketingRecipients(recipients: string[], agencyId: string, scopedCompanyId = "") {
+async function getMarketingRecipients(recipients: string[], scopedCompanyId = "") {
   const { db } = adminServices()
-  const clientSnapshot = await db.collection("users").where("agencyId", "==", agencyId).where("role", "==", "client").get()
+  const clientSnapshot = await db.collection("users").where("role", "==", "client").get()
   const subscribedByDefault = new Set(
     clientSnapshot.docs
       .map((item) => normalizeSubscriptionEmail(String(item.data().email || "")))
@@ -187,7 +186,7 @@ async function getMarketingRecipients(recipients: string[], agencyId: string, sc
   return { db, allowedRecipients, suppressedRecipients, unknownRecipients }
 }
 
-async function markContextAsSent(db: ReturnType<typeof adminServices>["db"], context: EmailContext, agencyId: string) {
+async function markContextAsSent(db: ReturnType<typeof adminServices>["db"], context: EmailContext) {
   if (!context.documentId || !context.documentType) return
   const collectionByType: Record<string, string> = {
     invoice: "invoices",
@@ -202,8 +201,8 @@ async function markContextAsSent(db: ReturnType<typeof adminServices>["db"], con
   if (!collectionName) return
   const ref = db.collection(collectionName).doc(context.documentId)
   const snapshot = await ref.get()
+  if (!snapshot.exists) return
   const current = snapshot.data()
-  if (!snapshot.exists || current?.agencyId !== agencyId) return
   const now = new Date().toISOString()
   let patch: Record<string, unknown>
   if (context.intent === "reminder" && context.documentType === "invoice") {
@@ -220,7 +219,6 @@ async function markContextAsSent(db: ReturnType<typeof adminServices>["db"], con
 
 async function saveEmailHistory(
   caller: { uid: string; data: Record<string, unknown>; db: ReturnType<typeof adminServices>["db"] },
-  agencyId: string,
   id: string,
   input: EmailHistoryInput,
   details: { to: string[]; cc: string[]; subject: string; from: string; replyTo: string; html: string; text: string; scheduledAt: string; messageKind: EmailMessageKind; context: EmailContext; attachments: EmailAttachmentInfo[]; threading?: EmailThreading },
@@ -235,7 +233,6 @@ async function saveEmailHistory(
   const record = Object.fromEntries(Object.entries({
     id,
     providerId: id,
-    agencyId,
     companyId: typeof input.companyId === "string" && input.companyId ? input.companyId : String(caller.data.companyId || caller.uid),
     createdBy: caller.uid,
     to: typeof input.to === "string" && input.to ? input.to : details.to.join(", "),
@@ -310,20 +307,20 @@ export async function GET(request: Request) {
 
     const caller = await getAdminCaller(idToken)
     if (!caller) return NextResponse.json({ error: "Your account setup is incomplete." }, { status: 403 })
-    const agencyId = requireAgencyId(caller.data)
+    if (!caller.data.role) return NextResponse.json({ error: "Your account setup is incomplete." }, { status: 403 })
     const isAdmin = caller.data.role === "superadmin"
     const scopedCompanyId = companyIdParam || (!isAdmin ? String(caller.data.companyId || "") : "")
     // Admins can open any sent email; everyone else only their company's.
     if (!isAdmin) {
       const record = (await caller.db.collection("emailMessages").doc(emailId).get()).data()
-      if (record?.agencyId !== agencyId || !worksAt(caller.data, record?.companyId)) {
+      if (!worksAt(caller.data, record?.companyId)) {
         return NextResponse.json({ error: "The sent email could not be loaded." }, { status: 404 })
       }
     }
 
     if (emailId.startsWith("gmail:")) {
       try {
-        const email = await getGmailMessage(agencyId, emailId.slice(6), scopedCompanyId || undefined)
+        const email = await getGmailMessage(emailId.slice(6), scopedCompanyId || undefined)
         if (!email) return NextResponse.json({ error: "The sent email could not be loaded." }, { status: 404 })
         return NextResponse.json({ ...email, id: emailId, replyTo: email.headers?.["reply-to"] || null, scheduledAt: null, lastEvent: "delivered" })
       } catch {
@@ -502,14 +499,14 @@ export async function POST(request: Request) {
   let suppressedRecipients: string[] = []
   const caller = await getAdminCaller(idToken)
   if (!caller) return NextResponse.json({ error: "Your account setup is incomplete." }, { status: 403 })
-  const agencyId = requireAgencyId(caller.data)
+  if (!caller.data.role) return NextResponse.json({ error: "Your account setup is incomplete." }, { status: 403 })
   const callerIsAdmin = caller.data.role === "superadmin"
   const scopedCompanyId = context.companyId || (!callerIsAdmin ? String(caller.data.companyId || "") : "")
   if (scopedCompanyId && !callerIsAdmin && !worksAt(caller.data, scopedCompanyId)) {
     return NextResponse.json({ error: "You don't have access to this company." }, { status: 403 })
   }
   const scopedOrg = scopedCompanyId ? (await caller.db.collection("organizations").doc(scopedCompanyId).get()).data() : undefined
-  if (scopedCompanyId && (!scopedOrg || (scopedOrg.agencyId && scopedOrg.agencyId !== agencyId))) {
+  if (scopedCompanyId && !scopedOrg) {
     return NextResponse.json({ error: "Company not found." }, { status: 404 })
   }
   if (storedAttachments.length) {
@@ -549,29 +546,29 @@ export async function POST(request: Request) {
         phone: typeof scopedOrg.phone === "string" ? scopedOrg.phone : undefined,
       }
     } else {
-      const agency = (await caller.db.collection("platform").doc("settings").get()).data() || {}
+      const settings = (await caller.db.collection("platform").doc("settings").get()).data() || {}
       payload.brand = {
-        name: typeof agency.name === "string" ? agency.name : undefined,
-        logoUrl: typeof agency.logoUrl === "string" ? agency.logoUrl : undefined,
-        email: typeof agency.senderEmail === "string" ? agency.senderEmail : undefined,
+        name: typeof settings.name === "string" ? settings.name : undefined,
+        logoUrl: typeof settings.logoUrl === "string" ? settings.logoUrl : undefined,
+        email: typeof settings.senderEmail === "string" ? settings.senderEmail : undefined,
       }
     }
   }
-  apiKey = await getAgencySecret(agencyId, "RESEND_API_KEY", apiKey)
-  const resendFrom = normalizeEmailAddress(await getAgencySecret(agencyId, "EMAIL_FROM", from))
+  apiKey = await getPlatformSecret("RESEND_API_KEY", apiKey)
+  const resendFrom = normalizeEmailAddress(await getPlatformSecret("EMAIL_FROM", from))
   from = resendFrom
   const companyReplyTo = scopedCompanyId ? normalizeEmailAddress(String(caller.data.email || scopedOrg?.email || "")) : ""
-  const configuredReplyTo = companyReplyTo || normalizeEmailAddress(await getAgencySecret(agencyId, "EMAIL_REPLY_TO", process.env.EMAIL_REPLY_TO || ""))
+  const configuredReplyTo = companyReplyTo || normalizeEmailAddress(await getPlatformSecret("EMAIL_REPLY_TO", process.env.EMAIL_REPLY_TO || ""))
   replyTo = configuredReplyTo || from
   const gmailScopeCompanyId = scopedCompanyId || undefined
-  const gmailConnected = await hasGmailConnection(agencyId, gmailScopeCompanyId)
+  const gmailConnected = await hasGmailConnection(gmailScopeCompanyId)
   let gmailAvailableSenders: Awaited<ReturnType<typeof gmailSenders>> = []
   if (gmailConnected) {
-    try { gmailAvailableSenders = await gmailSenders(agencyId, gmailScopeCompanyId) } catch { gmailAvailableSenders = [] }
+    try { gmailAvailableSenders = await gmailSenders(gmailScopeCompanyId) } catch { gmailAvailableSenders = [] }
   }
   const history = payload.history && typeof payload.history === "object" ? payload.history : {}
   const gmailConnectedEmail = gmailConnected
-    ? normalizeEmailAddress(gmailScopeCompanyId ? await getCompanySecret(gmailScopeCompanyId, "GMAIL_CONNECTED_EMAIL", "") : await getAgencySecret(agencyId, "GMAIL_CONNECTED_EMAIL", ""))
+    ? normalizeEmailAddress(gmailScopeCompanyId ? await getCompanySecret(gmailScopeCompanyId, "GMAIL_CONNECTED_EMAIL", "") : await getPlatformSecret("GMAIL_CONNECTED_EMAIL", ""))
     : ""
   if (!from) from = gmailAvailableSenders[0]?.display || gmailConnectedEmail
   replyTo = configuredReplyTo || from
@@ -604,13 +601,13 @@ export async function POST(request: Request) {
     useGmail = false
   }
   if ((!apiKey && !useGmail) || !from) {
-    return NextResponse.json({ error: "Email sending is not configured for this agency." }, { status: 503 })
+    return NextResponse.json({ error: "Email sending is not configured for this platform." }, { status: 503 })
   }
   if (isWelcome) {
     if (!caller) return NextResponse.json({ error: "Your session has expired. Sign in again and retry." }, { status: 401 })
     const companyId = String(caller.data.companyId || caller.uid)
     const templateSnapshot = await caller.db.collection("emailTemplates").doc(`${companyId}__${templateId}`).get()
-    if (templateSnapshot.exists && templateSnapshot.data()?.agencyId !== agencyId) {
+    if (templateSnapshot.exists && !callerIsAdmin && !worksAt(caller.data, templateSnapshot.data()?.companyId)) {
       return NextResponse.json({ error: "The welcome email template is not available." }, { status: 503 })
     }
     if (!templateSnapshot.exists) {
@@ -639,16 +636,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Add a message no longer than 20,000 characters." }, { status: 400 })
   }
   if (context.documentId && (!caller || !callerIsAdmin)) {
-    return NextResponse.json({ error: "Only an agency admin can send contextual client communication." }, { status: 403 })
+    return NextResponse.json({ error: "Only the superadmin can send contextual client communication." }, { status: 403 })
   }
-  // Clients without their own Gmail can email agency members and their own Marketing leads/lists.
+  // Clients without their own Gmail can email platform members and their own Marketing leads/lists.
   if (!callerIsAdmin && !isWelcome && !useGmail) {
     const [members, leadEmails] = await Promise.all([
-      caller.db.collection("users").where("agencyId", "==", agencyId).get(),
+      caller.db.collection("users").get().then((snapshot) => snapshot.docs.filter((item) => Boolean(item.data().role))),
       scopedCompanyId ? getCompanyLeadEmails(caller.db, scopedCompanyId) : Promise.resolve(new Set<string>()),
     ])
     const allowedEmails = new Set([
-      ...members.docs.map((item) => String(item.data().email || "").trim().toLowerCase()).filter(Boolean),
+      ...members.map((item) => String(item.data().email || "").trim().toLowerCase()).filter(Boolean),
       ...leadEmails,
     ])
     const outsiders = [...recipients, ...cc].filter((email) => !allowedEmails.has(email.toLowerCase()))
@@ -658,11 +655,11 @@ export async function POST(request: Request) {
   }
   if (messageKind === "marketing") {
     if (!caller || (!callerIsAdmin && !scopedCompanyId)) {
-      return NextResponse.json({ error: "Only an agency admin or company member can send marketing emails." }, { status: 403 })
+      return NextResponse.json({ error: "Only the superadmin or a company member can send marketing emails." }, { status: 403 })
     }
 
     try {
-      const marketing = await getMarketingRecipients(recipients, agencyId, useGmail ? "" : scopedCompanyId)
+      const marketing = await getMarketingRecipients(recipients, useGmail ? "" : scopedCompanyId)
       if (!useGmail && marketing.unknownRecipients.length > 0) {
         return NextResponse.json(
           { error: `Marketing emails can only be sent to subscribed contacts or your company leads. Not found: ${marketing.unknownRecipients.join(", ")}` },
@@ -720,7 +717,7 @@ export async function POST(request: Request) {
       ? `${text}${ctaUrl ? `\n\n${ctaText}: ${ctaUrl}` : ""}\n\n---\n${footerText}\nX: ${X_URL}\nLinkedIn: ${LINKEDIN_URL}\nHelp center: ${SITE_ORIGIN}/help\nTerms of use: ${SITE_ORIGIN}/terms${unsubscribeLink ? `\n\n${sentToText} ${unsubscribeLink}` : ""}`
       : `${text}${unsubscribeLink ? `\n\n${sentToText} ${unsubscribeLink}` : ""}`
     if (useGmail) {
-      const result = await sendGmailMessage(agencyId, { from, to, cc: copy, replyTo, subject, text: brandedText, html, attachments, ...threading }, gmailScopeCompanyId)
+      const result = await sendGmailMessage({ from, to, cc: copy, replyTo, subject, text: brandedText, html, attachments, ...threading }, gmailScopeCompanyId)
       return { response: { ok: Boolean(result.id), status: result.id ? 200 : 502 }, result: { id: result.id ? `gmail:${result.id}` : undefined, threadId: result.threadId } as ResendResponse, html, brandedText }
     }
     const response = await fetch("https://api.resend.com/emails", {
@@ -786,11 +783,11 @@ export async function POST(request: Request) {
     if (!content) return NextResponse.json({ error: "This email has already been sent to everyone on the list." }, { status: 409 })
     await removeStoredAttachments()
     if (caller && context.documentId && !scheduledAtIso) {
-      try { await markContextAsSent(caller.db, context, agencyId) } catch { /* Sending remains successful if object sync is temporarily unavailable. */ }
+      try { await markContextAsSent(caller.db, context) } catch { /* Sending remains successful if object sync is temporarily unavailable. */ }
     }
     let historySaved = true
     try {
-      await saveEmailHistory(caller, agencyId, sent[0].id, history, {
+      await saveEmailHistory(caller, sent[0].id, history, {
         to: recipients,
         cc: [],
         subject,
@@ -807,7 +804,7 @@ export async function POST(request: Request) {
     } catch {
       historySaved = false
     }
-    void recordAgencyUsage(agencyId, "emailsSent", sent.length).catch(() => undefined)
+    void recordPlatformUsage("emailsSent", sent.length).catch(() => undefined)
     return NextResponse.json({
       id: sent[0].id,
       ids: sent.map((item) => item.id),
@@ -821,7 +818,7 @@ export async function POST(request: Request) {
     })
   }
 
-  // Client companies send within their plan's monthly allowance; the agency's own staff aren't limited.
+  // Client companies send within their plan's monthly allowance; VisualCNS's own staff aren't limited.
   const limitedCompany = caller && !callerIsAdmin ? scopedCompanyId : ""
   const emailCount = recipients.length + cc.length
   if (limitedCompany) {
@@ -858,11 +855,11 @@ export async function POST(request: Request) {
   await removeStoredAttachments()
 
   if (caller && context.documentId && !scheduledAtIso) {
-    try { await markContextAsSent(caller.db, context, agencyId) } catch { /* Sending remains successful if object sync is temporarily unavailable. */ }
+    try { await markContextAsSent(caller.db, context) } catch { /* Sending remains successful if object sync is temporarily unavailable. */ }
   }
   let historySaved = true
   try {
-    await saveEmailHistory(caller, agencyId, attempt.result.id, history, {
+    await saveEmailHistory(caller, attempt.result.id, history, {
       to: recipients,
       cc,
       subject,
@@ -882,6 +879,6 @@ export async function POST(request: Request) {
   if (welcomeClaim) {
     try { await completeWelcomeEmail(welcomeClaim) } catch { /* The claim expires and can be retried if persistence is temporarily unavailable. */ }
   }
-  void recordAgencyUsage(agencyId, "emailsSent", recipients.length + cc.length).catch(() => undefined)
+  void recordPlatformUsage("emailsSent", recipients.length + cc.length).catch(() => undefined)
   return NextResponse.json({ id: attempt.result.id, html: attempt.html, text: attempt.brandedText, replyTo: replyTo || null, threadId: attempt.result.threadId || threading.threadId || null, scheduledAt: scheduledAtIso || null, cc, context, historySaved })
 }

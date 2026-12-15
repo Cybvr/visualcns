@@ -32,9 +32,9 @@ export async function GET(request: NextRequest) {
     const params = request.nextUrl.searchParams
     const companyId = params.get("companyId")?.trim() || ""
     const connectionId = params.get("connection")?.trim() || ""
-    const { db, agencyId } = await authorizeSocial(request, companyId)
+    const { db } = await authorizeSocial(request, companyId)
     if (!(await pending(db, connectionId, companyId))) return NextResponse.json({ error: "That link expired. Please connect again." }, { status: 404 })
-    const result = await socialApi(agencyId, `/accounts/pending/${encodeURIComponent(connectionId)}`)
+    const result = await socialApi(`/accounts/pending/${encodeURIComponent(connectionId)}`)
     const profiles = Array.isArray(result.profiles) ? result.profiles : []
     const choices: GoogleLocationChoice[] = profiles.map((item) => {
       const profile = (item ?? {}) as Record<string, unknown>
@@ -52,17 +52,16 @@ export async function POST(request: NextRequest) {
     const companyId = typeof body.companyId === "string" ? body.companyId.trim() : ""
     const connectionId = typeof body.connection === "string" ? body.connection.trim() : ""
     const locationId = typeof body.locationId === "string" ? body.locationId.trim() : ""
-    const { db, agencyId, uid } = await authorizeSocial(request, companyId)
+    const { db, uid } = await authorizeSocial(request, companyId)
     const found = await pending(db, connectionId, companyId)
     if (!found) return NextResponse.json({ error: "That link expired. Please connect again." }, { status: 404 })
     if (!locationId) return NextResponse.json({ error: "Pick a business." }, { status: 400 })
 
-    const result = await socialApi(agencyId, `/accounts/pending/${encodeURIComponent(connectionId)}/select`, { method: "POST", body: { platform_account_id: locationId } })
+    const result = await socialApi(`/accounts/pending/${encodeURIComponent(connectionId)}/select`, { method: "POST", body: { platform_account_id: locationId } })
     const accountId = text(result.account_id)
     if (!accountId) return NextResponse.json({ error: "SocialAPI didn't connect that business." }, { status: 502 })
     await db.collection("socialAccounts").doc(accountId).set({
       companyId,
-      agencyId,
       platform: text(result.platform) || "google",
       connectedBy: uid,
       connectedAt: FieldValue.serverTimestamp(),

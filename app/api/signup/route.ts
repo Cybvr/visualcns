@@ -2,9 +2,9 @@ import { NextResponse, type NextRequest } from "next/server"
 import { FieldValue, Timestamp } from "firebase-admin/firestore"
 
 import { adminServices } from "@/lib/firebase-admin"
-import { getSiteAgencyId } from "@/lib/require-agency-id"
-import { getAgencySecret } from "@/lib/server/agency-secrets"
+import { getPlatformSecret } from "@/lib/server/platform-secrets"
 import { brandedEmail, escapeHtml, normalizeEmailAddress, SITE_ORIGIN } from "@/lib/server/email-branding"
+import { PLATFORM_INBOX_EVENTS } from "@/lib/server/platform-paths"
 import { SIGNUP_WELCOME_TEMPLATE_ID } from "@/lib/email-templates"
 import { sendMetaLead } from "@/lib/server/meta-conversions"
 import { RESERVED_SLUGS, slugify } from "@/lib/slugs"
@@ -52,12 +52,12 @@ function signupNotice(company: { name: string; slug: string }, person: { name: s
   return { subject, text, url }
 }
 
-/** Emails the agency's admins about the new sign-up. Never blocks the sign-up itself. */
-async function notifyAdmins(db: FirebaseFirestore.Firestore, agencyId: string, company: { name: string; slug: string }, person: { name: string; email: string }) {
-  const apiKey = await getAgencySecret(agencyId, "RESEND_API_KEY", process.env.RESEND_API_KEY || "")
-  const from = normalizeEmailAddress(await getAgencySecret(agencyId, "EMAIL_FROM", process.env.EMAIL_FROM || `VisualCNS <${INBOX_EMAIL}>`))
+/** Emails the platform's superadmins about the new sign-up. Never blocks the sign-up itself. */
+async function notifyAdmins(db: FirebaseFirestore.Firestore, company: { name: string; slug: string }, person: { name: string; email: string }) {
+  const apiKey = await getPlatformSecret("RESEND_API_KEY", process.env.RESEND_API_KEY || "")
+  const from = normalizeEmailAddress(await getPlatformSecret("EMAIL_FROM", process.env.EMAIL_FROM || `VisualCNS <${INBOX_EMAIL}>`))
   if (!apiKey || !from) return
-  const superadmins = await db.collection("users").where("agencyId", "==", agencyId).where("role", "==", "superadmin").limit(20).get()
+  const superadmins = await db.collection("users").where("role", "==", "superadmin").limit(20).get()
   const to = [...new Set([
     ...NOTICE_EMAILS,
     ...superadmins.docs.map((item) => String(item.data().email || "").trim().toLowerCase()),
@@ -79,21 +79,21 @@ async function notifyAdmins(db: FirebaseFirestore.Firestore, agencyId: string, c
 }
 
 /** The admin-edited welcome template from the Email page, if one was added. */
-async function signupWelcomeTemplate(db: FirebaseFirestore.Firestore, agencyId: string) {
-  const snapshot = await db.collection("emailTemplates").where("agencyId", "==", agencyId).where("id", "==", SIGNUP_WELCOME_TEMPLATE_ID).limit(1).get()
+async function signupWelcomeTemplate(db: FirebaseFirestore.Firestore) {
+  const snapshot = await db.collection("emailTemplates").where("id", "==", SIGNUP_WELCOME_TEMPLATE_ID).limit(1).get()
   const data = snapshot.docs[0]?.data()
   return data?.subject && data.body ? { subject: String(data.subject), body: String(data.body) } : null
 }
 
 /** Sends the new user a confirmation without blocking account creation. */
-async function sendWelcomeEmail(db: FirebaseFirestore.Firestore, agencyId: string, company: { name: string; slug: string }, person: { name: string; email: string }) {
-  const apiKey = await getAgencySecret(agencyId, "RESEND_API_KEY", process.env.RESEND_API_KEY || "")
-  const from = normalizeEmailAddress(await getAgencySecret(agencyId, "EMAIL_FROM", process.env.EMAIL_FROM || `VisualCNS <${INBOX_EMAIL}>`))
+async function sendWelcomeEmail(db: FirebaseFirestore.Firestore, company: { name: string; slug: string }, person: { name: string; email: string }) {
+  const apiKey = await getPlatformSecret("RESEND_API_KEY", process.env.RESEND_API_KEY || "")
+  const from = normalizeEmailAddress(await getPlatformSecret("EMAIL_FROM", process.env.EMAIL_FROM || `VisualCNS <${INBOX_EMAIL}>`))
   if (!apiKey || !from || !person.email) return false
 
   const url = `${SITE_ORIGIN}/dashboard/${encodeURIComponent(company.slug)}`
   const name = person.name || "there"
-  const template = await signupWelcomeTemplate(db, agencyId).catch(() => null)
+  const template = await signupWelcomeTemplate(db).catch(() => null)
   let subject = `Welcome to VisualCNS, ${company.name}`
   const text = `Hi ${name},\n\nYour ${company.name} account is ready. Open your company page to get started.\n\nYour company page: ${url}`
   let html = brandedEmail(`<p>${escapeHtml(text).replace(/\n\n/g, "</p><p>")}</p>`, subject, { name: "VisualCNS", email: from }, from, { text: "Open your company page", url })
@@ -144,22 +144,21 @@ export async function POST(request: NextRequest) {
   const userRef = db.collection("users").doc(decoded.uid)
   const existing = (await userRef.get()).data() ?? {}
   const existingRole = String(existing.role || "")
-  const memberCreatingCompany = body.additionalCompany === true && ["admin", "client"].includes(existingRole) && Boolean(existing.agencyId)
-  const agencyId = body.additionalCompany === true && existing.agencyId ? String(existing.agencyId) : getSiteAgencyId()
-  const isSiteAgencyAdmin = existing.agencyId === agencyId && existingRole === "superadmin"
+  const memberCreatingCompany = body.additionalCompany === true && ["admin", "client"].includes(existingRole) && Boolean(existing.companyId)
+  const isSuperadmin = existingRole === "superadmin"
 
   // Already a member of a company: just send them there.
-  if (!memberCreatingCompany && existing.agencyId && existing.companyId && ["admin", "client"].includes(existingRole)) {
+  if (!memberCreatingCompany && existing.companyId && ["admin", "client"].includes(existingRole)) {
     const org = (await db.collection("organizations").doc(String(existing.companyId)).get()).data()
     return json({ slug: org?.slug || existing.companyId, existing: true })
   }
-  if ((existing.agencyId || existing.role) && !isSiteAgencyAdmin && !memberCreatingCompany) {
+  if (existing.role && !isSuperadmin && !memberCreatingCompany) {
     return json({ error: "This account already belongs to another organization. Sign in with a different email." }, 409)
   }
   if (!companyName) return json({ error: "Enter your company name." }, 400)
 
-  const sameAgency = await db.collection("organizations").where("agencyId", "==", agencyId).get()
-  if (sameAgency.docs.some((item) => nameKey(String(item.data().name || "")) === nameKey(companyName))) {
+  const existingOrganizations = await db.collection("organizations").get()
+  if (existingOrganizations.docs.some((item) => nameKey(String(item.data().name || "")) === nameKey(companyName))) {
     return json({ error: `${companyName} already has an account. Ask your admin to invite you.` }, 409)
   }
 
@@ -173,7 +172,6 @@ export async function POST(request: NextRequest) {
   batch.set(orgRef, {
     name: companyName,
     ...companyDetails,
-    agencyId,
     slug,
     // Same default as companies made in the dashboard; clients can only open a public page.
     publicVisible: true,
@@ -186,12 +184,11 @@ export async function POST(request: NextRequest) {
   })
   if (memberCreatingCompany && existing.companyId) {
     batch.update(userRef, { companyIds: FieldValue.arrayUnion(orgRef.id), updatedAt: now })
-  } else if (!isSiteAgencyAdmin) {
+  } else if (!isSuperadmin) {
     batch.set(userRef, {
       email,
       displayName: personName,
       role: "client",
-      agencyId,
       companyId: orgRef.id,
       company: companyName,
       onboardingStatus: "active",
@@ -201,8 +198,7 @@ export async function POST(request: NextRequest) {
     }, { merge: true })
   }
   const notice = signupNotice({ name: companyName, slug }, { name: personName, email })
-  batch.set(db.collection("agencies").doc(agencyId).collection("emailInboxEvents").doc(`signup_${orgRef.id}`), {
-    agencyId,
+  batch.set(db.collection(PLATFORM_INBOX_EVENTS.collection).doc(PLATFORM_INBOX_EVENTS.id).collection(PLATFORM_INBOX_EVENTS.subcollection).doc(`signup_${orgRef.id}`), {
     companyId: orgRef.id,
     kind: "app-signup",
     from: email,
@@ -216,8 +212,8 @@ export async function POST(request: NextRequest) {
   const company = { name: companyName, slug }
   const person = { name: personName, email }
   const [adminEmailResult, welcomeEmailResult] = await Promise.allSettled([
-    notifyAdmins(db, agencyId, company, person),
-    sendWelcomeEmail(db, agencyId, company, person),
+    notifyAdmins(db, company, person),
+    sendWelcomeEmail(db, company, person),
   ])
   if (welcomeEmailResult.status === "fulfilled" && welcomeEmailResult.value) {
     await userRef.set({ welcomeEmailPending: false, welcomeEmailSentAt: new Date().toISOString() }, { merge: true }).catch(() => undefined)
@@ -226,7 +222,7 @@ export async function POST(request: NextRequest) {
 
   // A new company is a lead. The browser pixel sends the same event id, so Meta counts it once.
   const leadEventId = `lead_${orgRef.id}`
-  await sendMetaLead(request, agencyId, {
+  await sendMetaLead(request, {
     eventId: leadEventId,
     uid: decoded.uid,
     email,

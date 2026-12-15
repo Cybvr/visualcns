@@ -1,4 +1,3 @@
-import { requireAgencyId } from "@/lib/require-agency-id"
 import { NextRequest, NextResponse } from "next/server"
 import { adminServices } from "@/lib/firebase-admin"
 
@@ -12,8 +11,7 @@ export async function GET(request: NextRequest) {
     const decoded = await auth.verifyIdToken(token)
     const user = (await db.collection("users").doc(decoded.uid).get()).data() || {}
     if (user.role !== "superadmin") throw new Error("Admin access required")
-    const agencyId = requireAgencyId(user)
     const usage = (await db.collection("platform").doc("usage").get()).data() || {}
-    return NextResponse.json({ agencyId, usage })
+    return NextResponse.json({ usage })
   } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Usage lookup failed" }, { status: 403 }) }
 }

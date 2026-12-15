@@ -68,7 +68,7 @@ export function brandedEmail(rawContent: string, subject: string, input: unknown
     phone: safeBrandValue(source.phone),
     address: safeBrandValue(source.address, "Lagos, Nigeria"),
     website: safeBrandValue(source.website, "visualcns.com"),
-    // Every email carries the VisualCNS logo, not the agency's own.
+    // Every email carries the VisualCNS logo, not the company's own.
     logoUrl: `${SITE_ORIGIN}/visualcns-email-logo.png`,
   }
   const websiteUrl = absoluteWebUrl(brand.website, SITE_ORIGIN)

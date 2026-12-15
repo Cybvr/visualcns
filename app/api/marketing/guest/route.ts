@@ -3,8 +3,7 @@ import { FieldValue } from "firebase-admin/firestore"
 
 import { adminServices } from "@/lib/firebase-admin"
 import { hostOf, type FlowState } from "@/lib/marketing-flow"
-import { getSiteAgencyId } from "@/lib/require-agency-id"
-import { getAgencySecret } from "@/lib/server/agency-secrets"
+import { getPlatformSecret } from "@/lib/server/platform-secrets"
 import { GUEST_COLLECTION, GUEST_FRESH_FOR_MS, guestDocId, type GuestRun } from "@/lib/server/marketing-guest"
 import { runFlowStep } from "@/lib/server/marketing-flow"
 
@@ -65,10 +64,9 @@ export async function POST(request: Request) {
     flow.website = website
   }
 
-  const agencyId = getSiteAgencyId()
   const [firecrawl, openai] = await Promise.all([
-    getAgencySecret(agencyId, "FIRECRAWL_API_KEY", process.env.FIRECRAWL_API_KEY || ""),
-    getAgencySecret(agencyId, "OPENAI_API_KEY", process.env.OPENAI_API_KEY || ""),
+    getPlatformSecret("FIRECRAWL_API_KEY", process.env.FIRECRAWL_API_KEY || ""),
+    getPlatformSecret("OPENAI_API_KEY", process.env.OPENAI_API_KEY || ""),
   ])
   if (!firecrawl || !openai) return json({ error: "Marketing isn't available right now. Try again later." }, 503)
 

@@ -8,10 +8,9 @@ export type AgentRunStatus = "running" | "succeeded" | "failed" | "cancelled"
 export type AgentOutcome = "answered" | "drafted" | "changed_record" | "created_record" | "asked_for_details" | "planned" | "failed" | "cancelled"
 
 export type AgentRunInput = {
-  agencyId: string
   userId: string
   conversationId?: string
-  surface: "agency_dashboard" | "client_portal"
+  surface: "platform_dashboard" | "client_portal"
   model: string
   jobId?: string
 }
@@ -109,10 +108,9 @@ export function finishAgentRun(runId: string, data: { status: AgentRunStatus; ou
   return db.collection("agentRuns").doc(runId).set({ ...data, completedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
 }
 
-export async function recordAdoptionEvent(input: { agencyId: string; userId: string; type: AgentEventType; surface?: string; runId?: string; metadata?: Record<string, unknown> }) {
+export async function recordAdoptionEvent(input: { userId: string; type: AgentEventType; surface?: string; runId?: string; metadata?: Record<string, unknown> }) {
   const { db } = adminServices()
   await db.collection("agentAdoptionEvents").add({
-    agencyId: input.agencyId,
     userId: input.userId,
     type: input.type,
     surface: input.surface || null,

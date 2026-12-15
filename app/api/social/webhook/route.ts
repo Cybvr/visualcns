@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server"
 import { FieldValue } from "firebase-admin/firestore"
 
 import { adminServices } from "@/lib/firebase-admin"
-import { getAgencySecret } from "@/lib/server/agency-secrets"
+import { getPlatformSecret } from "@/lib/server/platform-secrets"
 import { brandedEmail, escapeHtml, normalizeEmailAddress, SITE_ORIGIN } from "@/lib/server/email-branding"
 import { listOf, text, verifyWebhook } from "@/lib/server/social-api"
 import { toInboxItem } from "@/lib/server/social-inbox"
@@ -47,10 +47,7 @@ export async function POST(request: NextRequest) {
 
   const { db } = adminServices()
   const account = accountId ? (await db.collection("socialAccounts").doc(accountId).get()).data() : undefined
-  const agencyId = String(account?.agencyId || "")
-  const secret = agencyId
-    ? await getAgencySecret(agencyId, "SOCIAL_API_WEBHOOK_SECRET", process.env.SOCIAL_API_WEBHOOK_SECRET || "")
-    : process.env.SOCIAL_API_WEBHOOK_SECRET || ""
+  const secret = await getPlatformSecret("SOCIAL_API_WEBHOOK_SECRET", process.env.SOCIAL_API_WEBHOOK_SECRET || "")
   if (!verifyWebhook(rawBody, request.headers, secret)) return NextResponse.json({ error: "Bad signature" }, { status: 401 })
   // An account we don't know (another workspace, or since disconnected): nothing to update.
   if (!account) return NextResponse.json({ ok: true })
@@ -67,8 +64,8 @@ export async function POST(request: NextRequest) {
     if (INBOX_EVENTS[event]) {
       const item = toInboxItem(data, INBOX_EVENTS[event], { platform: String(account.platform || ""), accountId })
       if (item) {
-        await db.collection("socialInbox").doc(item.id).set({ ...item, companyId, agencyId, updatedAt: FieldValue.serverTimestamp() }, { merge: true })
-        await sendAlert(db, agencyId, companyId, item)
+        await db.collection("socialInbox").doc(item.id).set({ ...item, companyId, updatedAt: FieldValue.serverTimestamp() }, { merge: true })
+        await sendAlert(db, companyId, item)
       }
     } else if (event === "review.updated") {
       const id = text(record(data.review).id) || text(data.id)
@@ -120,17 +117,17 @@ async function updatePost(db: FirebaseFirestore.Firestore, event: string, post: 
   })
 }
 
-/** Emails the agency's inbox about something new. Clients are not emailed; they see it in their social inbox. */
-async function sendAlert(db: FirebaseFirestore.Firestore, agencyId: string, companyId: string, item: InboxItem) {
-  const apiKey = await getAgencySecret(agencyId, "RESEND_API_KEY", process.env.RESEND_API_KEY || "")
-  const from = normalizeEmailAddress(await getAgencySecret(agencyId, "EMAIL_FROM", process.env.EMAIL_FROM || ""))
+/** Emails VisualCNS's inbox about something new. Clients are not emailed; they see it in their social inbox. */
+async function sendAlert(db: FirebaseFirestore.Firestore, companyId: string, item: InboxItem) {
+  const apiKey = await getPlatformSecret("RESEND_API_KEY", process.env.RESEND_API_KEY || "")
+  const from = normalizeEmailAddress(await getPlatformSecret("EMAIL_FROM", process.env.EMAIL_FROM || ""))
   if (!apiKey || !from) return
-  const [org, agencyInbox] = await Promise.all([
+  const [org, platformInbox] = await Promise.all([
     db.collection("organizations").doc(companyId).get().then((snapshot) => snapshot.data() ?? {}),
-    getAgencySecret(agencyId, "EMAIL_REPLY_TO", process.env.EMAIL_REPLY_TO || ""),
+    getPlatformSecret("EMAIL_REPLY_TO", process.env.EMAIL_REPLY_TO || ""),
   ])
   if (org.socialAlerts === false) return
-  const to = normalizeEmailAddress(agencyInbox).toLowerCase()
+  const to = normalizeEmailAddress(platformInbox).toLowerCase()
   if (!to) return
 
   const companyName = String(org.name || "your account")

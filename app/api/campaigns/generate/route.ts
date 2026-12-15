@@ -5,8 +5,7 @@ import { FieldValue, Timestamp } from "firebase-admin/firestore"
 
 import { adminServices } from "@/lib/firebase-admin"
 import { worksAt } from "@/lib/company-membership"
-import { requireAgencyId } from "@/lib/require-agency-id"
-import { getAgencySecret, recordAgencyUsage } from "@/lib/server/agency-secrets"
+import { getPlatformSecret, recordPlatformUsage } from "@/lib/server/platform-secrets"
 import { ensureSubscription } from "@/lib/server/paystack"
 
 export const runtime = "nodejs"
@@ -185,30 +184,25 @@ export async function POST(request: Request) {
   const project = (await projectRef.get()).data()
   if (!user || !project) return json({ error: "Campaign not found." }, 404)
 
-  let agencyId = ""
-  try {
-    agencyId = requireAgencyId(project.agencyId ? project : user)
-  } catch {
-    return json({ error: "This campaign has no agency." }, 400)
-  }
   const role = String(user.role || "")
-  const isAgency = role === "superadmin"
-  const isClient = user.agencyId === agencyId && worksAt(user, project.companyId)
-  if (!isAgency && !isClient) return json({ error: "You can't change this campaign." }, 403)
+  if (!role) return json({ error: "Your account setup is incomplete." }, 403)
+  const isAdmin = role === "superadmin"
+  const isClient = worksAt(user, project.companyId)
+  if (!isAdmin && !isClient) return json({ error: "You can't change this campaign." }, 403)
 
   // Ngai is on every plan, the free one included. A client's first use starts their trial.
-  if (!isAgency) await ensureSubscription(db, agencyId, project.companyId)
+  if (!isAdmin) await ensureSubscription(db, project.companyId)
 
   const about = String(project.about || "").trim()
   if (!about) return json({ error: "Write the About first." }, 400)
 
-  const apiKey = await getAgencySecret(agencyId, "OPENAI_API_KEY", process.env.OPENAI_API_KEY || "")
+  const apiKey = await getPlatformSecret("OPENAI_API_KEY", process.env.OPENAI_API_KEY || "")
   if (!apiKey) return json({ error: "Ngai isn't set up yet." }, 503)
 
   const openai = new OpenAI({ apiKey })
   let creatorEvidence: CreatorEvidence[] = []
   if (parts.includes("creatorSuggestions")) {
-    const firecrawlKey = await getAgencySecret(agencyId, "FIRECRAWL_API_KEY", process.env.FIRECRAWL_API_KEY || "")
+    const firecrawlKey = await getPlatformSecret("FIRECRAWL_API_KEY", process.env.FIRECRAWL_API_KEY || "")
     if (!firecrawlKey) return json({ error: "Creator research isn't set up yet. Add a Firecrawl API key." }, 503)
     creatorEvidence = await discoverCreators(openai, firecrawlKey, project, about)
     if (!creatorEvidence.length) return json({ error: "No public creator accounts were found. Add more audience and location detail to About, then try again." }, 404)
@@ -262,7 +256,7 @@ export async function POST(request: Request) {
   if (Object.keys(patch).length) await projectRef.set({ ...patch, updatedAt: now }, { merge: true })
 
   const batch = db.batch()
-  const scope = { agencyId, companyId: project.companyId, projectId }
+  const scope = { companyId: project.companyId, projectId }
 
   // Fresh Firecrawl results replace only untouched Ngai suggestions. Creators already added to the roster are preserved.
   if (result.creatorSuggestions) {
@@ -348,7 +342,7 @@ export async function POST(request: Request) {
   }
 
   await batch.commit()
-  void recordAgencyUsage(agencyId, "campaignGenerations").catch(() => undefined)
+  void recordPlatformUsage("campaignGenerations").catch(() => undefined)
 
   return json({ patch: { ...patch } })
 }

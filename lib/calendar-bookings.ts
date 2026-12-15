@@ -2,7 +2,6 @@ export type CalendarBookingStatus = "scheduled" | "cancelled" | "completed"
 
 export type CalendarBooking = {
   id: string
-  agencyId: string
   companyId: string
   companyName: string
   projectId?: string

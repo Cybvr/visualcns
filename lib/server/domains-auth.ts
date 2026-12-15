@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server"
 
 import { authorizeVisitorManager, VisitorRefused } from "@/lib/server/visitor-auth"
 
-/** The same people who manage a company's visitor sign-in manage its domains: its own staff and the agency's admins. */
+/** The same people who manage a company's visitor sign-in manage its domains: its own staff and its admins. */
 export async function authorizeDomainManager(request: NextRequest, companyId: string) {
   return authorizeVisitorManager(request, companyId)
 }

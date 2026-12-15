@@ -49,14 +49,14 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const { companyId, name } = await readBody(request)
-    const { db, agencyId } = await authorizeDomainManager(request, companyId)
+    const { db } = await authorizeDomainManager(request, companyId)
     if (!isValidDomain(name)) return domainJson({ error: "Enter a domain like yourbusiness.com." }, 400)
     if (name === "visualcns.com" || name.endsWith(".visualcns.com")) return domainJson({ error: "That domain can't be connected." }, 400)
     const ref = db.collection("domains").doc(name)
     const created = await db.runTransaction(async (transaction) => {
       const existing = await transaction.get(ref)
       if (existing.exists) return null
-      const data = { companyId, agencyId, siteSlug: null, status: "pending", createdAt: Date.now() }
+      const data = { companyId, siteSlug: null, status: "pending", createdAt: Date.now() }
       transaction.set(ref, data)
       return toDomain(name, data)
     })

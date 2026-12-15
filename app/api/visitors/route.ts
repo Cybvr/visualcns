@@ -3,7 +3,7 @@ import { after } from "next/server"
 import { FieldValue, Timestamp } from "firebase-admin/firestore"
 
 import { adminServices } from "@/lib/firebase-admin"
-import { getAgencySecret } from "@/lib/server/agency-secrets"
+import { getPlatformSecret } from "@/lib/server/platform-secrets"
 import { ensureSubscription } from "@/lib/server/paystack"
 import { activeAgreement, announceArrival, announceDeparture, getVisitorSettings } from "@/lib/server/visitor-connections"
 
@@ -76,7 +76,7 @@ async function resolveKiosk(slug: string, key: string) {
       : null
     if (mode) {
       const data = org.data() ?? {}
-      return { db, orgId: org.id, org: data, agencyId: String(kiosk.agencyId || data.agencyId || ""), settings, mode: mode as "tablet" | "phone" }
+      return { db, orgId: org.id, org: data, settings, mode: mode as "tablet" | "phone" }
     }
   }
   return null
@@ -84,24 +84,24 @@ async function resolveKiosk(slug: string, key: string) {
 
 /** Starts the office's free trial the first time it's used. Sign-in works on every plan, the free one included. */
 async function startTrial(kiosk: NonNullable<Awaited<ReturnType<typeof resolveKiosk>>>) {
-  await ensureSubscription(kiosk.db, kiosk.agencyId, kiosk.orgId)
+  await ensureSubscription(kiosk.db, kiosk.orgId)
 }
 
-async function hostsFor(db: ReturnType<typeof adminServices>["db"], agencyId: string, companyId: string) {
+async function hostsFor(db: ReturnType<typeof adminServices>["db"], companyId: string) {
   const [workspacePeople, sharedPeople] = await Promise.all([
-    db.collection("users").where("agencyId", "==", agencyId).where("companyId", "==", companyId).limit(200).get(),
-    db.collection("users").where("agencyId", "==", agencyId).where("companyIds", "array-contains", companyId).limit(200).get(),
+    db.collection("users").where("companyId", "==", companyId).limit(200).get(),
+    db.collection("users").where("companyIds", "array-contains", companyId).limit(200).get(),
   ])
   const people = new Map([...workspacePeople.docs, ...sharedPeople.docs].map((person) => [person.id, person]))
   return [...people.values()]
+    .filter((person) => Boolean(person.data().role))
     .map((person) => ({ id: person.id, name: String(person.data().displayName || person.data().name || "").trim(), email: String(person.data().email || "") }))
     .filter((person) => person.name)
     .sort((a, b) => a.name.localeCompare(b.name))
 }
 
-async function onSite(db: ReturnType<typeof adminServices>["db"], agencyId: string, companyId: string) {
+async function onSite(db: ReturnType<typeof adminServices>["db"], companyId: string) {
   const rows = await db.collection("visitors")
-    .where("agencyId", "==", agencyId)
     .where("companyId", "==", companyId)
     .where("status", "==", "on_site")
     .limit(100)
@@ -111,9 +111,9 @@ async function onSite(db: ReturnType<typeof adminServices>["db"], agencyId: stri
     .sort((a, b) => b.at - a.at)
 }
 
-async function emailHost(agencyId: string, to: string, companyName: string, visitor: { name: string; visitorCompany: string; reason: string; phone: string; email: string; minutesAgo: number }) {
-  const apiKey = await getAgencySecret(agencyId, "RESEND_API_KEY", process.env.RESEND_API_KEY || "")
-  const from = (await getAgencySecret(agencyId, "EMAIL_FROM", process.env.EMAIL_FROM || "")).trim().replace(/^(["'])(.*)\1$/, "$2")
+async function emailHost(to: string, companyName: string, visitor: { name: string; visitorCompany: string; reason: string; phone: string; email: string; minutesAgo: number }) {
+  const apiKey = await getPlatformSecret("RESEND_API_KEY", process.env.RESEND_API_KEY || "")
+  const from = (await getPlatformSecret("EMAIL_FROM", process.env.EMAIL_FROM || "")).trim().replace(/^(["'])(.*)\1$/, "$2")
   if (!apiKey || !from || !EMAIL_PATTERN.test(to)) return false
   const details = [visitor.visitorCompany && `From: ${visitor.visitorCompany}`, visitor.reason && `Reason: ${visitor.reason}`, visitor.phone && `Phone: ${visitor.phone}`, visitor.email && `Email: ${visitor.email}`].filter(Boolean)
   const subject = `${visitor.name} is here to see you`
@@ -142,7 +142,7 @@ export async function GET(request: Request) {
   if (!kiosk) return json({ error: "This sign-in link isn't active. Ask the office for a new one." }, 404)
   await startTrial(kiosk)
   const phone = kiosk.mode === "phone"
-  const [hosts, visitors] = await Promise.all([hostsFor(kiosk.db, kiosk.agencyId, kiosk.orgId), phone ? [] : onSite(kiosk.db, kiosk.agencyId, kiosk.orgId)])
+  const [hosts, visitors] = await Promise.all([hostsFor(kiosk.db, kiosk.orgId), phone ? [] : onSite(kiosk.db, kiosk.orgId)])
   return json({
     company: { name: kiosk.org.name || "", logoUrl: kiosk.org.logoUrl || "" },
     hosts: hosts.map(({ id, name }) => ({ id, name })),
@@ -179,7 +179,7 @@ export async function POST(request: Request) {
   const kiosk = await resolveKiosk(text(body.slug, 200), text(body.key, 200))
   if (!kiosk) return json({ error: "This sign-in link isn't active. Ask the office for a new one." }, 404)
   await startTrial(kiosk)
-  const { db, orgId, org, agencyId, settings, mode } = kiosk
+  const { db, orgId, org, settings, mode } = kiosk
 
   if (body.action === "sign_in") {
     const name = text(body.name, 80)
@@ -194,7 +194,7 @@ export async function POST(request: Request) {
     const live = typeof body.at !== "number" || Date.now() - body.at < LIVE_WINDOW_MS
     if (agreement && !agreed && live) return json({ error: "Please agree to the terms." }, 400)
 
-    const hosts = await hostsFor(db, agencyId, orgId)
+    const hosts = await hostsFor(db, orgId)
     const host = hosts.find((person) => person.id === body.hostId)
     const hostName = host?.name || text(body.hostName, 80)
 
@@ -212,7 +212,6 @@ export async function POST(request: Request) {
     }
     const signedInAt = happenedAt(body.at)
     await ref.set({
-      agencyId,
       companyId: orgId,
       companyName: String(org.name || ""),
       name,
@@ -237,7 +236,7 @@ export async function POST(request: Request) {
     const minutesAgo = Math.floor((Date.now() - signedInMs) / 60000)
     let hostNotified = false
     if (host?.email) {
-      hostNotified = await emailHost(agencyId, host.email, String(org.name || "your"), { name, visitorCompany, reason, phone, email, minutesAgo })
+      hostNotified = await emailHost(host.email, String(org.name || "your"), { name, visitorCompany, reason, phone, email, minutesAgo })
       if (hostNotified) await ref.set({ hostNotified: true }, { merge: true })
     }
     // Slack, Teams and the webhook go out after the tablet has its answer.

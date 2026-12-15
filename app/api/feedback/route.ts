@@ -2,8 +2,7 @@ import { NextResponse } from "next/server"
 import { FieldValue } from "firebase-admin/firestore"
 
 import { adminServices } from "@/lib/firebase-admin"
-import { getSiteAgencyId } from "@/lib/require-agency-id"
-import { getAgencySecret } from "@/lib/server/agency-secrets"
+import { getPlatformSecret } from "@/lib/server/platform-secrets"
 import { normalizeEmailAddress } from "@/lib/server/email-branding"
 import { hasGmailConnection, sendGmailMessage } from "@/lib/server/google-gmail"
 
@@ -23,7 +22,7 @@ function whole(value: unknown, min: number, max: number) {
   return Number.isInteger(value) && (value as number) >= min && (value as number) <= max ? (value as number) : undefined
 }
 
-/** Saves a response from the public form at /feedback and emails the agency. */
+/** Saves a response from the public form at /feedback and emails VisualCNS. */
 export async function POST(request: Request) {
   let body: Record<string, unknown>
   try {
@@ -64,12 +63,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Couldn't send your feedback. Try again." }, { status: 503 })
   }
 
-  // Sent like the rest of the agency's mail: through the Gmail connected in
+  // Sent like the rest of VisualCNS's mail: through the Gmail connected in
   // Admin > Account > Integrations, to that same inbox, so it lands in /admin/email.
   // Resend is the backup when no Gmail is connected.
-  const agencyId = getSiteAgencyId()
-  const secret = (name: string) => getAgencySecret(agencyId, name, process.env[name] || "").catch(() => process.env[name] || "")
-  const gmailConnected = await hasGmailConnection(agencyId)
+  const secret = (name: string) => getPlatformSecret(name, process.env[name] || "").catch(() => process.env[name] || "")
+  const gmailConnected = await hasGmailConnection()
   const gmailEmail = gmailConnected ? normalizeEmailAddress(await secret("GMAIL_CONNECTED_EMAIL")) : ""
   const apiKey = await secret("RESEND_API_KEY")
   const from = normalizeEmailAddress(await secret("EMAIL_FROM"))
@@ -97,7 +95,7 @@ export async function POST(request: Request) {
     const subject = `New feedback from ${name}`
     try {
       if (gmailEmail) {
-        await sendGmailMessage(agencyId, { from: gmailEmail, to: [gmailEmail], replyTo: email, subject, text: plain, html })
+        await sendGmailMessage({ from: gmailEmail, to: [gmailEmail], replyTo: email, subject, text: plain, html })
       } else if (apiKey && from) {
         await fetch("https://api.resend.com/emails", {
           method: "POST",

@@ -52,7 +52,6 @@ export async function POST(request: Request) {
           reference: String(data.id || ""),
           uid: String(meta.uid || ""),
           email: String(data.customer?.email || ""),
-          agencyId: String(meta.agencyId || ""),
           companyId,
           items: [{ id: serviceId, name: service?.name || data.product?.name || "Polar order", amount: Number(data.total_amount || 0) / 100 }],
           total: Number(data.total_amount || 0) / 100,

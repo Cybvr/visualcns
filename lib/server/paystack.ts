@@ -71,12 +71,11 @@ export async function planForCode(db: Firestore, code: string): Promise<{ key: P
 }
 
 /** Starts the free trial the first time a company's subscription is looked at. */
-export async function ensureSubscription(db: Firestore, agencyId: string, companyId: string) {
+export async function ensureSubscription(db: Firestore, companyId: string) {
   const ref = db.collection("visitorBilling").doc(companyId)
   const current = (await ref.get()).data()
   if (current) return current
   const record = {
-    agencyId,
     companyId,
     status: "trialing",
     trialEndsAt: Timestamp.fromMillis(Date.now() + TRIAL_DAYS * DAY_MS),
@@ -125,8 +124,7 @@ export async function applyCharge(db: Firestore, charge: Charge) {
   const meta = metadataOf(charge.metadata)
   if (meta.kind !== CHARGE_KIND || charge.status !== "success") return ""
   const companyId = String(meta.companyId || "")
-  const agencyId = String(meta.agencyId || "")
-  if (!companyId || !agencyId) return ""
+  if (!companyId) return ""
   const ref = db.collection("visitorBilling").doc(companyId)
   const current = (await ref.get()).data() ?? {}
   if (current.lastReference === charge.reference) return companyId
@@ -141,7 +139,6 @@ export async function applyCharge(db: Firestore, charge: Charge) {
   const periodAhead = paidAt + (interval === "yearly" ? 366 : 31) * DAY_MS
   const paidUntil = Math.max(current.paidUntil?.toMillis?.() ?? 0, current.nextPaymentAt?.toMillis?.() ?? 0, periodAhead)
   await ref.set({
-    agencyId,
     companyId,
     status: "active",
     paidUntil: Timestamp.fromMillis(paidUntil),

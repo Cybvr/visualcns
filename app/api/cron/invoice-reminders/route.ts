@@ -6,7 +6,7 @@ import { parseEmailList } from "@/lib/email-composer"
 import { adminServices } from "@/lib/firebase-admin"
 import { daysUntilDue, invoiceIsOpen, reminderBody, reminderStageFor, reminderSubject, todayIso } from "@/lib/invoice-reminders"
 import { markdownToHtml } from "@/lib/markdown"
-import { getAgencySecret, recordAgencyUsage } from "@/lib/server/agency-secrets"
+import { getPlatformSecret, recordPlatformUsage } from "@/lib/server/platform-secrets"
 import { LINKEDIN_URL, SITE_ORIGIN, X_URL, brandedEmail, extractEmailAddress, normalizeEmailAddress } from "@/lib/server/email-branding"
 
 // Runs once a day (see vercel.json). Vercel sends "Authorization: Bearer $CRON_SECRET".
@@ -35,32 +35,32 @@ export async function GET(request: Request) {
   const { db } = adminServices()
   const today = todayIso()
   const snapshot = await db.collection("invoices").where("status", "in", ["sent", "overdue"]).get()
-  const senders = new Map<string, Sender>()
   const summary = { checked: snapshot.size, markedOverdue: 0, remindersSent: 0, failed: 0 }
+  let cachedSender: Sender | undefined
 
-  async function senderFor(agencyId: string): Promise<Sender> {
-    if (senders.has(agencyId)) return senders.get(agencyId) ?? null
-    const apiKey = await getAgencySecret(agencyId, "RESEND_API_KEY", process.env.RESEND_API_KEY || "")
-    const from = normalizeEmailAddress(await getAgencySecret(agencyId, "EMAIL_FROM", process.env.EMAIL_FROM || ""))
-    const replyTo = normalizeEmailAddress(await getAgencySecret(agencyId, "EMAIL_REPLY_TO", process.env.EMAIL_REPLY_TO || "")) || from
-    const agency = (await db.collection("platform").doc("settings").get()).data() || {}
+  async function senderFor(): Promise<Sender> {
+    if (cachedSender !== undefined) return cachedSender
+    const apiKey = await getPlatformSecret("RESEND_API_KEY", process.env.RESEND_API_KEY || "")
+    const from = normalizeEmailAddress(await getPlatformSecret("EMAIL_FROM", process.env.EMAIL_FROM || ""))
+    const replyTo = normalizeEmailAddress(await getPlatformSecret("EMAIL_REPLY_TO", process.env.EMAIL_REPLY_TO || "")) || from
+    const settings = (await db.collection("platform").doc("settings").get()).data() || {}
     const sender = apiKey && from ? {
       apiKey,
       from,
       replyTo,
       brand: {
-        name: typeof agency.name === "string" ? agency.name : undefined,
-        logoUrl: typeof agency.logoUrl === "string" ? agency.logoUrl : undefined,
-        email: typeof agency.senderEmail === "string" ? agency.senderEmail : undefined,
+        name: typeof settings.name === "string" ? settings.name : undefined,
+        logoUrl: typeof settings.logoUrl === "string" ? settings.logoUrl : undefined,
+        email: typeof settings.senderEmail === "string" ? settings.senderEmail : undefined,
       },
     } : null
-    senders.set(agencyId, sender)
+    cachedSender = sender
     return sender
   }
 
   for (const item of snapshot.docs) {
     const invoice = { ...(item.data() as Omit<Invoice, "id">), id: item.id } as Invoice
-    if (!invoiceIsOpen(invoice) || !invoice.agencyId) continue
+    if (!invoiceIsOpen(invoice)) continue
 
     const days = invoice.dueOn ? daysUntilDue(invoice.dueOn, today) : null
     if (invoice.status === "sent" && days !== null && days < 0) {
@@ -74,7 +74,7 @@ export async function GET(request: Request) {
     const to = invoice.billTo?.email?.trim().toLowerCase() || ""
     if (!stage || (invoice.remindersSent ?? []).includes(stage) || !EMAIL_PATTERN.test(to)) continue
 
-    const sender = await senderFor(invoice.agencyId)
+    const sender = await senderFor()
     if (!sender) continue
 
     const cc = parseEmailList(invoice.reminderCc ?? []).valid.filter((email) => email !== to)
@@ -115,7 +115,6 @@ export async function GET(request: Request) {
       // Show it in the email tool's Sent list like any other message.
       await db.collection("emailMessages").doc(result.id).set(withoutUndefined({
         id: result.id,
-        agencyId: invoice.agencyId,
         companyId: invoice.companyId,
         createdBy: "automatic-reminder",
         providerId: result.id,
@@ -135,7 +134,7 @@ export async function GET(request: Request) {
         messageKind: "transactional",
         status: "sent",
       }))
-      void recordAgencyUsage(invoice.agencyId, "emailsSent", 1 + cc.length).catch(() => undefined)
+      void recordPlatformUsage("emailsSent", 1 + cc.length).catch(() => undefined)
       summary.remindersSent += 1
     } catch {
       summary.failed += 1

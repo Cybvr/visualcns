@@ -32,7 +32,6 @@ export async function GET(request: NextRequest) {
     const { db } = adminServices()
     await db.collection("socialPending").doc(connectionId).set({
       companyId: state.companyId,
-      agencyId: state.agencyId,
       uid: state.uid,
       platform: params.get("platform") || "",
       createdAt: FieldValue.serverTimestamp(),
@@ -53,10 +52,9 @@ export async function GET(request: NextRequest) {
 
   const { db } = adminServices()
   const org = (await db.collection("organizations").doc(state.companyId).get()).data()
-  if (!org || String(org.agencyId || "") !== state.agencyId) return back("error")
+  if (!org) return back("error")
   await db.collection("socialAccounts").doc(accountId).set({
     companyId: state.companyId,
-    agencyId: state.agencyId,
     platform: params.get("platform") || "",
     connectedBy: state.uid,
     connectedAt: FieldValue.serverTimestamp(),

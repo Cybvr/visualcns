@@ -194,7 +194,7 @@ export function SocialOverview() {
   const postNumbers = new Map(numbers.posts.map((item) => [item.creativeId, item]))
   const accountNumbers = new Map(numbers.accounts.map((item) => [item.id, item]))
   const accounts = (info?.accounts ?? []).filter((account) => account.status !== "disconnected")
-  const canEdit = info?.role === "agency"
+  const canEdit = info?.role === "manager"
   const canReview = info?.role === "client"
 
   const openPost = (post: CampaignCreative) => ({ onClick: () => setOpenId(post.id) })

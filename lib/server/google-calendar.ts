@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto"
 
-import { getAgencySecret } from "@/lib/server/agency-secrets"
-import { googleAccessTokenForAgency } from "@/lib/server/google-gmail"
+import { getPlatformSecret } from "@/lib/server/platform-secrets"
+import { googleAccessToken } from "@/lib/server/google-gmail"
 import type { CalendarBooking } from "@/lib/calendar-bookings"
 
 const CALENDAR_API = "https://www.googleapis.com/calendar/v3/calendars/primary/events"
@@ -15,10 +15,10 @@ type GoogleCalendarEvent = {
   }
 }
 
-export async function hasGoogleCalendarConnection(agencyId: string) {
-  if (await getAgencySecret(agencyId, "GOOGLE_CALENDAR_CONNECTED", "") !== "true") return false
+export async function hasGoogleCalendarConnection() {
+  if (await getPlatformSecret("GOOGLE_CALENDAR_CONNECTED", "") !== "true") return false
   try {
-    return Boolean(await googleAccessTokenForAgency(agencyId))
+    return Boolean(await googleAccessToken())
   } catch {
     return false
   }
@@ -28,8 +28,8 @@ function meetUrl(event: GoogleCalendarEvent) {
   return event.hangoutLink || event.conferenceData?.entryPoints?.find((entry) => entry.entryPointType === "video")?.uri || ""
 }
 
-async function calendarRequest<T>(agencyId: string, path: string, init: RequestInit): Promise<T> {
-  const token = await googleAccessTokenForAgency(agencyId)
+async function calendarRequest<T>(path: string, init: RequestInit): Promise<T> {
+  const token = await googleAccessToken()
   if (!token) throw new Error("Google is not connected.")
   const response = await fetch(`${CALENDAR_API}${path}`, {
     ...init,
@@ -41,8 +41,8 @@ async function calendarRequest<T>(agencyId: string, path: string, init: RequestI
   return result
 }
 
-export async function saveGoogleBookingEvent(agencyId: string, booking: CalendarBooking, eventId?: string) {
-  if (!await hasGoogleCalendarConnection(agencyId)) return null
+export async function saveGoogleBookingEvent(booking: CalendarBooking, eventId?: string) {
+  if (!await hasGoogleCalendarConnection()) return null
 
   const start = new Date(booking.startsAt)
   const end = new Date(start.getTime() + booking.durationMinutes * 60_000)
@@ -70,7 +70,7 @@ export async function saveGoogleBookingEvent(agencyId: string, booking: Calendar
   const path = eventId
     ? `/${encodeURIComponent(eventId)}?conferenceDataVersion=1`
     : "?conferenceDataVersion=1"
-  let event = await calendarRequest<GoogleCalendarEvent>(agencyId, path, {
+  let event = await calendarRequest<GoogleCalendarEvent>(path, {
     method: eventId ? "PATCH" : "POST",
     body: JSON.stringify(body),
   })
@@ -78,14 +78,14 @@ export async function saveGoogleBookingEvent(agencyId: string, booking: Calendar
   if (!eventId && body.conferenceData && createdEventId && !meetUrl(event)) {
     for (let attempt = 0; attempt < 4 && !meetUrl(event); attempt++) {
       await new Promise((resolve) => setTimeout(resolve, 750))
-      event = await calendarRequest<GoogleCalendarEvent>(agencyId, `/${encodeURIComponent(createdEventId)}?conferenceDataVersion=1`, { method: "GET" })
+      event = await calendarRequest<GoogleCalendarEvent>(`/${encodeURIComponent(createdEventId)}?conferenceDataVersion=1`, { method: "GET" })
     }
   }
   return { eventId: event.id || createdEventId || eventId || "", meetingUrl: meetUrl(event) }
 }
 
-export async function deleteGoogleBookingEvent(agencyId: string, eventId: string) {
+export async function deleteGoogleBookingEvent(eventId: string) {
   if (!eventId) return
-  if (!await hasGoogleCalendarConnection(agencyId)) throw new Error("Reconnect Google Calendar to remove this booking from the calendar.")
-  await calendarRequest<Record<string, never>>(agencyId, `/${encodeURIComponent(eventId)}`, { method: "DELETE" })
+  if (!await hasGoogleCalendarConnection()) throw new Error("Reconnect Google Calendar to remove this booking from the calendar.")
+  await calendarRequest<Record<string, never>>(`/${encodeURIComponent(eventId)}`, { method: "DELETE" })
 }

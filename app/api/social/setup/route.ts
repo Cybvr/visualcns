@@ -1,8 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 
 import { adminServices } from "@/lib/firebase-admin"
-import { requireAgencyId } from "@/lib/require-agency-id"
-import { getAgencySecret, setAgencySecret } from "@/lib/server/agency-secrets"
+import { getPlatformSecret, setPlatformSecret } from "@/lib/server/platform-secrets"
 import { SOCIAL_CALLBACK_URL, socialApi, socialApiKey, socialFailure, SocialRefused, text } from "@/lib/server/social-api"
 import { SITE_ORIGIN } from "@/lib/server/email-branding"
 
@@ -10,7 +9,7 @@ export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
 /**
- * The agency's SocialAPI setup. Agency admins only.
+ * The platform's SocialAPI setup. The superadmin only.
  * - GET                 whether the key and webhook are in place, and the callback address to whitelist
  * - POST { apiKey? }    saves the key (if given) and registers the webhook for live alerts
  */
@@ -26,7 +25,6 @@ async function authorize(request: NextRequest) {
   if (!decoded) throw new SocialRefused("Please sign in again.", 401)
   const user = (await db.collection("users").doc(decoded.uid).get()).data() || {}
   if (user.role !== "superadmin") throw new SocialRefused("Admin access required.")
-  return requireAgencyId(user)
 }
 
 function failure(error: unknown) {
@@ -36,10 +34,10 @@ function failure(error: unknown) {
 
 export async function GET(request: NextRequest) {
   try {
-    const agencyId = await authorize(request)
+    await authorize(request)
     return NextResponse.json({
-      configured: Boolean(await socialApiKey(agencyId)),
-      webhook: Boolean(await getAgencySecret(agencyId, "SOCIAL_API_WEBHOOK_SECRET", process.env.SOCIAL_API_WEBHOOK_SECRET || "")),
+      configured: Boolean(await socialApiKey()),
+      webhook: Boolean(await getPlatformSecret("SOCIAL_API_WEBHOOK_SECRET", process.env.SOCIAL_API_WEBHOOK_SECRET || "")),
       callbackUrl: SOCIAL_CALLBACK_URL,
       webhookUrl: WEBHOOK_URL,
     })
@@ -50,20 +48,20 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const agencyId = await authorize(request)
+    await authorize(request)
     const body = (await request.json().catch(() => ({}))) as { apiKey?: unknown }
-    if (typeof body.apiKey === "string" && body.apiKey.trim()) await setAgencySecret(agencyId, "SOCIAL_API_KEY", body.apiKey.trim())
+    if (typeof body.apiKey === "string" && body.apiKey.trim()) await setPlatformSecret("SOCIAL_API_KEY", body.apiKey.trim())
 
-    if (!(await socialApiKey(agencyId))) return NextResponse.json({ error: "Add your SocialAPI key first." }, { status: 400 })
+    if (!(await socialApiKey())) return NextResponse.json({ error: "Add your SocialAPI key first." }, { status: 400 })
 
     // SocialAPI shows the signing secret only once, when the webhook is made.
     // A key that works without alerts is still useful, so a failure here is reported, not thrown.
     let secret = ""
     let webhookError = ""
     try {
-      const webhook = await socialApi(agencyId, "/webhooks", { method: "POST", body: { url: WEBHOOK_URL, events: EVENTS } })
+      const webhook = await socialApi("/webhooks", { method: "POST", body: { url: WEBHOOK_URL, events: EVENTS } })
       secret = text(webhook.secret) || text(webhook.signing_secret) || text((webhook.data as Record<string, unknown> | undefined)?.secret)
-      if (secret) await setAgencySecret(agencyId, "SOCIAL_API_WEBHOOK_SECRET", secret)
+      if (secret) await setPlatformSecret("SOCIAL_API_WEBHOOK_SECRET", secret)
       else webhookError = "SocialAPI didn't return a signing secret. Copy it from their dashboard into SOCIAL_API_WEBHOOK_SECRET."
     } catch (error) {
       webhookError = error instanceof Error ? error.message : "Couldn't add the webhook."

@@ -52,9 +52,9 @@ export async function POST(request: NextRequest) {
   try {
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>
     const companyId = text(body.companyId, 200)
-    const { db, agencyId, org } = await authorizeVisitorManager(request, companyId)
+    const { db, org } = await authorizeVisitorManager(request, companyId)
     const ref = db.collection("visitorSettings").doc(companyId)
-    const stamp = { agencyId, companyId, updatedAt: FieldValue.serverTimestamp() }
+    const stamp = { companyId, updatedAt: FieldValue.serverTimestamp() }
 
     if (body.action === "qr") {
       const current = await getVisitorSettings(db, companyId)

@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server"
 
 import { adminServices } from "@/lib/firebase-admin"
-import { requireAgencyId } from "@/lib/require-agency-id"
 import type { CalendarBooking } from "@/lib/calendar-bookings"
 import { deleteGoogleBookingEvent, saveGoogleBookingEvent } from "@/lib/server/google-calendar"
+import { worksAt } from "@/lib/company-membership"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -16,7 +16,7 @@ class Refused extends Error {
   }
 }
 
-type Caller = { uid: string; data: Record<string, unknown>; agencyId: string; db: ReturnType<typeof adminServices>["db"] }
+type Caller = { uid: string; data: Record<string, unknown>; db: ReturnType<typeof adminServices>["db"] }
 type Input = {
   id?: unknown
   companyId?: unknown
@@ -54,9 +54,8 @@ async function getCaller(request: NextRequest): Promise<Caller> {
   const snapshot = await db.collection("users").doc(decoded.uid).get()
   if (!snapshot.exists) throw new Refused("Your account is not set up yet.", 403)
   const data = snapshot.data() || {}
-  let agencyId = ""
-  try { agencyId = requireAgencyId(data) } catch { throw new Refused("Your account has no agency assigned.", 403) }
-  return { uid: decoded.uid, data, agencyId, db }
+  if (!data.role) throw new Refused("Your account has no role assigned.", 403)
+  return { uid: decoded.uid, data, db }
 }
 
 function isStaff(caller: Caller) {
@@ -67,7 +66,7 @@ async function companyFor(caller: Caller, companyId: string) {
   if (!companyId) throw new Refused("Choose a company.", 400)
   const snapshot = await caller.db.collection("organizations").doc(companyId).get()
   const company = snapshot.data()
-  if (!snapshot.exists || company?.agencyId !== caller.agencyId) throw new Refused("That company couldn’t be found.", 404)
+  if (!snapshot.exists || !company) throw new Refused("That company couldn’t be found.", 404)
   if (!isStaff(caller)) {
     const memberships = [caller.data.companyId, ...(Array.isArray(caller.data.companyIds) ? caller.data.companyIds : [])]
     if (!memberships.includes(companyId)) throw new Refused("You can’t view bookings for this company.", 403)
@@ -104,7 +103,7 @@ async function validateStaffBooking(caller: Caller, input: Input, current?: Cale
   if (projectId) {
     const projectSnapshot = await caller.db.collection("projects").doc(projectId).get()
     const project = projectSnapshot.data()
-    if (!projectSnapshot.exists || project?.agencyId !== caller.agencyId || project.companyId !== companyId) {
+    if (!projectSnapshot.exists || project?.companyId !== companyId) {
       throw new Refused("Choose a project belonging to this company.", 400)
     }
     projectName = String(project.title || "")
@@ -119,7 +118,6 @@ async function validateStaffBooking(caller: Caller, input: Input, current?: Cale
   }
   const now = new Date().toISOString()
   return {
-    agencyId: caller.agencyId,
     companyId,
     companyName: String(company.name || caller.data.company || "Company"),
     projectId: projectId || "",
@@ -148,11 +146,11 @@ export async function GET(request: NextRequest) {
 
     const query = companyId
       ? caller.db.collection("calendarBookings").where("companyId", "==", companyId)
-      : caller.db.collection("calendarBookings").where("agencyId", "==", caller.agencyId)
+      : caller.db.collection("calendarBookings")
     const snapshot = await query.get()
     const matchingDocs = snapshot.docs.filter((item) => {
       const data = item.data()
-      return data.agencyId === caller.agencyId && (!companyId || data.companyId === companyId)
+      return !companyId || data.companyId === companyId
     })
     const bookings = await Promise.all(matchingDocs.map((item) => serialize(item, staff)))
     bookings.sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
@@ -172,7 +170,7 @@ export async function POST(request: NextRequest) {
     let savedBooking: CalendarBooking = { ...booking, id: ref.id }
     let warning = ""
     try {
-      const event = await saveGoogleBookingEvent(caller.agencyId, savedBooking)
+      const event = await saveGoogleBookingEvent(savedBooking)
       if (event) {
         const providerFields = {
           googleCalendarEventId: event.eventId,
@@ -204,7 +202,7 @@ export async function PATCH(request: NextRequest) {
     const ref = caller.db.collection("calendarBookings").doc(id)
     const snapshot = await ref.get()
     const current = snapshot.exists ? await serialize(snapshot, true, true) : null
-    if (!current || current.agencyId !== caller.agencyId) throw new Refused("That booking couldn’t be found.", 404)
+    if (!current || (!isStaff(caller) && !worksAt(caller.data, current.companyId))) throw new Refused("That booking couldn’t be found.", 404)
 
     if (!isStaff(caller)) {
       if (input.status !== "cancelled") throw new Refused("Companies can only cancel bookings.", 403)
@@ -215,7 +213,7 @@ export async function PATCH(request: NextRequest) {
       const cancelledAt = new Date().toISOString()
       await ref.update({ status: "cancelled", cancelledAt, updatedAt: cancelledAt })
       let warning = ""
-      try { await deleteGoogleBookingEvent(caller.agencyId, current.googleCalendarEventId || "") } catch (error) {
+      try { await deleteGoogleBookingEvent(current.googleCalendarEventId || "") } catch (error) {
         console.error("Google Calendar booking cancellation failed", error)
         warning = "The booking was cancelled here, but its Google Calendar event could not be removed."
       }
@@ -229,13 +227,13 @@ export async function PATCH(request: NextRequest) {
     let savedBooking: CalendarBooking = { ...current, ...patch, id }
     let warning = ""
     if (status === "cancelled") {
-      try { await deleteGoogleBookingEvent(caller.agencyId, current.googleCalendarEventId || "") } catch (error) {
+      try { await deleteGoogleBookingEvent(current.googleCalendarEventId || "") } catch (error) {
         console.error("Google Calendar booking cancellation failed", error)
         warning = "The booking was cancelled here, but its Google Calendar event could not be removed."
       }
     } else {
       try {
-        const event = await saveGoogleBookingEvent(caller.agencyId, savedBooking, current.googleCalendarEventId)
+        const event = await saveGoogleBookingEvent(savedBooking, current.googleCalendarEventId)
         if (event) {
           const providerFields = {
             googleCalendarEventId: event.eventId,

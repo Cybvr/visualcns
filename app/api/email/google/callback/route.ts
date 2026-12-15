@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto"
 import { NextResponse } from "next/server"
 
-import { setAgencySecret, setCompanySecret } from "@/lib/server/agency-secrets"
+import { setPlatformSecret, setCompanySecret } from "@/lib/server/platform-secrets"
 import { GOOGLE_CALENDAR_EVENTS_SCOPE, gmailProfile, googleOAuthConfig } from "@/lib/server/google-gmail"
 
 const STATE_COOKIE = "visualhq-google-oauth-state"
@@ -16,8 +16,8 @@ function decodeState(value: string) {
   const expected = createHmac("sha256", stateSecret()).update(payload).digest("base64url")
   if (signature.length !== expected.length || !timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return null
   try {
-    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { agencyId?: string; companyId?: string; returnTo?: string; exp?: number }
-    return parsed.agencyId && parsed.exp && parsed.exp > Date.now() ? parsed : null
+    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { companyId?: string; returnTo?: string; exp?: number }
+    return parsed.exp && parsed.exp > Date.now() ? parsed : null
   } catch {
     return null
   }
@@ -59,11 +59,11 @@ export async function GET(request: Request) {
     const companyId = decoded.companyId?.trim() || ""
     const writeSecret = (name: string, value: string) => companyId
       ? setCompanySecret(companyId, name, value)
-      : setAgencySecret(decoded.agencyId as string, name, value)
+      : setPlatformSecret(name, value)
     await writeSecret("GMAIL_REFRESH_TOKEN", tokens.refresh_token)
     const grantedScopes = (tokens.scope || "").split(/\s+/)
     await writeSecret("GOOGLE_CALENDAR_CONNECTED", String(grantedScopes.includes(GOOGLE_CALENDAR_EVENTS_SCOPE)))
-    const profile = await gmailProfile(decoded.agencyId as string, companyId || undefined)
+    const profile = await gmailProfile(companyId || undefined)
     await writeSecret("GMAIL_CONNECTED_EMAIL", profile?.emailAddress || "info@visualcns.com")
     await writeSecret("GMAIL_CONNECTED_AT", new Date().toISOString())
     return redirect(request, "connected", undefined, returnTo)

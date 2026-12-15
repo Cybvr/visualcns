@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { adminServices } from "@/lib/firebase-admin"
 import { ga4WebsiteReport } from "@/lib/server/google-marketing"
-import { getAgencySecret } from "@/lib/server/agency-secrets"
+import { getPlatformSecret } from "@/lib/server/platform-secrets"
 import { SITE_ORIGIN, normalizeEmailAddress } from "@/lib/server/email-branding"
 
 export const dynamic = "force-dynamic"
@@ -17,13 +17,12 @@ export async function GET(request: Request) {
   for (const doc of orgs.docs) {
     const org = doc.data()
     const to = String(org.websiteAnalyticsEmail?.email || "").trim()
-    const agencyId = String(org.agencyId || "")
-    if (!agencyId || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) { result.failed++; continue }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) { result.failed++; continue }
     try {
       const [report, apiKey, from] = await Promise.all([
         ga4WebsiteReport(doc.id, 30),
-        getAgencySecret(agencyId, "RESEND_API_KEY", process.env.RESEND_API_KEY || ""),
-        getAgencySecret(agencyId, "EMAIL_FROM", process.env.EMAIL_FROM || ""),
+        getPlatformSecret("RESEND_API_KEY", process.env.RESEND_API_KEY || ""),
+        getPlatformSecret("EMAIL_FROM", process.env.EMAIL_FROM || ""),
       ])
       if (!apiKey || !from) throw new Error("Email is not configured")
       const name = String(org.name || "Your company").replace(/[\r\n]/g, " ")

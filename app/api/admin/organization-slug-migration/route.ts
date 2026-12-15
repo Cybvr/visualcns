@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server"
 import { FieldValue } from "firebase-admin/firestore"
 
 import { adminServices } from "@/lib/firebase-admin"
-import { requireAgencyId } from "@/lib/require-agency-id"
 
 export const runtime = "nodejs"
 
@@ -31,19 +30,19 @@ async function authorize(request: NextRequest) {
   const caller = await db.collection("users").doc(decoded.uid).get()
   const data = caller.data() || {}
   if (data.role !== "superadmin") throw new Error("Admin access required")
-  return { db, agencyId: requireAgencyId(data) }
+  return { db }
 }
 
-async function scanOrganizations(db: FirebaseFirestore.Firestore, agencyId: string) {
-  const snapshot = await db.collection("organizations").where("agencyId", "==", agencyId).get()
+async function scanOrganizations(db: FirebaseFirestore.Firestore) {
+  const snapshot = await db.collection("organizations").get()
   const missing = snapshot.docs
     .filter((item) => !String(item.data().slug || "").trim())
     .map((item) => ({ id: item.id, name: String(item.data().name || "Unnamed company") }))
   return { snapshot, missing }
 }
 
-async function migrateOrganizations(db: FirebaseFirestore.Firestore, agencyId: string) {
-  const { snapshot, missing } = await scanOrganizations(db, agencyId)
+async function migrateOrganizations(db: FirebaseFirestore.Firestore) {
+  const { snapshot, missing } = await scanOrganizations(db)
   const used = new Set(
     snapshot.docs
       .map((item) => String(item.data().slug || "").trim().toLowerCase())
@@ -75,9 +74,9 @@ async function migrateOrganizations(db: FirebaseFirestore.Firestore, agencyId: s
 
 export async function GET(request: NextRequest) {
   try {
-    const { db, agencyId } = await authorize(request)
-    const { snapshot, missing } = await scanOrganizations(db, agencyId)
-    return NextResponse.json({ agencyId, total: missing.length, organizationCount: snapshot.size, organizations: missing })
+    const { db } = await authorize(request)
+    const { snapshot, missing } = await scanOrganizations(db)
+    return NextResponse.json({ total: missing.length, organizationCount: snapshot.size, organizations: missing })
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Unauthorized" }, { status: 403 })
   }
@@ -85,9 +84,9 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const { db, agencyId } = await authorize(request)
-    const { migrated, organizationCount } = await migrateOrganizations(db, agencyId)
-    return NextResponse.json({ agencyId, total: migrated.length, organizationCount, organizations: migrated })
+    const { db } = await authorize(request)
+    const { migrated, organizationCount } = await migrateOrganizations(db)
+    return NextResponse.json({ total: migrated.length, organizationCount, organizations: migrated })
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Organization URL migration failed" }, { status: 403 })
   }

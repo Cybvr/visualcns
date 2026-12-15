@@ -55,7 +55,7 @@ function pick(source: Raw, names: string[]): number | null {
 export async function GET(request: NextRequest) {
   try {
     const companyId = request.nextUrl.searchParams.get("companyId")?.trim() || ""
-    const { db, agencyId, role } = await authorizeSocial(request, companyId)
+    const { db, role } = await authorizeSocial(request, companyId)
     const accounts = await companyAccountIds(db, companyId)
 
     // Followers can sit in the account summary, the account itself or the
@@ -65,7 +65,7 @@ export async function GET(request: NextRequest) {
       if (!listed) {
         listed = {}
         try {
-          for (const item of listOf(await socialApi(agencyId, "/accounts"))) listed[text(item.id)] = item
+          for (const item of listOf(await socialApi("/accounts"))) listed[text(item.id)] = item
         } catch { /* the other sources may still have it */ }
       }
       return listed[id] ?? {}
@@ -76,7 +76,7 @@ export async function GET(request: NextRequest) {
       const problems: string[] = []
       const read = async (label: string, path: string) => {
         try {
-          return record(await socialApi(agencyId, path))
+          return record(await socialApi(path))
         } catch (error) {
           problems.push(`${label}: ${error instanceof Error ? error.message : "failed"}`)
           return {}
@@ -111,8 +111,8 @@ export async function GET(request: NextRequest) {
         reach: pick(summary, ["reach", "reach_30d"]),
         views: pick(summary, ["views", "impressions", "view_count", "views_30d"]),
         interactions: pick(summary, ["interactions", "total_interactions", "engagement", "interactions_30d"]),
-        // Shown to the agency only, so a missing number can be traced.
-        ...(role === "agency" && followers === null && problems.length ? { problem: problems.join(" · ") } : {}),
+        // Shown to managers only, so a missing number can be traced.
+        ...(role === "manager" && followers === null && problems.length ? { problem: problems.join(" · ") } : {}),
       }
     }))
 
@@ -125,7 +125,7 @@ export async function GET(request: NextRequest) {
       const publish = data.publish as PostPublish
       const base = { creativeId: id, title: text(data.title) || "Post", publishedAt: publish.publishedAt || "", likes: 0, comments: 0, shares: 0, saves: 0 }
       try {
-        const metrics = listOf(await socialApi(agencyId, `/posts/${encodeURIComponent(publish.postId)}/metrics`))
+        const metrics = listOf(await socialApi(`/posts/${encodeURIComponent(publish.postId)}/metrics`))
         for (const target of metrics) {
           const numbers = { ...record(target.metrics), ...target }
           base.likes += pick(numbers, ["likes", "like_count"]) ?? 0

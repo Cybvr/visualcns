@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto"
 import { FieldValue } from "firebase-admin/firestore"
 
 import { adminServices } from "@/lib/firebase-admin"
-import { decryptSecret, encryptSecret } from "@/lib/server/agency-secrets"
+import { decryptSecret, encryptSecret } from "@/lib/server/platform-secrets"
 import { SITE_ORIGIN } from "@/lib/server/email-branding"
 
 /*
@@ -71,7 +71,7 @@ export function googleAuthUrl(service: GoogleService, state: string) {
 const STATE_KEY = process.env.GOOGLE_MARKETING_CLIENT_SECRET || process.env.GOOGLE_GMAIL_CLIENT_SECRET || process.env.AGENCY_SECRETS_KEY || "visualhq-google-marketing"
 const STATE_TTL_MS = 30 * 60 * 1000
 
-export type GoogleState = { companyId: string; agencyId: string; uid: string; service: GoogleService; returnTo: string; at: number }
+export type GoogleState = { companyId: string; uid: string; service: GoogleService; returnTo: string; at: number }
 
 export function signGoogleState(state: Omit<GoogleState, "at">) {
   const payload = Buffer.from(JSON.stringify({ ...state, at: Date.now() })).toString("base64url")

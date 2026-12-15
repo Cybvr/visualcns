@@ -1,11 +1,11 @@
 import type { Firestore } from "firebase-admin/firestore"
 
 /** A company's staff (including contacts added to this company) and outstanding legacy invites. */
-export async function visitorStaff(db: Firestore, agencyId: string, companyId: string) {
+export async function visitorStaff(db: Firestore, companyId: string) {
   const [workspacePeople, sharedPeople, invites] = await Promise.all([
-    db.collection("users").where("agencyId", "==", agencyId).where("companyId", "==", companyId).get(),
-    db.collection("users").where("agencyId", "==", agencyId).where("companyIds", "array-contains", companyId).get(),
-    db.collection("invites").where("agencyId", "==", agencyId).where("companyId", "==", companyId).where("status", "==", "pending").get(),
+    db.collection("users").where("companyId", "==", companyId).get(),
+    db.collection("users").where("companyIds", "array-contains", companyId).get(),
+    db.collection("invites").where("companyId", "==", companyId).where("status", "==", "pending").get(),
   ])
   const now = Date.now()
   const people = new Map([...workspacePeople.docs, ...sharedPeople.docs].map((item) => [item.id, item]))

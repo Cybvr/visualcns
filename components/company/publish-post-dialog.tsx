@@ -174,7 +174,7 @@ export function PublishPostDialog({ post, companyId, open, onOpenChange }: { pos
         ) : !info ? (
           <p className="text-sm text-muted-foreground">{error || "Couldn't load social accounts."}</p>
         ) : post.status !== "Approved" ? (
-          info.role === "agency" ? (
+          info.role === "manager" ? (
             <div className="space-y-4">
               {post.body && <p className="whitespace-pre-wrap break-words rounded-lg bg-muted/50 px-3 py-2 text-sm">{post.body}</p>}
               <p className="text-sm text-muted-foreground">{requested ? "The client wrote this and is waiting for you to approve it." : "Approve this post, then pick where and when it goes."}</p>

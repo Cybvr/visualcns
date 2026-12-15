@@ -1,9 +1,8 @@
-import { requireAgencyId } from "@/lib/require-agency-id"
 import OpenAI from "openai"
 import { cert, getApps, initializeApp } from "firebase-admin/app"
 import { getAuth as getAdminAuth } from "firebase-admin/auth"
 import { FieldValue, getFirestore as getAdminFirestore } from "firebase-admin/firestore"
-import { getAgencySecret, recordAgencyUsage } from "@/lib/server/agency-secrets"
+import { getPlatformSecret, recordPlatformUsage } from "@/lib/server/platform-secrets"
 import { worksAt } from "@/lib/company-membership"
 
 export const runtime = "nodejs"
@@ -71,8 +70,8 @@ const RECOMMENDATION_SCHEMA = {
   required: ["categories"],
 } as const
 
-const SYSTEM_PROMPT = `You are the recommendations engine for VisualCNS, a creative and marketing agency.
-You look at one client's account and suggest the agency's best next moves for that client, across four
+const SYSTEM_PROMPT = `You are the recommendations engine for VisualCNS, a creative and marketing platform.
+You look at one client's account and suggest the company's best next moves for that client, across four
 areas only: website, social media, brand and design, and content and growth.
 
 Write for the client to read in their portal. Be concrete and specific to this client's industry and the
@@ -87,12 +86,12 @@ function line(label: string, value: unknown) {
 }
 
 /** Builds a compact, safe description of the client for the model. */
-async function buildContext(db: FirebaseFirestore.Firestore, agencyId: string, companyId: string) {
+async function buildContext(db: FirebaseFirestore.Firestore, companyId: string) {
   const [orgSnap, projectsSnap, tasksSnap, docsSnap] = await Promise.all([
     db.collection("organizations").doc(companyId).get(),
-    db.collection("projects").where("agencyId", "==", agencyId).where("companyId", "==", companyId).limit(50).get(),
-    db.collection("tasks").where("agencyId", "==", agencyId).where("companyId", "==", companyId).limit(80).get(),
-    db.collection("companyDocuments").where("agencyId", "==", agencyId).where("companyId", "==", companyId).limit(30).get(),
+    db.collection("projects").where("companyId", "==", companyId).limit(50).get(),
+    db.collection("tasks").where("companyId", "==", companyId).limit(80).get(),
+    db.collection("companyDocuments").where("companyId", "==", companyId).limit(30).get(),
   ])
 
   const org = orgSnap.data() || {}
@@ -218,7 +217,7 @@ async function resolveCaller(request: Request, wantedCompanyId: string) {
 
   const role = String(userData.role || "")
   const isAdmin = role === "superadmin"
-  const agencyId = requireAgencyId(userData)
+  if (!role) return { error: jsonResponse({ error: "Your account is not ready." }, 403) }
   const ownCompanyId = typeof userData.companyId === "string" ? userData.companyId : ""
 
   // A client only ever sees companies they work at. An admin may pass any companyId;
@@ -229,7 +228,7 @@ async function resolveCaller(request: Request, wantedCompanyId: string) {
     return { error: jsonResponse({ error: "You can only see your own recommendations." }, 403) }
   }
 
-  return { db, agencyId, companyId }
+  return { db, companyId }
 }
 
 async function readStored(db: FirebaseFirestore.Firestore, companyId: string): Promise<StoredSet | null> {
@@ -240,11 +239,11 @@ async function readStored(db: FirebaseFirestore.Firestore, companyId: string): P
   return data
 }
 
-async function buildAndStore(db: FirebaseFirestore.Firestore, agencyId: string, companyId: string): Promise<Response> {
-  const apiKey = await getAgencySecret(agencyId, "OPENAI_API_KEY", process.env.OPENAI_API_KEY || "")
+async function buildAndStore(db: FirebaseFirestore.Firestore, companyId: string): Promise<Response> {
+  const apiKey = await getPlatformSecret("OPENAI_API_KEY", process.env.OPENAI_API_KEY || "")
   if (!apiKey) return jsonResponse({ error: "The recommendations engine is not set up yet." }, 503)
 
-  const { context, clientName } = await buildContext(db, agencyId, companyId)
+  const { context, clientName } = await buildContext(db, companyId)
   let categories: StoredCategory[]
   try {
     categories = await generate(apiKey, context, clientName)
@@ -255,10 +254,10 @@ async function buildAndStore(db: FirebaseFirestore.Firestore, agencyId: string, 
 
   const generatedAt = new Date().toISOString()
   await db.collection("portalInsights").doc(companyId).set(
-    { agencyId, companyId, generatedAt, categories, updatedAt: FieldValue.serverTimestamp() },
+    { companyId, generatedAt, categories, updatedAt: FieldValue.serverTimestamp() },
     { merge: true },
   )
-  void recordAgencyUsage(agencyId, "insightRuns").catch(() => undefined)
+  void recordPlatformUsage("insightRuns").catch(() => undefined)
   return jsonResponse({ generatedAt, categories, cached: false })
 }
 
@@ -267,7 +266,7 @@ export async function GET(request: Request) {
   const wantedCompanyId = new URL(request.url).searchParams.get("companyId") || ""
   const caller = await resolveCaller(request, wantedCompanyId)
   if ("error" in caller) return caller.error
-  const { db, agencyId, companyId } = caller
+  const { db, companyId } = caller
 
   const stored = await readStored(db, companyId)
   if (stored) {
@@ -276,7 +275,7 @@ export async function GET(request: Request) {
       return jsonResponse({ generatedAt: stored.generatedAt, categories: stored.categories, cached: true })
     }
   }
-  return buildAndStore(db, agencyId, companyId)
+  return buildAndStore(db, companyId)
 }
 
 /** Force a fresh set, e.g. the client tapped "Refresh". */
@@ -289,6 +288,6 @@ export async function POST(request: Request) {
   }
   const caller = await resolveCaller(request, wantedCompanyId)
   if ("error" in caller) return caller.error
-  const { db, agencyId, companyId } = caller
-  return buildAndStore(db, agencyId, companyId)
+  const { db, companyId } = caller
+  return buildAndStore(db, companyId)
 }

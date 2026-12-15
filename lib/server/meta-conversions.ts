@@ -2,7 +2,7 @@ import { createHash } from "node:crypto"
 import type { NextRequest } from "next/server"
 
 import { META_PIXEL_ID } from "@/lib/meta-pixel-id"
-import { getAgencySecret } from "@/lib/server/agency-secrets"
+import { getPlatformSecret } from "@/lib/server/platform-secrets"
 
 const GRAPH_VERSION = "v23.0"
 
@@ -19,15 +19,14 @@ function cookie(request: NextRequest, name: string) {
  * blockers can't drop it. The browser pixel sends the same event with the
  * same `eventId`, and Meta counts the pair once.
  *
- * Needs META_CAPI_ACCESS_TOKEN (agency secret or env). Without it this does
+ * Needs META_CAPI_ACCESS_TOKEN (platform secret or env). Without it this does
  * nothing. Set META_CAPI_TEST_EVENT_CODE to see events under Test events.
  */
 export async function sendMetaLead(
   request: NextRequest,
-  agencyId: string,
   lead: { eventId: string; uid: string; email: string; name: string; sourceUrl: string },
 ) {
-  const accessToken = await getAgencySecret(agencyId, "META_CAPI_ACCESS_TOKEN", process.env.META_CAPI_ACCESS_TOKEN || "")
+  const accessToken = await getPlatformSecret("META_CAPI_ACCESS_TOKEN", process.env.META_CAPI_ACCESS_TOKEN || "")
   if (!accessToken) return
 
   const [firstName, ...rest] = lead.name.trim().split(/\s+/).filter(Boolean)

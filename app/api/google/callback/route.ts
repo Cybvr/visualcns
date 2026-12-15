@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
   try {
     // The connection belongs to the company that started it; the signed state carries that.
     const org = (await adminServices().db.collection("organizations").doc(state.companyId).get()).data()
-    if (!org || String(org.agencyId || "") !== state.agencyId) return back("error")
+    if (!org) return back("error")
 
     const { accessToken, refreshToken, scope } = await exchangeCode(params.get("code") as string)
     const email = accessToken ? await googleUserEmail(accessToken).catch(() => "") : ""

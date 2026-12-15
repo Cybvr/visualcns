@@ -43,7 +43,6 @@ export async function POST(request: NextRequest) {
         kind: "visualcns",
         uid,
         companyId: String(user.companyId || ""),
-        agencyId: String(user.agencyId || ""),
       },
     })
     return NextResponse.json({ url })

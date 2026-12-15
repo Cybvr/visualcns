@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server"
 
 import { adminServices } from "@/lib/firebase-admin"
-import { requireAgencyId } from "@/lib/require-agency-id"
 
 export const runtime = "nodejs"
 
@@ -13,10 +12,9 @@ export async function GET(request: Request) {
     const decoded = await auth.verifyIdToken(token)
     const user = (await db.collection("users").doc(decoded.uid).get()).data() || {}
     if (user.role !== "superadmin") return NextResponse.json({ error: "Admin access required." }, { status: 403 })
-    const agencyId = requireAgencyId(user)
     const [runsSnapshot, eventsSnapshot] = await Promise.all([
-      db.collection("agentRuns").where("agencyId", "==", agencyId).limit(500).get(),
-      db.collection("agentAdoptionEvents").where("agencyId", "==", agencyId).limit(1000).get(),
+      db.collection("agentRuns").limit(500).get(),
+      db.collection("agentAdoptionEvents").limit(1000).get(),
     ])
     const runs = runsSnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() } as Record<string, any>))
     const events = eventsSnapshot.docs.map((doc) => doc.data())

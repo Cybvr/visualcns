@@ -48,8 +48,8 @@ function publishFrom(post: Record<string, unknown>, previous: Partial<PostPublis
 }
 
 /** Sends a post's words and picture to SocialAPI and returns what we keep on the campaign post. */
-async function send(agencyId: string, uid: string, content: { body: string; mediaUrl: string }, accountIds: string[], scheduledAt: string): Promise<PostPublish> {
-  const post = await socialApi(agencyId, "/posts", {
+async function send(uid: string, content: { body: string; mediaUrl: string }, accountIds: string[], scheduledAt: string): Promise<PostPublish> {
+  const post = await socialApi("/posts", {
     method: "POST",
     body: {
       text: content.body,
@@ -80,8 +80,8 @@ export async function POST(request: NextRequest) {
     const body = (await request.json().catch(() => ({}))) as { companyId?: unknown; creativeId?: unknown; post?: { body?: unknown; mediaUrl?: unknown; mediaType?: unknown }; accountIds?: unknown; scheduledAt?: unknown }
     const companyId = typeof body.companyId === "string" ? body.companyId.trim() : ""
     const creativeId = typeof body.creativeId === "string" ? body.creativeId.trim() : ""
-    const { db, agencyId, org, role, uid } = await authorizeSocial(request, companyId)
-    const allowed = canPublish(role, org) && Boolean(await socialApiKey(agencyId))
+    const { db, org, role, uid } = await authorizeSocial(request, companyId)
+    const allowed = canPublish(role, org) && Boolean(await socialApiKey())
 
     const linked = new Set((await companyAccountIds(db, companyId)).map((account) => account.id))
     const accountIds = Array.isArray(body.accountIds) ? body.accountIds.filter((id): id is string => typeof id === "string" && linked.has(id)) : []
@@ -89,7 +89,7 @@ export async function POST(request: NextRequest) {
     if (scheduledAt instanceof NextResponse) return scheduledAt
 
     // A new post written on the Social page. It goes straight out when the
-    // writer may post; otherwise it waits for the agency with the chosen accounts and time.
+    // writer may post; otherwise it waits for a company admin with the chosen accounts and time.
     if (!creativeId) {
       const words = typeof body.post?.body === "string" ? body.post.body.trim() : ""
       const mediaUrl = typeof body.post?.mediaUrl === "string" && /^https:\/\//.test(body.post.mediaUrl) ? body.post.mediaUrl : ""
@@ -99,7 +99,6 @@ export async function POST(request: NextRequest) {
       const ref = db.collection("campaignCreatives").doc()
       const firstLine = words.split("\n")[0].slice(0, 60)
       await ref.set({
-        agencyId,
         companyId,
         projectId: "",
         title: firstLine || "Post",
@@ -110,13 +109,13 @@ export async function POST(request: NextRequest) {
         ...(mediaUrl ? { mediaUrl, mediaType } : {}),
         postedBy: "Founder",
         status: allowed ? "Approved" : "Draft",
-        // What the client asked for, so the agency can approve and send it as asked.
+        // What the client asked for, so the company admin can approve and send it as asked.
         ...(!allowed ? { request: { accountIds, ...(scheduledAt ? { scheduledAt } : {}), by: uid } } : {}),
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
       })
       if (!allowed) return NextResponse.json({ creativeId: ref.id, queued: true })
-      const publish = await send(agencyId, uid, { body: words, mediaUrl }, accountIds, scheduledAt)
+      const publish = await send(uid, { body: words, mediaUrl }, accountIds, scheduledAt)
       await ref.update({ publish, updatedAt: FieldValue.serverTimestamp() })
       return NextResponse.json({ creativeId: ref.id, publish })
     }
@@ -130,7 +129,7 @@ export async function POST(request: NextRequest) {
     }
     if (!accountIds.length) return NextResponse.json({ error: "Pick at least one connected account." }, { status: 400 })
 
-    const publish = await send(agencyId, uid, { body: text(creative.body), mediaUrl: text(creative.mediaUrl) }, accountIds, scheduledAt)
+    const publish = await send(uid, { body: text(creative.body), mediaUrl: text(creative.mediaUrl) }, accountIds, scheduledAt)
     await ref.update({ publish, request: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() })
     return NextResponse.json({ publish })
   } catch (error) {
@@ -142,11 +141,11 @@ export async function GET(request: NextRequest) {
   try {
     const companyId = request.nextUrl.searchParams.get("companyId")?.trim() || ""
     const creativeId = request.nextUrl.searchParams.get("creativeId")?.trim() || ""
-    const { db, agencyId } = await authorizeSocial(request, companyId)
+    const { db } = await authorizeSocial(request, companyId)
     const { ref, creative } = await loadCreative(db, companyId, creativeId)
     const current = creative.publish as PostPublish | undefined
     if (!current?.postId) return NextResponse.json({ publish: current ?? null })
-    const post = await socialApi(agencyId, `/posts/${encodeURIComponent(current.postId)}`)
+    const post = await socialApi(`/posts/${encodeURIComponent(current.postId)}`)
     const publish = { ...current, ...publishFrom(post, current) }
     await ref.update({ publish })
     return NextResponse.json({ publish })
@@ -160,13 +159,13 @@ export async function DELETE(request: NextRequest) {
     const body = (await request.json().catch(() => ({}))) as { companyId?: unknown; creativeId?: unknown }
     const companyId = typeof body.companyId === "string" ? body.companyId.trim() : ""
     const creativeId = typeof body.creativeId === "string" ? body.creativeId.trim() : ""
-    const { db, agencyId, org, role } = await authorizeSocial(request, companyId)
+    const { db, org, role } = await authorizeSocial(request, companyId)
     if (!canPublish(role, org)) return NextResponse.json({ error: "Ask your company admin to cancel this post." }, { status: 403 })
     const { ref, creative } = await loadCreative(db, companyId, creativeId)
     const current = creative.publish as PostPublish | undefined
     if (!current || current.state !== "scheduled") return NextResponse.json({ error: "Only scheduled posts can be cancelled." }, { status: 400 })
     if (current.postId) {
-      await socialApi(agencyId, `/posts/${encodeURIComponent(current.postId)}`, { method: "DELETE" }).catch((error) => {
+      await socialApi(`/posts/${encodeURIComponent(current.postId)}`, { method: "DELETE" }).catch((error) => {
         if (!(error instanceof SocialApiError && error.status === 404)) throw error
       })
     }

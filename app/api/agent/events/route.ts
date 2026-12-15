@@ -2,7 +2,6 @@ import { NextResponse } from "next/server"
 
 import { adminServices } from "@/lib/firebase-admin"
 import { recordAdoptionEvent, type AgentEventType } from "@/lib/agent/telemetry"
-import { requireAgencyId } from "@/lib/require-agency-id"
 
 export const runtime = "nodejs"
 
@@ -15,11 +14,11 @@ export async function POST(request: Request) {
     const { auth, db } = adminServices()
     const decoded = await auth.verifyIdToken(token)
     const user = (await db.collection("users").doc(decoded.uid).get()).data() || {}
+    if (!user.role) throw new Error("Your account setup is incomplete.")
     const body = await request.json().catch(() => ({})) as { type?: string; surface?: string; runId?: string; metadata?: Record<string, unknown> }
     const type = body.type as AgentEventType
     if (!CLIENT_EVENT_TYPES.has(type)) return NextResponse.json({ error: "Unsupported event." }, { status: 400 })
     await recordAdoptionEvent({
-      agencyId: requireAgencyId(user),
       userId: decoded.uid,
       type,
       surface: typeof body.surface === "string" ? body.surface.slice(0, 40) : undefined,

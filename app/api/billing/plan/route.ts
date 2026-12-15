@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic"
  * - subscribe: returns a Paystack checkout link for a plan (Starter, Business or Pro), monthly or yearly
  * - verify: after Paystack sends the payer back, confirms the payment
  * - manage: returns Paystack's page to change card or cancel
- * The agency's admins and the company's own staff can use it.
+ * The superadmin and the company's own staff can use it.
  */
 
 class Refused extends Error {}
@@ -30,11 +30,10 @@ async function authorize(request: NextRequest, companyId: string) {
   const user = (await db.collection("users").doc(decoded.uid).get()).data() ?? {}
   const org = (await db.collection("organizations").doc(companyId).get()).data()
   if (!org) throw new Refused("We couldn't find that company.")
-  const agencyId = String(org.agencyId || "")
   const superAdmin = user.role === "superadmin"
-  const ownStaff = user.agencyId === agencyId && worksAt(user, companyId)
-  if (!agencyId || !(superAdmin || ownStaff)) throw new Refused("You can't manage billing for this company.")
-  return { db, agencyId, org, email: String(decoded.email || user.email || "") }
+  const ownStaff = worksAt(user, companyId)
+  if (!user.role || !(superAdmin || ownStaff)) throw new Refused("You can't manage billing for this company.")
+  return { db, org, email: String(decoded.email || user.email || "") }
 }
 
 function siteOrigin(request: NextRequest) {
@@ -47,10 +46,10 @@ export async function POST(request: NextRequest) {
   if (!companyId) return NextResponse.json({ error: "Missing company." }, { status: 400 })
 
   try {
-    const { db, agencyId, org, email } = await authorize(request, companyId)
+    const { db, org, email } = await authorize(request, companyId)
 
     if (body.action === "start") {
-      await ensureSubscription(db, agencyId, companyId)
+      await ensureSubscription(db, companyId)
       return NextResponse.json({ ok: true })
     }
 
@@ -59,8 +58,8 @@ export async function POST(request: NextRequest) {
       if (!isPlanKey(body.plan) || !isPlanInterval(body.interval)) return NextResponse.json({ error: "Choose a plan." }, { status: 400 })
       const planKey = body.plan
       const interval = body.interval
-      await ensureSubscription(db, agencyId, companyId)
-      const { seats } = await visitorStaff(db, agencyId, companyId)
+      await ensureSubscription(db, companyId)
+      const { seats } = await visitorStaff(db, companyId)
       if (seats > PLANS[planKey].staff) return NextResponse.json({ error: `${PLANS[planKey].name} covers ${PLANS[planKey].staff} staff and you have ${seats}. Choose a bigger plan.` }, { status: 400 })
       const plan = await paystackPlan(db, planKey, interval)
       const slug = String(org.slug || companyId)
@@ -78,7 +77,6 @@ export async function POST(request: NextRequest) {
           metadata: {
             kind: CHARGE_KIND,
             companyId,
-            agencyId,
             plan: planKey,
             interval,
             custom_fields: [{ display_name: "Company", variable_name: "company", value: String(org.name || slug) }],

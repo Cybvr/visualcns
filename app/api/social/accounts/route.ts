@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic"
  * A company's connected social accounts.
  * - GET ?companyId=                      the accounts and who may post
  * - DELETE { companyId, accountId }      disconnects one
- * - PATCH { companyId, clientPosting }   the agency lets the client post on their own
+ * - PATCH { companyId, clientPosting }   an admin lets the client post on their own
  */
 
 function failure(error: unknown) {
@@ -22,9 +22,9 @@ function failure(error: unknown) {
 export async function GET(request: NextRequest) {
   try {
     const companyId = request.nextUrl.searchParams.get("companyId")?.trim() || ""
-    const { db, agencyId, org, role } = await authorizeSocial(request, companyId)
+    const { db, org, role } = await authorizeSocial(request, companyId)
     const info: SocialAccountsInfo = {
-      configured: Boolean(await socialApiKey(agencyId)),
+      configured: Boolean(await socialApiKey()),
       accounts: [],
       clientPosting: org.socialClientPosting === true,
       canPublish: canPublish(role, org),
@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
 
     const linked = await companyAccountIds(db, companyId)
     if (!linked.length) return NextResponse.json(info)
-    const live = listOf(await socialApi(agencyId, "/accounts"))
+    const live = listOf(await socialApi("/accounts"))
     const byId = new Map(live.map((account) => [text(account.id), account]))
     info.accounts = linked.flatMap((saved): SocialAccount[] => {
       const account = byId.get(saved.id)
@@ -53,11 +53,11 @@ export async function DELETE(request: NextRequest) {
     const body = (await request.json().catch(() => ({}))) as { companyId?: unknown; accountId?: unknown }
     const companyId = typeof body.companyId === "string" ? body.companyId.trim() : ""
     const accountId = typeof body.accountId === "string" ? body.accountId.trim() : ""
-    const { db, agencyId } = await authorizeSocial(request, companyId)
+    const { db } = await authorizeSocial(request, companyId)
     const ref = db.collection("socialAccounts").doc(accountId)
     const saved = accountId ? (await ref.get()).data() : undefined
     if (!saved || saved.companyId !== companyId) return NextResponse.json({ error: "That account isn't connected here." }, { status: 404 })
-    await socialApi(agencyId, `/accounts/${encodeURIComponent(accountId)}`, { method: "DELETE" }).catch((error) => {
+    await socialApi(`/accounts/${encodeURIComponent(accountId)}`, { method: "DELETE" }).catch((error) => {
       // Already gone on SocialAPI's side; just forget it here.
       if (!(error && typeof error === "object" && "status" in error && error.status === 404)) throw error
     })
@@ -72,7 +72,7 @@ export async function PATCH(request: NextRequest) {
   try {
     const body = (await request.json().catch(() => ({}))) as { companyId?: unknown; clientPosting?: unknown }
     const companyId = typeof body.companyId === "string" ? body.companyId.trim() : ""
-    const { db } = await authorizeSocial(request, companyId, { agencyOnly: true })
+    const { db } = await authorizeSocial(request, companyId, { managerOnly: true })
     if (typeof body.clientPosting !== "boolean") return NextResponse.json({ error: "Nothing to change." }, { status: 400 })
     await db.collection("organizations").doc(companyId).set({ socialClientPosting: body.clientPosting, updatedAt: FieldValue.serverTimestamp() }, { merge: true })
     return NextResponse.json({ ok: true })

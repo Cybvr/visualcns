@@ -31,14 +31,14 @@ export interface SocialAccount {
 
 /** What GET /api/social/accounts returns. */
 export interface SocialAccountsInfo {
-  /** False until the agency has added its SocialAPI key. */
+  /** False until the platform has added its SocialAPI key. */
   configured: boolean
   accounts: SocialAccount[]
-  /** The agency has let this client post on their own. */
+  /** The company's managers have let this client post on their own. */
   clientPosting: boolean
   /** The viewer may schedule and publish posts. */
   canPublish: boolean
-  role: "agency" | "client"
+  role: "manager" | "client"
 }
 
 export type PublishState = "scheduled" | "publishing" | "published" | "partial" | "failed" | "cancelled"
@@ -147,7 +147,7 @@ export interface GooglePost {
 }
 
 export interface GoogleBusinessInfo {
-  /** False until the agency has added its SocialAPI key. */
+  /** False until the platform has added its SocialAPI key. */
   configured: boolean
   /** The viewer may edit the listing. */
   canEdit: boolean

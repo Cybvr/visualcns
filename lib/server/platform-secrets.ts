@@ -52,8 +52,8 @@ export function decryptSecret(value: string) {
   }
 }
 
-/** The platform's own keys live in one record, platform/secrets. The first argument no longer picks a record and goes with the agency code. */
-export async function getAgencySecret(_agencyId: string, name: string, fallback = "") {
+/** The platform's own keys live in one record, platform/secrets. */
+export async function getPlatformSecret(name: string, fallback = "") {
   const { db } = adminServices()
   const snapshot = await db.collection("platform").doc("secrets").get()
   const stored = snapshot.data()?.[name]
@@ -62,7 +62,7 @@ export async function getAgencySecret(_agencyId: string, name: string, fallback 
   return typeof stored === "string" && stored ? decryptSecret(stored) || fallback : fallback
 }
 
-export async function setAgencySecret(_agencyId: string, name: string, value: string) {
+export async function setPlatformSecret(name: string, value: string) {
   const { db } = adminServices()
   await db.collection("platform").doc("secrets").set({ [name]: value ? encrypt(value) : FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
 }
@@ -79,7 +79,7 @@ export async function setCompanySecret(companyId: string, name: string, value: s
   await db.collection("companySecrets").doc(companyId).set({ [name]: value ? encrypt(value) : FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
 }
 
-export async function recordAgencyUsage(_agencyId: string, metric: string, amount = 1) {
+export async function recordPlatformUsage(metric: string, amount = 1) {
   const { db } = adminServices()
   const ref = db.collection("platform").doc("usage")
   await db.runTransaction(async (transaction) => {

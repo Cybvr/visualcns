@@ -7,7 +7,7 @@ export const runtime = "nodejs"
 /**
  * The organizations the signed-in person can open, for the selector in the sidebar:
  * the ones they belong to, or all of them when they run the platform.
- * Read here because people outside the agency can't read organization records directly.
+ * Read here because people outside a company can't read organization records directly.
  */
 export async function GET(request: Request) {
   const authorization = request.headers.get("authorization")
@@ -18,8 +18,8 @@ export async function GET(request: Request) {
 
   try {
     const account = (await db.collection("users").doc(decoded.uid).get()).data() ?? {}
-    const agencyId = typeof account.agencyId === "string" ? account.agencyId.trim() : ""
-    if (!agencyId) return NextResponse.json({ organizations: [] })
+    const role = typeof account.role === "string" ? account.role.trim() : ""
+    if (!role) return NextResponse.json({ organizations: [] })
 
     let docs: FirebaseFirestore.DocumentSnapshot[] = []
     if (account.role === "superadmin") {
@@ -28,7 +28,7 @@ export async function GET(request: Request) {
       const ids = [account.companyId, ...(Array.isArray(account.companyIds) ? account.companyIds : [])]
         .filter((id): id is string => typeof id === "string" && Boolean(id.trim()))
       const refs = [...new Set(ids)].map((id) => db.collection("organizations").doc(id))
-      docs = refs.length ? (await db.getAll(...refs)).filter((doc) => doc.exists && doc.data()?.agencyId === agencyId) : []
+      docs = refs.length ? (await db.getAll(...refs)).filter((doc) => doc.exists) : []
     }
 
     const organizations = docs

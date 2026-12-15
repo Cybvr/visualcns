@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server"
 
 import { adminServices } from "@/lib/firebase-admin"
-import { getSiteAgencyId } from "@/lib/require-agency-id"
-import { getAgencySecret } from "@/lib/server/agency-secrets"
+import { getPlatformSecret } from "@/lib/server/platform-secrets"
 import { normalizeEmailAddress } from "@/lib/server/email-branding"
 import { hasGmailConnection, sendGmailMessage } from "@/lib/server/google-gmail"
 
@@ -13,7 +12,7 @@ function escapeHtml(value: string) {
 }
 
 /**
- * Emails the agency when someone signs in. Called by the browser right after a
+ * Emails VisualCNS when someone signs in. Called by the browser right after a
  * sign-in, with that person's ID token, so only a real sign-in can trigger it.
  * Sent like the feedback alert: through the connected Gmail, else Resend.
  */
@@ -27,9 +26,8 @@ export async function POST(request: Request) {
   // Only a token minted moments ago counts as a fresh sign-in, so an old session can't resend it.
   if (Date.now() / 1000 - (decoded.auth_time ?? 0) > 5 * 60) return NextResponse.json({ ok: true, skipped: true })
 
-  const agencyId = getSiteAgencyId()
-  const secret = (name: string) => getAgencySecret(agencyId, name, process.env[name] || "").catch(() => process.env[name] || "")
-  const gmailConnected = await hasGmailConnection(agencyId)
+  const secret = (name: string) => getPlatformSecret(name, process.env[name] || "").catch(() => process.env[name] || "")
+  const gmailConnected = await hasGmailConnection()
   const gmailEmail = gmailConnected ? normalizeEmailAddress(await secret("GMAIL_CONNECTED_EMAIL")) : ""
   const apiKey = await secret("RESEND_API_KEY")
   const from = normalizeEmailAddress(await secret("EMAIL_FROM"))
@@ -57,7 +55,7 @@ export async function POST(request: Request) {
 
   try {
     if (gmailEmail) {
-      await sendGmailMessage(agencyId, { from: gmailEmail, to: [gmailEmail], subject, text, html })
+      await sendGmailMessage({ from: gmailEmail, to: [gmailEmail], subject, text, html })
     } else {
       await fetch("https://api.resend.com/emails", {
         method: "POST",

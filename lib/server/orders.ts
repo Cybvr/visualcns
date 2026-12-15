@@ -78,7 +78,6 @@ export async function grantGrowthAccess(db: Firestore, order: Record<string, any
     const sameFamily = Boolean(current.growthTier) && familyOf(current.growthTier) === familyOf(tier)
     const keep = stillPaid && sameFamily && (PLAN_KEYS.indexOf(current.plan) > PLAN_KEYS.indexOf(plan) || tierIds.indexOf(current.growthTier) > tierIds.indexOf(tier))
     tx.set(ref, {
-      agencyId: String(order.agencyId || current.agencyId || ""),
       companyId,
       status: "active",
       plan: keep ? current.plan : plan,
@@ -92,7 +91,7 @@ export async function grantGrowthAccess(db: Firestore, order: Record<string, any
 }
 
 /**
- * Tells the agency a service order was paid. The webhook and the payer's
+ * Tells VisualCNS a service order was paid. The webhook and the payer's
  * return can both get here; Resend drops the repeat by its idempotency key.
  */
 export async function notifyPaidOrder(orderId: string, order: Record<string, any>) {

@@ -11,17 +11,17 @@ export async function resolveEmailCaller(request: Request, companyIdParam = "") 
   const decoded = await auth.verifyIdToken(idToken).catch(() => null)
   if (!decoded) return { error: NextResponse.json({ error: "Your session has expired. Sign in again and retry." }, { status: 401 }) }
   const account = (await db.collection("users").doc(decoded.uid).get()).data()
-  const agencyId = typeof account?.agencyId === "string" ? account.agencyId.trim() : ""
+  const role = typeof account?.role === "string" ? account.role.trim() : ""
   const isAdmin = account?.role === "superadmin"
   const companyId = companyIdParam.trim()
-  if (!agencyId || (!isAdmin && (!companyId || !worksAt(account, companyId)))) {
+  if (!role || (!isAdmin && (!companyId || !worksAt(account, companyId)))) {
     return { error: NextResponse.json({ error: "You don't have access to this inbox." }, { status: 403 }) }
   }
   if (companyId) {
     const org = (await db.collection("organizations").doc(companyId).get()).data()
-    if (!org || (org.agencyId && org.agencyId !== agencyId)) {
+    if (!org) {
       return { error: NextResponse.json({ error: "Company not found." }, { status: 404 }) }
     }
   }
-  return { db, agencyId, companyId }
+  return { db, companyId, isAdmin, account }
 }

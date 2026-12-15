@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
     const params = request.nextUrl.searchParams
     const companyId = params.get("companyId") || ""
     const service = serviceParam(params.get("service"))
-    const access = await authorizeSocial(request, companyId, { agencyOnly: service === "ga4" && Boolean(params.get("list")) })
+    const access = await authorizeSocial(request, companyId, { managerOnly: service === "ga4" && Boolean(params.get("list")) })
 
     if (service && params.get("list")) {
       const { options, note } = await resourceOptions(companyId, service)
@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       configured: googleMarketingConfigured(),
       connections: GOOGLE_SERVICES.map((key) => connectionView(key, stored[key])),
-      ...(access.role === "agency" ? { websiteAnalyticsEmail: access.org.websiteAnalyticsEmail || null } : {}),
+      ...(access.role === "manager" ? { websiteAnalyticsEmail: access.org.websiteAnalyticsEmail || null } : {}),
     })
   } catch (error) {
     return fail(error)
@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
     const companyId = typeof body.companyId === "string" ? body.companyId : ""
     const service = serviceParam(String(body.service || ""))
     if (!service) return NextResponse.json({ error: "Unknown service." }, { status: 400 })
-    await authorizeSocial(request, companyId, { agencyOnly: service === "ga4" })
+    await authorizeSocial(request, companyId, { managerOnly: service === "ga4" })
     const resourceId = typeof body.resourceId === "string" ? body.resourceId.slice(0, 300) : ""
     if (!resourceId) return NextResponse.json({ error: "Pick an account first." }, { status: 400 })
     const resourceLabel = typeof body.resourceLabel === "string" ? body.resourceLabel.slice(0, 200) : resourceId
@@ -89,7 +89,7 @@ export async function DELETE(request: NextRequest) {
     const companyId = typeof body.companyId === "string" ? body.companyId : ""
     const service = serviceParam(String(body.service || ""))
     if (!service) return NextResponse.json({ error: "Unknown service." }, { status: 400 })
-    await authorizeSocial(request, companyId, { agencyOnly: service === "ga4" })
+    await authorizeSocial(request, companyId, { managerOnly: service === "ga4" })
     await disconnectGoogle(companyId, service)
     return NextResponse.json({ ok: true })
   } catch (error) {

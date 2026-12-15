@@ -83,7 +83,6 @@ export async function POST(request: NextRequest) {
       await ref.set({
         uid,
         email,
-        agencyId: String(user.agencyId || ""),
         companyId: String(user.companyId || ""),
         items: services.map((service) => ({ id: service.id, name: service.name, amount: servicePrice(service, currency) })),
         subtotal,

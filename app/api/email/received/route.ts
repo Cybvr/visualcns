@@ -2,6 +2,8 @@ import { NextResponse } from "next/server"
 import { cidReferences, inlineCidImages, normalizeCid } from "@/lib/server/inline-email-images"
 import { resolveEmailCaller } from "@/lib/server/email-caller"
 import { changeGmailMessage, getGmailAttachment, getGmailMessage, gmailReconnectRequired, hasStoredGmailConnection, listGmailInbox, modifyGmailMessageLabels } from "@/lib/server/google-gmail"
+import { PLATFORM_INBOX_EVENTS } from "@/lib/server/platform-paths"
+import { worksAt } from "@/lib/company-membership"
 
 type ReceivedEmail = {
   id?: string
@@ -107,9 +109,9 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams
   const caller = await resolveEmailCaller(request, params.get("companyId") || "")
   if ("error" in caller) return caller.error
-  const { db, agencyId, companyId } = caller
-  const inboxEvents = db.collection("agencies").doc(agencyId).collection("emailInboxEvents")
-  const gmailConnected = await hasStoredGmailConnection(agencyId, companyId || undefined)
+  const { db, companyId } = caller
+  const inboxEvents = db.collection(PLATFORM_INBOX_EVENTS.collection).doc(PLATFORM_INBOX_EVENTS.id).collection(PLATFORM_INBOX_EVENTS.subcollection)
+  const gmailConnected = await hasStoredGmailConnection(companyId || undefined)
 
   const emailId = params.get("id")?.trim()
   const attachmentId = params.get("attachment")?.trim()
@@ -119,7 +121,7 @@ export async function GET(request: Request) {
     const contentType = params.get("type")?.trim() || "application/octet-stream"
     if (emailId.startsWith("gmail:")) {
       if (!gmailConnected) return NextResponse.json({ error: "Google mailbox is not connected." }, { status: 503 })
-      const data = await getGmailAttachment(agencyId, emailId.slice(6), attachmentId, companyId || undefined).catch(() => null)
+      const data = await getGmailAttachment(emailId.slice(6), attachmentId, companyId || undefined).catch(() => null)
       return data ? attachmentResponse(data, filename, contentType) : NextResponse.json({ error: "Attachment not found." }, { status: 404 })
     }
     if (companyId || emailId.startsWith("local:") || !process.env.RESEND_API_KEY) return NextResponse.json({ error: "Attachment not found." }, { status: 404 })
@@ -134,14 +136,17 @@ export async function GET(request: Request) {
     const localId = emailId.slice(6)
     if (!/^[a-zA-Z0-9_-]{1,128}$/.test(localId)) return NextResponse.json({ error: "Message not found." }, { status: 404 })
     const event = await inboxEvents.doc(localId).get()
-    if (!event.exists || event.data()?.agencyId !== agencyId) return NextResponse.json({ error: "Message not found." }, { status: 404 })
+    const eventData = event.data()
+    if (!event.exists || (!caller.isAdmin && (!eventData?.companyId || !worksAt(caller.account, eventData.companyId)))) {
+      return NextResponse.json({ error: "Message not found." }, { status: 404 })
+    }
     return NextResponse.json(localInboxPayload(event.id, event.data() || {}))
   }
 
   if (emailId?.startsWith("gmail:")) {
     if (!gmailConnected) return NextResponse.json({ error: "Google mailbox is not connected." }, { status: 503 })
     try {
-      const email = await getGmailMessage(agencyId, emailId.slice(6), companyId || undefined)
+      const email = await getGmailMessage(emailId.slice(6), companyId || undefined)
       return email ? NextResponse.json(email) : NextResponse.json({ error: "Message not found." }, { status: 404 })
     } catch {
       return NextResponse.json({ error: "The Google message could not be loaded." }, { status: 502 })
@@ -152,7 +157,7 @@ export async function GET(request: Request) {
     if (companyId) {
       if (!gmailConnected) return NextResponse.json({ data: [], source: "other", hasMore: false, canConnectGmail: true })
       try {
-        const gmail = await listGmailInbox(agencyId, companyId, labelId || undefined)
+        const gmail = await listGmailInbox(companyId, labelId || undefined)
         return NextResponse.json({ data: gmail.data, source: "gmail", hasMore: gmail.hasMore, partial: gmail.partial, warning: gmail.warning })
       } catch (error) {
         const reconnectRequired = gmailReconnectRequired(error)
@@ -173,7 +178,7 @@ export async function GET(request: Request) {
     if (labelId) {
       if (!gmailConnected) return NextResponse.json({ data: [], source: "other", hasMore: false })
       try {
-        const gmail = await listGmailInbox(agencyId, undefined, labelId)
+        const gmail = await listGmailInbox(undefined, labelId)
         return NextResponse.json({ data: gmail.data, source: "gmail", hasMore: gmail.hasMore, partial: gmail.partial, warning: gmail.warning })
       } catch (error) {
         const reconnectRequired = gmailReconnectRequired(error)
@@ -195,7 +200,7 @@ export async function GET(request: Request) {
     const localMessages = events.docs.map((event) => localInboxPayload(event.id, event.data()))
     if (gmailConnected) {
       try {
-        const gmail = await listGmailInbox(agencyId)
+        const gmail = await listGmailInbox()
         const data = [...gmail.data, ...localMessages].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))
         return NextResponse.json({ data, source: "gmail", hasMore: gmail.hasMore, partial: gmail.partial, warning: gmail.warning || (gmail.partial ? "Some Google messages could not be loaded. Try again to load the rest." : undefined) })
       } catch (error) {
@@ -272,7 +277,7 @@ export async function PATCH(request: Request) {
   }
   const caller = await resolveEmailCaller(request, payload.companyId || "")
   if ("error" in caller) return caller.error
-  const { agencyId, companyId } = caller
+  const { companyId } = caller
 
   if (payload.action === "labels") {
     const rawIds = (Array.isArray(payload.ids) ? payload.ids : payload.id ? [payload.id] : [])
@@ -288,7 +293,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "Select at least one Gmail message and label change." }, { status: 400 })
     }
     try {
-      await modifyGmailMessageLabels(agencyId, rawIds, addLabelIds, removeLabelIds, companyId || undefined)
+      await modifyGmailMessageLabels(rawIds, addLabelIds, removeLabelIds, companyId || undefined)
       return NextResponse.json({ ok: true })
     } catch (error) {
       return NextResponse.json({ error: error instanceof Error ? error.message : "Google message labels could not be updated." }, { status: 502 })
@@ -299,7 +304,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Invalid Gmail message action." }, { status: 400 })
   }
   try {
-    await changeGmailMessage(agencyId, payload.id.slice(6), payload.action as "read" | "unread" | "archive" | "trash" | "restore", companyId || undefined)
+    await changeGmailMessage(payload.id.slice(6), payload.action as "read" | "unread" | "archive" | "trash" | "restore", companyId || undefined)
     return NextResponse.json({ ok: true })
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Google message could not be updated." }, { status: 502 })

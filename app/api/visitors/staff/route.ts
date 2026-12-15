@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic"
 /**
  * A company's Visitor Sign-in staff: the people visitors can pick and who get
  * arrival emails. Each staff member or outstanding legacy invite is a seat, capped by the
- * site's plan. The company's own staff and the agency's admins can use it.
+ * site's plan. The company's own staff and its admins can use it.
  * - GET ?companyId=   staff, pending invites, seats and the limit
  * - POST { name, email } add someone directly, converting a matching invite
  * - DELETE { inviteId } cancels an invite; DELETE { userId } removes someone
@@ -20,9 +20,9 @@ export const dynamic = "force-dynamic"
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-async function seatInfo(db: FirebaseFirestore.Firestore, agencyId: string, companyId: string) {
+async function seatInfo(db: FirebaseFirestore.Firestore, companyId: string) {
   const [people, billing] = await Promise.all([
-    visitorStaff(db, agencyId, companyId),
+    visitorStaff(db, companyId),
     db.collection("visitorBilling").doc(companyId).get().then((snapshot) => snapshot.data()),
   ])
   const allowed = staffLimit(billing as Parameters<typeof staffLimit>[0])
@@ -44,9 +44,9 @@ function failure(error: unknown) {
 export async function GET(request: NextRequest) {
   try {
     const companyId = request.nextUrl.searchParams.get("companyId")?.trim() || ""
-    const { db, agencyId, canManageMembers, org } = await authorize(request, companyId)
+    const { db, canManageMembers, org } = await authorize(request, companyId)
     const roles = db.collection("organizations").doc(companyId).collection("teamRoles")
-    const [info, assignments] = await Promise.all([seatInfo(db, agencyId, companyId), roles.get()])
+    const [info, assignments] = await Promise.all([seatInfo(db, companyId), roles.get()])
     const assignedRoles = new Map(assignments.docs.map((doc) => [doc.id, doc.get("role")]))
     return json({
       ...info,
@@ -71,7 +71,7 @@ export async function PATCH(request: NextRequest) {
         (companyRole !== "admin" && companyRole !== "member")) {
       return json({ error: "Choose a company member and a valid company role." }, 400)
     }
-    const { db, uid, org, agencyId, viewerRole } = await authorize(request, companyId)
+    const { db, uid, org, viewerRole } = await authorize(request, companyId)
     const roles = db.collection("organizations").doc(companyId).collection("teamRoles")
     return await db.runTransaction(async (transaction) => {
       const caller = await transaction.get(roles.doc(uid))
@@ -80,7 +80,7 @@ export async function PATCH(request: NextRequest) {
       }
       if (userId === uid || userId === org.primaryContactId) return json({ error: "This company role cannot be changed here." }, 403)
       const member = (await transaction.get(db.collection("users").doc(userId))).data()
-      if (!member || member.agencyId !== agencyId || !worksAt(member, companyId)) {
+      if (!member || !member.role || !worksAt(member, companyId)) {
         return json({ error: "This person is not on the company team." }, 404)
       }
       if (member.role === "superadmin") return json({ error: "This member already has administrative access." }, 403)
@@ -98,11 +98,11 @@ export async function POST(request: NextRequest) {
     const companyId = typeof body.companyId === "string" ? body.companyId.trim() : ""
     let name = typeof body.name === "string" ? body.name.trim() : ""
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : ""
-    const { auth, db, agencyId, canManageMembers } = await authorize(request, companyId)
+    const { auth, db, canManageMembers } = await authorize(request, companyId)
     if (!canManageMembers) return json({ error: "Only company admins can add members." }, 403)
     if (!EMAIL_PATTERN.test(email)) return json({ error: "Enter a valid email address." }, 400)
 
-    const info = await seatInfo(db, agencyId, companyId)
+    const info = await seatInfo(db, companyId)
     if (info.staff.some((person) => person.email.toLowerCase() === email)) return json({ error: "That person is already on your staff." }, 409)
     const pending = info.pending.find((invite) => invite.email.toLowerCase() === email)
     if (!pending && info.limit !== null && info.seats >= info.limit) {
@@ -113,8 +113,8 @@ export async function POST(request: NextRequest) {
       }, 402)
     }
 
-    const agencyUsers = await db.collection("users").where("agencyId", "==", agencyId).get()
-    const contact = agencyUsers.docs.find((item) => String(item.data().email || "").trim().toLowerCase() === email)
+    const platformUsers = await db.collection("users").get()
+    const contact = platformUsers.docs.find((item) => Boolean(item.data().role) && String(item.data().email || "").trim().toLowerCase() === email)
     let ref = contact?.ref
     let existing = contact?.data()
 
@@ -131,14 +131,13 @@ export async function POST(request: NextRequest) {
       existing = (await ref.get()).data()
     }
 
-    if (existing?.agencyId && existing.agencyId !== agencyId) return json({ error: "This person belongs to another agency." }, 409)
     if (existing?.role && !["client", "admin"].includes(existing.role)) return json({ error: "This person has a different role. Add them from Contacts." }, 409)
     if (existing?.companyId === companyId || (Array.isArray(existing?.companyIds) && existing.companyIds.includes(companyId))) {
       return json({ error: "That person is already on this team." }, 409)
     }
 
     const batch = db.batch()
-    if (existing?.companyId && existing.agencyId === agencyId) {
+    if (existing?.companyId) {
       batch.update(ref, {
         companyIds: FieldValue.arrayUnion(companyId),
         role: existing?.role || "client",
@@ -147,7 +146,6 @@ export async function POST(request: NextRequest) {
       })
     } else {
       batch.set(ref, {
-        agencyId,
         companyId,
         role: "client",
         email,
@@ -169,13 +167,13 @@ export async function DELETE(request: NextRequest) {
   try {
     const body = (await request.json().catch(() => ({}))) as { companyId?: unknown; inviteId?: unknown; userId?: unknown }
     const companyId = typeof body.companyId === "string" ? body.companyId.trim() : ""
-    const { db, uid, agencyId, canManageMembers, org } = await authorize(request, companyId)
+    const { db, uid, canManageMembers, org } = await authorize(request, companyId)
     if (!canManageMembers) return json({ error: "Only company admins can remove members." }, 403)
 
     if (typeof body.inviteId === "string" && body.inviteId) {
       const ref = db.collection("invites").doc(body.inviteId)
       const invite = (await ref.get()).data()
-      if (!invite || invite.companyId !== companyId || invite.agencyId !== agencyId) return json({ error: "We couldn't find that invite." }, 404)
+      if (!invite || invite.companyId !== companyId) return json({ error: "We couldn't find that invite." }, 404)
       await ref.update({ status: "cancelled", updatedAt: FieldValue.serverTimestamp() })
       return json({ ok: true })
     }
@@ -187,7 +185,7 @@ export async function DELETE(request: NextRequest) {
       return await db.runTransaction(async (transaction) => {
         const person = (await transaction.get(ref)).data()
         const linked = person?.companyId === companyId || (Array.isArray(person?.companyIds) && person.companyIds.includes(companyId))
-        if (!person || !linked || person.agencyId !== agencyId) return json({ error: "We couldn't find that person." }, 404)
+        if (!person || !linked) return json({ error: "We couldn't find that person." }, 404)
         if (person.role !== "client" && person.role !== "admin") {
           return json({ error: "You cannot remove this member." }, 403)
         }

@@ -2,7 +2,6 @@ import { NextResponse } from "next/server"
 import { FieldValue } from "firebase-admin/firestore"
 
 import { adminServices } from "@/lib/firebase-admin"
-import { getSiteAgencyId } from "@/lib/require-agency-id"
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const WORK_TYPES = ["Design", "Strategy", "Marketing", "Animation"]
@@ -35,7 +34,6 @@ function clean(value: unknown, max = 500) {
 }
 
 export async function POST(request: Request) {
-  const AGENCY_ID = getSiteAgencyId()
   let payload: {
     name?: unknown
     email?: unknown
@@ -92,30 +90,29 @@ export async function POST(request: Request) {
   }
 
   // Add the lead to the users collection so it shows up as a contact the
-  // agency can email. Merge onto an existing record so a real client's role is
+  // platform can email. Merge onto an existing record so a real client's role is
   // never downgraded; only create a fresh "client" contact when none exists.
   try {
-    const existing = await db
+    const matches = await db
       .collection("users")
-      .where("agencyId", "==", AGENCY_ID)
       .where("email", "==", email)
-      .limit(1)
+      .limit(20)
       .get()
-    if (existing.empty) {
+    const existing = matches.docs.find((item) => Boolean(item.data().role))
+    if (!existing) {
       const ref = db.collection("users").doc()
       await ref.set({
         email,
         displayName: name,
         company,
         role: "client",
-        agencyId: AGENCY_ID,
         companyId: ref.id,
         source: "booking",
         lastBookingAt: FieldValue.serverTimestamp(),
         createdAt: FieldValue.serverTimestamp(),
       })
     } else {
-      await existing.docs[0].ref.set(
+      await existing.ref.set(
         { source: "booking", lastBookingAt: FieldValue.serverTimestamp() },
         { merge: true },
       )
@@ -124,7 +121,7 @@ export async function POST(request: Request) {
     // The booking is saved; failing to sync the contact must not fail the request.
   }
 
-  // Notify the agency by email when Resend is configured.
+  // Notify VisualCNS by email when Resend is configured.
   const apiKey = process.env.RESEND_API_KEY
   const from = clean(process.env.EMAIL_FROM, 200)
   const to = clean(process.env.BOOKING_NOTIFY_EMAIL, 200) || clean(process.env.EMAIL_REPLY_TO, 200) || from
@@ -135,17 +132,17 @@ export async function POST(request: Request) {
   if (apiKey && from) {
     try {
       let welcome = FALLBACK_WELCOME
-      const owner = await db
+      const owners = await db
         .collection("users")
-        .where("agencyId", "==", AGENCY_ID)
         .where("email", "==", OWNER_EMAIL)
-        .limit(1)
+        .limit(20)
         .get()
-      const companyId = owner.empty ? "" : String(owner.docs[0].data().companyId || owner.docs[0].id)
+      const owner = owners.docs.find((item) => Boolean(item.data().role))
+      const companyId = owner ? String(owner.data().companyId || owner.id) : ""
       if (companyId) {
         const templateSnap = await db.collection("emailTemplates").doc(`${companyId}__${WELCOME_TEMPLATE_ID}`).get()
         const data = templateSnap.data()
-        if (templateSnap.exists && data?.agencyId === AGENCY_ID && data.subject && data.body) {
+        if (templateSnap.exists && data?.subject && data.body) {
           welcome = { subject: String(data.subject), body: String(data.body) }
         }
       }

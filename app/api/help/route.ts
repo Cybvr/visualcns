@@ -3,9 +3,9 @@ import OpenAI from "openai"
 import { FieldValue } from "firebase-admin/firestore"
 
 import { adminServices } from "@/lib/firebase-admin"
-import { getSiteAgencyId } from "@/lib/require-agency-id"
-import { getAgencySecret } from "@/lib/server/agency-secrets"
-import { agencyKnowledge, KNOWLEDGE_RULES } from "@/lib/server/agency-knowledge"
+import { getPlatformSecret } from "@/lib/server/platform-secrets"
+import { platformKnowledge, KNOWLEDGE_RULES } from "@/lib/server/platform-knowledge"
+import { PLATFORM_INBOX_EVENTS } from "@/lib/server/platform-paths"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -35,13 +35,11 @@ function leadId(email: string) {
  * their name and email, and drops a note in the inbox. It isn't an account.
  */
 async function startChat(name: string, email: string) {
-  const agencyId = getSiteAgencyId()
   const { db } = adminServices()
   const ref = db.collection("leads").doc(leadId(email))
   const now = new Date().toISOString()
   const isNew = !(await ref.get()).exists
   await ref.set({
-    agencyId,
     createdBy: "help-chat",
     name,
     email,
@@ -50,8 +48,7 @@ async function startChat(name: string, email: string) {
     ...(isNew ? { company: "", phone: "", address: "", category: "", reviews: "", value: 0, notes: "Started a chat with Ngai on the Help page.", stage: "new", createdAt: now } : {}),
   }, { merge: true })
   if (isNew) {
-    await db.collection("agencies").doc(agencyId).collection("emailInboxEvents").doc(ref.id).set({
-      agencyId,
+    await db.collection(PLATFORM_INBOX_EVENTS.collection).doc(PLATFORM_INBOX_EVENTS.id).collection(PLATFORM_INBOX_EVENTS.subcollection).doc(ref.id).set({
       kind: "help-chat",
       from: email,
       to: ["info@visualcns.com"],
@@ -81,7 +78,7 @@ async function withinLimit(request: Request) {
   })
 }
 
-/** Public Ngai for the Help page: answers from the agency knowledge only, no account access. */
+/** Public Ngai for the Help page: answers from VisualCNS knowledge only, no account access. */
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as { action?: string; name?: unknown; email?: unknown; messages?: { role?: string; content?: unknown }[] }
   const name = typeof body.name === "string" ? body.name.replace(/\s+/g, " ").trim().slice(0, 100) : ""
@@ -112,10 +109,9 @@ export async function POST(request: Request) {
     return json({ error: "You've asked a lot of questions in a short time. Please try again in an hour, or email hello@visualcns.com." }, 429)
   }
 
-  const agencyId = getSiteAgencyId()
-  const apiKey = await getAgencySecret(agencyId, "OPENAI_API_KEY", process.env.OPENAI_API_KEY || "")
+  const apiKey = await getPlatformSecret("OPENAI_API_KEY", process.env.OPENAI_API_KEY || "")
   if (!apiKey) return json({ error: "Help isn't available right now. Please email hello@visualcns.com." }, 503)
-  const knowledge = await agencyKnowledge(agencyId)
+  const knowledge = await platformKnowledge()
 
   try {
     const client = new OpenAI({ apiKey })

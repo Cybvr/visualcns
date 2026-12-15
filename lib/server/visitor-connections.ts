@@ -11,7 +11,6 @@ import type { Firestore } from "firebase-admin/firestore"
  * - webhookUrl: any https address (Zapier, Make, etc.) that gets every sign-in and sign-out
  */
 export type VisitorSettings = {
-  agencyId?: string
   companyId?: string
   qrKey?: string
   agreement?: { enabled: boolean; title: string; text: string }

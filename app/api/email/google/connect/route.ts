@@ -2,7 +2,6 @@ import { createHmac, randomBytes } from "node:crypto"
 import { NextResponse } from "next/server"
 
 import { adminServices } from "@/lib/firebase-admin"
-import { requireAgencyId } from "@/lib/require-agency-id"
 import { googleOAuthConfig, GOOGLE_GMAIL_SCOPES } from "@/lib/server/google-gmail"
 import { worksAt } from "@/lib/company-membership"
 
@@ -29,6 +28,7 @@ async function callerFromRequest(request: Request, companyId: string) {
     if (!snapshot.exists) return null
     const data = snapshot.data() || {}
     const isAdmin = data.role === "superadmin"
+    if (!data.role) return null
     if (!isAdmin && (!companyId || !worksAt(data, companyId))) return null
     return { uid: decoded.uid, data, db }
   } catch {
@@ -44,15 +44,9 @@ export async function GET(request: Request) {
 
   const caller = await callerFromRequest(request, companyId)
   if (!caller) return NextResponse.json({ error: "You don't have permission to connect this mailbox." }, { status: 403 })
-  let agencyId: string
-  try {
-    agencyId = requireAgencyId(caller.data)
-  } catch {
-    return NextResponse.json({ error: "Your account has no agency assigned." }, { status: 403 })
-  }
   if (companyId) {
     const org = (await caller.db.collection("organizations").doc(companyId).get()).data()
-    if (!org || (org.agencyId && org.agencyId !== agencyId)) {
+    if (!org) {
       return NextResponse.json({ error: "Company not found." }, { status: 404 })
     }
   }
@@ -61,7 +55,6 @@ export async function GET(request: Request) {
     const config = googleOAuthConfig()
     const state = encodeState({
       uid: caller.uid,
-      agencyId,
       ...(companyId ? { companyId } : {}),
       ...(returnTo ? { returnTo } : {}),
       exp: Date.now() + 10 * 60 * 1000,

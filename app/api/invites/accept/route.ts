@@ -40,20 +40,17 @@ export async function POST(request: NextRequest) {
       const existingData = existing.data() || {}
       // Older first-time sign-ins were incorrectly provisioned as an admin of a
       // one-user workspace. Treat that untouched workspace as unassigned so the
-      // invite can attach the account to the agency that invited it.
+      // invite can attach the account to the company that invited it.
       const isUnclaimedWorkspace =
         existingData.role === "admin" &&
         data.role !== "admin" &&
-        existingData.agencyId === decoded.uid &&
         existingData.companyId === decoded.uid &&
         existingData.welcomeEmailPending === true
-      if (existingData.agencyId && existingData.agencyId !== data.agencyId && !isUnclaimedWorkspace) return NextResponse.json({ error: "This account already belongs to another agency." }, { status: 409 })
       transaction.set(userRef, {
         email: decoded.email || data.email,
         displayName: decoded.name || existingData.displayName || "",
         photoURL: decoded.picture || existingData.photoURL || "",
         role: existingData.role && !isUnclaimedWorkspace ? existingData.role : "client",
-        agencyId: data.agencyId,
         companyId: isUnclaimedWorkspace ? data.companyId : existingData.companyId || data.companyId,
         ...(!isUnclaimedWorkspace && existingData.companyId && existingData.companyId !== data.companyId ? { companyIds: FieldValue.arrayUnion(data.companyId) } : {}),
         company: (!isUnclaimedWorkspace && existingData.companyId ? existingData.company : data.company) || "",
@@ -63,7 +60,7 @@ export async function POST(request: NextRequest) {
       }, { merge: true })
       transaction.set(db.collection("organizations").doc(data.companyId).collection("teamRoles").doc(decoded.uid), { role: data.role === "admin" ? "admin" : "member" })
       transaction.update(invite.ref, { status: "accepted", acceptedBy: decoded.uid, acceptedAt: FieldValue.serverTimestamp() })
-      return NextResponse.json({ ok: true, agencyId: data.agencyId, companyId: data.companyId || decoded.uid })
+      return NextResponse.json({ ok: true, companyId: data.companyId || decoded.uid })
     })
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Invite acceptance failed" }, { status: 403 })

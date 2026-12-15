@@ -2,8 +2,7 @@ import { FieldValue } from "firebase-admin/firestore"
 
 import { adminServices } from "@/lib/firebase-admin"
 import { EMPTY_STEP, FLOW_STEPS, hostOf, isFlowStep, stepsAfter, type FlowState, type FlowStep } from "@/lib/marketing-flow"
-import { requireAgencyId } from "@/lib/require-agency-id"
-import { getAgencySecret, recordAgencyUsage } from "@/lib/server/agency-secrets"
+import { getPlatformSecret, recordPlatformUsage } from "@/lib/server/platform-secrets"
 import { findEmails } from "@/lib/server/email-finder"
 import { runDecisionMakers, runFlowStep } from "@/lib/server/marketing-flow"
 import { generateMarketingImage } from "@/lib/server/marketing-image"
@@ -23,7 +22,7 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } })
 }
 
-/** Signed-in admins of the company's agency, or the company's own users. */
+/** Signed-in superadmins, company admins, or the company's own users. */
 async function resolveCaller(request: Request, companyId: string) {
   const authorization = request.headers.get("authorization") || ""
   if (!authorization.startsWith("Bearer ")) return { error: json({ error: "Please sign in to use Marketing." }, 401) }
@@ -43,18 +42,12 @@ async function resolveCaller(request: Request, companyId: string) {
   const user = userSnapshot.data()
   if (!user) return { error: json({ error: "Your account is not ready." }, 403) }
   const role = String(user.role || "")
+  if (!role) return { error: json({ error: "Your account setup is incomplete." }, 403) }
   const isAdmin = role === "superadmin"
-  let agencyId = ""
-  try {
-    agencyId = requireAgencyId(user)
-  } catch {
-    return { error: json({ error: "Your account setup is incomplete." }, 403) }
-  }
   const org = organizationSnapshot.data()
   if (!org) return { error: json({ error: "Company not found." }, 404) }
-  if (org.agencyId && org.agencyId !== agencyId) return { error: json({ error: "You can't view this company." }, 403) }
   if (!isAdmin && !worksAt(user, companyId)) return { error: json({ error: "You can only view your own company." }, 403) }
-  return { db, agencyId, companyId, isAdmin, website: typeof org.website === "string" ? org.website : "" }
+  return { db, companyId, isAdmin, website: typeof org.website === "string" ? org.website : "" }
 }
 
 /** Firestore refuses undefined fields. */
@@ -65,13 +58,13 @@ const thisMonth = () => new Date().toISOString().slice(0, 7)
 type Stored = { flow?: FlowState; runMonth?: string; runsThisMonth?: number; socialCopied?: string[] }
 
 /** Marketing's social posts go into the company's Posts as drafts, once each. */
-async function copySocialPosts(db: FirebaseFirestore.Firestore, ref: FirebaseFirestore.DocumentReference, agencyId: string, companyId: string, flow: FlowState, copied: string[]) {
+async function copySocialPosts(db: FirebaseFirestore.Firestore, ref: FirebaseFirestore.DocumentReference, companyId: string, flow: FlowState, copied: string[]) {
   const fresh = (flow.social?.posts ?? []).filter((post) => !copied.includes(post.id))
   if (!fresh.length) return
   const batch = db.batch()
   for (const post of fresh) {
     batch.set(db.collection("campaignCreatives").doc(), {
-      agencyId, companyId, projectId: "", title: post.title || "Post", url: "", type: "text", kind: "content",
+      companyId, projectId: "", title: post.title || "Post", url: "", type: "text", kind: "content",
       body: post.text, postedBy: "Founder", status: "Draft",
       ...(post.image ? { mediaUrl: post.image, mediaType: "image" } : {}),
       createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
@@ -86,7 +79,7 @@ export async function GET(request: Request) {
   if ("error" in caller) return caller.error
   const ref = caller.db.collection(COLLECTION).doc(caller.companyId)
   const stored = (await ref.get()).data() as Stored | undefined
-  if (stored?.flow?.social) await copySocialPosts(caller.db, ref, caller.agencyId, caller.companyId, stored.flow, stored.socialCopied ?? []).catch((error) => console.error("Copying social posts failed", error))
+  if (stored?.flow?.social) await copySocialPosts(caller.db, ref, caller.companyId, stored.flow, stored.socialCopied ?? []).catch((error) => console.error("Copying social posts failed", error))
   return json({ flow: stored?.flow ?? { website: caller.website } })
 }
 
@@ -122,7 +115,7 @@ export async function POST(request: Request) {
   }
   const caller = await resolveCaller(request, String(body.companyId || ""))
   if ("error" in caller) return caller.error
-  const { db, agencyId, companyId, isAdmin } = caller
+  const { db, companyId, isAdmin } = caller
   const ref = db.collection(COLLECTION).doc(companyId)
   const stored = ((await ref.get()).data() as Stored | undefined) ?? {}
   const flow: FlowState = stored.flow ?? { website: caller.website }
@@ -143,7 +136,7 @@ export async function POST(request: Request) {
       updatedAt: new Date().toISOString(),
     })
     const runs = (stored.runMonth === thisMonth() ? stored.runsThisMonth ?? 0 : 0) + 1
-    await ref.set({ agencyId, companyId, flow: next, runMonth: thisMonth(), runsThisMonth: runs, updatedAt: FieldValue.serverTimestamp() })
+    await ref.set({ companyId, flow: next, runMonth: thisMonth(), runsThisMonth: runs, updatedAt: FieldValue.serverTimestamp() })
     if (!caller.website) await db.collection("organizations").doc(companyId).set({ website: next.website }, { merge: true })
     return json({ flow: next })
   }
@@ -346,11 +339,11 @@ export async function POST(request: Request) {
       body.step === "social" ? flow.social?.posts : forAds ? flow.ads : undefined
     const row = rows?.find((item) => item.id === body.id)
     if (!row) return json({ error: "That post or ad doesn't exist." }, 404)
-    const billing = isAdmin ? null : await ensureSubscription(db, agencyId, companyId)
+    const billing = isAdmin ? null : await ensureSubscription(db, companyId)
     if (billing && !planAccess(billing as Parameters<typeof planAccess>[0]).allowed) {
       return json({ error: "Your plan is paused. Choose a plan to use Marketing again." }, 402)
     }
-    const openaiKey = await getAgencySecret(agencyId, "OPENAI_API_KEY", process.env.OPENAI_API_KEY || "")
+    const openaiKey = await getPlatformSecret("OPENAI_API_KEY", process.env.OPENAI_API_KEY || "")
     if (!openaiKey) return json({ error: "The AI isn't set up yet. Add an OpenAI API key." }, 503)
     const business = flow.research?.name || hostOf(flow.website) || "the business"
     const summary = flow.research?.summary || ""
@@ -362,7 +355,7 @@ export async function POST(request: Request) {
     try {
       row.image = await generateMarketingImage(openaiKey, prompt, `marketing/${companyId}/${forAds ? "ads" : "social"}`)
       await ref.set({ flow: withoutUndefined({ ...flow, updatedAt: new Date().toISOString() }) }, { merge: true })
-      void recordAgencyUsage(agencyId, "marketingImages").catch(() => undefined)
+      void recordPlatformUsage("marketingImages").catch(() => undefined)
       return json({ flow })
     } catch (error) {
       console.error("Marketing image generation failed", error)
@@ -377,13 +370,13 @@ export async function POST(request: Request) {
   // find-emails: look up addresses for decision makers that don't have one. ids limits it to some people.
   if (body.action === "find-emails") {
     if (!flow.people?.length) return json({ error: "Find decision makers first." }, 400)
-    const billing = isAdmin ? null : await ensureSubscription(db, agencyId, companyId)
+    const billing = isAdmin ? null : await ensureSubscription(db, companyId)
     if (billing && !planAccess(billing as Parameters<typeof planAccess>[0]).allowed) {
       return json({ error: "Your plan is paused. Choose a plan to use Marketing again." }, 402)
     }
     const [hunter, firecrawl] = await Promise.all([
-      getAgencySecret(agencyId, "HUNTER_API_KEY", process.env.HUNTER_API_KEY || ""),
-      getAgencySecret(agencyId, "FIRECRAWL_API_KEY", process.env.FIRECRAWL_API_KEY || ""),
+      getPlatformSecret("HUNTER_API_KEY", process.env.HUNTER_API_KEY || ""),
+      getPlatformSecret("FIRECRAWL_API_KEY", process.env.FIRECRAWL_API_KEY || ""),
     ])
     if (!hunter && !firecrawl) return json({ error: "Email finding isn't set up yet. Add a Hunter or Firecrawl API key." }, 503)
     const only = Array.isArray(body.ids) ? new Set(body.ids.map(String)) : null
@@ -397,20 +390,20 @@ export async function POST(request: Request) {
       return update && (update.email || !person.email) ? update : person
     })
     await ref.set({ flow: withoutUndefined({ ...flow, updatedAt: new Date().toISOString() }) }, { merge: true })
-    void recordAgencyUsage(agencyId, "marketingEmailLookups", targets.length).catch(() => undefined)
+    void recordPlatformUsage("marketingEmailLookups", targets.length).catch(() => undefined)
     return json({ flow })
   }
 
   const loadLeadTools = async () => {
-    const billing = isAdmin ? null : await ensureSubscription(db, agencyId, companyId)
+    const billing = isAdmin ? null : await ensureSubscription(db, companyId)
     if (billing && !planAccess(billing as Parameters<typeof planAccess>[0]).allowed) {
       return { error: json({ error: "Your plan is paused. Choose a plan to use Marketing again." }, 402) }
     }
     const [firecrawl, openai, apollo, hunter] = await Promise.all([
-      getAgencySecret(agencyId, "FIRECRAWL_API_KEY", process.env.FIRECRAWL_API_KEY || ""),
-      getAgencySecret(agencyId, "OPENAI_API_KEY", process.env.OPENAI_API_KEY || ""),
-      getAgencySecret(agencyId, "APOLLO_API_KEY", process.env.APOLLO_API_KEY || ""),
-      getAgencySecret(agencyId, "HUNTER_API_KEY", process.env.HUNTER_API_KEY || ""),
+      getPlatformSecret("FIRECRAWL_API_KEY", process.env.FIRECRAWL_API_KEY || ""),
+      getPlatformSecret("OPENAI_API_KEY", process.env.OPENAI_API_KEY || ""),
+      getPlatformSecret("APOLLO_API_KEY", process.env.APOLLO_API_KEY || ""),
+      getPlatformSecret("HUNTER_API_KEY", process.env.HUNTER_API_KEY || ""),
     ])
     if (!firecrawl) return { error: json({ error: "Web research isn't set up yet. Add a Firecrawl API key." }, 503) }
     if (!openai) return { error: json({ error: "The AI isn't set up yet. Add an OpenAI API key." }, 503) }
@@ -430,7 +423,7 @@ export async function POST(request: Request) {
     if (!withEmail.length) return json({ flow })
     flow.people = [...(flow.people ?? []), ...withEmail]
     await ref.set({ flow: withoutUndefined({ ...flow, updatedAt: new Date().toISOString() }) }, { merge: true })
-    void recordAgencyUsage(agencyId, "marketingFlowSteps").catch(() => undefined)
+    void recordPlatformUsage("marketingFlowSteps").catch(() => undefined)
     return json({ flow })
   }
 
@@ -464,7 +457,7 @@ export async function POST(request: Request) {
       updatedAt: new Date().toISOString(),
     })
     await ref.set({ flow: next }, { merge: true })
-    void recordAgencyUsage(agencyId, "marketingFlowSteps").catch(() => undefined)
+    void recordPlatformUsage("marketingFlowSteps").catch(() => undefined)
     return json({ flow: next })
   }
 
@@ -489,7 +482,7 @@ export async function POST(request: Request) {
   const index = FLOW_STEPS.findIndex((item) => item.key === step)
   if (index > 0 && !flow[FLOW_STEPS[index - 1].key]) return json({ error: "Run the step before this one first." }, 400)
 
-  const billing = isAdmin ? null : await ensureSubscription(db, agencyId, companyId)
+  const billing = isAdmin ? null : await ensureSubscription(db, companyId)
   if (billing && !planAccess(billing as Parameters<typeof planAccess>[0]).allowed) {
     return json({ error: "Your plan is paused. Choose a plan to use Marketing again." }, 402)
   }
@@ -510,8 +503,8 @@ export async function POST(request: Request) {
   }
 
   const [firecrawl, openai] = await Promise.all([
-    getAgencySecret(agencyId, "FIRECRAWL_API_KEY", process.env.FIRECRAWL_API_KEY || ""),
-    getAgencySecret(agencyId, "OPENAI_API_KEY", process.env.OPENAI_API_KEY || ""),
+    getPlatformSecret("FIRECRAWL_API_KEY", process.env.FIRECRAWL_API_KEY || ""),
+    getPlatformSecret("OPENAI_API_KEY", process.env.OPENAI_API_KEY || ""),
   ])
   if (!firecrawl) return json({ error: "Web research isn't set up yet. Add a Firecrawl API key." }, 503)
   if (!openai) return json({ error: "The AI isn't set up yet. Add an OpenAI API key." }, 503)
@@ -520,8 +513,8 @@ export async function POST(request: Request) {
   // (Apollo, then Hunter) are loaded for it. Whichever has the person wins.
   const [apollo, hunter] = step === "customers"
     ? await Promise.all([
-        getAgencySecret(agencyId, "APOLLO_API_KEY", process.env.APOLLO_API_KEY || ""),
-        getAgencySecret(agencyId, "HUNTER_API_KEY", process.env.HUNTER_API_KEY || ""),
+        getPlatformSecret("APOLLO_API_KEY", process.env.APOLLO_API_KEY || ""),
+        getPlatformSecret("HUNTER_API_KEY", process.env.HUNTER_API_KEY || ""),
       ])
     : ["", ""]
   try {
@@ -545,12 +538,12 @@ export async function POST(request: Request) {
     // People live with customers: clear them whenever the customers they belong to go.
     if (!next.customers) delete next.people
     // set without merge, so cleared steps are really gone.
-    await ref.set({ agencyId, companyId, flow: next, runMonth: thisMonth(), runsThisMonth: runs, updatedAt: FieldValue.serverTimestamp() })
+    await ref.set({ companyId, flow: next, runMonth: thisMonth(), runsThisMonth: runs, updatedAt: FieldValue.serverTimestamp() })
     if (step === "research" && !caller.website) {
       await db.collection("organizations").doc(companyId).set({ website: flow.website }, { merge: true })
     }
-    if (step === "social") await copySocialPosts(db, ref, agencyId, companyId, next, []).catch((error) => console.error("Copying social posts failed", error))
-    void recordAgencyUsage(agencyId, "marketingFlowSteps").catch(() => undefined)
+    if (step === "social") await copySocialPosts(db, ref, companyId, next, []).catch((error) => console.error("Copying social posts failed", error))
+    void recordPlatformUsage("marketingFlowSteps").catch(() => undefined)
     return json({ flow: next })
   } catch (error) {
     console.error(`Marketing step ${step} failed`, error)

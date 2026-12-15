@@ -25,7 +25,7 @@ function failure(error: unknown) {
 export async function GET(request: NextRequest) {
   try {
     const companyId = request.nextUrl.searchParams.get("companyId")?.trim() || ""
-    const { db, agencyId } = await authorizeSocial(request, companyId)
+    const { db } = await authorizeSocial(request, companyId)
     const accounts = await companyAccountIds(db, companyId)
     if (!accounts.length) return NextResponse.json({ items: [] })
     const ours = new Set(accounts.map((account) => account.id))
@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
     const saved = await db.collection("socialInbox").where("companyId", "==", companyId).orderBy("at", "desc").limit(LIMIT).get()
     const items = new Map<string, InboxItem>()
     for (const doc of saved.docs) {
-      const { companyId: _companyId, agencyId: _agencyId, ...item } = doc.data()
+      const { companyId: _companyId, ...item } = doc.data()
       items.set(doc.id, item as InboxItem)
     }
 
@@ -49,17 +49,17 @@ export async function GET(request: NextRequest) {
       }
     }
     await Promise.all([
-      read("messages", async () => inboxItemsFrom(await socialApi(agencyId, "/inbox/conversations"), "message")),
-      read("reviews", async () => inboxItemsFrom(await socialApi(agencyId, "/inbox/reviews"), "review")),
+      read("messages", async () => inboxItemsFrom(await socialApi("/inbox/conversations"), "message")),
+      read("reviews", async () => inboxItemsFrom(await socialApi("/inbox/reviews"), "review")),
       read("comments", async () => {
-        const posts = listOf(await socialApi(agencyId, "/inbox/comments"))
+        const posts = listOf(await socialApi("/inbox/comments"))
           .filter((post) => ours.has(text(post.account_id)))
           .slice(0, COMMENT_POSTS)
         const lists = await Promise.all(posts.map(async (post) => {
           const postId = text(post.id) || text(post.post_id)
           if (!postId) return []
           const extra = { platform: text(post.platform), accountId: text(post.account_id), postId, ...(text(post.permalink) ? { permalink: text(post.permalink) } : {}) }
-          return inboxItemsFrom(await socialApi(agencyId, `/inbox/comments/${encodeURIComponent(postId)}`), "comment", extra)
+          return inboxItemsFrom(await socialApi(`/inbox/comments/${encodeURIComponent(postId)}`), "comment", extra)
         }))
         return lists.flat()
       }),
@@ -78,17 +78,17 @@ export async function POST(request: NextRequest) {
     const companyId = typeof body.companyId === "string" ? body.companyId.trim() : ""
     const reply = typeof body.text === "string" ? body.text.trim() : ""
     const item = body.item ?? {}
-    const { db, agencyId } = await authorizeSocial(request, companyId)
+    const { db } = await authorizeSocial(request, companyId)
     if (!reply) return NextResponse.json({ error: "Write a reply first." }, { status: 400 })
     const ours = new Set((await companyAccountIds(db, companyId)).map((account) => account.id))
     if (!item.accountId || !ours.has(item.accountId)) return NextResponse.json({ error: "That message isn't for this company's accounts." }, { status: 404 })
 
     if (item.kind === "message" && item.conversationId) {
-      await socialApi(agencyId, `/inbox/conversations/${encodeURIComponent(item.conversationId)}/messages`, { method: "POST", body: { text: reply } })
+      await socialApi(`/inbox/conversations/${encodeURIComponent(item.conversationId)}/messages`, { method: "POST", body: { text: reply } })
     } else if (item.kind === "comment" && item.postId) {
-      await socialApi(agencyId, `/inbox/comments/${encodeURIComponent(item.postId)}`, { method: "POST", body: { text: reply, account_id: item.accountId, comment_id: item.commentId || item.id } })
+      await socialApi(`/inbox/comments/${encodeURIComponent(item.postId)}`, { method: "POST", body: { text: reply, account_id: item.accountId, comment_id: item.commentId || item.id } })
     } else if (item.kind === "review" && item.id) {
-      await socialApi(agencyId, `/inbox/reviews/${encodeURIComponent(item.id)}/reply`, { method: "POST", body: { account_id: item.accountId, text: reply } })
+      await socialApi(`/inbox/reviews/${encodeURIComponent(item.id)}/reply`, { method: "POST", body: { account_id: item.accountId, text: reply } })
     } else {
       return NextResponse.json({ error: "Replies aren't supported for this one. Open it on the platform instead." }, { status: 400 })
     }

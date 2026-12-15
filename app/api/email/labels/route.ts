@@ -14,13 +14,13 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams
   const caller = await resolveEmailCaller(request, params.get("companyId") || "")
   if ("error" in caller) return caller.error
-  const { agencyId, companyId } = caller
+  const { companyId } = caller
 
-  const connected = await hasStoredGmailConnection(agencyId, companyId || undefined)
+  const connected = await hasStoredGmailConnection(companyId || undefined)
   if (!connected) return NextResponse.json({ connected: false, labels: [] })
 
   try {
-    const allLabels = await listGmailLabels(agencyId, companyId || undefined)
+    const allLabels = await listGmailLabels(companyId || undefined)
     return NextResponse.json({
       connected: true,
       labels: allLabels.filter((label) => label.type === "user"),
@@ -49,7 +49,7 @@ export async function POST(request: Request) {
   }
   const caller = await resolveEmailCaller(request, payload.companyId || "")
   if ("error" in caller) return caller.error
-  const { agencyId, companyId } = caller
+  const { companyId } = caller
 
   const name = typeof payload.name === "string" ? payload.name.trim() : ""
   if (!name || name.length > 100) {
@@ -58,7 +58,6 @@ export async function POST(request: Request) {
 
   try {
     const label = await createGmailLabel(
-      agencyId,
       {
         name,
         backgroundColor: typeof payload.backgroundColor === "string" ? payload.backgroundColor : undefined,
@@ -85,7 +84,7 @@ export async function PATCH(request: Request) {
   }
   const caller = await resolveEmailCaller(request, payload.companyId || "")
   if ("error" in caller) return caller.error
-  const { agencyId, companyId } = caller
+  const { companyId } = caller
 
   const id = typeof payload.id === "string" ? payload.id.trim() : ""
   if (!id) return NextResponse.json({ error: "Label ID is required." }, { status: 400 })
@@ -97,7 +96,6 @@ export async function PATCH(request: Request) {
 
   try {
     const label = await updateGmailLabel(
-      agencyId,
       id,
       {
         ...(name !== undefined ? { name } : {}),
@@ -121,13 +119,13 @@ export async function DELETE(request: Request) {
   const companyIdParam = params.get("companyId") || body.companyId || ""
   const caller = await resolveEmailCaller(request, companyIdParam)
   if ("error" in caller) return caller.error
-  const { agencyId, companyId } = caller
+  const { companyId } = caller
 
   const id = (params.get("id") || body.id || "").trim()
   if (!id) return NextResponse.json({ error: "Label ID is required." }, { status: 400 })
 
   try {
-    await deleteGmailLabel(agencyId, id, companyId || undefined)
+    await deleteGmailLabel(id, companyId || undefined)
     return NextResponse.json({ ok: true })
   } catch (error) {
     return NextResponse.json(

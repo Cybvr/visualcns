@@ -1,4 +1,3 @@
-import { requireAgencyId } from "@/lib/require-agency-id"
 import { NextRequest, NextResponse } from "next/server"
 import { adminServices } from "@/lib/firebase-admin"
 
@@ -12,17 +11,17 @@ async function authorize(request: NextRequest) {
   const decoded = await auth.verifyIdToken(token)
   const user = (await db.collection("users").doc(decoded.uid).get()).data() || {}
   if (user.role !== "superadmin") throw new Error("Admin access required")
-  return { db, uid: decoded.uid, role: user.role, agencyId: requireAgencyId(user) }
+  return { db, uid: decoded.uid, role: user.role }
 }
 
 export async function GET(request: NextRequest) {
   try {
-    const { db, agencyId: requested } = await authorize(request)
+    const { db } = await authorize(request)
     const data: Record<string, unknown[]> = {}
     for (const name of COLLECTIONS) {
-      const snapshot = await db.collection(name).where("agencyId", "==", requested).get()
+      const snapshot = await db.collection(name).get()
       data[name] = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
     }
-    return NextResponse.json({ agencyId: requested, exportedAt: new Date().toISOString(), data })
+    return NextResponse.json({ exportedAt: new Date().toISOString(), data })
   } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Export failed" }, { status: 403 }) }
 }

@@ -2,7 +2,6 @@ import { NextResponse, type NextRequest } from "next/server"
 import { FieldValue } from "firebase-admin/firestore"
 
 import { adminServices } from "@/lib/firebase-admin"
-import { getSiteAgencyId } from "@/lib/require-agency-id"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -65,7 +64,6 @@ export async function POST(request: NextRequest) {
 
   const country = (request.headers.get("x-vercel-ip-country") || request.headers.get("cf-ipcountry") || "").toUpperCase()
   const visit = {
-    agencyId: getSiteAgencyId(),
     path,
     referrer: cleanReferrer(text(body.referrer, 500)),
     title: text(body.title, 200),

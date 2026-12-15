@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json() as { companyId?: string; email?: string; enabled?: boolean }
     const companyId = typeof body.companyId === "string" ? body.companyId : ""
-    const { db } = await authorizeSocial(request, companyId, { agencyOnly: true })
+    const { db } = await authorizeSocial(request, companyId, { managerOnly: true })
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : ""
     if (body.enabled && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 })
     await db.collection("organizations").doc(companyId).set({ websiteAnalyticsEmail: { enabled: body.enabled === true, email } }, { merge: true })

@@ -36,7 +36,6 @@ export async function GET(request: NextRequest) {
     // organization document (including tax and payment details) world-readable.
     return NextResponse.json({ organization: {
       id: organization.id,
-      agencyId: data.agencyId || "",
       name: data.name || "Company",
       slug: data.slug || slug,
       logoUrl: data.logoUrl || "",

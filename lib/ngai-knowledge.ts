@@ -1,10 +1,11 @@
 /**
- * The agency's knowledge for Ngai: one block of text about the agency that Ngai
+ * VisualCNS's knowledge for Ngai: one block of text about VisualCNS that Ngai
  * treats as the source of truth when clients ask about it. Stored in the
- * `settings` collection as one doc per agency. Plain module, so the agent route can use it too.
+ * `settings` collection as one document. Plain module, so the agent route can use it too.
  */
 
 export const MAX_KNOWLEDGE_LENGTH = 60000
+export const NGAI_KNOWLEDGE_DOC_ID = "visualcns__ngai-knowledge"
 
 /** Boxes from the first version, folded into the one text if it hasn't been saved since. */
 const OLD_SECTIONS = [
@@ -17,8 +18,8 @@ const OLD_SECTIONS = [
   ["faqs", "FAQs"],
 ] as const
 
-export function knowledgeDocId(agencyId: string) {
-  return `${agencyId}__ngai-knowledge`
+export function knowledgeDocId() {
+  return NGAI_KNOWLEDGE_DOC_ID
 }
 
 export function knowledgeText(data: Record<string, unknown> | undefined): string {

@@ -2,14 +2,14 @@ import { createHmac, timingSafeEqual } from "node:crypto"
 import type { NextRequest } from "next/server"
 
 import { adminServices } from "@/lib/firebase-admin"
-import { getAgencySecret } from "@/lib/server/agency-secrets"
+import { getPlatformSecret } from "@/lib/server/platform-secrets"
 import { SITE_ORIGIN } from "@/lib/server/email-branding"
 import { worksAt, companyTeamRole } from "@/lib/company-membership"
 
 /**
  * SocialAPI (social-api.ai): connects a client's social accounts, posts to
  * them, and reads their DMs, comments and reviews. Every call goes through
- * here so the agency's key never reaches the browser.
+ * here so the platform's key never reaches the browser.
  */
 
 const BASE_URL = "https://api.social-api.ai/v1"
@@ -36,13 +36,13 @@ export class SocialApiError extends Error {
   }
 }
 
-export async function socialApiKey(agencyId: string) {
-  return getAgencySecret(agencyId, "SOCIAL_API_KEY", process.env.SOCIAL_API_KEY || "")
+export async function socialApiKey() {
+  return getPlatformSecret("SOCIAL_API_KEY", process.env.SOCIAL_API_KEY || "")
 }
 
-/** Calls SocialAPI with the agency's key. Throws SocialApiError with SocialAPI's own message. */
-export async function socialApi<T = Record<string, unknown>>(agencyId: string, path: string, init: { method?: string; body?: unknown; query?: Record<string, string> } = {}): Promise<T> {
-  const key = await socialApiKey(agencyId)
+/** Calls SocialAPI with the platform's key. Throws SocialApiError with SocialAPI's own message. */
+export async function socialApi<T = Record<string, unknown>>(path: string, init: { method?: string; body?: unknown; query?: Record<string, string> } = {}): Promise<T> {
+  const key = await socialApiKey()
   if (!key) throw new SocialApiError("Social posting isn't switched on yet.", 503, "not_configured")
   const url = new URL(`${BASE_URL}${path}`)
   for (const [name, value] of Object.entries(init.query ?? {})) if (value) url.searchParams.set(name, value)
@@ -78,13 +78,13 @@ export function text(value: unknown) {
   return typeof value === "string" ? value : typeof value === "number" ? String(value) : ""
 }
 
-export type SocialRole = "agency" | "client"
+export type SocialRole = "manager" | "client"
 
 /**
- * Checks the caller may use a company's social tools: the agency's admins
- * (and superadmins) as "agency", the company's own people as "client".
+ * Checks the caller may use a company's social tools: its admins
+ * (and superadmins) as "manager", the company's own people as "client".
  */
-export async function authorizeSocial(request: NextRequest, companyId: string, { agencyOnly = false } = {}) {
+export async function authorizeSocial(request: NextRequest, companyId: string, { managerOnly = false } = {}) {
   const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "")
   if (!token || !companyId) throw new SocialRefused("Please sign in again.", 401)
   const { auth, db } = adminServices()
@@ -97,32 +97,31 @@ export async function authorizeSocial(request: NextRequest, companyId: string, {
   const user = userSnapshot.data() ?? {}
   const org = orgSnapshot.data()
   if (!org) throw new SocialRefused("We couldn't find that company.", 404)
-  const agencyId = String(org.agencyId || "")
-  const client = user.agencyId === agencyId && worksAt(user, companyId)
+  const client = worksAt(user, companyId)
   const assignment = client ? await orgSnapshot.ref.collection("teamRoles").doc(decoded.uid).get() : null
-  const agency = user.role === "superadmin" || (client && companyTeamRole(user.role, org.primaryContactId === decoded.uid, assignment?.get("role")) === "admin")
-  if (!agencyId || (!agency && !client)) throw new SocialRefused("You can't use social tools for this company.")
-  if (agencyOnly && !agency) throw new SocialRefused("Only a company admin can change this.")
-  const role: SocialRole = agency ? "agency" : "client"
-  return { db, uid: decoded.uid, agencyId, org, role, userName: String(user.displayName || decoded.name || decoded.email || "") }
+  const manager = user.role === "superadmin" || (client && companyTeamRole(user.role, org.primaryContactId === decoded.uid, assignment?.get("role")) === "admin")
+  if (!user.role || (!manager && !client)) throw new SocialRefused("You can't use social tools for this company.")
+  if (managerOnly && !manager) throw new SocialRefused("Only a company admin can change this.")
+  const role: SocialRole = manager ? "manager" : "client"
+  return { db, uid: decoded.uid, org, role, userName: String(user.displayName || decoded.name || decoded.email || "") }
 }
 
-/** Clients post on their own only when the agency has switched it on for them. */
+/** Clients post on their own only when the platform has switched it on for them. */
 export function canPublish(role: SocialRole, org: Record<string, unknown>) {
-  return role === "agency" || org.socialClientPosting === true
+  return role === "manager" || org.socialClientPosting === true
 }
 
 /** The social accounts linked to a company, as saved when each was connected. */
 export async function companyAccountIds(db: FirebaseFirestore.Firestore, companyId: string) {
   const snapshot = await db.collection("socialAccounts").where("companyId", "==", companyId).get()
-  return snapshot.docs.map((doc) => ({ id: doc.id, ...(doc.data() as { platform?: string; agencyId?: string }) }))
+  return snapshot.docs.map((doc) => ({ id: doc.id, ...(doc.data() as { platform?: string }) }))
 }
 
 // The connect link carries who started it, signed so the callback can trust it.
 const STATE_KEY = process.env.AGENCY_SECRETS_KEY || process.env.FIREBASE_PRIVATE_KEY || "visualhq-social-state"
 const STATE_TTL_MS = 30 * 60 * 1000
 
-export type ConnectState = { companyId: string; agencyId: string; uid: string; returnTo: string; at: number }
+export type ConnectState = { companyId: string; uid: string; returnTo: string; at: number }
 
 export function signState(state: Omit<ConnectState, "at">) {
   const payload = Buffer.from(JSON.stringify({ ...state, at: Date.now() })).toString("base64url")

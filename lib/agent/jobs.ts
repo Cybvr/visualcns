@@ -6,10 +6,9 @@ export type AgentJobStatus = "queued" | "running" | "waiting" | "succeeded" | "f
 
 export type AgentJob = {
   id: string
-  agencyId: string
   userId: string
   messages: unknown[]
-  surface: "agency_dashboard" | "client_portal"
+  surface: "platform_dashboard" | "client_portal"
   companyContext?: { id: string; name: string }
   status: AgentJobStatus
   attempts: number
