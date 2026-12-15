@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentProps, type ComponentType, type CSSProperties, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, Inbox as InboxIcon, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
+import { ArrowLeft, ArrowUpRight, BarChart3, Blocks, Check, ChevronDown, CirclePlus, MoreVertical, X, Inbox as InboxIcon, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
 
 import { CompanyNgaiProvider } from "@/components/agent/ngai"
 import { NgaiMark } from "@/components/agent/ngai-mark"
@@ -78,6 +78,7 @@ const SUBMENU_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   payouts: Wallet,
   bank: Landmark,
   billings: CreditCard,
+  plugins: Blocks,
   "security-home": House,
   visitors: Users,
 }
@@ -407,6 +408,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
       }
       item = { ...item, label: group.label, icon: group.icon } as SectionItem
     }
+    const ItemIcon = item.icon ?? SUBMENU_ICONS[item.key]
     return (
       <SidebarMenuItem key={item.key}>
         <SidebarMenuButton
@@ -418,8 +420,8 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
           <CompanySidebarLink href={sectionHref(item.key)}>
             {item.key === "ngai" ? (
               <NgaiMark className="size-[18px] shrink-0 max-md:size-5" />
-            ) : item.icon ? (
-              <item.icon className="h-4 w-4" aria-hidden="true" />
+            ) : ItemIcon ? (
+              <ItemIcon className="h-4 w-4" aria-hidden="true" />
             ) : null}
             <span className="sidebar-nav-label">{item.label}</span>
             {item.key === "projects" && (
