@@ -5,7 +5,6 @@ import { onAuthStateChanged, type User } from "firebase/auth"
 import { doc, getDoc } from "firebase/firestore"
 
 import { auth, db } from "@/lib/firebase"
-import { primeCurrentAgencyId } from "@/lib/agency-scope"
 import { getOwnerOrganization, organizationRef } from "@/lib/organizations"
 
 /**
@@ -56,7 +55,6 @@ export function PwaRedirect({ children, to = "/login" }: { children: ReactNode; 
             // straight there — no detour through the sign-in page.
             if (data?.role === "superadmin" && data?.landingPage !== "admin") {
               try {
-                primeCurrentAgencyId(user.uid, data?.agencyId)
                 const organization = await getOwnerOrganization()
                 window.location.replace(organization ? `/dashboard/${encodeURIComponent(organizationRef(organization))}` : "/admin")
               } catch {

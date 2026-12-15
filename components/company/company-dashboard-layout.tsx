@@ -64,7 +64,7 @@ function CompanyDashboard({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const { loading, companyResolved, error, client, organization, projects, invoices, contracts, documents, workspaceId, name, categoryLabel, reload } = useCompanyState()
   const { appUser, role, isImpersonating, user, loading: authLoading } = useAuth()
-  const member = Boolean(organization?.agencyId && appUser?.agencyId === organization.agencyId && worksAt(appUser, workspaceId))
+  const member = Boolean(worksAt(appUser, workspaceId))
   const platformAdmin = !isImpersonating && role === "superadmin"
   const memberKey = member && appUser ? JSON.stringify([workspaceId, appUser.uid]) : ""
   const [permissions, setPermissions] = useState({ key: "", admin: false })
@@ -104,7 +104,6 @@ function CompanyDashboard({ children }: { children: ReactNode }) {
         mode="routes"
         company={{
           id: workspaceId,
-          agencyId: organization?.agencyId,
           name,
           slug: params?.clientSlug,
           logoUrl: organization?.logoUrl || client.photoURL,
@@ -161,7 +160,7 @@ function CompanyDashboard({ children }: { children: ReactNode }) {
 /**
  * The company dashboard frame. It loads the company once and holds the sidebar,
  * so moving between section pages doesn't reload anything. Private: only the
- * company's staff and the agency's admins get past the gates above.
+ * company's staff and its admins get past the gates above.
  */
 export function CompanyDashboardLayout({ children }: { children: ReactNode }) {
   const params = useParams<{ clientSlug: string }>()

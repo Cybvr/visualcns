@@ -36,7 +36,7 @@ export interface ActivitySources {
 /**
  * Fold whatever records the caller has to hand into one newest-first feed. Pure
  * and timestamp-driven, so it works off already-loaded data with no extra reads
- * (the client portal) or off a fresh fetch (the agency home). Records without a
+ * (the client portal) or off a fresh fetch (the platform home). Records without a
  * usable createdAt are dropped rather than pinned to the epoch.
  */
 export function buildActivity(sources: ActivitySources, limit = 12): ActivityItem[] {
@@ -55,7 +55,7 @@ export function buildActivity(sources: ActivitySources, limit = 12): ActivityIte
   return items.filter((item) => item.at > 0).sort((a, b) => b.at - a.at).slice(0, limit)
 }
 
-/** The agency-side feed: everything for a company, drafts included. */
+/** The platform-side feed: everything for a company, drafts included. */
 export async function getCompanyActivity(companyId: string, limit = 12): Promise<ActivityItem[]> {
   if (!companyId) return []
   const [projects, tasks, invoices, contracts] = await Promise.all([

@@ -38,7 +38,6 @@ export interface CompanyPagePerson {
 
 export interface CompanyPageCompany {
   id: string
-  agencyId?: string
   name: string
   slug?: string
   logoUrl?: string
@@ -105,7 +104,6 @@ interface CompanyPageValue extends CompanyPageData {
   canSeeVisitors: boolean
   canManageTeam: boolean
   canEditDocuments: boolean
-  visitorAgencyId: string
   sections: SectionNavItem<CompanySectionKey>[]
   section: CompanySectionKey
   sectionHref: (key: CompanySectionKey, query?: Record<string, string>) => string
@@ -184,11 +182,11 @@ export function CompanyPageProvider({
       .filter((item) => mode === "routes" || !MARKETING_KEYS.includes(item.key))
       // Plugins are a company-dashboard page of their own, not an admin tab.
       .filter((item) => mode === "routes" || item.key !== "plugins")
-      // Domains belong to the company's own websites, and only its staff and the agency manage them.
+      // Domains belong to the company's own websites, and only its staff and VisualCNS manage them.
       .filter((item) => (mode === "routes" && canSeeVisitors) || item.key !== "domains")
       // Social holds private DMs and posting, so it follows the same rule as Visitors.
       .filter((item) => !["visitors", "security-home", "messages", "social"].includes(item.key) || canSeeVisitors)
-      // Customers are the company's private contacts: its own staff and the agency only.
+      // Customers are the company's private contacts: its own staff and VisualCNS only.
       .filter((item) => item.key !== "customers" || canSeeVisitors)
     if (mode !== "routes") {
       // Dashboard tabs open on Home: the company's activity, with its name and logo on top.
@@ -373,7 +371,6 @@ export function CompanyPageProvider({
     canSeeVisitors,
     canManageTeam: canSeeVisitors,
     canEditDocuments: isAdmin && !isImpersonating,
-    visitorAgencyId: company.agencyId || appUser?.agencyId || "",
     sections,
     section,
     sectionHref,

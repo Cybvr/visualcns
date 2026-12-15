@@ -26,7 +26,7 @@ const CONNECT_PLATFORMS = SOCIAL_PLATFORMS.filter((platform) => !["threads", "yo
 
 /**
  * A company's social accounts on its settings page. The client (or the
- * agency) clicks a platform, signs in on the platform itself, and comes back.
+ * company) clicks a platform, signs in on the platform itself, and comes back.
  */
 export function SocialAccounts({ companyId, variant = "default" }: { companyId: string; variant?: "default" | "compact" | "banner" }) {
   const { info, error, loading, reload, request } = useSocialAccounts(companyId)

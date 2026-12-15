@@ -49,10 +49,9 @@ export default function LoginPage() {
     const needsWorkspaceSelection = Boolean(
       user &&
       appUser &&
-      (!appUser.role || !appUser.agencyId || (
+      (!appUser.role || (
         !visitorLogin &&
         appUser.role === "admin" &&
-        appUser.agencyId === user.uid &&
         appUser.companyId === user.uid &&
         appUser.welcomeEmailPending
       )),

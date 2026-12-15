@@ -19,7 +19,7 @@ export default function TaskEditPage() {
   const { emailTask, emailDialog, emailingId } = useTaskEmail()
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
-  const { appUser, isAdmin } = useAuth()
+  const { isAdmin } = useAuth()
   const [task, setTask] = useState<Task | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -28,7 +28,7 @@ export default function TaskEditPage() {
   const [shareSaving, setShareSaving] = useState(false)
   const [shareError, setShareError] = useState<string | null>(null)
   const [duplicating, setDuplicating] = useState(false)
-  const canDuplicate = isAdmin && (!task?.agencyId || task.agencyId === appUser?.agencyId)
+  const canDuplicate = isAdmin
 
   useEffect(() => {
     if (!id) return

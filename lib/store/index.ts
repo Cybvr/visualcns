@@ -75,7 +75,6 @@ const EMPTY_ORDER: StoreOrder = { id: "", productId: "", buyerName: "", buyerEma
  */
 export function useStoreData(scope: StoreScope | null, options: { publicOnly?: boolean } = {}): StoreData & { loading: boolean } {
   const publicOnly = options.publicOnly ?? false
-  const agencyId = scope?.agencyId ?? ""
   const companyId = scope?.companyId ?? ""
 
   const [products, setProducts] = useState<StoreProduct[]>([])
@@ -92,7 +91,7 @@ export function useStoreData(scope: StoreScope | null, options: { publicOnly?: b
       return
     }
     setLoading(true)
-    const scoped: StoreScope = { agencyId, companyId }
+    const scoped: StoreScope = { companyId }
     const unsubscribe: Array<() => void> = [
       live.watchProducts(scoped, publicOnly, (items) => { setProducts(items); setLoading(false) }, () => { setProducts([]); setLoading(false) }),
       live.watchSettings(companyId, setInfo, () => setInfo(null)),
@@ -106,7 +105,7 @@ export function useStoreData(scope: StoreScope | null, options: { publicOnly?: b
       )
     }
     return () => unsubscribe.forEach((stop) => stop())
-  }, [agencyId, companyId, publicOnly])
+  }, [companyId, publicOnly])
 
   return useMemo(() => ({
     store: info ?? EMPTY_INFO,

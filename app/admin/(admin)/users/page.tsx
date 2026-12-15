@@ -124,7 +124,7 @@ export default function UsersAdminPage() {
   }
 
   function canViewAs(u: AppUser) {
-    return viewAsCompany(u) || (u.role === "superadmin" && Boolean(u.agencyId))
+    return viewAsCompany(u) || u.role === "superadmin"
   }
 
   function handleViewAs(u: AppUser) {

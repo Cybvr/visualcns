@@ -10,7 +10,6 @@ import {
   Timestamp,
 } from "firebase/firestore"
 import { db } from "./firebase"
-import { getCurrentAgencyId } from "./agency-scope"
 import { updateWithStatusEvent } from "./status-history"
 
 export type TaskStatus = "todo" | "in-progress" | "review" | "done"
@@ -18,7 +17,6 @@ export type TaskPriority = "low" | "medium" | "high"
 
 export interface Task {
   id: string
-  agencyId?: string
   name: string
   /** Matches the companyId on a user's Firestore doc */
   companyId: string
@@ -44,7 +42,7 @@ export interface Task {
   sourceKind?: "invoice" | "contract"
   /** Firestore id of the billing document this task tracks. */
   sourceId?: string
-  /** A private reminder the agency set (often through Ngai). Never shown to the client. */
+  /** A private reminder VisualCNS set (often through Ngai). Never shown to the client. */
   reminder?: boolean
   createdAt?: Timestamp
   updatedAt?: Timestamp
@@ -96,15 +94,13 @@ export function formatTimestamp(value: unknown): string {
 const COLLECTION_NAME = "tasks"
 
 export async function getTasks(): Promise<Task[]> {
-  const agencyId = await getCurrentAgencyId()
-  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME), where("agencyId", "==", agencyId)))
+  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME)))
   return snapshot.docs.map((d) => ({ ...(d.data() as object), id: d.id })) as Task[]
 }
 
 export async function getTasksByCompanyId(companyId: string): Promise<Task[]> {
   if (!companyId) return []
-  const agencyId = await getCurrentAgencyId()
-  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME), where("agencyId", "==", agencyId), where("companyId", "==", companyId)))
+  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME), where("companyId", "==", companyId)))
   const tasks = snapshot.docs.map((d) => ({ ...(d.data() as object), id: d.id })) as Task[]
   return tasks.sort((a, b) => Math.max(tsToMillis(b.updatedAt), tsToMillis(b.createdAt)) - Math.max(tsToMillis(a.updatedAt), tsToMillis(a.createdAt)))
 }
@@ -122,8 +118,7 @@ export async function getPublicTasksByCompanyId(companyId: string): Promise<Task
  */
 export async function getTasksByProjectId(projectId: string): Promise<Task[]> {
   if (!projectId) return []
-  const agencyId = await getCurrentAgencyId()
-  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME), where("agencyId", "==", agencyId), where("projectId", "==", projectId)))
+  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME), where("projectId", "==", projectId)))
   const tasks = snapshot.docs.map((d) => ({ ...(d.data() as object), id: d.id })) as Task[]
   return tasks.sort((a, b) => tsToMillis(a.createdAt) - tsToMillis(b.createdAt))
 }
@@ -137,7 +132,6 @@ export async function getTasksByProjectAndCompanyId(projectId: string, companyId
   const snapshot = await getDocs(
     query(
       collection(db, COLLECTION_NAME),
-      where("agencyId", "==", await getCurrentAgencyId()),
       where("projectId", "==", projectId),
       where("companyId", "==", companyId),
     ),
@@ -167,11 +161,9 @@ export async function getTask(id: string): Promise<Task | null> {
 }
 
 export async function createTask(data: Omit<Task, "id" | "createdAt" | "updatedAt">): Promise<string> {
-  const agencyId = await getCurrentAgencyId()
   const now = Timestamp.now()
   const ref = await addDoc(collection(db, COLLECTION_NAME), {
     ...data,
-    agencyId,
     createdAt: now,
     updatedAt: now,
   })
@@ -231,7 +223,7 @@ export async function ensureBillingTask(params: {
 }): Promise<void> {
   const { kind, sourceId, companyId, client, projectId, project, title, isDraft, dueDate } = params
   if (isDraft || !projectId || !companyId || !sourceId) return
-  const existing = await getDocs(query(collection(db, COLLECTION_NAME), where("agencyId", "==", await getCurrentAgencyId()), where("sourceId", "==", sourceId)))
+  const existing = await getDocs(query(collection(db, COLLECTION_NAME), where("sourceId", "==", sourceId)))
   if (existing.docs.some((d) => (d.data() as Task).sourceKind === kind)) return
   await createTask({
     name: title,

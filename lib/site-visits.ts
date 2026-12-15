@@ -12,7 +12,6 @@ export interface SiteVisit {
   country?: string
   device?: "mobile" | "tablet" | "desktop"
   browser?: string
-  agencyId?: string
   createdAt?: Timestamp
 }
 

@@ -1,7 +1,6 @@
 import { collection, deleteDoc, deleteField, doc, getDocs, query, setDoc, where } from "firebase/firestore"
 
 import { db } from "./firebase"
-import { getCurrentAgencyId } from "./agency-scope"
 import type { ReceivedMessage } from "@/components/dashboard/email/types"
 
 // Received emails are read straight from Resend, which has no delete endpoint,
@@ -12,7 +11,6 @@ export type HiddenReceivedEmail = {
   receivedId: string
   companyId: string
   createdBy: string
-  agencyId?: string
   hiddenAt: string
   trashedAt?: string
   message?: ReceivedMessage
@@ -20,7 +18,7 @@ export type HiddenReceivedEmail = {
 
 export async function getHiddenReceivedEmails(companyId: string): Promise<HiddenReceivedEmail[]> {
   if (!companyId) return []
-  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME), where("agencyId", "==", await getCurrentAgencyId()), where("companyId", "==", companyId)))
+  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME), where("companyId", "==", companyId)))
   return snapshot.docs.map((item) => ({ ...item.data(), receivedId: item.data().receivedId || item.id } as HiddenReceivedEmail))
 }
 
@@ -34,7 +32,6 @@ export async function hideReceivedEmail(params: { receivedId: string; companyId:
     receivedId: params.receivedId,
     companyId: params.companyId,
     createdBy: params.createdBy,
-    agencyId: await getCurrentAgencyId(),
     hiddenAt: new Date().toISOString(),
   })
 }
@@ -45,7 +42,6 @@ export async function trashReceivedEmail(params: { message: ReceivedMessage; com
     receivedId: message.id,
     companyId,
     createdBy,
-    agencyId: await getCurrentAgencyId(),
     hiddenAt: trashedAt,
     trashedAt,
     message: {

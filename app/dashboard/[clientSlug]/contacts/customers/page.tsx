@@ -43,20 +43,19 @@ const contactLine = (customer: Customer) => [customer.email, customer.phone].fil
 /** The company's own leads and customers: add, edit, search and delete them. */
 export default function CustomersPage() {
   const { company } = useCompanyPage()
-  const { user, appUser } = useAuth()
-  const agencyId = company.agencyId || appUser?.agencyId || ""
+  const { user } = useAuth()
   const [customers, setCustomers] = useState<Customer[] | null>(null)
   // null: closed. "new": adding. Otherwise the customer being edited.
   const [editing, setEditing] = useState<Customer | "new" | null>(null)
 
   useEffect(() => {
-    if (!user || !agencyId) return
-    return watchCustomers(agencyId, company.id, setCustomers, (error) => {
+    if (!user) return
+    return watchCustomers(company.id, setCustomers, (error) => {
       console.error("Couldn't load customers:", error)
       setCustomers([])
       toast.error("Couldn't load your customers.")
     })
-  }, [agencyId, company.id, user])
+  }, [company.id, user])
 
   if (!user) return <p className="mt-9 text-center text-sm text-muted-foreground">Sign in to see your customers.</p>
 
@@ -100,7 +99,7 @@ export default function CustomersPage() {
         customer={editing}
         onOpenChange={(open) => { if (!open) setEditing(null) }}
         onSave={async (fields) => {
-          if (editing === "new") await addCustomer({ agencyId, companyId: company.id, uid: user.uid }, fields)
+          if (editing === "new") await addCustomer({ companyId: company.id, uid: user.uid }, fields)
           else if (editing) await updateCustomer(editing.id, fields)
           setEditing(null)
         }}

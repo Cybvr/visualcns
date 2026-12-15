@@ -17,7 +17,7 @@ export function CampaignBrief({
 }: {
   project: Project
   workspace?: ReactNode
-  /** The agency: edits the title. */
+  /** VisualCNS: edits the title. */
   canEdit: boolean
   onPatched?: (patch: Partial<Project>) => void
   /** Kept for callers; the mockup reads its own sample figures. */

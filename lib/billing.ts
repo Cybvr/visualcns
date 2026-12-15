@@ -14,7 +14,6 @@ import {
 } from "firebase/firestore"
 import { db } from "./firebase"
 import { ensureBillingTask } from "./tasks"
-import { getCurrentAgencyId } from "./agency-scope"
 
 export type InvoiceStatus = "draft" | "sent" | "paid" | "overdue" | "void"
 export type ContractStatus = "draft" | "sent" | "signed" | "expired"
@@ -48,7 +47,6 @@ export interface InvoiceParty {
 
 export interface Invoice {
   id: string
-  agencyId?: string
   /** Matches the companyId on a user's Firestore doc */
   companyId: string
   client: string
@@ -101,7 +99,6 @@ export interface Invoice {
 
 export interface Contract {
   id: string
-  agencyId?: string
   companyId: string
   client: string
   title: string
@@ -265,15 +262,15 @@ async function syncContractTask(contract: Contract): Promise<void> {
 }
 
 export async function getInvoices(): Promise<Invoice[]> {
-  const snapshot = await getDocs(query(collection(db, INVOICES), where("agencyId", "==", await getCurrentAgencyId())))
+  const snapshot = await getDocs(query(collection(db, INVOICES)))
   return byNewest(snapshot.docs.map((d) => toInvoice(d.id, d.data() as object)))
 }
 
 export async function getInvoicesByCompanyId(companyId: string, includeDrafts = false): Promise<Invoice[]> {
   if (!companyId) return []
   const snapshot = await getDocs(includeDrafts
-    ? query(collection(db, INVOICES), where("agencyId", "==", await getCurrentAgencyId()), where("companyId", "==", companyId))
-    : query(collection(db, INVOICES), where("agencyId", "==", await getCurrentAgencyId()), where("companyId", "==", companyId), where("status", "!=", "draft")))
+    ? query(collection(db, INVOICES), where("companyId", "==", companyId))
+    : query(collection(db, INVOICES), where("companyId", "==", companyId), where("status", "!=", "draft")))
   const rows = snapshot.docs.map((d) => toInvoice(d.id, d.data() as object))
   return byNewest(includeDrafts ? rows : rows.filter((row) => isVisibleToClient(row.status)))
 }
@@ -320,10 +317,8 @@ export function watchInvoice(id: string, onChange: (invoice: Invoice | null, inf
 }
 
 export async function createInvoice(data: Omit<Invoice, "id" | "createdAt" | "updatedAt">): Promise<string> {
-  const agencyId = await getCurrentAgencyId()
   const ref = await addDoc(collection(db, INVOICES), {
     ...data,
-    agencyId,
     createdAt: Timestamp.now(),
     updatedAt: Timestamp.now(),
   })
@@ -342,15 +337,15 @@ export async function deleteInvoice(id: string): Promise<void> {
 }
 
 export async function getContracts(): Promise<Contract[]> {
-  const snapshot = await getDocs(query(collection(db, CONTRACTS), where("agencyId", "==", await getCurrentAgencyId())))
+  const snapshot = await getDocs(query(collection(db, CONTRACTS)))
   return byNewest(snapshot.docs.map((d) => ({ ...(d.data() as object), id: d.id })) as Contract[])
 }
 
 export async function getContractsByCompanyId(companyId: string, includeDrafts = false): Promise<Contract[]> {
   if (!companyId) return []
   const snapshot = await getDocs(includeDrafts
-    ? query(collection(db, CONTRACTS), where("agencyId", "==", await getCurrentAgencyId()), where("companyId", "==", companyId))
-    : query(collection(db, CONTRACTS), where("agencyId", "==", await getCurrentAgencyId()), where("companyId", "==", companyId), where("status", "!=", "draft")))
+    ? query(collection(db, CONTRACTS), where("companyId", "==", companyId))
+    : query(collection(db, CONTRACTS), where("companyId", "==", companyId), where("status", "!=", "draft")))
   const rows = snapshot.docs.map((d) => ({ ...(d.data() as object), id: d.id })) as Contract[]
   return byNewest(includeDrafts ? rows : rows.filter((row) => isVisibleToClient(row.status)))
 }
@@ -369,10 +364,8 @@ export async function getContract(id: string): Promise<Contract | null> {
 }
 
 export async function createContract(data: Omit<Contract, "id" | "createdAt" | "updatedAt">): Promise<string> {
-  const agencyId = await getCurrentAgencyId()
   const ref = await addDoc(collection(db, CONTRACTS), {
     ...data,
-    agencyId,
     createdAt: Timestamp.now(),
     updatedAt: Timestamp.now(),
   })

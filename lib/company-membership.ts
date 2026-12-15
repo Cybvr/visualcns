@@ -1,7 +1,7 @@
 /**
  * Someone can be on several companies' teams: `companyId` is the first one they were
  * added to and `companyIds` the rest. Access is the same in each, so check it here
- * rather than comparing `companyId` alone. Always check the agency separately.
+ * rather than comparing `companyId` alone.
  */
 export type CompanyMember = { companyId?: unknown; companyIds?: unknown } | null | undefined
 

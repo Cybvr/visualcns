@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { parseEmailList, plainTextToEditorHtml, siteUrl } from "@/lib/email-composer"
 import { saveEmailDraft, type EmailDraftRecord } from "@/lib/email-drafts"
-import { getUsers, type AppUser } from "@/lib/users"
+import { getUsers, getUsersByCompanyId, type AppUser } from "@/lib/users"
 import { cn } from "@/lib/utils"
 
 type ShareDialogProps = {
@@ -99,11 +99,14 @@ export function ShareDialog({
   useEffect(() => {
     if (!isOpen || emailMode !== "internal") return
     let active = true
-    getUsers()
+    const canListEveryone = Boolean(auth?.isAdmin && !auth.isImpersonating)
+    const companyId = typeof auth?.appUser?.companyId === "string" ? auth.appUser.companyId : ""
+    const load = canListEveryone ? getUsers() : companyId ? getUsersByCompanyId(companyId) : Promise.resolve([] as AppUser[])
+    load
       .then((people) => { if (active) setContacts(people.filter((person) => person.email?.trim())) })
       .catch(() => { if (active) setContacts([]) })
     return () => { active = false }
-  }, [isOpen, emailMode])
+  }, [auth?.appUser?.companyId, auth?.isAdmin, auth?.isImpersonating, isOpen, emailMode])
   const url = path ? siteUrl(path) : ""
   const itemTitle = title.replace(/^Share\s+/i, "")
   const canCopy = Boolean(path && (access?.enabled ?? true))

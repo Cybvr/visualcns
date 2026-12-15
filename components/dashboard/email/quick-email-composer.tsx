@@ -210,7 +210,7 @@ export function QuickEmailComposer({
     getEmailLists(workspaceId, showOpsDetail)
       .then((rows) => { if (active) setLists(rows) })
       .catch(() => { if (active) setLists([]) })
-    // Agency people only: a client's view doesn't list everyone. Company pages load their own Marketing leads.
+    // VisualCNS people only: a client's view doesn't list everyone. Company pages load their own Marketing leads.
     if (scopedToCompany && user) {
       void user.getIdToken()
         .then((idToken) => fetch(`/api/marketing?companyId=${encodeURIComponent(workspaceId)}`, { headers: { Authorization: `Bearer ${idToken}` }, cache: "no-store" }))
@@ -450,7 +450,7 @@ export function QuickEmailComposer({
     }
   }
 
-  /** Anyone emailed who isn't a contact yet is saved as an agency contact, so they're there next time. */
+  /** Anyone emailed who isn't a contact yet is saved as a platform contact, so they're there next time. */
   async function saveNewContacts(emails: string[]) {
     const known = new Set(contacts.map((contact) => contact.email))
     const fresh = [...new Set(emails.map(recipientEmail))].filter((address) => EMAIL_PATTERN.test(address) && !known.has(address))

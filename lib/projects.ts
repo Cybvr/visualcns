@@ -12,7 +12,6 @@ import {
   Timestamp,
 } from "firebase/firestore"
 import { db } from "./firebase"
-import { getCurrentAgencyId } from "./agency-scope"
 import type { CampaignBrief } from "./campaign-brief"
 import {
   createTask,
@@ -27,14 +26,13 @@ export type ProjectStatus = "in-progress" | "review" | "done" | "on-hold"
 
 export interface Project {
   id: string
-  agencyId?: string
   /** Matches the companyId on a user's Firestore doc - which client owns this project */
   companyId: string
   client: string
   title: string
   service: string
   status: ProjectStatus
-  /** Archived campaigns stay available in the agency's Archive view. */
+  /** Archived campaigns stay available in the Archive view. */
   isArchived?: boolean
   progress: number
   dueDate: string
@@ -153,9 +151,11 @@ function mediaImageUrl(data: Record<string, unknown>) {
 }
 
 /** Attach the newest usable image from each campaign's media collection. */
-async function withCampaignImages(projects: Project[], field: "agencyId" | "companyId", value: string): Promise<Project[]> {
-  if (!projects.length || !value) return projects
-  const snapshot = await getDocs(query(collection(db, "campaignCreatives"), where(field, "==", value)))
+async function withCampaignImages(projects: Project[], companyId?: string): Promise<Project[]> {
+  if (!projects.length) return projects
+  const snapshot = await getDocs(companyId
+    ? query(collection(db, "campaignCreatives"), where("companyId", "==", companyId))
+    : collection(db, "campaignCreatives"))
   const images = new Map<string, { url: string; at: number }>()
   for (const item of snapshot.docs) {
     const data = item.data() as Record<string, unknown>
@@ -170,18 +170,16 @@ async function withCampaignImages(projects: Project[], field: "agencyId" | "comp
 }
 
 export async function getProjects(): Promise<Project[]> {
-  const agencyId = await getCurrentAgencyId()
-  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME), where("agencyId", "==", agencyId)))
+  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME)))
   const projects = snapshot.docs.map((d) => ({ ...(d.data() as object), id: d.id })) as Project[]
-  return withCampaignImages(projects, "agencyId", agencyId)
+  return withCampaignImages(projects)
 }
 
 export async function getProjectsByCompanyId(companyId: string): Promise<Project[]> {
   if (!companyId) return []
-  const agencyId = await getCurrentAgencyId()
-  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME), where("agencyId", "==", agencyId), where("companyId", "==", companyId)))
+  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME), where("companyId", "==", companyId)))
   const projects = snapshot.docs.map((d) => ({ ...(d.data() as object), id: d.id })) as Project[]
-  return withCampaignImages(projects, "companyId", companyId)
+  return withCampaignImages(projects, companyId)
 }
 
 /** Every project for a company, readable on the public company page. */
@@ -189,14 +187,14 @@ export async function getPublicProjectsByCompanyId(companyId: string): Promise<P
   if (!companyId) return []
   const snapshot = await getDocs(query(collection(db, COLLECTION_NAME), where("companyId", "==", companyId)))
   const projects = snapshot.docs.map((d) => ({ ...(d.data() as object), id: d.id })) as Project[]
-  return withCampaignImages(projects, "companyId", companyId)
+  return withCampaignImages(projects, companyId)
 }
 
 export async function getProject(id: string): Promise<Project | null> {
   const snapshot = await getDoc(doc(db, COLLECTION_NAME, id))
   if (!snapshot.exists()) return null
   const project = { ...(snapshot.data() as object), id: snapshot.id } as Project
-  const projects = await withCampaignImages([project], "companyId", project.companyId)
+  const projects = await withCampaignImages([project], project.companyId)
   return projects[0] ?? project
 }
 
@@ -218,7 +216,7 @@ export function projectSlug(project: Project): string {
 export async function getProjectBySlug(slug: string): Promise<Project | null> {
   if (!slug) return null
 
-  const stored = await getDocs(query(collection(db, COLLECTION_NAME), where("agencyId", "==", await getCurrentAgencyId()), where("slug", "==", slug)))
+  const stored = await getDocs(query(collection(db, COLLECTION_NAME), where("slug", "==", slug)))
   if (!stored.empty) {
     const first = stored.docs[0]
     return { ...(first.data() as object), id: first.id } as Project
@@ -229,10 +227,8 @@ export async function getProjectBySlug(slug: string): Promise<Project | null> {
 }
 
 export async function createProject(data: Omit<Project, "id" | "createdAt" | "updatedAt">): Promise<string> {
-  const agencyId = await getCurrentAgencyId()
   const ref = await addDoc(collection(db, COLLECTION_NAME), {
     ...data,
-    agencyId,
     createdAt: Timestamp.now(),
     updatedAt: Timestamp.now(),
   })
@@ -262,7 +258,7 @@ export async function deleteProject(id: string): Promise<void> {
 export async function duplicateProject(project: Project): Promise<string> {
   /* eslint-disable @typescript-eslint/no-unused-vars */
   const {
-    id: _id, createdAt: _createdAt, updatedAt: _updatedAt, agencyId: _agencyId,
+    id: _id, createdAt: _createdAt, updatedAt: _updatedAt,
     isCaseStudy: _isCaseStudy, caseStudyStatus: _caseStudyStatus, featured: _featured, order: _order, legacyPortfolioId: _legacyPortfolioId,
     ...fields
   } = project

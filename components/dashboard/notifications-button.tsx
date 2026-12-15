@@ -52,7 +52,7 @@ export function NotificationsButton({ activity, hrefFor = notificationHref }: {
   useEffect(() => {
     if (!user || activity) return
     let active = true
-    // Admins see the whole agency, as on the home page; everyone else sees their own company.
+    // Admins see the whole platform, as on the home page; everyone else sees their own company.
     const load = isAdmin
       ? Promise.all([getProjects(), getTasks(), getInvoices(), getContracts()])
         .then(([projects, tasks, invoices, contracts]) => buildActivity({ projects, tasks, invoices, contracts }, 20))

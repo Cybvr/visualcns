@@ -10,7 +10,7 @@ import { useCompanyCampaignMedia, useCompanyFiles } from "@/components/company/s
 import { DocumentArtifact } from "@/components/dashboard/document-artifact"
 import { DocumentActions } from "@/components/dashboard/document-actions"
 import { NewDocumentDialog } from "@/components/dashboard/new-document-dialog"
-import { getBusinessProfile, type BusinessProfile } from "@/lib/business-profile"
+import { getBusinessProfile, getPublicBusinessProfile, type BusinessProfile } from "@/lib/business-profile"
 
 const KIND_LABELS: Record<CompanyDocumentKind, string> = {
   invoice: "Invoice",
@@ -67,15 +67,15 @@ export function DocumentsSection({ view = "documents" }: { view?: "documents" | 
 
   useEffect(() => {
     setIssuer(null)
-    if (!isAdmin && !company.agencyId) return
     let active = true
-    getBusinessProfile(isAdmin ? undefined : company.agencyId)
+    const loadProfile = isAdmin ? getBusinessProfile() : getPublicBusinessProfile()
+    loadProfile
       .then((profile) => { if (active) setIssuer(profile) })
       .catch(() => {
         // Document header just stays without issuer details.
       })
     return () => { active = false }
-  }, [isAdmin, company.agencyId])
+  }, [isAdmin])
 
   function handleAdd(kind: CompanyDocumentKind) {
     if (kind === "document") {

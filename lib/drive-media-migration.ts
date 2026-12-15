@@ -54,7 +54,7 @@ export async function moveAllDriveMediaToCampaigns() {
       if (kept.has(url)) continue
       kept.add(url)
       await addCampaignCreative(
-        { agencyId: project.agencyId || organization?.agencyId, companyId, projectId: project.id },
+        { companyId, projectId: project.id },
         { title: nameFromUrl(url), url, type: mediaKindForUrl(url), kind: "media" },
       )
       moved += 1

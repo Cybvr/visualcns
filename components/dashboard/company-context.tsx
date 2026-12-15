@@ -136,9 +136,9 @@ export function CompanyProvider({ children, companyRef, publicView = false }: { 
         ? await Promise.all([
             Promise.resolve(resolvedOrg),
             Promise.resolve([] as AppUser[]),
-            // The agency's own admins see every campaign and record on the client page, drafts included.
+            // VisualCNS's own admins see every campaign and record on the client page, drafts included.
             isAdmin ? getProjectsByCompanyId(workspace) : getPublicProjectsByCompanyId(workspace),
-            // The agency's own admins also see drafts on the client page, so they can check what the client will get.
+            // VisualCNS's own admins also see drafts on the client page, so they can check what the client will get.
             isAdmin ? getInvoicesByCompanyId(workspace, true) : member ? getPublicInvoicesByCompanyId(workspace) : Promise.resolve([]),
             isAdmin ? getContractsByCompanyId(workspace, true) : member ? getPublicContractsByCompanyId(workspace) : Promise.resolve([]),
             isAdmin ? getCompanyDocumentsByCompanyId(workspace, true) : getPublicCompanyDocumentsByCompanyId(workspace),

@@ -3,11 +3,10 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { collection, getCountFromServer, query, where } from "firebase/firestore"
+import { collection, getCountFromServer } from "firebase/firestore"
 
 import { useAuth } from "@/components/auth-provider"
 
-import { getCurrentAgencyId } from "@/lib/agency-scope"
 import { db } from "@/lib/firebase"
 import { cn } from "@/lib/utils"
 
@@ -34,15 +33,12 @@ export function CrmTabs() {
   useEffect(() => {
     if (!isAdmin || isImpersonating) return
     let cancelled = false
-    getCurrentAgencyId()
-      .then((agencyId) =>
-        Promise.all(
-          CRM_TABS.map(async (tab) => {
-            const snapshot = await getCountFromServer(query(collection(db, tab.collection), where("agencyId", "==", agencyId)))
-            return [tab.href, snapshot.data().count] as const
-          }),
-        ),
-      )
+    Promise.all(
+      CRM_TABS.map(async (tab) => {
+        const snapshot = await getCountFromServer(collection(db, tab.collection))
+        return [tab.href, snapshot.data().count] as const
+      }),
+    )
       .then((entries) => {
         cachedCounts = Object.fromEntries(entries)
         if (!cancelled) setCounts(cachedCounts)

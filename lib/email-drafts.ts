@@ -1,13 +1,11 @@
 import { collection, deleteDoc, doc, getDocs, query, setDoc, updateDoc, where } from "firebase/firestore"
 
 import { db } from "./firebase"
-import { getCurrentAgencyId } from "./agency-scope"
 
 const COLLECTION_NAME = "emailDrafts"
 
 export type EmailDraftRecord = {
   id: string
-  agencyId?: string
   companyId: string
   createdBy: string
   to?: string
@@ -24,12 +22,11 @@ export type EmailDraftRecord = {
   trashedAt?: string | null
 }
 
-export async function getEmailDrafts(companyId: string, allAgencyDrafts = false): Promise<EmailDraftRecord[]> {
-  if (!companyId && !allAgencyDrafts) return []
-  const agencyId = await getCurrentAgencyId()
-  const draftsQuery = allAgencyDrafts
-    ? query(collection(db, COLLECTION_NAME), where("agencyId", "==", agencyId))
-    : query(collection(db, COLLECTION_NAME), where("agencyId", "==", agencyId), where("companyId", "==", companyId))
+export async function getEmailDrafts(companyId: string, allCompanyDrafts = false): Promise<EmailDraftRecord[]> {
+  if (!companyId && !allCompanyDrafts) return []
+  const draftsQuery = allCompanyDrafts
+    ? query(collection(db, COLLECTION_NAME))
+    : query(collection(db, COLLECTION_NAME), where("companyId", "==", companyId))
   const snapshot = await getDocs(draftsQuery)
   return snapshot.docs
     .map((item) => ({ ...(item.data() as Omit<EmailDraftRecord, "id">), id: item.id }))
@@ -38,7 +35,6 @@ export async function getEmailDrafts(companyId: string, allAgencyDrafts = false)
 
 export async function saveEmailDraft(draft: EmailDraftRecord): Promise<void> {
   const record = Object.fromEntries(Object.entries(draft).filter(([, value]) => value !== undefined))
-  record.agencyId = await getCurrentAgencyId()
   await setDoc(doc(db, COLLECTION_NAME, draft.id), record, { merge: true })
 }
 

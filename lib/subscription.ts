@@ -120,7 +120,6 @@ export const GRACE_DAYS = 3
 const DAY_MS = 24 * 60 * 60 * 1000
 
 export interface Subscription {
-  agencyId: string
   companyId: string
   trialEndsAt?: Timestamp | null
   status?: "trialing" | "active" | "past_due" | "cancelled"

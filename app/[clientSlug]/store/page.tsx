@@ -11,7 +11,7 @@ function StoreScopeBridge() {
   const { workspaceId, organization, loading, error } = useCompanyState()
   if (loading) return <main className="mx-auto w-full max-w-5xl px-4 py-6"><p className="text-sm text-muted-foreground">Loading store…</p></main>
   if (error || !workspaceId) return <main className="mx-auto w-full max-w-5xl px-4 py-6"><p className="text-sm text-muted-foreground">This store could not be found.</p></main>
-  return <PublicStore scope={{ agencyId: organization?.agencyId ?? "", companyId: workspaceId }} />
+  return <PublicStore scope={{ companyId: workspaceId }} />
 }
 
 /** The company's public store, its own page outside the dashboard. */

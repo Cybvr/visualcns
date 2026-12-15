@@ -347,7 +347,7 @@ export function NgaiConversation({ layout, startingOptions, onOpenArtifact, acti
 function useCompanyAccess() {
   const page = useOptionalCompanyPage()
   const { user, appUser, role, loading } = useAuth()
-  if (!page) return { allowed: true, page: null, user, appUser, loading, surface: "agency_dashboard" as const }
+  if (!page) return { allowed: true, page: null, user, appUser, loading, surface: "platform_dashboard" as const }
   const { company, canManageTeam } = page
   // `appUser` can be the client an admin is viewing as, so use the signed-in
   // role for authority, so only a superadmin gets the platform-wide view.
@@ -359,7 +359,7 @@ function useCompanyAccess() {
     user,
     appUser,
     loading,
-    surface: isPlatformAdmin ? "agency_dashboard" as const : "client_portal" as const,
+    surface: isPlatformAdmin ? "platform_dashboard" as const : "client_portal" as const,
   }
 }
 

@@ -19,7 +19,6 @@ import { auth, db, googleProvider } from "@/lib/firebase"
 import { ensureAdminBusinessOrganization } from "@/lib/business-profile"
 import { getUser, upsertUserOnLogin, type AppUser, type UserRole } from "@/lib/users"
 import { getOrganization, organizationRef } from "@/lib/organizations"
-import { clearCurrentAgencyId, primeCurrentAgencyId } from "@/lib/agency-scope"
 
 /** sessionStorage key holding the uid an admin is currently "viewing as". */
 const VIEW_AS_KEY = "viewAsUid"
@@ -99,7 +98,7 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
-/** Tells the agency someone just signed in. Runs in the background; sign-in never waits on it or fails for it. */
+/** Tells VisualCNS someone just signed in. Runs in the background; sign-in never waits on it or fails for it. */
 function sendLoginAlert(user: User) {
   void user.getIdToken()
     .then((idToken) => fetch("/api/auth/login-alert", { method: "POST", headers: { Authorization: `Bearer ${idToken}` } }))
@@ -130,7 +129,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             displayName: u.displayName,
             photoURL: u.photoURL,
           })
-          primeCurrentAgencyId(u.uid, doc?.agencyId)
           setRealAppUser(doc)
           void sendWelcomeEmailIfPending(u, doc)
 
@@ -140,10 +138,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if ((doc?.role === "superadmin") && viewAsUid && viewAsUid !== u.uid) {
             try {
               const target = await getUser(viewAsUid)
-              const sameAgency = doc.role === "superadmin" || target?.agencyId === doc.agencyId
-              const canViewTarget = sameAgency && (
+              const canViewTarget = (
                 ((target?.role === "client" || target?.role === "admin") && Boolean(target.companyId)) ||
-                ((target?.role === "superadmin") && Boolean(target.agencyId))
+                target?.role === "superadmin"
               )
               if (canViewTarget) setImpersonated(target)
               else {
@@ -174,7 +171,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setImpersonated(null)
         }
       } else {
-        clearCurrentAgencyId()
         setRealAppUser(null)
         setImpersonated(null)
       }
@@ -256,8 +252,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   function viewAsUser(target: AppUser) {
     const canViewClient = (target.role === "client" || target.role === "admin") && Boolean(target.companyId)
-    const canViewAdmin = (target.role === "superadmin") && Boolean(target.agencyId)
-    if (!isAdmin || (!canViewClient && !canViewAdmin) || (role !== "superadmin" && target.agencyId !== realAppUser?.agencyId)) return
+    const canViewAdmin = target.role === "superadmin"
+    if (!isAdmin || (!canViewClient && !canViewAdmin)) return
     sessionStorage.setItem(VIEW_AS_KEY, target.uid)
     setImpersonated(target)
   }

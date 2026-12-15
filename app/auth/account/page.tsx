@@ -36,7 +36,7 @@ export default function AccountRedirectPage() {
       }
       try {
         const profile = await getUser(user.uid)
-        // Clients belong to a company; agency staff use their own business's page.
+        // Clients belong to a company; VisualCNS staff use their own business's page.
         const company = (profile?.companyId ? await getOrganization(profile.companyId) : null)
           ?? (profile?.role === "superadmin" ? await getOwnerOrganization() : null)
         window.location.replace(company ? `/dashboard/${encodeURIComponent(organizationRef(company))}${suffix}` : "/admin")

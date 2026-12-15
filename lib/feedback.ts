@@ -3,7 +3,7 @@ import { collection, getDocs, type Timestamp } from "firebase/firestore"
 import { db } from "./firebase"
 import { tsToMillis } from "./tasks"
 
-/** Feedback about the agency's work, sent from the public form at /feedback. */
+/** Feedback about VisualCNS's work, sent from the public form at /feedback. */
 export interface Feedback {
   id: string
   name: string
@@ -26,7 +26,7 @@ export interface Feedback {
 const COLLECTION_NAME = "feedback"
 export const MAX_FEEDBACK_TEXT = 2000
 
-/** Sends a response through /api/feedback, which saves it and emails the agency. */
+/** Sends a response through /api/feedback, which saves it and emails VisualCNS. */
 export async function sendFeedback(data: Omit<Feedback, "id" | "createdAt">): Promise<void> {
   const response = await fetch("/api/feedback", {
     method: "POST",
@@ -39,7 +39,7 @@ export async function sendFeedback(data: Omit<Feedback, "id" | "createdAt">): Pr
   }
 }
 
-/** Every response, newest first. Readable by the agency's admins. */
+/** Every response, newest first. Readable by the superadmin. */
 export async function getAllFeedback(): Promise<Feedback[]> {
   const snapshot = await getDocs(collection(db, COLLECTION_NAME))
   const items = snapshot.docs.map((d) => ({ ...(d.data() as object), id: d.id })) as Feedback[]

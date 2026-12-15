@@ -41,7 +41,6 @@ export function CompanyDashboardView({ embedded, keepParams, onBack }: { embedde
     <CompanyPage
       company={{
         id: workspaceId,
-        agencyId: organization?.agencyId,
         name,
         slug: organization?.slug || workspaceId,
         logoUrl: organization?.logoUrl || client.photoURL,
@@ -92,7 +91,7 @@ export function CompanyDashboardView({ embedded, keepParams, onBack }: { embedde
               sharePath: `/dashboard/${encodeURIComponent(organization?.slug || workspaceId)}`,
               onViewWorkspace: (person) => {
                 const canViewClient = (person.role === "client" || person.role === "admin") && Boolean(person.companyId)
-                const canViewAdmin = person.role === "superadmin" && Boolean(person.agencyId)
+                const canViewAdmin = person.role === "superadmin"
                 if (!canViewClient && !canViewAdmin) return
                 viewAsUser(person)
                 const clientWorkspace = organization?.slug || person.companyId

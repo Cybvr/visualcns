@@ -15,9 +15,9 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Loader2 } from "lucide-react"
-import { getOrganizations } from "@/lib/organizations"
+import { getOrganization, getOrganizations } from "@/lib/organizations"
 import { createProject, updateProject, type Project, type ProjectStatus } from "@/lib/projects"
-import { getUsers } from "@/lib/users"
+import { getUsers, getUsersByCompanyId } from "@/lib/users"
 
 type CompanyOption = { id: string; name: string }
 
@@ -67,30 +67,49 @@ export function ClientProjectForm({ project, entityLabel = "project", initialCom
   const [clientsLoading, setClientsLoading] = useState(true)
 
   useEffect(() => {
-    Promise.all([getUsers(), getOrganizations()])
-      .then(([users, organizations]) => {
-        setUsers(users.map((user) => ({
+    let active = true
+    const load = async () => {
+      if (initialCompanyId && !project) {
+        const [organization, companyUsers] = await Promise.all([
+          getOrganization(initialCompanyId).catch(() => null),
+          getUsersByCompanyId(initialCompanyId).catch(() => []),
+        ])
+        if (!active) return
+        setUsers(companyUsers.map((user) => ({
           uid: user.uid,
           name: user.displayName || user.email,
           companyId: user.companyId,
           role: user.role,
         })))
-        const orgNames = new Map(organizations.map((org) => [org.id, org.name]))
-        // Several people can share a workspace, so this is deduped to one row
-        // per companyId, preferring the organization's own name.
-        const byWorkspace = new Map<string, string>()
-        for (const user of users) {
-          if (user.role !== "client" || !user.companyId) continue
-          if (byWorkspace.has(user.companyId)) continue
-          byWorkspace.set(user.companyId, orgNames.get(user.companyId) || user.company || user.displayName || user.email)
-        }
-        setCompanies(
-          Array.from(byWorkspace, ([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)),
-        )
-      })
+        setCompanies(organization ? [{ id: organization.id, name: organization.name }] : [])
+        return
+      }
+      const [users, organizations] = await Promise.all([getUsers(), getOrganizations()])
+      if (!active) return
+      setUsers(users.map((user) => ({
+        uid: user.uid,
+        name: user.displayName || user.email,
+        companyId: user.companyId,
+        role: user.role,
+      })))
+      const orgNames = new Map(organizations.map((org) => [org.id, org.name]))
+      // Several people can share a workspace, so this is deduped to one row
+      // per companyId, preferring the organization's own name.
+      const byWorkspace = new Map<string, string>()
+      for (const user of users) {
+        if (user.role !== "client" || !user.companyId) continue
+        if (byWorkspace.has(user.companyId)) continue
+        byWorkspace.set(user.companyId, orgNames.get(user.companyId) || user.company || user.displayName || user.email)
+      }
+      setCompanies(
+        Array.from(byWorkspace, ([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)),
+      )
+    }
+    load()
       .catch((err) => console.error("Error loading companies:", err))
-      .finally(() => setClientsLoading(false))
-  }, [])
+      .finally(() => { if (active) setClientsLoading(false) })
+    return () => { active = false }
+  }, [initialCompanyId, project])
 
   useEffect(() => {
     setTeamMembers(

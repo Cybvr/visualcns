@@ -80,7 +80,7 @@ export default function BusinessPage() {
         </section>
       )}
 
-      {/* The Google listing is for the company's own people and its agency; everyone else gets just the links. */}
+      {/* The Google listing is for the company's own people and VisualCNS; everyone else gets just the links. */}
       <div className="mb-8 mt-6">
         {canSeeVisitors ? (
           <GoogleBusinessCard companyId={company.id} about={companyAbout(company)} links={quickActions} onSaveAbout={admin?.onUpdateCompany} promo={promo} />

@@ -29,19 +29,19 @@ export function useCompanyFiles(
   hideUrls?: Set<string>,
 ): { entries: ExtraDocumentEntry[]; addItem: ReactNode; dialogs: ReactNode; upload: () => void } {
   const { user } = useAuth()
-  const { company, isAdmin, visitorAgencyId } = useCompanyPage()
+  const { company, isAdmin } = useCompanyPage()
   const [files, setFiles] = useState<SharedDocument[]>([])
   const [uploading, setUploading] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
   const load = useCallback(async () => {
-    if (!user || !visitorAgencyId) return
+    if (!user) return
     try {
-      setFiles(await getCompanyFiles(visitorAgencyId, company.id))
+      setFiles(await getCompanyFiles(company.id))
     } catch (error) {
       console.error("Couldn't load company files", error)
     }
-  }, [user, visitorAgencyId, company.id])
+  }, [user, company.id])
 
   useEffect(() => { void load() }, [load])
 

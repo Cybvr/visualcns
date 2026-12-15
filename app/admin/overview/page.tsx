@@ -16,7 +16,7 @@ import { getTasks, tsToMillis, type Task } from "@/lib/tasks"
 const HOME_PROJECT_LIMIT = 4
 const HOME_TASK_LIMIT = 4
 
-/** Where a home-page activity row jumps to in the agency workspace. */
+/** Where a home-page activity row jumps to in the platform workspace. */
 function activityHref(item: ActivityItem): string | undefined {
   switch (item.kind) {
     case "invoice": return `/admin/invoices/${item.refId}`
@@ -30,7 +30,7 @@ function activityHref(item: ActivityItem): string | undefined {
 /**
  * Only a signed-in admin ever reaches this route: clients (and anyone being
  * impersonated) are redirected to the portal by UnifiedDashboardShell. So this
- * home page shows the whole agency's projects/tasks/activity, the same scope
+ * home page shows the whole platform's projects/tasks/activity, the same scope
  * as the dedicated Projects and Tasks pages, not one company's alone.
  */
 export default function DashboardPage() {

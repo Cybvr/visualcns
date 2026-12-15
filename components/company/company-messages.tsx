@@ -21,7 +21,7 @@ function timeLabel(message: CompanyMessage) {
   return `${date.toLocaleDateString([], { day: "numeric", month: "short" })}, ${time}`
 }
 
-/** The conversation between the company's people and the agency. */
+/** The conversation between the company's people and VisualCNS. */
 export function CompanyMessages() {
   const { company } = useCompanyPage()
   const { user, appUser } = useAuth()
@@ -31,13 +31,12 @@ export function CompanyMessages() {
   const [sending, setSending] = useState(false)
   const endRef = useRef<HTMLDivElement>(null)
 
-  const agencyId = company.agencyId || appUser?.agencyId || ""
-  const side: CompanyMessage["side"] = appUser?.role === "superadmin" ? "agency" : "company"
+  const side: CompanyMessage["side"] = appUser?.role === "superadmin" ? "platform" : "company"
 
   useEffect(() => {
-    if (!user || !agencyId || !company.id) return
-    return subscribeToCompanyMessages(agencyId, company.id, (next) => { setMessages(next); setError(null) }, () => setError("Messages could not be loaded."))
-  }, [user, agencyId, company.id])
+    if (!user || !company.id) return
+    return subscribeToCompanyMessages(company.id, (next) => { setMessages(next); setError(null) }, () => setError("Messages could not be loaded."))
+  }, [user, company.id])
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" })
@@ -50,7 +49,6 @@ export function CompanyMessages() {
     setError(null)
     try {
       await sendCompanyMessage({
-        agencyId,
         companyId: company.id,
         authorUid: user.uid,
         authorName: appUser?.displayName || user.displayName || "Someone",
@@ -93,7 +91,7 @@ export function CompanyMessages() {
                 </Avatar>
                 <div className={cn("min-w-0 max-w-[75%]", mine && "text-right")}>
                   <div className="mb-1 text-xs text-muted-foreground">
-                    {mine ? "You" : message.authorName}{!mine && message.side === "agency" ? " · VisualCNS" : ""} · {timeLabel(message)}
+                    {mine ? "You" : message.authorName}{!mine && message.side === "platform" ? " · VisualCNS" : ""} · {timeLabel(message)}
                   </div>
                   <div className={cn("whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-left text-sm", mine ? "bg-primary text-primary-foreground" : "bg-muted text-foreground")}>
                     {message.body}

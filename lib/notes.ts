@@ -1,7 +1,6 @@
 import { Timestamp, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, query, setDoc, updateDoc, where } from "firebase/firestore"
 
 import { db } from "./firebase"
-import { getCurrentAgencyId } from "./agency-scope"
 import { tsToMillis } from "./tasks"
 
 /** Notes are documents: the editor reads and writes the companyDocuments collection. */
@@ -17,7 +16,6 @@ function normalizeDate(value: unknown, fallback = "") {
 /** A document as the writing editor sees it: a title and a rich text body. */
 export type Note = {
   id: string
-  agencyId: string
   companyId?: string
   createdBy: string
   title: string
@@ -34,7 +32,6 @@ function toNote(id: string, data: Partial<Omit<Note, "id">>): Note {
   const updatedAt = modifiedMillis > 0 ? new Date(modifiedMillis).toISOString() : ""
   return {
     id,
-    agencyId: typeof data.agencyId === "string" ? data.agencyId : "",
     companyId: typeof data.companyId === "string" ? data.companyId : undefined,
     createdBy: typeof data.createdBy === "string" ? data.createdBy : "",
     title: typeof data.title === "string" ? data.title : "",
@@ -45,16 +42,16 @@ function toNote(id: string, data: Partial<Omit<Note, "id">>): Note {
   }
 }
 
-const moved = new Set<string>()
+let moved = false
 
 /**
  * Copies every note in the old notes collection into documents with the same
- * id, then deletes the note. Runs once per agency per page load; safe to repeat.
+ * id, then deletes the note. Runs once per page load; safe to repeat.
  */
-export async function moveLegacyNotes(agencyId: string): Promise<void> {
-  if (!agencyId || moved.has(agencyId)) return
-  moved.add(agencyId)
-  const snapshot = await getDocs(query(collection(db, LEGACY_COLLECTION), where("agencyId", "==", agencyId)))
+export async function moveLegacyNotes(): Promise<void> {
+  if (moved) return
+  moved = true
+  const snapshot = await getDocs(query(collection(db, LEGACY_COLLECTION)))
   for (const item of snapshot.docs) {
     const data = item.data() as Partial<Omit<Note, "id">>
     const target = doc(db, COLLECTION_NAME, item.id)
@@ -63,7 +60,6 @@ export async function moveLegacyNotes(agencyId: string): Promise<void> {
       const created = tsToMillis(data.createdAt)
       const updated = Math.max(tsToMillis(data.updatedAt), created)
       await setDoc(target, {
-        agencyId,
         companyId: typeof data.companyId === "string" ? data.companyId : "",
         client: "",
         createdBy: typeof data.createdBy === "string" ? data.createdBy : "",
@@ -80,11 +76,11 @@ export async function moveLegacyNotes(agencyId: string): Promise<void> {
   }
 }
 
-function watchScopedNotes(agencyId: string, companyId: string | undefined, onChange: (notes: Note[]) => void, onError: (error: Error) => void) {
-  void moveLegacyNotes(agencyId).catch((error) => console.error("Moving notes into documents failed", error))
+function watchScopedNotes(companyId: string | undefined, onChange: (notes: Note[]) => void, onError: (error: Error) => void) {
+  void moveLegacyNotes().catch((error) => console.error("Moving notes into documents failed", error))
   const notesQuery = companyId
-    ? query(collection(db, COLLECTION_NAME), where("agencyId", "==", agencyId), where("companyId", "==", companyId))
-    : query(collection(db, COLLECTION_NAME), where("agencyId", "==", agencyId))
+    ? query(collection(db, COLLECTION_NAME), where("companyId", "==", companyId))
+    : query(collection(db, COLLECTION_NAME))
   return onSnapshot(
     notesQuery,
     (snapshot) => onChange(
@@ -96,9 +92,9 @@ function watchScopedNotes(agencyId: string, companyId: string | undefined, onCha
   )
 }
 
-/** Live list of every document in the agency, newest first. */
-export function watchNotes(agencyId: string, onChange: (notes: Note[]) => void, onError: (error: Error) => void) {
-  return watchScopedNotes(agencyId, undefined, onChange, onError)
+/** Live list of every document in the platform, newest first. */
+export function watchNotes(onChange: (notes: Note[]) => void, onError: (error: Error) => void) {
+  return watchScopedNotes(undefined, onChange, onError)
 }
 
 /** A blank document, opened straight in the editor. */
@@ -106,7 +102,6 @@ export async function createNote(uid: string, companyId?: string): Promise<strin
   const ref = doc(collection(db, COLLECTION_NAME))
   const now = Timestamp.now()
   await setDoc(ref, {
-    agencyId: await getCurrentAgencyId(),
     companyId: companyId || "",
     client: "",
     createdBy: uid,

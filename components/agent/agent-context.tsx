@@ -208,7 +208,7 @@ function validMentions(value: unknown): AgentMention[] {
 /** `surface` picks which Ngai the server runs; context keeps a company-page chat focused on that company. */
 export function AgentProvider({
   children,
-  surface = "agency_dashboard",
+  surface = "platform_dashboard",
   companyContext,
   campaignContext,
   documentContext: documentContextProp,
@@ -218,7 +218,7 @@ export function AgentProvider({
   /** Opens this chat once the chats load, e.g. one carried over from the main chat. */
   initialConversationId?: string
   children: ReactNode
-  surface?: "agency_dashboard" | "client_portal"
+  surface?: "platform_dashboard" | "client_portal"
   companyContext?: { id: string; name: string }
   /** Opened inside one campaign, so "this campaign" means that one. */
   campaignContext?: { id: string; title: string }

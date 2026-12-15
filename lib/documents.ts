@@ -11,14 +11,12 @@ import {
 } from "firebase/firestore"
 import { ref, uploadBytesResumable, getDownloadURL } from "firebase/storage"
 import { db, storage } from "./firebase"
-import { getCurrentAgencyId } from "./agency-scope"
 import type { Contract } from "./billing"
 import { prepareImageForUpload } from "./image-upload"
 import { mediaKindForFile } from "./media"
 
 export interface SharedDocument {
   id: string
-  agencyId?: string
   title: string
   url: string
   description?: string
@@ -79,15 +77,15 @@ export function uploadClientFile(file: File, uid: string, onProgress?: (pct: num
 const COLLECTION_NAME = "documents"
 
 /** The files filed under one company, newest first, for its company page. */
-export async function getCompanyFiles(agencyId: string, companyId: string): Promise<SharedDocument[]> {
-  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME), where("agencyId", "==", agencyId), where("companyId", "==", companyId)))
+export async function getCompanyFiles(companyId: string): Promise<SharedDocument[]> {
+  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME), where("companyId", "==", companyId)))
   const docs = snapshot.docs.map((d) => ({ ...(d.data() as object), id: d.id })) as SharedDocument[]
   return docs.sort((a, b) => (b.createdAt?.toMillis() ?? 0) - (a.createdAt?.toMillis() ?? 0))
 }
 
 /** Every shared document — used by the admin Drive page. */
 export async function getDocuments(): Promise<SharedDocument[]> {
-  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME), where("agencyId", "==", await getCurrentAgencyId())))
+  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME)))
   const docs = snapshot.docs.map((d) => ({ ...(d.data() as object), id: d.id })) as SharedDocument[]
   return docs.sort((a, b) => (b.createdAt?.toMillis() ?? 0) - (a.createdAt?.toMillis() ?? 0))
 }
@@ -95,7 +93,7 @@ export async function getDocuments(): Promise<SharedDocument[]> {
 /** The documents a client can see: theirs plus anything shared with everyone. */
 export async function getDocumentsForClient(companyId: string, userId: string): Promise<SharedDocument[]> {
   const queries = [
-    getDocs(query(collection(db, COLLECTION_NAME), where("agencyId", "==", await getCurrentAgencyId()), where("companyId", "==", companyId))),
+    getDocs(query(collection(db, COLLECTION_NAME), where("companyId", "==", companyId))),
     getDocs(query(collection(db, COLLECTION_NAME), where("sharedWithUserIds", "array-contains", userId))),
   ]
   const snapshots = await Promise.all(queries)
@@ -110,7 +108,6 @@ export async function createDocument(data: Omit<SharedDocument, "id" | "createdA
   const cleaned = Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined))
   const ref = await addDoc(collection(db, COLLECTION_NAME), {
     ...cleaned,
-    agencyId: await getCurrentAgencyId(),
     createdAt: Timestamp.now(),
   })
   return ref.id

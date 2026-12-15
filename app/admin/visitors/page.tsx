@@ -13,17 +13,16 @@ import { MobileDataCard } from "@/components/dashboard/mobile-data-card"
 import { Button } from "@/components/ui/button"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { getOrganizations } from "@/lib/organizations"
-import { signOutVisitor, visitDay, visitTime, watchAgencyVisitors, watchVisitors, type Visitor } from "@/lib/visitors"
+import { signOutVisitor, visitDay, visitTime, watchAllVisitors, watchVisitors, type Visitor } from "@/lib/visitors"
 import { cn } from "@/lib/utils"
 
 /**
- * Every front-desk visitor in one list. Admins see all their clients; a
+ * Every front-desk visitor in one list. The superadmin sees every company; a
  * client's staff see their own company's visitors.
  */
 export default function VisitorsPage() {
   const { appUser, isAdmin, isImpersonating, loading: authLoading } = useAuth()
-  const agencyView = isAdmin && !isImpersonating
-  const agencyId = appUser?.agencyId || ""
+  const platformView = isAdmin && !isImpersonating
   const companyId = appUser?.companyId || ""
 
   const [visitors, setVisitors] = useState<Visitor[] | null>(null)
@@ -34,22 +33,22 @@ export default function VisitorsPage() {
   const [busyId, setBusyId] = useState("")
 
   useEffect(() => {
-    if (authLoading || !agencyId) return
-    if (!agencyView && !companyId) return
+    if (authLoading) return
+    if (!platformView && !companyId) return
     const receive = (rows: Visitor[]) => { setVisitors(rows); setError(false) }
     const fail = (reason: Error) => { console.error("Visitor list subscription failed", reason); setError(true) }
-    return agencyView
-      ? watchAgencyVisitors(agencyId, receive, fail)
-      : watchVisitors(agencyId, companyId, receive, fail)
-  }, [agencyId, agencyView, authLoading, companyId, retryCount])
+    return platformView
+      ? watchAllVisitors(receive, fail)
+      : watchVisitors(companyId, receive, fail)
+  }, [platformView, authLoading, companyId, retryCount])
 
   // Older visits were saved without the company's name.
   useEffect(() => {
-    if (!agencyView) return
+    if (!platformView) return
     getOrganizations()
       .then((orgs) => setCompanyNames(Object.fromEntries(orgs.map((org) => [org.id, { name: org.name, slug: org.slug }]))))
       .catch(() => undefined)
-  }, [agencyView])
+  }, [platformView])
 
   const onSiteCount = useMemo(() => (visitors ?? []).filter((visitor) => visitor.status === "on_site").length, [visitors])
   const filteredVisitors = useMemo(
@@ -78,8 +77,8 @@ export default function VisitorsPage() {
     return {
       noun: "visitor",
       name: visitor.name,
-      extra: onSite || (agencyView && companyName) ? <>
-        {agencyView && companyName && <DropdownMenuItem asChild><Link href={`/admin/companies/${encodeURIComponent(companyNames[visitor.companyId]?.slug || visitor.companyId)}?tab=visitors`}>View company</Link></DropdownMenuItem>}
+      extra: onSite || (platformView && companyName) ? <>
+        {platformView && companyName && <DropdownMenuItem asChild><Link href={`/admin/companies/${encodeURIComponent(companyNames[visitor.companyId]?.slug || visitor.companyId)}?tab=visitors`}>View company</Link></DropdownMenuItem>}
         {onSite && <DropdownMenuItem onSelect={() => void signOut(visitor)} disabled={busyId === visitor.id}>Sign out</DropdownMenuItem>}
       </> : undefined,
     }
@@ -130,8 +129,8 @@ export default function VisitorsPage() {
           empty={visitors?.length ? { icon: DoorOpen, title: "No visitors match." } : {
             icon: DoorOpen,
             title: "No visitors yet",
-            description: agencyView ? "Set up a front desk link to start recording visits." : "Visits will appear here after someone signs in.",
-            action: agencyView && companyId ? (
+            description: platformView ? "Set up a front desk link to start recording visits." : "Visits will appear here after someone signs in.",
+            action: platformView && companyId ? (
               <Button asChild>
                 <Link href={`/admin/companies/${encodeURIComponent(companyId)}?tab=visitors`}>Set up sign-in</Link>
               </Button>
@@ -162,7 +161,7 @@ export default function VisitorsPage() {
                   title={visitor.name}
                   meta={day === "Today" ? visitTime(visitor.signedInAt) : day}
                   lines={[
-                    [agencyView && companyName, visitor.visitorCompany, visitor.hostName && `Visiting ${visitor.hostName}`, visitor.reason].filter(Boolean).join(" · "),
+                    [platformView && companyName, visitor.visitorCompany, visitor.hostName && `Visiting ${visitor.hostName}`, visitor.reason].filter(Boolean).join(" · "),
                     onSite ? `In the building since ${visitTime(visitor.signedInAt)}` : `Signed out${visitor.signedOutAt ? ` · ${visitTime(visitor.signedInAt)}–${visitTime(visitor.signedOutAt)}` : ""}`,
                   ]}
                   lineClassNames={["text-foreground/90", onSite ? "text-emerald-700 dark:text-emerald-400" : ""]}
@@ -173,7 +172,7 @@ export default function VisitorsPage() {
                     iconShape="circle"
                     icon={<InitialAvatar text={visitor.name} className="size-11" />}
                     title={visitor.name}
-                    subtitle={[agencyView && companyName, visitor.visitorCompany, visitor.hostName && `Visiting ${visitor.hostName}`].filter(Boolean).join(" · ") || (onSite ? "In the building" : "Signed out")}
+                    subtitle={[platformView && companyName, visitor.visitorCompany, visitor.hostName && `Visiting ${visitor.hostName}`].filter(Boolean).join(" · ") || (onSite ? "In the building" : "Signed out")}
                     description={[
                       visitor.reason,
                       onSite ? "In the building" : `Signed out${visitor.signedOutAt ? ` at ${visitTime(visitor.signedOutAt)}` : ""}`,

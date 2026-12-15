@@ -23,7 +23,7 @@ import { SectionHeader } from "@/components/dashboard/section-header"
 import { getAllVisitors, kioskUrl, resetKioskKey, visitorsCsv, visitDay as day, visitTime as time, setKioskEnabled, signOutVisitor, watchKiosk, watchVisitors, type Visitor, type VisitorKiosk } from "@/lib/visitors"
 
 /** The company's Visitors tab: who is in now, past visits, and the front-desk tablet link. */
-export function CompanyVisitors({ agencyId, companyId, slug }: { agencyId: string; companyId: string; slug: string }) {
+export function CompanyVisitors({ companyId, slug }: { companyId: string; slug: string }) {
   const [visitors, setVisitors] = useState<Visitor[] | null>(null)
   const [kiosk, setKiosk] = useState<VisitorKiosk | null>(null)
   // Plans only show once the sign-in setting has loaded, so they don't flash on pages where it's on.
@@ -41,9 +41,8 @@ export function CompanyVisitors({ agencyId, companyId, slug }: { agencyId: strin
   useEffect(() => { setTitleSlot(document.getElementById("company-title-actions")) }, [])
 
   useEffect(() => {
-    if (!agencyId || !companyId) return
+    if (!companyId) return
     const stopVisitors = watchVisitors(
-      agencyId,
       companyId,
       (rows) => { setVisitors(rows); setError("") },
       (reason) => { console.error("Visitor list subscription failed", reason); setError("Visitor list unavailable.") },
@@ -53,14 +52,14 @@ export function CompanyVisitors({ agencyId, companyId, slug }: { agencyId: strin
       stopVisitors()
       stopKiosk()
     }
-  }, [agencyId, companyId, retryCount])
+  }, [companyId, retryCount])
 
   const [exporting, setExporting] = useState(false)
 
   async function exportCsv() {
     setExporting(true)
     try {
-      const all = await getAllVisitors(agencyId, companyId)
+      const all = await getAllVisitors(companyId)
       const url = URL.createObjectURL(new Blob([visitorsCsv(all)], { type: "text/csv;charset=utf-8" }))
       const link = document.createElement("a")
       link.href = url
@@ -120,7 +119,7 @@ export function CompanyVisitors({ agencyId, companyId, slug }: { agencyId: strin
   async function toggleKiosk(enabled: boolean) {
     setKioskBusy(true)
     try {
-      await setKioskEnabled(agencyId, companyId, enabled, kiosk)
+      await setKioskEnabled(companyId, enabled, kiosk)
       // Switching the tablet on for the first time starts the free trial.
       if (enabled && !billing) await billingCall("start").catch(() => undefined)
     } catch {
@@ -133,7 +132,7 @@ export function CompanyVisitors({ agencyId, companyId, slug }: { agencyId: strin
   async function newLink() {
     setKioskBusy(true)
     try {
-      await resetKioskKey(agencyId, companyId)
+      await resetKioskKey(companyId)
       toast.success("New link made. The old one no longer works.")
     } catch {
       toast.error("Couldn't make a new link. Try again.")
@@ -200,7 +199,7 @@ export function CompanyVisitors({ agencyId, companyId, slug }: { agencyId: strin
               onSelect: () => toggleKiosk(true),
               busy: kioskBusy,
             }}
-            onBeforeSubscribe={async () => { await setKioskEnabled(agencyId, companyId, true, kiosk) }}
+            onBeforeSubscribe={async () => { await setKioskEnabled(companyId, true, kiosk) }}
           />
         </section>
       )}

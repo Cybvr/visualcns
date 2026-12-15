@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react"
 
 import { useAuth } from "@/components/auth-provider"
-import { getCurrentAgencyId } from "@/lib/agency-scope"
 import { getInvoices } from "@/lib/billing"
 import { getCompanyDocuments } from "@/lib/company-documents"
 import { watchLeads } from "@/lib/leads"
@@ -12,9 +11,9 @@ import { getProjects } from "@/lib/projects"
 import { getUsers } from "@/lib/users"
 
 /**
- * How many leads, contacts, companies, campaigns and Drive records the agency has,
+ * How many leads, contacts, companies, campaigns and Drive records the platform has,
  * keyed by the sidebar link they belong to. Campaigns includes archived items.
- * Only for the agency's own staff; anyone else gets none.
+ * Only for VisualCNS's own staff; anyone else gets none.
  */
 export function useNavCounts(): Record<string, number> {
   const { user, role } = useAuth()
@@ -49,12 +48,7 @@ export function useNavCounts(): Record<string, number> {
       .catch(() => {})
 
     let stopLeads = () => {}
-    getCurrentAgencyId()
-      .then((agencyId) => {
-        if (!active) return
-        stopLeads = watchLeads(agencyId, (rows) => set("/admin/leads", rows.length), () => {})
-      })
-      .catch(() => {})
+    stopLeads = watchLeads((rows) => set("/admin/leads", rows.length), () => {})
 
     return () => {
       active = false

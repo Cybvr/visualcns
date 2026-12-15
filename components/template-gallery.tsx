@@ -72,7 +72,7 @@ export function TemplateGallery({
                       }}
                       disabled={applyingId !== null}
                     >
-                      Add to my agency
+                      Add to my company
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuItem asChild>
@@ -141,7 +141,7 @@ export function TemplateGallery({
                       }}
                     >
                       {applyingId === project.id && <Loader2 className="animate-spin" aria-hidden="true" />}
-                      {applyingId === project.id ? "Adding" : "Add to my agency"}
+                      {applyingId === project.id ? "Adding" : "Add to my company"}
                     </Button>
                   )}
                 </div>

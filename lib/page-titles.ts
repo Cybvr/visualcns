@@ -101,8 +101,8 @@ export function dashboardPageTitle(pathname: string, searchParams?: SearchParams
 
   if (section === "account") {
     const accountTitles: Record<string, string> = {
-      agency: "Agency",
-      business: "Agency Settings",
+      platform: "Platform",
+      business: "Business Settings",
       customization: "App Settings",
       data: "Data",
       integrations: "Integrations",
@@ -113,7 +113,7 @@ export function dashboardPageTitle(pathname: string, searchParams?: SearchParams
     }
     return record ? accountTitles[record] || readableUrlPart(record) : "Account"
   }
-  if (section === "admin") return record === "agencies" ? "Agency Management" : "Admin"
+  if (section === "admin") return "Admin"
   if (section === "settings") return record === "business" ? "Organization Profile" : "Settings"
   if (section === "clients" || section === "companies") {
     const clientRef = record || searchParams?.get("client")

@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react"
 import { useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
 
+import { useAuth } from "@/components/auth-provider"
 import { Button } from "@/components/ui/button"
 import { Combobox, type ComboboxOption } from "@/components/ui/combobox"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -11,7 +12,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { findOrCreateCompany } from "@/lib/companies"
 import { createCompanyDocument } from "@/lib/company-documents"
-import { createProject, getProjects, type Project } from "@/lib/projects"
+import { createProject, getProjects, getProjectsByCompanyId, type Project } from "@/lib/projects"
+import { getOrganization } from "@/lib/organizations"
 import { getUsers, type AppUser } from "@/lib/users"
 
 /**
@@ -29,6 +31,7 @@ export function NewDocumentDialog({
   initialCompanyId?: string
 }) {
   const router = useRouter()
+  const { isAdmin } = useAuth()
   const [title, setTitle] = useState("")
   const [companyId, setCompanyId] = useState(initialCompanyId ?? "")
   const [projectId, setProjectId] = useState("")
@@ -42,7 +45,17 @@ export function NewDocumentDialog({
     if (!open) return
     let active = true
     setOptionsLoading(true)
-    Promise.all([getUsers(), getProjects()])
+    const load = async (): Promise<[AppUser[], Project[]]> => {
+      if (isAdmin) return Promise.all([getUsers(), getProjects()])
+      if (!initialCompanyId) return [[], []]
+      const [organization, projectList] = await Promise.all([
+        getOrganization(initialCompanyId).catch(() => null),
+        getProjectsByCompanyId(initialCompanyId),
+      ])
+      const company = organization ? [{ uid: organization.id, email: "", company: organization.name, companyId: organization.id, role: "client" } as AppUser] : []
+      return [company, projectList]
+    }
+    load()
       .then(([userList, projectList]) => {
         if (!active) return
         // One entry per company, since several people share a workspace.
@@ -57,7 +70,7 @@ export function NewDocumentDialog({
       .catch(() => { if (active) setError("Couldn't load companies and projects.") })
       .finally(() => { if (active) setOptionsLoading(false) })
     return () => { active = false }
-  }, [open])
+  }, [open, isAdmin, initialCompanyId])
 
   /** Reopening starts fresh, so a cancelled attempt never half-fills the next one. */
   useEffect(() => {

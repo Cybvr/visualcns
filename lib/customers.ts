@@ -12,10 +12,9 @@ export const CUSTOMER_STATUSES = [
 
 export type CustomerStatus = (typeof CUSTOMER_STATUSES)[number]["value"]
 
-/** A lead or customer of a company (the business using VisualCNS), not of the agency. */
+/** A lead or customer of a company (the business using VisualCNS), not of VisualCNS. */
 export type Customer = {
   id: string
-  agencyId: string
   companyId: string
   createdBy: string
   name: string
@@ -49,7 +48,6 @@ function clean(fields: CustomerFields): CustomerFields {
 function toCustomer(id: string, data: Record<string, unknown>): Customer {
   return {
     id,
-    agencyId: text(data.agencyId),
     companyId: text(data.companyId),
     createdBy: text(data.createdBy),
     ...clean(data as unknown as CustomerFields),
@@ -59,8 +57,8 @@ function toCustomer(id: string, data: Record<string, unknown>): Customer {
 }
 
 /** Live list of a company's customers, newest first. */
-export function watchCustomers(agencyId: string, companyId: string, onChange: (customers: Customer[]) => void, onError: (error: Error) => void) {
-  const customersQuery = query(collection(db, COLLECTION_NAME), where("agencyId", "==", agencyId), where("companyId", "==", companyId))
+export function watchCustomers(companyId: string, onChange: (customers: Customer[]) => void, onError: (error: Error) => void) {
+  const customersQuery = query(collection(db, COLLECTION_NAME), where("companyId", "==", companyId))
   return onSnapshot(
     customersQuery,
     (snapshot) => onChange(snapshot.docs.map((item) => toCustomer(item.id, item.data())).sort((a, b) => b.createdAt - a.createdAt)),
@@ -68,10 +66,9 @@ export function watchCustomers(agencyId: string, companyId: string, onChange: (c
   )
 }
 
-export async function addCustomer(scope: { agencyId: string; companyId: string; uid: string }, fields: CustomerFields) {
+export async function addCustomer(scope: { companyId: string; uid: string }, fields: CustomerFields) {
   const now = Timestamp.now()
   const ref = await addDoc(collection(db, COLLECTION_NAME), {
-    agencyId: scope.agencyId,
     companyId: scope.companyId,
     createdBy: scope.uid,
     ...clean(fields),

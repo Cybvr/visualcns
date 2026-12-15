@@ -10,7 +10,7 @@ import { InvoiceDocument } from "@/components/dashboard/invoice-document"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
-import { getBusinessProfile, type BusinessProfile } from "@/lib/business-profile"
+import { getPublicBusinessProfile, type BusinessProfile } from "@/lib/business-profile"
 import { getInvoice, INVOICE_ISSUER, type Invoice } from "@/lib/billing"
 import { formatMoney } from "@/lib/money"
 import { getOrganization, type Organization } from "@/lib/organizations"
@@ -90,7 +90,7 @@ function SharedInvoice() {
         // Issuer/org headers are nice-to-have on top of the invoice itself,
         // so a failure here never blocks the document from showing.
         const organization = await getOrganization(visible.companyId).catch(() => null)
-        const profile = await getBusinessProfile(visible.agencyId || organization?.agencyId)
+        const profile = await getPublicBusinessProfile()
         if (!active) return
         setIssuer(profile)
         if (organization) setOrganization(organization)

@@ -1,7 +1,6 @@
 import { collection, deleteDoc, doc, onSnapshot, query, setDoc, where, writeBatch } from "firebase/firestore"
 
 import { db } from "./firebase"
-import { getCurrentAgencyId } from "./agency-scope"
 import { tsToMillis } from "./tasks"
 import { updateWithStatusEvent } from "./status-history"
 
@@ -22,10 +21,9 @@ export type LeadStage = (typeof LEAD_STAGES)[number]["value"]
 
 const STAGE_VALUES = new Set<string>(LEAD_STAGES.map((stage) => stage.value))
 
-/** A potential client the agency is working on. Not a user or a client until it is won. */
+/** A potential client VisualCNS is working on. Not a user or a client until it is won. */
 export type Lead = {
   id: string
-  agencyId: string
   createdBy: string
   name: string
   /** Job title. The fields from here to doNotCall match Apollo's contact export. */
@@ -72,15 +70,15 @@ export type Lead = {
   updatedAt: string
 }
 
-export type LeadFields = Omit<Lead, "id" | "agencyId" | "createdBy" | "createdAt" | "updatedAt">
+export type LeadFields = Omit<Lead, "id" | "createdBy" | "createdAt" | "updatedAt">
 
 function text(value: unknown) {
   return typeof value === "string" ? value : ""
 }
 
-/** Live list of the agency's leads, most recently changed first. */
-export function watchLeads(agencyId: string, onChange: (leads: Lead[]) => void, onError: (error: Error) => void) {
-  const leadsQuery = query(collection(db, COLLECTION_NAME), where("agencyId", "==", agencyId))
+/** Live list of the platform's leads, most recently changed first. */
+export function watchLeads(onChange: (leads: Lead[]) => void, onError: (error: Error) => void) {
+  const leadsQuery = query(collection(db, COLLECTION_NAME))
   return onSnapshot(
     leadsQuery,
     (snapshot) => onChange(
@@ -92,7 +90,6 @@ export function watchLeads(agencyId: string, onChange: (leads: Lead[]) => void, 
           const stage = text(data.stage)
           return {
             id: item.id,
-            agencyId: text(data.agencyId),
             createdBy: text(data.createdBy),
             name: text(data.name),
             title: text(data.title),
@@ -143,7 +140,7 @@ export function watchLeads(agencyId: string, onChange: (leads: Lead[]) => void, 
 export async function createLead(uid: string, fields: LeadFields): Promise<string> {
   const ref = doc(collection(db, COLLECTION_NAME))
   const now = new Date().toISOString()
-  await setDoc(ref, { ...fields, agencyId: await getCurrentAgencyId(), createdBy: uid, createdAt: now, updatedAt: now })
+  await setDoc(ref, { ...fields, createdBy: uid, createdAt: now, updatedAt: now })
   return ref.id
 }
 
@@ -151,7 +148,6 @@ export async function createLead(uid: string, fields: LeadFields): Promise<strin
 export async function importLeads(uid: string, rows: LeadFields[], updates: Array<{ id: string; fields: LeadFields }> = []): Promise<void> {
   const total = rows.length + updates.length
   if (total === 0 || total > 400) throw new Error("Invalid import size")
-  const agencyId = await getCurrentAgencyId()
   const now = new Date().toISOString()
   const batch = writeBatch(db)
   // Leads already saved get the file's values for any field the file fills in.
@@ -167,7 +163,6 @@ export async function importLeads(uid: string, rows: LeadFields[], updates: Arra
   for (const fields of rows) {
     batch.set(doc(collection(db, COLLECTION_NAME)), {
       ...fields,
-      agencyId,
       createdBy: uid,
       createdAt: now,
       updatedAt: now,

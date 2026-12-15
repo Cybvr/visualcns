@@ -36,8 +36,8 @@ function UnifiedDashboardShell({ children, requireAdmin = false }: { children: R
   const [homeReady, setHomeReady] = useState(false)
   const [entryComplete, setEntryComplete] = useState(false)
   const markHomeReady = useCallback(() => setHomeReady(true), [])
-  // Before any page reads its remembered data: a different account, view-as or agency starts clean.
-  if (!loading) setPageCacheScope([user?.uid, impersonatedUser?.uid, appUser?.agencyId, role].join(":"))
+  // Before any page reads its remembered data: a different account or view-as starts clean.
+  if (!loading) setPageCacheScope([user?.uid, impersonatedUser?.uid, role].join(":"))
   const pathname = usePathname()
   const isTaskDetailRoute = /^\/admin\/tasks\/[^/]+$/.test(pathname ?? "")
   const openingHome = !loading && Boolean(user) && isAdmin && !isImpersonating && pathname === "/admin"

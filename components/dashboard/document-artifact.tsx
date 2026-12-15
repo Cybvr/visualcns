@@ -141,17 +141,16 @@ export function DocumentArtifact({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [artifact.kind, artifact.id, record])
 
-  const agencyId = loaded?.record.agencyId
   useEffect(() => {
     if (givenIssuer !== undefined) { setIssuer(givenIssuer); return }
     let active = true
-    getBusinessProfile(agencyId || undefined)
+    getBusinessProfile()
       .then((profile) => { if (active) setIssuer(profile) })
       .catch(() => {
         // The document still shows, just without the issuer's details.
       })
     return () => { active = false }
-  }, [agencyId, givenIssuer])
+  }, [givenIssuer])
 
   const meta = KIND_META[artifact.kind]
   const Icon = meta.icon
@@ -224,4 +223,3 @@ export function DocumentArtifact({
     </section>
   )
 }
-

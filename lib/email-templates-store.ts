@@ -2,25 +2,22 @@ import { deleteDoc, deleteField, doc, getDocs, collection, query, setDoc, where 
 
 import { db } from "./firebase"
 import type { EmailTemplateSeed } from "./email-templates"
-import { getCurrentAgencyId } from "./agency-scope"
 
 const COLLECTION_NAME = "emailTemplates"
 
 export type EmailTemplateRecord = EmailTemplateSeed & {
   /** Logical template id stored in the record; document id remains `id` in app state. */
   templateId?: string
-  agencyId?: string
   companyId: string
   createdBy: string
   updatedAt: string
 }
 
-export async function getEmailTemplates(companyId: string, allAgencyTemplates = false): Promise<EmailTemplateRecord[]> {
-  if (!companyId && !allAgencyTemplates) return []
-  const agencyId = await getCurrentAgencyId()
-  const templatesQuery = allAgencyTemplates
-    ? query(collection(db, COLLECTION_NAME), where("agencyId", "==", agencyId))
-    : query(collection(db, COLLECTION_NAME), where("agencyId", "==", agencyId), where("companyId", "==", companyId))
+export async function getEmailTemplates(companyId: string, allCompanyTemplates = false): Promise<EmailTemplateRecord[]> {
+  if (!companyId && !allCompanyTemplates) return []
+  const templatesQuery = allCompanyTemplates
+    ? query(collection(db, COLLECTION_NAME))
+    : query(collection(db, COLLECTION_NAME), where("companyId", "==", companyId))
   const snapshot = await getDocs(templatesQuery)
   return snapshot.docs
     .map((item) => {
@@ -36,7 +33,7 @@ export async function saveEmailTemplate(template: EmailTemplateRecord): Promise<
   // image that was taken out of an existing template).
   const { templateId, ...fields } = template
   const record = Object.fromEntries(Object.entries({ ...fields, id: templateId || template.id }).map(([key, value]) => [key, value === undefined ? deleteField() : value]))
-  await setDoc(doc(db, COLLECTION_NAME, template.id), { ...record, agencyId: await getCurrentAgencyId() }, { merge: true })
+  await setDoc(doc(db, COLLECTION_NAME, template.id), { ...record }, { merge: true })
 }
 
 export async function deleteEmailTemplate(id: string): Promise<void> {

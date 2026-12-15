@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Input } from "@/components/ui/input"
-import { createDocument, getDocuments, uploadFileToStorage, type SharedDocument } from "@/lib/documents"
+import { createDocument, getDocuments, getDocumentsForClient, uploadFileToStorage, type SharedDocument } from "@/lib/documents"
 import { mediaKindForUrl, uploadedAtFromUrl } from "@/lib/media"
 import { getOrganizations } from "@/lib/organizations"
 import { getProjects } from "@/lib/projects"
@@ -34,17 +34,17 @@ function isImageUrl(url: string | undefined): url is string {
 }
 
 /**
- * Admins see every image in the agency: Drive, plus what's on each company
+ * Admins see every image in the platform: Drive, plus what's on each company
  * page (uploads, logo) and each project (cover, logo, gallery). Clients see
  * only their own Drive images, as before.
  */
-async function loadImages(workspaceId: string, allAgency: boolean): Promise<PickerImage[]> {
-  const documents = await getDocuments()
+async function loadImages(workspaceId: string, userId: string, allImages: boolean): Promise<PickerImage[]> {
+  const documents = allImages ? await getDocuments() : userId ? await getDocumentsForClient(workspaceId, userId) : []
   const driveImages = documents
-    .filter((item) => item.type === "image" && item.url && (allAgency || !item.companyId || item.companyId === workspaceId))
+    .filter((item) => item.type === "image" && item.url && (allImages || !item.companyId || item.companyId === workspaceId))
     .map((item) => ({ id: item.id, url: item.url, thumbnailUrl: item.thumbnailUrl, title: item.title, source: "Drive", at: updatedMillis(item) }))
     .sort(newestFirst)
-  if (!allAgency) return driveImages
+  if (!allImages) return driveImages
 
   const [organizations, projects] = await Promise.all([getOrganizations().catch(() => []), getProjects().catch(() => [])])
   const companyNames = new Map(organizations.map((organization) => [organization.id, organization.name]))
@@ -75,7 +75,7 @@ export function ImagePickerDialog({
 }) {
   const { appUser, user, isAdmin, isImpersonating } = useAuth()
   const workspaceId = appUser?.companyId || user?.uid || ""
-  const allAgency = isAdmin && !isImpersonating
+  const allImages = isAdmin && !isImpersonating
   const inputRef = useRef<HTMLInputElement>(null)
   const [documents, setDocuments] = useState<PickerImage[]>([])
   const [query, setQuery] = useState("")
@@ -89,7 +89,7 @@ export function ImagePickerDialog({
       setLoading(true)
       setError("")
       setQuery("")
-    void loadImages(workspaceId, allAgency)
+    void loadImages(workspaceId, user?.uid || "", allImages)
       .then((items) => {
         if (active) setDocuments(items)
       })
@@ -100,7 +100,7 @@ export function ImagePickerDialog({
         if (active) setLoading(false)
       })
     return () => { active = false }
-  }, [allAgency, open, workspaceId])
+  }, [allImages, open, workspaceId, user?.uid])
 
   const visibleDocuments = useMemo(() => {
     const value = query.trim().toLowerCase()

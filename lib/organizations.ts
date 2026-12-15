@@ -3,10 +3,9 @@ import { db } from "./firebase"
 import { auth } from "./firebase"
 import { slugify } from "./projects"
 import { RESERVED_SLUGS } from "./slugs"
-import { getCurrentAgencyId } from "./agency-scope"
 
 /**
- * The company a user belongs to: the actual agency that owns projects,
+ * The company a user belongs to: the business that owns projects,
  * invoices, contracts, and documents. Its id is the same `companyId` those
  * collections already key off, so nothing about them changes.
  */
@@ -26,11 +25,10 @@ export interface BrandKit {
 export interface Organization {
   /** Firestore document id === the companyId used across projects/invoices/tasks. */
   id: string
-  agencyId?: string
-  /** Public company pages opt in explicitly; dashboard data remains agency-scoped. */
+  /** Public company pages opt in explicitly; dashboard data remains company-scoped. */
   publicVisible?: boolean
   name: string
-  /** Marks the agency's own organization, used as the issuer on financial documents. */
+  /** Marks VisualCNS's own organization, used as the issuer on financial documents. */
   isOwner?: boolean
   logoUrl?: string
   industry?: string
@@ -60,7 +58,7 @@ export interface Organization {
   invoicePaymentTermsDays?: number
   invoiceNotes?: string
   invoicePaymentInstructions?: string
-  /** Agency owner only: how Ngai should write (tone, sign-off, layout habits). */
+  /** Platform owner only: how Ngai should write (tone, sign-off, layout habits). */
   ngaiStyle?: string
   brandKit?: BrandKit
   /** The public page's URL segment, e.g. visualcns.com/pan-atlantic-university */
@@ -102,13 +100,13 @@ export async function getOrganization(id: string): Promise<Organization | null> 
 }
 
 export async function getOrganizations(): Promise<Organization[]> {
-  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME), where("agencyId", "==", await getCurrentAgencyId())))
+  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME)))
   return snapshot.docs.map((d) => ({ ...(d.data() as object), id: d.id })) as Organization[]
 }
 
-/** The agency organization used as the canonical public business profile. */
+/** The platform organization used as the canonical public business profile. */
 export async function getOwnerOrganization(): Promise<Organization | null> {
-  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME), where("agencyId", "==", await getCurrentAgencyId()), where("isOwner", "==", true)))
+  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME), where("isOwner", "==", true)))
   if (snapshot.empty) return null
   const first = snapshot.docs[0]
   return { ...(first.data() as object), id: first.id } as Organization
@@ -117,7 +115,7 @@ export async function getOwnerOrganization(): Promise<Organization | null> {
 export async function getOrganizationBySlug(slug: string): Promise<Organization | null> {
   if (!slug) return null
   const snapshot = await getDocs(auth.currentUser
-    ? query(collection(db, COLLECTION_NAME), where("agencyId", "==", await getCurrentAgencyId()), where("slug", "==", slug))
+    ? query(collection(db, COLLECTION_NAME), where("slug", "==", slug))
     : query(collection(db, COLLECTION_NAME), where("publicVisible", "==", true), where("slug", "==", slug)))
   if (snapshot.empty) return null
   const first = snapshot.docs[0]
@@ -171,11 +169,9 @@ export async function createOrganization(
   data: Omit<Organization, "id" | "createdAt" | "updatedAt">,
 ): Promise<void> {
   const slug = data.slug || (await uniqueOrganizationSlug(data.name || id, id))
-  const agencyId = await getCurrentAgencyId()
   await setDoc(doc(db, COLLECTION_NAME, id), {
     ...data,
     publicVisible: data.publicVisible ?? true,
-    agencyId,
     slug,
     createdAt: Timestamp.now(),
     updatedAt: Timestamp.now(),
@@ -188,7 +184,7 @@ export async function updateOrganization(
 ): Promise<void> {
   await setDoc(
     doc(db, COLLECTION_NAME, id),
-    { ...data, agencyId: await getCurrentAgencyId(), updatedAt: Timestamp.now() },
+    { ...data, updatedAt: Timestamp.now() },
     { merge: true },
   )
 }

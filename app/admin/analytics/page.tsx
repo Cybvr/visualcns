@@ -100,7 +100,7 @@ function agingKey(invoice: Invoice, today: string): AgingKey {
 
 function AnalyticsLoading() {
   return (
-    <div role="status" aria-label="Loading agency analytics" className="space-y-6">
+    <div role="status" aria-label="Loading platform analytics" className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-2"><Skeleton className="h-8 w-52" /><Skeleton className="h-4 w-72 max-w-full" /></div>
         <Skeleton className="h-9 w-40" />
@@ -112,7 +112,7 @@ function AnalyticsLoading() {
   )
 }
 
-export default function AgencyAnalyticsPage() {
+export default function PlatformAnalyticsPage() {
   const [invoices, setInvoices] = useState<Invoice[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
@@ -133,7 +133,7 @@ export default function AgencyAnalyticsPage() {
       setToday(todayIso())
       setNow(new Date())
     } catch (loadError) {
-      console.error("Error loading agency analytics:", loadError)
+      console.error("Error loading platform analytics:", loadError)
       setError("Couldn't load invoice analytics. Try again.")
     } finally {
       setRefreshing(false)
@@ -255,7 +255,7 @@ export default function AgencyAnalyticsPage() {
         <div className="space-y-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-0">
-              <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{selectedClient ? selectedClient.name : "Agency analytics"}</h1>
+              <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{selectedClient ? selectedClient.name : "Platform analytics"}</h1>
               <p className="mt-1 text-sm text-muted-foreground">{selectedClient ? "Billed, collected and unpaid for this client." : "Keep track of billed, collected, and unpaid invoice amounts, across clients or one at a time."}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -283,7 +283,7 @@ export default function AgencyAnalyticsPage() {
           {invoices && invoices.length === 0 ? (
             <section className="rounded-2xl border border-border px-6 py-14 text-center">
               <h2 className="text-lg font-semibold">No invoices yet</h2>
-              <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">Create an invoice to start tracking what the agency has billed and collected.</p>
+              <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">Create an invoice to start tracking what VisualCNS has billed and collected.</p>
               <Button asChild className="mt-5"><Link href="/admin/invoices/new">Create invoice <ArrowRight className="size-4" /></Link></Button>
             </section>
           ) : (

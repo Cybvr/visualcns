@@ -2,7 +2,6 @@ import { addDoc, collection, deleteDoc, doc, getDocs, onSnapshot, query, Timesta
 
 import { db } from "./firebase"
 import type { PostPublish } from "./social"
-import { getCurrentAgencyId } from "./agency-scope"
 import { tsToMillis } from "./tasks"
 
 const COLLECTION_NAME = "campaignCreatives"
@@ -20,7 +19,6 @@ export function creativeStatus(creative: Pick<CampaignCreative, "status">) {
 /** One written post, media file, link or media folder kept with a campaign. */
 export interface CampaignCreative {
   id: string
-  agencyId: string
   companyId: string
   projectId: string
   title: string
@@ -43,7 +41,7 @@ export interface CampaignCreative {
   plannedPublishAt?: string
   /** Set by the server once an approved post is scheduled or posted to social accounts. */
   publish?: PostPublish
-  /** A post the client wrote on the Social page, waiting for the agency: where and when they asked for it to go. */
+  /** A post the client wrote on the Social page, waiting for the company admin: where and when they asked for it to go. */
   request?: { accountIds: string[]; scheduledAt?: string; by?: string }
   createdAt?: Timestamp
   updatedAt?: Timestamp
@@ -75,9 +73,9 @@ export function watchCompanyCampaignCreatives(companyId: string, onChange: (crea
   )
 }
 
-/** The agency's newest written posts across every campaign, newest first. */
+/** The newest written posts across every campaign, newest first. */
 export async function getLatestCampaignPosts(count = 4): Promise<CampaignCreative[]> {
-  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME), where("agencyId", "==", await getCurrentAgencyId()), where("type", "==", "text")))
+  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME), where("type", "==", "text")))
   return snapshot.docs
     .map((d) => ({ ...(d.data() as Omit<CampaignCreative, "id">), id: d.id }))
     .sort((a, b) => (tsToMillis(b.updatedAt) || tsToMillis(b.createdAt)) - (tsToMillis(a.updatedAt) || tsToMillis(a.createdAt)))
@@ -85,14 +83,13 @@ export async function getLatestCampaignPosts(count = 4): Promise<CampaignCreativ
 }
 
 export async function addCampaignCreative(
-  scope: { agencyId?: string; companyId: string; projectId: string },
+  scope: { companyId: string; projectId: string },
   creative: Pick<CampaignCreative, "title" | "url" | "type"> & { kind: "content" | "media"; folderId?: string; body?: string; status?: string; plannedPublishAt?: string; postedBy?: string; mediaUrl?: string; mediaType?: "image" | "video" },
 ) {
   const now = Timestamp.now()
   // Firestore refuses undefined values, e.g. no folder for a file in All media, so leave those fields out.
   const fields = Object.fromEntries(Object.entries(creative).filter(([, value]) => value !== undefined))
   await addDoc(collection(db, COLLECTION_NAME), {
-    agencyId: scope.agencyId || await getCurrentAgencyId(),
     companyId: scope.companyId,
     projectId: scope.projectId,
     status: "Draft",

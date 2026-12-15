@@ -9,7 +9,7 @@ import { getOrganization, organizationRef } from "@/lib/organizations"
 
 /**
  * The bare /dashboard link (the marketing header's account button): sends the
- * signed-in person to their own company dashboard, or to the agency dashboard
+ * signed-in person to their own company dashboard, or to the platform dashboard
  * when they are not linked to a company.
  */
 function DashboardEntry() {

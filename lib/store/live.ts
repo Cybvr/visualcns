@@ -1,6 +1,6 @@
 /**
  * Live Firestore source for a company's store. Mirrors lib/customers.ts: every
- * record is scoped by agencyId + companyId, so each company has its own store.
+ * record is scoped by companyId, so each company has its own store.
  *
  * Collections (all new — none duplicate the CRM `customers` or services `orders`):
  *   storeProducts/{id}      a company's catalog; published ones are world-readable
@@ -19,7 +19,7 @@ import { LEGACY_DEMO_IDS, SAMPLE_CUSTOMER, SAMPLE_ORDER, SAMPLE_PAYOUT, SAMPLE_P
 import type { StoreBankAccount, StoreCustomer, StoreCustomerType, StoreInfo, StoreOrder, StorePayout, StoreProduct, StoreWallet } from "./types"
 
 /** Which company's store to read or write. uid is the writer, for audit fields. */
-export type StoreScope = { agencyId: string; companyId: string; uid?: string }
+export type StoreScope = { companyId: string; uid?: string }
 
 export const PRODUCTS = "storeProducts"
 export const ORDERS = "storeOrders"
@@ -30,7 +30,7 @@ export const FINANCE = "storeFinance"
 
 const str = (value: unknown, fallback = "") => (typeof value === "string" ? value : fallback)
 const num = (value: unknown, fallback = 0) => (typeof value === "number" && Number.isFinite(value) ? value : fallback)
-const scopeOf = (scope: StoreScope) => ({ agencyId: scope.agencyId, companyId: scope.companyId })
+const scopeOf = (scope: StoreScope) => ({ companyId: scope.companyId })
 
 function toProduct(id: string, data: DocumentData): StoreProduct {
   return {
@@ -128,7 +128,7 @@ export function watchProducts(scope: StoreScope, publicOnly: boolean, onChange: 
   const base = collection(db, PRODUCTS)
   const q = publicOnly
     ? query(base, where("companyId", "==", scope.companyId), where("status", "==", "Published"))
-    : query(base, where("agencyId", "==", scope.agencyId), where("companyId", "==", scope.companyId))
+    : query(base, where("companyId", "==", scope.companyId))
   return onSnapshot(
     q,
     (snap) => onChange(snap.docs.map((d) => toProduct(d.id, d.data())).sort((a, b) => a.title.localeCompare(b.title))),
@@ -137,17 +137,17 @@ export function watchProducts(scope: StoreScope, publicOnly: boolean, onChange: 
 }
 
 export function watchOrders(scope: StoreScope, onChange: (items: StoreOrder[]) => void, onError: (error: Error) => void) {
-  const q = query(collection(db, ORDERS), where("agencyId", "==", scope.agencyId), where("companyId", "==", scope.companyId))
+  const q = query(collection(db, ORDERS), where("companyId", "==", scope.companyId))
   return onSnapshot(q, (snap) => onChange(snap.docs.map((d) => toOrder(d.id, d.data())).sort((a, b) => b.createdAt - a.createdAt)), onError)
 }
 
 export function watchCustomers(scope: StoreScope, onChange: (items: StoreCustomer[]) => void, onError: (error: Error) => void) {
-  const q = query(collection(db, CUSTOMERS), where("agencyId", "==", scope.agencyId), where("companyId", "==", scope.companyId))
+  const q = query(collection(db, CUSTOMERS), where("companyId", "==", scope.companyId))
   return onSnapshot(q, (snap) => onChange(snap.docs.map((d) => toCustomer(d.id, d.data())).sort((a, b) => b.spent - a.spent)), onError)
 }
 
 export function watchPayouts(scope: StoreScope, onChange: (items: StorePayout[]) => void, onError: (error: Error) => void) {
-  const q = query(collection(db, PAYOUTS), where("agencyId", "==", scope.agencyId), where("companyId", "==", scope.companyId))
+  const q = query(collection(db, PAYOUTS), where("companyId", "==", scope.companyId))
   return onSnapshot(q, (snap) => onChange(snap.docs.map((d) => toPayout(d.id, d.data())).sort((a, b) => b.date - a.date)), onError)
 }
 

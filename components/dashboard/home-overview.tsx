@@ -12,7 +12,6 @@ import { ThumbnailListItem } from "@/components/dashboard/thumbnail-list-item"
 import { Card, CardContent } from "@/components/ui/card"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { useCachedState } from "@/lib/page-cache"
-import { getCurrentAgencyId } from "@/lib/agency-scope"
 import { deleteInvoice, formatMoney, getInvoices, updateInvoice, type Invoice } from "@/lib/billing"
 import { invoiceIsOpen, invoiceIsOverdue } from "@/lib/invoice-reminders"
 import { invoiceBalance } from "@/lib/portal-model"
@@ -69,7 +68,7 @@ function HomeColumn({ id, title, href, empty, children }: { id: string; title: s
   )
 }
 
-/** The agency overview, shown on Analytics: the useful numbers first, then the latest campaigns, posts and invoices side by side. */
+/** The platform overview, shown on Analytics: the useful numbers first, then the latest campaigns, posts and invoices side by side. */
 export function HomeOverview() {
   const router = useRouter()
   const share = useCampaignShare()
@@ -131,33 +130,21 @@ export function HomeOverview() {
     let active = true
     let stop = () => {}
 
-    getCurrentAgencyId()
-      .then((agencyId) => {
-        if (!active) return
-        stop = watchLeads(
-          agencyId,
-          (rows) => {
-            if (active) {
-              setLeads(rows)
-              setLeadsLoading(false)
-            }
-          },
-          (reason) => {
-            console.error("Leads subscription failed", reason)
-            if (active) {
-              setLeads([])
-              setLeadsLoading(false)
-            }
-          },
-        )
-      })
-      .catch((reason) => {
-        console.error("Could not load leads", reason)
+    stop = watchLeads(
+      (rows) => {
+        if (active) {
+          setLeads(rows)
+          setLeadsLoading(false)
+        }
+      },
+      (reason) => {
+        console.error("Leads subscription failed", reason)
         if (active) {
           setLeads([])
           setLeadsLoading(false)
         }
-      })
+      },
+    )
 
     return () => {
       active = false

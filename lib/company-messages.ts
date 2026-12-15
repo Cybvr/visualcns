@@ -4,19 +4,18 @@ import { db } from "./firebase"
 import { tsToMillis } from "./tasks"
 
 /**
- * One message in the conversation between a company's people and the agency.
+ * One message in the conversation between a company's people and VisualCNS.
  * Each company has a single shared thread, so everyone on the company side and
- * everyone at the agency sees the same messages.
+ * everyone at VisualCNS sees the same messages.
  */
 export interface CompanyMessage {
   id: string
-  agencyId: string
   companyId: string
   authorUid: string
   authorName: string
   authorPhotoUrl?: string
   /** Which side of the conversation wrote it. */
-  side: "agency" | "company"
+  side: "platform" | "company"
   body: string
   createdAt?: Timestamp
 }
@@ -26,12 +25,11 @@ export const MAX_MESSAGE_LENGTH = 2000
 
 /** Live thread for a company, oldest first. Calls `onChange` on every update. */
 export function subscribeToCompanyMessages(
-  agencyId: string,
   companyId: string,
   onChange: (messages: CompanyMessage[]) => void,
   onError: (error: Error) => void,
 ): () => void {
-  const q = query(collection(db, COLLECTION_NAME), where("agencyId", "==", agencyId), where("companyId", "==", companyId))
+  const q = query(collection(db, COLLECTION_NAME), where("companyId", "==", companyId))
   return onSnapshot(
     q,
     (snapshot) => {

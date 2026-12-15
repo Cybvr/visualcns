@@ -6,7 +6,7 @@ import { CompanyBanner } from "@/components/company/company-banner"
 import { CompanyDocumentView } from "@/components/dashboard/company-document-view"
 import { DocumentActions } from "@/components/dashboard/document-actions"
 import { Skeleton } from "@/components/ui/skeleton"
-import { getBusinessProfile, type BusinessProfile } from "@/lib/business-profile"
+import { getPublicBusinessProfile, type BusinessProfile } from "@/lib/business-profile"
 import { getCompanyDocument, type CompanyDocument } from "@/lib/company-documents"
 import { getOrganization, type Organization } from "@/lib/organizations"
 import type { Project } from "@/lib/projects"
@@ -31,7 +31,7 @@ export default function SharedDocumentPage() {
         // The header is nice-to-have, so a failure here never hides the document.
         if (!visible) return
         const organization = await getOrganization(visible.companyId).catch(() => null)
-        const profile = await getBusinessProfile(visible.agencyId || organization?.agencyId)
+        const profile = await getPublicBusinessProfile()
         if (!active) return
         if (organization) setOrganization(organization)
         setIssuer(profile)

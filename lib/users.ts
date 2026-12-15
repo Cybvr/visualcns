@@ -12,7 +12,6 @@ import {
   Timestamp,
 } from "firebase/firestore"
 import { db } from "./firebase"
-import { getCurrentAgencyId } from "./agency-scope"
 
 export type UserRole = "admin" | "client" | "superadmin"
 
@@ -31,8 +30,6 @@ export interface AppUser {
   role?: UserRole
   /** Super admins only: where sign-in opens. "company" (default) is their own company page, "admin" the admin area. */
   landingPage?: "company" | "admin"
-  /** Top-level agency boundary. Never infer this from companyId. */
-  agencyId?: string
   company?: string
   /** The user's own dashboard URL segment, e.g. /admin/ada-obi */
   slug?: string
@@ -96,9 +93,9 @@ export function slugifyUser(value: string): string {
 
 export async function getUserBySlug(slug: string): Promise<AppUser | null> {
   if (!slug) return null
-  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME), where("agencyId", "==", await getCurrentAgencyId()), where("slug", "==", slug)))
-  if (snapshot.empty) return null
-  const first = snapshot.docs[0]
+  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME), where("slug", "==", slug)))
+  const first = snapshot.docs.find((item) => Boolean(item.data().role))
+  if (!first) return null
   return { ...(first.data() as object), uid: first.id } as AppUser
 }
 
@@ -135,9 +132,10 @@ export async function uniqueUserSlug(preferred: string, forUid: string): Promise
 }
 
 export async function getUsers(): Promise<AppUser[]> {
-  const agencyId = await getCurrentAgencyId()
-  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME), where("agencyId", "==", agencyId)))
-  return snapshot.docs.map((d) => ({ ...(d.data() as object), uid: d.id })) as AppUser[]
+  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME)))
+  return snapshot.docs
+    .filter((d) => Boolean(d.data().role))
+    .map((d) => ({ ...(d.data() as object), uid: d.id })) as AppUser[]
 }
 
 /**
@@ -146,8 +144,7 @@ export async function getUsers(): Promise<AppUser[]> {
  */
 export async function getUserByCompanyId(companyId: string): Promise<AppUser | null> {
   if (!companyId) return null
-  const agencyId = await getCurrentAgencyId()
-  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME), where("agencyId", "==", agencyId), where("companyId", "==", companyId)))
+  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME), where("companyId", "==", companyId)))
   const client = snapshot.docs.find((item) => item.data().role === "client")
   return client ? { ...(client.data() as object), uid: client.id } as AppUser : null
 }
@@ -155,15 +152,15 @@ export async function getUserByCompanyId(companyId: string): Promise<AppUser | n
 /** Every person who belongs to a workspace, for the company's People tab. */
 export async function getUsersByCompanyId(companyId: string): Promise<AppUser[]> {
   if (!companyId) return []
-  const agencyId = await getCurrentAgencyId()
   const [workspaceUsers, teamUsers] = await Promise.all([
-    getDocs(query(collection(db, COLLECTION_NAME), where("agencyId", "==", agencyId), where("companyId", "==", companyId))),
-    getDocs(query(collection(db, COLLECTION_NAME), where("agencyId", "==", agencyId), where("companyIds", "array-contains", companyId))),
+    getDocs(query(collection(db, COLLECTION_NAME), where("companyId", "==", companyId))),
+    getDocs(query(collection(db, COLLECTION_NAME), where("companyIds", "array-contains", companyId))),
   ])
   const users = new Map<string, AppUser>()
   for (const snapshot of [workspaceUsers, teamUsers]) {
     for (const item of snapshot.docs) {
       const data = item.data()
+      if (!data.role) continue
       users.set(item.id, { ...data, uid: item.id } as AppUser)
     }
   }
@@ -188,10 +185,8 @@ export async function getUser(uid: string): Promise<AppUser | null> {
 
 /** Create a user doc keyed by uid (uid must match the person's Firebase Auth uid). */
 export async function createUser(uid: string, data: Omit<AppUser, "uid" | "createdAt" | "updatedAt">): Promise<void> {
-  const agencyId = await getCurrentAgencyId()
   await setDoc(doc(db, COLLECTION_NAME, uid), {
     ...data,
-    agencyId,
     createdAt: Timestamp.now(),
     updatedAt: Timestamp.now(),
   })
@@ -199,7 +194,6 @@ export async function createUser(uid: string, data: Omit<AppUser, "uid" | "creat
 
 export async function updateUser(uid: string, data: Partial<Omit<AppUser, "uid" | "createdAt">>): Promise<void> {
   const safeData = { ...data }
-  delete safeData.agencyId
   await updateDoc(doc(db, COLLECTION_NAME, uid), {
     ...safeData,
     updatedAt: Timestamp.now(),

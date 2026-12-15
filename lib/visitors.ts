@@ -5,12 +5,11 @@ import type { Subscription } from "./subscription"
 
 /**
  * A person who signed in at a client's front desk. Created only by the
- * /api/visitors route (the tablet has no login), read and signed out by the
- * agency and by the client's own staff.
+ * /api/visitors route (the tablet has no login), read and signed out by
+ * VisualCNS and by the client's own staff.
  */
 export interface Visitor {
   id: string
-  agencyId: string
   companyId: string
   /** The client's name when they signed in, for lists that span every client. */
   companyName?: string
@@ -36,7 +35,6 @@ export interface Visitor {
 
 /** The front-desk tablet link for one company. The key keeps strangers from signing people in. */
 export interface VisitorKiosk {
-  agencyId: string
   companyId: string
   enabled: boolean
   key: string
@@ -47,10 +45,9 @@ const VISITORS = "visitors"
 const KIOSKS = "visitorKiosks"
 
 /** Every visit a company has had, newest first. For the CSV export, which isn't capped like the live list. */
-export async function getAllVisitors(agencyId: string, companyId: string): Promise<Visitor[]> {
+export async function getAllVisitors(companyId: string): Promise<Visitor[]> {
   const snapshot = await getDocs(query(
     collection(db, VISITORS),
-    where("agencyId", "==", agencyId),
     where("companyId", "==", companyId),
     orderBy("signedInAt", "desc"),
   ))
@@ -93,10 +90,9 @@ export function visitorsCsv(visitors: Visitor[]): string {
 }
 
 /** Live list of a company's most recent visitors, newest first. */
-export function watchVisitors(agencyId: string, companyId: string, onChange: (visitors: Visitor[]) => void, onError: (error: Error) => void) {
+export function watchVisitors(companyId: string, onChange: (visitors: Visitor[]) => void, onError: (error: Error) => void) {
   const visitorsQuery = query(
     collection(db, VISITORS),
-    where("agencyId", "==", agencyId),
     where("companyId", "==", companyId),
     orderBy("signedInAt", "desc"),
     limit(200),
@@ -108,9 +104,9 @@ export function watchVisitors(agencyId: string, companyId: string, onChange: (vi
   )
 }
 
-/** Live list of every visitor across the agency's clients, newest first. Admins only. */
-export function watchAgencyVisitors(agencyId: string, onChange: (visitors: Visitor[]) => void, onError: (error: Error) => void) {
-  const visitorsQuery = query(collection(db, VISITORS), where("agencyId", "==", agencyId), orderBy("signedInAt", "desc"), limit(500))
+/** Live list of every visitor across the platform, newest first. Superadmin only. */
+export function watchAllVisitors(onChange: (visitors: Visitor[]) => void, onError: (error: Error) => void) {
+  const visitorsQuery = query(collection(db, VISITORS), orderBy("signedInAt", "desc"), limit(500))
   return onSnapshot(
     visitorsQuery,
     (snapshot) => onChange(snapshot.docs.map((item) => ({ id: item.id, ...item.data() }) as Visitor)),
@@ -154,9 +150,8 @@ function newKioskKey() {
 }
 
 /** Turns the tablet link on or off. Turning it on the first time makes its key. */
-export async function setKioskEnabled(agencyId: string, companyId: string, enabled: boolean, current: VisitorKiosk | null) {
+export async function setKioskEnabled(companyId: string, enabled: boolean, current: VisitorKiosk | null) {
   await setDoc(doc(db, KIOSKS, companyId), {
-    agencyId,
     companyId,
     enabled,
     key: current?.key || newKioskKey(),
@@ -165,8 +160,8 @@ export async function setKioskEnabled(agencyId: string, companyId: string, enabl
 }
 
 /** A new key breaks the old link, e.g. when a tablet goes missing. */
-export async function resetKioskKey(agencyId: string, companyId: string) {
-  await setDoc(doc(db, KIOSKS, companyId), { agencyId, companyId, enabled: true, key: newKioskKey(), updatedAt: Timestamp.now() })
+export async function resetKioskKey(companyId: string) {
+  await setDoc(doc(db, KIOSKS, companyId), { companyId, enabled: true, key: newKioskKey(), updatedAt: Timestamp.now() })
 }
 
 export function kioskUrl(slug: string, key: string) {

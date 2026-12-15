@@ -24,7 +24,6 @@ import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useCachedState } from "@/lib/page-cache"
 import { cn } from "@/lib/utils"
-import { getCurrentAgencyId } from "@/lib/agency-scope"
 import { getExchangeRate } from "@/lib/currency"
 import {
   createInvoice, deleteInvoice, formatMoney, invoiceAmountDue, invoiceListAmount,
@@ -211,8 +210,7 @@ export function DriveLibrary({ mode = "artifacts" }: { mode?: "artifacts" | "inv
   useEffect(() => {
     if (!adminView) return
     let active = true
-    getCurrentAgencyId()
-      .then((agencyId) => moveLegacyNotes(agencyId))
+    moveLegacyNotes()
       .then(() => getCompanyDocuments())
       .then((rows) => { if (active) setDocuments(rows) })
       .catch((error) => console.error("Error moving notes into documents:", error))

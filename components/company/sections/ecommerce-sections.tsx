@@ -1048,7 +1048,7 @@ export function useStoreScope(): StoreScope | null {
   const { company } = useCompanyPage()
   const { appUser } = useAuth()
   if (!company.id) return null
-  return { agencyId: company.agencyId || appUser?.agencyId || "", companyId: company.id, uid: appUser?.uid }
+  return { companyId: company.id, uid: appUser?.uid }
 }
 
 /** Store home and Products share one flow: list, product CRUD, orders, customers, payouts. */
@@ -1149,4 +1149,3 @@ export function PublicStore({ scope }: { scope: StoreScope | null }) {
     </main>
   )
 }
-

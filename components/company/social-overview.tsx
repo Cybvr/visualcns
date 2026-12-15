@@ -207,7 +207,7 @@ export function SocialOverview() {
   async function duplicatePost(post: CampaignCreative) {
     try {
       await addCampaignCreative(
-        { agencyId: post.agencyId, companyId: post.companyId, projectId: post.projectId },
+        { companyId: post.companyId, projectId: post.projectId },
         {
           title: post.title || "Post",
           url: "",
@@ -436,7 +436,7 @@ function localInputValue(date: Date) {
 
 /**
  * Write a post: words, a picture or video, the accounts and when. It goes out
- * as set when the writer may post; otherwise it goes to the agency to approve.
+ * as set when the writer may post; otherwise it goes to the company admin to approve.
  */
 function NewPostDialog({ open, onOpenChange, info, accounts, onSent }: { open: boolean; onOpenChange: (open: boolean) => void; info: SocialAccountsInfo | null; accounts: SocialAccount[]; onSent: () => Promise<void> }) {
   const { company } = useCompanyPage()

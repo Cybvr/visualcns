@@ -31,7 +31,7 @@ export default function CampaignsPage() {
   // On the dashboard, the client's public page is one click from an open campaign.
   const visitHref = mode === "tabs" ? admin?.sharePath : undefined
   const { appUser } = useAuth()
-  // The public page has no admin handle, but the agency's own admins can still create campaigns there.
+  // The public page has no admin handle, but VisualCNS's own admins can still create campaigns there.
   const canCreate = Boolean(admin)
     || appUser?.role === "superadmin"
   const canManageCampaigns = canCreate || worksAt(appUser, company.id)
@@ -299,7 +299,7 @@ export default function CampaignsPage() {
               clientName={company.name}
               clientLogoUrl={company.logoUrl}
               publicTasks={admin ? undefined : publicTasks}
-              /* The agency writes and manages; only the client approves. */
+              /* VisualCNS writes and manages; only the client approves. */
               canEditCampaign={canCreate}
               canReview={!admin && worksAt(appUser, company.id)}
               invoices={invoices.filter((invoice) => invoice.projectId === selectedProject.id)}

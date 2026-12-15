@@ -37,12 +37,11 @@ import { PublishPill, PublishPostDialog } from "@/components/company/publish-pos
 
 interface CampaignCreativesProps {
   creatives: CampaignCreative[]
-  agencyId?: string
   companyId: string
   projectId: string
-  /** The agency: can add, rename, remove and set any status. */
+  /** VisualCNS: can add, rename, remove and set any status. */
   canEdit: boolean
-  /** The client's own people: can edit post text, approve or send back, and suggest posts. The agency sets status instead. */
+  /** The client's own people: can edit post text, approve or send back, and suggest posts. VisualCNS sets status instead. */
   canReview?: boolean
   /** Content has written posts and a review status; media is just files. */
   kind?: "content" | "media"
@@ -100,8 +99,8 @@ export function StatusPill({ status }: { status: string }) {
  * A campaign's Content (written posts and hooks to approve) or its Media
  * (images, videos and links kept with it).
  */
-export function CampaignCreatives({ creatives, agencyId, companyId, projectId, canEdit, canReview = false, kind = "content", library = [], startNew = false, onActionHandled, sharePath, limit }: CampaignCreativesProps) {
-  const scope = { agencyId, companyId, projectId }
+export function CampaignCreatives({ creatives, companyId, projectId, canEdit, canReview = false, kind = "content", library = [], startNew = false, onActionHandled, sharePath, limit }: CampaignCreativesProps) {
+  const scope = { companyId, projectId }
   // Newest post first; the list arrives sorted that way.
   const posts = kind === "content" ? creatives.filter((item) => item.type === "text").slice(0, limit) : []
   const files = creatives.filter((item) => item.type !== "text")
@@ -345,7 +344,7 @@ async function removeCreative(id: string) {
 
 /** A post's picture or video also belongs in the campaign's Media, unless it came from there. */
 export async function addPostMediaToLibrary(
-  scope: { agencyId?: string; companyId: string; projectId: string },
+  scope: { companyId: string; projectId: string },
   media: { url: string; type: "image" | "video" },
   library: Pick<CampaignCreative, "url">[],
 ) {
@@ -797,7 +796,7 @@ function InlinePostEditor({ post, canEdit, canReview, library = [], onMediaChang
 }
 
 /**
- * Write or change a post. The agency sets its picture and status; the client
+ * Write or change a post. VisualCNS sets its picture and status; the client
  * can only change the words.
  */
 function PostDialog({
@@ -811,7 +810,7 @@ function PostDialog({
   post: CampaignCreative | null
   open: boolean
   onClose: () => void
-  scope: { agencyId?: string; companyId: string; projectId: string }
+  scope: { companyId: string; projectId: string }
   canEdit: boolean
   library: CampaignCreative[]
 }) {
@@ -828,7 +827,7 @@ function PostDialog({
   )
 }
 
-function PostForm({ post, scope, canEdit, library, onDone }: { post: CampaignCreative | null; scope: { agencyId?: string; companyId: string; projectId: string }; canEdit: boolean; library: CampaignCreative[]; onDone: () => void }) {
+function PostForm({ post, scope, canEdit, library, onDone }: { post: CampaignCreative | null; scope: { companyId: string; projectId: string }; canEdit: boolean; library: CampaignCreative[]; onDone: () => void }) {
   const [body, setBody] = useState(post?.body ?? "")
   const [status, setStatus] = useState(post ? creativeStatus(post) : "Draft")
   const [plannedPublishAt, setPlannedPublishAt] = useState(localDateTimeValue(post?.plannedPublishAt))
@@ -979,7 +978,7 @@ const STATUS_SHORT: Record<(typeof CREATIVE_STATUSES)[number], string> = {
  * The Media tab: search, Add link and Upload in the toolbar, then the files.
  * Files can also be dropped anywhere on the tab.
  */
-function MediaLibrary({ files, scope, canEdit, startNew = false, onActionHandled }: { files: CampaignCreative[]; scope: { agencyId?: string; companyId: string; projectId: string }; canEdit: boolean; startNew?: boolean; onActionHandled?: () => void }) {
+function MediaLibrary({ files, scope, canEdit, startNew = false, onActionHandled }: { files: CampaignCreative[]; scope: { companyId: string; projectId: string }; canEdit: boolean; startNew?: boolean; onActionHandled?: () => void }) {
   const fileInput = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
@@ -1270,7 +1269,7 @@ function MediaLibrary({ files, scope, canEdit, startNew = false, onActionHandled
   )
 }
 
-function MediaFolderDialog({ folder, open, onOpenChange, scope }: { folder: CampaignCreative | null; open: boolean; onOpenChange: (open: boolean) => void; scope: { agencyId?: string; companyId: string; projectId: string } }) {
+function MediaFolderDialog({ folder, open, onOpenChange, scope }: { folder: CampaignCreative | null; open: boolean; onOpenChange: (open: boolean) => void; scope: { companyId: string; projectId: string } }) {
   const [name, setName] = useState("")
   const [busy, setBusy] = useState(false)
 
@@ -1315,7 +1314,7 @@ function MediaFolderDialog({ folder, open, onOpenChange, scope }: { folder: Camp
 }
 
 /** Adds a link (Figma, Drive, Canva…) to Media. */
-function AddLinkDialog({ open, onOpenChange, scope, folderId }: { open: boolean; onOpenChange: (open: boolean) => void; scope: { agencyId?: string; companyId: string; projectId: string }; folderId?: string }) {
+function AddLinkDialog({ open, onOpenChange, scope, folderId }: { open: boolean; onOpenChange: (open: boolean) => void; scope: { companyId: string; projectId: string }; folderId?: string }) {
   const [link, setLink] = useState("")
   const [name, setName] = useState("")
   const [busy, setBusy] = useState(false)

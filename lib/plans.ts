@@ -416,7 +416,7 @@ export const growthPlanRows: GrowthPlan[] = [
   },
 ]
 
-/** Emails a client company can send a month on each Growth plan. The agency's own staff aren't limited. */
+/** Emails a client company can send a month on each Growth plan. VisualCNS's own staff aren't limited. */
 export const EMAIL_LIMITS = { "growth-free": 100, "growth-pro": 1000, "growth-max": 5000, "growth-ultra": 20000 } as const
 export type GrowthTierId = keyof typeof EMAIL_LIMITS
 

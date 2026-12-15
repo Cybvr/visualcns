@@ -39,7 +39,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
 import { useCachedState } from "@/lib/page-cache"
-import { getCurrentAgencyId } from "@/lib/agency-scope"
 import { createLead, deleteLead, LEAD_STAGES, updateLead, watchLeads, type Lead, type LeadFields, type LeadStage } from "@/lib/leads"
 import { getStatusHistory, type StatusEvent } from "@/lib/status-history"
 import { cn } from "@/lib/utils"
@@ -101,7 +100,7 @@ function formatValue(value: number) {
   return value > 0 ? value.toLocaleString() : ""
 }
 
-/** The agency's sales pipeline as a board. Drag a card to move it to the next stage. */
+/** The platform's sales pipeline as a board. Drag a card to move it to the next stage. */
 export default function LeadsPage() {
   const { user } = useAuth()
   const uid = user?.uid || ""
@@ -120,12 +119,7 @@ export default function LeadsPage() {
     if (!uid) return
     let stop = () => {}
     let cancelled = false
-    getCurrentAgencyId()
-      .then((agencyId) => {
-        if (cancelled) return
-        stop = watchLeads(agencyId, (rows) => { setLeads(rows); setError(false) }, (reason) => { console.error("Leads subscription failed", reason); setError(true) })
-      })
-      .catch(() => setError(true))
+    stop = watchLeads((rows) => { setLeads(rows); setError(false) }, (reason) => { console.error("Leads subscription failed", reason); setError(true) })
     return () => { cancelled = true; stop() }
   }, [uid])
 
@@ -486,7 +480,7 @@ function LeadSheet({ lead, onClose, onSave, onDelete }: { lead: Lead | "new" | n
     if (!lead) return
     if (lead === "new") setForm(EMPTY_FORM)
     else {
-      const { id: _id, agencyId: _agencyId, createdBy: _createdBy, createdAt: _createdAt, updatedAt: _updatedAt, ...fields } = lead
+      const { id: _id, createdBy: _createdBy, createdAt: _createdAt, updatedAt: _updatedAt, ...fields } = lead
       setForm(fields)
     }
   }, [lead])

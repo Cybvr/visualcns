@@ -57,7 +57,7 @@ interface ProjectDetailProps {
   onBack?: () => void
   /** What the sidebar's back link says. */
   backLabel?: string
-  /** Signed-in agency admins on the public page, who can manage people and creatives without the admin view. */
+  /** Signed-in VisualCNS admins on the public page, who can manage people and creatives without the admin view. */
   canEditCampaign?: boolean
   /** The client's own signed-in people, who can edit post text and approve it. */
   canReview?: boolean
@@ -141,18 +141,18 @@ export function ProjectDetail({
   const contentItems = creatives.filter((item) => item.type === "text")
   const campaignMedia = creatives.filter((item) => item.type !== "text")
   const mediaItems = campaignMedia.filter((item) => item.type !== "folder")
-  // Posts saved before their pictures went to Media: copy those over once, when the agency opens the campaign.
+  // Posts saved before their pictures went to Media: copy those over once, when VisualCNS opens the campaign.
   const backfilled = useRef(new Set<string>())
   useEffect(() => {
     if (!creativesLoaded || !canEditCampaign) return
-    const scope = { agencyId: project.agencyId, companyId: project.companyId || companyId, projectId: project.id }
+    const scope = { companyId: project.companyId || companyId, projectId: project.id }
     for (const post of contentItems) {
       if (!post.mediaUrl || backfilled.current.has(post.mediaUrl)) continue
       backfilled.current.add(post.mediaUrl)
       void addPostMediaToLibrary(scope, { url: post.mediaUrl, type: post.mediaType === "video" ? "video" : "image" }, mediaItems)
         .catch((error) => console.error("Error adding post media to Media:", error))
     }
-  }, [creativesLoaded, canEditCampaign, contentItems, mediaItems, project.agencyId, project.companyId, project.id, companyId])
+  }, [creativesLoaded, canEditCampaign, contentItems, mediaItems, project.companyId, project.id, companyId])
   const campaignImage = [
     project.imageUrl,
     project.thumbnailUrl,
@@ -512,7 +512,6 @@ export function ProjectDetail({
                 kind={tab === "media" ? "media" : "content"}
                 creatives={tab === "media" ? campaignMedia : contentItems}
                 library={mediaItems}
-                agencyId={project.agencyId}
                 companyId={project.companyId || companyId}
                 projectId={project.id}
                 canEdit={canEditCampaign}

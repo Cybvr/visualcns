@@ -1,13 +1,11 @@
 import { collection, doc, getDocs, query, runTransaction, Timestamp, where, type Transaction } from "firebase/firestore"
 
 import { auth, db } from "./firebase"
-import { getCurrentAgencyId } from "./agency-scope"
 
 export type StatusHistoryEntity = "task" | "lead"
 
 export interface StatusEvent {
   id: string
-  agencyId: string
   entityType: StatusHistoryEntity
   entityId: string
   fromStatus: string
@@ -55,11 +53,9 @@ export function stageStatusEvent(
  */
 export async function getStatusHistory(entityType: StatusHistoryEntity, entityId: string): Promise<StatusEvent[]> {
   if (!entityId) return []
-  const agencyId = await getCurrentAgencyId()
   const snapshot = await getDocs(
     query(
       collection(db, COLLECTION_NAME),
-      where("agencyId", "==", agencyId),
       where("entityType", "==", entityType),
       where("entityId", "==", entityId),
     ),
@@ -79,7 +75,6 @@ export async function updateWithStatusEvent<T extends Record<string, unknown>>(p
   getNextStatus: (changes: T) => string | undefined
   eventData?: Partial<Pick<StatusEvent, "companyId" | "projectId">>
 }) {
-  const agencyId = await getCurrentAgencyId()
   const changedBy = auth.currentUser?.uid
   if (!changedBy) throw new Error("Please sign in again.")
   return runTransaction(db, async (transaction) => {
@@ -94,7 +89,6 @@ export async function updateWithStatusEvent<T extends Record<string, unknown>>(p
     transaction.update(sourceRef, { ...params.changes, updatedAt })
     if (toStatus && toStatus !== fromStatus) {
       stageStatusEvent(transaction, {
-        agencyId,
         entityType: params.entityType,
         entityId: params.id,
         fromStatus,

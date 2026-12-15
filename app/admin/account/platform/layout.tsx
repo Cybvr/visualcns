@@ -3,6 +3,6 @@ import type { ReactNode } from "react"
 
 export const metadata: Metadata = { title: "Platform settings" }
 
-export default function AgencyLayout({ children }: { children: ReactNode }) {
+export default function PlatformLayout({ children }: { children: ReactNode }) {
   return children
 }

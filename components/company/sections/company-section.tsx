@@ -55,7 +55,7 @@ function AssetsSection() {
 /** On the dashboard this tab is called Home: two sections, Profile and Team. */
 function HomeActivitySection() {
   const { mode, company, canSeeVisitors, admin } = useCompanyPage()
-  // Only the company's own people and its agency can see or edit its Google listing.
+  // Only the company's own people and VisualCNS can see or edit its Google listing.
   const google = canSeeVisitors ? <GoogleBusinessCard
     companyId={company.id}
     about={companyAbout(company)}

@@ -10,8 +10,7 @@ import {
   updateOrganization,
   type Organization,
 } from "./organizations"
-import { ensureCurrentAgency, getAgency, type Agency } from "./agencies"
-import { getCurrentAgencyId } from "./agency-scope"
+import { ensurePlatformSettings, getPlatformSettings, type PlatformSettings } from "./platform-settings"
 
 const COLLECTION_NAME = "settings"
 const DOC_ID = "business"
@@ -21,7 +20,7 @@ export interface BusinessProfile extends InvoiceParty {
   invoicePaymentTermsDays?: number
   invoiceNotes?: string
   invoicePaymentInstructions?: string
-  /** How Ngai should write for this agency: tone, sign-off, layout habits. */
+  /** How Ngai should write for this platform: tone, sign-off, layout habits. */
   ngaiStyle?: string
 }
 
@@ -74,23 +73,23 @@ function organizationProfile(organization: Organization): BusinessProfile {
  * organization is canonical; the legacy settings document is read only until
  * an admin signs in and the one-time migration completes.
  */
-async function getPublicBusinessProfile(agencyId: string): Promise<BusinessProfile | null> {
-  const response = await fetch(`/api/agency/issuer?agencyId=${encodeURIComponent(agencyId)}`, { cache: "no-store" })
+/** The public profile for share pages and documents, readable without signing in. */
+export async function getPublicBusinessProfile(): Promise<BusinessProfile | null> {
+  const response = await fetch("/api/platform/issuer", { cache: "no-store" })
   if (!response.ok) return null
   const data = await response.json() as { profile?: Partial<BusinessProfile> }
   return data.profile ? asBusinessProfile(data.profile) : null
 }
 
-export async function getBusinessProfile(agencyId?: string): Promise<BusinessProfile> {
+export async function getBusinessProfile(): Promise<BusinessProfile> {
   try {
-    if (agencyId) return (await getPublicBusinessProfile(agencyId)) ?? { ...INVOICE_ISSUER }
     const owner = await getOwnerOrganization()
     if (owner) {
-      const agency = await getAgency().catch(() => null)
+      const settings = await getPlatformSettings().catch(() => null)
       return {
         ...organizationProfile(owner),
-        name: agency?.name || owner.name,
-        logoUrl: agency?.logoUrl || owner.logoUrl,
+        name: settings?.name || owner.name,
+        logoUrl: settings?.logoUrl || owner.logoUrl,
       }
     }
 
@@ -98,7 +97,7 @@ export async function getBusinessProfile(agencyId?: string): Promise<BusinessPro
     return legacy ? asBusinessProfile(legacy) : { ...INVOICE_ISSUER }
   } catch (error) {
     try {
-      const publicProfile = await getPublicBusinessProfile(agencyId || await getCurrentAgencyId())
+      const publicProfile = await getPublicBusinessProfile()
       if (publicProfile) return publicProfile
     } catch { /* A missing public profile keeps the existing fallback. */ }
     console.error("Error loading business profile:", error)
@@ -112,7 +111,7 @@ export async function getBusinessProfile(agencyId?: string): Promise<BusinessPro
  * then the legacy settings document is removed.
  */
 export async function ensureAdminBusinessOrganization(seed: AdminBusinessSeed): Promise<Organization> {
-  await ensureCurrentAgency(seed.name || "VisualHQ workspace")
+  await ensurePlatformSettings(seed.name || "VisualCNS workspace")
   const [currentOwner, legacy] = await Promise.all([getOwnerOrganization(), getLegacyBusinessProfile()])
 
   if (currentOwner) {
@@ -174,16 +173,16 @@ export async function updateBusinessProfile(data: Partial<BusinessProfile>): Pro
   await updateOrganization(owner.id, data)
 }
 
-/** Save the agency brand and document issuer/defaults together. */
-export async function updateAgencyBusinessSettings(
-  agencyData: Partial<Pick<Agency, "name" | "logoUrl" | "primaryColor" | "accentColor" | "subdomain" | "senderEmail">>,
+/** Save the platform brand and document issuer/defaults together. */
+export async function updatePlatformBusinessSettings(
+  settingsData: Partial<Pick<PlatformSettings, "name" | "logoUrl" | "primaryColor" | "accentColor" | "subdomain" | "senderEmail">>,
   businessData: Partial<BusinessProfile>,
 ): Promise<void> {
-  const [agencyId, owner] = await Promise.all([getCurrentAgencyId(), getOwnerOrganization()])
-  if (!owner) throw new Error("The agency business profile has not been created yet.")
+  const owner = await getOwnerOrganization()
+  if (!owner) throw new Error("The platform business profile has not been created yet.")
   const batch = writeBatch(db)
   const updatedAt = Timestamp.now()
-  batch.set(doc(db, "platform", "settings"), { ...agencyData, updatedAt }, { merge: true })
-  batch.set(doc(db, "organizations", owner.id), { ...businessData, agencyId, updatedAt }, { merge: true })
+  batch.set(doc(db, "platform", "settings"), { ...settingsData, updatedAt }, { merge: true })
+  batch.set(doc(db, "organizations", owner.id), { ...businessData, updatedAt }, { merge: true })
   await batch.commit()
 }

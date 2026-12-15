@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { MAX_KNOWLEDGE_LENGTH } from "@/lib/ngai-knowledge"
 import { getNgaiKnowledge, saveNgaiKnowledge } from "@/lib/ngai-knowledge-store"
 
-/** What Ngai knows about the agency. Clients' answers come from here. */
+/** What Ngai knows about VisualCNS. Clients' answers come from here. */
 export default function NgaiKnowledgePage() {
   const { isAdmin, loading: authLoading } = useAuth()
   const [content, setContent] = useState("")

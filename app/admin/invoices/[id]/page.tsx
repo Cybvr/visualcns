@@ -72,7 +72,7 @@ function ClientInvoice({ id }: { id: string }) {
   )
 }
 
-/** The agency gets the invoice open in the one Ngai UI; a client gets the read-only invoice. */
+/** VisualCNS gets the invoice open in the one Ngai UI; a client gets the read-only invoice. */
 export default function InvoiceDetailPage() {
   const params = useParams<{ id: string }>()
   // The workspace updates the address as items open and close; the page keeps what it started with.
