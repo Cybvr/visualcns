@@ -37,13 +37,21 @@ function CompanyLoadingShell({ progress }: { progress: number }) {
 
 /** Signed in, but this company is not theirs. */
 function NoAccess() {
+  const { user, appUser, isViewingAs, stopViewingAs } = useAuth()
+  const account = appUser?.email || user?.email || "this account"
   return (
     <main className="mx-auto flex min-h-svh max-w-xl flex-col justify-center px-6">
-      <h1 className="text-xl font-semibold">You don&apos;t have access to this company</h1>
+      <h1 className="text-xl font-semibold">{!appUser ? "Couldn’t load your account profile" : "You don’t have access to this company"}</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        This dashboard belongs to another company. Open your own from the menu, or sign in with an account that is part of it.
+        {isViewingAs ? `You’re viewing this dashboard as ${account}.` : `Signed in as ${account}.`}
       </p>
-      <Link href="/" className="mt-6 text-sm font-medium text-primary underline-offset-4 hover:underline">Back to VisualCNS</Link>
+      {isViewingAs ? (
+        <button type="button" className="mt-6 self-start text-sm font-medium text-primary" onClick={stopViewingAs}>Return to my account</button>
+      ) : !appUser ? (
+        <button type="button" className="mt-6 self-start text-sm font-medium text-primary" onClick={() => window.location.reload()}>Retry loading profile</button>
+      ) : (
+        <Link href="/dashboard" className="mt-6 text-sm font-medium text-primary underline-offset-4 hover:underline">Open my dashboard</Link>
+      )}
     </main>
   )
 }

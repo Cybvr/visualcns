@@ -249,7 +249,14 @@ export async function upsertUserOnLogin(profile: {
     base.slug = `${preferred.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "user"}-${profile.uid}`
   }
 
-  await setDoc(ref, base, { merge: true })
+  try {
+    await setDoc(ref, base, { merge: true })
+  } catch (error) {
+    // Returning users can open their workspace even if refreshing profile metadata fails.
+    if (!existing.exists() || !existingData.role || existing.metadata.fromCache) throw error
+    console.warn("Could not refresh sign-in profile metadata", error)
+    return { ...existingData, uid: existing.id } as AppUser
+  }
 
   const after = await getDoc(ref)
   return after.exists() ? ({ ...(after.data() as object), uid: after.id } as AppUser) : null
