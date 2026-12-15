@@ -2,11 +2,22 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:
 import { FieldValue } from "firebase-admin/firestore"
 import { adminServices } from "@/lib/firebase-admin"
 
-const MASTER_KEY = createHash("sha256").update(process.env.AGENCY_SECRETS_KEY || process.env.FIREBASE_PRIVATE_KEY || "visualhq-agency-secrets").digest()
+/**
+ * The Firebase key's line breaks load as literal "\\n" on Vercel but as real ones from
+ * .env.local, so the same key hashes differently. Always write with the Vercel form, and
+ * still read values written with the other.
+ */
+function masterKeys() {
+  const firebaseKey = (process.env.FIREBASE_PRIVATE_KEY || "").replace(/\\n/g, "\n")
+  const sources = [process.env.AGENCY_SECRETS_KEY, firebaseKey.replace(/\n/g, "\\n"), firebaseKey].filter((source): source is string => Boolean(source))
+  return (sources.length ? sources : ["visualhq-agency-secrets"]).map((source) => createHash("sha256").update(source).digest())
+}
+
+const MASTER_KEYS = masterKeys()
 
 function encrypt(value: string) {
   const iv = randomBytes(12)
-  const cipher = createCipheriv("aes-256-gcm", MASTER_KEY, iv)
+  const cipher = createCipheriv("aes-256-gcm", MASTER_KEYS[0], iv)
   const encrypted = Buffer.concat([cipher.update(value, "utf8"), cipher.final()])
   return `${iv.toString("base64url")}.${cipher.getAuthTag().toString("base64url")}.${encrypted.toString("base64url")}`
 }
@@ -14,9 +25,17 @@ function encrypt(value: string) {
 function decrypt(value: string) {
   const [ivValue, tagValue, encryptedValue] = value.split(".")
   if (!ivValue || !tagValue || !encryptedValue) return ""
-  const decipher = createDecipheriv("aes-256-gcm", MASTER_KEY, Buffer.from(ivValue, "base64url"))
-  decipher.setAuthTag(Buffer.from(tagValue, "base64url"))
-  return Buffer.concat([decipher.update(Buffer.from(encryptedValue, "base64url")), decipher.final()]).toString("utf8")
+  let failure: unknown
+  for (const key of MASTER_KEYS) {
+    try {
+      const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(ivValue, "base64url"))
+      decipher.setAuthTag(Buffer.from(tagValue, "base64url"))
+      return Buffer.concat([decipher.update(Buffer.from(encryptedValue, "base64url")), decipher.final()]).toString("utf8")
+    } catch (error) {
+      failure = error
+    }
+  }
+  throw failure
 }
 
 /** Encrypt a value for storing outside the agencySecrets collection (e.g. a company's own OAuth token). Uses the same master key. */
