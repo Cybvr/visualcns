@@ -284,8 +284,15 @@ export async function ga4WebsiteReport(companyId: string, days: 7 | 30 | 90) {
     ] }),
   })
   type Row = { dimensionValues?: { value?: string }[]; metricValues?: { value?: string }[] }
-  const data = await response.json().catch(() => ({})) as { reports?: { rows?: Row[] }[] }
-  if (!response.ok || !data.reports) throw new GoogleRefused("Couldn't load website analytics. Check the Google connection and property access.", 502)
+  const data = await response.json().catch(() => ({})) as { reports?: { rows?: Row[] }[]; error?: { status?: string; message?: string } }
+  if (!response.ok || !data.reports) {
+    console.error("Google Analytics Data API report failed", { status: response.status, googleStatus: data.error?.status, message: data.error?.message })
+    if (data.error?.message?.includes("SERVICE_DISABLED") || /API has not been used|API is disabled/i.test(data.error?.message || "")) {
+      throw new GoogleRefused("Google Analytics Data API is disabled for the connected Google Cloud project. Enable it, then try again.", 502)
+    }
+    if (response.status === 403) throw new GoogleRefused("Google denied access to this report. Check the connected account's access to the selected property and that the Analytics Data API is enabled.", 502)
+    throw new GoogleRefused("Couldn't load website analytics. The server logs contain Google's error details.", 502)
+  }
   const rows = (index: number) => data.reports?.[index]?.rows ?? []
   const totals = rows(0)
   const values = (row?: Row) => (row?.metricValues ?? []).map((v) => Number(v.value || 0))
