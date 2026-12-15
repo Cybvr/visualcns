@@ -3,11 +3,11 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentProps, type ComponentType, type CSSProperties, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { ArrowLeft, ArrowUpRight, BarChart3, Blocks, Check, ChevronDown, CirclePlus, MoreVertical, X, Inbox as InboxIcon, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
+import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, Inbox as InboxIcon, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
 
 import { CompanyNgaiProvider } from "@/components/agent/ngai"
 import { NgaiMark } from "@/components/agent/ngai-mark"
-import { CampaignsMark, ContactsMark, EcommerceMark, FinanceMark, InboxMark, MarketingMark, SitesMark } from "@/components/brand/product-marks"
+import { CampaignsMark, ContactsMark, EcommerceMark, FinanceMark, InboxMark, MarketingMark, PluginsMark, SitesMark } from "@/components/brand/product-marks"
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { CompanySearch } from "@/components/company/company-search"
@@ -78,7 +78,7 @@ const SUBMENU_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   payouts: Wallet,
   bank: Landmark,
   billings: CreditCard,
-  plugins: Blocks,
+  plugins: PluginsMark,
   "security-home": House,
   visitors: Users,
 }

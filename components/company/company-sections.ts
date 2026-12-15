@@ -1,4 +1,6 @@
-import { Image as ImageIcon, Activity, Blocks, Inbox, BadgeDollarSign, Building2, Mail, Bot, Contact, CreditCard, FileText, Fingerprint, Globe, Info, Landmark, Link2, ListTodo, Megaphone, Package, Plus, Receipt, Share2, Store, Swords, Tag, TrendingUp, Users, UsersRound, Wallet } from "lucide-react"
+import { Image as ImageIcon, Activity, Inbox, BadgeDollarSign, Building2, Mail, Bot, Contact, CreditCard, FileText, Fingerprint, Globe, Info, Landmark, Link2, ListTodo, Megaphone, Package, Plus, Receipt, Share2, Store, Swords, Tag, TrendingUp, Users, UsersRound, Wallet } from "lucide-react"
+
+import { PluginsMark } from "@/components/brand/product-marks"
 
 /** The sections of a company page, in menu order. Plain module so server routes can check a section too. */
 export const COMPANY_SECTIONS = [
@@ -43,7 +45,7 @@ export const COMPANY_SECTIONS = [
   { key: "billings", label: "Billing", icon: CreditCard },
   { key: "customers", label: "Customers", icon: Contact },
   // Connectors and skills the company installs into its dashboard. Prototype page for now.
-  { key: "plugins", label: "Plugins", icon: Blocks },
+  { key: "plugins", label: "Plugins", icon: PluginsMark },
   { key: "visitors", label: "Security", icon: Fingerprint },
 ] as const
 

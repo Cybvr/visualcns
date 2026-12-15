@@ -90,6 +90,16 @@ export function ContactsMark(props: MarkProps) {
   )
 }
 
+/** Plugins: two overlapping rounded blocks. */
+export function PluginsMark(props: MarkProps) {
+  return (
+    <Mark {...props}>
+      <rect x="12" y="14" width="46" height="46" rx="12" fill="#8a5cff" style={blend} />
+      <rect x="40" y="40" width="48" height="46" rx="12" fill="#19c8ff" style={blend} />
+    </Mark>
+  )
+}
+
 /** eCommerce: a shopping bag with its handle over the top. */
 export function EcommerceMark(props: MarkProps) {
   return (
