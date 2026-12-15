@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 
 import { adminServices } from "@/lib/firebase-admin"
+import { worksAt } from "@/lib/company-membership"
 
 export async function resolveEmailCaller(request: Request, companyIdParam = "") {
   const authorization = request.headers.get("authorization")
@@ -13,7 +14,7 @@ export async function resolveEmailCaller(request: Request, companyIdParam = "") 
   const agencyId = typeof account?.agencyId === "string" ? account.agencyId.trim() : ""
   const isAdmin = account?.role === "admin" || account?.role === "superadmin"
   const companyId = companyIdParam.trim()
-  if (!agencyId || (!isAdmin && (!companyId || account?.companyId !== companyId))) {
+  if (!agencyId || (!isAdmin && (!companyId || !worksAt(account, companyId)))) {
     return { error: NextResponse.json({ error: "You don't have access to this inbox." }, { status: 403 }) }
   }
   if (companyId) {

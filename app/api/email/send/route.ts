@@ -13,6 +13,7 @@ import { MAX_EMAIL_ATTACHMENTS, MAX_EMAIL_ATTACHMENT_BYTES, MAX_EMAIL_ATTACHMENT
 import { SITE_ORIGIN, X_URL, LINKEDIN_URL, absoluteWebUrl, brandedEmail, escapeHtml, extractEmailAddress, normalizeEmailAddress, safeBrandValue } from "@/lib/server/email-branding"
 import { getGmailMessage, gmailSenders, hasGmailConnection, sendGmailMessage } from "@/lib/server/google-gmail"
 import { releaseEmails, reserveEmails } from "@/lib/server/email-limits"
+import { worksAt } from "@/lib/company-membership"
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MAX_CC = 20
@@ -315,7 +316,7 @@ export async function GET(request: Request) {
     // Admins can open any sent email; everyone else only their company's.
     if (!isAdmin) {
       const record = (await caller.db.collection("emailMessages").doc(emailId).get()).data()
-      if (record?.agencyId !== agencyId || record?.companyId !== caller.data.companyId) {
+      if (record?.agencyId !== agencyId || !worksAt(caller.data, record?.companyId)) {
         return NextResponse.json({ error: "The sent email could not be loaded." }, { status: 404 })
       }
     }
@@ -504,7 +505,7 @@ export async function POST(request: Request) {
   const agencyId = requireAgencyId(caller.data)
   const callerIsAdmin = caller.data.role === "admin" || caller.data.role === "superadmin"
   const scopedCompanyId = context.companyId || (!callerIsAdmin ? String(caller.data.companyId || "") : "")
-  if (scopedCompanyId && !callerIsAdmin && caller.data.companyId !== scopedCompanyId) {
+  if (scopedCompanyId && !callerIsAdmin && !worksAt(caller.data, scopedCompanyId)) {
     return NextResponse.json({ error: "You don't have access to this company." }, { status: 403 })
   }
   const scopedOrg = scopedCompanyId ? (await caller.db.collection("organizations").doc(scopedCompanyId).get()).data() : undefined
@@ -821,7 +822,7 @@ export async function POST(request: Request) {
   }
 
   // Client companies send within their plan's monthly allowance; the agency's own staff aren't limited.
-  const limitedCompany = caller && !callerIsAdmin ? String(caller.data.companyId || "") : ""
+  const limitedCompany = caller && !callerIsAdmin ? scopedCompanyId : ""
   const emailCount = recipients.length + cc.length
   if (limitedCompany) {
     const allowance = await reserveEmails(caller.db, limitedCompany, emailCount).catch(() => null)

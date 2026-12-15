@@ -7,6 +7,7 @@ import { toast } from "sonner"
 
 import { useOptionalAgent } from "@/components/agent/agent-context"
 import { useAuth } from "@/components/auth-provider"
+import { worksAt } from "@/lib/company-membership"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { PageActions } from "@/components/company/page-actions"
 import { Button } from "@/components/ui/button"
@@ -34,7 +35,7 @@ export default function CampaignsPage() {
   const canCreate = Boolean(admin)
     || appUser?.role === "superadmin"
     || (appUser?.role === "admin" && Boolean(appUser.agencyId) && appUser.agencyId === company.agencyId)
-  const canManageCampaigns = canCreate || appUser?.companyId === company.id
+  const canManageCampaigns = canCreate || worksAt(appUser, company.id)
   const canDeleteCampaigns = canCreate
   const [addedProjects, setAddedProjects] = useState<Project[]>([])
   const [removedProjectIds, setRemovedProjectIds] = useState<string[]>([])
@@ -301,7 +302,7 @@ export default function CampaignsPage() {
               publicTasks={admin ? undefined : publicTasks}
               /* The agency writes and manages; only the client approves. */
               canEditCampaign={canCreate}
-              canReview={!admin && appUser?.companyId === company.id}
+              canReview={!admin && worksAt(appUser, company.id)}
               invoices={invoices.filter((invoice) => invoice.projectId === selectedProject.id)}
               onProjectPatched={patchSelected}
               onBack={closeCampaign}

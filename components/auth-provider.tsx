@@ -92,10 +92,10 @@ type AuthContextValue = {
   viewAsUser: (target: AppUser) => void
   /** Stop previewing and return to the admin's own account. */
   stopViewingAs: () => void
-  signUpWithEmail: (name: string, email: string, password: string, agencyName?: string, createWorkspace?: boolean, keepSignedIn?: boolean) => Promise<void>
+  signUpWithEmail: (name: string, email: string, password: string, keepSignedIn?: boolean) => Promise<void>
   signInWithEmail: (email: string, password: string, keepSignedIn?: boolean) => Promise<void>
-  signInWithGoogle: (agencyName?: string, createWorkspace?: boolean, workspaceId?: string, keepSignedIn?: boolean) => Promise<void>
-  createCompany: (companyName: string, details?: { website?: string }) => Promise<{ slug: string; existing: boolean; leadEventId?: string }>
+  signInWithGoogle: (keepSignedIn?: boolean) => Promise<void>
+  createCompany: (companyName: string, details?: { website?: string; additionalCompany?: boolean }) => Promise<{ slug: string; existing: boolean; leadEventId?: string }>
   signOut: () => Promise<void>
 }
 
@@ -198,50 +198,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return unsubscribe
   }, [])
 
-  async function signInWithGoogle(agencyName = "", createWorkspace = false, workspaceId = "", keepSignedIn = true) {
+  async function signInWithGoogle(keepSignedIn = true) {
     await setPersistence(auth, keepSignedIn ? browserLocalPersistence : browserSessionPersistence)
     const authenticatedUser = (await signInWithPopup(auth, googleProvider)).user
     sendLoginAlert(authenticatedUser)
-    if (workspaceId) {
-      const idToken = await authenticatedUser.getIdToken()
-      const response = await fetch("/api/auth/workspaces", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${idToken}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ workspaceId }),
-      })
-      const data = await response.json() as { error?: string; status?: string }
-      if (!response.ok) throw new Error(data.error || "Could not join organization")
-      const doc = await upsertUserOnLogin({
-        uid: authenticatedUser.uid,
-        email: authenticatedUser.email,
-        displayName: authenticatedUser.displayName,
-        photoURL: authenticatedUser.photoURL,
-      })
-      setRealAppUser(doc)
-      setAgencyStatus((data.status as AgencyStatus | undefined) || "trial")
-      return
-    }
-    if (createWorkspace) {
-      const doc = await upsertUserOnLogin({
-        uid: authenticatedUser.uid,
-        email: authenticatedUser.email,
-        displayName: authenticatedUser.displayName,
-        photoURL: authenticatedUser.photoURL,
-        agencyName,
-        createWorkspace: true,
-      })
-      if (doc?.role === "admin" || doc?.role === "superadmin") {
-        primeCurrentAgencyId(authenticatedUser.uid, doc.agencyId)
-        await ensureAdminBusinessOrganization({
-          id: doc.companyId || doc.uid,
-          name: doc.company || agencyName || doc.displayName || undefined,
-          email: doc.email || undefined,
-          logoUrl: doc.photoURL || undefined,
-        })
-      }
-      setRealAppUser(doc)
-      setAgencyStatus("trial")
-    }
   }
 
   async function signInWithEmail(email: string, password: string, keepSignedIn = true) {
@@ -250,7 +210,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sendLoginAlert(credential.user)
   }
 
-  async function signUpWithEmail(name: string, email: string, password: string, agencyName = "", createWorkspace = false, keepSignedIn = true) {
+  async function signUpWithEmail(name: string, email: string, password: string, keepSignedIn = true) {
     await setPersistence(auth, keepSignedIn ? browserLocalPersistence : browserSessionPersistence)
     const credential = await createUserWithEmailAndPassword(auth, email, password)
     const displayName = name.trim()
@@ -264,23 +224,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       email: credential.user.email,
       displayName,
       photoURL: credential.user.photoURL,
-      agencyName: createWorkspace ? agencyName : undefined,
-      createWorkspace,
     })
-    if (createWorkspace && (doc?.role === "admin" || doc?.role === "superadmin")) {
-      primeCurrentAgencyId(credential.user.uid, doc.agencyId)
-      await ensureAdminBusinessOrganization({
-        id: doc.companyId || doc.uid,
-        name: doc.company || agencyName || displayName || undefined,
-        email: doc.email || undefined,
-        logoUrl: doc.photoURL || undefined,
-      })
-    }
     setRealAppUser(doc)
-    if (createWorkspace) setAgencyStatus("trial")
   }
 
-  async function createCompany(companyName: string, details?: { website?: string }) {
+  async function createCompany(companyName: string, details?: { website?: string; additionalCompany?: boolean }) {
     const current = auth.currentUser
     if (!current) throw new Error("Please sign in again.")
     const response = await fetch("/api/signup", {
@@ -290,6 +238,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })
     const data = (await response.json().catch(() => ({}))) as { slug?: string; existing?: boolean; leadEventId?: string; error?: string }
     if (!response.ok || !data.slug) throw new Error(data.error || "We couldn't set up your company. Try again.")
+    if (details?.additionalCompany) setRealAppUser(await getUser(current.uid))
     return { slug: data.slug, existing: data.existing === true, leadEventId: data.leadEventId }
   }
 

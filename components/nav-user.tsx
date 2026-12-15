@@ -28,7 +28,7 @@ import {
 
 export function NavUser({ variant = "sidebar", accountLabel = "Account", accountHref = "/admin/account", backToDashboard = false }: { variant?: "sidebar" | "header"; accountLabel?: string; accountHref?: string; backToDashboard?: boolean }) {
   const { isMobile } = useSidebar()
-  const { user, appUser, isAdmin, isViewingAs, stopViewingAs, signOut } = useAuth()
+  const { user, appUser, role, isAdmin, isViewingAs, stopViewingAs, signOut } = useAuth()
   const { resolvedTheme, setTheme } = useTheme()
   const [themeReady, setThemeReady] = useState(false)
   const [ownPageHref, setOwnPageHref] = useState("")
@@ -46,7 +46,7 @@ export function NavUser({ variant = "sidebar", accountLabel = "Account", account
 
   const name = appUser?.displayName || appUser?.company || user?.displayName || "Account"
   const email = appUser?.email || user?.email || ""
-  const role = userRoleLabel(appUser?.role)
+  const roleLabel = role === "superadmin" ? userRoleLabel(appUser?.role) : null
   const photoURL = appUser?.photoURL || user?.photoURL
   const initials =
     name
@@ -71,7 +71,7 @@ export function NavUser({ variant = "sidebar", accountLabel = "Account", account
           <div className="grid flex-1 text-left text-sm leading-tight">
             <span className="truncate font-medium">{name}</span>
             <span className="truncate text-xs">{email}</span>
-            <span className="truncate text-xs text-muted-foreground">{role}</span>
+            {roleLabel && <span className="truncate text-xs text-muted-foreground">{roleLabel}</span>}
             {isViewingAs && <span className="truncate text-[10px] text-amber-700">Viewing as {appUser?.role === "client" ? "client" : "admin"}</span>}
           </div>
         </div>
@@ -151,7 +151,7 @@ export function NavUser({ variant = "sidebar", accountLabel = "Account", account
               </Avatar>
               <div className="grid flex-1 text-left text-[14px] font-medium leading-5 text-muted-foreground">
                 <span className="truncate font-medium">{name}</span>
-                <span className="truncate text-[13px] leading-4">{role}</span>
+                {roleLabel && <span className="truncate text-[13px] leading-4">{roleLabel}</span>}
               </div>
               <ChevronsUpDown className="ml-auto size-4" />
             </SidebarMenuButton>

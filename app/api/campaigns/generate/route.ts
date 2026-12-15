@@ -4,6 +4,7 @@ import OpenAI from "openai"
 import { FieldValue, Timestamp } from "firebase-admin/firestore"
 
 import { adminServices } from "@/lib/firebase-admin"
+import { worksAt } from "@/lib/company-membership"
 import { requireAgencyId } from "@/lib/require-agency-id"
 import { getAgencySecret, recordAgencyUsage } from "@/lib/server/agency-secrets"
 import { ensureSubscription } from "@/lib/server/paystack"
@@ -192,7 +193,7 @@ export async function POST(request: Request) {
   }
   const role = String(user.role || "")
   const isAgency = role === "superadmin" || (role === "admin" && user.agencyId === agencyId)
-  const isClient = user.agencyId === agencyId && user.companyId === project.companyId
+  const isClient = user.agencyId === agencyId && worksAt(user, project.companyId)
   if (!isAgency && !isClient) return json({ error: "You can't change this campaign." }, 403)
 
   // Ngai is on every plan, the free one included. A client's first use starts their trial.

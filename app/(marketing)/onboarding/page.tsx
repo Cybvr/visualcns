@@ -69,7 +69,10 @@ export default function OnboardingPage() {
     setSaving(true)
     setError("")
     try {
-      const { slug, existing, leadEventId } = await createCompany(companyName.trim(), { website: normalizedWebsite })
+      const { slug, existing, leadEventId } = await createCompany(companyName.trim(), {
+        website: normalizedWebsite,
+        additionalCompany: new URLSearchParams(window.location.search).get("mode") === "add-company",
+      })
       if (!existing) trackMetaLead(leadEventId)
       router.replace(returnTo || `/dashboard/${encodeURIComponent(slug)}`)
     } catch (err) {

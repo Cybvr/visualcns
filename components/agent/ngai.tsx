@@ -17,6 +17,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
+import { worksAt } from "@/lib/company-membership"
 
 /**
  * What Ngai is looking at. "app" uses the dashboard's shared conversation, so
@@ -351,7 +352,7 @@ function useCompanyAccess() {
   // `appUser` can be the client an admin is viewing as, so use the signed-in
   // role for authority and keep regular admins inside their own agency.
   const isAgencyAdmin = role === "superadmin" || (role === "admin" && Boolean(appUser?.agencyId) && appUser?.agencyId === company.agencyId)
-  const isMember = Boolean(appUser?.companyId) && appUser?.companyId === company.id
+  const isMember = worksAt(appUser, company.id)
   return {
     allowed: isMember || canManageTeam || isAgencyAdmin,
     page,

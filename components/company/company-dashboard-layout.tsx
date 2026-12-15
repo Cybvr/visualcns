@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useParams, usePathname, useRouter } from "next/navigation"
 
 import { AuthProvider, useAuth } from "@/components/auth-provider"
+import { worksAt } from "@/lib/company-membership"
 import { AppEntryLoader } from "@/components/app-entry-loader"
 import { CompanyPageProvider } from "@/components/company/company-page-context"
 import { CompanyProfileShell } from "@/components/company/company-profile-shell"
@@ -56,7 +57,7 @@ function CompanyDashboard({ children }: { children: ReactNode }) {
   // The agency's own admins get the same menus and edit controls here as on the dashboard.
   const agencyAdmin = !isImpersonating && (role === "superadmin" || (role === "admin" && Boolean(appUser?.agencyId) && appUser?.agencyId === organization?.agencyId))
   // The company's own staff, whatever their role.
-  const member = Boolean(appUser && workspaceId && (appUser.companyId === workspaceId || (appUser.companyIds ?? []).includes(workspaceId)))
+  const member = worksAt(appUser, workspaceId)
   const retried = useRef(false)
 
   // A permission error means this viewer doesn't belong on this company page:

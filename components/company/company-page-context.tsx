@@ -17,6 +17,7 @@ import type { CompanyLink, PublicTeamMember } from "@/lib/organizations"
 import type { Project } from "@/lib/projects"
 import { deleteTask, getPublicTasksByCompanyId, getTasks, tsToMillis, updateTask, type Task } from "@/lib/tasks"
 import type { AppUser } from "@/lib/users"
+import { worksAt } from "@/lib/company-membership"
 
 export { COMPANY_SECTIONS, isCompanySection, type CompanySectionKey } from "@/components/company/company-sections"
 
@@ -172,7 +173,7 @@ export function CompanyPageProvider({
   const canSeeVisitors = isAdmin
     || appUser?.role === "superadmin"
     || (appUser?.role === "admin" && Boolean(appUser.agencyId) && appUser.agencyId === company.agencyId)
-    || (Boolean(appUser?.companyId) && appUser?.companyId === company.id)
+    || worksAt(appUser, company.id)
   const sections = useMemo(() => {
     // Tasks and media live inside each campaign, so they have no menu entry of their own.
     const visible = COMPANY_SECTIONS

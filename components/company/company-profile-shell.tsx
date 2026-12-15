@@ -9,11 +9,11 @@ import { CompanyNgaiProvider } from "@/components/agent/ngai"
 import { NgaiMark } from "@/components/agent/ngai-mark"
 import { CampaignsMark, ContactsMark, EcommerceMark, FinanceMark, InboxMark, MarketingMark, SecurityMark, SitesMark } from "@/components/brand/product-marks"
 import { useAuth } from "@/components/auth-provider"
-import { BrandLockup } from "@/components/brand-lockup"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { CompanySearch } from "@/components/company/company-search"
 import { MobileNav } from "@/components/company/mobile-nav"
 import { NgaiWorkBar } from "@/components/company/ngai-work-bar"
+import { OrganizationSwitcher } from "@/components/company/organization-switcher"
 import { CompanyNgaiPanel, useCompanyNgai } from "@/components/company/ngai-panel"
 import { ItemActionsProvider } from "@/components/dashboard/item-menu"
 import { SidebarTakeoverMenu, SidebarTakeoverProvider } from "@/components/company/sidebar-takeover"
@@ -301,7 +301,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   // The sidebar's own open state; settings force it to the icon rail without changing it.
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const sectionLabel = sections.find((item) => item.key === section)?.label
-  const settingsPageLabel = settingsSubpage === "account" ? "Account" : settingsSubpage === "social" ? "Social" : settingsSubpage === "analytics" ? "Analytics" : settingsSubpage === "plan" ? "Plan" : settingsSubpage === "billing" ? "Billing" : settingsSubpage === "payments" ? "Payments" : "General"
+  const settingsPageLabel = settingsSubpage === "account" ? "Account" : settingsSubpage === "team" ? "Team" : settingsSubpage === "social" ? "Social" : settingsSubpage === "analytics" ? "Analytics" : settingsSubpage === "plan" ? "Plan" : settingsSubpage === "billing" ? "Billing" : settingsSubpage === "payments" ? "Payments" : "General"
   const pageLabel = isSettingsPage ? settingsPageLabel : isCheckoutPage ? "Checkout" : isPricingPage ? "Pricing" : isCartPage ? "Cart" : isBrandKitPage ? "Brand Kit" : sectionLabel
   const activity = useMemo(() => buildActivity({ projects, tasks, invoices, contracts, documents }, 20), [projects, tasks, invoices, contracts, documents])
   const activityHref = useCallback((item: ActivityItem) => {
@@ -472,13 +472,14 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
             <SidebarHeader className="gap-0.5 max-md:hidden group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2 !pb-1">
               <div className="flex h-9 items-center gap-2 group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:justify-center">
                 <div className="flex min-w-0 flex-1 items-center group-data-[collapsible=icon]:hidden">
-                  <BrandLockup logoSize={18} className="min-w-0" textClassName="truncate" />
+                  <OrganizationSwitcher />
                 </div>
-                {inSettings ? <BrandLockup logoSize={20} textClassName="hidden" className="hidden md:flex" /> : <SidebarTrigger className="size-7 shrink-0" />}
+                {inSettings ? <OrganizationSwitcher iconOnly className="hidden md:flex" /> : <SidebarTrigger className="size-7 shrink-0" />}
               </div>
               <CompanySearch />
             </SidebarHeader>
             <SidebarContent className="max-md:pt-[max(0.75rem,env(safe-area-inset-top))]">
+              <div className="px-2 md:hidden"><OrganizationSwitcher className="h-11" /></div>
               <SidebarGroup className="group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2 !pt-1">
                 <SidebarMenu className="gap-0 max-md:gap-0.5 group-data-[collapsible=icon]:gap-1">
                   <SidebarTakeoverMenu sections={<>{menuSections.map((item) => renderItem(item))}</>} />

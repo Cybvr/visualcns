@@ -12,6 +12,7 @@ import { AGENT_PROMPT_VERSION, AGENT_TOOL_MANIFEST, AGENT_TOOLSET_VERSION } from
 import { appendAgentEvent, finishAgentRun, inferAgentOutcome, recordAdoptionEvent, recordAgentModelCall, recordAgentToolEvent, startAgentRun, type AgentOutcome } from "@/lib/agent/telemetry"
 import { createAgentJob, getAgentJob } from "@/lib/agent/jobs"
 import { getApprovedAgentMemories, proposeAgentMemory } from "@/lib/agent/memory"
+import { worksAt } from "@/lib/company-membership"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -867,7 +868,7 @@ function stepLabel(name: string, rawArgs: string): string {
   }
 }
 
-async function runAgentTool(name: string, rawArgs: string, uid: string, authorization: string) {
+async function runAgentTool(name: string, rawArgs: string, uid: string, authorization: string, pageCompanyId = "") {
   const { db } = adminServices()
   const userSnapshot = await db.collection("users").doc(uid).get()
   const userData = userSnapshot.data()
@@ -878,6 +879,9 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
   const isAdmin = userData?.role === "admin" || userData?.role === "superadmin"
   const isSuperAdmin = userData?.role === "superadmin"
   const agencyId = requireAgencyId(userData)
+  // A client's lookups stay inside one company: the one whose page the chat is on, when
+  // they work there, else their own. The page's id comes from the browser, so it's checked.
+  const ownCompanyId = worksAt(userData, pageCompanyId) ? pageCompanyId : typeof userData?.companyId === "string" ? userData.companyId : ""
 
   if (name === "query_workspace") {
     const readArgs = JSON.parse(rawArgs) as Record<string, unknown>
@@ -892,7 +896,7 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     let query: FirebaseFirestore.Query = db.collection(collectionName)
     if (!isSuperAdmin) query = query.where("agencyId", "==", agencyId)
     if (!isAdmin) {
-      const companyId = typeof userData?.companyId === "string" ? userData.companyId : ""
+      const companyId = ownCompanyId
       if (!companyId) throw new Error("Your account is not linked to a client company.")
       query =
         collectionName === "organizations"
@@ -928,7 +932,7 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
   }
 
   if (name === "workspace_summary") {
-    const companyId = typeof userData?.companyId === "string" ? userData.companyId : ""
+    const companyId = ownCompanyId
     if (!isAdmin && !companyId) throw new Error("Your account is not linked to a client company.")
 
     // Same scoping as query_workspace: the agency for admins, the caller's own company otherwise.
@@ -1042,8 +1046,6 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
   // Actions a client is allowed to take on their own portal records. Ownership
   // is re-checked here against the caller's company (and, for tasks, their
   // assignment) - the model's word is never trusted for that.
-  const callerCompanyId = typeof userData?.companyId === "string" ? userData.companyId : ""
-
   if (name === "complete_task") {
     const actionArgs = JSON.parse(rawArgs) as Record<string, unknown>
     const id = requireText(actionArgs, "taskId")
@@ -1053,7 +1055,7 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     if (!taskSnap.exists) throw new Error("That task doesn't exist.")
     const task = taskSnap.data() as FirebaseFirestore.DocumentData
     if (!isAdmin) {
-      if (task.agencyId !== agencyId || task.companyId !== callerCompanyId) throw new Error("You can only update your own tasks.")
+      if (task.agencyId !== agencyId || !worksAt(userData, task.companyId)) throw new Error("You can only update your own tasks.")
       if (task.assigneeUid && task.assigneeUid !== uid) throw new Error("That task is assigned to someone else.")
     }
     const status = done ? "done" : "todo"
@@ -1712,7 +1714,7 @@ export async function POST(request: Request) {
               let toolError = ""
               try {
                 if (!uid) throw new Error("Please sign in before using agency tools.")
-                result = await runAgentTool(call.name || "", call.arguments || "{}", uid, authorization)
+                result = await runAgentTool(call.name || "", call.arguments || "{}", uid, authorization, companyId)
               } catch (error) {
                 toolOk = false
                 toolError = error instanceof Error ? error.message : "That could not be completed."

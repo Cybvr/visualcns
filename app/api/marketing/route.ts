@@ -10,6 +10,7 @@ import { generateMarketingImage } from "@/lib/server/marketing-image"
 import { GUEST_COLLECTION, GUEST_FRESH_FOR_MS, guestDocId, type GuestRun } from "@/lib/server/marketing-guest"
 import { ensureSubscription } from "@/lib/server/paystack"
 import { currentPlan, PLANS, planAccess } from "@/lib/subscription"
+import { worksAt } from "@/lib/company-membership"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -52,7 +53,7 @@ async function resolveCaller(request: Request, companyId: string) {
   const org = organizationSnapshot.data()
   if (!org) return { error: json({ error: "Company not found." }, 404) }
   if (org.agencyId && org.agencyId !== agencyId) return { error: json({ error: "You can't view this company." }, 403) }
-  if (!isAdmin && user.companyId !== companyId) return { error: json({ error: "You can only view your own company." }, 403) }
+  if (!isAdmin && !worksAt(user, companyId)) return { error: json({ error: "You can only view your own company." }, 403) }
   return { db, agencyId, companyId, isAdmin, website: typeof org.website === "string" ? org.website : "" }
 }
 

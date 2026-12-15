@@ -4,6 +4,7 @@ import { adminServices } from "@/lib/firebase-admin"
 import { getAgencySecret, getCompanySecret } from "@/lib/server/agency-secrets"
 import { gmailSenders, hasGmailConnection } from "@/lib/server/google-gmail"
 import { hasGoogleCalendarConnection } from "@/lib/server/google-calendar"
+import { worksAt } from "@/lib/company-membership"
 
 export async function GET(request: Request) {
   const authorization = request.headers.get("authorization")
@@ -18,7 +19,7 @@ export async function GET(request: Request) {
     const companyId = new URL(request.url).searchParams.get("companyId")?.trim() || ""
     if (companyId) {
       const isAdmin = account.role === "admin" || account.role === "superadmin"
-      if (!isAdmin && account.companyId !== companyId) {
+      if (!isAdmin && !worksAt(account, companyId)) {
         return NextResponse.json({ error: "You don't have access to this company." }, { status: 403 })
       }
       const org = (await db.collection("organizations").doc(companyId).get()).data()

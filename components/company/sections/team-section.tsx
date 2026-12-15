@@ -6,11 +6,11 @@ import { User as UserIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
-import { CompanyEmptyState } from "@/components/company/empty-state"
+import { CollectionView } from "@/components/dashboard/collection-view"
 import { useCompanyPage, type CompanyPagePerson } from "@/components/company/company-page-context"
 import { SectionAddButton } from "@/components/company/section-add-button"
 import { TeamMembersPanel, useTeamSeats } from "@/components/company/team-seats"
-import { MobileDataCard } from "@/components/dashboard/mobile-data-card"
+
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -28,7 +28,10 @@ export function TeamSection() {
   const [error, setError] = useState<string | null>(null)
 
   const members = useMemo<Array<{ person: CompanyPagePerson; projects: string[] }>>(
-    () => [...people, ...(teamSeats.info?.staff ?? [])
+    () => [...people.map((person) => ({
+        ...person,
+        email: person.email?.trim() || person.adminUser?.email?.trim() || teamSeats.info?.staff.find((member) => member.id === person.id)?.email,
+      })), ...(teamSeats.info?.staff ?? [])
       .filter((staff) => !people.some((person) => person.id === staff.id))
       .map((staff) => ({ id: staff.id, name: staff.name || staff.email, email: staff.email }))]
       .filter((person) => !removedPersonIds.includes(person.id))
@@ -84,48 +87,55 @@ export function TeamSection() {
   return (
     <div className="mt-5">
       <SectionHeader title={`Team members${teamSeats.info ? (teamSeats.info.limit === null ? ` · ${teamSeats.info.seats} seats` : ` · ${teamSeats.info.seats} of ${teamSeats.info.limit} seats`) : ""}`}>
-        {admin && <SectionAddButton label="Add team members" onClick={openDialog} />}
+        {admin?.onAddExistingContact && <SectionAddButton label="Add team members" onClick={openDialog} />}
       </SectionHeader>
       <SectionBody>
       {canManageTeam && teamSeats.info && (
         <TeamMembersPanel info={teamSeats.info} call={teamSeats.call} onChange={() => { void teamSeats.reload(); void admin?.reload() }} />
       )}
 
-      {members.length === 0 ? (
-        <CompanyEmptyState
-          icon={UserIcon}
-          title="No team members yet"
-          description={admin ? "Add an existing contact or enter a name and email above." : canManageTeam ? "Enter a name and email above to add someone." : undefined}
-        />
-      ) : (
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {members.map(({ person, projects: assignedProjects }) => (
-            <MobileDataCard
-              key={person.id}
-              ariaLabel={`Open ${person.name}`}
-              title={person.name}
-              subtitle={
-                [person.email, person.phone, assignedProjects.length ? assignedProjects.join(", ") : null]
-                  .filter(Boolean)
-                  .join(" · ") || "Team member"
-              }
-              imageUrl={person.photoUrl}
-              icon={<UserIcon className="size-5 text-violet-600 dark:text-violet-400" aria-hidden="true" />}
-              menuLabel={`Options for ${person.name}`}
-              actions={canManageTeam && person.id !== appUser?.uid && teamSeats.info?.staff.some((member) => member.id === person.id) ? {
-                noun: "team member",
-                name: person.name,
-                onDelete: () => teamSeats.removePerson(person.id)
-                  .then(() => { setRemovedPersonIds((current) => [...current, person.id]); toast.success(`${person.name} removed from the team.`) })
-                  .catch((reason) => { toast.error(reason instanceof Error ? reason.message : "Couldn't remove them. Try again.") }),
-                deleteLabel: "Remove from team",
-                deleteMessage: `${person.name} will lose access to this company and free up a seat.`,
-              } : undefined}
-            />
-          ))}
-        </div>
-      )}
-
+      <CollectionView
+        className="mt-4"
+        items={members}
+        getKey={({ person }) => person.id}
+        viewKey="company-team"
+        fixedView="list"
+        defaultDirection="asc"
+        searchFields={({ person, projects }) => [person.name, person.email, person.phone, ...projects]}
+        searchPlaceholder="Search team members"
+        empty={{
+          icon: UserIcon,
+          title: "No team members yet",
+          description: admin?.onAddExistingContact ? "Add an existing contact or enter a name and email above." : canManageTeam ? "Enter a name and email above to add someone." : undefined,
+        }}
+        columns={[
+          { header: "Name", cell: ({ person }) => <span className="font-medium">{person.name}</span> },
+          { header: "Email", cell: ({ person }) => person.email || "—" },
+          ...(members.some(({ person }) => person.phone) ? [{
+            header: "Phone",
+            cell: ({ person }: { person: CompanyPagePerson }) => person.phone || "—",
+          }] : []),
+          { header: "Projects", cell: ({ projects }) => projects.join(", ") || "—" },
+        ]}
+        row={({ person, projects }) => ({
+          subtitle: [person.email, person.phone, ...projects].filter(Boolean).join(" · ") || "Team member",
+        })}
+        card={({ person }) => ({
+          title: person.name,
+          imageUrl: person.photoUrl,
+          icon: <UserIcon className="size-4" aria-hidden="true" />,
+          menuLabel: `Options for ${person.name}`,
+          actions: canManageTeam && person.id !== appUser?.uid && teamSeats.info?.staff.some((member) => member.id === person.id) ? {
+            noun: "team member",
+            name: person.name,
+            onDelete: () => teamSeats.removePerson(person.id)
+              .then(() => { setRemovedPersonIds((current) => [...current, person.id]); toast.success(`${person.name} removed from the team.`) })
+              .catch((reason) => { toast.error(reason instanceof Error ? reason.message : "Couldn't remove them. Try again.") }),
+            deleteLabel: "Remove from team",
+            deleteMessage: `${person.name} will lose access to this company and free up a seat.`,
+          } : undefined,
+        })}
+      />
       </SectionBody>
 
       {admin && (

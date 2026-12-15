@@ -6,6 +6,7 @@ import { useParams } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
+import { worksAt } from "@/lib/company-membership"
 import { DashboardPageSkeleton } from "@/components/dashboard/dashboard-page-skeleton"
 import { ContractDocument } from "@/components/dashboard/contract-document"
 import { ContextualEmailButton } from "@/components/dashboard/contextual-email-button"
@@ -41,7 +42,7 @@ export default function ContractDetailPage() {
           return
         }
         const adminView = isAdmin && !isImpersonating
-        const visible = adminView || (record.companyId === appUser.companyId && record.status !== "draft")
+        const visible = adminView || (worksAt(appUser, record.companyId) && record.status !== "draft")
         setContract(visible ? record : null)
       })
       .catch((error) => {

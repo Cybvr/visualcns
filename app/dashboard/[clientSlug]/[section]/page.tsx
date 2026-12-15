@@ -33,8 +33,8 @@ export default async function CompanySectionRedirect({ params, searchParams }: {
   if (section === "security-home") redirect(`${base}/security/visitors`)
   // Reports, Pulse and the old Marketing pages are now the one Marketing page.
   if (["brand-health", "pulse", "reports", "insights", "seo", "reviews", "google-ads", "business-profile", "marketing-settings"].includes(section)) redirect(`${base}/marketing`)
-  // The team is part of Home, and About is Account.
-  if (section === "team") redirect(base)
+  // The team and the company's details are in Settings.
+  if (section === "team") redirect(`${base}/settings/team`)
   if (section === "about") redirect(`${base}/settings`)
   redirect(base)
 }

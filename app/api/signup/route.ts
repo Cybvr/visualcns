@@ -131,6 +131,7 @@ export async function POST(request: NextRequest) {
   if (!decoded) return json({ error: "Please sign in again." }, 401)
 
   const body = (await request.json().catch(() => ({}))) as {
+    additionalCompany?: unknown
     companyName?: unknown
     website?: unknown
     location?: unknown
@@ -144,18 +145,19 @@ export async function POST(request: NextRequest) {
     address: typeof body.address === "string" ? body.address.trim().slice(0, 1000) : "",
     phone: typeof body.phone === "string" ? body.phone.trim().slice(0, 80) : "",
   }
-  const agencyId = getSiteAgencyId()
   const userRef = db.collection("users").doc(decoded.uid)
   const existing = (await userRef.get()).data() ?? {}
   const existingRole = String(existing.role || "")
+  const memberCreatingCompany = body.additionalCompany === true && existingRole === "client" && Boolean(existing.agencyId && existing.companyId)
+  const agencyId = body.additionalCompany === true && existing.agencyId ? String(existing.agencyId) : getSiteAgencyId()
   const isSiteAgencyAdmin = existing.agencyId === agencyId && ["admin", "superadmin"].includes(existingRole)
 
   // Already a member of a company: just send them there.
-  if (existing.agencyId && existing.companyId && existing.role === "client") {
+  if (!memberCreatingCompany && existing.agencyId && existing.companyId && existing.role === "client") {
     const org = (await db.collection("organizations").doc(String(existing.companyId)).get()).data()
     return json({ slug: org?.slug || existing.companyId, existing: true })
   }
-  if ((existing.agencyId || existing.role) && !isSiteAgencyAdmin) {
+  if ((existing.agencyId || existing.role) && !isSiteAgencyAdmin && !memberCreatingCompany) {
     return json({ error: "This account already belongs to another organization. Sign in with a different email." }, 409)
   }
   if (!companyName) return json({ error: "Enter your company name." }, 400)
@@ -186,7 +188,9 @@ export async function POST(request: NextRequest) {
     createdAt: now,
     updatedAt: now,
   })
-  if (!isSiteAgencyAdmin) {
+  if (memberCreatingCompany) {
+    batch.update(userRef, { companyIds: FieldValue.arrayUnion(orgRef.id), updatedAt: now })
+  } else if (!isSiteAgencyAdmin) {
     batch.set(userRef, {
       email,
       displayName: personName,

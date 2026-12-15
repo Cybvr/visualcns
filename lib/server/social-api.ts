@@ -4,6 +4,7 @@ import type { NextRequest } from "next/server"
 import { adminServices } from "@/lib/firebase-admin"
 import { getAgencySecret } from "@/lib/server/agency-secrets"
 import { SITE_ORIGIN } from "@/lib/server/email-branding"
+import { worksAt } from "@/lib/company-membership"
 
 /**
  * SocialAPI (social-api.ai): connects a client's social accounts, posts to
@@ -98,7 +99,7 @@ export async function authorizeSocial(request: NextRequest, companyId: string, {
   if (!org) throw new SocialRefused("We couldn't find that company.", 404)
   const agencyId = String(org.agencyId || "")
   const agency = user.role === "superadmin" || (user.role === "admin" && user.agencyId === agencyId)
-  const client = !agency && user.agencyId === agencyId && user.companyId === companyId
+  const client = !agency && user.agencyId === agencyId && worksAt(user, companyId)
   if (!agencyId || (!agency && !client)) throw new SocialRefused("You can't use social tools for this company.")
   if (agencyOnly && !agency) throw new SocialRefused("Only your agency can change this.")
   const role: SocialRole = agency ? "agency" : "client"

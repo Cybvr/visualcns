@@ -124,7 +124,7 @@ export default function LoginPage() {
     setAction("google")
     setError(null)
     try {
-      await signInWithGoogle("", false, "", keepSignedIn)
+      await signInWithGoogle(keepSignedIn)
     } catch (err) {
       const message = err instanceof Error ? err.message : "Sign-in failed. Please try again."
       // Popup closed by user isn't an error worth showing loudly

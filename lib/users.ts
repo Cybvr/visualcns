@@ -221,14 +221,10 @@ export async function upsertUserOnLogin(profile: {
   email: string | null
   displayName: string | null
   photoURL: string | null
-  agencyName?: string
-  createWorkspace?: boolean
 }): Promise<AppUser | null> {
   const ref = doc(db, COLLECTION_NAME, profile.uid)
   const existing = await getDoc(ref)
   const existingData = existing.data() || {}
-  const createWorkspace = profile.createWorkspace === true
-  const canClaimWorkspace = createWorkspace && !existingData.role && !existingData.agencyId
 
   const base: Record<string, unknown> = {
     email: profile.email ?? "",
@@ -241,21 +237,13 @@ export async function upsertUserOnLogin(profile: {
     base.createdAt = Timestamp.now()
     base.onboardingStatus = "pending-invite"
   }
-  if (canClaimWorkspace) {
-    base.role = "admin"
-    base.welcomeEmailPending = true
-    base.onboardingStatus = "active"
-    base.agencyId = profile.uid
-    base.companyId = profile.uid
-    if (profile.agencyName?.trim()) base.company = profile.agencyName.trim()
-  }
   if (existing.exists() && existingData.role && !existingData.companyId) {
     base.companyId = profile.uid
   }
 
   // Same idea for the URL segment: new accounts get one, and older docs that
   // predate slugs are backfilled on their next login.
-  if ((canClaimWorkspace || existingData.role) && (!existing.exists() || !existingData.slug)) {
+  if (existingData.role && !existingData.slug) {
     const preferred = profile.displayName || (profile.email ?? "").split("@")[0] || "user"
     // Self provisioning cannot query other users under the access rules.
     base.slug = `${preferred.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "user"}-${profile.uid}`

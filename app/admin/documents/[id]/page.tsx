@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation"
 import { ArrowLeft, Pencil } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
+import { worksAt } from "@/lib/company-membership"
 import { DashboardPageSkeleton } from "@/components/dashboard/dashboard-page-skeleton"
 import { CompanyDocumentView } from "@/components/dashboard/company-document-view"
 import { ContextualEmailButton } from "@/components/dashboard/contextual-email-button"
@@ -46,7 +47,7 @@ export default function DocumentDetailPage() {
           setRecord(null)
           return
         }
-        const visible = (isAdmin && !isImpersonating) || (found.companyId === appUser.companyId && found.status !== "draft")
+        const visible = (isAdmin && !isImpersonating) || (worksAt(appUser, found.companyId) && found.status !== "draft")
         setRecord(visible ? found : null)
       })
       .catch((loadError) => {

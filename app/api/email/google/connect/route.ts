@@ -4,6 +4,7 @@ import { NextResponse } from "next/server"
 import { adminServices } from "@/lib/firebase-admin"
 import { requireAgencyId } from "@/lib/require-agency-id"
 import { googleOAuthConfig, GOOGLE_GMAIL_SCOPES } from "@/lib/server/google-gmail"
+import { worksAt } from "@/lib/company-membership"
 
 const STATE_COOKIE = "visualhq-google-oauth-state"
 
@@ -28,7 +29,7 @@ async function callerFromRequest(request: Request, companyId: string) {
     if (!snapshot.exists) return null
     const data = snapshot.data() || {}
     const isAdmin = data.role === "admin" || data.role === "superadmin"
-    if (!isAdmin && (!companyId || data.companyId !== companyId)) return null
+    if (!isAdmin && (!companyId || !worksAt(data, companyId))) return null
     return { uid: decoded.uid, data, db }
   } catch {
     return null

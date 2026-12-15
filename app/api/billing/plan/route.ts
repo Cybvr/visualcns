@@ -5,6 +5,7 @@ import { polarPortal, PolarError } from "@/lib/server/polar"
 import { applyCharge, CHARGE_KIND, ensureSubscription, linkSubscription, paystack, PaystackError, paystackPlan } from "@/lib/server/paystack"
 import { isPlanInterval, isPlanKey, PLANS, planPrice } from "@/lib/subscription"
 import { visitorStaff } from "@/lib/server/visitor-staff"
+import { worksAt } from "@/lib/company-membership"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -32,7 +33,7 @@ async function authorize(request: NextRequest, companyId: string) {
   const agencyId = String(org.agencyId || "")
   const superAdmin = user.role === "superadmin"
   const agencyAdmin = user.role === "admin" && user.agencyId === agencyId
-  const ownStaff = user.agencyId === agencyId && user.companyId === companyId
+  const ownStaff = user.agencyId === agencyId && worksAt(user, companyId)
   if (!agencyId || !(superAdmin || agencyAdmin || ownStaff)) throw new Refused("You can't manage billing for this company.")
   return { db, agencyId, org, email: String(decoded.email || user.email || "") }
 }

@@ -18,6 +18,7 @@ const SETTINGS_ITEMS = [
 export const SETTINGS_PAGES = [
   ["", "General", Settings2, "about"],
   ["account", "Account", User, "about"],
+  ["team", "Team", Users, "about"],
   ["analytics", "Analytics", TrendingUp, "analytics"],
   ["plan", "Plan", Gem, "billings"],
   ["billing", "Billing", Receipt, "billings"],

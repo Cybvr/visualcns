@@ -6,6 +6,7 @@ import { useParams } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
+import { worksAt } from "@/lib/company-membership"
 import { NgaiWorkspace } from "@/components/agent/ngai-workspace"
 import { DashboardPageSkeleton } from "@/components/dashboard/dashboard-page-skeleton"
 import { DocumentActions } from "@/components/dashboard/document-actions"
@@ -34,7 +35,7 @@ function ClientInvoice({ id }: { id: string }) {
     return watchInvoice(
       id,
       (record) => {
-        const visible = record && record.companyId === appUser.companyId && record.status !== "draft"
+        const visible = record && worksAt(appUser, record.companyId) && record.status !== "draft"
         setInvoice(visible ? record : null)
         setLoading(false)
       },

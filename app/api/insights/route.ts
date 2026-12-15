@@ -4,6 +4,7 @@ import { cert, getApps, initializeApp } from "firebase-admin/app"
 import { getAuth as getAdminAuth } from "firebase-admin/auth"
 import { FieldValue, getFirestore as getAdminFirestore } from "firebase-admin/firestore"
 import { getAgencySecret, recordAgencyUsage } from "@/lib/server/agency-secrets"
+import { worksAt } from "@/lib/company-membership"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -220,11 +221,11 @@ async function resolveCaller(request: Request, wantedCompanyId: string) {
   const agencyId = requireAgencyId(userData)
   const ownCompanyId = typeof userData.companyId === "string" ? userData.companyId : ""
 
-  // A client only ever sees their own company. An admin may pass a companyId to
-  // read for a specific client; without one they fall back to their own link.
-  const companyId = isAdmin ? wantedCompanyId || ownCompanyId : ownCompanyId
+  // A client only ever sees companies they work at. An admin may pass any companyId;
+  // without one, both fall back to their own link.
+  const companyId = wantedCompanyId || ownCompanyId
   if (!companyId) return { error: jsonResponse({ error: "No client company is linked to this view." }, 400) }
-  if (!isAdmin && wantedCompanyId && wantedCompanyId !== ownCompanyId) {
+  if (!isAdmin && !worksAt(userData, companyId)) {
     return { error: jsonResponse({ error: "You can only see your own recommendations." }, 403) }
   }
 
