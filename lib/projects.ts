@@ -194,6 +194,8 @@ export async function getProject(id: string): Promise<Project | null> {
   const snapshot = await getDoc(doc(db, COLLECTION_NAME, id))
   if (!snapshot.exists()) return null
   const project = { ...(snapshot.data() as object), id: snapshot.id } as Project
+  // Without a company the images query would cover every record, which only the superadmin may read.
+  if (!project.companyId) return project
   const projects = await withCampaignImages([project], project.companyId)
   return projects[0] ?? project
 }

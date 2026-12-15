@@ -144,7 +144,7 @@ export async function POST(request: NextRequest) {
   const userRef = db.collection("users").doc(decoded.uid)
   const existing = (await userRef.get()).data() ?? {}
   const existingRole = String(existing.role || "")
-  const memberCreatingCompany = body.additionalCompany === true && ["admin", "client"].includes(existingRole) && Boolean(existing.companyId)
+  const memberCreatingCompany = body.additionalCompany === true && ["admin", "client"].includes(existingRole)
   const isSuperadmin = existingRole === "superadmin"
 
   // Already a member of a company: just send them there.
