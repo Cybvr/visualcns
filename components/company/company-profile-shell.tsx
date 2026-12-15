@@ -374,7 +374,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
         { key: "all", label: "All", href: sectionHref("projects"), count: projects.length },
         ...recent.map((project): MenuGroupItem => ({ key: project.id, label: project.title || "Untitled campaign", href: sectionHref("projects", { campaign: project.id }), running: project.status === "in-progress" })),
       ]
-      return <MenuGroup key="projects" icon={CampaignsMark} label="Campaigns" items={campaigns} active={onPage && section === "projects" ? openCampaignId || "all" : null} />
+      return <MenuGroup key="projects" icon={CampaignsMark} label="Autopilot" items={campaigns} active={onPage && section === "projects" ? openCampaignId || "all" : null} />
     }
     // Inbox opens to its folders, like the other groups, rather than taking over the sidebar.
     if (item.key === "email") {

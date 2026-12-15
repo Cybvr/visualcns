@@ -25,7 +25,7 @@ export function useCompanySearch({ hotkey = true }: { hotkey?: boolean } = {}) {
     }))
     const campaigns: SearchResult[] = projects.map((project) => ({
       id: `campaign-${project.id}`,
-      group: "Campaigns",
+      group: "Autopilot",
       label: project.title,
       sublabel: project.client || undefined,
       href: sectionHref("projects", { campaign: project.id }),

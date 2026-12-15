@@ -3,7 +3,7 @@ import type { ReactNode } from "react"
 
 import { CrmTabs } from "@/components/dashboard/crm-tabs"
 
-export const metadata: Metadata = { title: "Campaigns" }
+export const metadata: Metadata = { title: "Autopilot" }
 
 export default function ProjectsLayout({ children }: { children: ReactNode }) {
   return <><CrmTabs />{children}</>

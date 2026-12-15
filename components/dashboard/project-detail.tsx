@@ -97,7 +97,7 @@ export function ProjectDetail({
   onProjectPatched,
   onProjectDeleted,
   onBack,
-  backLabel = "Campaigns",
+  backLabel = "Autopilot",
   publicTasks,
   canEditCampaign = isAdmin,
   canReview = false,

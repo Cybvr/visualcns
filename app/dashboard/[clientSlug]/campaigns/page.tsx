@@ -314,7 +314,7 @@ export default function CampaignsPage() {
         </div>
       ) : (
         <>
-          <h2 className="sr-only">Campaigns</h2>
+          <h2 className="sr-only">Autopilot</h2>
           <CollectionView
             className="mt-4"
             items={projects}
