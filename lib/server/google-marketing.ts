@@ -172,6 +172,8 @@ export async function saveGoogleConnection(companyId: string, service: GoogleSer
         refreshToken: encryptSecret(input.refreshToken),
         scope: input.scope,
         connectedBy: input.connectedBy,
+        resourceId: FieldValue.delete(),
+        resourceLabel: FieldValue.delete(),
         connectedAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
       },
@@ -204,15 +206,22 @@ export type ResourceOption = { id: string; label: string }
 /** GA4 properties the sign-in can see, as { id: "properties/123", label: "Account · Property" }. */
 export async function ga4Properties(companyId: string): Promise<ResourceOption[]> {
   const token = await accessTokenFor(companyId, "ga4")
-  const response = await fetch("https://analyticsadmin.googleapis.com/v1beta/accountSummaries?pageSize=200", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" })
-  const data = (await response.json().catch(() => ({}))) as { accountSummaries?: Array<{ displayName?: string; propertySummaries?: Array<{ property?: string; displayName?: string }> }> }
-  if (!response.ok) throw new GoogleRefused("Couldn't list your Analytics properties.", 502)
   const options: ResourceOption[] = []
-  for (const account of data.accountSummaries ?? []) {
-    for (const property of account.propertySummaries ?? []) {
-      if (property.property) options.push({ id: property.property, label: [account.displayName, property.displayName].filter(Boolean).join(" · ") || property.property })
+  let pageToken = ""
+  do {
+    const url = new URL("https://analyticsadmin.googleapis.com/v1beta/accountSummaries")
+    url.searchParams.set("pageSize", "200")
+    if (pageToken) url.searchParams.set("pageToken", pageToken)
+    const response = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" })
+    const data = (await response.json().catch(() => ({}))) as { nextPageToken?: string; accountSummaries?: Array<{ displayName?: string; propertySummaries?: Array<{ property?: string; displayName?: string }> }> }
+    if (!response.ok) throw new GoogleRefused("Couldn't list your Analytics properties.", 502)
+    for (const account of data.accountSummaries ?? []) {
+      for (const property of account.propertySummaries ?? []) {
+        if (property.property) options.push({ id: property.property, label: [account.displayName, property.displayName].filter(Boolean).join(" · ") || property.property })
+      }
     }
-  }
+    pageToken = data.nextPageToken || ""
+  } while (pageToken)
   return options
 }
 
@@ -255,6 +264,36 @@ export async function resourceOptions(companyId: string, service: GoogleService)
 // --- Live summaries -----------------------------------------------------
 
 export type GoogleSummary = { label: string; value: string }[]
+
+/** A company's selected GA4 property is always resolved on the server. */
+export async function ga4WebsiteReport(companyId: string, days: 7 | 30 | 90) {
+  const stored = (await readGoogleConnections(companyId)).ga4
+  if (!stored?.refreshToken || !stored.resourceId) throw new GoogleRefused("Google Analytics isn't connected to a property yet.", 409)
+  if (!/^properties\/\d+$/.test(stored.resourceId)) throw new GoogleRefused("The selected Analytics property is invalid.", 409)
+  const token = await accessTokenFor(companyId, "ga4")
+  const range = { startDate: `${days}daysAgo`, endDate: "yesterday" }
+  const metrics = [{ name: "totalUsers" }, { name: "screenPageViews" }, { name: "keyEvents" }]
+  const report = (dimensions: string[], requestedMetrics = metrics) => ({ dateRanges: [range], dimensions: dimensions.map((name) => ({ name })), metrics: requestedMetrics, limit: "10" })
+  const response = await fetch(`https://analyticsdata.googleapis.com/v1beta/${stored.resourceId}:batchRunReports`, {
+    method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, cache: "no-store",
+    body: JSON.stringify({ requests: [
+      { dateRanges: [range, { startDate: `${days * 2}daysAgo`, endDate: `${days + 1}daysAgo` }], metrics },
+      { ...report(["date"], [{ name: "totalUsers" }]), limit: String(days), orderBys: [{ dimension: { dimensionName: "date" } }] },
+      { ...report(["sessionDefaultChannelGroup"], [{ name: "sessions" }]), orderBys: [{ metric: { metricName: "sessions" }, desc: true }], limit: "5" },
+      { ...report(["pagePath"], [{ name: "screenPageViews" }]), orderBys: [{ metric: { metricName: "screenPageViews" }, desc: true }], limit: "5" },
+    ] }),
+  })
+  type Row = { dimensionValues?: { value?: string }[]; metricValues?: { value?: string }[] }
+  const data = await response.json().catch(() => ({})) as { reports?: { rows?: Row[] }[] }
+  if (!response.ok || !data.reports) throw new GoogleRefused("Couldn't load website analytics. Check the Google connection and property access.", 502)
+  const rows = (index: number) => data.reports?.[index]?.rows ?? []
+  const totals = rows(0)
+  const values = (row?: Row) => (row?.metricValues ?? []).map((v) => Number(v.value || 0))
+  const current = totals.find((row) => row.dimensionValues?.[0]?.value === "date_range_0") ?? totals[0]
+  const previous = totals.find((row) => row.dimensionValues?.[0]?.value === "date_range_1") ?? totals[1]
+  const list = (index: number) => rows(index).map((row) => ({ label: row.dimensionValues?.[0]?.value || "Unknown", value: Number(row.metricValues?.[0]?.value || 0) }))
+  return { property: stored.resourceLabel || stored.resourceId, days, current: values(current), previous: values(previous), daily: list(1), sources: list(2), pages: list(3) }
+}
 
 /** Sessions, users and conversions over the last 28 days for the chosen GA4 property. */
 export async function ga4Summary(companyId: string, propertyId: string): Promise<GoogleSummary> {

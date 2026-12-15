@@ -77,7 +77,7 @@ export const COMPANY_SECTION_PATHS: Partial<Record<CompanySectionKey, string>> =
   payouts: "ecommerce/payouts",
   bank: "ecommerce/bank",
   ngai: "help",
-  analytics: "settings/analytics",
+  analytics: "marketing/analytics",
   documents: "finance/documents",
   assets: "marketing/assets",
   email: "inbox",

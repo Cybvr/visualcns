@@ -167,6 +167,7 @@ const MENU_GROUPS = [
   { key: "websites", label: "Websites", icon: SitesMark, items: [{ key: "sites", label: "Sites" }, { key: "domains", label: "Domains" }] },
   { key: "marketing", label: "Marketing", icon: MarketingMark, items: [
     { key: "marketing", label: "Home" },
+    { key: "analytics", label: "Analytics" },
     { key: "business", label: "Business" },
     { key: "keywords", label: "Keywords" },
     { key: "competitors", label: "Competitors" },
@@ -312,8 +313,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
 
   type SectionItem = (typeof sections)[number]
   const onPage = !isSettingsPage && !isCheckoutPage && !isPricingPage && !isCartPage && !isBrandKitPage
-  // Analytics lives under Settings, so it leaves the main menu.
-  const sidebarSections = sections.filter((item) => !["activity", "analytics"].includes(item.key))
+  const sidebarSections = sections.filter((item) => item.key !== "activity")
   // Help sits at the bottom of the menu as a plain text link.
   // Help sits at the bottom of the menu as a plain text link; Billing moved into Settings.
   const footerSections = ["ngai"].flatMap((key) => sidebarSections.filter((item) => item.key === key))
