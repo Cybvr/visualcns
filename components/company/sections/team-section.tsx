@@ -31,6 +31,11 @@ export function TeamSection() {
 
   const members = teamSeats.info?.members ?? []
 
+  function roleLabel(person: TeamMember) {
+    if (role === "superadmin" && person.role === "superadmin") return "Superadmin"
+    return person.companyRole === "admin" ? "Admin" : "Member"
+  }
+
   async function changeCompanyRole(person: TeamMember, companyRole: string) {
     setEditingRole(person.id)
     try {
@@ -117,7 +122,7 @@ export function TeamSection() {
         viewKey="company-team"
         fixedView="list"
         defaultDirection="asc"
-        searchFields={(person) => [person.name, person.email, person.companyRole]}
+        searchFields={(person) => [person.name, person.email, roleLabel(person)]}
         searchPlaceholder="Search team members"
         empty={{
           icon: UserIcon,
@@ -138,7 +143,7 @@ export function TeamSection() {
               <option value="member">Member</option>
               <option value="admin">Admin</option>
             </select>
-          ) : person.companyRole === "admin" ? "Admin" : "Member" },
+          ) : roleLabel(person) },
           { header: "Actions", align: "right", cell: (person) => {
             if (person.id === user?.uid) return <span className="text-muted-foreground">You</span>
             if (!canManageTeam || !(person.role === "client" || (role === "superadmin" && person.role === "admin"))) return null

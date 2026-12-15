@@ -51,14 +51,15 @@ export async function GET(request: NextRequest) {
     const { db, agencyId, uid, viewerRole, org } = await authorize(request, companyId)
     const roles = db.collection("organizations").doc(companyId).collection("teamRoles")
     const [info, assignments] = await Promise.all([seatInfo(db, agencyId, companyId), roles.get()])
-    const companyAdmins = new Set(assignments.docs.filter((doc) => doc.get("role") === "admin").map((doc) => doc.id))
-    const canEditRoles = hasAgencyAdminAccess(viewerRole) || companyAdmins.has(uid) || org.primaryContactId === uid
+    const assignedRoles = new Map(assignments.docs.map((doc) => [doc.id, doc.get("role")]))
+    const canEditRoles = hasAgencyAdminAccess(viewerRole) || assignedRoles.get(uid) === "admin" || org.primaryContactId === uid
     return json({
       ...info,
       canEditRoles,
       members: info.members.map((member) => {
-        const roleLocked = hasAgencyAdminAccess(member.role) || member.id === org.primaryContactId
-        return { ...member, companyRole: roleLocked || companyAdmins.has(member.id) ? "admin" : "member", roleLocked }
+        const roleLocked = member.role === "superadmin" || member.id === org.primaryContactId
+        const companyRole = roleLocked ? "admin" : assignedRoles.get(member.id) ?? (member.role === "admin" ? "admin" : "member")
+        return { ...member, companyRole, roleLocked }
       }),
     })
   } catch (error) {
@@ -87,9 +88,8 @@ export async function PATCH(request: NextRequest) {
       if (!member || member.agencyId !== agencyId || !worksAt(member, companyId)) {
         return json({ error: "This person is not on the company team." }, 404)
       }
-      if (hasAgencyAdminAccess(member.role)) return json({ error: "This member already has administrative access." }, 403)
-      if (companyRole === "admin") transaction.set(roles.doc(userId), { role: companyRole })
-      else transaction.delete(roles.doc(userId))
+      if (member.role === "superadmin") return json({ error: "This member already has administrative access." }, 403)
+      transaction.set(roles.doc(userId), { role: companyRole })
       return json({ ok: true })
     })
   } catch (error) {
