@@ -62,7 +62,7 @@ export const COMPANY_SECTION_PATHS: Partial<Record<CompanySectionKey, string>> =
   competitors: "marketing/competitors",
   audiences: "marketing/audiences",
   social: "marketing/social",
-  projects: "campaigns",
+  projects: "autopilot",
   leads: "marketing/leads",
   sites: "websites",
   domains: "websites/domains",

@@ -7,15 +7,18 @@ import { COMPANY_SECTION_PATHS, type CompanySectionKey } from "@/components/comp
  * grouped pages, so every one of them redirects there. Unmapped old names
  * still resolve to a sensible neighbour.
  */
-export default async function CompanySectionRedirect({ params, searchParams }: { params: Promise<{ clientSlug: string; section: string }>; searchParams: Promise<{ doc?: string; task?: string; note?: string }> }) {
+export default async function CompanySectionRedirect({ params, searchParams }: { params: Promise<{ clientSlug: string; section: string }>; searchParams: Promise<{ doc?: string; task?: string; note?: string; campaign?: string; view?: string; post?: string }> }) {
   const { clientSlug, section } = await params
-  const { doc, task, note } = await searchParams
+  const { doc, task, note, campaign, view, post } = await searchParams
   const base = `/dashboard/${encodeURIComponent(clientSlug)}`
   const documentsPath = COMPANY_SECTION_PATHS.documents ?? "documents"
 
   const query = new URLSearchParams()
   if (doc) query.set("doc", doc)
   if (task) query.set("task", task)
+  if (campaign) query.set("campaign", campaign)
+  if (view) query.set("view", view)
+  if (post) query.set("post", post)
   const suffix = query.toString()
 
   // The section's own grouped page.

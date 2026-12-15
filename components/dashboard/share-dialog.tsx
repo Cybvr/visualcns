@@ -48,7 +48,7 @@ function suggestedMessage(path: string, title: string): string {
   if (pathname.includes("/documents/")) return `Hi,\n\nI've shared ${title} for your review. You can open it using the link below.`
   if (pathname.includes("/notes/")) return `Hi,\n\nI'm sharing ${title} with you. You can read it using the link below.`
   if (query?.has("post")) return `Hi,\n\nHere's ${title} for your review. You can view the post using the link below.`
-  if (pathname.includes("/campaigns/") || query?.has("campaign")) return `Hi,\n\nI'd like to share ${title} with you. You can view the campaign using the link below.`
+  if (pathname.includes("/autopilot/") || pathname.includes("/campaigns/") || query?.has("campaign")) return `Hi,\n\nI'd like to share ${title} with you. You can view the campaign using the link below.`
   return `Hi,\n\nI'm sharing ${title} with you. You can open it using the link below.`
 }
 

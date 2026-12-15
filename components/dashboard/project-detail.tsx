@@ -162,7 +162,7 @@ export function ProjectDetail({
     ...contentItems.filter((item) => item.mediaType !== "video").map((item) => item.mediaUrl),
   ].find((url): url is string => Boolean(url))
   const publicCompanyRef = companySlug || project.companyId || companyId
-  const campaignSharePath = `/dashboard/${encodeURIComponent(publicCompanyRef)}/projects?campaign=${encodeURIComponent(project.id)}`
+  const campaignSharePath = `/dashboard/${encodeURIComponent(publicCompanyRef)}/autopilot?campaign=${encodeURIComponent(project.id)}`
   const postSharePath = (post: CampaignCreative) => `${campaignSharePath}&view=content&post=${encodeURIComponent(post.id)}`
   const [shareOpen, setShareOpen] = useState(false)
   const [emailOpen, setEmailOpen] = useState(false)
@@ -303,11 +303,11 @@ export function ProjectDetail({
             companyName={project.client || clientName}
             context={{ companyId: project.companyId || companyId, companyName: project.client || clientName, projectId: project.id, projectName: project.title }}
             initialSubject={`The ${project.title} campaign`}
-            initialBody={campaignInviteHtml(project.title, siteUrl(`/share/campaigns/${encodeURIComponent(project.id)}`))}
+            initialBody={campaignInviteHtml(project.title, siteUrl(`/share/autopilot/${encodeURIComponent(project.id)}`))}
           />
         )}
         <ShareDialog
-          path={`/share/campaigns/${encodeURIComponent(project.id)}`}
+          path={`/share/autopilot/${encodeURIComponent(project.id)}`}
           title={`Share ${project.title}`}
         />
         <DropdownMenu>
