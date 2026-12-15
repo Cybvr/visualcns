@@ -4,7 +4,7 @@ import { ItemActionsProvider } from "@/components/dashboard/item-menu"
 import { SidebarTakeoverProvider, useSidebarTakeoverState } from "@/components/company/sidebar-takeover"
 import { useNavCounts } from "@/components/dashboard/use-nav-counts"
 import dynamic from "next/dynamic"
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { ArrowLeft, Building2, FolderOpen, Home, Plus, Search, X } from "lucide-react"
@@ -17,6 +17,7 @@ import { useDashboardSearch } from "@/components/dashboard/sidebar-search"
 import { NavUser } from "@/components/nav-user"
 import { GlobalSearchDialog } from "@/components/search/global-search"
 import { useUnreadEmailCount } from "@/components/dashboard/email/use-unread-email-count"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { dashboardPageTitle } from "@/lib/page-titles"
@@ -49,7 +50,7 @@ function DashboardMobileFooterNav({ unreadEmailCount }: { unreadEmailCount: numb
     { key: "profile", label: "Profile", icon: FiUser, href: "/admin/account" },
   ]
 
-  return <MobileFooterNav items={items} />
+  return <MobileFooterNav items={items} className="light-surface" />
 }
 
 /** Phones: the menu button while a campaign has taken over the sidebar (its sheet holds the way back), otherwise whatever the page normally shows. */
@@ -95,10 +96,10 @@ export function DashboardShell({
   const [sidebarOpen, setSidebarOpen] = useState(!isDocumentRoute)
   const { open: agentOpen } = useAgent()
   const { agency } = useAuth()
+  const isMobile = useIsMobile()
   const unreadEmailCount = useUnreadEmailCount()
   const navCounts = useNavCounts()
   const { override: titleOverride, titleNode, headerSearch, actions: headerActions, replacesMobileDefaults, setHeaderSlot, hideMobileFooter: pageHidesMobileFooter, backAction, clientOpen, hideHeader: pageHidesHeader } = usePageHeaderOverride()
-  const hideHeader = isDocumentRoute || pageHidesHeader
   // Detail pages (anything with a back arrow) give the phone screen to the record, without the tab bar.
   const hideMobileFooter = pageHidesMobileFooter || isBackDetailRoute || isRecordDetailRoute || isEmailDetailRoute || Boolean(backAction)
   const { open: searchOpen, setOpen: setSearchOpen, openSearch, results: searchResults, loading: searchLoading } = useDashboardSearch()
@@ -110,34 +111,54 @@ export function DashboardShell({
   return (
     // h-svh + overflow-hidden: the shell never grows taller than the viewport,
     // so the body never scrolls. Only SidebarInset (overflow-y-auto) scrolls.
-    <div className="dashboard-body flex h-svh flex-col overflow-hidden bg-background font-dashboard [&_*]:font-dashboard">
+    <div className="company-shell dashboard-body flex h-svh flex-col overflow-hidden bg-background font-dashboard md:bg-[var(--shell-frame)] [&_*]:font-dashboard">
       {banner && <div className="z-50 h-10 shrink-0">{banner}</div>}
       <SidebarTakeoverProvider>
       <ItemActionsProvider>
       <SidebarProvider
         open={agentOpen ? false : sidebarOpen}
         onOpenChange={setSidebarOpen}
+        style={{ "--sidebar-width": "14rem", "--sidebar-width-icon": "3.5rem" } as CSSProperties}
         className={cn(
           "!min-h-0 flex-1",
           banner && "[&_[data-slot=sidebar-container]]:top-10 [&_[data-slot=sidebar-container]]:h-[calc(100svh-2.5rem)]"
         )}
       >
-        <AppSidebar navLinks={navLinks} rootHref={rootHref} navExtra={navExtra} brandName={agency?.name} brandLogoUrl={agency?.logoUrl} unreadEmailCount={unreadEmailCount} navCounts={navCounts} onSearch={openSearch} />
+        <AppSidebar
+          navLinks={navLinks}
+          rootHref={rootHref}
+          navExtra={navExtra}
+          brandName={agency?.name}
+          brandLogoUrl={agency?.logoUrl}
+          unreadEmailCount={unreadEmailCount}
+          navCounts={navCounts}
+          onSearch={openSearch}
+          footer={!isMobile ? (
+            <div className="flex items-center gap-1 px-2 pb-2 pt-2">
+              <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
+                <NavUser variant="sidebar" />
+              </div>
+              <div className="flex shrink-0 items-center gap-0.5 group-data-[collapsible=icon]:hidden">
+                <AppSwitcher />
+                <NotificationsButton />
+              </div>
+            </div>
+          ) : undefined}
+        />
         {/* overflow-y-auto: this column is the scroll container, not the body */}
         <SidebarInset
           className={cn(
-            // --shell-header-h lets sticky content sit below the sticky header.
-            "min-h-0 bg-card dark:bg-background [--shell-header-h:3.5rem] md:!m-0 md:!rounded-none md:bg-background md:!shadow-none md:[--shell-header-h:72px]",
-            hideHeader && "md:[--shell-header-h:0px]",
-            isChatRoute ? "overflow-y-auto md:overflow-hidden" : "overflow-y-auto",
+            // The same framed, rounded work panel as the company dashboard:
+            // a white sheet inset into the dark rail on desktop.
+            "light-surface min-h-0 overflow-y-auto bg-card [scrollbar-gutter:stable_both-edges] [--shell-header-h:3.5rem] md:!m-2 md:!ml-0 md:!rounded-xl md:[clip-path:inset(0_round_0.75rem)] md:!shadow-none md:[--shell-gap:16px] md:[--shell-header-h:0px]",
+            isChatRoute && "md:overflow-hidden",
             !hideMobileFooter && "max-md:pb-[calc(4.5rem+env(safe-area-inset-bottom))]",
             isEmailRoute && "lg:overflow-hidden",
           )}
         >
           <header
             className={cn(
-              "surface-nav sticky top-0 z-40 flex h-14 shrink-0 md:h-[72px] items-center gap-2 bg-card dark:bg-background px-4 text-foreground max-md:border-b max-md:border-border md:bg-background md:px-7",
-              hideHeader && "md:hidden",
+              "surface-nav sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 bg-card px-4 text-foreground max-md:border-b max-md:border-border md:hidden",
             )}
           >
             <div className="flex shrink-0 items-center gap-2 md:hidden">
@@ -209,18 +230,22 @@ export function DashboardShell({
               <div ref={setHeaderSlot} className="contents" />
               {headerActions}
               {!isCompanyDetailRoute && !clientOpen && <AppSwitcher />}
-              <NotificationsButton />
-              <NavUser variant="header" />
+              {/* Desktop puts the account and bell at the foot of the sidebar. */}
+              {isMobile && (
+                <>
+                  <NotificationsButton />
+                  <NavUser variant="header" />
+                </>
+              )}
             </div>
           </header>
           <div className={cn(
-            // relative keeps absolutely placed bits inside the card (hidden file inputs, screen-reader text) so they can't push the page longer than the card.
-            "relative flex min-h-0 flex-1 flex-col bg-card dark:bg-background md:m-3 md:mt-0 md:rounded-2xl md:shadow-[0_6px_24px_rgba(15,23,42,0.04)]",
-            // The card stays fitted to the screen and its content scrolls inside it. Chat and email manage their own scrolling.
+            // relative keeps absolutely placed bits inside the panel (hidden file inputs, screen-reader text) so they can't push the page longer than the card.
+            "relative flex min-h-0 flex-1 flex-col bg-card dark:bg-background",
+            // The panel stays fitted to the screen and its content scrolls inside it. Chat and email manage their own scrolling.
             !isChatRoute && !isEmailRoute && "md:overflow-y-auto md:pb-6",
             (isChatRoute || isEmailRoute) && "lg:overflow-hidden",
-            hideHeader && "md:mt-3",
-            // An open document or invoice fills the card edge to edge; on desktop only its panels scroll, never the card.
+            // An open document or invoice fills the panel edge to edge; on desktop only its panels scroll, never the panel.
             pageHidesHeader && "md:pb-0 lg:overflow-hidden",
           )}>
             {children}

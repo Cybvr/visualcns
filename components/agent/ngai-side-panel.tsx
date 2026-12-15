@@ -28,17 +28,18 @@ export function NgaiSidePanel({ hidden = false }: { hidden?: boolean }) {
         aria-hidden="true"
         className={cn(
           "hidden md:block shrink-0 transition-[width] duration-200 ease-linear",
-          visible ? "w-80 lg:w-[26rem]" : "w-0",
+          // The panel sits 8px in from the window edge, like the work panel.
+          visible ? "w-[calc(20rem+0.5rem)] lg:w-[calc(26rem+0.5rem)]" : "w-0",
         )}
       />
 
-      {/* Fixed panel pinned to right edge — always exactly h-svh */}
+      {/* Docked inside the shell frame, matching the company dashboard's Ngai panel. */}
       <div
         data-slot="ngai-panel"
         aria-label="Ngai Assistant"
         className={cn(
-          "fixed inset-y-0 right-0 z-10 hidden md:flex h-svh flex-col bg-card shadow-[-4px_0_12px_rgba(0,0,0,0.04)]",
-          "transition-[width] duration-200 ease-linear overflow-hidden",
+          "light-surface fixed bottom-2 right-2 top-2 z-10 hidden overflow-hidden rounded-xl bg-card md:flex",
+          "transition-[width] duration-200 ease-linear",
           visible ? "w-80 lg:w-[26rem]" : "w-0",
         )}
       >

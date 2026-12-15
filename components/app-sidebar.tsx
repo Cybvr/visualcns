@@ -72,6 +72,7 @@ export function AppSidebar({
   unreadEmailCount = 0,
   navCounts = {},
   onSearch,
+  footer,
   className,
   ...props
 }: React.ComponentProps<typeof Sidebar> & {
@@ -85,6 +86,8 @@ export function AppSidebar({
   navCounts?: Record<string, number>
   /** Opens the workspace search palette, from the field under the brand. */
   onSearch?: () => void
+  /** Pinned below the navigation, e.g. the account and notifications. */
+  footer?: ReactNode
 }) {
   const pathname = usePathname()
   const router = useRouter()
@@ -107,32 +110,34 @@ export function AppSidebar({
     <Sidebar
       collapsible="icon"
       className={cn(
-        "dashboard-sidebar bg-sidebar text-foreground group-data-[side=left]:!border-r-0",
+        // The same always-dark rail as the company dashboard: the work area is
+        // the light panel beside it, on every screen size.
+        "dashboard-sidebar dark bg-sidebar text-muted-foreground group-data-[side=left]:!border-r-0 max-md:!bg-black print:hidden",
         className,
       )}
       {...props}
     >
-      <div className="group/sidebar flex min-h-0 flex-1 flex-col overflow-hidden text-foreground">
-        <SidebarHeader className="pb-0 group-data-[collapsible=icon]:p-1">
-          <div className="flex h-12 items-center gap-2 group-data-[collapsible=icon]:justify-center">
+      <div className="group/sidebar flex min-h-0 flex-1 flex-col overflow-hidden text-muted-foreground">
+        <SidebarHeader className="gap-0.5 px-2.5 pb-1 pt-2 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2 group-data-[collapsible=icon]:!pb-1">
+          <div className="flex h-9 items-center gap-2 group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:justify-center">
             <Link
               href={brandHref}
               onClick={() => handleNavigate()}
               className="flex min-w-0 flex-1 items-center overflow-hidden text-foreground outline-none focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring group-data-[collapsible=icon]:hidden"
             >
-              <BrandLockup logoSize={20} wordmarkScale={0.9} gapClassName="gap-1" brandName={displayedBrandName} logoUrl={sidebarLogoUrl} />
+              <BrandLockup logoSize={18} wordmarkScale={0.9} gapClassName="gap-1" brandName={displayedBrandName} logoUrl={sidebarLogoUrl} />
             </Link>
-            <SidebarTrigger className="size-8 shrink-0" />
+            <SidebarTrigger className="size-7 shrink-0" />
           </div>
           {onSearch && (
-            <div className="pb-2 group-data-[collapsible=icon]:pb-1">
+            <div className="pb-1 group-data-[collapsible=icon]:pb-1">
               <SearchTrigger onOpen={onSearch} />
             </div>
           )}
         </SidebarHeader>
         <SidebarContent>
-          <SidebarGroup className="pt-0 group-data-[collapsible=icon]:p-1">
-              <SidebarMenu className="gap-0.5 max-md:gap-1.5">
+          <SidebarGroup className="group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2 !pt-1">
+              <SidebarMenu className="gap-0 max-md:gap-0.5 group-data-[collapsible=icon]:gap-1">
               {/* While a campaign is open its sections replace these links, with a way back. */}
               <SidebarTakeoverMenu sections={navLinks.map((link) => (
                 <React.Fragment key={link.href}>
@@ -225,6 +230,7 @@ export function AppSidebar({
             {navExtra && <div className="mt-2 group-data-[collapsible=icon]:hidden">{navExtra}</div>}
           </SidebarGroup>
         </SidebarContent>
+        {footer}
       </div>
       <SidebarRail />
     </Sidebar>

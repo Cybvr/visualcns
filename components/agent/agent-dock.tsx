@@ -13,7 +13,7 @@ export function AgentDock() {
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-background md:hidden">
+    <div className="light-surface fixed inset-0 z-50 flex flex-col bg-background md:hidden">
       <Ngai scope={{ kind: "app" }} layout="panel" onClose={() => setOpen(false)} />
     </div>
   )
