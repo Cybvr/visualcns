@@ -16,9 +16,10 @@ import type { PlanKey } from "@/lib/subscription"
  * the Visitor Sign-in plan. Staff and agency admins can add and remove people.
  */
 
-export type TeamMember = { id: string; name: string; email: string; role: string }
+export type TeamMember = { id: string; name: string; email: string; role: string; companyRole: "admin" | "member"; roleLocked: boolean }
 
 export type TeamSeatInfo = {
+  canEditRoles: boolean
   members: TeamMember[]
   staff: { id: string; name: string; email: string }[]
   pending: { id: string; email: string }[]
@@ -34,7 +35,7 @@ export function useTeamSeats(companyId: string, enabled = true) {
 
   const [loadError, setLoadError] = useState(false)
 
-  const call = useCallback(async (method: "GET" | "POST" | "DELETE", body?: Record<string, string>) => {
+  const call = useCallback(async (method: "GET" | "POST" | "PATCH" | "DELETE", body?: Record<string, string>) => {
     if (!user) throw new Error("Please sign in again.")
     const response = await fetch(method === "GET" ? `/api/visitors/staff?companyId=${encodeURIComponent(companyId)}` : "/api/visitors/staff", {
       method,
@@ -71,7 +72,7 @@ export function useTeamSeats(companyId: string, enabled = true) {
 /** Add team members directly and resolve outstanding invitations. */
 export function TeamMembersPanel({ info, call, onChange }: {
   info: TeamSeatInfo
-  call: (method: "GET" | "POST" | "DELETE", body?: Record<string, string>) => Promise<Record<string, unknown>>
+  call: (method: "GET" | "POST" | "PATCH" | "DELETE", body?: Record<string, string>) => Promise<Record<string, unknown>>
   onChange: () => void
 }) {
   const [name, setName] = useState("")

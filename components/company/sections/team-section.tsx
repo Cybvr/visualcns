@@ -20,6 +20,7 @@ export function TeamSection() {
   const { company, people, allContacts, admin, canManageTeam } = useCompanyPage()
   const { user, role } = useAuth()
   const teamSeats = useTeamSeats(company.id, canManageTeam)
+  const [editingRole, setEditingRole] = useState<string | null>(null)
   const [removing, setRemoving] = useState<TeamMember | null>(null)
   const [busyRemoving, setBusyRemoving] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -29,6 +30,19 @@ export function TeamSection() {
   const [error, setError] = useState<string | null>(null)
 
   const members = teamSeats.info?.members ?? []
+
+  async function changeCompanyRole(person: TeamMember, companyRole: string) {
+    setEditingRole(person.id)
+    try {
+      await teamSeats.call("PATCH", { userId: person.id, companyRole })
+      await teamSeats.reload()
+      toast.success(`Company role updated for ${person.name}.`)
+    } catch (reason) {
+      toast.error(reason instanceof Error ? reason.message : "Could not update this company role.")
+    } finally {
+      setEditingRole(null)
+    }
+  }
 
   async function confirmRemove() {
     if (!removing || busyRemoving) return
@@ -103,7 +117,7 @@ export function TeamSection() {
         viewKey="company-team"
         fixedView="list"
         defaultDirection="asc"
-        searchFields={(person) => [person.name, person.email, person.role]}
+        searchFields={(person) => [person.name, person.email, person.companyRole]}
         searchPlaceholder="Search team members"
         empty={{
           icon: UserIcon,
@@ -113,7 +127,18 @@ export function TeamSection() {
         columns={[
           { header: "Name", cell: (person) => <span className="font-medium">{person.name}</span> },
           { header: "Email", cell: (person) => person.email || "No email on file" },
-          { header: "Role", cell: (person) => <span className="capitalize">{person.role}</span> },
+          { header: "Role", cell: (person) => teamSeats.info?.canEditRoles && person.id !== user?.uid && !person.roleLocked ? (
+            <select
+              aria-label={`Company role for ${person.name}`}
+              className="rounded-md border border-input bg-background px-2 py-1 text-sm"
+              value={person.companyRole}
+              disabled={editingRole !== null}
+              onChange={(event) => void changeCompanyRole(person, event.target.value)}
+            >
+              <option value="member">Member</option>
+              <option value="admin">Company admin</option>
+            </select>
+          ) : person.companyRole === "admin" ? "Company admin" : "Member" },
           { header: "Actions", align: "right", cell: (person) => {
             if (person.id === user?.uid) return <span className="text-muted-foreground">You</span>
             if (!canManageTeam || !(person.role === "client" || (role === "superadmin" && person.role === "admin"))) return null
