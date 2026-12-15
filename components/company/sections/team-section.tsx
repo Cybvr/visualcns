@@ -122,7 +122,7 @@ export function TeamSection() {
         empty={{
           icon: UserIcon,
           title: "No team members yet",
-          description: admin?.onAddExistingContact ? "Add an existing contact or enter a name and email above." : canManageTeam ? "Enter a name and email above to add someone." : undefined,
+          description: admin?.onAddExistingContact ? "Add an existing contact or enter an email address above." : canManageTeam ? "Enter an email address above to add someone." : undefined,
         }}
         columns={[
           { header: "Name", cell: (person) => <span className="font-medium">{person.name}</span> },

@@ -101,10 +101,9 @@ export async function POST(request: NextRequest) {
   try {
     const body = (await request.json().catch(() => ({}))) as { companyId?: unknown; name?: unknown; email?: unknown }
     const companyId = typeof body.companyId === "string" ? body.companyId.trim() : ""
-    const name = typeof body.name === "string" ? body.name.trim() : ""
+    let name = typeof body.name === "string" ? body.name.trim() : ""
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : ""
     const { auth, db, agencyId } = await authorize(request, companyId)
-    if (!name) return json({ error: "Enter the team member's name." }, 400)
     if (!EMAIL_PATTERN.test(email)) return json({ error: "Enter a valid email address." }, 400)
 
     const info = await seatInfo(db, agencyId, companyId)
@@ -129,8 +128,9 @@ export async function POST(request: NextRequest) {
         account = await auth.getUserByEmail(email)
       } catch (error) {
         if ((error as { code?: string }).code !== "auth/user-not-found") throw error
-        account = await auth.createUser({ email, displayName: name })
+        account = await auth.createUser({ email, ...(name ? { displayName: name } : {}) })
       }
+      name ||= account.displayName || ""
       ref = db.collection("users").doc(account.uid)
       existing = (await ref.get()).data()
     }

@@ -8,7 +8,6 @@ import { useAuth } from "@/components/auth-provider"
 import { MobileDataCard } from "@/components/dashboard/mobile-data-card"
 import { Button } from "@/components/ui/button"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
-import { Input } from "@/components/ui/input"
 import type { PlanKey } from "@/lib/subscription"
 
 /**
@@ -75,26 +74,50 @@ export function TeamMembersPanel({ info, call, onChange }: {
   call: (method: "GET" | "POST" | "PATCH" | "DELETE", body?: Record<string, string>) => Promise<Record<string, unknown>>
   onChange: () => void
 }) {
-  const [name, setName] = useState("")
+  const [queued, setQueued] = useState<string[]>([])
   const [email, setEmail] = useState("")
   const [busy, setBusy] = useState("")
   const [error, setError] = useState("")
-  const nameInput = useRef<HTMLInputElement>(null)
+  const emailInput = useRef<HTMLInputElement>(null)
   const full = info.limit !== null && info.seats >= info.limit
 
-  async function addMember() {
+  function collectEmails() {
+    const address = email.trim().toLowerCase()
+    if (!address) return queued
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) || !emailInput.current?.checkValidity()) {
+      setError("Enter a valid email address.")
+      emailInput.current?.focus()
+      return null
+    }
+    const addresses = queued.includes(address) ? queued : [...queued, address]
+    setQueued(addresses)
+    setEmail("")
+    setError("")
+    return addresses
+  }
+
+  async function addMembers() {
+    if (busy) return
+    const addresses = collectEmails()
+    if (!addresses?.length) return
     setBusy("add")
     setError("")
-    try {
-      await call("POST", { name: name.trim(), email: email.trim() })
-      setName("")
-      setEmail("")
-      toast.success("Team member added.")
+    const added = new Set<string>()
+    const errors: string[] = []
+    for (const address of addresses) {
+      try {
+        await call("POST", { email: address })
+        added.add(address)
+      } catch (reason) {
+        errors.push(`${address}: ${reason instanceof Error ? reason.message : "Could not add this member."}`)
+      }
+    }
+    setQueued(addresses.filter((address) => !added.has(address)))
+    setError(errors.join(" "))
+    setBusy("")
+    if (added.size) {
+      toast.success(added.size === 1 ? "Team member added." : `${added.size} team members added.`)
       onChange()
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Couldn't add the team member.")
-    } finally {
-      setBusy("")
     }
   }
 
@@ -111,17 +134,36 @@ export function TeamMembersPanel({ info, call, onChange }: {
   }
 
   function preparePending(address: string) {
-    setEmail(address)
-    setName("")
-    nameInput.current?.focus()
+    setQueued((current) => [...new Set([...current, address.toLowerCase()])])
+    emailInput.current?.focus()
   }
 
   return (
     <div className="mt-3 space-y-3">
-      <form onSubmit={(event) => { event.preventDefault(); void addMember() }} className="flex flex-col gap-2 sm:flex-row">
-        <Input ref={nameInput} value={name} onChange={(event) => setName(event.target.value)} placeholder="Name" aria-label="Team member name" required disabled={busy === "add"} className="h-9 min-w-0" />
-        <Input type="email" inputMode="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="colleague@company.com" aria-label="Team member email" required disabled={busy === "add"} className="h-9 min-w-0" />
-        <Button type="submit" size="sm" className="h-9 shrink-0" disabled={busy === "add" || !name.trim() || !email.trim()}>
+      <form onSubmit={(event) => { event.preventDefault(); void addMembers() }} className="flex flex-col gap-2 sm:flex-row">
+        <div className="flex min-h-9 flex-1 flex-wrap items-center gap-1.5 border-b border-input py-1 focus-within:border-ring">
+          {queued.map((address) => (
+            <span key={address} className="inline-flex max-w-full items-center gap-1 rounded-full bg-muted px-2 py-1 text-xs">
+              <span className="truncate">{address}</span>
+              <button type="button" aria-label={`Remove ${address}`} disabled={Boolean(busy)} onClick={() => {
+                setQueued((current) => current.filter((item) => item !== address))
+                setError("")
+                emailInput.current?.focus()
+              }}>
+                <X className="size-3.5" aria-hidden="true" />
+              </button>
+            </span>
+          ))}
+          <input ref={emailInput} type="email" value={email} onChange={(event) => { setEmail(event.target.value); setError("") }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                event.preventDefault()
+                collectEmails()
+              }
+            }}
+            placeholder="Email address" aria-label="Team member email" disabled={Boolean(busy)} className="min-w-32 flex-1 bg-transparent px-1 text-sm outline-none" />
+        </div>
+        <Button type="submit" size="sm" className="h-9 shrink-0" disabled={Boolean(busy) || (!queued.length && !email.trim())}>
           {busy === "add" ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <UserPlus className="size-4" aria-hidden="true" />}
           Add
         </Button>
@@ -137,13 +179,13 @@ export function TeamMembersPanel({ info, call, onChange }: {
               icon={<UserPlus className="size-5 text-muted-foreground" aria-hidden="true" />}
               title={pending.email}
               subtitle="Pending invite · add directly or cancel"
-              trailing={<Button type="button" variant="outline" size="sm" onClick={() => preparePending(pending.email)}>Add now</Button>}
+              trailing={<Button type="button" variant="outline" size="sm" disabled={Boolean(busy)} onClick={() => preparePending(pending.email)}>Add now</Button>}
               menuLabel={`Actions for ${pending.email}`}
               actions={{
                 noun: "invite",
                 name: pending.email,
                 extra: (
-                  <DropdownMenuItem disabled={busy === pending.id} onSelect={() => void cancel(pending.id)}>
+                  <DropdownMenuItem disabled={Boolean(busy)} onSelect={() => void cancel(pending.id)}>
                     {busy === pending.id ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <X className="size-4" aria-hidden="true" />}
                     Cancel invite
                   </DropdownMenuItem>
