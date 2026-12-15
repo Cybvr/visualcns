@@ -146,7 +146,8 @@ export function TeamSection() {
           ) : roleLabel(person) },
           { header: "Actions", align: "right", cell: (person) => {
             if (person.id === user?.uid) return <span className="text-muted-foreground">You</span>
-            if (!canManageTeam || !(person.role === "client" || (role === "superadmin" && person.role === "admin"))) return null
+            if (person.role !== "client") return <span className="text-muted-foreground">Agency access</span>
+            if (!canManageTeam) return null
             return <Button variant="ghost" size="sm" className="text-destructive" aria-label={`Remove ${person.name}`} onClick={() => setRemoving(person)}>Remove</Button>
           } },
         ]}
@@ -159,8 +160,7 @@ export function TeamSection() {
           <DialogHeader>
             <DialogTitle>Remove {removing?.name}?</DialogTitle>
             <DialogDescription>
-              {removing?.name} will be removed from {company.name}’s team.
-              {removing?.role === "admin" && ` They can still open the ${company.name} dashboard because they are an admin for the whole agency.`}
+              {removing?.name} will lose access to the {company.name} dashboard.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

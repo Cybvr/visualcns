@@ -172,7 +172,7 @@ export async function DELETE(request: NextRequest) {
   try {
     const body = (await request.json().catch(() => ({}))) as { companyId?: unknown; inviteId?: unknown; userId?: unknown }
     const companyId = typeof body.companyId === "string" ? body.companyId.trim() : ""
-    const { db, uid, agencyId, viewerRole } = await authorize(request, companyId)
+    const { db, uid, agencyId } = await authorize(request, companyId)
 
     if (typeof body.inviteId === "string" && body.inviteId) {
       const ref = db.collection("invites").doc(body.inviteId)
@@ -189,8 +189,7 @@ export async function DELETE(request: NextRequest) {
         const person = (await transaction.get(ref)).data()
         const linked = person?.companyId === companyId || (Array.isArray(person?.companyIds) && person.companyIds.includes(companyId))
         if (!person || !linked || person.agencyId !== agencyId) return json({ error: "We couldn't find that person." }, 404)
-        const adminMember = person.role === "admin"
-        if (person.role !== "client" && !(adminMember && viewerRole === "superadmin")) {
+        if (person.role !== "client") {
           return json({ error: "You cannot remove this member." }, 403)
         }
         transaction.delete(db.collection("organizations").doc(companyId).collection("teamRoles").doc(ref.id))
@@ -200,8 +199,6 @@ export async function DELETE(request: NextRequest) {
           const otherCompanies = Array.isArray(person.companyIds) ? person.companyIds.filter((id: unknown) => typeof id === "string" && id !== companyId) as string[] : []
           if (otherCompanies.length) {
             transaction.update(ref, { companyId: otherCompanies[0], companyIds: FieldValue.arrayRemove(companyId, otherCompanies[0]), company: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() })
-          } else if (adminMember) {
-            transaction.update(ref, { companyId: FieldValue.delete(), company: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() })
           } else {
             // They keep their login but lose access to this company.
             transaction.update(ref, { role: FieldValue.delete(), agencyId: FieldValue.delete(), companyId: FieldValue.delete(), company: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() })
