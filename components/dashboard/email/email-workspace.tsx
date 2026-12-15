@@ -1761,6 +1761,25 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
     </DropdownMenu>
   )
 
+  // Admins only: downloads a list's contacts as Name, Email rows.
+  const exportList = isAdmin ? (list: Pick<ContactList, "name" | "contactEmails">) => {
+    const csvCell = (value: string) => {
+      const safe = /^[\s]*[=+@\-\t\r]/.test(value) ? "'" + value : value
+      return `"${safe.replace(/"/g, '""')}"`
+    }
+    const byEmail = new Map(contacts.map(contact => [contact.email.trim().toLowerCase(), contact.name]))
+    const rows = [["Name", "Email"], ...list.contactEmails.map(email => [byEmail.get(email.trim().toLowerCase()) || "", email])]
+    const csv = "\uFEFF" + rows.map(row => row.map(csvCell).join(",")).join("\r\n")
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }))
+    const link = document.createElement("a")
+    link.href = url
+    link.download = `${list.name.replace(/[<>:"/\\|?*\x00-\x1f]/g, "-").trim() || "email-list"}.csv`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  } : undefined
+
   return (
     <main className={cn(
       "mx-auto flex min-h-0 w-full min-w-0 max-w-6xl flex-1 flex-col overflow-visible px-0 pt-3 pb-5 sm:px-6 sm:pt-4 sm:pb-6 lg:flex-row lg:gap-6 lg:overflow-hidden",
@@ -1960,6 +1979,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
               saveList={saveList}
               listNotice={listNotice}
               editingListId={editingListId}
+              onExport={exportList && editingListId ? () => exportList({ name: listName, contactEmails: listContactEmails }) : undefined}
             />
           ) : (
             <EmailLists
@@ -1967,23 +1987,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
               editingListId={editingListId}
               editList={editList}
               deleteList={(id) => setPendingDelete({ kind: "list", ids: [id] })}
-              exportList={isAdmin ? (list) => {
-                const csvCell = (value: string) => {
-                  const safe = /^[\s]*[=+@\-\t\r]/.test(value) ? "'" + value : value
-                  return `"${safe.replace(/"/g, '""')}"`
-                }
-                const byEmail = new Map(contacts.map(contact => [contact.email.trim().toLowerCase(), contact.name]))
-                const rows = [["Name", "Email"], ...list.contactEmails.map(email => [byEmail.get(email.trim().toLowerCase()) || "", email])]
-                const csv = "\uFEFF" + rows.map(row => row.map(csvCell).join(",")).join("\r\n")
-                const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }))
-                const link = document.createElement("a")
-                link.href = url
-                link.download = `${list.name.replace(/[<>:"/\\|?*\x00-\x1f]/g, "-").trim() || "email-list"}.csv`
-                document.body.appendChild(link)
-                link.click()
-                link.remove()
-                window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-              } : undefined}
+              exportList={exportList}
               contactInitials={contactInitials}
               contactAvatarTone={contactAvatarTone}
             />

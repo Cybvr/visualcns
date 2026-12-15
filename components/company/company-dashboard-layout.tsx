@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useParams, usePathname, useRouter } from "next/navigation"
 
 import { AuthProvider, useAuth } from "@/components/auth-provider"
-import { DashboardPageSkeleton } from "@/components/dashboard/dashboard-page-skeleton"
+import { AppEntryLoader } from "@/components/app-entry-loader"
 import { CompanyPageProvider } from "@/components/company/company-page-context"
 import { CompanyProfileShell } from "@/components/company/company-profile-shell"
 import { CompanyProvider, useCompanyState } from "@/components/dashboard/company-context"
@@ -26,22 +26,12 @@ function SignedIn({ children }: { children: ReactNode }) {
     router.replace(`/login?next=${encodeURIComponent(pathname || "/")}`)
   }, [loading, user, pathname, router])
 
-  if (loading || !user) return <CompanyLoadingShell />
+  if (loading || !user) return <CompanyLoadingShell progress={0} />
   return <>{children}</>
 }
 
-function CompanyLoadingShell() {
-  const params = useParams<{ clientSlug: string }>()
-  const slug = params?.clientSlug ?? ""
-  return (
-    <PageTitleProvider>
-      <CompanyPageProvider mode="routes" company={{ id: "", name: "", slug, categoryLabel: "" }} people={[]} projects={[]} invoices={[]} contracts={[]}>
-        <CompanyProfileShell>
-          <div className="mt-5"><DashboardPageSkeleton variant="list" /></div>
-        </CompanyProfileShell>
-      </CompanyPageProvider>
-    </PageTitleProvider>
-  )
+function CompanyLoadingShell({ progress }: { progress: number }) {
+  return <AppEntryLoader progress={progress} message="Loading your dashboard" />
 }
 
 /** Signed in, but this company is not theirs. */
@@ -61,7 +51,7 @@ function CompanyDashboard({ children }: { children: ReactNode }) {
   const params = useParams<{ clientSlug: string }>()
   const router = useRouter()
   const pathname = usePathname()
-  const { loading, error, client, organization, projects, invoices, contracts, documents, workspaceId, name, categoryLabel, reload } = useCompanyState()
+  const { loading, companyResolved, error, client, organization, projects, invoices, contracts, documents, workspaceId, name, categoryLabel, reload } = useCompanyState()
   const { appUser, role, isImpersonating, user, loading: authLoading } = useAuth()
   // The agency's own admins get the same menus and edit controls here as on the dashboard.
   const agencyAdmin = !isImpersonating && (role === "superadmin" || (role === "admin" && Boolean(appUser?.agencyId) && appUser?.agencyId === organization?.agencyId))
@@ -83,7 +73,7 @@ function CompanyDashboard({ children }: { children: ReactNode }) {
     router.replace(user ? "/admin" : `/login?next=${encodeURIComponent(pathname || "/")}`)
   }, [authLoading, denied, user, reload, pathname, router])
 
-  if (loading || denied || authLoading) return <CompanyLoadingShell />
+  if (loading || denied || authLoading) return <CompanyLoadingShell progress={authLoading ? 0 : companyResolved && !denied ? 67 : 33} />
   if (error || !client) return <main className="mx-auto flex min-h-svh max-w-xl flex-col justify-center px-6"><h1 className="text-xl font-semibold">Company page unavailable</h1><p className="mt-2 text-sm text-muted-foreground">{error ?? "This company could not be loaded."}</p></main>
   if (!agencyAdmin && !member) return <NoAccess />
 

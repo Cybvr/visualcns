@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, List } from "lucide-react"
+import { ArrowLeft, Download, List } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -35,6 +35,8 @@ export type EmailListPickerProps = {
   visibleListContacts: EmailContact[]
   saveList: (event: React.FormEvent<HTMLFormElement>) => void
   listNotice: { tone: "success" | "error"; text: string } | null
+  /** Downloads the contacts ticked on screen as a CSV. */
+  onExport?: () => void
 }
 
 export function EmailLists({
@@ -91,6 +93,7 @@ export function EmailListPicker({
   visibleListContacts,
   saveList,
   listNotice,
+  onExport,
 }: EmailListPickerProps) {
   if (!open) return null
 
@@ -99,7 +102,8 @@ export function EmailListPicker({
       <form onSubmit={saveList} className="flex min-h-0 w-full min-w-0 max-w-full flex-1 flex-col overflow-x-hidden">
         <div className="mb-1 flex items-center gap-2">
           <Button type="button" variant="ghost" size="icon" onClick={onClose} aria-label="Back to lists"><ArrowLeft aria-hidden="true" /></Button>
-          <div className="min-w-0"><p className="truncate text-sm font-semibold">{editingListId ? "Edit" : "New list"}</p></div>
+          <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{editingListId ? "Edit" : "New list"}</p></div>
+          {onExport && <Button type="button" variant="outline" size="sm" onClick={onExport} disabled={!listContactEmails.length}><Download aria-hidden="true" />Export CSV</Button>}
         </div>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
           <Input value={listName} onChange={(event) => setListName(event.target.value)} maxLength={80} placeholder="List name" aria-label="List name" required />

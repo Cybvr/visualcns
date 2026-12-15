@@ -48,6 +48,7 @@ function buildCategoryLabel(projects: Project[], org: Organization | null): stri
 
 type CompanyState = {
   loading: boolean
+  companyResolved: boolean
   error: string | null
   client: AppUser | null
   organization: Organization | null
@@ -84,6 +85,7 @@ export function CompanyProvider({ children, companyRef, publicView = false }: { 
   const [contracts, setContracts] = useState<Contract[]>([])
   const [documents, setDocuments] = useState<CompanyDocument[]>([])
   const [loading, setLoading] = useState(true)
+  const [companyResolved, setCompanyResolved] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
@@ -93,6 +95,7 @@ export function CompanyProvider({ children, companyRef, publicView = false }: { 
       return
     }
     setError(null)
+    setCompanyResolved(false)
     try {
       // Prefer the organization ref because company URLs use the organization's
       // canonical slug. Fall back to user refs so older /admin/{userSlug}
@@ -116,6 +119,7 @@ export function CompanyProvider({ children, companyRef, publicView = false }: { 
         setError("That company doesn't exist, or it has been removed.")
         return
       }
+      setCompanyResolved(true)
       const workspace = found.companyId || resolvedOrg?.id || found.uid
       const [foundOrg, foundPeople, foundProjects, foundInvoices, foundContracts, foundDocuments] = publicView
         ? await Promise.all([
@@ -175,6 +179,7 @@ export function CompanyProvider({ children, companyRef, publicView = false }: { 
     const workspaceId = client ? client.companyId || client.uid : ""
     return {
       loading,
+      companyResolved,
       error,
       client,
       organization,
@@ -189,7 +194,7 @@ export function CompanyProvider({ children, companyRef, publicView = false }: { 
       categoryLabel: buildCategoryLabel(projects, organization),
       reload: load,
     }
-  }, [loading, error, client, organization, people, publicTeam, projects, invoices, contracts, documents, load])
+  }, [loading, companyResolved, error, client, organization, people, publicTeam, projects, invoices, contracts, documents, load])
 
   return <CompanyContext.Provider value={value}>{children}</CompanyContext.Provider>
 }

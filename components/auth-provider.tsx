@@ -101,6 +101,13 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
+/** Tells the agency someone just signed in. Runs in the background; sign-in never waits on it or fails for it. */
+function sendLoginAlert(user: User) {
+  void user.getIdToken()
+    .then((idToken) => fetch("/api/auth/login-alert", { method: "POST", headers: { Authorization: `Bearer ${idToken}` } }))
+    .catch(() => undefined)
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter()
   const [user, setUser] = useState<User | null>(null)
@@ -194,6 +201,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function signInWithGoogle(agencyName = "", createWorkspace = false, workspaceId = "", keepSignedIn = true) {
     await setPersistence(auth, keepSignedIn ? browserLocalPersistence : browserSessionPersistence)
     const authenticatedUser = (await signInWithPopup(auth, googleProvider)).user
+    sendLoginAlert(authenticatedUser)
     if (workspaceId) {
       const idToken = await authenticatedUser.getIdToken()
       const response = await fetch("/api/auth/workspaces", {
@@ -238,7 +246,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function signInWithEmail(email: string, password: string, keepSignedIn = true) {
     await setPersistence(auth, keepSignedIn ? browserLocalPersistence : browserSessionPersistence)
-    await signInWithEmailAndPassword(auth, email, password)
+    const credential = await signInWithEmailAndPassword(auth, email, password)
+    sendLoginAlert(credential.user)
   }
 
   async function signUpWithEmail(name: string, email: string, password: string, agencyName = "", createWorkspace = false, keepSignedIn = true) {
