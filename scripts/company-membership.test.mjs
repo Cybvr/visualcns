@@ -45,11 +45,11 @@ test("removing one company preserves the other company in an existing session", 
     await env.clearFirestore()
     const batch = db.batch()
     for (const id of ["first", "second", "unrelated"]) {
-      batch.set(db.doc(`organizations/${id}`), { agencyId: "visualcns", name: id, publicVisible: false })
-      batch.set(db.doc(`emailLists/${id}`), { agencyId: "visualcns", companyId: id })
+      batch.set(db.doc(`organizations/${id}`), { name: id, publicVisible: false })
+      batch.set(db.doc(`emailLists/${id}`), { companyId: id })
     }
-    batch.set(db.doc("users/platform"), { role: "superadmin", agencyId: "visualcns" })
-    batch.set(db.doc("users/person"), { role: "admin", agencyId: "visualcns", companyId: "first", companyIds: ["second"] })
+    batch.set(db.doc("users/platform"), { role: "superadmin" })
+    batch.set(db.doc("users/person"), { role: "admin", companyId: "first", companyIds: ["second"] })
     batch.set(db.doc("organizations/second/teamRoles/person"), { role: "member" })
     await batch.commit()
     const session = env.authenticatedContext("person").firestore()

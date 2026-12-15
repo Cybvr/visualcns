@@ -50,7 +50,7 @@ const welcomeTemplates = [
   },
 ];
 
-// Announcement email the agency can send to clients. "Hi there," is a safe
+// Announcement email VisualCNS can send to clients. "Hi there," is a safe
 // default — the composer swaps it for the recipient's name when one is known.
 const announcementTemplates = [
   {
@@ -106,22 +106,20 @@ async function resolveOwner() {
   if (snapshot.empty) throw new Error(`No users doc for ${OWNER_EMAIL}`);
   const owner = snapshot.docs[0];
   const data = owner.data();
-  if (!data.agencyId) throw new Error(`No agencyId for ${OWNER_EMAIL}`);
   return {
     companyId: data.companyId || owner.id,
     createdBy: owner.id,
-    agencyId: data.agencyId,
   };
 }
 
 async function seed() {
   console.log('Seeding email templates...');
-  const { companyId, createdBy, agencyId } = await resolveOwner();
+  const { companyId, createdBy } = await resolveOwner();
   const updatedAt = new Date().toISOString();
 
   for (const template of templates) {
     try {
-      const record = { ...template, companyId, createdBy, agencyId, updatedAt };
+      const record = { ...template, companyId, createdBy, updatedAt };
       await setDoc(doc(db, 'emailTemplates', `${companyId}__${template.id}`), record, { merge: true });
       console.log(`Seeded ${template.id}`);
     } catch (e) {

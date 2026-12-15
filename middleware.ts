@@ -26,7 +26,6 @@ export function middleware(request: NextRequest) {
   }
 
   const forwarded = new Headers(request.headers)
-  forwarded.delete("x-agency-subdomain")
   // Server layouts use these stable request headers to build route-specific
   // Open Graph metadata for crawlers that never execute client-side code.
   forwarded.set("x-visualcns-pathname", request.nextUrl.pathname)

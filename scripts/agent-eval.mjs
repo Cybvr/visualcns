@@ -10,7 +10,7 @@ function assert(condition, message) {
 
 async function staticChecks() {
   const route = await readFile(new URL("../app/api/agent/route.ts", import.meta.url), "utf8")
-  const required = ["query_workspace", "workspace_summary", "collect_details", "generate_campaign_parts", "PORTAL_TOOLS", "requireAgencyId", "startAgentRun", "recordAgentToolEvent"]
+  const required = ["query_workspace", "workspace_summary", "collect_details", "generate_campaign_parts", "PORTAL_TOOLS", "startAgentRun", "recordAgentToolEvent"]
   for (const marker of required) assert(route.includes(marker), `Agent contract is missing ${marker}.`)
   console.log(`agent-eval: ${cases.length} cases loaded; static contract checks passed`)
 }
@@ -21,7 +21,7 @@ async function liveChecks() {
     const response = await fetch(`${baseUrl}/api/agent`, {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-      body: JSON.stringify({ surface: "agency_dashboard", messages: [{ role: "user", content: testCase.prompt }] }),
+      body: JSON.stringify({ surface: "platform_dashboard", messages: [{ role: "user", content: testCase.prompt }] }),
     })
     const output = await response.text()
     assert(response.ok, `${testCase.id}: agent returned ${response.status}`)
