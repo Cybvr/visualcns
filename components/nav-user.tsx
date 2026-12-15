@@ -2,15 +2,13 @@
 
 import Link from "next/link"
 import { useEffect, useState } from "react"
-import { useTheme } from "next-themes"
-import { ArrowLeft, ChevronsUpDown, Eye, LogOut, Moon, UserCog } from "lucide-react"
+import { ArrowLeft, ChevronsUpDown, Eye, LogOut, LifeBuoy, UserCog } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { userRoleLabel } from "@/lib/users"
 import { getOwnerOrganization, organizationRef } from "@/lib/organizations"
-import { Switch } from "@/components/ui/switch"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,11 +24,9 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 
-export function NavUser({ variant = "sidebar", accountLabel = "Account", accountHref = "/admin/account", backToDashboard = false }: { variant?: "sidebar" | "header"; accountLabel?: string; accountHref?: string; backToDashboard?: boolean }) {
+export function NavUser({ variant = "sidebar", accountLabel = "Account", accountHref = "/admin/account", backToDashboard = false, onHelp }: { variant?: "sidebar" | "header"; accountLabel?: string; accountHref?: string; backToDashboard?: boolean; onHelp?: () => void }) {
   const { isMobile } = useSidebar()
   const { user, appUser, role, isAdmin, isViewingAs, stopViewingAs, signOut } = useAuth()
-  const { resolvedTheme, setTheme } = useTheme()
-  const [themeReady, setThemeReady] = useState(false)
   const [ownPageHref, setOwnPageHref] = useState("")
 
   // In the dashboard, admins get a link to their own company page.
@@ -56,9 +52,6 @@ export function NavUser({ variant = "sidebar", accountLabel = "Account", account
       .slice(0, 2)
       .toUpperCase() || "U"
 
-  useEffect(() => {
-    setThemeReady(true)
-  }, [])
 
   const menu = (
     <>
@@ -93,23 +86,16 @@ export function NavUser({ variant = "sidebar", accountLabel = "Account", account
           </Link>
         </DropdownMenuItem>
       )}
+      {onHelp ? (
+        <DropdownMenuItem onSelect={onHelp}><LifeBuoy />Help</DropdownMenuItem>
+      ) : (
       <DropdownMenuItem asChild>
         <Link href={accountHref}>
           <UserCog />
           {accountLabel}
         </Link>
       </DropdownMenuItem>
-      <DropdownMenuItem onSelect={(event) => event.preventDefault()}>
-        <Moon />
-        <span className="flex-1">Dark mode</span>
-        <Switch
-          checked={themeReady && resolvedTheme === "dark"}
-          onCheckedChange={(enabled) => setTheme(enabled ? "dark" : "light")}
-          disabled={!themeReady}
-          aria-label="Dark mode"
-          onClick={(event) => event.stopPropagation()}
-        />
-      </DropdownMenuItem>
+      )}
       <DropdownMenuSeparator />
       <DropdownMenuItem onClick={signOut}>
         <LogOut />

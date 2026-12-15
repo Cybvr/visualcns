@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type ComponentProps, type ComponentType, type CSSProperties, type ReactNode } from "react"
 import Link from "next/link"
-import { usePathname, useSearchParams } from "next/navigation"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, Inbox as InboxIcon, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
 
 import { CompanyNgaiProvider } from "@/components/agent/ngai"
@@ -200,24 +200,6 @@ function CompanySidebarLink({ onClick, ...props }: ComponentProps<typeof Link>) 
   )
 }
 
-/** Ngai at the foot of the sidebar opens the docked chat beside the page, rather than leaving it. */
-function NgaiSidebarButton({ label, className, fallback }: { label: ReactNode; className: string; fallback: ReactNode }) {
-  const ngai = useCompanyNgai()
-  const { setOpenMobile } = useSidebar()
-  if (!ngai) return <>{fallback}</>
-  return (
-    <button
-      type="button"
-      aria-pressed={ngai.open}
-      onClick={() => { ngai.setOpen(!ngai.open); setOpenMobile(false) }}
-      className={cn(className, ngai.open ? "font-medium text-foreground" : "text-muted-foreground")}
-    >
-      <NgaiMark className="size-4 shrink-0" />
-      {label}
-    </button>
-  )
-}
-
 /** The foot of the full-screen menu on phones: Settings, a new order, and close. */
 function MobileMenuBar({ settingsHref, newOrderHref }: { settingsHref: string; newOrderHref?: string }) {
   const { setOpenMobile, isMobile } = useSidebar()
@@ -246,11 +228,20 @@ function MobileMenuBar({ settingsHref, newOrderHref }: { settingsHref: string; n
 
 /** The dashboard's account menu when signed in, a sign-in button for visitors. */
 function SidebarAccount({ header = false }: { header?: boolean }) {
-  const { company } = useCompanyPage()
+  const { company, sectionHref } = useCompanyPage()
   const { user } = useAuth()
+  const ngai = useCompanyNgai()
+  const router = useRouter()
+  const { setOpenMobile } = useSidebar()
+
+  function openHelp() {
+    setOpenMobile(false)
+    if (ngai) ngai.setOpen(true)
+    else router.push(sectionHref("ngai"))
+  }
 
   // On a company page, Settings opens that company's own settings rather than the dashboard's.
-  if (user) return <NavUser variant={header ? "header" : "sidebar"} accountLabel="Settings" accountHref={`/dashboard/${encodeURIComponent(company.slug || company.id)}/settings`} backToDashboard />
+  if (user) return <NavUser variant={header ? "header" : "sidebar"} onHelp={openHelp} backToDashboard />
   if (!company.slug) return null
   return (
     <Button asChild className={header ? "h-9" : "w-full group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:p-0"}>
@@ -315,9 +306,6 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   type SectionItem = (typeof sections)[number]
   const onPage = !isSettingsPage && !isCheckoutPage && !isPricingPage && !isCartPage && !isBrandKitPage
   const sidebarSections = sections.filter((item) => item.key !== "activity")
-  // Help sits at the bottom of the menu as a plain text link.
-  // Help sits at the bottom of the menu as a plain text link; Billing moved into Settings.
-  const footerSections = ["ngai"].flatMap((key) => sidebarSections.filter((item) => item.key === key))
   const groupOf = (key: string) => MENU_GROUPS.find((group) => group.items.some((item) => item.key === key))
   // The page's breadcrumb trail: its group, then the page itself.
   const breadcrumbGroup = groupOf(section)
@@ -499,42 +487,16 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                 {user && <NotificationsButton activity={activity} hrefFor={activityHref} />}
               </div>
             )}
-            {footerSections.length > 0 && !inSettings && (
-              <nav aria-label="Billing and help" className="mt-auto flex flex-col gap-1 px-4 pt-3 group-data-[collapsible=icon]:hidden">
-                {footerSections.map((item) => {
-                  const isActive = onPage && section === item.key
-                  const linkClass = "flex items-center gap-2 rounded-sm py-1.5 text-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                  if (item.key === "ngai") {
-                    return (
-                      <NgaiSidebarButton
-                        key={item.key}
-                        label={item.label}
-                        className={cn(linkClass, "text-left")}
-                        fallback={<CompanySidebarLink href={sectionHref(item.key)} className={cn(linkClass, isActive ? "font-medium text-foreground" : "text-muted-foreground")}>{item.label}</CompanySidebarLink>}
-                      />
-                    )
-                  }
-                  return (
-                    <CompanySidebarLink
-                      key={item.key}
-                      href={sectionHref(item.key)}
-                      aria-current={isActive ? "page" : undefined}
-                      className={cn(
-                        "flex items-center gap-2 rounded-sm py-1.5 text-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
-                        isActive ? "font-medium text-foreground" : "text-muted-foreground",
-                      )}
-                    >
-                      {item.label}
-                      {item.key === "billings" && overdueInvoiceCount > 0 && (
-                        <span className="text-xs font-medium text-destructive">{overdueInvoiceCount} overdue</span>
-                      )}
-                    </CompanySidebarLink>
-                  )
-                })}
+            {!inSettings && (
+              <nav aria-label="Company settings" className="mt-auto px-4 pt-3 group-data-[collapsible=icon]:px-2">
+                <CompanySidebarLink href={settingsBase} aria-label="Settings" className="flex items-center gap-2 py-1.5 text-sm text-muted-foreground hover:text-foreground">
+                  <Settings className="size-4 shrink-0" aria-hidden="true" />
+                  <span className="group-data-[collapsible=icon]:hidden">Settings</span>
+                </CompanySidebarLink>
               </nav>
             )}
             {/* The account and the bell live at the foot of the sidebar, not in the page header. */}
-            <div className={cn("flex items-center gap-1 px-2 pb-2 pt-2 max-md:hidden", footerSections.length > 0 ? "" : "mt-auto", inSettings && "md:hidden")}>
+            <div className={cn("flex items-center gap-1 px-2 pb-2 pt-2 max-md:hidden", inSettings && "md:hidden")}>
               <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
                 <SidebarAccount />
               </div>

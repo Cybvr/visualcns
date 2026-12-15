@@ -136,9 +136,9 @@ export function TeamSection() {
               onChange={(event) => void changeCompanyRole(person, event.target.value)}
             >
               <option value="member">Member</option>
-              <option value="admin">Company admin</option>
+              <option value="admin">Admin</option>
             </select>
-          ) : person.companyRole === "admin" ? "Company admin" : "Member" },
+          ) : person.companyRole === "admin" ? "Admin" : "Member" },
           { header: "Actions", align: "right", cell: (person) => {
             if (person.id === user?.uid) return <span className="text-muted-foreground">You</span>
             if (!canManageTeam || !(person.role === "client" || (role === "superadmin" && person.role === "admin"))) return null
