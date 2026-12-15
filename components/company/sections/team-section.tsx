@@ -158,9 +158,9 @@ export function TeamSection() {
       <Dialog open={Boolean(removing)} onOpenChange={(open) => { if (!open && !busyRemoving) setRemoving(null) }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Remove {removing?.name}?</DialogTitle>
+            <DialogTitle>Remove {removing?.name} from {company.name}?</DialogTitle>
             <DialogDescription>
-              {removing?.name} will lose access to the {company.name} dashboard.
+              {removing?.name} will lose access to {company.name}.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
