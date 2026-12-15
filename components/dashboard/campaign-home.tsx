@@ -74,7 +74,7 @@ export function CampaignHome({ project }: { project: Project }) {
       </div>
 
       <section aria-labelledby="campaign-objective" className="space-y-3 rounded-xl border border-border p-4">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Campaign objective</p>
+        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Automation objective</p>
         <h3 id="campaign-objective" className="text-lg font-semibold text-foreground">{objective.label}</h3>
         <div className="flex items-end justify-between gap-3 text-sm">
           <span className="text-muted-foreground">{objective.metric}</span>
@@ -88,7 +88,7 @@ export function CampaignHome({ project }: { project: Project }) {
       <div className="grid grid-cols-2 gap-3">
         {[
           { label: "Revenue generated", value: money(SAMPLE.revenue) },
-          { label: "Campaign spend", value: money(SAMPLE.spend) },
+          { label: "Automation spend", value: money(SAMPLE.spend) },
         ].map((item) => (
           <div key={item.label} className="rounded-xl border border-border p-4">
             <p className="text-sm text-muted-foreground">{item.label}</p>
@@ -97,7 +97,7 @@ export function CampaignHome({ project }: { project: Project }) {
         ))}
       </div>
 
-      <div role="tablist" aria-label="Campaign details" className="grid grid-cols-4 gap-1 rounded-full bg-muted/50 p-1">
+      <div role="tablist" aria-label="Automation details" className="grid grid-cols-4 gap-1 rounded-full bg-muted/50 p-1">
         {(["overview", "execution", "audience", "results"] as const).map((key) => (
           <button
             key={key}
@@ -122,14 +122,14 @@ export function CampaignHome({ project }: { project: Project }) {
               <h4 className="font-semibold text-foreground">{SAMPLE.offer}</h4>
               <p className="text-muted-foreground">Target: {SAMPLE.target}</p>
             </div>
-            <Section title="Campaign settings">
+            <Section title="Automation settings">
               <List items={[`Budget: ${budget}`, `Duration: ${dates || "Not set"}`, `Channels: ${SAMPLE.channels.join(", ")}`]} />
             </Section>
           </>
         )}
 
         {tab === "execution" && (
-          <Section title="Campaign execution">
+          <Section title="Automation execution">
             <ul className="divide-y divide-border">
               {SAMPLE.execution.map((step) => (
                 <li key={step.label} className="flex items-center justify-between gap-3 py-2">
@@ -148,7 +148,7 @@ export function CampaignHome({ project }: { project: Project }) {
         )}
 
         {tab === "results" && (
-          <Section title="Campaign results">
+          <Section title="Automation results">
             <List items={[
               `New customers: ${number(objective.current)}`,
               `Qualified leads: ${number(SAMPLE.funnel[2].value)}`,
@@ -160,7 +160,7 @@ export function CampaignHome({ project }: { project: Project }) {
         )}
 
         <div className="border-t border-border pt-4">
-          <Section title="Campaign activity history">
+          <Section title="Automation activity history">
             <List items={SAMPLE.activity.map((item) => `${item.label} · ${item.when}`)} />
           </Section>
         </div>

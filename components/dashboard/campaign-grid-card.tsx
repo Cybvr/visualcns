@@ -29,7 +29,7 @@ export function useCampaignShare() {
         onOpenChange={(open) => { if (!open) setSharing(null) }}
         showTrigger={false}
         path={sharing ? campaignSharePath(sharing) : ""}
-        title={`Share ${sharing?.title || "campaign"}`}
+        title={`Share ${sharing?.title || "automation"}`}
       />
     ),
   }
@@ -51,11 +51,11 @@ export function campaignGridCardProps(
     archived?: boolean
   } & Omit<ItemActions, "noun" | "name" | "onOpen">,
 ): GridCardProps {
-  const title = project.title || "Untitled campaign"
+  const title = project.title || "Untitled automation"
   const archived = archivedOverride ?? isProjectArchived(project)
   const actions: ItemActions = {
     ...menu,
-    noun: "campaign",
+    noun: "automation",
     name: title,
     onArchive: archived ? undefined : onArchive,
     onRestore: archived ? onRestore : undefined,

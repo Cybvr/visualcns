@@ -37,7 +37,7 @@ export function CampaignAds() {
       {ads.length === 0 ? (
         <div className="rounded-xl border border-border p-5">
           <p className="text-sm font-medium text-foreground">No ads yet</p>
-          <p className="mt-1 text-sm text-muted-foreground">Ads written for this campaign will show here.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Ads written for this automation will show here.</p>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <Button type="button" size="sm" onClick={() => agent?.setOpen(true)}>Write ads with Ngai</Button>
             {companyPage && (

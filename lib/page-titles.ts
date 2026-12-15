@@ -119,7 +119,7 @@ export function dashboardPageTitle(pathname: string, searchParams?: SearchParams
     const clientRef = record || searchParams?.get("client")
     if (!clientRef) return "Databases"
     if (action === "edit") return "Edit Company"
-    const tab = searchParams?.get("tab") || (searchParams?.get("campaign") || searchParams?.get("task") ? "projects" : null)
+    const tab = searchParams?.get("tab") || (searchParams?.get("automation") || searchParams?.get("campaign") || searchParams?.get("task") ? "projects" : null)
     return tab === "activity" ? "Home" : tab === "about" ? "Settings" : companySectionTitle(tab, "Home")
   }
   if (section === "contracts") return recordSection("Contracts", "Contract", record, action)

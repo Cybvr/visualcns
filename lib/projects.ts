@@ -12,6 +12,7 @@ import {
   Timestamp,
 } from "firebase/firestore"
 import { db } from "./firebase"
+import type { AutomationJob } from "./automations"
 import type { CampaignBrief } from "./campaign-brief"
 import {
   createTask,
@@ -97,6 +98,23 @@ export interface Project {
   technologies?: string[]
   /** The campaign's goal, platform and dates. See lib/campaign-brief. */
   brief?: Partial<CampaignBrief>
+  /** The job this does on Autopilot. Without one it is listed but never runs. */
+  automation?: {
+    job: AutomationJob
+    /** Weekdays it runs on, 0 for Sunday, in UTC. Empty means every day. */
+    days?: number[]
+    /** Scheduled runs wait for someone to approve them. */
+    approval?: boolean
+    /** Try a failed email a second time. On unless turned off. */
+    retry?: boolean
+    /** Email notifyUid when a run fails or waits. On unless turned off. */
+    notifyFailure?: boolean
+    notifySuccess?: boolean
+    /** Who the alerts go to. An id, not an address, since this record is public. */
+    notifyUid?: string
+  }
+  /** How the job is doing. Written by the server only. This record is public, so no client details go here. */
+  automationStats?: { runs?: number; successful?: number; failed?: number; actions?: number; lastRunAt?: string; lastError?: string; waiting?: number }
   createdAt?: Timestamp
   updatedAt?: Timestamp
 }
@@ -262,6 +280,7 @@ export async function duplicateProject(project: Project): Promise<string> {
   const {
     id: _id, createdAt: _createdAt, updatedAt: _updatedAt,
     isCaseStudy: _isCaseStudy, caseStudyStatus: _caseStudyStatus, featured: _featured, order: _order, legacyPortfolioId: _legacyPortfolioId,
+    automationStats: _automationStats,
     ...fields
   } = project
   /* eslint-enable @typescript-eslint/no-unused-vars */
@@ -269,7 +288,8 @@ export async function duplicateProject(project: Project): Promise<string> {
   const copyId = await createProject({
     ...fields,
     title: copyTitle,
-    status: "in-progress",
+    // A copied automation starts switched off, with its own history.
+    status: project.automation ? "on-hold" : "in-progress",
     isArchived: false,
     progress: 0,
     slug: `${slugify(project.title)}-copy-${Date.now()}`,

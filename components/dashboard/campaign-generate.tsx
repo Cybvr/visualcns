@@ -122,7 +122,7 @@ export function CampaignGenerateButton({ project, companyName, onPatched, open: 
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>Build with Ngai</DialogTitle>
-            <DialogDescription className="sr-only">Ngai writes what the campaign is missing.</DialogDescription>
+            <DialogDescription className="sr-only">Ngai writes what the automation is missing.</DialogDescription>
           </DialogHeader>
           {!hasAbout && <p className="text-sm text-muted-foreground">Write About the event in Brief first.</p>}
           <div className="space-y-2.5">

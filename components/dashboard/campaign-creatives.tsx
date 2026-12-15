@@ -640,7 +640,7 @@ export function CampaignPostViewDialog({
                 <StatusPill status={creativeStatus(post)} />
                 <PublishPill post={post} />
               </h2>
-              <p className="text-xs text-muted-foreground">{post.plannedPublishAt ? `Planned for ${plannedDateLabel(post.plannedPublishAt)}` : postDate(post) || "Campaign"}</p>
+              <p className="text-xs text-muted-foreground">{post.plannedPublishAt ? `Planned for ${plannedDateLabel(post.plannedPublishAt)}` : postDate(post) || "Automation"}</p>
             </div>
             <PostContextMenu actions={menuActions} onClose={onClose} className="-mr-1.5" />
           </header>
@@ -1299,7 +1299,7 @@ function MediaFolderDialog({ folder, open, onOpenChange, scope }: { folder: Camp
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>{folder ? "Rename folder" : "New folder"}</DialogTitle>
-          <DialogDescription className="sr-only">{folder ? "Change this media folder's name." : "Create a folder for this campaign's media."}</DialogDescription>
+          <DialogDescription className="sr-only">{folder ? "Change this media folder's name." : "Create a folder for this automation's media."}</DialogDescription>
         </DialogHeader>
         <form onSubmit={save} className="space-y-4">
           <Input value={name} onChange={(event) => setName(event.target.value)} placeholder="Folder name" aria-label="Folder name" autoFocus />

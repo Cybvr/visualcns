@@ -1,0 +1,110 @@
+import { collection, getDocs, query, where } from "firebase/firestore"
+
+import { db } from "./firebase"
+import type { Project } from "./projects"
+
+/*
+ * Autopilot: an automation is a project record with a job to do. The job says
+ * what it does, the project's status says whether it is on, and the daily job
+ * (app/api/cron/invoice-reminders) or Run now runs it and writes down what happened.
+ */
+
+export type AutomationJob = "invoice-reminders" | "social-posts" | "customer-follow-ups"
+
+export const AUTOMATION_JOBS: { key: AutomationJob; title: string; prompt: string; sentence: string; steps: { title: string; text: string }[]; live: boolean; words: RegExp }[] = [
+  {
+    key: "social-posts",
+    title: "Social media posts",
+    prompt: "Schedule social posts",
+    sentence: "Publish approved posts on the days you choose",
+    steps: [{ title: "Pick the next post", text: "The oldest approved post that hasn't gone out" }, { title: "Publish it", text: "To the connected social accounts" }],
+    live: false,
+    words: /\b(social|posts?|posting|publish|instagram|facebook|linkedin|tiktok)\b/i,
+  },
+  {
+    key: "customer-follow-ups",
+    title: "Customer follow-ups",
+    prompt: "Follow up with customers",
+    sentence: "Check in with customers who haven't replied",
+    steps: [{ title: "Find customers to contact", text: "Those who haven't replied" }, { title: "Send a follow-up", text: "By email" }],
+    live: false,
+    words: /\b(follow|customers?|leads?|repl(y|ied|ies))\b/i,
+  },
+  {
+    key: "invoice-reminders",
+    title: "Invoice reminders",
+    prompt: "Send invoice reminders",
+    sentence: "Email a reminder before an invoice is due, on the day, and when it's late",
+    steps: [{ title: "Check open invoices", text: "Due within 3 days, due today, or 7 and 14 days late" }, { title: "Send reminders", text: "One email per stage, to the billing email on the invoice" }],
+    live: true,
+    words: /\b(invoices?|unpaid|overdue|payments?|owed?)\b/i,
+  },
+]
+
+/** The job a request describes. Invoices win over the broader words, e.g. "follow up on unpaid invoices". */
+export function jobFromRequest(request: string): AutomationJob | undefined {
+  return [...AUTOMATION_JOBS].reverse().find((job) => job.words.test(request))?.key
+}
+
+export function automationJob(project: Pick<Project, "automation">) {
+  return AUTOMATION_JOBS.find((job) => job.key === project.automation?.job)
+}
+
+export type AutomationState = "active" | "attention" | "paused" | "stopped" | "setup"
+
+export const AUTOMATION_STATES: Record<AutomationState, { label: string; dot: string }> = {
+  active: { label: "Active", dot: "bg-emerald-600" },
+  attention: { label: "Needs attention", dot: "bg-red-600" },
+  paused: { label: "Paused", dot: "bg-amber-500" },
+  stopped: { label: "Stopped", dot: "bg-muted-foreground" },
+  setup: { label: "Not set up", dot: "bg-muted-foreground/40" },
+}
+
+/** Only a job we can really run counts as on. Anything else is not set up, whatever its saved status. */
+export function automationState(project: Pick<Project, "automation" | "automationStats" | "status" | "isArchived">): AutomationState {
+  if (!automationJob(project)?.live) return "setup"
+  if (project.status === "done") return "stopped"
+  // The daily job skips archived automations.
+  if (project.status !== "in-progress" || project.isArchived) return "paused"
+  return project.automationStats?.lastError || project.automationStats?.waiting ? "attention" : "active"
+}
+
+/** "2 hours ago", or "Never". */
+export function lastRunLabel(iso?: string, now = Date.now()) {
+  const at = iso ? Date.parse(iso) : NaN
+  if (Number.isNaN(at)) return "Never"
+  const minutes = Math.max(0, Math.round((now - at) / 60_000))
+  if (minutes < 1) return "Just now"
+  const [count, unit] = minutes < 60 ? [minutes, "minute"] : minutes < 1440 ? [Math.round(minutes / 60), "hour"] : [Math.round(minutes / 1440), "day"]
+  return `${count} ${unit}${count === 1 ? "" : "s"} ago`
+}
+
+/** One line in the activity log. Written by the server only. */
+export interface AutomationRun {
+  id: string
+  companyId: string
+  projectId: string
+  title: string
+  /** Counts up from 1 for each automation. */
+  number: number
+  trigger: "scheduled" | "manual"
+  status: "successful" | "failed" | "waiting"
+  summary: string
+  /** ISO time. */
+  at: string
+  durationMs: number
+}
+
+export const RUN_STATUSES: Record<AutomationRun["status"], { label: string; dot: string }> = {
+  successful: { label: "Successful", dot: "bg-emerald-600" },
+  failed: { label: "Failed", dot: "bg-red-600" },
+  waiting: { label: "Waiting for approval", dot: "bg-amber-500" },
+}
+
+/** A company's automation activity, newest first. */
+export async function getAutomationRuns(companyId: string): Promise<AutomationRun[]> {
+  const snapshot = await getDocs(query(collection(db, "automationRuns"), where("companyId", "==", companyId)))
+  return snapshot.docs
+    .map((item) => ({ ...(item.data() as Omit<AutomationRun, "id">), id: item.id }))
+    .sort((a, b) => b.at.localeCompare(a.at))
+}

@@ -60,7 +60,7 @@ export function CampaignBrief({
       {canEdit ? (
         <Input
           id={`campaign-title-${project.id}`}
-          aria-label="Campaign title"
+          aria-label="Automation title"
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           maxLength={120}

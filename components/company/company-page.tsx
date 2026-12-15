@@ -55,7 +55,7 @@ function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean
   // header shows the campaign's name, with Back closing it. Otherwise the header
   // shows the company's name, with Back to the companies list.
   const phone = usePhone()
-  const campaignId = section === "projects" ? searchParams.get("campaign") : null
+  const campaignId = section === "projects" ? searchParams.get("automation") ?? searchParams.get("campaign") : null
   const campaignTitle = campaignId ? projects.find((project) => project.id === campaignId)?.title : undefined
   const campaignOpen = Boolean(campaignTitle)
   const latest = useRef({ updateParams, onBack })
@@ -63,7 +63,7 @@ function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean
   const headerTitle = phone ? (campaignTitle ?? null) : null
   const headerBack = useMemo(() => {
     if (!phone) return null
-    if (campaignOpen) return { label: "Back to campaigns", onClick: () => latest.current.updateParams({ campaign: null, view: null, task: null }) }
+    if (campaignOpen) return { label: "Back to automations", onClick: () => latest.current.updateParams({ automation: null, campaign: null, view: null, task: null }) }
     return onBack ? { label: "Back to companies", onClick: () => latest.current.onBack?.() } : null
   }, [phone, campaignOpen, onBack])
   usePageHeaderTitle(useMemo(() => headerTitle
@@ -213,7 +213,7 @@ function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean
                 onRename={admin ? (name) => admin.onUpdateCompany({ name }) : undefined}
                 onShare={() => setSharing(true)}
                 onDelete={async () => { await deleteOrganization(company.id); goBack() }}
-                deleteDescription={`${company.name} and its page will be removed for good. Its campaigns, invoices and documents are not deleted. This cannot be undone.`}
+                deleteDescription={`${company.name} and its page will be removed for good. Its automations, invoices and documents are not deleted. This cannot be undone.`}
               />
               <Link href={publicHref} target="_blank" rel="noreferrer" aria-label={`Open ${company.name}'s page`} title="Open company page" className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"><ExternalLink className="size-4" aria-hidden="true" /></Link>
             </>}

@@ -75,7 +75,7 @@ function escapeHtml(value: string) {
 function campaignInviteHtml(title: string, url: string) {
   const name = escapeHtml(title)
   const href = escapeHtml(url)
-  return `<p>Hi,</p><p>Here's the ${name} campaign:</p><p><a href="${href}">${href}</a></p>`
+  return `<p>Hi,</p><p>Here's the ${name} automation:</p><p><a href="${href}">${href}</a></p>`
 }
 
 /**
@@ -162,7 +162,7 @@ export function ProjectDetail({
     ...contentItems.filter((item) => item.mediaType !== "video").map((item) => item.mediaUrl),
   ].find((url): url is string => Boolean(url))
   const publicCompanyRef = companySlug || project.companyId || companyId
-  const campaignSharePath = `/dashboard/${encodeURIComponent(publicCompanyRef)}/autopilot?campaign=${encodeURIComponent(project.id)}`
+  const campaignSharePath = `/dashboard/${encodeURIComponent(publicCompanyRef)}/autopilot?automation=${encodeURIComponent(project.id)}`
   const postSharePath = (post: CampaignCreative) => `${campaignSharePath}&view=content&post=${encodeURIComponent(post.id)}`
   const [shareOpen, setShareOpen] = useState(false)
   const [emailOpen, setEmailOpen] = useState(false)
@@ -302,7 +302,7 @@ export function ProjectDetail({
             onOpenChange={setEmailOpen}
             companyName={project.client || clientName}
             context={{ companyId: project.companyId || companyId, companyName: project.client || clientName, projectId: project.id, projectName: project.title }}
-            initialSubject={`The ${project.title} campaign`}
+            initialSubject={`The ${project.title} automation`}
             initialBody={campaignInviteHtml(project.title, siteUrl(`/share/autopilot/${encodeURIComponent(project.id)}`))}
           />
         )}
@@ -381,7 +381,7 @@ export function ProjectDetail({
   const sections = [
     ...(embedded ? [] : [{ key: "home", label: "Home", icon: MdHome }]),
     // On a company's page the write-up is the page itself, so it needs no button of its own.
-    ...(embedded ? [] : [{ key: "about", label: "About campaign", icon: MdDescription }]),
+    ...(embedded ? [] : [{ key: "about", label: "About automation", icon: MdDescription }]),
     ...(embedded ? [] : [{ key: "creatives", label: "Content", count: contentItems.length, icon: MdPalette }]),
     ...(embedded ? [] : [
       { key: "media", label: "Drive", count: mediaItems.length, icon: MdPhotoLibrary },
@@ -419,7 +419,7 @@ export function ProjectDetail({
         <div className={cn("flex flex-col gap-2 md:-mb-6 md:flex-row md:gap-8", tab === "build" && embedded && canEditCampaign && "md:min-h-0 md:flex-1")}>
           {/* Phones: three main tabs, the rest under More, unless the sidebar already shows them. */}
           {!inSidebar && sections.length > 0 && (
-          <nav className="sticky top-0 z-10 flex items-center gap-4 border-b border-border bg-card md:hidden" aria-label="Campaign sections">
+          <nav className="sticky top-0 z-10 flex items-center gap-4 border-b border-border bg-card md:hidden" aria-label="Automation sections">
             {sections.slice(0, 3).map((item) => (
               <button
                 key={item.key}
@@ -459,7 +459,7 @@ export function ProjectDetail({
 
           {/* Desktop: the sidebar shows these instead when the campaign has taken it over. */}
           {!inSidebar && sections.length > 0 && (
-          <nav className="sticky top-[calc(var(--shell-header-h,0px)+1rem)] z-10 flex w-48 shrink-0 flex-col gap-1 self-start max-md:hidden" aria-label="Campaign sections">
+          <nav className="sticky top-[calc(var(--shell-header-h,0px)+1rem)] z-10 flex w-48 shrink-0 flex-col gap-1 self-start max-md:hidden" aria-label="Automation sections">
             {sections.map((item) => (
               <button
                 key={item.key}

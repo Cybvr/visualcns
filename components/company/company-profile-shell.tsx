@@ -20,6 +20,7 @@ import { SidebarTakeoverMenu, SidebarTakeoverProvider } from "@/components/compa
 import { companySettingsPath, SettingsPanel } from "@/components/company/settings-sidebar"
 import { NotificationsButton } from "@/components/dashboard/notifications-button"
 import { usePageHeaderOverride } from "@/components/dashboard/page-title-context"
+import { automationState } from "@/lib/automations"
 import { buildActivity, type ActivityItem } from "@/lib/activity"
 import { NavUser } from "@/components/nav-user"
 
@@ -264,7 +265,8 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   const { hidePageTitle, recordTitle } = usePageHeaderOverride()
   const { user } = useAuth()
   const pathname = usePathname()
-  const openCampaignId = useSearchParams().get("campaign")
+  const searchParams = useSearchParams()
+  const openCampaignId = searchParams.get("automation") ?? searchParams.get("campaign")
   // The panel is the scroll container, so nothing resets it between pages: a page opened
   // from a scrolled list kept the list's offset and showed up with its top cut off. Reset
   // on the address, and again on the next frame in case the new page lays out taller.
@@ -322,8 +324,8 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
     if (section === "projects") {
       const recent = [...projects].sort((a, b) => (tsToMillis(b.updatedAt) || tsToMillis(b.createdAt)) - (tsToMillis(a.updatedAt) || tsToMillis(a.createdAt))).slice(0, 8)
       return [
-        { key: "all", label: "All campaigns", href: sectionHref("projects"), icon: CampaignsMark, active: !openCampaignId },
-        ...recent.map((project) => ({ key: project.id, label: project.title || "Untitled campaign", href: sectionHref("projects", { campaign: project.id }), active: openCampaignId === project.id })),
+        { key: "all", label: "All automations", href: sectionHref("projects"), icon: CampaignsMark, active: !openCampaignId },
+        ...recent.map((project) => ({ key: project.id, label: project.title || "Untitled automation", href: sectionHref("projects", { automation: project.id }), active: openCampaignId === project.id })),
       ]
     }
     if (section === "email") {
@@ -372,7 +374,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
       const recent = [...projects].sort((a, b) => (tsToMillis(b.updatedAt) || tsToMillis(b.createdAt)) - (tsToMillis(a.updatedAt) || tsToMillis(a.createdAt))).slice(0, 8)
       const campaigns: MenuGroupItem[] = [
         { key: "all", label: "All", href: sectionHref("projects"), count: projects.length },
-        ...recent.map((project): MenuGroupItem => ({ key: project.id, label: project.title || "Untitled campaign", href: sectionHref("projects", { campaign: project.id }), running: project.status === "in-progress" })),
+        ...recent.map((project): MenuGroupItem => ({ key: project.id, label: project.title || "Untitled automation", href: sectionHref("projects", { automation: project.id }), running: automationState(project) === "active" })),
       ]
       return <MenuGroup key="projects" icon={CampaignsMark} label="Autopilot" items={campaigns} active={onPage && section === "projects" ? openCampaignId || "all" : null} />
     }

@@ -269,7 +269,7 @@ export function CompanyPageProvider({
             : requested
   const section: CompanySectionKey = sections.some((s) => s.key === requestedSection)
     ? (requestedSection as CompanySectionKey)
-    : mode === "routes" ? "about" : searchParams.get("task") || searchParams.get("campaign") ? "projects" : "activity"
+    : mode === "routes" ? "about" : searchParams.get("task") || searchParams.get("automation") || searchParams.get("campaign") ? "projects" : "activity"
 
   function sectionHref(section: CompanySectionKey, query: Record<string, string> = {}) {
     const key = section === "tasks" ? "projects" : section === "security-home" ? "visitors" : section
@@ -366,7 +366,7 @@ export function CompanyPageProvider({
   const value: CompanyPageValue = {
     ...data,
     documents: data.documents ?? [],
-    emptyProjectsLabel: data.emptyProjectsLabel ?? "No campaigns yet.",
+    emptyProjectsLabel: data.emptyProjectsLabel ?? "No automations yet.",
     isAdmin,
     canSeeVisitors,
     canManageTeam: canSeeVisitors,

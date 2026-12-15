@@ -183,7 +183,7 @@ export function CampaignSettings({
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Choose banner</DialogTitle>
-            <DialogDescription className="sr-only">Choose an image from campaign Media or upload a new one.</DialogDescription>
+            <DialogDescription className="sr-only">Choose an image from automation Media or upload a new one.</DialogDescription>
           </DialogHeader>
           {mediaImages.length > 0 ? (
             <MediaImagePicker

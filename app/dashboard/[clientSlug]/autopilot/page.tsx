@@ -2,43 +2,43 @@
 
 import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
-import { ChevronDown, ChevronUp, Eye, ListTodo, Megaphone } from "lucide-react"
+import { Pause, Play, Plus, Zap } from "lucide-react"
 import { toast } from "sonner"
 
-import { useOptionalAgent } from "@/components/agent/agent-context"
 import { useAuth } from "@/components/auth-provider"
 import { worksAt } from "@/lib/company-membership"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { PageActions } from "@/components/company/page-actions"
 import { Button } from "@/components/ui/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { ItemActionsMenu } from "@/components/dashboard/item-menu"
 import { useRecordTitle } from "@/components/dashboard/page-title-context"
-import { SectionAddButton } from "@/components/company/section-add-button"
 import { TaskDetailSheet } from "@/components/company/task-detail-sheet"
 import { campaignGridCardProps, useCampaignShare } from "@/components/dashboard/campaign-grid-card"
-import { CampaignStatusButtons } from "@/components/dashboard/campaign-status-control"
-import { CollectionView, collectionDate } from "@/components/dashboard/collection-view"
-import { NewProjectDialog } from "@/components/dashboard/new-project-dialog"
-import { ProjectDetail } from "@/components/dashboard/project-detail"
-import { deleteProjectWithTasks, duplicateProject, getProject, isProjectArchived, projectStatusMeta, renameProject, setProjectArchived, updateProject, type Project, type ProjectStatus } from "@/lib/projects"
-import { taskStatusMeta, tsToMillis } from "@/lib/tasks"
+import { AutomationDialog, type AutomationDraft } from "@/components/dashboard/automation-dialog"
+import { AutomationActivity, AutomationAsk, AutomationIcon, automationSentence, AutomationStats, AutomationStatus, AutomationTemplates } from "@/components/dashboard/automation-parts"
+import { AutomationDetail } from "@/components/dashboard/automation-detail"
+import { CollectionView } from "@/components/dashboard/collection-view"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { AUTOMATION_STATES, automationState, jobFromRequest, lastRunLabel, type AutomationState } from "@/lib/automations"
+import { deleteProjectWithTasks, duplicateProject, getProject, isProjectArchived, renameProject, setProjectArchived, updateProject, type Project, type ProjectStatus } from "@/lib/projects"
+import { tsToMillis } from "@/lib/tasks"
+import { cn } from "@/lib/utils"
 
-export default function CampaignsPage() {
-  const agent = useOptionalAgent()
-  const { company, projects: loadedProjects, admin, emptyProjectsLabel, tasks, tasksLoading, updateParams, setRecordOpen, invoices, sectionHref, mode, goToSection } = useCompanyPage()
+const TABS = [["automations", "My automations"], ["templates", "Templates"], ["activity", "Activity"]] as const
+
+export default function AutopilotPage() {
+  const { company, projects: loadedProjects, admin, tasks, updateParams, setRecordOpen, goToSection } = useCompanyPage()
   const share = useCampaignShare()
-  // On the dashboard, the client's public page is one click from an open campaign.
-  const visitHref = mode === "tabs" ? admin?.sharePath : undefined
-  const { appUser } = useAuth()
-  // The public page has no admin handle, but VisualCNS's own admins can still create campaigns there.
+  const { user, appUser } = useAuth()
+  // The public page has no admin handle, but VisualCNS's own admins can still create automations there.
   const canCreate = Boolean(admin)
     || appUser?.role === "superadmin"
   const canManageCampaigns = canCreate || worksAt(appUser, company.id)
   const canDeleteCampaigns = canCreate
   const [addedProjects, setAddedProjects] = useState<Project[]>([])
   const [removedProjectIds, setRemovedProjectIds] = useState<string[]>([])
-  // Campaigns made or edited here show at once, before the company data reloads.
+  // Automations made or edited here show at once, before the company data reloads.
   const projects = [
     ...addedProjects.filter((added) => !loadedProjects.some((project) => project.id === added.id)),
     ...loadedProjects.map((project) => addedProjects.find((added) => added.id === project.id) ?? project),
@@ -56,11 +56,11 @@ export default function CampaignsPage() {
     goToSection("social", { post: oldPostLink })
   }, [oldPostLink, goToSection])
   const [selectedProject, setSelectedProject] = useState<Project | null>(null)
-  // The open campaign reads as the last crumb in the page's breadcrumb bar.
+  // The open automation reads as the last crumb in the page's breadcrumb bar.
   useRecordTitle(selectedProject?.title)
   const openCampaignId = selectedProject?.id
-  // Opening a campaign swaps the page in place, so the panel keeps the list's scroll
-  // position. Take it back to the top so the campaign starts at its heading.
+  // Opening an automation swaps the page in place, so the panel keeps the list's scroll
+  // position. Take it back to the top so the automation starts at its heading.
   useEffect(() => {
     if (!openCampaignId) return
     document.querySelector<HTMLElement>('[data-slot="sidebar-inset"]')?.scrollTo({ top: 0 })
@@ -80,8 +80,8 @@ export default function CampaignsPage() {
     if (project) setSelectedProject((current) => current?.id === project.id ? current : project)
   }, [linkedTaskId, projects, tasks])
 
-  // The open campaign follows the address, so links, refresh and the back button all work.
-  const linkedCampaignId = searchParams.get("campaign")
+  // The open automation follows the address, so links, refresh and the back button all work.
+  const linkedCampaignId = searchParams.get("automation") ?? searchParams.get("campaign")
   useEffect(() => {
     if (!linkedCampaignId) {
       if (!linkedTaskId) setSelectedProject(null)
@@ -91,49 +91,26 @@ export default function CampaignsPage() {
     if (project) setSelectedProject((current) => current?.id === project.id ? current : project)
   }, [linkedCampaignId, linkedTaskId, projects])
 
-  // An open campaign lives in the address (?campaign=id), with its tab as ?view=.
+  // An open automation lives in the address (?automation=id), with its tab as ?view=.
   function openCampaign(project: Project) {
-    updateParams({ campaign: project.id, view: null, task: null })
+    updateParams({ automation: project.id, campaign: null, view: null, task: null })
   }
 
-  function closeCampaign() {
-    updateParams({ campaign: null, view: null, task: null })
-  }
-
-  // Campaign edits show at once, before the company data reloads.
+  // Automation edits show at once, before the company data reloads.
   function patchSelected(patch: Partial<Project>) {
     if (!selectedProject) return
     const patched = { ...selectedProject, ...patch }
     setSelectedProject(patched)
     setAddedProjects((list) => [patched, ...list.filter((project) => project.id !== patched.id)])
-    // A new name belongs to the shell's own campaign list too, so refetch it now
+    // A new name belongs to the shell's own automation list too, so refetch it now
     // rather than leaving the old name in the sidebar until the next page load.
     if (patch.title) void admin?.reload()
   }
 
-  const jobTasks = selectedProject ? tasks.filter((task) => task.projectId === selectedProject.id) : []
-  const publicTasks = (
-    <CollectionView
-      className=""
-      items={jobTasks}
-      loading={tasksLoading}
-      getKey={(task) => task.id}
-      searchFields={(task) => [task.name, (taskStatusMeta[task.status] ?? taskStatusMeta.todo).label, task.dueDate]}
-      searchPlaceholder="Search tasks"
-      viewKey="tasks"
-      empty={{ icon: ListTodo, title: "No shared tasks yet" }}
-      card={(task) => ({
-        icon: <ListTodo className="size-4 text-muted-foreground" aria-hidden="true" />,
-        title: task.name,
-        subtitle: task.dueDate ? `Due ${task.dueDate}` : undefined,
-        preview: <span className="text-lg font-semibold tracking-[-0.02em] text-foreground">{(taskStatusMeta[task.status] ?? taskStatusMeta.todo).label}</span>,
-        onClick: () => updateParams({ task: task.id }),
-        ariaLabel: `View task: ${task.name}`,
-      })}
-      row={(task) => ({ subtitle: task.dueDate ? `Due ${task.dueDate}` : undefined, trailing: (taskStatusMeta[task.status] ?? taskStatusMeta.todo).label })}
-    />
-  )
-  const [creatingProject, setCreatingProject] = useState(false)
+  const [draft, setDraft] = useState<AutomationDraft | null>(null)
+  const [tab, setTab] = useState<(typeof TABS)[number][0]>("automations")
+  const [stateFilter, setStateFilter] = useState<AutomationState | "all">("all")
+  const shownProjects = stateFilter === "all" ? projects : projects.filter((project) => automationState(project) === stateFilter)
   const [busy, setBusy] = useState(false)
 
   async function handleDuplicate(project: Project) {
@@ -146,10 +123,10 @@ export default function CampaignsPage() {
         const copy = await getProject(copyId)
         if (copy) setAddedProjects((current) => [copy, ...current.filter((item) => item.id !== copy.id)])
       }
-      toast.success("Campaign duplicated")
+      toast.success("Automation duplicated")
     } catch (error) {
-      console.error("Error duplicating campaign:", error)
-      toast.error("The campaign could not be duplicated.")
+      console.error("Error duplicating automation:", error)
+      toast.error("The automation could not be duplicated.")
     } finally {
       setBusy(false)
     }
@@ -164,42 +141,55 @@ export default function CampaignsPage() {
         const renamed = { ...project, title }
         setAddedProjects((current) => [renamed, ...current.filter((item) => item.id !== renamed.id)])
       }
-      toast.success("Campaign renamed")
+      toast.success("Automation renamed")
     } catch (error) {
-      console.error("Error renaming campaign:", error)
-      toast.error("The campaign could not be renamed.")
+      console.error("Error renaming automation:", error)
+      toast.error("The automation could not be renamed.")
     }
   }
 
-  /** Play, pause or stop a campaign, from its row in the list or its own header. */
+  /** Turn an automation on, pause it or stop it, from its menu. */
   async function handleStatus(project: Project, status: ProjectStatus) {
     if (!canManageCampaigns || project.status === status) return
     const previous = project.status
     // Show the new state at once, then save it.
     setAddedProjects((current) => [{ ...project, status }, ...current.filter((item) => item.id !== project.id)])
-    // The open campaign's header shows the same state, so it lights up with the row.
+    // The open automation's header shows the same state, so it lights up with the row.
     setSelectedProject((current) => current?.id === project.id ? { ...current, status } : current)
     try {
       await updateProject(project.id, { status })
       if (admin) await admin.reload()
     } catch (error) {
-      console.error("Error updating campaign status:", error)
+      console.error("Error updating automation status:", error)
       setAddedProjects((current) => [{ ...project, status: previous }, ...current.filter((item) => item.id !== project.id)])
       setSelectedProject((current) => current?.id === project.id ? { ...current, status: previous } : current)
-      toast.error("The campaign status could not be changed.")
+      toast.error("The automation status could not be changed.")
     }
   }
 
-  /** What a campaign's menu offers, on its row and on its own page. */
+  /** What an automation's menu offers, on its row and on its own page. */
   function actionsFor(project: Project) {
     return {
-      noun: "campaign",
+      noun: "automation",
       name: project.title,
       onRename: canManageCampaigns ? (title: string) => handleRename(project, title) : undefined,
       onDuplicate: canManageCampaigns ? () => handleDuplicate(project) : undefined,
       onArchive: canManageCampaigns && !isProjectArchived(project) ? () => handleArchive(project, true) : undefined,
       onRestore: canManageCampaigns && isProjectArchived(project) ? () => handleArchive(project, false) : undefined,
-      extra: canManageCampaigns ? share.shareItem(project) : undefined,
+      extra: canManageCampaigns ? (
+        <>
+          {canCreate && automationState(project) === "setup" && <DropdownMenuItem onSelect={() => setDraft({ project })}>Set up</DropdownMenuItem>}
+          {canCreate && automationState(project) !== "setup" && (
+            <>
+              {project.status === "in-progress"
+                ? <DropdownMenuItem onSelect={() => void handleStatus(project, "on-hold")}>Pause</DropdownMenuItem>
+                : <DropdownMenuItem onSelect={() => void handleStatus(project, "in-progress")}>Turn on</DropdownMenuItem>}
+              {project.status !== "done" && <DropdownMenuItem onSelect={() => void handleStatus(project, "done")}>Stop</DropdownMenuItem>}
+            </>
+          )}
+          {share.shareItem(project)}
+        </>
+      ) : undefined,
       onDelete: canDeleteCampaigns ? () => handleDelete(project) : undefined,
     }
   }
@@ -213,10 +203,10 @@ export default function CampaignsPage() {
         setRemovedProjectIds((current) => [...current, project.id])
         setAddedProjects((current) => current.filter((item) => item.id !== project.id))
       }
-      toast.success("Campaign deleted")
+      toast.success("Automation deleted")
     } catch (deleteError) {
-      console.error("Error deleting campaign:", deleteError)
-      toast.error("The campaign could not be deleted.")
+      console.error("Error deleting automation:", deleteError)
+      toast.error("The automation could not be deleted.")
     }
   }
 
@@ -229,137 +219,177 @@ export default function CampaignsPage() {
         const updated = { ...project, isArchived, updatedAt }
         setAddedProjects((current) => [updated, ...current.filter((item) => item.id !== updated.id)])
       }
-      toast.success(isArchived ? "Campaign archived" : "Campaign restored")
+      toast.success(isArchived ? "Automation archived" : "Automation restored")
     } catch (error) {
-      console.error(`Error ${isArchived ? "archiving" : "restoring"} campaign:`, error)
-      toast.error(`The campaign could not be ${isArchived ? "archived" : "restored"}.`)
+      console.error(`Error ${isArchived ? "archiving" : "restoring"} automation:`, error)
+      toast.error(`The automation could not be ${isArchived ? "archived" : "restored"}.`)
     }
   }
 
-  // The campaign's own page borrows the product page's header: back, preview, share,
-  // an Actions menu and a way to step through the other campaigns.
-  const openIndex = selectedProject ? projects.findIndex((item) => item.id === selectedProject.id) : -1
-  const previousCampaign = openIndex > 0 ? projects[openIndex - 1] : null
-  const nextCampaign = openIndex >= 0 && openIndex < projects.length - 1 ? projects[openIndex + 1] : null
+  const [running, setRunning] = useState(false)
 
-  function shareCampaign() {
-    void navigator.clipboard?.writeText(window.location.href)
-      .then(() => toast.success("Campaign link copied"), () => toast.error("Couldn't copy the link."))
+  /** Runs the open automation straight away, then shows its new counts. */
+  async function runNow(project: Project) {
+    if (!user || running) return
+    setRunning(true)
+    try {
+      const response = await fetch("/api/automations/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${await user.getIdToken()}` },
+        body: JSON.stringify({ projectId: project.id }),
+      })
+      const result = (await response.json().catch(() => ({}))) as { status?: string; summary?: string; error?: string }
+      if (!response.ok) {
+        toast.error(result.error || "The automation couldn't run. Try again.")
+        return
+      }
+      if (result.status === "failed") toast.error(result.summary)
+      else toast.success(result.summary)
+      const updated = await getProject(project.id)
+      if (updated) {
+        setAddedProjects((current) => [updated, ...current.filter((item) => item.id !== updated.id)])
+        setSelectedProject((current) => current?.id === updated.id ? updated : current)
+      }
+    } catch (error) {
+      console.error("Error running automation:", error)
+      toast.error("The automation couldn't run. Try again.")
+    } finally {
+      setRunning(false)
+    }
   }
 
-  const campaignActions = (
+  const openState = selectedProject ? automationState(selectedProject) : null
+  const openActions = selectedProject && canCreate ? (
     <div className="flex flex-wrap items-center justify-end gap-2">
-      {visitHref && (
-        <Button type="button" variant="outline" onClick={() => window.open(visitHref, "_blank", "noopener,noreferrer")}>
-          <Eye className="size-4" aria-hidden="true" />
-          Preview
-        </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button type="button" variant="outline">Actions</Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-44">
+          <ItemActionsMenu actions={actionsFor(selectedProject)} />
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {openState === "setup" ? (
+        <Button type="button" onClick={() => setDraft({ project: selectedProject })}>Set up</Button>
+      ) : (
+        <>
+          {openState === "active" || openState === "attention"
+            ? <Button type="button" variant="outline" onClick={() => void handleStatus(selectedProject, "on-hold")}><Pause className="size-4" aria-hidden="true" />Pause</Button>
+            : <Button type="button" variant="outline" onClick={() => void handleStatus(selectedProject, "in-progress")}>Turn on</Button>}
+          <Button type="button" disabled={running} onClick={() => void runNow(selectedProject)}><Play className="size-4" aria-hidden="true" />{running ? "Running…" : "Run now"}</Button>
+        </>
       )}
-      <Button type="button" variant="outline" onClick={shareCampaign}>Share</Button>
-      {selectedProject && (
-        <Button type="button" onClick={() => agent?.setOpen(true)}>Ask Ngai</Button>
-      )}
-      {selectedProject && (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button type="button" variant="outline">Actions</Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-44">
-            <ItemActionsMenu actions={actionsFor(selectedProject)} />
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )}
-      <div className="flex items-center gap-1">
-        <Button type="button" variant="outline" size="icon" aria-label="Previous campaign" title="Previous campaign" disabled={!previousCampaign} onClick={() => previousCampaign && openCampaign(previousCampaign)}>
-          <ChevronUp className="size-4" aria-hidden="true" />
-        </Button>
-        <Button type="button" variant="outline" size="icon" aria-label="Next campaign" title="Next campaign" disabled={!nextCampaign} onClick={() => nextCampaign && openCampaign(nextCampaign)}>
-          <ChevronDown className="size-4" aria-hidden="true" />
-        </Button>
-      </div>
     </div>
-  )
+  ) : null
 
   return (
     <div className={selectedProject ? "mt-0" : "mt-5"}>
       {selectedProject ? (
         <div className="md:px-4">
-          <PageActions>{campaignActions}</PageActions>
-          <div className="mt-0">
-            <ProjectDetail
-              key={selectedProject.id}
-              previewRun={canManageCampaigns}
-              project={selectedProject}
-              isAdmin={Boolean(admin)}
-              publicView={!admin}
-              embedded
-              assetsHref={sectionHref("assets")}
-              companyId={company.id}
-              companySlug={company.slug}
-              clientName={company.name}
-              clientLogoUrl={company.logoUrl}
-              publicTasks={admin ? undefined : publicTasks}
-              /* VisualCNS writes and manages; only the client approves. */
-              canEditCampaign={canCreate}
-              canReview={!admin && worksAt(appUser, company.id)}
-              invoices={invoices.filter((invoice) => invoice.projectId === selectedProject.id)}
-              onProjectPatched={patchSelected}
-              onBack={closeCampaign}
-              onProjectDeleted={admin ? async () => {
-                await admin.reload()
-                closeCampaign()
-              } : undefined}
-            />
-          </div>
+          <PageActions>{openActions}</PageActions>
+          <AutomationDetail
+            project={selectedProject}
+            companyId={company.id}
+            canEdit={canCreate}
+            tab={searchParams.get("view")}
+            onTab={(next) => updateParams({ view: next === "overview" ? null : next }, true)}
+            onPatched={patchSelected}
+            onSetUp={() => setDraft({ project: selectedProject })}
+            onApprove={() => void runNow(selectedProject)}
+            running={running}
+          />
         </div>
       ) : (
         <>
           <h2 className="sr-only">Autopilot</h2>
-          <CollectionView
-            className="mt-4"
-            items={projects}
-            getKey={(project) => project.id}
-            searchFields={(project) => [project.title, project.service, project.status, project.dueDate]}
-            searchPlaceholder="Search campaigns"
-            viewKey="company-campaigns"
-            fixedView="list"
-            hidePhoneThumbnail
-            createAction={canCreate ? { label: "New campaign", onClick: () => setCreatingProject(true) } : undefined}
-            empty={{
-              icon: Megaphone,
-              title: canCreate ? "No campaigns yet" : emptyProjectsLabel ?? "No campaigns yet",
-              action: canCreate ? <SectionAddButton label="New campaign" onClick={() => setCreatingProject(true)} /> : undefined,
-            }}
-            date={(project) => tsToMillis(project.updatedAt) || tsToMillis(project.createdAt)}
-            itemActions={actionsFor}
-            card={(project) => campaignGridCardProps(project, { onOpen: () => openCampaign(project) })}
-            columns={[
-              { header: "Campaign", cell: (project) => <span className="flex items-center gap-3"><Megaphone className="size-4 text-amber-500" />{project.title}</span> },
-              { header: "Status", cell: (project) => <span onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>{canManageCampaigns ? <CampaignStatusButtons status={project.status} onChange={(status) => void handleStatus(project, status)} /> : projectStatusMeta[project.status]?.label}</span> },
-              { header: "Date", cell: (project) => <span className="text-muted-foreground">{collectionDate(project.updatedAt || project.createdAt) || "—"}</span> },
-            ]}
-            row={(project) => ({
-              subtitle: project.service || undefined,
-              trailing: canManageCampaigns
-                ? <CampaignStatusButtons status={project.status} onChange={(status) => void handleStatus(project, status)} />
-                : (projectStatusMeta[project.status]?.label ?? undefined),
-            })}
-          />
+          {canCreate && (
+            <PageActions>
+              <Button type="button" onClick={() => setDraft({})}>
+                <Plus className="size-4" aria-hidden="true" />
+                Create automation
+              </Button>
+            </PageActions>
+          )}
+          <div className="space-y-5">
+            {canCreate && <AutomationAsk onAsk={(request) => setDraft({ request, job: jobFromRequest(request) })} />}
+            <AutomationStats projects={projects} />
+            <div role="tablist" aria-label="Autopilot" className="flex gap-5 border-b border-border">
+              {TABS.map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === key}
+                  onClick={() => setTab(key)}
+                  className={cn("-mb-px border-b-2 py-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring", tab === key ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          {tab === "templates" && <AutomationTemplates onUse={canCreate ? (job) => setDraft({ job }) : undefined} />}
+          {tab === "activity" && <AutomationActivity companyId={company.id} />}
+          {tab === "automations" && (
+            <>
+              <Select value={stateFilter} onValueChange={(value) => setStateFilter(value as AutomationState | "all")}>
+                <SelectTrigger className="mt-5 w-full" aria-label="Status"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All statuses</SelectItem>
+                  {Object.entries(AUTOMATION_STATES).map(([key, state]) => <SelectItem key={key} value={key}>{state.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <CollectionView
+                className="mt-3"
+                items={shownProjects}
+                getKey={(project) => project.id}
+                searchFields={(project) => [project.title]}
+                searchPlaceholder="Search automations"
+                viewKey="company-automations"
+                fixedView="list"
+                hideToolbar
+                hidePhoneThumbnail
+                empty={{ icon: Zap, title: projects.length ? "No automations with this status" : "No automations yet" }}
+                date={(project) => tsToMillis(project.updatedAt) || tsToMillis(project.createdAt)}
+                itemActions={actionsFor}
+                card={(project) => campaignGridCardProps(project, { onOpen: () => openCampaign(project) })}
+                columns={[
+                  {
+                    header: "Automation",
+                    className: "whitespace-normal",
+                    cell: (project) => (
+                      <span className="flex items-center gap-3">
+                        <AutomationIcon job={project.automation?.job} />
+                        <span className="min-w-0">
+                          <span className="block font-medium text-foreground">{project.title}</span>
+                          <span className="line-clamp-1 text-muted-foreground">{automationSentence(project)}</span>
+                        </span>
+                      </span>
+                    ),
+                  },
+                  { header: "Status", cell: (project) => <AutomationStatus project={project} /> },
+                  { header: "Runs", align: "right", cell: (project) => <span className="tabular-nums">{project.automationStats?.runs ?? 0}</span> },
+                  { header: "Last run", cell: (project) => <span className="whitespace-nowrap text-muted-foreground">{lastRunLabel(project.automationStats?.lastRunAt)}</span> },
+                ]}
+                row={(project) => ({ subtitle: `${AUTOMATION_STATES[automationState(project)].label} · ${project.automationStats?.runs ?? 0} runs` })}
+              />
+            </>
+          )}
         </>
       )}
 
       {!admin && <TaskDetailSheet />}
       {share.dialog}
 
-      {canCreate && (
-        <NewProjectDialog
-          open={creatingProject}
-          onOpenChange={setCreatingProject}
-          initialCompanyId={company.id}
-          onCreated={async (project) => {
+      {canCreate && draft && (
+        <AutomationDialog
+          draft={draft}
+          company={company}
+          onClose={() => setDraft(null)}
+          onSaved={async (project) => {
+            setAddedProjects((current) => [project, ...current.filter((item) => item.id !== project.id)])
+            setSelectedProject((current) => current?.id === project.id ? project : current)
             if (admin) await admin.reload()
-            else setAddedProjects((current) => [project, ...current])
-            openCampaign(project)
           }}
         />
       )}

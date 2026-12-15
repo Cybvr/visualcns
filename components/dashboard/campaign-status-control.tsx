@@ -22,8 +22,8 @@ export function CampaignStatusButtons({ status, onChange, className }: { status:
         type="button"
         variant="outline"
         size="icon"
-        aria-label={running ? "Pause campaign" : "Play campaign"}
-        title={running ? "Pause campaign" : "Play campaign"}
+        aria-label={running ? "Pause automation" : "Play automation"}
+        title={running ? "Pause automation" : "Play automation"}
         onClick={() => onChange(running ? "on-hold" : "in-progress")}
         className={running ? "text-amber-500 hover:text-amber-600" : "text-emerald-600 hover:text-emerald-700"}
       >
@@ -33,8 +33,8 @@ export function CampaignStatusButtons({ status, onChange, className }: { status:
         type="button"
         variant="outline"
         size="icon"
-        aria-label="Stop campaign"
-        title={stopped ? "Campaign stopped" : "Stop campaign"}
+        aria-label="Stop automation"
+        title={stopped ? "Automation stopped" : "Stop automation"}
         disabled={stopped}
         onClick={() => onChange("done")}
         className="text-red-600 hover:text-red-700"

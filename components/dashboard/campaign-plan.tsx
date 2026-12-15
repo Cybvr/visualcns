@@ -160,27 +160,27 @@ export function CampaignPlan({ project, posts, onPatched }: {
     <div className="space-y-8 pb-8">
       <div className="flex items-center gap-2 md:hidden">
         <Button size="sm" variant="ghost" className="bg-muted hover:bg-muted/80" disabled={!locked && !ready} onClick={() => setPhase(phase === "running" ? "paused" : "running")}>{phase === "running" ? <><Pause className="size-4 text-amber-500" />Pause</> : <><Play className="size-4 text-emerald-600" />{phase === "paused" ? "Resume" : "Start"}</>}</Button>
-        <Button size="icon" variant="ghost" className="bg-muted hover:bg-muted/80" aria-label="Stop campaign" title="Stop campaign" disabled={!locked} onClick={() => setPhase("stopped")}><Square className="size-4 text-red-500" /></Button>
+        <Button size="icon" variant="ghost" className="bg-muted hover:bg-muted/80" aria-label="Stop automation" title="Stop automation" disabled={!locked} onClick={() => setPhase("stopped")}><Square className="size-4 text-red-500" /></Button>
       </div>
-      <div className="flex snap-x snap-mandatory gap-6 overflow-x-auto border-b pb-6 md:hidden" aria-label="Campaign results">
+      <div className="flex snap-x snap-mandatory gap-6 overflow-x-auto border-b pb-6 md:hidden" aria-label="Automation results">
         {["New customers", "Qualified leads", "Website visits", "Revenue", "Acquisition cost"].map(label => <div key={label} className="w-[42%] shrink-0 snap-start space-y-1 md:w-auto"><p className="text-sm text-muted-foreground">{label}</p><p className="text-2xl font-semibold tracking-tight">—</p></div>)}
       </div>
-      <div role="tablist" aria-label="Campaign page" className="flex gap-6 border-b md:hidden">
+      <div role="tablist" aria-label="Automation page" className="flex gap-6 border-b md:hidden">
         <button type="button" role="tab" aria-selected={!detailsOpen} onClick={() => setDetailsOpen(false)} className={`border-b-2 py-3 text-sm font-medium ${!detailsOpen ? "border-primary text-foreground" : "border-transparent text-muted-foreground"}`}>Content</button>
-        <button type="button" role="tab" aria-selected={detailsOpen} onClick={() => setDetailsOpen(true)} className={`border-b-2 py-3 text-sm font-medium ${detailsOpen ? "border-primary text-foreground" : "border-transparent text-muted-foreground"}`}>Campaign Details</button>
+        <button type="button" role="tab" aria-selected={detailsOpen} onClick={() => setDetailsOpen(true)} className={`border-b-2 py-3 text-sm font-medium ${detailsOpen ? "border-primary text-foreground" : "border-transparent text-muted-foreground"}`}>Automation Details</button>
       </div>
       <div className="grid min-w-0 gap-8 md:grid-cols-[minmax(0,1fr)_minmax(220px,280px)]">
       <div className={`min-w-0 space-y-5 ${detailsOpen ? "max-md:hidden" : ""}`}>
-      <div className="hidden grid-cols-2 gap-x-6 gap-y-5 border-b pb-6 md:grid lg:grid-cols-5" aria-label="Campaign results">
+      <div className="hidden grid-cols-2 gap-x-6 gap-y-5 border-b pb-6 md:grid lg:grid-cols-5" aria-label="Automation results">
         {["New customers", "Qualified leads", "Website visits", "Revenue", "Acquisition cost"].map(label => <div key={label} className="space-y-1"><p className="text-sm text-muted-foreground">{label}</p><p className="text-2xl font-semibold tracking-tight">—</p></div>)}
       </div>
       <div className="flex items-center gap-3 border-b">
-      <nav aria-label="Campaign plan" className="flex min-w-0 flex-1 items-stretch gap-5 overflow-x-auto">
+      <nav aria-label="Automation plan" className="flex min-w-0 flex-1 items-stretch gap-5 overflow-x-auto">
         {tabs.map(k => <button key={k} aria-current={tab === k ? "page" : undefined} className={"border-b-2 py-3 text-sm font-medium " + (tab === k ? "border-primary" : "border-transparent text-muted-foreground hover:text-foreground")} onClick={() => setTab(k)}>{k}</button>)}
       </nav>
       <div className="hidden shrink-0 items-center gap-2 md:flex">
         <Button size="sm" variant="ghost" className="bg-muted hover:bg-muted/80" disabled={!locked && !ready} onClick={() => setPhase(phase === "running" ? "paused" : "running")}>{phase === "running" ? <><Pause className="size-4 text-amber-500" />Pause</> : <><Play className="size-4 text-emerald-600" />{phase === "paused" ? "Resume" : "Start"}</>}</Button>
-        <Button size="icon" variant="ghost" className="bg-muted hover:bg-muted/80" aria-label="Stop campaign" title="Stop campaign" disabled={!locked} onClick={() => setPhase("stopped")}><Square className="size-4 text-red-500" /></Button>
+        <Button size="icon" variant="ghost" className="bg-muted hover:bg-muted/80" aria-label="Stop automation" title="Stop automation" disabled={!locked} onClick={() => setPhase("stopped")}><Square className="size-4 text-red-500" /></Button>
       </div>
       </div>
       {tab === "Overview" && <>
@@ -214,7 +214,7 @@ export function CampaignPlan({ project, posts, onPatched }: {
           getKey={(item) => item.id}
           searchFields={(item) => [item.label]}
           searchPlaceholder={`Search ${section.toLowerCase()}`}
-          viewKey={`campaign-plan-${section.toLowerCase()}`}
+          viewKey={`automation-plan-${section.toLowerCase()}`}
           fixedView="list"
           keepTableOnMobile={section !== "Outreach"}
           hideToolbar
@@ -247,7 +247,7 @@ export function CampaignPlan({ project, posts, onPatched }: {
       <aside className={`min-w-0 ${detailsOpen ? "" : "max-md:hidden"}`}>
         <fieldset disabled={locked} className="space-y-3">
           <label className="block space-y-2 text-sm font-semibold">
-            <span>Campaign goal</span>
+            <span>Automation goal</span>
             <select value={goal} onChange={event => setGoal(event.target.value)} className="block w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <option value="">Select a goal</option>
               <option value="Brand awareness">Brand awareness</option>

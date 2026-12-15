@@ -57,7 +57,7 @@ function postTime(post: CampaignCreative) {
 
 /** The finer wording shown on the post itself. */
 function stageLabel(post: CampaignCreative) {
-  if (isCampaignContent(post)) return "In campaign"
+  if (isCampaignContent(post)) return "In automation"
   if (post.publish) return PUBLISH_LABELS[post.publish.state]
   return post.status === "Approved" ? "Ready to schedule" : "Waiting for approval"
 }

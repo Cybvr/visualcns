@@ -28,7 +28,7 @@ export function useCompanySearch({ hotkey = true }: { hotkey?: boolean } = {}) {
       group: "Autopilot",
       label: project.title,
       sublabel: project.client || undefined,
-      href: sectionHref("projects", { campaign: project.id }),
+      href: sectionHref("projects", { automation: project.id }),
       keywords: [project.service, project.summary].filter(Boolean).join(" "),
     }))
     const taskResults: SearchResult[] = tasks.map((task) => ({

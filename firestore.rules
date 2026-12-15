@@ -358,6 +358,11 @@ service cloud.firestore {
     }
     match /agentAdoptionEvents/{id} { allow read, write: if false; }
     match /agentJobs/{id} { allow read, write: if false; }
+    // What each Autopilot automation did. The daily job writes it; the company and VisualCNS read it.
+    match /automationRuns/{id} {
+      allow read: if isSuperAdmin() || owns(resource.data);
+      allow write: if false;
+    }
     match /agentMemories/{id} {
       allow read: if isSuperAdmin();
       allow create: if isSuperAdmin();

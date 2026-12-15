@@ -24,13 +24,13 @@ export function CampaignGroupHeader({ project }: { project: Project }) {
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
-        <h2 className="min-w-0 truncate text-base font-semibold">{project.title || "Untitled campaign"}</h2>
+        <h2 className="min-w-0 truncate text-base font-semibold">{project.title || "Untitled automation"}</h2>
         <button
           type="button"
           onClick={() => setOpen((current) => !current)}
           aria-expanded={open}
           aria-controls={id}
-          aria-label={open ? "Hide campaign description" : "Show campaign description"}
+          aria-label={open ? "Hide automation description" : "Show automation description"}
           title={open ? "Hide description" : "Show description"}
           className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
