@@ -17,25 +17,23 @@ before(async () => {
     const data = {
       'users/boss': { role: 'superadmin', companyId: 'visual' },
       'users/admin-a': { role: 'admin', companyId: 'company-a' },
-      // One person still carries the old field, as live records do until it is removed.
-      'users/client-a': { role: 'client', companyId: 'company-a', agencyId: 'visualcns' },
+      'users/client-a': { role: 'client', companyId: 'company-a' },
       'users/client-b': { role: 'client', companyId: 'company-b' },
       'users/loose': { role: 'client' },
       'users/pending': { onboardingStatus: 'pending-invite', email: 'p@example.com' },
       'organizations/company-a': { name: 'Sample Studio' },
-      'organizations/company-b': { name: 'Other', agencyId: 'visualcns' },
+      'organizations/company-b': { name: 'Other' },
       'platform/settings': { name: 'VisualCNS' }, 'platform/secrets': { KEY: 'x' }, 'platform/usage': { emailsSent: 1 },
-      'agencies/visualcns': { name: 'VisualCNS' }, 'agencySecrets/visualcns': { KEY: 'x' },
       'invoices/i-a': { companyId: 'company-a', status: 'sent' }, 'invoices/draft': { companyId: 'company-a', status: 'draft' },
       'contracts/c-a': { companyId: 'company-a', status: 'sent' },
     }
     for (const name of COMPANY) data[`${name}/a`] = { companyId: 'company-a', createdBy: 'client-a' }
     for (const name of NO_COMPANY) {
-      data[`${name}/none`] = { agencyId: 'visualcns', status: 'sent' }
+      data[`${name}/none`] = { status: 'sent' }
       data[`${name}/empty`] = { companyId: '', status: 'sent' }
       data[`${name}/null`] = { companyId: null, status: 'sent' }
     }
-    data['notes/none'] = { agencyId: 'visualcns', createdBy: 'boss' }
+    data['notes/none'] = { createdBy: 'boss' }
     for (const [name, value] of Object.entries(data)) await setDoc(doc(ctx.firestore(), name), value)
   })
   const as = (uid) => env.authenticatedContext(uid).firestore()
@@ -55,7 +53,7 @@ test('records with no company are for the superadmin only', async () => {
   await assertFails(setDoc(doc(loose, 'notes/new'), { createdBy: 'loose', companyId: '' }))
   await assertFails(setDoc(doc(a, 'emailLists/new'), { name: 'No company' }))
 })
-test('company records open to that company alone, with or without the old agency field', async () => {
+test('company records open to that company alone', async () => {
   for (const name of COMPANY) {
     for (const db of [boss, admin, a]) await assertSucceeds(getDoc(doc(db, name, 'a')))
     for (const db of [b, loose, pending, anon]) await assertFails(getDoc(doc(db, name, 'a')))
@@ -64,7 +62,7 @@ test('company records open to that company alone, with or without the old agency
     await assertFails(getDocs(collection(a, name)))
   }
   await assertSucceeds(setDoc(doc(a, 'customers/new'), { companyId: 'company-a', createdBy: 'client-a' }))
-  await assertSucceeds(setDoc(doc(a, 'customers/old-style'), { companyId: 'company-a', createdBy: 'client-a', agencyId: 'visualcns' }))
+  await assertSucceeds(setDoc(doc(a, 'customers/old-style'), { companyId: 'company-a', createdBy: 'client-a' }))
   await assertFails(setDoc(doc(a, 'customers/theirs'), { companyId: 'company-b', createdBy: 'client-a' }))
   await assertFails(updateDoc(doc(a, 'customers/new'), { companyId: 'company-b' }))
 })
@@ -81,13 +79,13 @@ test('platform settings are the superadmin\'s, keys and usage are server only', 
   await assertSucceeds(getDoc(doc(boss, 'platform/settings')))
   await assertSucceeds(setDoc(doc(boss, 'platform/settings'), { name: 'New' }, { merge: true }))
   await assertFails(deleteDoc(doc(boss, 'platform/settings')))
-  for (const path of ['platform/secrets', 'platform/usage', 'agencySecrets/visualcns']) await assertFails(getDoc(doc(boss, path)))
-  for (const db of [admin, a, loose, anon]) for (const path of ['platform/settings', 'platform/secrets', 'agencies/visualcns']) await assertFails(getDoc(doc(db, path)))
+  for (const path of ['platform/secrets', 'platform/usage']) await assertFails(getDoc(doc(boss, path)))
+  for (const db of [admin, a, loose, anon]) for (const path of ['platform/settings', 'platform/secrets']) await assertFails(getDoc(doc(db, path)))
 })
 test('people cannot change their own role or company', async () => {
   await assertSucceeds(updateDoc(doc(a, 'users/client-a'), { displayName: 'A' }))
   await assertSucceeds(updateDoc(doc(b, 'users/client-b'), { displayName: 'B' }))
-  for (const change of [{ role: 'superadmin' }, { companyId: 'company-b' }, { companyIds: ['company-b'] }, { agencyId: 'other' }]) await assertFails(updateDoc(doc(a, 'users/client-a'), change))
+  for (const change of [{ role: 'superadmin' }, { companyId: 'company-b' }, { companyIds: ['company-b'] }]) await assertFails(updateDoc(doc(a, 'users/client-a'), change))
   await assertFails(updateDoc(doc(loose, 'users/loose'), { companyId: 'company-a' }))
   await assertFails(updateDoc(doc(pending, 'users/pending'), { role: 'client' }))
   await assertFails(updateDoc(doc(pending, 'users/pending'), { companyId: 'company-a' }))

@@ -1,6 +1,6 @@
-/** Old home of platform inbox notices, kept for existing records. Moved later. */
+/** Where the platform's inbox notices live. */
 export const PLATFORM_INBOX_EVENTS = {
-  collection: "agencies",
-  id: "visualcns",
+  collection: "platform",
+  id: "settings",
   subcollection: "emailInboxEvents",
 } as const

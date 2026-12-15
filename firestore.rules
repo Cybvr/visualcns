@@ -32,10 +32,6 @@ service cloud.firestore {
     match /platform/{id} {
       allow read, create, update: if id == 'settings' && isSuperAdmin();
     }
-    // The old home of platform/settings. Only browser tabs opened before the move still use it.
-    match /agencies/{id} {
-      allow read, create, update: if isSuperAdmin();
-    }
     function memberOfCompany(id) {
       return signedIn() && id != '' && (id == companyId() || id in companyIds());
     }
@@ -72,7 +68,6 @@ service cloud.firestore {
       allow create: if isSuperAdmin() || pendingSelfCreate(uid);
       allow update: if isSuperAdmin() || (signedIn() && request.auth.uid == uid
         && request.resource.data.role == resource.data.role
-        && request.resource.data.get('agencyId', null) == resource.data.get('agencyId', null)
         && request.resource.data.get('companyId', null) == resource.data.get('companyId', null)
         && request.resource.data.get('companyIds', []) == resource.data.get('companyIds', [])) || pendingSelfUpdate(uid);
       allow delete: if isSuperAdmin();
@@ -227,7 +222,7 @@ service cloud.firestore {
         && request.resource.data.body is string
         && request.resource.data.body.size() > 0
         && request.resource.data.body.size() <= 2000
-        && request.resource.data.side in ['agency', 'platform', 'company'];
+        && request.resource.data.side in ['platform', 'company'];
       allow update: if false;
       allow delete: if isSuperAdmin();
     }
@@ -259,7 +254,6 @@ service cloud.firestore {
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.keys().hasOnly([
           'id', 'companyId', 'createdBy', 'providerId', 'to', 'subject',
-          'agencyId',
           'createdAt', 'from', 'replyTo', 'bodyHtml', 'bodyText', 'recipients',
           'projectId', 'projectName', 'documentType', 'documentId', 'documentTitle',
           'companyName', 'messageKind', 'status', 'scheduledAt', 'trashedAt', 'cc'
@@ -347,9 +341,7 @@ service cloud.firestore {
       allow read, write: if false;
     }
     match /invites/{id} { allow read, write: if false; }
-    match /agencySecrets/{id} { allow read, write: if false; }
     match /companySecrets/{id} { allow read, write: if false; }
-    match /agencyUsage/{id} { allow read, write: if false; }
     match /emailUsage/{id} { allow read, write: if false; }
     match /polarWebhookDeliveries/{id} { allow read, write: if false; }
     // Social accounts, inbox and webhook receipts go through /api/social only.
