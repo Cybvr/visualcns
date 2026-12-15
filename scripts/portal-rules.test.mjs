@@ -101,5 +101,13 @@ test('sent invoices and contracts open from their link, drafts do not', async ()
   for (const path of ['invoices/i-a', 'contracts/c-a']) await assertSucceeds(getDoc(doc(anon, path)))
   for (const db of [anon, a, b]) await assertFails(getDoc(doc(db, 'invoices/draft')))
   await assertFails(updateDoc(doc(a, 'invoices/i-a'), { amount: 0 }))
-  await assertFails(getDocs(collection(anon, 'invoices')))
+  for (const name of ['invoices', 'contracts']) {
+    const sent = (db) => getDocs(query(collection(db, name), where('companyId', '==', 'company-a'), where('status', '!=', 'draft')))
+    for (const db of [boss, admin, a]) await assertSucceeds(sent(db))
+    for (const db of [b, loose, pending, anon]) {
+      await assertFails(sent(db))
+      await assertFails(getDocs(query(collection(db, name), where('status', '==', 'sent'))))
+    }
+    await assertFails(getDocs(query(collection(a, name), where('companyId', '==', 'company-a'))))
+  }
 })

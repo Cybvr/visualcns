@@ -278,7 +278,7 @@ export async function getInvoicesByCompanyId(companyId: string, includeDrafts = 
   return byNewest(includeDrafts ? rows : rows.filter((row) => isVisibleToClient(row.status)))
 }
 
-/** Non-draft invoices shown on the public company page. */
+/** Non-draft invoices, for the company's own people. The rules refuse anyone else. */
 export async function getPublicInvoicesByCompanyId(companyId: string): Promise<Invoice[]> {
   if (!companyId) return []
   const snapshot = await getDocs(query(collection(db, INVOICES), where("companyId", "==", companyId), where("status", "!=", "draft")))
@@ -355,7 +355,7 @@ export async function getContractsByCompanyId(companyId: string, includeDrafts =
   return byNewest(includeDrafts ? rows : rows.filter((row) => isVisibleToClient(row.status)))
 }
 
-/** Non-draft contracts shown on the public company page. */
+/** Non-draft contracts, for the company's own people. The rules refuse anyone else. */
 export async function getPublicContractsByCompanyId(companyId: string): Promise<Contract[]> {
   if (!companyId) return []
   const snapshot = await getDocs(query(collection(db, CONTRACTS), where("companyId", "==", companyId), where("status", "!=", "draft")))

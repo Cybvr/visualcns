@@ -130,6 +130,8 @@ export function CompanyProvider({ children, companyRef, publicView = false }: { 
       }
       setCompanyResolved(true)
       const workspace = found.companyId || resolvedOrg?.id || found.uid
+      // Invoices and contracts are for the company's own people. Visitors to the public page never load them.
+      const member = worksAt(appUser, workspace)
       const [foundOrg, foundPeople, foundProjects, foundInvoices, foundContracts, foundDocuments] = publicView
         ? await Promise.all([
             Promise.resolve(resolvedOrg),
@@ -137,8 +139,8 @@ export function CompanyProvider({ children, companyRef, publicView = false }: { 
             // The agency's own admins see every campaign and record on the client page, drafts included.
             isAdmin ? getProjectsByCompanyId(workspace) : getPublicProjectsByCompanyId(workspace),
             // The agency's own admins also see drafts on the client page, so they can check what the client will get.
-            isAdmin ? getInvoicesByCompanyId(workspace, true) : getPublicInvoicesByCompanyId(workspace),
-            isAdmin ? getContractsByCompanyId(workspace, true) : getPublicContractsByCompanyId(workspace),
+            isAdmin ? getInvoicesByCompanyId(workspace, true) : member ? getPublicInvoicesByCompanyId(workspace) : Promise.resolve([]),
+            isAdmin ? getContractsByCompanyId(workspace, true) : member ? getPublicContractsByCompanyId(workspace) : Promise.resolve([]),
             isAdmin ? getCompanyDocumentsByCompanyId(workspace, true) : getPublicCompanyDocumentsByCompanyId(workspace),
           ])
         : await Promise.all([

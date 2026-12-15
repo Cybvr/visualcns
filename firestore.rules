@@ -373,17 +373,17 @@ service cloud.firestore {
       allow delete: if isSuperAdmin();
     }
 
-    // Keep legacy single-document links. Anonymous collection browsing is closed.
+    // A sent invoice or contract opens for anyone holding its link. Only the company's own people can list them.
     match /invoices/{id} {
       allow get: if isSuperAdmin() || resource.data.status != 'draft' || resource.data.get('shareEnabled', false) == true;
-      allow list: if isSuperAdmin() || resource.data.status != 'draft';
+      allow list: if isSuperAdmin() || (owns(resource.data) && resource.data.status != 'draft');
       allow create: if isSuperAdmin();
       allow update: if isSuperAdmin();
       allow delete: if isSuperAdmin();
     }
     match /contracts/{id} {
       allow get: if isSuperAdmin() || resource.data.status != 'draft';
-      allow list: if isSuperAdmin() || resource.data.status != 'draft';
+      allow list: if isSuperAdmin() || (owns(resource.data) && resource.data.status != 'draft');
       allow create: if isSuperAdmin();
       allow update: if isSuperAdmin();
       allow delete: if isSuperAdmin();
