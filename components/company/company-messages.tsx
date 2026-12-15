@@ -32,7 +32,7 @@ export function CompanyMessages() {
   const endRef = useRef<HTMLDivElement>(null)
 
   const agencyId = company.agencyId || appUser?.agencyId || ""
-  const side: CompanyMessage["side"] = appUser?.role === "admin" || appUser?.role === "superadmin" ? "agency" : "company"
+  const side: CompanyMessage["side"] = appUser?.role === "superadmin" ? "agency" : "company"
 
   useEffect(() => {
     if (!user || !agencyId || !company.id) return
@@ -75,12 +75,12 @@ export function CompanyMessages() {
 
   return (
     <section className="mt-4 flex flex-col" aria-labelledby="company-messages-heading">
-      <SectionHeader id="company-messages-heading" title="Messages with the agency" />
+      <SectionHeader id="company-messages-heading" title="Messages with VisualCNS" />
 
       {messages === null && !error ? (
         <p className="mt-6 text-sm text-muted-foreground">Loading messages…</p>
       ) : messages && messages.length === 0 ? (
-        <CompanyEmptyState icon={MessageSquare} title="No messages yet" description="Send the first message below. The agency and everyone at this company will see it." />
+        <CompanyEmptyState icon={MessageSquare} title="No messages yet" description="Send the first message below. VisualCNS and everyone at this company will see it." />
       ) : (
         <ul className="mt-4 space-y-4">
           {messages?.map((message) => {
@@ -93,7 +93,7 @@ export function CompanyMessages() {
                 </Avatar>
                 <div className={cn("min-w-0 max-w-[75%]", mine && "text-right")}>
                   <div className="mb-1 text-xs text-muted-foreground">
-                    {mine ? "You" : message.authorName}{!mine && message.side === "agency" ? " · Agency" : ""} · {timeLabel(message)}
+                    {mine ? "You" : message.authorName}{!mine && message.side === "agency" ? " · VisualCNS" : ""} · {timeLabel(message)}
                   </div>
                   <div className={cn("whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-left text-sm", mine ? "bg-primary text-primary-foreground" : "bg-muted text-foreground")}>
                     {message.body}

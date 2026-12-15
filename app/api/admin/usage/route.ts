@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
     const { auth, db } = adminServices()
     const decoded = await auth.verifyIdToken(token)
     const user = (await db.collection("users").doc(decoded.uid).get()).data() || {}
-    if (user.role !== "admin" && user.role !== "superadmin") throw new Error("Admin access required")
+    if (user.role !== "superadmin") throw new Error("Admin access required")
     const agencyId = requireAgencyId(user)
     const usage = (await db.collection("agencyUsage").doc(agencyId).get()).data() || {}
     return NextResponse.json({ agencyId, usage })

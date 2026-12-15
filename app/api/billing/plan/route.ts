@@ -32,9 +32,8 @@ async function authorize(request: NextRequest, companyId: string) {
   if (!org) throw new Refused("We couldn't find that company.")
   const agencyId = String(org.agencyId || "")
   const superAdmin = user.role === "superadmin"
-  const agencyAdmin = user.role === "admin" && user.agencyId === agencyId
   const ownStaff = user.agencyId === agencyId && worksAt(user, companyId)
-  if (!agencyId || !(superAdmin || agencyAdmin || ownStaff)) throw new Refused("You can't manage billing for this company.")
+  if (!agencyId || !(superAdmin || ownStaff)) throw new Refused("You can't manage billing for this company.")
   return { db, agencyId, org, email: String(decoded.email || user.email || "") }
 }
 

@@ -167,12 +167,9 @@ export function CompanyPageProvider({
   const searchParams = useSearchParams()
   const isAdmin = Boolean(admin)
 
-  // Visitors are private: the agency and the company's own signed-in staff only.
-  // Same rule as /api/visitors/staff, so an agency admin sees it on the public page too.
   const { appUser, isImpersonating } = useAuth()
   const canSeeVisitors = isAdmin
     || appUser?.role === "superadmin"
-    || (appUser?.role === "admin" && Boolean(appUser.agencyId) && appUser.agencyId === company.agencyId)
     || worksAt(appUser, company.id)
   const sections = useMemo(() => {
     // Tasks and media live inside each campaign, so they have no menu entry of their own.
@@ -185,6 +182,8 @@ export function CompanyPageProvider({
       .filter((item) => mode === "routes" || item.key !== "sites")
       // The Marketing pages belong on the company's own pages, not the dashboard tabs.
       .filter((item) => mode === "routes" || !MARKETING_KEYS.includes(item.key))
+      // Plugins are a company-dashboard page of their own, not an admin tab.
+      .filter((item) => mode === "routes" || item.key !== "plugins")
       // Domains belong to the company's own websites, and only its staff and the agency manage them.
       .filter((item) => (mode === "routes" && canSeeVisitors) || item.key !== "domains")
       // Social holds private DMs and posting, so it follows the same rule as Visitors.
@@ -237,6 +236,7 @@ export function CompanyPageProvider({
       find("billings"),
       find("leads"),
       find("customers"),
+      find("plugins"),
       find("security-home"),
       find("visitors"),
       find("analytics"),
@@ -371,7 +371,6 @@ export function CompanyPageProvider({
     emptyProjectsLabel: data.emptyProjectsLabel ?? "No campaigns yet.",
     isAdmin,
     canSeeVisitors,
-    // The company's own staff and agency admins manage the team; each person is a seat.
     canManageTeam: canSeeVisitors,
     canEditDocuments: isAdmin && !isImpersonating,
     visitorAgencyId: company.agencyId || appUser?.agencyId || "",

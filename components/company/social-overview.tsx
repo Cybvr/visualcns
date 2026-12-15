@@ -492,7 +492,7 @@ function NewPostDialog({ open, onOpenChange, info, accounts, onSent }: { open: b
           scheduledAt: when === "later" && at ? new Date(at).toISOString() : undefined,
         },
       })
-      toast.success(result.queued ? "Sent to your agency to approve." : when === "later" ? "Post scheduled." : "Posting now.")
+      toast.success(result.queued ? "Sent to your company admin for approval." : when === "later" ? "Post scheduled." : "Posting now.")
       onOpenChange(false)
       await onSent()
     } catch (caught) {

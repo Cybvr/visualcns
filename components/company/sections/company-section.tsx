@@ -37,6 +37,7 @@ import StoreCustomersPage from "@/app/dashboard/[clientSlug]/ecommerce/customers
 import PayoutsPage from "@/app/dashboard/[clientSlug]/ecommerce/payouts/page"
 import BankPage from "@/app/dashboard/[clientSlug]/ecommerce/bank/page"
 import StorefrontPage from "@/app/dashboard/[clientSlug]/ecommerce/storefront/page"
+import PluginsPage from "@/app/dashboard/[clientSlug]/plugins/page"
 
 /** Documents and media in one grid. An open document takes the whole page. On the dashboard it's Artifacts, with assets in it too. */
 function DriveSection() {
@@ -154,6 +155,7 @@ const SECTION_COMPONENTS: Record<CompanySectionKey, ComponentType> = {
   assets: AssetsSection,
   billings: BillingsPage,
   customers: CustomersPage,
+  plugins: PluginsPage,
   visitors: VisitorsPage,
 }
 

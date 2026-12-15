@@ -55,8 +55,8 @@ export default function AgencySettingsPage() {
         })
       })
       .catch((error) => {
-        console.error("Could not load agency settings:", error)
-        if (active) setMessage("Could not load agency settings.")
+        console.error("Could not load platform settings:", error)
+        if (active) setMessage("Could not load platform settings.")
       })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
@@ -69,7 +69,7 @@ export default function AgencySettingsPage() {
 
   async function save() {
     if (saving) return
-    if (!form.name.trim()) { setMessage("Enter an agency name."); return }
+    if (!form.name.trim()) { setMessage("Enter an platform name."); return }
     setSaving(true)
     setMessage("")
     const subdomain = form.subdomain.toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "")
@@ -87,10 +87,10 @@ export default function AgencySettingsPage() {
         ngaiStyle: form.ngaiStyle.trim(),
       })
       setForm((current) => ({ ...current, subdomain }))
-      setMessage("Agency settings saved.")
+      setMessage("Platform settings saved.")
     } catch (error) {
-      console.error("Could not save agency settings:", error)
-      setMessage("Could not save agency settings.")
+      console.error("Could not save platform settings:", error)
+      setMessage("Could not save platform settings.")
     } finally {
       setSaving(false)
     }
@@ -101,17 +101,16 @@ export default function AgencySettingsPage() {
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-9 sm:px-6">
       <AccountNav />
-      <header className="mt-7"><h1 className="text-lg font-semibold">Agency settings</h1></header>
+      <header className="mt-7"><h1 className="text-lg font-semibold">Platform settings</h1></header>
       {loading ? <DashboardPageSkeleton variant="form" rows={6} /> : (
         <div className="mt-6 space-y-8">
           <section className="space-y-5">
-            <ImageDropzone compact label="Agency logo" value={form.logoUrl} onChange={(url) => set("logoUrl", url)} />
-            <div className="space-y-1.5"><Label htmlFor="agency-name">Agency name</Label><Input id="agency-name" value={form.name} onChange={(event) => set("name", event.target.value)} /></div>
+            <ImageDropzone compact label="Platform logo" value={form.logoUrl} onChange={(url) => set("logoUrl", url)} />
+            <div className="space-y-1.5"><Label htmlFor="agency-name">Platform name</Label><Input id="agency-name" value={form.name} onChange={(event) => set("name", event.target.value)} /></div>
             <div className="space-y-1.5"><Label htmlFor="agency-sender">Sender email</Label><Input id="agency-sender" type="email" value={form.senderEmail} onChange={(event) => set("senderEmail", event.target.value)} placeholder="hello@example.com" /></div>
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5"><Label htmlFor="agency-primary">Primary color</Label><Input id="agency-primary" value={form.primaryColor} onChange={(event) => set("primaryColor", event.target.value)} placeholder="#111111" /></div>
               <div className="space-y-1.5"><Label htmlFor="agency-accent">Accent color</Label><Input id="agency-accent" value={form.accentColor} onChange={(event) => set("accentColor", event.target.value)} placeholder="#ff5a36" /></div>
-              <div className="space-y-1.5"><Label htmlFor="agency-subdomain">Subdomain</Label><Input id="agency-subdomain" value={form.subdomain} onChange={(event) => set("subdomain", event.target.value)} placeholder="your-agency" /></div>
             </div>
           </section>
 

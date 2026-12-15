@@ -18,7 +18,7 @@ export async function GET(request: Request) {
     if (!agencyId) return NextResponse.json({ error: "Your account has no agency assigned." }, { status: 403 })
     const companyId = new URL(request.url).searchParams.get("companyId")?.trim() || ""
     if (companyId) {
-      const isAdmin = account.role === "admin" || account.role === "superadmin"
+      const isAdmin = account.role === "superadmin"
       if (!isAdmin && !worksAt(account, companyId)) {
         return NextResponse.json({ error: "You don't have access to this company." }, { status: 403 })
       }

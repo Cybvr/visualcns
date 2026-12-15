@@ -33,7 +33,7 @@ export function HeaderTeam({ company, people, canManageTeam, shareUrl, className
 }) {
   const teamSeats = useTeamSeats(company.id, canManageTeam)
   const [shareOpen, setShareOpen] = useState(false)
-  const canAdd = canManageTeam && Boolean(teamSeats.info)
+  const canAdd = canManageTeam && Boolean(teamSeats.info?.canEditRoles)
 
   return (
     <div className={cn("flex shrink-0 items-center gap-2 print:hidden", className)}>

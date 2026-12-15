@@ -309,9 +309,9 @@ export async function GET(request: Request) {
     }
 
     const caller = await getAdminCaller(idToken)
-    if (!caller) return NextResponse.json({ error: "Your account has no agency assigned." }, { status: 403 })
+    if (!caller) return NextResponse.json({ error: "Your account setup is incomplete." }, { status: 403 })
     const agencyId = requireAgencyId(caller.data)
-    const isAdmin = caller.data.role === "admin" || caller.data.role === "superadmin"
+    const isAdmin = caller.data.role === "superadmin"
     const scopedCompanyId = companyIdParam || (!isAdmin ? String(caller.data.companyId || "") : "")
     // Admins can open any sent email; everyone else only their company's.
     if (!isAdmin) {
@@ -501,9 +501,9 @@ export async function POST(request: Request) {
 
   let suppressedRecipients: string[] = []
   const caller = await getAdminCaller(idToken)
-  if (!caller) return NextResponse.json({ error: "Your account has no agency assigned." }, { status: 403 })
+  if (!caller) return NextResponse.json({ error: "Your account setup is incomplete." }, { status: 403 })
   const agencyId = requireAgencyId(caller.data)
-  const callerIsAdmin = caller.data.role === "admin" || caller.data.role === "superadmin"
+  const callerIsAdmin = caller.data.role === "superadmin"
   const scopedCompanyId = context.companyId || (!callerIsAdmin ? String(caller.data.companyId || "") : "")
   if (scopedCompanyId && !callerIsAdmin && !worksAt(caller.data, scopedCompanyId)) {
     return NextResponse.json({ error: "You don't have access to this company." }, { status: 403 })

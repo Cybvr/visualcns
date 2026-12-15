@@ -60,7 +60,7 @@ async function getCaller(request: NextRequest): Promise<Caller> {
 }
 
 function isStaff(caller: Caller) {
-  return caller.data.role === "admin" || caller.data.role === "superadmin"
+  return caller.data.role === "superadmin"
 }
 
 async function companyFor(caller: Caller, companyId: string) {

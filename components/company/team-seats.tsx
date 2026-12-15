@@ -12,7 +12,7 @@ import type { PlanKey } from "@/lib/subscription"
 
 /**
  * A company's team seats: its people plus outstanding legacy invites, capped by
- * the Visitor Sign-in plan. Staff and agency admins can add and remove people.
+ * the Visitor Sign-in plan. Company admins can add and remove people.
  */
 
 export type TeamMember = { id: string; name: string; email: string; role: string; companyRole: "admin" | "member"; roleLocked: boolean }

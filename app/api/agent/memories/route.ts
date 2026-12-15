@@ -12,7 +12,7 @@ async function adminContext(request: Request) {
   const { auth, db } = adminServices()
   const decoded = await auth.verifyIdToken(token)
   const user = (await db.collection("users").doc(decoded.uid).get()).data() || {}
-  if (user.role !== "admin" && user.role !== "superadmin") throw new Error("Admin access required.")
+  if (user.role !== "superadmin") throw new Error("Admin access required.")
   return { uid: decoded.uid, agencyId: requireAgencyId(user) }
 }
 

@@ -47,6 +47,7 @@ const COMPANY_SECTION_TITLES: Record<string, string> = {
   "finance-home": "Finance",
   invoices: "Invoices",
   products: "Products",
+  plugins: "Plugins",
   "security-home": "Security",
   sites: "Websites",
   domains: "Domains",

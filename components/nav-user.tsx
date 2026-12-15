@@ -57,7 +57,7 @@ export function NavUser({ variant = "sidebar", accountLabel = "Account", account
     <>
       <DropdownMenuLabel className="p-0 font-normal">
         <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-          <Avatar className="h-8 w-8 rounded-lg">
+          <Avatar className="h-8 w-8 rounded-lg bg-white">
             {photoURL && <AvatarImage src={photoURL} alt={name} referrerPolicy="no-referrer" />}
             <AvatarFallback className="rounded-lg">{initials}</AvatarFallback>
           </Avatar>
@@ -106,7 +106,7 @@ export function NavUser({ variant = "sidebar", accountLabel = "Account", account
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button type="button" variant="ghost" size="icon" className="size-9 rounded-full p-0 text-foreground hover:bg-muted/50" aria-label="Open profile menu" title={name}>
-            <Avatar className="size-8 rounded-full">
+            <Avatar className="size-8 rounded-full bg-white">
               {photoURL && <AvatarImage src={photoURL} alt={name} referrerPolicy="no-referrer" />}
               <AvatarFallback>{initials}</AvatarFallback>
             </Avatar>
@@ -128,7 +128,7 @@ export function NavUser({ variant = "sidebar", accountLabel = "Account", account
               size="lg"
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
-              <Avatar className="h-8 w-8 rounded-lg">
+              <Avatar className="h-8 w-8 rounded-lg bg-white">
                 {photoURL && <AvatarImage src={photoURL} alt={name} referrerPolicy="no-referrer" />}
                 <AvatarFallback className="rounded-lg">{initials}</AvatarFallback>
               </Avatar>

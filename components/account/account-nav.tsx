@@ -3,19 +3,18 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import type { ComponentType } from "react"
-import { Activity, ArrowLeft, Bell, BookOpen, ChevronRight, Database, Link2, LogOut, Palette, Server, Sparkles, TicketPercent, UserRound, Users } from "lucide-react"
+import { Activity, ArrowLeft, Bell, BookOpen, ChevronRight, Database, Link2, LogOut, Palette, Sparkles, TicketPercent, UserRound, Users } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
 
 const LINKS: { label: string; href: string; icon: ComponentType<{ className?: string }>; adminOnly?: boolean; superAdminOnly?: boolean }[] = [
   { label: "Profile Settings", href: "/admin/account/profile", icon: UserRound },
-  { label: "Agency Settings", href: "/admin/account/agency", icon: Sparkles, adminOnly: true },
+  { label: "Platform Settings", href: "/admin/account/agency", icon: Sparkles, adminOnly: true },
   { label: "Ngai Knowledge", href: "/admin/account/knowledge", icon: BookOpen, adminOnly: true },
   { label: "Ngai Operations", href: "/admin/account/agent-operations", icon: Activity, adminOnly: true },
   { label: "Integrations", href: "/admin/account/integrations", icon: Link2, adminOnly: true },
-  { label: "Agency Management", href: "/admin/agencies", icon: Server, superAdminOnly: true },
   { label: "Discount Codes", href: "/admin/discount-codes", icon: TicketPercent, superAdminOnly: true },
-  { label: "Team", href: "/admin/account/team", icon: Users, adminOnly: true },
+  { label: "Companies", href: "/admin/companies", icon: Users, adminOnly: true },
   { label: "App Settings", href: "/admin/account/customization", icon: Palette },
   { label: "Notifications", href: "/admin/account/notifications", icon: Bell, adminOnly: true },
   { label: "Data", href: "/admin/account/data", icon: Database, adminOnly: true },

@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 import { useParams } from "next/navigation"
 
+import { worksAt } from "@/lib/company-membership"
 import { useAuth } from "@/components/auth-provider"
 import {
   getContractsByCompanyId,
@@ -72,7 +73,7 @@ const CompanyContext = createContext<CompanyState | null>(null)
  * fetch instead of each doing their own.
  */
 export function CompanyProvider({ children, companyRef, publicView = false }: { children: ReactNode; companyRef?: string; publicView?: boolean }) {
-  const { isAdmin } = useAuth()
+  const { isAdmin, appUser } = useAuth()
   const params = useParams<{ slug?: string; clientSlug?: string }>()
   const ref = companyRef ?? params?.slug ?? params?.clientSlug ?? ""
 
@@ -100,7 +101,15 @@ export function CompanyProvider({ children, companyRef, publicView = false }: { 
       // Prefer the organization ref because company URLs use the organization's
       // canonical slug. Fall back to user refs so older /admin/{userSlug}
       // links and raw ids continue to resolve.
-      const resolvedOrg = publicView ? await getPublicOrganizationBySlug(ref) : await getOrganizationByRef(ref)
+      let resolvedOrg = publicView ? await getPublicOrganizationBySlug(ref) : await getOrganizationByRef(ref)
+      if (publicView && !resolvedOrg && appUser) {
+        const ids = [...new Set([appUser.companyId, ...(appUser.companyIds ?? [])].filter((id): id is string => Boolean(id)))]
+        const linked = await Promise.all(ids.map(getOrganization))
+        resolvedOrg = linked.find((org) => org && (org.id === ref || org.slug === ref)) ?? null
+      }
+      if (publicView && resolvedOrg && (isAdmin || worksAt(appUser, resolvedOrg.id))) {
+        resolvedOrg = await getOrganization(resolvedOrg.id) ?? resolvedOrg
+      }
       const found = publicView
         ? resolvedOrg
           ? ({ uid: resolvedOrg.id, email: resolvedOrg.email || "", displayName: resolvedOrg.name, company: resolvedOrg.name, companyId: resolvedOrg.id, role: "client" } as AppUser)
@@ -169,7 +178,7 @@ export function CompanyProvider({ children, companyRef, publicView = false }: { 
     } finally {
       setLoading(false)
     }
-  }, [isAdmin, publicView, ref])
+  }, [appUser, isAdmin, publicView, ref])
 
   useEffect(() => {
     void load()

@@ -28,7 +28,7 @@ async function callerFromRequest(request: Request, companyId: string) {
     const snapshot = await db.collection("users").doc(decoded.uid).get()
     if (!snapshot.exists) return null
     const data = snapshot.data() || {}
-    const isAdmin = data.role === "admin" || data.role === "superadmin"
+    const isAdmin = data.role === "superadmin"
     if (!isAdmin && (!companyId || !worksAt(data, companyId))) return null
     return { uid: decoded.uid, data, db }
   } catch {

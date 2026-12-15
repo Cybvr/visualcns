@@ -19,11 +19,11 @@ export function clearCurrentAgencyId(): void {
 /** Resolve the signed-in user's agency without trusting a caller-supplied id. */
 export async function getCurrentAgencyId(): Promise<string> {
   const uid = auth.currentUser?.uid
-  if (!uid) throw new Error("You must be signed in to access agency data.")
+  if (!uid) throw new Error("You must be signed in to access this workspace.")
   if (cachedAgency?.uid === uid) return cachedAgency.agencyId
   const snapshot = await getDoc(doc(db, "users", uid))
   const agencyId = snapshot.data()?.agencyId
-  if (typeof agencyId !== "string" || !agencyId.trim()) throw new Error("Your account has no agency assigned.")
+  if (typeof agencyId !== "string" || !agencyId.trim()) throw new Error("Your account setup is incomplete.")
   cachedAgency = { uid, agencyId: agencyId.trim() }
   return agencyId.trim()
 }

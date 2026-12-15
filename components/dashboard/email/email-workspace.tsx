@@ -1707,7 +1707,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
           createdBy: existingList?.createdBy || user?.uid || "",
         })
       } catch {
-        setListNotice({ tone: "error", text: "The list could not be saved to the agency." })
+        setListNotice({ tone: "error", text: "The list could not be saved." })
         return
       }
       setListNotice({ tone: "success", text: "List updated." })
@@ -1719,7 +1719,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
       await saveEmailList({ ...list, companyId: workspaceId, createdBy: user?.uid || "" })
     } catch {
       setLists((current) => current.filter((item) => item.id !== list.id))
-      setListNotice({ tone: "error", text: "The list could not be saved to the agency." })
+      setListNotice({ tone: "error", text: "The list could not be saved." })
       return
     }
     setEditingListId(list.id)
@@ -1732,7 +1732,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
       await deleteEmailList(listId)
       if (editingListId === listId) resetListEditor()
     } catch {
-      setListNotice({ tone: "error", text: "The list could not be deleted from the agency." })
+      setListNotice({ tone: "error", text: "The list could not be deleted." })
     }
   }
 
@@ -2126,7 +2126,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
             </AlertDialogTitle>
             <AlertDialogDescription>
               {pendingDelete?.kind === "list"
-                ? "The list is removed for everyone in the agency. The contacts in it stay saved. This cannot be undone."
+                ? "The list is removed for everyone on your team. The contacts in it stay saved. This cannot be undone."
                 : "Deleted templates can't be used to send email any more. This cannot be undone."}
             </AlertDialogDescription>
           </AlertDialogHeader>

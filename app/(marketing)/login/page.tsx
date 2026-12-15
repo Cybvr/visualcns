@@ -61,7 +61,7 @@ export default function LoginPage() {
 
     const requested = safeReturnTo(new URLSearchParams(window.location.search).get("next"))
     if (requested === "/admin/visitors" && !appUser) return
-    if (requested === "/admin/visitors" && appUser?.role === "client") {
+    if (requested === "/admin/visitors" && (appUser?.role === "client" || appUser?.role === "admin")) {
       if (!appUser.companyId) {
         setError("We couldn't find your company. Please contact support.")
         return
@@ -94,7 +94,10 @@ export default function LoginPage() {
       router.replace("/admin")
       return
     }
-    if (!appUser?.companyId) return
+    if (!appUser?.companyId) {
+      if (appUser?.role) router.replace("/onboarding?mode=add-company")
+      return
+    }
 
     let active = true
     getOrganization(appUser.companyId)

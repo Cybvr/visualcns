@@ -29,7 +29,6 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar"
 import { cn } from "@/lib/utils"
-import { useAuth } from "@/components/auth-provider"
 
 import { AppSwitcher } from "@/components/dashboard/app-switcher"
 import { NotificationsButton } from "@/components/dashboard/notifications-button"
@@ -95,7 +94,6 @@ export function DashboardShell({
   const isRecordDetailRoute = /^\/admin\/(?:invoices|contracts|documents)\/(?!new(?:\/|$))[^/]+/.test(pathname ?? "")
   const [sidebarOpen, setSidebarOpen] = useState(!isDocumentRoute)
   const { open: agentOpen } = useAgent()
-  const { agency } = useAuth()
   const isMobile = useIsMobile()
   const unreadEmailCount = useUnreadEmailCount()
   const navCounts = useNavCounts()
@@ -128,8 +126,7 @@ export function DashboardShell({
           navLinks={navLinks}
           rootHref={rootHref}
           navExtra={navExtra}
-          brandName={agency?.name}
-          brandLogoUrl={agency?.logoUrl}
+          brandName="VisualCNS"
           unreadEmailCount={unreadEmailCount}
           navCounts={navCounts}
           onSearch={openSearch}

@@ -27,7 +27,7 @@ async function caller(request: NextRequest) {
   const decoded = await auth.verifyIdToken(token)
   const snapshot = await db.collection("users").doc(decoded.uid).get()
   const data = snapshot.data() || {}
-  if (data.role !== "admin" && data.role !== "superadmin") throw new Error("Admin access required")
+  if (data.role !== "superadmin") throw new Error("Admin access required")
   return { db, uid: decoded.uid, agencyId: requireAgencyId(data) }
 }
 
@@ -41,6 +41,9 @@ export async function POST(request: NextRequest) {
     const company = typeof body.company === "string" ? body.company.trim() : ""
     if (!email || !email.includes("@")) return NextResponse.json({ error: "A valid email is required." }, { status: 400 })
 
+    if (!companyId || companyId.includes("/") || (await db.collection("organizations").doc(companyId).get()).get("agencyId") !== agencyId) {
+      return NextResponse.json({ error: "Choose a company for this invitation." }, { status: 400 })
+    }
     const rawToken = randomBytes(32).toString("hex")
     const expiresAt = Timestamp.fromMillis(Date.now() + 7 * 24 * 60 * 60 * 1000)
     const ref = db.collection("invites").doc()

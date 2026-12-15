@@ -12,7 +12,7 @@ export async function resolveEmailCaller(request: Request, companyIdParam = "") 
   if (!decoded) return { error: NextResponse.json({ error: "Your session has expired. Sign in again and retry." }, { status: 401 }) }
   const account = (await db.collection("users").doc(decoded.uid).get()).data()
   const agencyId = typeof account?.agencyId === "string" ? account.agencyId.trim() : ""
-  const isAdmin = account?.role === "admin" || account?.role === "superadmin"
+  const isAdmin = account?.role === "superadmin"
   const companyId = companyIdParam.trim()
   if (!agencyId || (!isAdmin && (!companyId || !worksAt(account, companyId)))) {
     return { error: NextResponse.json({ error: "You don't have access to this inbox." }, { status: 403 }) }

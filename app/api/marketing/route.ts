@@ -43,12 +43,12 @@ async function resolveCaller(request: Request, companyId: string) {
   const user = userSnapshot.data()
   if (!user) return { error: json({ error: "Your account is not ready." }, 403) }
   const role = String(user.role || "")
-  const isAdmin = role === "admin" || role === "superadmin"
+  const isAdmin = role === "superadmin"
   let agencyId = ""
   try {
     agencyId = requireAgencyId(user)
   } catch {
-    return { error: json({ error: "Your account has no agency assigned." }, 403) }
+    return { error: json({ error: "Your account setup is incomplete." }, 403) }
   }
   const org = organizationSnapshot.data()
   if (!org) return { error: json({ error: "Company not found." }, 404) }

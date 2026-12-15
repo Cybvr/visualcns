@@ -453,7 +453,7 @@ const AGENT_TOOLS = [
   {
     type: "function",
     name: "create_company",
-    description: "Create a new client company in the agency.",
+    description: "Create a new client company on the platform.",
     parameters: {
       type: "object",
       properties: {
@@ -876,7 +876,7 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     throw new Error("Your account is not ready for agency tools.")
   }
 
-  const isAdmin = userData?.role === "admin" || userData?.role === "superadmin"
+  const isAdmin = userData?.role === "superadmin"
   const isSuperAdmin = userData?.role === "superadmin"
   const agencyId = requireAgencyId(userData)
   // A client's lookups stay inside one company: the one whose page the chat is on, when
@@ -926,7 +926,7 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
       type: "records",
       collection: collectionName,
       count: records.length,
-      scope: isAdmin ? "your agency" : "your company",
+      scope: isAdmin ? "the whole platform" : "your company",
       records,
     }
   }
@@ -1003,7 +1003,7 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
 
     return {
       type: "summary",
-      scope: isAdmin ? "your agency" : "your company",
+      scope: isAdmin ? "the whole platform" : "your company",
       today: todayIso,
       note: "Money amounts are in minor units (divide by 100).",
       invoices: invoiceSummary,
@@ -1516,7 +1516,7 @@ export async function POST(request: Request) {
 
     // Only agency admins get the dashboard Ngai. Everyone else gets the client one,
     // whatever surface the browser asked for.
-    const portal = body.surface === "client_portal" || (role !== "admin" && role !== "superadmin")
+    const portal = body.surface === "client_portal" || (role !== "superadmin")
     const basePrompt = portal ? PORTAL_PROMPT : DASHBOARD_PROMPT
     const personInstruction = body.firstName
       ? `${basePrompt}\n\nThe person you are speaking with is called ${body.firstName}.`

@@ -19,7 +19,7 @@ import { getUsers } from "@/lib/users"
 export function useNavCounts(): Record<string, number> {
   const { user, role } = useAuth()
   const [counts, setCounts] = useState<Record<string, number>>({})
-  const isStaff = role === "admin" || role === "superadmin"
+  const isStaff = role === "superadmin"
 
   useEffect(() => {
     if (!user || !isStaff) {

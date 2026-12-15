@@ -19,7 +19,7 @@ const SEARCH_FROM = 8
 
 function OrganizationLogo({ name, logoUrl, className }: { name: string; logoUrl?: string; className?: string }) {
   return (
-    <Avatar className={cn("size-6 shrink-0 rounded-md", className)}>
+    <Avatar className={cn("size-6 shrink-0 rounded-md bg-white", className)}>
       {logoUrl && <AvatarImage src={logoUrl} alt="" className="object-cover" referrerPolicy="no-referrer" />}
       <AvatarFallback className="rounded-md bg-primary text-xs font-semibold text-primary-foreground">{name.trim().charAt(0).toUpperCase() || "?"}</AvatarFallback>
     </Avatar>

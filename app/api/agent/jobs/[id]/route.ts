@@ -14,7 +14,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const decoded = await auth.verifyIdToken(token)
     const user = (await db.collection("users").doc(decoded.uid).get()).data() || {}
     const job = await getAgentJob((await params).id)
-    if (!job || job.agencyId !== requireAgencyId(user) || (user.role !== "admin" && user.role !== "superadmin" && job.userId !== decoded.uid)) return NextResponse.json({ error: "Job not found." }, { status: 404 })
+    if (!job || job.agencyId !== requireAgencyId(user) || (user.role !== "superadmin" && job.userId !== decoded.uid)) return NextResponse.json({ error: "Job not found." }, { status: 404 })
     return NextResponse.json({ ...job, messages: undefined })
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Job lookup failed." }, { status: 403 })

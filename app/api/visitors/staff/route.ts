@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server"
 import { FieldValue } from "firebase-admin/firestore"
 
 import { authorizeVisitorManager as authorize, VisitorRefused } from "@/lib/server/visitor-auth"
-import { worksAt } from "@/lib/company-membership"
+import { companyTeamRole, worksAt } from "@/lib/company-membership"
 import { visitorStaff } from "@/lib/server/visitor-staff"
 import { isPlanKey, planForStaff, PLANS, staffLimit } from "@/lib/subscription"
 
@@ -41,24 +41,19 @@ function failure(error: unknown) {
   return json({ error: "Something went wrong. Please try again." }, 500)
 }
 
-function hasAgencyAdminAccess(role: unknown) {
-  return role === "superadmin" || role === "admin"
-}
-
 export async function GET(request: NextRequest) {
   try {
     const companyId = request.nextUrl.searchParams.get("companyId")?.trim() || ""
-    const { db, agencyId, uid, viewerRole, org } = await authorize(request, companyId)
+    const { db, agencyId, canManageMembers, org } = await authorize(request, companyId)
     const roles = db.collection("organizations").doc(companyId).collection("teamRoles")
     const [info, assignments] = await Promise.all([seatInfo(db, agencyId, companyId), roles.get()])
     const assignedRoles = new Map(assignments.docs.map((doc) => [doc.id, doc.get("role")]))
-    const canEditRoles = hasAgencyAdminAccess(viewerRole) || assignedRoles.get(uid) === "admin" || org.primaryContactId === uid
     return json({
       ...info,
-      canEditRoles,
+      canEditRoles: canManageMembers,
       members: info.members.map((member) => {
         const roleLocked = member.role === "superadmin" || member.id === org.primaryContactId
-        const companyRole = roleLocked ? "admin" : assignedRoles.get(member.id) ?? (member.role === "admin" ? "admin" : "member")
+        const companyRole = companyTeamRole(member.role, member.id === org.primaryContactId, assignedRoles.get(member.id))
         return { ...member, companyRole, roleLocked }
       }),
     })
@@ -80,7 +75,7 @@ export async function PATCH(request: NextRequest) {
     const roles = db.collection("organizations").doc(companyId).collection("teamRoles")
     return await db.runTransaction(async (transaction) => {
       const caller = await transaction.get(roles.doc(uid))
-      if (viewerRole !== "superadmin" && viewerRole !== "admin" && org.primaryContactId !== uid && caller.get("role") !== "admin") {
+      if (companyTeamRole(viewerRole, org.primaryContactId === uid, caller.get("role")) !== "admin") {
         return json({ error: "You cannot change roles in this company." }, 403)
       }
       if (userId === uid || userId === org.primaryContactId) return json({ error: "This company role cannot be changed here." }, 403)
@@ -103,7 +98,8 @@ export async function POST(request: NextRequest) {
     const companyId = typeof body.companyId === "string" ? body.companyId.trim() : ""
     let name = typeof body.name === "string" ? body.name.trim() : ""
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : ""
-    const { auth, db, agencyId } = await authorize(request, companyId)
+    const { auth, db, agencyId, canManageMembers } = await authorize(request, companyId)
+    if (!canManageMembers) return json({ error: "Only company admins can add members." }, 403)
     if (!EMAIL_PATTERN.test(email)) return json({ error: "Enter a valid email address." }, 400)
 
     const info = await seatInfo(db, agencyId, companyId)
@@ -136,7 +132,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (existing?.agencyId && existing.agencyId !== agencyId) return json({ error: "This person belongs to another agency." }, 409)
-    if (existing?.role && existing.role !== "client") return json({ error: "This person has a different role. Add them from Contacts." }, 409)
+    if (existing?.role && !["client", "admin"].includes(existing.role)) return json({ error: "This person has a different role. Add them from Contacts." }, 409)
     if (existing?.companyId === companyId || (Array.isArray(existing?.companyIds) && existing.companyIds.includes(companyId))) {
       return json({ error: "That person is already on this team." }, 409)
     }
@@ -145,7 +141,7 @@ export async function POST(request: NextRequest) {
     if (existing?.companyId && existing.agencyId === agencyId) {
       batch.update(ref, {
         companyIds: FieldValue.arrayUnion(companyId),
-        role: "client",
+        role: existing?.role || "client",
         displayName: existing.displayName || name,
         updatedAt: FieldValue.serverTimestamp(),
       })
@@ -160,6 +156,7 @@ export async function POST(request: NextRequest) {
         ...(!existing ? { createdAt: FieldValue.serverTimestamp() } : {}),
       }, { merge: true })
     }
+    batch.set(db.collection("organizations").doc(companyId).collection("teamRoles").doc(ref.id), { role: "member" })
     if (pending) batch.update(db.collection("invites").doc(pending.id), { status: "cancelled", updatedAt: FieldValue.serverTimestamp() })
     await batch.commit()
     return json({ ok: true })
@@ -172,7 +169,8 @@ export async function DELETE(request: NextRequest) {
   try {
     const body = (await request.json().catch(() => ({}))) as { companyId?: unknown; inviteId?: unknown; userId?: unknown }
     const companyId = typeof body.companyId === "string" ? body.companyId.trim() : ""
-    const { db, uid, agencyId, viewerRole } = await authorize(request, companyId)
+    const { db, uid, agencyId, canManageMembers, org } = await authorize(request, companyId)
+    if (!canManageMembers) return json({ error: "Only company admins can remove members." }, 403)
 
     if (typeof body.inviteId === "string" && body.inviteId) {
       const ref = db.collection("invites").doc(body.inviteId)
@@ -183,28 +181,25 @@ export async function DELETE(request: NextRequest) {
     }
 
     if (typeof body.userId === "string" && body.userId) {
+      if (body.userId === org.primaryContactId) return json({ error: "Choose another primary contact first." }, 400)
       if (body.userId === uid) return json({ error: "You can't remove yourself." }, 400)
       const ref = db.collection("users").doc(body.userId)
       return await db.runTransaction(async (transaction) => {
         const person = (await transaction.get(ref)).data()
         const linked = person?.companyId === companyId || (Array.isArray(person?.companyIds) && person.companyIds.includes(companyId))
         if (!person || !linked || person.agencyId !== agencyId) return json({ error: "We couldn't find that person." }, 404)
-        // An admin can open every company, so removing one also ends their admin access.
-        const removingAdmin = person.role === "admin"
-        if (person.role !== "client" && !(removingAdmin && viewerRole === "superadmin")) {
-          return json({ error: removingAdmin ? "Only a superadmin can remove an admin." : "You cannot remove this member." }, 403)
+        if (person.role !== "client" && person.role !== "admin") {
+          return json({ error: "You cannot remove this member." }, 403)
         }
-        const demoted = removingAdmin ? { role: "client" } : {}
         transaction.delete(db.collection("organizations").doc(companyId).collection("teamRoles").doc(ref.id))
         if (person.companyId !== companyId) {
-          transaction.update(ref, { ...demoted, companyIds: FieldValue.arrayRemove(companyId), updatedAt: FieldValue.serverTimestamp() })
+          transaction.update(ref, { companyIds: FieldValue.arrayRemove(companyId), updatedAt: FieldValue.serverTimestamp() })
         } else {
           const otherCompanies = Array.isArray(person.companyIds) ? person.companyIds.filter((id: unknown) => typeof id === "string" && id !== companyId) as string[] : []
           if (otherCompanies.length) {
-            transaction.update(ref, { ...demoted, companyId: otherCompanies[0], companyIds: FieldValue.arrayRemove(companyId, otherCompanies[0]), company: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() })
+            transaction.update(ref, { companyId: otherCompanies[0], companyIds: FieldValue.arrayRemove(companyId, otherCompanies[0]), company: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() })
           } else {
-            // They keep their login but lose access to this company.
-            transaction.update(ref, { role: FieldValue.delete(), agencyId: FieldValue.delete(), companyId: FieldValue.delete(), company: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() })
+            transaction.update(ref, { companyId: null, companyIds: FieldValue.arrayRemove(companyId), company: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() })
           }
         }
         return json({ ok: true })

@@ -12,7 +12,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const { auth, db } = adminServices()
     const decoded = await auth.verifyIdToken(token)
     const user = (await db.collection("users").doc(decoded.uid).get()).data() || {}
-    if (user.role !== "admin" && user.role !== "superadmin") return NextResponse.json({ error: "Admin access required." }, { status: 403 })
+    if (user.role !== "superadmin") return NextResponse.json({ error: "Admin access required." }, { status: 403 })
     const agencyId = requireAgencyId(user)
     const id = (await params).id
     const run = await db.collection("agentRuns").doc(id).get()

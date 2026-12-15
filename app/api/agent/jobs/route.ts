@@ -13,7 +13,7 @@ export async function POST(request: Request) {
     const { auth, db } = adminServices()
     const decoded = await auth.verifyIdToken(token)
     const user = (await db.collection("users").doc(decoded.uid).get()).data() || {}
-    if (user.role !== "admin" && user.role !== "superadmin") return NextResponse.json({ error: "Admin access required." }, { status: 403 })
+    if (user.role !== "superadmin") return NextResponse.json({ error: "Admin access required." }, { status: 403 })
     const body = await request.json().catch(() => ({})) as { messages?: unknown[]; surface?: "agency_dashboard" | "client_portal"; companyContext?: { id?: string; name?: string }; maxAttempts?: number }
     if (!Array.isArray(body.messages) || body.messages.length === 0) return NextResponse.json({ error: "At least one message is required." }, { status: 400 })
     const jobId = await createAgentJob({

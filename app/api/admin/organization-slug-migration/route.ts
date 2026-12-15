@@ -30,7 +30,7 @@ async function authorize(request: NextRequest) {
   const decoded = await auth.verifyIdToken(token)
   const caller = await db.collection("users").doc(decoded.uid).get()
   const data = caller.data() || {}
-  if (data.role !== "admin" && data.role !== "superadmin") throw new Error("Admin access required")
+  if (data.role !== "superadmin") throw new Error("Admin access required")
   return { db, agencyId: requireAgencyId(data) }
 }
 

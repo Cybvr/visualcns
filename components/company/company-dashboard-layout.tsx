@@ -1,11 +1,13 @@
 "use client"
 
-import { useEffect, useRef, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { useParams, usePathname, useRouter } from "next/navigation"
 
 import { AuthProvider, useAuth } from "@/components/auth-provider"
-import { worksAt } from "@/lib/company-membership"
+import { doc, onSnapshot } from "firebase/firestore"
+import { db } from "@/lib/firebase"
+import { companyTeamRole, worksAt } from "@/lib/company-membership"
 import { AppEntryLoader } from "@/components/app-entry-loader"
 import { CompanyPageProvider } from "@/components/company/company-page-context"
 import { CompanyProfileShell } from "@/components/company/company-profile-shell"
@@ -62,10 +64,18 @@ function CompanyDashboard({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const { loading, companyResolved, error, client, organization, projects, invoices, contracts, documents, workspaceId, name, categoryLabel, reload } = useCompanyState()
   const { appUser, role, isImpersonating, user, loading: authLoading } = useAuth()
-  // The agency's own admins get the same menus and edit controls here as on the dashboard.
-  const agencyAdmin = !isImpersonating && (role === "superadmin" || (role === "admin" && Boolean(appUser?.agencyId) && appUser?.agencyId === organization?.agencyId))
-  // The company's own staff, whatever their role.
-  const member = worksAt(appUser, workspaceId)
+  const member = Boolean(organization?.agencyId && appUser?.agencyId === organization.agencyId && worksAt(appUser, workspaceId))
+  const platformAdmin = !isImpersonating && role === "superadmin"
+  const memberKey = member && appUser ? JSON.stringify([workspaceId, appUser.uid]) : ""
+  const [permissions, setPermissions] = useState({ key: "", admin: false })
+  useEffect(() => {
+    if (!memberKey || !appUser || platformAdmin) return
+    return onSnapshot(doc(db, "organizations", workspaceId, "teamRoles", appUser.uid), (snapshot) => {
+      const admin = companyTeamRole(appUser.role, organization?.primaryContactId === appUser.uid, snapshot.data()?.role) === "admin"
+      setPermissions({ key: memberKey, admin })
+    }, () => setPermissions({ key: memberKey, admin: false }))
+  }, [memberKey, appUser?.uid, appUser?.role, organization?.primaryContactId, platformAdmin, workspaceId])
+  const companyAdmin = platformAdmin || (member && permissions.key === memberKey && permissions.admin)
   const retried = useRef(false)
 
   // A permission error means this viewer doesn't belong on this company page:
@@ -84,7 +94,7 @@ function CompanyDashboard({ children }: { children: ReactNode }) {
 
   if (loading || denied || authLoading) return <CompanyLoadingShell progress={authLoading ? 0 : companyResolved && !denied ? 67 : 33} />
   if (error || !client) return <main className="mx-auto flex min-h-svh max-w-xl flex-col justify-center px-6"><h1 className="text-xl font-semibold">Company page unavailable</h1><p className="mt-2 text-sm text-muted-foreground">{error ?? "This company could not be loaded."}</p></main>
-  if (!agencyAdmin && !member) return <NoAccess />
+  if (!platformAdmin && !member) return <NoAccess />
 
   const publicPeople = organization?.publicTeam ?? []
 
@@ -127,7 +137,7 @@ function CompanyDashboard({ children }: { children: ReactNode }) {
         invoices={invoices}
         contracts={contracts}
         documents={documents}
-        admin={agencyAdmin ? {
+        admin={companyAdmin ? {
           sharePath: `/dashboard/${encodeURIComponent(params?.clientSlug ?? workspaceId)}`,
           // People here come from the public team, so there is no account to switch into.
           onViewWorkspace: () => {},

@@ -75,7 +75,7 @@ export function SocialAccounts({ companyId, variant = "default" }: { companyId: 
     }
   }
 
-  // The SocialAPI key lives in Agency settings; until it's added there is nothing to connect.
+  // The SocialAPI key lives in Platform settings; until it's added there is nothing to connect.
   if (info && !info.configured) return null
 
   if (variant === "banner") {
@@ -176,7 +176,7 @@ export function SocialAccounts({ companyId, variant = "default" }: { companyId: 
   )
 }
 
-/** The agency's SocialAPI key, set once in Agency settings. Saving it also turns on live alerts. */
+/** The platform SocialAPI key, set once in Platform settings. Saving it also turns on live alerts. */
 export function SocialApiSettings() {
   const request = useSocialRequest()
   const [status, setStatus] = useState<{ configured: boolean; webhook: boolean; callbackUrl: string } | null>(null)

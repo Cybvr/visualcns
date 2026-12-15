@@ -268,7 +268,7 @@ export function UserForm({ user, fixedRole, subjectNoun = "user", workspaceId, w
                   <SelectContent>
                     {/* Only offered when the person already is one, so the role shows instead of a blank box. */}
                     {form.role === "superadmin" && <SelectItem value="superadmin">Super admin</SelectItem>}
-                    <SelectItem value="admin">Admin</SelectItem>
+                    {user?.role === "admin" && <SelectItem value="admin">Admin</SelectItem>}
                     <SelectItem value="client">Client</SelectItem>
                   </SelectContent>
                 </Select>

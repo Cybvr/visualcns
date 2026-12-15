@@ -64,7 +64,7 @@ export function PwaRedirect({ children, to = "/login" }: { children: ReactNode; 
               }
               return
             }
-            window.location.replace("/admin")
+            window.location.replace(data?.role === "superadmin" ? "/admin" : "/dashboard")
           })
           .catch(async () => {
             if (auth.currentUser) await ensureSessionCookie(auth.currentUser)

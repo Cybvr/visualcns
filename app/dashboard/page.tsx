@@ -19,7 +19,7 @@ function DashboardEntry() {
   useEffect(() => {
     if (loading) return
     if (!appUser?.companyId) {
-      router.replace("/admin")
+      router.replace(appUser?.role === "superadmin" ? "/admin" : "/onboarding?mode=add-company")
       return
     }
     let active = true
@@ -31,7 +31,7 @@ function DashboardEntry() {
       })
       .catch(() => { if (active) router.replace("/admin") })
     return () => { active = false }
-  }, [appUser?.companyId, loading, router])
+  }, [appUser?.companyId, appUser?.role, loading, router])
 
   return <AppEntryLoader phase="workspace" message="Opening your dashboard" />
 }

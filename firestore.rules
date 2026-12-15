@@ -8,14 +8,14 @@ service cloud.firestore {
       return signedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'superadmin';
     }
     function isAdmin() {
-      return signedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'superadmin'];
+      return isSuperAdmin();
     }
     function agencyAdmin(data) { return isAdmin() && (isSuperAdmin() || sameAgency(data)); }
     function companyId() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.companyId; }
     // Other companies whose team they are on. Only admins and the server may change this list.
     function companyIds() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('companyIds', []); }
     function owns(data) {
-      return sameAgency(data) && (data.get('companyId', '') == companyId() || data.get('companyId', '') in companyIds());
+      return sameAgency(data) && data.get('companyId', null) is string && data.companyId != '' && (data.companyId == companyId() || data.get('companyId', '') in companyIds());
     }
     function pendingSelfCreate(uid) {
       return signedIn() && request.auth.uid == uid
@@ -49,8 +49,25 @@ service cloud.firestore {
       allow update: if isSuperAdmin() || (isAdmin() && id == agencyId());
       allow delete: if isSuperAdmin();
     }
+    function memberOfCompany(id) {
+      return signedIn() && (id == companyId() || id in companyIds());
+    }
+    function managesCompany(id, company) {
+      let assignment = /databases/$(database)/documents/organizations/$(id)/teamRoles/$(request.auth.uid);
+      return sameAgency(company) && memberOfCompany(id) && (company.get('primaryContactId', '') == request.auth.uid
+        || (exists(assignment) ? get(assignment).data.role == 'admin'
+          : get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'));
+    }
     match /organizations/{id} {
-      allow read: if agencyAdmin(resource.data) || resource.data.get('publicVisible', false) == true;
+      match /teamRoles/{uid} {
+        allow get: if signedIn() && request.auth.uid == uid && memberOfCompany(id);
+      }
+      allow update: if managesCompany(id, resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name', 'description', 'website', 'phone', 'email', 'address', 'location', 'industry',
+          'companySize', 'targetCustomers', 'linkedIn', 'logoUrl', 'media', 'links', 'brandKit', 'updatedAt'
+        ]);
+      allow read: if isSuperAdmin() || (sameAgency(resource.data) && (id == companyId() || id in companyIds())) || resource.data.get('publicVisible', false) == true;
       allow create: if agencyAdmin(request.resource.data) || (isAdmin() && request.resource.data.agencyId == agencyId());
       allow update: if agencyAdmin(resource.data) && request.resource.data.agencyId == resource.data.get('agencyId', agencyId());
       allow delete: if agencyAdmin(resource.data);
@@ -69,7 +86,7 @@ service cloud.firestore {
       allow update: if adminMayUpdateUser(resource.data, request.resource.data) || (signedIn() && request.auth.uid == uid
         && request.resource.data.role == resource.data.role
         && request.resource.data.agencyId == resource.data.get('agencyId', agencyId())
-        && request.resource.data.companyId == resource.data.get('companyId', uid)
+        && request.resource.data.get('companyId', null) == resource.data.get('companyId', null)
         && request.resource.data.get('companyIds', []) == resource.data.get('companyIds', [])) || pendingSelfUpdate(uid);
       allow delete: if agencyAdmin(resource.data);
     }
@@ -299,14 +316,14 @@ service cloud.firestore {
     match /notes/{id} {
       allow get: if resource.data.get('shareEnabled', false) == true;
       allow read, delete: if sameAgency(resource.data)
-        && (resource.data.get('companyId', '') == '' || agencyAdmin(resource.data) || owns(resource.data));
+        && (agencyAdmin(resource.data) || owns(resource.data));
       allow create: if sameAgency(request.resource.data)
         && request.resource.data.createdBy == request.auth.uid
-        && (request.resource.data.get('companyId', '') == '' || agencyAdmin(request.resource.data) || owns(request.resource.data));
+        && (agencyAdmin(request.resource.data) || owns(request.resource.data));
       allow update: if sameAgency(resource.data) && sameAgency(request.resource.data)
         && request.resource.data.agencyId == resource.data.agencyId
         && request.resource.data.get('companyId', '') == resource.data.get('companyId', '')
-        && (resource.data.get('companyId', '') == '' || agencyAdmin(resource.data) || owns(resource.data))
+        && (agencyAdmin(resource.data) || owns(resource.data))
         && request.resource.data.createdBy == resource.data.createdBy;
     }
 

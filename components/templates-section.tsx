@@ -54,11 +54,11 @@ export function TemplatesSection() {
         <div>
           <p className="text-lg font-semibold">Want to build your own?</p>
           <p className="text-sm text-muted-foreground">
-            Create a project in your agency, add the steps as tasks, and make it public to list it here.
+            Create a project in your dashboard, add the steps as tasks, and make it public to list it here.
           </p>
         </div>
         <Button asChild>
-          <Link href="/admin/projects">Open your agency</Link>
+          <Link href="/admin/projects">Open your dashboard</Link>
         </Button>
       </div>
     </div>

@@ -12,7 +12,7 @@ export async function generateMetadata({
   const { clientSlug } = await params
   const path = `/${encodeURIComponent(clientSlug)}`
   const requestHeaders = await headers()
-  return publicCompanyMetadata(clientSlug, null, path, requestHeaders.get("x-agency-subdomain") || "")
+  return publicCompanyMetadata(clientSlug, null, path)
 }
 
 export default function ClientSlugLayout({ children }: { children: ReactNode }) {

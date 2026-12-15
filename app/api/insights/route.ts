@@ -217,7 +217,7 @@ async function resolveCaller(request: Request, wantedCompanyId: string) {
   if (!userData) return { error: jsonResponse({ error: "Your account is not ready." }, 403) }
 
   const role = String(userData.role || "")
-  const isAdmin = role === "admin" || role === "superadmin"
+  const isAdmin = role === "superadmin"
   const agencyId = requireAgencyId(userData)
   const ownCompanyId = typeof userData.companyId === "string" ? userData.companyId : ""
 

@@ -149,7 +149,7 @@ export async function PUT(request: NextRequest) {
     const body = (await request.json().catch(() => ({}))) as { companyId?: unknown; changes?: unknown }
     const companyId = typeof body.companyId === "string" ? body.companyId.trim() : ""
     const { db, agencyId, org, role } = await authorizeSocial(request, companyId)
-    if (!canPublish(role, org)) return NextResponse.json({ error: "Your agency manages this listing." }, { status: 403 })
+    if (!canPublish(role, org)) return NextResponse.json({ error: "Your company admin manages this listing." }, { status: 403 })
     const saved = await googleAccount(db, companyId)
     if (!saved) return NextResponse.json({ error: "Connect Google Business first." }, { status: 404 })
 

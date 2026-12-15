@@ -186,10 +186,10 @@ export function PublishPostDialog({ post, companyId, open, onOpenChange }: { pos
               </DialogFooter>
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">{requested ? "Sent to your agency. It goes out once they approve it." : "Approve this post first, then it can be scheduled."}</p>
+            <p className="text-sm text-muted-foreground">{requested ? "Sent to your company admin. It goes out once they approve it." : "Approve this post first, then it can be scheduled."}</p>
           )
         ) : !info.canPublish ? (
-          <p className="text-sm text-muted-foreground">Your agency schedules approved posts for you.</p>
+          <p className="text-sm text-muted-foreground">Your company admin schedules approved posts for you.</p>
         ) : !info.configured ? (
           <p className="text-sm text-muted-foreground">Posting isn&apos;t switched on yet.</p>
         ) : !accounts.length ? (

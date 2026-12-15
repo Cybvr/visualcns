@@ -15,7 +15,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return dashboardRequestMetadata(
     requestHeaders.get("x-visualcns-pathname") || "",
     requestHeaders.get("x-visualcns-search") || "",
-    requestHeaders.get("x-agency-subdomain") || "",
   )
 }
 

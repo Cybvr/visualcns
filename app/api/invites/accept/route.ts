@@ -28,37 +28,43 @@ export async function POST(request: NextRequest) {
     const snapshot = await db.collection("invites").where("tokenHash", "==", hashToken(inviteToken)).limit(1).get()
     if (snapshot.empty) return NextResponse.json({ error: "Invite not found or already used." }, { status: 404 })
     const invite = snapshot.docs[0]
-    const data = invite.data()
-    if (data.status !== "pending" || data.expiresAt?.toMillis?.() < Date.now()) return NextResponse.json({ error: "Invite is no longer valid." }, { status: 410 })
-    if ((decoded.email || "").toLowerCase() !== String(data.email || "").toLowerCase()) return NextResponse.json({ error: "This invite belongs to a different email address." }, { status: 403 })
+    return await db.runTransaction(async (transaction) => {
+      const data = (await transaction.get(invite.ref)).data()
+      if (!data) return NextResponse.json({ error: "Invite not found." }, { status: 404 })
+      if (data.status !== "pending" || data.expiresAt?.toMillis?.() < Date.now()) return NextResponse.json({ error: "Invite is no longer valid." }, { status: 410 })
+      if ((decoded.email || "").toLowerCase() !== String(data.email || "").toLowerCase()) return NextResponse.json({ error: "This invite belongs to a different email address." }, { status: 403 })
 
-    const userRef = db.collection("users").doc(decoded.uid)
-    const existing = await userRef.get()
-    const existingData = existing.data() || {}
-    // Older first-time sign-ins were incorrectly provisioned as an admin of a
-    // one-user workspace. Treat that untouched workspace as unassigned so the
-    // invite can attach the account to the agency that invited it.
-    const isUnclaimedWorkspace =
-      existingData.role === "admin" &&
-      data.role !== "admin" &&
-      existingData.agencyId === decoded.uid &&
-      existingData.companyId === decoded.uid &&
-      existingData.welcomeEmailPending === true
-    if (existingData.agencyId && existingData.agencyId !== data.agencyId && !isUnclaimedWorkspace) return NextResponse.json({ error: "This account already belongs to another agency." }, { status: 409 })
-    await userRef.set({
-      email: decoded.email || data.email,
-      displayName: decoded.name || existingData.displayName || "",
-      photoURL: decoded.picture || existingData.photoURL || "",
-      role: data.role === "admin" ? "admin" : "client",
-      agencyId: data.agencyId,
-      companyId: data.companyId || existingData.companyId || decoded.uid,
-      company: data.company || existingData.company || "",
-      onboardingStatus: "active",
-      updatedAt: FieldValue.serverTimestamp(),
-      createdAt: existingData.createdAt || FieldValue.serverTimestamp(),
-    }, { merge: true })
-    await invite.ref.update({ status: "accepted", acceptedBy: decoded.uid, acceptedAt: FieldValue.serverTimestamp() })
-    return NextResponse.json({ ok: true, agencyId: data.agencyId, companyId: data.companyId || decoded.uid })
+      if (typeof data.companyId !== "string" || !data.companyId) return NextResponse.json({ error: "Ask for a new invitation to a specific company." }, { status: 410 })
+      const userRef = db.collection("users").doc(decoded.uid)
+      const existing = await transaction.get(userRef)
+      const existingData = existing.data() || {}
+      // Older first-time sign-ins were incorrectly provisioned as an admin of a
+      // one-user workspace. Treat that untouched workspace as unassigned so the
+      // invite can attach the account to the agency that invited it.
+      const isUnclaimedWorkspace =
+        existingData.role === "admin" &&
+        data.role !== "admin" &&
+        existingData.agencyId === decoded.uid &&
+        existingData.companyId === decoded.uid &&
+        existingData.welcomeEmailPending === true
+      if (existingData.agencyId && existingData.agencyId !== data.agencyId && !isUnclaimedWorkspace) return NextResponse.json({ error: "This account already belongs to another agency." }, { status: 409 })
+      transaction.set(userRef, {
+        email: decoded.email || data.email,
+        displayName: decoded.name || existingData.displayName || "",
+        photoURL: decoded.picture || existingData.photoURL || "",
+        role: existingData.role && !isUnclaimedWorkspace ? existingData.role : "client",
+        agencyId: data.agencyId,
+        companyId: isUnclaimedWorkspace ? data.companyId : existingData.companyId || data.companyId,
+        ...(!isUnclaimedWorkspace && existingData.companyId && existingData.companyId !== data.companyId ? { companyIds: FieldValue.arrayUnion(data.companyId) } : {}),
+        company: (!isUnclaimedWorkspace && existingData.companyId ? existingData.company : data.company) || "",
+        onboardingStatus: "active",
+        updatedAt: FieldValue.serverTimestamp(),
+        createdAt: existingData.createdAt || FieldValue.serverTimestamp(),
+      }, { merge: true })
+      transaction.set(db.collection("organizations").doc(data.companyId).collection("teamRoles").doc(decoded.uid), { role: data.role === "admin" ? "admin" : "member" })
+      transaction.update(invite.ref, { status: "accepted", acceptedBy: decoded.uid, acceptedAt: FieldValue.serverTimestamp() })
+      return NextResponse.json({ ok: true, agencyId: data.agencyId, companyId: data.companyId || decoded.uid })
+    })
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Invite acceptance failed" }, { status: 403 })
   }

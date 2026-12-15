@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server"
 
 import { adminServices } from "@/lib/firebase-admin"
-import { worksAt } from "@/lib/company-membership"
+import { companyTeamRole, worksAt } from "@/lib/company-membership"
 
 /** A signed-in person who may not manage this company's visitor sign-in. */
 export class VisitorRefused extends Error {}
@@ -21,8 +21,9 @@ export async function authorizeVisitorManager(request: NextRequest, companyId: s
   if (!org) throw new VisitorRefused("We couldn't find that company.")
   const agencyId = String(org.agencyId || "")
   const allowed = user.role === "superadmin"
-    || (user.role === "admin" && user.agencyId === agencyId)
     || (user.agencyId === agencyId && worksAt(user, companyId))
   if (!agencyId || !allowed) throw new VisitorRefused("You can't manage visitor sign-in for this company.")
-  return { auth, db, uid: decoded.uid, agencyId, org, viewerRole: user.role }
+  const assignment = await db.collection("organizations").doc(companyId).collection("teamRoles").doc(decoded.uid).get()
+  const canManageMembers = companyTeamRole(user.role, org.primaryContactId === decoded.uid, assignment.get("role")) === "admin"
+  return { auth, db, canManageMembers, uid: decoded.uid, agencyId, org, viewerRole: user.role }
 }

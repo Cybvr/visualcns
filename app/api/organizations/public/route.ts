@@ -15,19 +15,11 @@ export async function GET(request: NextRequest) {
 
   try {
     const { db } = adminServices()
-    const subdomain = request.headers.get("x-agency-subdomain")?.trim().toLowerCase()
-    let agencyId = ""
-    if (subdomain) {
-      const agency = await db.collection("agencies").where("subdomain", "==", subdomain).limit(1).get()
-      if (agency.empty) return NextResponse.json({ error: "Company not found." }, { status: 404 })
-      agencyId = agency.docs[0].id
-    }
-
     const organizations = db.collection("organizations")
     const matches = await organizations.where("slug", "==", slug).get()
     const isPublicMatch = (item: FirebaseFirestore.DocumentSnapshot) => {
       const data = item.data()
-      return Boolean(data && (!agencyId || data.agencyId === agencyId)
+      return Boolean(data
         && (data.publicVisible === true || (data.isOwner === true && data.publicVisible !== false)))
     }
     let organization: FirebaseFirestore.DocumentSnapshot | undefined = matches.docs.find(isPublicMatch)

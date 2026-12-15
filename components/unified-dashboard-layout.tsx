@@ -30,7 +30,7 @@ const DASHBOARD_NAV: NavLink[] = [
 ]
 
 function UnifiedDashboardShell({ children, requireAdmin = false }: { children: ReactNode; requireAdmin?: boolean }) {
-  const { user, appUser, role, isAdmin, isImpersonating, isViewingAs, impersonatedUser, stopViewingAs, loading, signOut, agencyStatus } = useAuth()
+  const { user, appUser, role, isAdmin, isImpersonating, isViewingAs, impersonatedUser, stopViewingAs, loading, signOut } = useAuth()
   const router = useRouter()
   const [hasEntered, setHasEntered] = useState(false)
   const [homeReady, setHomeReady] = useState(false)
@@ -81,18 +81,8 @@ function UnifiedDashboardShell({ children, requireAdmin = false }: { children: R
 
   if (requireAdmin && !isAdmin) return null
 
-  if (agencyStatus === "suspended" && role !== "superadmin") {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-4 text-center">
-        <Image src="/visualhqlogo.svg" alt="VisualHQ" width={36} height={36} />
-        <div><h1 className="text-lg font-semibold">Agency suspended</h1><p className="mt-1 max-w-sm text-sm text-muted-foreground">This agency is currently unavailable. Contact support to restore access.</p></div>
-        <Button variant="outline" onClick={signOut}><LogOut className="mr-2 h-4 w-4" />Sign out</Button>
-      </div>
-    )
-  }
-
   if (isAdmin && isImpersonating) return <AppEntryLoader phase="workspace" message="Loading your dashboard" />
-  if (role === "client") return <Suspense><LegacyClientRedirect /></Suspense>
+  if ((role === "client" || role === "admin") && appUser?.companyId) return <Suspense><LegacyClientRedirect /></Suspense>
 
   if (!isAdmin) {
     return (
@@ -100,7 +90,7 @@ function UnifiedDashboardShell({ children, requireAdmin = false }: { children: R
         <Image src="/visualhqlogo.svg" alt="VisualHQ" width={36} height={36} />
         <div>
           <h1 className="text-lg font-semibold">No dashboard for this account</h1>
-          <p className="mt-1 max-w-sm text-sm text-muted-foreground">{user.email} isn&apos;t assigned to an agency yet.</p>
+          <p className="mt-1 max-w-sm text-sm text-muted-foreground">{user.email} has no company membership yet.</p>
         </div>
         <Button variant="outline" onClick={signOut}><LogOut className="mr-2 h-4 w-4" />Sign out</Button>
       </div>

@@ -343,23 +343,23 @@ export function NgaiConversation({ layout, startingOptions, onOpenArtifact, acti
   )
 }
 
-/** Who may chat on a company page: its own people and the agency that runs it. */
+/** Who may chat on a company page: its own people and the platform superadmin. */
 function useCompanyAccess() {
   const page = useOptionalCompanyPage()
   const { user, appUser, role, loading } = useAuth()
   if (!page) return { allowed: true, page: null, user, appUser, loading, surface: "agency_dashboard" as const }
   const { company, canManageTeam } = page
   // `appUser` can be the client an admin is viewing as, so use the signed-in
-  // role for authority and keep regular admins inside their own agency.
-  const isAgencyAdmin = role === "superadmin" || (role === "admin" && Boolean(appUser?.agencyId) && appUser?.agencyId === company.agencyId)
+  // role for authority, so only a superadmin gets the platform-wide view.
+  const isPlatformAdmin = role === "superadmin"
   const isMember = worksAt(appUser, company.id)
   return {
-    allowed: isMember || canManageTeam || isAgencyAdmin,
+    allowed: isMember || canManageTeam || isPlatformAdmin,
     page,
     user,
     appUser,
     loading,
-    surface: isAgencyAdmin ? "agency_dashboard" as const : "client_portal" as const,
+    surface: isPlatformAdmin ? "agency_dashboard" as const : "client_portal" as const,
   }
 }
 

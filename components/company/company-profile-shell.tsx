@@ -7,7 +7,7 @@ import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, Mor
 
 import { CompanyNgaiProvider } from "@/components/agent/ngai"
 import { NgaiMark } from "@/components/agent/ngai-mark"
-import { CampaignsMark, ContactsMark, EcommerceMark, FinanceMark, InboxMark, MarketingMark, SecurityMark, SitesMark } from "@/components/brand/product-marks"
+import { CampaignsMark, ContactsMark, EcommerceMark, FinanceMark, InboxMark, MarketingMark, SitesMark } from "@/components/brand/product-marks"
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { CompanySearch } from "@/components/company/company-search"
@@ -183,7 +183,6 @@ const MENU_GROUPS = [
   { key: "ecommerce", label: "eCommerce", icon: EcommerceMark, items: [{ key: "orders", label: "Orders" }, { key: "products", label: "All Products" }, { key: "create-product", label: "New Product" }, { key: "store-customers", label: "Customers" }, { key: "payouts", label: "Payouts" }, { key: "bank", label: "Bank" }, { key: "storefront", label: "Storefront" }] },
   // Customers the company already serves. Leads live under Marketing, where they come from.
   { key: "contacts", label: "Customers", icon: ContactsMark, items: [{ key: "customers", label: "Customers" }] },
-  { key: "security", label: "Security", icon: SecurityMark, items: [{ key: "visitors", label: "Visitors" }] },
 ] as const
 
 function CompanySidebarLink({ onClick, ...props }: ComponentProps<typeof Link>) {
@@ -305,7 +304,8 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
 
   type SectionItem = (typeof sections)[number]
   const onPage = !isSettingsPage && !isCheckoutPage && !isPricingPage && !isCartPage && !isBrandKitPage
-  const sidebarSections = sections.filter((item) => item.key !== "activity")
+  // Notifications and the old Security group are off the menu; Security pages stay addressable.
+  const sidebarSections = sections.filter((item) => !["activity", "security-home", "visitors"].includes(item.key))
   const groupOf = (key: string) => MENU_GROUPS.find((group) => group.items.some((item) => item.key === key))
   // The page's breadcrumb trail: its group, then the page itself.
   const breadcrumbGroup = groupOf(section)

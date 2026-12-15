@@ -121,7 +121,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ creativeId: ref.id, publish })
     }
 
-    if (!canPublish(role, org)) return NextResponse.json({ error: "Your agency posts for you. Ask them to switch on posting for your account." }, { status: 403 })
+    if (!canPublish(role, org)) return NextResponse.json({ error: "Your company admin posts for you. Ask them to switch on posting for your account." }, { status: 403 })
     const { ref, creative } = await loadCreative(db, companyId, creativeId)
     if (creative.status !== "Approved") return NextResponse.json({ error: "Only approved posts can go out." }, { status: 400 })
     const current = creative.publish as PostPublish | undefined
@@ -161,7 +161,7 @@ export async function DELETE(request: NextRequest) {
     const companyId = typeof body.companyId === "string" ? body.companyId.trim() : ""
     const creativeId = typeof body.creativeId === "string" ? body.creativeId.trim() : ""
     const { db, agencyId, org, role } = await authorizeSocial(request, companyId)
-    if (!canPublish(role, org)) return NextResponse.json({ error: "Ask your agency to cancel this post." }, { status: 403 })
+    if (!canPublish(role, org)) return NextResponse.json({ error: "Ask your company admin to cancel this post." }, { status: 403 })
     const { ref, creative } = await loadCreative(db, companyId, creativeId)
     const current = creative.publish as PostPublish | undefined
     if (!current || current.state !== "scheduled") return NextResponse.json({ error: "Only scheduled posts can be cancelled." }, { status: 400 })

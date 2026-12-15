@@ -116,18 +116,9 @@ export async function getOwnerOrganization(): Promise<Organization | null> {
 
 export async function getOrganizationBySlug(slug: string): Promise<Organization | null> {
   if (!slug) return null
-  let publicAgencyId = ""
-  if (!auth.currentUser && typeof window !== "undefined") {
-    try {
-      const response = await fetch("/api/agency/resolve", { cache: "no-store" })
-      if (response.ok) publicAgencyId = String((await response.json()).agency?.id || "")
-    } catch { /* Fall back to the shared public slug lookup. */ }
-  }
   const snapshot = await getDocs(auth.currentUser
     ? query(collection(db, COLLECTION_NAME), where("agencyId", "==", await getCurrentAgencyId()), where("slug", "==", slug))
-    : publicAgencyId
-      ? query(collection(db, COLLECTION_NAME), where("agencyId", "==", publicAgencyId), where("publicVisible", "==", true), where("slug", "==", slug))
-      : query(collection(db, COLLECTION_NAME), where("publicVisible", "==", true), where("slug", "==", slug)))
+    : query(collection(db, COLLECTION_NAME), where("publicVisible", "==", true), where("slug", "==", slug)))
   if (snapshot.empty) return null
   const first = snapshot.docs[0]
   return { ...(first.data() as object), id: first.id } as Organization

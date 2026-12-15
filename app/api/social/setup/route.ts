@@ -25,7 +25,7 @@ async function authorize(request: NextRequest) {
   const decoded = await auth.verifyIdToken(token).catch(() => null)
   if (!decoded) throw new SocialRefused("Please sign in again.", 401)
   const user = (await db.collection("users").doc(decoded.uid).get()).data() || {}
-  if (user.role !== "admin" && user.role !== "superadmin") throw new SocialRefused("Admin access required.")
+  if (user.role !== "superadmin") throw new SocialRefused("Admin access required.")
   return requireAgencyId(user)
 }
 

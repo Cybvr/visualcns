@@ -6,7 +6,7 @@ export const runtime = "nodejs"
 
 /**
  * The organizations the signed-in person can open, for the selector in the sidebar:
- * the ones they belong to, or all of the agency's when they run the agency.
+ * the ones they belong to, or all of them when they run the platform.
  * Read here because people outside the agency can't read organization records directly.
  */
 export async function GET(request: Request) {
@@ -22,8 +22,8 @@ export async function GET(request: Request) {
     if (!agencyId) return NextResponse.json({ organizations: [] })
 
     let docs: FirebaseFirestore.DocumentSnapshot[] = []
-    if (account.role === "admin" || account.role === "superadmin") {
-      docs = (await db.collection("organizations").where("agencyId", "==", agencyId).get()).docs
+    if (account.role === "superadmin") {
+      docs = (await db.collection("organizations").get()).docs
     } else {
       const ids = [account.companyId, ...(Array.isArray(account.companyIds) ? account.companyIds : [])]
         .filter((id): id is string => typeof id === "string" && Boolean(id.trim()))

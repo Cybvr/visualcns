@@ -34,7 +34,6 @@ export default function CampaignsPage() {
   // The public page has no admin handle, but the agency's own admins can still create campaigns there.
   const canCreate = Boolean(admin)
     || appUser?.role === "superadmin"
-    || (appUser?.role === "admin" && Boolean(appUser.agencyId) && appUser.agencyId === company.agencyId)
   const canManageCampaigns = canCreate || worksAt(appUser, company.id)
   const canDeleteCampaigns = canCreate
   const [addedProjects, setAddedProjects] = useState<Project[]>([])

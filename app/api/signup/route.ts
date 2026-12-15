@@ -57,13 +57,9 @@ async function notifyAdmins(db: FirebaseFirestore.Firestore, agencyId: string, c
   const apiKey = await getAgencySecret(agencyId, "RESEND_API_KEY", process.env.RESEND_API_KEY || "")
   const from = normalizeEmailAddress(await getAgencySecret(agencyId, "EMAIL_FROM", process.env.EMAIL_FROM || `VisualCNS <${INBOX_EMAIL}>`))
   if (!apiKey || !from) return
-  const [admins, superadmins] = await Promise.all([
-    db.collection("users").where("agencyId", "==", agencyId).where("role", "==", "admin").limit(20).get(),
-    db.collection("users").where("agencyId", "==", agencyId).where("role", "==", "superadmin").limit(20).get(),
-  ])
+  const superadmins = await db.collection("users").where("agencyId", "==", agencyId).where("role", "==", "superadmin").limit(20).get()
   const to = [...new Set([
     ...NOTICE_EMAILS,
-    ...admins.docs.map((item) => String(item.data().email || "").trim().toLowerCase()),
     ...superadmins.docs.map((item) => String(item.data().email || "").trim().toLowerCase()),
   ].filter(Boolean))]
 
@@ -148,12 +144,12 @@ export async function POST(request: NextRequest) {
   const userRef = db.collection("users").doc(decoded.uid)
   const existing = (await userRef.get()).data() ?? {}
   const existingRole = String(existing.role || "")
-  const memberCreatingCompany = body.additionalCompany === true && existingRole === "client" && Boolean(existing.agencyId && existing.companyId)
+  const memberCreatingCompany = body.additionalCompany === true && ["admin", "client"].includes(existingRole) && Boolean(existing.agencyId)
   const agencyId = body.additionalCompany === true && existing.agencyId ? String(existing.agencyId) : getSiteAgencyId()
-  const isSiteAgencyAdmin = existing.agencyId === agencyId && ["admin", "superadmin"].includes(existingRole)
+  const isSiteAgencyAdmin = existing.agencyId === agencyId && existingRole === "superadmin"
 
   // Already a member of a company: just send them there.
-  if (!memberCreatingCompany && existing.agencyId && existing.companyId && existing.role === "client") {
+  if (!memberCreatingCompany && existing.agencyId && existing.companyId && ["admin", "client"].includes(existingRole)) {
     const org = (await db.collection("organizations").doc(String(existing.companyId)).get()).data()
     return json({ slug: org?.slug || existing.companyId, existing: true })
   }
@@ -188,7 +184,7 @@ export async function POST(request: NextRequest) {
     createdAt: now,
     updatedAt: now,
   })
-  if (memberCreatingCompany) {
+  if (memberCreatingCompany && existing.companyId) {
     batch.update(userRef, { companyIds: FieldValue.arrayUnion(orgRef.id), updatedAt: now })
   } else if (!isSiteAgencyAdmin) {
     batch.set(userRef, {

@@ -38,7 +38,7 @@ export default function AccountRedirectPage() {
         const profile = await getUser(user.uid)
         // Clients belong to a company; agency staff use their own business's page.
         const company = (profile?.companyId ? await getOrganization(profile.companyId) : null)
-          ?? (profile?.role === "admin" || profile?.role === "superadmin" ? await getOwnerOrganization() : null)
+          ?? (profile?.role === "superadmin" ? await getOwnerOrganization() : null)
         window.location.replace(company ? `/dashboard/${encodeURIComponent(organizationRef(company))}${suffix}` : "/admin")
       } catch {
         window.location.replace("/admin")

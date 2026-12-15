@@ -237,7 +237,7 @@ export async function upsertUserOnLogin(profile: {
     base.createdAt = Timestamp.now()
     base.onboardingStatus = "pending-invite"
   }
-  if (existing.exists() && existingData.role && !existingData.companyId) {
+  if (existing.exists() && existingData.role === "superadmin" && !existingData.companyId) {
     base.companyId = profile.uid
   }
 

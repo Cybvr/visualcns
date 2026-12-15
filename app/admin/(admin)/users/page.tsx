@@ -118,14 +118,19 @@ export default function UsersAdminPage() {
     setSelectedId(uid, { replace: true })
   }
 
+  /** Company people open their own company; only a superadmin has the platform view. */
+  function viewAsCompany(u: AppUser) {
+    return (u.role === "client" || u.role === "admin") && Boolean(u.companyId)
+  }
+
   function canViewAs(u: AppUser) {
-    return (u.role === "client" && Boolean(u.companyId)) || ((u.role === "admin" || u.role === "superadmin") && Boolean(u.agencyId))
+    return viewAsCompany(u) || (u.role === "superadmin" && Boolean(u.agencyId))
   }
 
   function handleViewAs(u: AppUser) {
     if (!canViewAs(u)) return
     viewAsUser(u)
-    router.push(u.role === "client" ? `/dashboard/${encodeURIComponent(u.companyId as string)}` : "/admin/overview")
+    router.push(viewAsCompany(u) ? `/dashboard/${encodeURIComponent(u.companyId as string)}` : "/admin/overview")
   }
 
   function emailHref(u: AppUser) {

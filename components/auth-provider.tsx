@@ -14,11 +14,11 @@ import {
   updateProfile,
   type User,
 } from "firebase/auth"
-import { auth, googleProvider } from "@/lib/firebase"
+import { doc, onSnapshot } from "firebase/firestore"
+import { auth, db, googleProvider } from "@/lib/firebase"
 import { ensureAdminBusinessOrganization } from "@/lib/business-profile"
 import { getUser, upsertUserOnLogin, type AppUser, type UserRole } from "@/lib/users"
 import { getOrganization, organizationRef } from "@/lib/organizations"
-import { getAgency, type Agency, type AgencyStatus } from "@/lib/agencies"
 import { clearCurrentAgencyId, primeCurrentAgencyId } from "@/lib/agency-scope"
 
 /** sessionStorage key holding the uid an admin is currently "viewing as". */
@@ -84,8 +84,6 @@ type AuthContextValue = {
   isViewingAs: boolean
   /** True when an admin is viewing the client portal as another user. */
   isImpersonating: boolean
-  agency: Agency | null
-  agencyStatus: AgencyStatus | null
   /** The user being viewed, when an admin is using "View as". */
   impersonatedUser: AppUser | null
   /** Admin-only: start previewing the app as `target`. */
@@ -116,8 +114,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // The doc of the user an admin is "viewing as", if any.
   const [impersonated, setImpersonated] = useState<AppUser | null>(null)
   const [loading, setLoading] = useState(true)
-  const [agency, setAgency] = useState<Agency | null>(null)
-  const [agencyStatus, setAgencyStatus] = useState<AgencyStatus | null>(null)
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (u) => {
@@ -136,26 +132,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           })
           primeCurrentAgencyId(u.uid, doc?.agencyId)
           setRealAppUser(doc)
-          try {
-            const agencyRecord = doc?.agencyId ? await getAgency(doc.agencyId) : null
-            setAgency(agencyRecord)
-            setAgencyStatus(agencyRecord?.status || "trial")
-          } catch {
-            setAgency(null)
-            setAgencyStatus("trial")
-          }
           void sendWelcomeEmailIfPending(u, doc)
 
           // Restore a "view as" selection made before navigating here. Only
           // admins can impersonate, and never themselves.
           const viewAsUid = typeof window !== "undefined" ? sessionStorage.getItem(VIEW_AS_KEY) : null
-          if ((doc?.role === "admin" || doc?.role === "superadmin") && viewAsUid && viewAsUid !== u.uid) {
+          if ((doc?.role === "superadmin") && viewAsUid && viewAsUid !== u.uid) {
             try {
               const target = await getUser(viewAsUid)
               const sameAgency = doc.role === "superadmin" || target?.agencyId === doc.agencyId
               const canViewTarget = sameAgency && (
-                (target?.role === "client" && Boolean(target.companyId)) ||
-                ((target?.role === "admin" || target?.role === "superadmin") && Boolean(target.agencyId))
+                ((target?.role === "client" || target?.role === "admin") && Boolean(target.companyId)) ||
+                ((target?.role === "superadmin") && Boolean(target.agencyId))
               )
               if (canViewTarget) setImpersonated(target)
               else {
@@ -170,7 +158,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setImpersonated(null)
           }
 
-          if (doc?.role === "admin" || doc?.role === "superadmin") {
+          if (doc?.role === "superadmin") {
             void ensureAdminBusinessOrganization({
               id: doc.companyId || doc.uid,
               name: doc.company || doc.displayName || undefined,
@@ -184,19 +172,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           console.error("Error provisioning user:", error)
           setRealAppUser(null)
           setImpersonated(null)
-          setAgency(null)
         }
       } else {
         clearCurrentAgencyId()
         setRealAppUser(null)
         setImpersonated(null)
-        setAgency(null)
-        setAgencyStatus(null)
       }
       setLoading(false)
     })
     return unsubscribe
   }, [])
+
+  useEffect(() => {
+    if (loading || !user) return
+    return onSnapshot(doc(db, "users", user.uid), (snapshot) => {
+      if (auth.currentUser?.uid !== user.uid || snapshot.metadata.fromCache) return
+      setRealAppUser(snapshot.exists() ? { ...snapshot.data(), uid: user.uid } as AppUser : null)
+    }, () => {
+      if (auth.currentUser?.uid === user.uid) setRealAppUser(null)
+    })
+  }, [user, loading])
 
   async function signInWithGoogle(keepSignedIn = true) {
     await setPersistence(auth, keepSignedIn ? browserLocalPersistence : browserSessionPersistence)
@@ -255,13 +250,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const role = realAppUser?.role ?? null
-  const isAdmin = role === "admin" || role === "superadmin"
+  const isAdmin = role === "superadmin"
   const isViewingAs = isAdmin && impersonated !== null
-  const isImpersonating = isViewingAs && impersonated?.role === "client"
+  const isImpersonating = isViewingAs && impersonated?.role !== "superadmin"
 
   function viewAsUser(target: AppUser) {
-    const canViewClient = target.role === "client" && Boolean(target.companyId)
-    const canViewAdmin = (target.role === "admin" || target.role === "superadmin") && Boolean(target.agencyId)
+    const canViewClient = (target.role === "client" || target.role === "admin") && Boolean(target.companyId)
+    const canViewAdmin = (target.role === "superadmin") && Boolean(target.agencyId)
     if (!isAdmin || (!canViewClient && !canViewAdmin) || (role !== "superadmin" && target.agencyId !== realAppUser?.agencyId)) return
     sessionStorage.setItem(VIEW_AS_KEY, target.uid)
     setImpersonated(target)
@@ -282,8 +277,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAdmin,
         isViewingAs,
         isImpersonating,
-        agency,
-        agencyStatus,
         impersonatedUser: isViewingAs ? impersonated : null,
         viewAsUser,
         stopViewingAs,

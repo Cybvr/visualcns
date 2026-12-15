@@ -23,21 +23,14 @@ function safeImage(value: unknown) {
   return typeof value === "string" && (/^https?:\/\//i.test(value) || value.startsWith("/")) ? value : DEFAULT_IMAGE
 }
 
-async function publicCompanyPreview(ref: string, agencySubdomain = ""): Promise<PublicCompanyPreview | null> {
+async function publicCompanyPreview(ref: string): Promise<PublicCompanyPreview | null> {
   if (!ref || !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$/.test(ref)) return null
   try {
     const { db } = adminServices()
-    let agencyId = ""
-    if (agencySubdomain) {
-      const agency = await db.collection("agencies").where("subdomain", "==", agencySubdomain).limit(1).get()
-      if (agency.empty) return null
-      agencyId = agency.docs[0].id
-    }
     const organizations = db.collection("organizations")
     const matches = await organizations.where("slug", "==", ref.toLowerCase()).limit(10).get()
     const visible = (data: FirebaseFirestore.DocumentData | undefined) => Boolean(
       data
-      && (!agencyId || data.agencyId === agencyId)
       && (data.publicVisible === true || (data.isOwner === true && data.publicVisible !== false)),
     )
     let snapshot: FirebaseFirestore.DocumentSnapshot | undefined = matches.docs.find((item) => visible(item.data()))
@@ -75,11 +68,11 @@ function socialMetadata(title: string, description: string, url: string, image =
   }
 }
 
-export async function dashboardRequestMetadata(pathname: string, search: string, agencySubdomain = ""): Promise<Metadata> {
+export async function dashboardRequestMetadata(pathname: string, search: string): Promise<Metadata> {
   const searchParams = new URLSearchParams(search)
   const sectionTitle = dashboardPageTitle(pathname, searchParams)
   const companyRef = dashboardClientRef(pathname, searchParams)
-  const company = companyRef ? await publicCompanyPreview(companyRef, agencySubdomain) : null
+  const company = companyRef ? await publicCompanyPreview(companyRef) : null
   const companyName = company?.name || (companyRef ? readableUrlPart(companyRef, "Company") : "")
   const pageTitle = companyName ? `${companyName} · ${sectionTitle}` : sectionTitle
   const description = companyName
@@ -94,8 +87,8 @@ export async function dashboardRequestMetadata(pathname: string, search: string,
   }
 }
 
-export async function publicCompanyMetadata(ref: string, section: string | null, path: string, agencySubdomain = ""): Promise<Metadata> {
-  const company = await publicCompanyPreview(ref, agencySubdomain)
+export async function publicCompanyMetadata(ref: string, section: string | null, path: string): Promise<Metadata> {
+  const company = await publicCompanyPreview(ref)
   const companyName = company?.name || readableUrlPart(ref, "Company")
   const sectionTitle = section ? companySectionTitle(section) : ""
   const pageTitle = sectionTitle ? `${companyName} · ${sectionTitle}` : companyName
@@ -128,11 +121,10 @@ export async function publicProjectsMetadata(
   section: string,
   path: string,
   query: { campaign?: string; post?: string },
-  agencySubdomain = "",
 ): Promise<Metadata> {
-  const fallback = () => publicCompanyMetadata(ref, section, path, agencySubdomain)
+  const fallback = () => publicCompanyMetadata(ref, section, path)
   if (!isRecordId(query.campaign) && !isRecordId(query.post)) return fallback()
-  const company = await publicCompanyPreview(ref, agencySubdomain)
+  const company = await publicCompanyPreview(ref)
   if (!company) return fallback()
 
   const params = new URLSearchParams()

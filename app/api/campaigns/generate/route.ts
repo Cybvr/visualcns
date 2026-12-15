@@ -192,7 +192,7 @@ export async function POST(request: Request) {
     return json({ error: "This campaign has no agency." }, 400)
   }
   const role = String(user.role || "")
-  const isAgency = role === "superadmin" || (role === "admin" && user.agencyId === agencyId)
+  const isAgency = role === "superadmin"
   const isClient = user.agencyId === agencyId && worksAt(user, project.companyId)
   if (!isAgency && !isClient) return json({ error: "You can't change this campaign." }, 403)
 

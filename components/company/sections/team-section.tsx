@@ -33,9 +33,7 @@ export function TeamSection() {
   const members = teamSeats.info?.members ?? []
 
   function canRemove(person: TeamMember) {
-    if (!canManageTeam || person.id === user?.uid) return false
-    // Removing an admin ends their access to every company, so only the superadmin can.
-    return person.role === "client" || (role === "superadmin" && person.role === "admin")
+    return Boolean(teamSeats.info?.canEditRoles) && !person.roleLocked && person.id !== user?.uid
   }
 
   function roleLabel(person: TeamMember) {
@@ -116,7 +114,7 @@ export function TeamSection() {
         {admin?.onAddExistingContact && <SectionAddButton label="Add team members" onClick={openDialog} />}
       </SectionHeader>
       <SectionBody>
-      {canManageTeam && teamSeats.info && (
+      {teamSeats.info?.canEditRoles && (
         <TeamMembersPanel info={teamSeats.info} call={teamSeats.call} onChange={() => { void teamSeats.reload(); void admin?.reload() }} />
       )}
 
@@ -166,9 +164,7 @@ export function TeamSection() {
           <AlertDialogHeader>
             <AlertDialogTitle>Remove {removing?.name} from {company.name}?</AlertDialogTitle>
             <AlertDialogDescription>
-              {removing?.role === "admin"
-                ? "They'll no longer have access to your account."
-                : "They'll no longer have access to this company."}
+              {removing?.name} will lose access to {company.name}.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

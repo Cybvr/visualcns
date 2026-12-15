@@ -12,7 +12,7 @@ export async function GET(request: Request) {
     const { auth, db } = adminServices()
     const decoded = await auth.verifyIdToken(token)
     const user = (await db.collection("users").doc(decoded.uid).get()).data() || {}
-    if (user.role !== "admin" && user.role !== "superadmin") return NextResponse.json({ error: "Admin access required." }, { status: 403 })
+    if (user.role !== "superadmin") return NextResponse.json({ error: "Admin access required." }, { status: 403 })
     return NextResponse.json({ promptVersion: AGENT_PROMPT_VERSION, toolsetVersion: AGENT_TOOLSET_VERSION, tools: AGENT_TOOL_MANIFEST, skills: AGENT_SKILLS })
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Agent tooling lookup failed." }, { status: 403 })
