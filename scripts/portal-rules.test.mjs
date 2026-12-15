@@ -2,100 +2,104 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { test, before, after } from 'node:test'
-import assert from 'node:assert/strict'
 const require = createRequire(path.join(process.env.PORTAL_TEST_TOOLS || process.cwd(), 'package.json'))
 const { initializeTestEnvironment, assertSucceeds, assertFails } = require('@firebase/rules-unit-testing')
-const { doc, setDoc, getDoc, getDocs, collection, query, where, updateDoc, deleteDoc, writeBatch, serverTimestamp } = require('firebase/firestore')
-let env, admin, a, b, anon
+const { doc, setDoc, getDoc, getDocs, collection, query, where, updateDoc, deleteDoc } = require('firebase/firestore')
+let env, boss, admin, a, b, loose, pending, anon
+// Superadmin-only when the record names no company. Every one of these has such records live.
+const NO_COMPANY = ['companyDocuments', 'documents', 'settings', 'leads', 'statusEvents', 'feedback', 'siteVisits']
+// Open to a company's own people, closed to everyone else's.
+const COMPANY = ['documents', 'customers', 'visitors', 'emailMessages', 'emailLists', 'emailDrafts', 'emailTemplates', 'hiddenReceivedEmails', 'storeOrders', 'storeCustomers', 'storePayouts', 'companyMessages', 'notes']
 before(async () => {
-  env = await initializeTestEnvironment({projectId:'demo-visualhq-portal',firestore:{host:'127.0.0.1',port:8088,rules:fs.readFileSync('firestore.rules','utf8')}})
+  env = await initializeTestEnvironment({ projectId: 'demo-visualhq-portal', firestore: { host: '127.0.0.1', port: 8088, rules: fs.readFileSync('firestore.rules', 'utf8') } })
   await env.clearFirestore()
-  await env.withSecurityRulesDisabled(async ctx => {
-    const db=ctx.firestore()
-    const data={
-      'users/admin':{role:'admin',companyId:'agency'}, 'users/client-a':{role:'client',companyId:'company-a'}, 'users/client-b':{role:'client',companyId:'company-b'},
-      'organizations/company-a':{name:'Sample Studio',slug:'sample-studio'},
-      'projects/p-a':{companyId:'company-a',title:'Brand website',status:'in-progress',description:'PRIVATE AGENCY NOTES'},
-      'projects/p-b':{companyId:'company-b',title:'Other project',status:'in-progress'},
-      'portalProjects/p-a':{companyId:'company-a',title:'Brand website',status:'in-progress',progress:30,dueDate:'2026-10-01',summary:'Your new website is taking shape.'},
-      'portalProjects/p-b':{companyId:'company-b',title:'Other project'},
-      'tasks/t-a':{companyId:'company-a',projectId:'p-a',name:'Approve homepage',content:'PRIVATE TASK NOTES',status:'todo'},
-      'tasks/t-read':{companyId:'company-a',projectId:'p-a',name:'Agency task',content:'PRIVATE',status:'todo'},
-      'portalTasks/t-a':{companyId:'company-a',projectId:'p-a',name:'Approve homepage',status:'todo',instructions:'Review the homepage draft.',assigneeUid:'client-a',dueDate:'2026-09-18'},
-      'portalTasks/t-read':{companyId:'company-a',projectId:'p-a',name:'Agency task',status:'todo',instructions:'',assigneeUid:''},
-      'comments/internal':{companyId:'company-a',taskId:'t-a',body:'Agency only'},
-      'portalComments/feedback':{companyId:'company-a',taskId:'t-a',authorUid:'admin',authorName:'Agency',body:'Please review.'},
-      'invoices/i-a':{companyId:'company-a',status:'sent',amount:100000,amountPaid:25000,currency:'NGN'},
-      'invoices/i-b':{companyId:'company-b',status:'sent',amount:100000,currency:'USD'},
-      'invoices/draft':{companyId:'company-a',status:'draft'},
-      'contracts/c-a':{companyId:'company-a',status:'sent'},
-      'estimates/e-a':{companyId:'company-a',status:'sent',shareEnabled:false},
-      'estimates/e-public':{companyId:'company-b',status:'sent',shareEnabled:true},
-      'documents/f-a':{companyId:'company-a',title:'Brand assets',url:'https://example.com/assets'},
-      'documents/f-b':{companyId:'company-b',title:'Private B file'},
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const data = {
+      'users/boss': { role: 'superadmin', companyId: 'visual' },
+      'users/admin-a': { role: 'admin', companyId: 'company-a' },
+      // One person still carries the old field, as live records do until it is removed.
+      'users/client-a': { role: 'client', companyId: 'company-a', agencyId: 'visualcns' },
+      'users/client-b': { role: 'client', companyId: 'company-b' },
+      'users/loose': { role: 'client' },
+      'users/pending': { onboardingStatus: 'pending-invite', email: 'p@example.com' },
+      'organizations/company-a': { name: 'Sample Studio' },
+      'organizations/company-b': { name: 'Other', agencyId: 'visualcns' },
+      'platform/settings': { name: 'VisualCNS' }, 'platform/secrets': { KEY: 'x' }, 'platform/usage': { emailsSent: 1 },
+      'agencies/visualcns': { name: 'VisualCNS' }, 'agencySecrets/visualcns': { KEY: 'x' },
+      'invoices/i-a': { companyId: 'company-a', status: 'sent' }, 'invoices/draft': { companyId: 'company-a', status: 'draft' },
+      'contracts/c-a': { companyId: 'company-a', status: 'sent' },
     }
-    for(const [name,value] of Object.entries(data)) await setDoc(doc(db,name),value)
+    for (const name of COMPANY) data[`${name}/a`] = { companyId: 'company-a', createdBy: 'client-a' }
+    for (const name of NO_COMPANY) {
+      data[`${name}/none`] = { agencyId: 'visualcns', status: 'sent' }
+      data[`${name}/empty`] = { companyId: '', status: 'sent' }
+      data[`${name}/null`] = { companyId: null, status: 'sent' }
+    }
+    data['notes/none'] = { agencyId: 'visualcns', createdBy: 'boss' }
+    for (const [name, value] of Object.entries(data)) await setDoc(doc(ctx.firestore(), name), value)
   })
-  admin=env.authenticatedContext('admin').firestore(); a=env.authenticatedContext('client-a').firestore(); b=env.authenticatedContext('client-b').firestore(); anon=env.unauthenticatedContext().firestore()
+  const as = (uid) => env.authenticatedContext(uid).firestore()
+  boss = as('boss'); admin = as('admin-a'); a = as('client-a'); b = as('client-b'); loose = as('loose'); pending = as('pending')
+  anon = env.unauthenticatedContext().firestore()
 })
-after(async()=>{await env?.cleanup()})
+after(async () => { await env?.cleanup() })
 
-test('clients read only their own published portal projections, not agency source notes',async()=>{
-  await assertSucceeds(getDocs(query(collection(a,'portalProjects'),where('companyId','==','company-a'))))
-  await assertSucceeds(getDocs(query(collection(a,'portalTasks'),where('companyId','==','company-a'),where('projectId','==','p-a'))))
-  await assertFails(getDoc(doc(b,'portalProjects/p-a')))
-  await assertFails(getDoc(doc(anon,'portalProjects/p-a')))
-  await assertFails(getDoc(doc(a,'projects/p-a')))
-  await assertFails(getDoc(doc(a,'tasks/t-a')))
-  await assertFails(getDoc(doc(a,'comments/internal')))
-  await assertSucceeds(getDoc(doc(admin,'projects/p-a')))
+test('records with no company are for the superadmin only', async () => {
+  for (const path of [...NO_COMPANY.flatMap((name) => [`${name}/none`, `${name}/empty`, `${name}/null`]), 'notes/none']) {
+    await assertSucceeds(getDoc(doc(boss, path)))
+    for (const db of [admin, a, loose, pending, anon]) await assertFails(getDoc(doc(db, path)))
+  }
+  await assertSucceeds(getDocs(collection(boss, 'leads')))
+  await assertFails(getDocs(collection(a, 'leads')))
+  await assertFails(setDoc(doc(a, 'leads/new'), { createdBy: 'client-a' }))
+  await assertFails(setDoc(doc(loose, 'notes/new'), { createdBy: 'loose', companyId: '' }))
+  await assertFails(setDoc(doc(a, 'emailLists/new'), { name: 'No company' }))
 })
-test('assigned client can complete both task records atomically, with no other edits',async()=>{
-  const batch=writeBatch(a); for(const col of ['tasks','portalTasks'])batch.update(doc(a,col,'t-a'),{status:'done',updatedAt:serverTimestamp()})
-  await assertSucceeds(batch.commit())
-  assert.equal((await getDoc(doc(admin,'tasks/t-a'))).data().status,'done')
-  await assertFails(updateDoc(doc(a,'portalTasks/t-a'),{name:'Changed',updatedAt:serverTimestamp()}))
-  await assertFails(updateDoc(doc(a,'tasks/t-a'),{content:'Changed'}))
-  await assertFails(updateDoc(doc(a,'portalTasks/t-read'),{status:'done',updatedAt:serverTimestamp()}))
-  await assertFails(deleteDoc(doc(a,'projects/p-a')))
-  await assertFails(setDoc(doc(a,'projects/new'),{companyId:'company-a'}))
-  await assertFails(updateDoc(doc(b,'portalTasks/t-a'),{status:'todo',updatedAt:serverTimestamp()}))
+test('company records open to that company alone, with or without the old agency field', async () => {
+  for (const name of COMPANY) {
+    for (const db of [boss, admin, a]) await assertSucceeds(getDoc(doc(db, name, 'a')))
+    for (const db of [b, loose, pending, anon]) await assertFails(getDoc(doc(db, name, 'a')))
+    await assertSucceeds(getDocs(query(collection(a, name), where('companyId', '==', 'company-a'))))
+    await assertFails(getDocs(query(collection(b, name), where('companyId', '==', 'company-a'))))
+    await assertFails(getDocs(collection(a, name)))
+  }
+  await assertSucceeds(setDoc(doc(a, 'customers/new'), { companyId: 'company-a', createdBy: 'client-a' }))
+  await assertSucceeds(setDoc(doc(a, 'customers/old-style'), { companyId: 'company-a', createdBy: 'client-a', agencyId: 'visualcns' }))
+  await assertFails(setDoc(doc(a, 'customers/theirs'), { companyId: 'company-b', createdBy: 'client-a' }))
+  await assertFails(updateDoc(doc(a, 'customers/new'), { companyId: 'company-b' }))
 })
-test('portal messaging is closed to clients',async()=>{
-  await assertFails(getDocs(query(collection(a,'portalComments'),where('companyId','==','company-a'),where('taskId','==','t-a'))))
-  await assertFails(setDoc(doc(a,'portalComments/new'),{companyId:'company-a',taskId:'t-a',authorUid:'client-a',authorName:'Client',body:'Looks good',createdAt:serverTimestamp()}))
+test('organizations are read by members and changed by their admins', async () => {
+  for (const db of [boss, admin, a]) await assertSucceeds(getDoc(doc(db, 'organizations/company-a')))
+  for (const db of [b, loose, pending, anon]) await assertFails(getDoc(doc(db, 'organizations/company-a')))
+  await assertSucceeds(updateDoc(doc(admin, 'organizations/company-a'), { name: 'Renamed' }))
+  await assertFails(updateDoc(doc(admin, 'organizations/company-a'), { isOwner: true }))
+  await assertFails(updateDoc(doc(a, 'organizations/company-a'), { name: 'No' }))
+  await assertFails(updateDoc(doc(admin, 'organizations/company-b'), { name: 'No' }))
+  await assertFails(setDoc(doc(admin, 'organizations/new'), { name: 'No' }))
 })
-test('finance lists are company-scoped while old issued document links remain public',async()=>{
-  await assertSucceeds(getDocs(query(collection(a,'invoices'),where('companyId','==','company-a'),where('status','!=','draft'))))
-  await assertFails(getDocs(collection(anon,'invoices')))
-  await assertFails(getDocs(query(collection(a,'invoices'),where('companyId','==','company-b'),where('status','!=','draft'))))
-  await assertSucceeds(getDoc(doc(anon,'invoices/i-a')))
-  await assertSucceeds(getDoc(doc(anon,'contracts/c-a')))
-  await assertFails(getDoc(doc(anon,'invoices/draft')))
-  await assertFails(getDoc(doc(a,'invoices/draft')))
-  await assertFails(updateDoc(doc(a,'invoices/i-a'),{amount:0}))
+test('platform settings are the superadmin\'s, keys and usage are server only', async () => {
+  await assertSucceeds(getDoc(doc(boss, 'platform/settings')))
+  await assertSucceeds(setDoc(doc(boss, 'platform/settings'), { name: 'New' }, { merge: true }))
+  await assertFails(deleteDoc(doc(boss, 'platform/settings')))
+  for (const path of ['platform/secrets', 'platform/usage', 'agencySecrets/visualcns']) await assertFails(getDoc(doc(boss, path)))
+  for (const db of [admin, a, loose, anon]) for (const path of ['platform/settings', 'platform/secrets', 'agencies/visualcns']) await assertFails(getDoc(doc(db, path)))
 })
-test('estimate acceptance is allowed only for the owner or an existing public share',async()=>{
-  await assertFails(getDoc(doc(b,'estimates/e-a')))
-  await assertFails(getDoc(doc(anon,'estimates/e-a')))
-  await assertFails(updateDoc(doc(b,'estimates/e-a'),{status:'accepted',acceptedAt:serverTimestamp(),updatedAt:serverTimestamp()}))
-  await assertSucceeds(updateDoc(doc(a,'estimates/e-a'),{status:'accepted',acceptedAt:serverTimestamp(),updatedAt:serverTimestamp()}))
-  await assertSucceeds(updateDoc(doc(anon,'estimates/e-public'),{status:'accepted',acceptedAt:serverTimestamp(),updatedAt:serverTimestamp()}))
+test('people cannot change their own role or company', async () => {
+  await assertSucceeds(updateDoc(doc(a, 'users/client-a'), { displayName: 'A' }))
+  await assertSucceeds(updateDoc(doc(b, 'users/client-b'), { displayName: 'B' }))
+  for (const change of [{ role: 'superadmin' }, { companyId: 'company-b' }, { companyIds: ['company-b'] }, { agencyId: 'other' }]) await assertFails(updateDoc(doc(a, 'users/client-a'), change))
+  await assertFails(updateDoc(doc(loose, 'users/loose'), { companyId: 'company-a' }))
+  await assertFails(updateDoc(doc(pending, 'users/pending'), { role: 'client' }))
+  await assertFails(updateDoc(doc(pending, 'users/pending'), { companyId: 'company-a' }))
+  await assertFails(updateDoc(doc(admin, 'users/client-a'), { displayName: 'No' }))
+  await assertFails(getDoc(doc(admin, 'users/client-a')))
+  await assertFails(deleteDoc(doc(a, 'users/client-a')))
+  await assertFails(setDoc(doc(env.authenticatedContext('fresh').firestore(), 'users/fresh'), { onboardingStatus: 'pending-invite', companyId: 'company-a' }))
+  await assertSucceeds(updateDoc(doc(boss, 'users/loose'), { companyId: 'company-b' }))
 })
-test('files and memberships cannot be accessed or reassigned across companies',async()=>{
-  await assertSucceeds(getDoc(doc(a,'documents/f-a')))
-  await assertFails(getDoc(doc(b,'documents/f-a')))
-  await assertFails(updateDoc(doc(a,'users/client-a'),{companyId:'company-b'}))
-  await assertFails(updateDoc(doc(a,'users/client-a'),{role:'admin'}))
-  await assertFails(deleteDoc(doc(a,'users/client-a')))
-})
-test('admins can check a portal copy exists before creating a task, clients cannot',async()=>{
-  await assertSucceeds(getDoc(doc(admin,'portalTasks/new-task')))
-  await assertSucceeds(getDoc(doc(admin,'portalProjects/new-project')))
-  await assertFails(getDoc(doc(a,'portalTasks/new-task')))
-  await assertFails(getDoc(doc(anon,'portalProjects/new-project')))
-})
-test('unsharing a project revokes its task access',async()=>{
-  await assertSucceeds(deleteDoc(doc(admin,'portalProjects/p-a')))
-  await assertFails(getDoc(doc(a,'portalTasks/t-a')))
+test('sent invoices and contracts open from their link, drafts do not', async () => {
+  for (const path of ['invoices/i-a', 'contracts/c-a']) await assertSucceeds(getDoc(doc(anon, path)))
+  for (const db of [anon, a, b]) await assertFails(getDoc(doc(db, 'invoices/draft')))
+  await assertFails(updateDoc(doc(a, 'invoices/i-a'), { amount: 0 }))
+  await assertFails(getDocs(collection(anon, 'invoices')))
 })

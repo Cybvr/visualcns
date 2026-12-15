@@ -43,7 +43,7 @@ export async function GET(request: Request) {
     const apiKey = await getAgencySecret(agencyId, "RESEND_API_KEY", process.env.RESEND_API_KEY || "")
     const from = normalizeEmailAddress(await getAgencySecret(agencyId, "EMAIL_FROM", process.env.EMAIL_FROM || ""))
     const replyTo = normalizeEmailAddress(await getAgencySecret(agencyId, "EMAIL_REPLY_TO", process.env.EMAIL_REPLY_TO || "")) || from
-    const agency = (await db.collection("agencies").doc(agencyId).get()).data() || {}
+    const agency = (await db.collection("platform").doc("settings").get()).data() || {}
     const sender = apiKey && from ? {
       apiKey,
       from,

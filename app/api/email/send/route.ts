@@ -549,7 +549,7 @@ export async function POST(request: Request) {
         phone: typeof scopedOrg.phone === "string" ? scopedOrg.phone : undefined,
       }
     } else {
-      const agency = (await caller.db.collection("agencies").doc(agencyId).get()).data() || {}
+      const agency = (await caller.db.collection("platform").doc("settings").get()).data() || {}
       payload.brand = {
         name: typeof agency.name === "string" ? agency.name : undefined,
         logoUrl: typeof agency.logoUrl === "string" ? agency.logoUrl : undefined,

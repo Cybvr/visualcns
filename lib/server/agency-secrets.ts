@@ -38,7 +38,7 @@ function decrypt(value: string) {
   throw failure
 }
 
-/** Encrypt a value for storing outside the agencySecrets collection (e.g. a company's own OAuth token). Uses the same master key. */
+/** Encrypt a value for storing outside platform/secrets (e.g. a company's own OAuth token). Uses the same master key. */
 export function encryptSecret(value: string) {
   return value ? encrypt(value) : ""
 }
@@ -52,18 +52,19 @@ export function decryptSecret(value: string) {
   }
 }
 
-export async function getAgencySecret(agencyId: string, name: string, fallback = "") {
+/** The platform's own keys live in one record, platform/secrets. The first argument no longer picks a record and goes with the agency code. */
+export async function getAgencySecret(_agencyId: string, name: string, fallback = "") {
   const { db } = adminServices()
-  const snapshot = await db.collection("agencySecrets").doc(agencyId).get()
+  const snapshot = await db.collection("platform").doc("secrets").get()
   const stored = snapshot.data()?.[name]
   // An unreadable stored value (e.g. written under a different key) is treated as absent,
   // never a throw: a caller like hasStoredGmailConnection must not 500 the whole inbox.
   return typeof stored === "string" && stored ? decryptSecret(stored) || fallback : fallback
 }
 
-export async function setAgencySecret(agencyId: string, name: string, value: string) {
+export async function setAgencySecret(_agencyId: string, name: string, value: string) {
   const { db } = adminServices()
-  await db.collection("agencySecrets").doc(agencyId).set({ [name]: value ? encrypt(value) : FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
+  await db.collection("platform").doc("secrets").set({ [name]: value ? encrypt(value) : FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
 }
 
 export async function getCompanySecret(companyId: string, name: string, fallback = "") {
@@ -78,12 +79,12 @@ export async function setCompanySecret(companyId: string, name: string, value: s
   await db.collection("companySecrets").doc(companyId).set({ [name]: value ? encrypt(value) : FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
 }
 
-export async function recordAgencyUsage(agencyId: string, metric: string, amount = 1) {
+export async function recordAgencyUsage(_agencyId: string, metric: string, amount = 1) {
   const { db } = adminServices()
-  const ref = db.collection("agencyUsage").doc(agencyId)
+  const ref = db.collection("platform").doc("usage")
   await db.runTransaction(async (transaction) => {
     const snapshot = await transaction.get(ref)
     const current = snapshot.data() || {}
-    transaction.set(ref, { agencyId, [metric]: Number(current[metric] || 0) + amount, updatedAt: FieldValue.serverTimestamp() }, { merge: true })
+    transaction.set(ref, { [metric]: Number(current[metric] || 0) + amount, updatedAt: FieldValue.serverTimestamp() }, { merge: true })
   })
 }

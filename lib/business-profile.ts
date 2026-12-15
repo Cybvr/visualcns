@@ -183,7 +183,7 @@ export async function updateAgencyBusinessSettings(
   if (!owner) throw new Error("The agency business profile has not been created yet.")
   const batch = writeBatch(db)
   const updatedAt = Timestamp.now()
-  batch.set(doc(db, "agencies", agencyId), { ...agencyData, updatedAt }, { merge: true })
+  batch.set(doc(db, "platform", "settings"), { ...agencyData, updatedAt }, { merge: true })
   batch.set(doc(db, "organizations", owner.id), { ...businessData, agencyId, updatedAt }, { merge: true })
   await batch.commit()
 }

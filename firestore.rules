@@ -2,20 +2,16 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
-    function agencyId() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('agencyId', ''); }
-    function sameAgency(data) { return signedIn() && agencyId() != '' && data.get('agencyId', '') == agencyId(); }
-    function isSuperAdmin() {
-      return signedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'superadmin';
-    }
-    function isAdmin() {
-      return isSuperAdmin();
-    }
-    function agencyAdmin(data) { return isAdmin() && (isSuperAdmin() || sameAgency(data)); }
-    function companyId() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.companyId; }
-    // Other companies whose team they are on. Only admins and the server may change this list.
-    function companyIds() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('companyIds', []); }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    // The person who runs VisualCNS. Records with no company on them are theirs alone.
+    function isSuperAdmin() { return signedIn() && me().get('role', '') == 'superadmin'; }
+    function companyId() { return me().get('companyId', ''); }
+    // Other companies whose team they are on. Only the superadmin and the server may change this list.
+    function companyIds() { return me().get('companyIds', []); }
+    // The one check for everyone else: the record names a company, and they belong to it.
     function owns(data) {
-      return sameAgency(data) && data.get('companyId', null) is string && data.companyId != '' && (data.companyId == companyId() || data.get('companyId', '') in companyIds());
+      return signedIn() && data.get('companyId', null) is string && data.companyId != ''
+        && (data.companyId == companyId() || data.companyId in companyIds());
     }
     function pendingSelfCreate(uid) {
       return signedIn() && request.auth.uid == uid
@@ -28,35 +24,26 @@ service cloud.firestore {
         && request.resource.data.get('onboardingStatus', '') == 'pending-invite'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'displayName', 'photoURL', 'updatedAt']);
     }
-    // Only a superadmin may make someone a superadmin or move them to another agency.
-    function adminMayCreateUser(data) {
-      return isAdmin() && data.agencyId == agencyId() && (isSuperAdmin() || data.get('role', '') != 'superadmin');
-    }
-    function adminMayUpdateUser(before, after) {
-      return agencyAdmin(before) && (isSuperAdmin() || (
-        after.get('agencyId', '') == before.get('agencyId', '')
-        && (after.get('role', '') == before.get('role', '')
-          || (after.get('role', '') in ['admin', 'client'] && before.get('role', '') != 'superadmin'))));
-    }
-
-    match /portfolio/{id} { allow read: if true; allow write: if isAdmin(); }
-    match /jpportfolio/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /portfolio/{id} { allow read: if true; allow write: if isSuperAdmin(); }
+    match /jpportfolio/{id} { allow read: if true; allow write: if isSuperAdmin(); }
     // Posts from the portfolio app's blog editor. Public read, admin write.
-    match /jpblog/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /jpblog/{id} { allow read: if true; allow write: if isSuperAdmin(); }
+    // The platform's own name, logo and sender address. Its API keys and usage counts stay with the server.
+    match /platform/{id} {
+      allow read, create, update: if id == 'settings' && isSuperAdmin();
+    }
+    // The old home of platform/settings. Only browser tabs opened before the move still use it.
     match /agencies/{id} {
-      allow read: if isSuperAdmin() || (signedIn() && id == agencyId());
-      allow create: if isAdmin() && id == agencyId();
-      allow update: if isSuperAdmin() || (isAdmin() && id == agencyId());
-      allow delete: if isSuperAdmin();
+      allow read, create, update: if isSuperAdmin();
     }
     function memberOfCompany(id) {
-      return signedIn() && (id == companyId() || id in companyIds());
+      return signedIn() && id != '' && (id == companyId() || id in companyIds());
     }
     function managesCompany(id, company) {
       let assignment = /databases/$(database)/documents/organizations/$(id)/teamRoles/$(request.auth.uid);
-      return sameAgency(company) && memberOfCompany(id) && (company.get('primaryContactId', '') == request.auth.uid
+      return memberOfCompany(id) && (company.get('primaryContactId', '') == request.auth.uid
         || (exists(assignment) ? get(assignment).data.role == 'admin'
-          : get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'));
+          : me().get('role', '') == 'admin'));
     }
     match /organizations/{id} {
       match /teamRoles/{uid} {
@@ -67,121 +54,116 @@ service cloud.firestore {
           'name', 'description', 'website', 'phone', 'email', 'address', 'location', 'industry',
           'companySize', 'targetCustomers', 'linkedIn', 'logoUrl', 'media', 'links', 'brandKit', 'updatedAt'
         ]);
-      allow read: if isSuperAdmin() || (sameAgency(resource.data) && (id == companyId() || id in companyIds())) || resource.data.get('publicVisible', false) == true;
-      allow create: if agencyAdmin(request.resource.data) || (isAdmin() && request.resource.data.agencyId == agencyId());
-      allow update: if agencyAdmin(resource.data) && request.resource.data.agencyId == resource.data.get('agencyId', agencyId());
-      allow delete: if agencyAdmin(resource.data);
+      allow read: if isSuperAdmin() || memberOfCompany(id) || resource.data.get('publicVisible', false) == true;
+      allow create: if isSuperAdmin();
+      allow update: if isSuperAdmin();
+      allow delete: if isSuperAdmin();
     }
     match /settings/{id} {
-      allow read: if agencyAdmin(resource.data);
-      allow create: if isAdmin() && sameAgency(request.resource.data);
-      allow update: if agencyAdmin(resource.data) && sameAgency(request.resource.data);
-      allow delete: if agencyAdmin(resource.data);
+      allow read: if isSuperAdmin();
+      allow create: if isSuperAdmin();
+      allow update: if isSuperAdmin();
+      allow delete: if isSuperAdmin();
     }
 
     match /users/{uid} {
-      allow read: if agencyAdmin(resource.data) || (signedIn() && request.auth.uid == uid);
+      allow read: if isSuperAdmin() || (signedIn() && request.auth.uid == uid);
       // Signing up only makes a pending record. The server gives out roles and companies (/api/signup, invites).
-      allow create: if adminMayCreateUser(request.resource.data) || pendingSelfCreate(uid);
-      allow update: if adminMayUpdateUser(resource.data, request.resource.data) || (signedIn() && request.auth.uid == uid
+      allow create: if isSuperAdmin() || pendingSelfCreate(uid);
+      allow update: if isSuperAdmin() || (signedIn() && request.auth.uid == uid
         && request.resource.data.role == resource.data.role
-        && request.resource.data.agencyId == resource.data.get('agencyId', agencyId())
+        && request.resource.data.get('agencyId', null) == resource.data.get('agencyId', null)
         && request.resource.data.get('companyId', null) == resource.data.get('companyId', null)
         && request.resource.data.get('companyIds', []) == resource.data.get('companyIds', [])) || pendingSelfUpdate(uid);
-      allow delete: if agencyAdmin(resource.data);
+      allow delete: if isSuperAdmin();
     }
 
-    // Agency source documents stay private, apart from existing marketing publications.
+    // Campaigns.
     match /projects/{id} {
       // Readable by anyone, so the public company page can show every project in full.
       allow read: if true;
-      allow create: if isAdmin() && sameAgency(request.resource.data);
-      allow update: if agencyAdmin(resource.data) && sameAgency(request.resource.data);
-      allow delete: if agencyAdmin(resource.data);
+      allow create: if isSuperAdmin();
+      allow update: if isSuperAdmin();
+      allow delete: if isSuperAdmin();
     }
-    // Front-desk visitors. Created only by /api/visitors; the agency and the
-    // client's own staff can read them and sign someone out.
+    // Front-desk visitors. Created only by /api/visitors; VisualCNS and the
+    // company's own staff can read them and sign someone out.
     match /visitors/{id} {
-      allow read: if agencyAdmin(resource.data) || owns(resource.data);
-      allow update: if (agencyAdmin(resource.data) || owns(resource.data))
+      allow read: if isSuperAdmin() || owns(resource.data);
+      allow update: if (isSuperAdmin() || owns(resource.data))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'signedOutAt', 'updatedAt'])
         && request.resource.data.status == 'signed_out';
-      allow delete: if agencyAdmin(resource.data);
+      allow delete: if isSuperAdmin();
     }
-    // A company's own leads and customers. The agency and the company's own staff manage them.
+    // A company's own leads and customers. VisualCNS and the company's own staff manage them.
     match /customers/{id} {
-      allow read, delete: if agencyAdmin(resource.data) || owns(resource.data);
-      allow create: if (agencyAdmin(request.resource.data) || owns(request.resource.data))
+      allow read, delete: if isSuperAdmin() || owns(resource.data);
+      allow create: if (isSuperAdmin() || owns(request.resource.data))
         && request.resource.data.get('companyId', '') != ''
         && request.resource.data.createdBy == request.auth.uid;
-      allow update: if (agencyAdmin(resource.data) || owns(resource.data))
-        && request.resource.data.agencyId == resource.data.agencyId
+      allow update: if (isSuperAdmin() || owns(resource.data))
         && request.resource.data.companyId == resource.data.companyId
         && request.resource.data.createdBy == resource.data.createdBy;
     }
     // -------- Store / eCommerce, scoped per company (like customers) --------
     // A company's product catalog. Published products are world-readable so the
-    // public storefront works without signing in; drafts stay to owner/agency.
+    // public storefront works without signing in; drafts stay with the company.
     match /storeProducts/{id} {
       allow read: if resource.data.get('status', '') == 'Published'
-        || agencyAdmin(resource.data) || owns(resource.data);
-      allow create: if (agencyAdmin(request.resource.data) || owns(request.resource.data))
+        || isSuperAdmin() || owns(resource.data);
+      allow create: if (isSuperAdmin() || owns(request.resource.data))
         && request.resource.data.get('companyId', '') != '';
-      allow update: if (agencyAdmin(resource.data) || owns(resource.data))
-        && request.resource.data.agencyId == resource.data.agencyId
+      allow update: if (isSuperAdmin() || owns(resource.data))
         && request.resource.data.companyId == resource.data.companyId;
-      allow delete: if agencyAdmin(resource.data) || owns(resource.data);
+      allow delete: if isSuperAdmin() || owns(resource.data);
     }
     // Sales records (buyer emails), store customers and payout history: private.
     match /storeOrders/{id} {
-      allow read, delete: if agencyAdmin(resource.data) || owns(resource.data);
-      allow create: if (agencyAdmin(request.resource.data) || owns(request.resource.data))
+      allow read, delete: if isSuperAdmin() || owns(resource.data);
+      allow create: if (isSuperAdmin() || owns(request.resource.data))
         && request.resource.data.get('companyId', '') != '';
-      allow update: if (agencyAdmin(resource.data) || owns(resource.data))
-        && request.resource.data.agencyId == resource.data.agencyId
+      allow update: if (isSuperAdmin() || owns(resource.data))
         && request.resource.data.companyId == resource.data.companyId;
     }
     match /storeCustomers/{id} {
-      allow read, delete: if agencyAdmin(resource.data) || owns(resource.data);
-      allow create: if (agencyAdmin(request.resource.data) || owns(request.resource.data))
+      allow read, delete: if isSuperAdmin() || owns(resource.data);
+      allow create: if (isSuperAdmin() || owns(request.resource.data))
         && request.resource.data.get('companyId', '') != '';
-      allow update: if (agencyAdmin(resource.data) || owns(resource.data))
-        && request.resource.data.agencyId == resource.data.agencyId
+      allow update: if (isSuperAdmin() || owns(resource.data))
         && request.resource.data.companyId == resource.data.companyId;
     }
     match /storePayouts/{id} {
-      allow read, delete: if agencyAdmin(resource.data) || owns(resource.data);
-      allow create: if (agencyAdmin(request.resource.data) || owns(request.resource.data))
+      allow read, delete: if isSuperAdmin() || owns(resource.data);
+      allow create: if (isSuperAdmin() || owns(request.resource.data))
         && request.resource.data.get('companyId', '') != '';
-      allow update: if (agencyAdmin(resource.data) || owns(resource.data))
-        && request.resource.data.agencyId == resource.data.agencyId
+      allow update: if (isSuperAdmin() || owns(resource.data))
         && request.resource.data.companyId == resource.data.companyId;
     }
     // Public store profile (name, bio, URL), keyed by companyId: readable by anyone.
     match /storeSettings/{companyId} {
       allow read: if true;
-      allow create, update: if (isAdmin() && sameAgency(request.resource.data))
+      allow create, update: if isSuperAdmin()
         || (owns(request.resource.data) && request.resource.data.companyId == companyId);
-      allow delete: if agencyAdmin(resource.data);
+      allow delete: if isSuperAdmin();
     }
-    // Wallet + bank account, keyed by companyId: private to the company and its agency.
+    // Wallet + bank account, keyed by companyId: private to the company.
     match /storeFinance/{companyId} {
-      allow read: if signedIn() && (resource == null || agencyAdmin(resource.data) || owns(resource.data));
-      allow create, update: if (isAdmin() && sameAgency(request.resource.data))
+      allow read: if signedIn() && (resource == null || isSuperAdmin() || owns(resource.data));
+      allow create, update: if isSuperAdmin()
         || (owns(request.resource.data) && request.resource.data.companyId == companyId);
-      allow delete: if agencyAdmin(resource.data);
+      allow delete: if isSuperAdmin();
     }
     // The tablet link for each company, keyed by companyId.
     match /visitorKiosks/{companyId} {
-      allow read: if agencyAdmin(resource.data) || owns(resource.data);
-      allow create, update: if (isAdmin() && (isSuperAdmin() || sameAgency(request.resource.data)))
+      allow read: if isSuperAdmin() || owns(resource.data);
+      allow create, update: if isSuperAdmin()
         || (owns(request.resource.data) && request.resource.data.companyId == companyId);
-      allow delete: if agencyAdmin(resource.data);
+      allow delete: if isSuperAdmin();
     }
     // Trial and Paystack subscription per site. Written only by the server.
     match /visitorBilling/{companyId} {
       // A missing record reads as empty, so the dashboard keeps listening until the trial starts.
-      allow read: if signedIn() && (resource == null || agencyAdmin(resource.data) || owns(resource.data));
+      allow read: if signedIn() && (resource == null || isSuperAdmin() || owns(resource.data));
       allow write: if false;
     }
     // Phone QR key, visitor agreement and Slack/Teams/webhook addresses.
@@ -192,29 +174,29 @@ service cloud.firestore {
     match /tasks/{id} {
       // Readable by anyone, so the public company page can show every task in full.
       allow read: if true;
-      allow create: if isAdmin() && sameAgency(request.resource.data);
-      allow delete: if agencyAdmin(resource.data);
-      allow update: if agencyAdmin(resource.data);
+      allow create: if isSuperAdmin();
+      allow delete: if isSuperAdmin();
+      allow update: if isSuperAdmin();
     }
 
     // Creators booked on a campaign. Readable by anyone, like the campaign itself.
     // The client's own people can add a suggested creator to the roster or take one off.
     match /campaignPeople/{id} {
       allow read: if true;
-      allow create: if isAdmin() && sameAgency(request.resource.data);
-      allow update: if (agencyAdmin(resource.data) && sameAgency(request.resource.data))
+      allow create: if isSuperAdmin();
+      allow update: if isSuperAdmin()
         || (owns(resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['onRoster', 'updatedAt']));
-      allow delete: if agencyAdmin(resource.data);
+      allow delete: if isSuperAdmin();
     }
-    // What a creator sent when applying on the shared campaign page: contact details, so agency only.
+    // What a creator sent when applying on the shared campaign page: contact details, so superadmin only.
     // Written only by /api/campaigns/apply.
     match /campaignApplications/{id} {
-      allow read, update, delete: if agencyAdmin(resource.data);
+      allow read, update, delete: if isSuperAdmin();
       allow create: if false;
     }
-    // Where a creator gets paid. Written only by /api/creator; read by them and their agency's admins.
+    // Where a creator gets paid. Written only by /api/creator; read by them and the superadmin.
     match /creatorPayouts/{uid} {
-      allow read: if (signedIn() && request.auth.uid == uid) || agencyAdmin(resource.data);
+      allow read: if (signedIn() && request.auth.uid == uid) || isSuperAdmin();
       allow write: if false;
     }
 
@@ -222,58 +204,58 @@ service cloud.firestore {
     // The client's own people can suggest a written post, edit post text and approve or send it back.
     match /campaignCreatives/{id} {
       allow read: if true;
-      allow create: if (isAdmin() && sameAgency(request.resource.data))
+      allow create: if isSuperAdmin()
         || (owns(request.resource.data) && request.resource.data.type == 'text' && request.resource.data.status == 'Draft');
-      allow update: if (agencyAdmin(resource.data) && sameAgency(request.resource.data))
+      allow update: if isSuperAdmin()
         || (owns(resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'body', 'updatedAt'])
           && request.resource.data.status in ['Draft', 'Ready for your review', 'Changes requested', 'Approved', 'In review', 'Changes needed']);
-      allow delete: if agencyAdmin(resource.data);
+      allow delete: if isSuperAdmin();
     }
 
-    // Task discussions are agency notes.
+    // Task discussions are internal notes.
     match /comments/{id} {
-      allow read: if agencyAdmin(resource.data);
-      allow create: if isAdmin() && sameAgency(request.resource.data);
-      allow update: if agencyAdmin(resource.data) && sameAgency(request.resource.data);
-      allow delete: if agencyAdmin(resource.data);
+      allow read: if isSuperAdmin();
+      allow create: if isSuperAdmin();
+      allow update: if isSuperAdmin();
+      allow delete: if isSuperAdmin();
     }
-    // The shared conversation between a company's people and the agency.
+    // The shared conversation between a company's people and VisualCNS.
     match /companyMessages/{id} {
-      allow read: if agencyAdmin(resource.data) || owns(resource.data);
-      allow create: if (agencyAdmin(request.resource.data) || owns(request.resource.data))
+      allow read: if isSuperAdmin() || owns(resource.data);
+      allow create: if (isSuperAdmin() || owns(request.resource.data))
         && request.resource.data.authorUid == request.auth.uid
         && request.resource.data.body is string
         && request.resource.data.body.size() > 0
         && request.resource.data.body.size() <= 2000
-        && request.resource.data.side in ['agency', 'company'];
+        && request.resource.data.side in ['agency', 'platform', 'company'];
       allow update: if false;
-      allow delete: if agencyAdmin(resource.data);
+      allow delete: if isSuperAdmin();
     }
-    // Feedback from the public form at /feedback. Saved by /api/feedback; read by VisualCNS admins at /admin/feedback.
+    // Feedback from the public form at /feedback. Saved by /api/feedback; read by the superadmin at /admin/feedback.
     match /feedback/{id} {
-      allow read, delete: if isSuperAdmin() || (isAdmin() && agencyId() == 'visualcns');
+      allow read, delete: if isSuperAdmin();
       allow create, update: if false;
     }
     // Public page views, written only by /api/visits through the admin SDK.
     match /siteVisits/{id} {
-      allow read, delete: if isSuperAdmin() || (isAdmin() && agencyId() == 'visualcns');
+      allow read, delete: if isSuperAdmin();
       allow create, update: if false;
     }
     match /documents/{id} {
-      allow read: if agencyAdmin(resource.data) || owns(resource.data)
+      allow read: if isSuperAdmin() || owns(resource.data)
         || (signedIn() && request.auth.uid in resource.data.get('sharedWithUserIds', []));
       // Clients can add files to their own company page and delete the ones they added.
-      allow create: if (isAdmin() && sameAgency(request.resource.data))
+      allow create: if isSuperAdmin()
         || (owns(request.resource.data) && request.resource.data.get('uploadedBy', '') == request.auth.uid);
-      allow update: if agencyAdmin(resource.data) && sameAgency(request.resource.data);
-      allow delete: if agencyAdmin(resource.data)
+      allow update: if isSuperAdmin();
+      allow delete: if isSuperAdmin()
         || (owns(resource.data) && resource.data.get('uploadedBy', '') == request.auth.uid);
     }
 
     match /emailMessages/{id} {
-      // Companies see emails belonging to their own company; agency admins see the agency's.
-      allow read: if agencyAdmin(resource.data) || owns(resource.data);
-      allow create: if (isAdmin() && sameAgency(request.resource.data)) || (owns(request.resource.data)
+      // Companies see emails belonging to their own company; the superadmin sees all.
+      allow read: if isSuperAdmin() || owns(resource.data);
+      allow create: if isSuperAdmin() || (owns(request.resource.data)
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.keys().hasOnly([
           'id', 'companyId', 'createdBy', 'providerId', 'to', 'subject',
@@ -287,59 +269,53 @@ service cloud.firestore {
         && request.resource.data.to is string
         && request.resource.data.subject is string
         && request.resource.data.createdAt is string);
-      allow update: if (agencyAdmin(resource.data) && sameAgency(request.resource.data))
+      allow update: if isSuperAdmin()
         || (owns(resource.data)
-          && sameAgency(request.resource.data)
           && request.resource.data.companyId == resource.data.companyId
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['trashedAt']));
-      allow delete: if agencyAdmin(resource.data) || owns(resource.data);
+      allow delete: if isSuperAdmin() || owns(resource.data);
     }
 
     match /emailLists/{id} {
-      allow read, delete: if agencyAdmin(resource.data) || owns(resource.data);
-      allow create: if (isAdmin() && sameAgency(request.resource.data)) || (owns(request.resource.data) && request.resource.data.get('companyId', '') != '');
-      allow update: if (agencyAdmin(resource.data) || owns(resource.data)) && sameAgency(request.resource.data) && request.resource.data.companyId == resource.data.companyId;
+      allow read, delete: if isSuperAdmin() || owns(resource.data);
+      allow create: if isSuperAdmin() || (owns(request.resource.data) && request.resource.data.get('companyId', '') != '');
+      allow update: if (isSuperAdmin() || owns(resource.data)) && request.resource.data.companyId == resource.data.companyId;
     }
 
     // A compose-in-progress belongs to the person who started it, scoped by
-    // companyId like the sent messages. Admins can reach the whole team's drafts.
+    // companyId like the sent messages. The superadmin can reach them all.
     match /emailDrafts/{id} {
-      allow read: if agencyAdmin(resource.data) || owns(resource.data);
-      allow create: if (isAdmin() && sameAgency(request.resource.data)) || (owns(request.resource.data) && request.resource.data.createdBy == request.auth.uid);
-      allow update: if (agencyAdmin(resource.data) && sameAgency(request.resource.data)) || (owns(resource.data) && sameAgency(request.resource.data) && request.resource.data.companyId == resource.data.companyId);
-      allow delete: if agencyAdmin(resource.data) || owns(resource.data);
+      allow read: if isSuperAdmin() || owns(resource.data);
+      allow create: if isSuperAdmin() || (owns(request.resource.data) && request.resource.data.createdBy == request.auth.uid);
+      allow update: if isSuperAdmin() || (owns(resource.data) && request.resource.data.companyId == resource.data.companyId);
+      allow delete: if isSuperAdmin() || owns(resource.data);
     }
 
-    // Notes without a companyId are shared across the agency. Company notes are
-    // limited to that company's people and the agency admins who manage them.
+    // Notes without a companyId are the superadmin's. Company notes are
+    // limited to that company's people and the superadmin.
     // A shared note can be opened by anyone with its link, read only.
     match /notes/{id} {
       allow get: if resource.data.get('shareEnabled', false) == true;
-      allow read, delete: if sameAgency(resource.data)
-        && (agencyAdmin(resource.data) || owns(resource.data));
-      allow create: if sameAgency(request.resource.data)
-        && request.resource.data.createdBy == request.auth.uid
-        && (agencyAdmin(request.resource.data) || owns(request.resource.data));
-      allow update: if sameAgency(resource.data) && sameAgency(request.resource.data)
-        && request.resource.data.agencyId == resource.data.agencyId
-        && request.resource.data.get('companyId', '') == resource.data.get('companyId', '')
-        && (agencyAdmin(resource.data) || owns(resource.data))
+      allow read, delete: if (isSuperAdmin() || owns(resource.data));
+      allow create: if request.resource.data.createdBy == request.auth.uid
+        && (isSuperAdmin() || owns(request.resource.data));
+      allow update: if request.resource.data.get('companyId', '') == resource.data.get('companyId', '')
+        && (isSuperAdmin() || owns(resource.data))
         && request.resource.data.createdBy == resource.data.createdBy;
     }
 
-    // Sales pipeline. Agency admins only; a lead is not a user or client until won.
+    // Sales pipeline. Superadmin only; a lead is not a user or client until won.
     match /leads/{id} {
-      allow read, delete: if agencyAdmin(resource.data);
-      allow create: if isAdmin() && sameAgency(request.resource.data) && request.resource.data.createdBy == request.auth.uid;
-      allow update: if agencyAdmin(resource.data) && sameAgency(request.resource.data)
-        && request.resource.data.agencyId == resource.data.agencyId
+      allow read, delete: if isSuperAdmin();
+      allow create: if isSuperAdmin() && request.resource.data.createdBy == request.auth.uid;
+      allow update: if isSuperAdmin()
         && request.resource.data.createdBy == resource.data.createdBy;
     }
 
     // Immutable audit entries for task and lead status transitions.
     match /statusEvents/{id} {
-      allow read: if agencyAdmin(resource.data);
-      allow create: if isAdmin() && sameAgency(request.resource.data)
+      allow read: if isSuperAdmin();
+      allow create: if isSuperAdmin()
         && request.resource.data.changedBy == request.auth.uid
         && request.resource.data.entityType in ['task', 'lead']
         && request.resource.data.entityId is string
@@ -349,21 +325,20 @@ service cloud.firestore {
     }
 
     match /hiddenReceivedEmails/{id} {
-      allow read: if agencyAdmin(resource.data) || owns(resource.data);
-      allow create: if (isAdmin() && sameAgency(request.resource.data))
+      allow read: if isSuperAdmin() || owns(resource.data);
+      allow create: if isSuperAdmin()
         || (owns(request.resource.data) && request.resource.data.createdBy == request.auth.uid);
-      allow update: if (agencyAdmin(resource.data) || owns(resource.data))
-        && sameAgency(request.resource.data)
+      allow update: if (isSuperAdmin() || owns(resource.data))
         && request.resource.data.companyId == resource.data.companyId
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['trashedAt', 'message', 'hiddenAt']);
-      allow delete: if agencyAdmin(resource.data) || owns(resource.data);
+      allow delete: if isSuperAdmin() || owns(resource.data);
     }
 
-    // Scoped by companyId so each company can manage its own templates and agency admins can manage all.
+    // Scoped by companyId so each company can manage its own templates and the superadmin can manage all.
     match /emailTemplates/{id} {
-      allow read, delete: if agencyAdmin(resource.data) || owns(resource.data);
-      allow create: if (isAdmin() && sameAgency(request.resource.data)) || (owns(request.resource.data) && request.resource.data.get('companyId', '') != '');
-      allow update: if (agencyAdmin(resource.data) || owns(resource.data)) && sameAgency(request.resource.data) && request.resource.data.companyId == resource.data.companyId;
+      allow read, delete: if isSuperAdmin() || owns(resource.data);
+      allow create: if isSuperAdmin() || (owns(request.resource.data) && request.resource.data.get('companyId', '') != '');
+      allow update: if (isSuperAdmin() || owns(resource.data)) && request.resource.data.companyId == resource.data.companyId;
     }
 
     // Marketing unsubscribe records are written and read only by server routes
@@ -385,33 +360,33 @@ service cloud.firestore {
     // Agent operations are surfaced through server routes so raw prompts and
     // tool metadata never become browser-readable by default.
     match /agentRuns/{id} {
-      allow read: if agencyAdmin(resource.data);
+      allow read: if isSuperAdmin();
       allow write: if false;
-      match /events/{eventId} { allow read: if agencyAdmin(get(/databases/$(database)/documents/agentRuns/$(id)).data); allow write: if false; }
+      match /events/{eventId} { allow read: if isSuperAdmin(); allow write: if false; }
     }
     match /agentAdoptionEvents/{id} { allow read, write: if false; }
     match /agentJobs/{id} { allow read, write: if false; }
     match /agentMemories/{id} {
-      allow read: if agencyAdmin(resource.data);
-      allow create: if isAdmin() && sameAgency(request.resource.data);
-      allow update: if agencyAdmin(resource.data) && sameAgency(request.resource.data);
-      allow delete: if agencyAdmin(resource.data);
+      allow read: if isSuperAdmin();
+      allow create: if isSuperAdmin();
+      allow update: if isSuperAdmin();
+      allow delete: if isSuperAdmin();
     }
 
     // Keep legacy single-document links. Anonymous collection browsing is closed.
     match /invoices/{id} {
-      allow get: if agencyAdmin(resource.data) || resource.data.status != 'draft' || resource.data.get('shareEnabled', false) == true;
-      allow list: if agencyAdmin(resource.data) || resource.data.status != 'draft';
-      allow create: if isAdmin() && sameAgency(request.resource.data);
-      allow update: if agencyAdmin(resource.data) && sameAgency(request.resource.data);
-      allow delete: if agencyAdmin(resource.data);
+      allow get: if isSuperAdmin() || resource.data.status != 'draft' || resource.data.get('shareEnabled', false) == true;
+      allow list: if isSuperAdmin() || resource.data.status != 'draft';
+      allow create: if isSuperAdmin();
+      allow update: if isSuperAdmin();
+      allow delete: if isSuperAdmin();
     }
     match /contracts/{id} {
-      allow get: if agencyAdmin(resource.data) || resource.data.status != 'draft';
-      allow list: if agencyAdmin(resource.data) || resource.data.status != 'draft';
-      allow create: if isAdmin() && sameAgency(request.resource.data);
-      allow update: if agencyAdmin(resource.data) && sameAgency(request.resource.data);
-      allow delete: if agencyAdmin(resource.data);
+      allow get: if isSuperAdmin() || resource.data.status != 'draft';
+      allow list: if isSuperAdmin() || resource.data.status != 'draft';
+      allow create: if isSuperAdmin();
+      allow update: if isSuperAdmin();
+      allow delete: if isSuperAdmin();
     }
     // Written documents sent to a company: proposals, statements of work,
     // briefs. Drafts stay internal; a sent document is readable by its own
@@ -420,13 +395,13 @@ service cloud.firestore {
       // Public is the visibility switch: a public document reaches the client and the
       // no-account share link whatever its draft status. Non-public documents only ever
       // reach their own client once sent.
-      allow get: if agencyAdmin(resource.data) || resource.data.get('shareEnabled', false) == true || (owns(resource.data) && resource.data.status != 'draft');
-      allow list: if agencyAdmin(resource.data)
+      allow get: if isSuperAdmin() || resource.data.get('shareEnabled', false) == true || (owns(resource.data) && resource.data.status != 'draft');
+      allow list: if isSuperAdmin()
         || resource.data.get('shareEnabled', false) == true
         || (owns(resource.data) && resource.data.get('shareEnabled', false) == true);
-      allow create: if isAdmin() && sameAgency(request.resource.data);
-      allow update: if agencyAdmin(resource.data) && sameAgency(request.resource.data);
-      allow delete: if agencyAdmin(resource.data);
+      allow create: if isSuperAdmin();
+      allow update: if isSuperAdmin();
+      allow delete: if isSuperAdmin();
     }
 
     // One conversation transcript per signed-in account. The agent stores no
@@ -511,7 +486,7 @@ service cloud.firestore {
       allow delete: if jujuAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
     }
 
-    // Custom domains: domains/{name} = { companyId, agencyId, siteSlug, status }. The builder
+    // Custom domains: domains/{name} = { companyId, siteSlug, status }. The builder
     // looks a domain up by name without signing in; only the visualcns server (admin SDK) writes.
     match /domains/{name} {
       allow get: if true;

@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
     const user = (await db.collection("users").doc(decoded.uid).get()).data() || {}
     if (user.role !== "superadmin") throw new Error("Admin access required")
     const agencyId = requireAgencyId(user)
-    const usage = (await db.collection("agencyUsage").doc(agencyId).get()).data() || {}
+    const usage = (await db.collection("platform").doc("usage").get()).data() || {}
     return NextResponse.json({ agencyId, usage })
   } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Usage lookup failed" }, { status: 403 }) }
 }

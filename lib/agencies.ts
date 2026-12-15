@@ -1,7 +1,6 @@
 import { doc, getDoc, setDoc, Timestamp } from "firebase/firestore"
 
 import { db } from "./firebase"
-import { getCurrentAgencyId } from "./agency-scope"
 
 export type AgencyStatus = "trial" | "active" | "past_due" | "suspended"
 
@@ -20,15 +19,14 @@ export interface Agency {
   updatedAt?: Timestamp
 }
 
-export async function getAgency(id?: string): Promise<Agency | null> {
-  const agencyId = id || await getCurrentAgencyId()
-  const snapshot = await getDoc(doc(db, "agencies", agencyId))
+/** The platform's own name, logo and sender address, in platform/settings. Superadmin only. */
+export async function getAgency(): Promise<Agency | null> {
+  const snapshot = await getDoc(doc(db, "platform", "settings"))
   return snapshot.exists() ? ({ ...(snapshot.data() as object), id: snapshot.id } as Agency) : null
 }
 
 export async function ensureCurrentAgency(name: string): Promise<Agency> {
-  const agencyId = await getCurrentAgencyId()
-  const ref = doc(db, "agencies", agencyId)
+  const ref = doc(db, "platform", "settings")
   const existing = await getDoc(ref)
   const now = Timestamp.now()
   const data = {
@@ -39,10 +37,9 @@ export async function ensureCurrentAgency(name: string): Promise<Agency> {
     updatedAt: now,
   }
   await setDoc(ref, data, { merge: true })
-  return { ...(existing.data() as object), ...data, id: agencyId } as Agency
+  return { ...(existing.data() as object), ...data, id: ref.id } as Agency
 }
 
 export async function updateCurrentAgency(data: Partial<Omit<Agency, "id" | "createdAt">>): Promise<void> {
-  const agencyId = await getCurrentAgencyId()
-  await setDoc(doc(db, "agencies", agencyId), { ...data, updatedAt: Timestamp.now() }, { merge: true })
+  await setDoc(doc(db, "platform", "settings"), { ...data, updatedAt: Timestamp.now() }, { merge: true })
 }

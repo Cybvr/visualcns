@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
   if (owner.empty) return NextResponse.json({ error: "Agency profile unavailable" }, { status: 404 })
 
   const data = owner.docs[0].data()
-  const agency = (await db.collection("agencies").doc(agencyId).get()).data()
+  const agency = (await db.collection("platform").doc("settings").get()).data()
   return NextResponse.json({ profile: {
     name: agency?.name || data.name || "",
     logoUrl: agency?.logoUrl || data.logoUrl || "",
