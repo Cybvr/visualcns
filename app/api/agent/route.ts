@@ -877,7 +877,6 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
   if (!userData?.role) throw new Error("Your account setup is incomplete.")
 
   const isAdmin = userData?.role === "superadmin"
-  const isSuperAdmin = userData?.role === "superadmin"
   // A client's lookups stay inside one company: the one whose page the chat is on, when
   // they work there, else their own. The page's id comes from the browser, so it's checked.
   const ownCompanyId = worksAt(userData, pageCompanyId) ? pageCompanyId : typeof userData?.companyId === "string" ? userData.companyId : ""

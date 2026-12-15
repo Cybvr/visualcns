@@ -1,4 +1,4 @@
-import { collection, deleteDoc, doc, onSnapshot, query, setDoc, where, writeBatch } from "firebase/firestore"
+import { collection, deleteDoc, doc, onSnapshot, query, setDoc, writeBatch } from "firebase/firestore"
 
 import { db } from "./firebase"
 import { tsToMillis } from "./tasks"
