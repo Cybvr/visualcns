@@ -52,6 +52,7 @@ export async function GET(request: NextRequest) {
     const stored = await readGoogleConnections(companyId)
     return NextResponse.json({
       configured: googleMarketingConfigured(),
+      canManage: access.role === "manager",
       connections: GOOGLE_SERVICES.map((key) => connectionView(key, stored[key])),
       ...(access.role === "manager" ? { websiteAnalyticsEmail: access.org.websiteAnalyticsEmail || null } : {}),
     })

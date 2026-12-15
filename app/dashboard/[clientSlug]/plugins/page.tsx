@@ -1,6 +1,6 @@
 import { PluginsView } from "@/components/company/plugins-view"
 
-/** A prototype of the company's installed connectors and skills. */
+/** The services a company has connected. */
 export default function PluginsPage() {
   return <PluginsView />
 }

@@ -1,268 +1,209 @@
 "use client"
 
-import { useState, type ComponentType } from "react"
-import {
-  ArrowRight,
-  Asterisk,
-  BadgeCheck,
-  Blocks,
-  ChevronDown,
-  FileText,
-  MoreHorizontal,
-  Orbit,
-  Plus,
-  Search,
-  SlidersHorizontal,
-  Sparkles,
-  X,
-} from "lucide-react"
+import { useCallback, useEffect, useState } from "react"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { ChartNoAxesColumn, MoreHorizontal } from "lucide-react"
 import { toast } from "sonner"
 
-import { EmptySearchState } from "@/components/dashboard/empty-state"
+import { useAuth } from "@/components/auth-provider"
+import { useCompanyPage } from "@/components/company/company-page-context"
 import { SectionHeader } from "@/components/dashboard/section-header"
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Input } from "@/components/ui/input"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 
-type PluginKind = "connector" | "skill"
-type PluginStatus = "connected" | "expired" | "active"
-type PluginIconKey = "apollo" | "hubspot" | "notion" | "skill"
+type Connection = { service: string; connected: boolean; email?: string; resourceId?: string; resourceLabel?: string }
+type Option = { id: string; label: string }
 
-type Plugin = {
-  id: string
-  name: string
-  kind: PluginKind
-  author: string
-  status: PluginStatus
-  icon: PluginIconKey
-  tone: string
-  verified?: boolean
+/** What Google's sign-in sent back, in ?google= on the return address. */
+const RETURN_MESSAGES: Record<string, string> = {
+  cancelled: "Google sign-in was cancelled.",
+  expired: "The Google sign-in took too long. Try again.",
+  error: "Couldn't connect Google. Try again.",
 }
 
-const PLUGIN_ICONS: Record<PluginIconKey, ComponentType<{ className?: string }>> = {
-  apollo: Asterisk,
-  hubspot: Orbit,
-  notion: FileText,
-  skill: Sparkles,
-}
+const message = (error: unknown, fallback: string) => error instanceof Error ? error.message : fallback
 
-const KIND_LABELS: Record<PluginKind, string> = {
-  connector: "Connector",
-  skill: "Skill",
-}
-
-const STATUS_META: Record<PluginStatus, { label: string; className: string }> = {
-  connected: { label: "Connected", className: "bg-emerald-500/15 text-emerald-700" },
-  expired: { label: "Sign-in expired", className: "bg-amber-500/15 text-amber-700" },
-  active: { label: "Active", className: "bg-emerald-500/15 text-emerald-700" },
-}
-
-const INITIAL_PLUGINS: Plugin[] = [
-  { id: "apollo", name: "Apollo.io", kind: "connector", author: "Apollo.io", status: "expired", icon: "apollo", tone: "bg-[#ffcb05] text-[#161616]", verified: true },
-  { id: "hubspot", name: "HubSpot", kind: "connector", author: "HubSpot", status: "connected", icon: "hubspot", tone: "bg-[#ff7a59] text-white", verified: true },
-  { id: "notion", name: "Notion", kind: "connector", author: "Notion", status: "connected", icon: "notion", tone: "bg-[#161616] text-white", verified: true },
-  { id: "brief-writer", name: "Brief writer", kind: "skill", author: "VisualCNS", status: "active", icon: "skill", tone: "bg-violet-500/15 text-violet-700", verified: true },
-  { id: "follow-up", name: "Follow-up drafts", kind: "skill", author: "VisualCNS", status: "active", icon: "skill", tone: "bg-sky-500/15 text-sky-700" },
-]
-
-/** Prototype of the company's Plugins page: local data and interactions only. */
+/** The company's connected services. Google Analytics connects here; its numbers show on Marketing > Analytics. */
 export function PluginsView() {
-  const [plugins, setPlugins] = useState(INITIAL_PLUGINS)
-  const [query, setQuery] = useState("")
-  const [tab, setTab] = useState<"all" | PluginKind>("all")
-  const [attentionOnly, setAttentionOnly] = useState(false)
+  const { company, sectionHref } = useCompanyPage()
+  const { user } = useAuth()
+  const pathname = usePathname()
+  const [connection, setConnection] = useState<Connection | null>(null)
+  const [canManage, setCanManage] = useState(false)
+  const [options, setOptions] = useState<Option[] | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  const [confirming, setConfirming] = useState(false)
 
-  const term = query.trim().toLowerCase()
-  const visible = plugins.filter((plugin) => {
-    if (tab !== "all" && plugin.kind !== tab) return false
-    if (attentionOnly && plugin.status !== "expired") return false
-    if (!term) return true
-    return [plugin.name, plugin.author, KIND_LABELS[plugin.kind]].join(" ").toLowerCase().includes(term)
-  })
+  const request = useCallback(async (url: string, init: RequestInit = {}) => {
+    if (!user) throw new Error("Please sign in again.")
+    const response = await fetch(url, { ...init, cache: "no-store", headers: { Authorization: `Bearer ${await user.getIdToken()}`, "Content-Type": "application/json" } })
+    const data = await response.json().catch(() => ({}))
+    if (!response.ok) throw new Error(data.error || "Something went wrong. Try again.")
+    return data
+  }, [user])
 
-  function showAll() {
-    setQuery("")
-    setTab("all")
-    setAttentionOnly(false)
+  const resources = `/api/google/resources?companyId=${encodeURIComponent(company.id)}`
+
+  const load = useCallback(async () => {
+    if (!user) { setLoading(false); return }
+    setLoading(true)
+    setError("")
+    setOptions(null)
+    try {
+      const data = await request(resources)
+      const analytics = (data.connections as Connection[]).find((item) => item.service === "ga4") ?? null
+      setConnection(analytics)
+      setCanManage(data.canManage === true)
+      // Signed in but no website chosen yet: go straight to the choice.
+      if (data.canManage && analytics?.connected && !analytics.resourceId) {
+        // A lapsed sign-in must not hide the row: its menu is where they sign in again.
+        await request(`${resources}&service=ga4&list=1`)
+          .then((list) => setOptions(list.options))
+          .catch((reason) => toast.error(message(reason, "Couldn't load your websites.")))
+      }
+    } catch (reason) {
+      setError(message(reason, "Couldn't load your plugins."))
+    } finally {
+      setLoading(false)
+    }
+  }, [user, request, resources])
+
+  useEffect(() => { void load() }, [load])
+
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    const result = url.searchParams.get("google")
+    if (!result) return
+    if (result === "connected") toast.success("Google connected.")
+    else toast.error(RETURN_MESSAGES[result] ?? RETURN_MESSAGES.error)
+    url.searchParams.delete("google")
+    url.searchParams.delete("service")
+    window.history.replaceState(window.history.state, "", url)
+  }, [])
+
+  async function run(action: () => Promise<void>, fallback: string) {
+    setBusy(true)
+    try { await action() } catch (reason) { toast.error(message(reason, fallback)) } finally { setBusy(false) }
   }
 
-  function reconnect(plugin: Plugin) {
-    setPlugins((current) => current.map((item) => item.id === plugin.id ? { ...item, status: "connected" } : item))
-    toast.success(`${plugin.name} reconnected.`)
-  }
+  const connect = () => run(async () => {
+    const data = await request("/api/google/connect", { method: "POST", body: JSON.stringify({ companyId: company.id, service: "ga4", returnTo: pathname }) })
+    window.location.assign(data.url)
+  }, "Couldn't connect Google.")
 
-  function remove(plugin: Plugin) {
-    setPlugins((current) => current.filter((item) => item.id !== plugin.id))
-    toast.success(`${plugin.name} removed.`)
-  }
+  const changeWebsite = () => run(async () => {
+    setOptions((await request(`${resources}&service=ga4&list=1`)).options)
+  }, "Couldn't load your websites.")
+
+  const pick = (id: string) => run(async () => {
+    const option = options?.find((item) => item.id === id)
+    if (!option) return
+    await request("/api/google/resources", { method: "POST", body: JSON.stringify({ companyId: company.id, service: "ga4", resourceId: option.id, resourceLabel: option.label }) })
+    toast.success("Website saved.")
+    await load()
+  }, "Couldn't save the website.")
+
+  const disconnect = () => run(async () => {
+    await request("/api/google/resources", { method: "DELETE", body: JSON.stringify({ companyId: company.id, service: "ga4" }) })
+    setConfirming(false)
+    toast.success("Google Analytics disconnected.")
+    await load()
+  }, "Couldn't disconnect Google Analytics.")
+
+  const connected = Boolean(connection?.connected)
+  const ready = connected && Boolean(connection?.resourceId)
 
   return (
     <div className="w-full pb-8 pt-1">
-      <div className="flex items-center gap-2">
-        <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search"
-            aria-label="Search plugins"
-            className="h-11 rounded-xl border-0 bg-muted/50 pl-9 pr-9 [&::-webkit-search-cancel-button]:hidden focus-visible:ring-2 focus-visible:ring-ring"
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => setQuery("")}
-              aria-label="Clear search"
-              className="absolute right-2 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <X className="size-4" aria-hidden="true" />
-            </button>
-          )}
-        </div>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button type="button" variant="ghost" size="icon" className="size-9 shrink-0 rounded-lg text-muted-foreground hover:text-foreground" aria-label="Plugins options" title="Plugins options">
-              <MoreHorizontal className="size-4" aria-hidden="true" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
-            <DropdownMenuItem onSelect={() => toast("Plugin settings are part of this prototype.")}>Plugin settings</DropdownMenuItem>
-            <DropdownMenuItem onSelect={showAll}>Show all plugins</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Tabs value={tab} onValueChange={(value) => setTab(value as "all" | PluginKind)} className="w-fit gap-0">
-          <TabsList aria-label="Plugin type" className="h-9 bg-muted">
-            <TabsTrigger value="all" className="px-3">All</TabsTrigger>
-            <TabsTrigger value="connector" className="px-3">Connectors</TabsTrigger>
-            <TabsTrigger value="skill" className="px-3">Skills</TabsTrigger>
-          </TabsList>
-        </Tabs>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label="Show only plugins that need attention"
-          title="Show only plugins that need attention"
-          aria-pressed={attentionOnly}
-          onClick={() => setAttentionOnly((current) => !current)}
-          className={cn("size-9 shrink-0 rounded-lg text-muted-foreground hover:text-foreground", attentionOnly && "bg-muted text-foreground")}
-        >
-          <SlidersHorizontal className="size-4" aria-hidden="true" />
-        </Button>
-        <div className="ml-auto">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button type="button" variant="outline" className="h-9 gap-1.5 px-3">
-                <Plus className="size-4" aria-hidden="true" />
-                Add
-                <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuLabel>Add a plugin</DropdownMenuLabel>
-              <DropdownMenuItem onSelect={() => { setTab("connector"); setQuery(""); setAttentionOnly(false) }}>
-                <Blocks className="size-4" aria-hidden="true" />
-                Browse connectors
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => { setTab("skill"); setQuery(""); setAttentionOnly(false) }}>
-                <Sparkles className="size-4" aria-hidden="true" />
-                Browse skills
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => toast("The plugin directory is part of this prototype.")}>Browse all plugins</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </div>
-
-      <section aria-labelledby="your-plugins" className="mt-7">
-        <SectionHeader title="Your plugins" id="your-plugins">
-          <button
-            type="button"
-            onClick={showAll}
-            className="flex items-center gap-1.5 rounded-sm text-sm font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            Show all
-            <ArrowRight className="size-4" aria-hidden="true" />
-          </button>
-        </SectionHeader>
-
-        {visible.length === 0 ? (
-          <EmptySearchState
-            className="mt-3"
-            label={plugins.length === 0 ? "No plugins installed yet. Add one to get started." : "No plugins match your search or filters."}
-          />
+      <section aria-labelledby="your-plugins">
+        <SectionHeader title="Your plugins" id="your-plugins" />
+        {loading ? (
+          <Skeleton className="mt-3 h-[73px] w-full" />
+        ) : error ? (
+          <div role="alert" className="mt-3 rounded-lg border border-destructive/30 p-4 text-sm text-destructive">
+            {error} <button type="button" className="ml-2 underline" onClick={() => void load()}>Try again</button>
+          </div>
         ) : (
           <ul className="mt-3 divide-y divide-border border-y border-border">
-            {visible.map((plugin) => {
-              const Icon = PLUGIN_ICONS[plugin.icon]
-              const status = STATUS_META[plugin.status]
-              return (
-                <li key={plugin.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center">
-                  <div className="flex min-w-0 flex-1 items-start gap-3">
-                    <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", plugin.tone)} aria-hidden="true">
-                      <Icon className="size-5" />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="flex min-w-0 items-center gap-1.5">
-                        <span className="truncate text-sm font-semibold text-foreground">{plugin.name}</span>
-                        {plugin.verified && <BadgeCheck className="size-4 shrink-0 text-foreground" aria-label="Verified" />}
-                      </div>
-                      <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                        {KIND_LABELS[plugin.kind]} · By {plugin.author}
-                      </p>
-                    </div>
+            <li className="py-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <div className="flex min-w-0 flex-1 items-start gap-3">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#f9ab00] text-[#161616]" aria-hidden="true">
+                    <ChartNoAxesColumn className="size-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-foreground">Google Analytics</p>
+                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                      {connected ? [connection?.resourceLabel, connection?.email].filter(Boolean).join(" · ") || "Signed in with Google" : "See who visits your website."}
+                    </p>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2 self-end sm:self-auto">
-                    <Badge variant="secondary" className={cn("border-transparent", status.className)}>{status.label}</Badge>
-                    {plugin.status === "expired" && (
-                      <Button type="button" size="sm" variant="secondary" onClick={() => reconnect(plugin)} className="h-8 px-3">
-                        Reconnect
-                      </Button>
-                    )}
+                </div>
+                <div className="flex shrink-0 items-center gap-2 self-end sm:self-auto">
+                  {connected && (
+                    <Badge variant="secondary" className={cn("border-transparent", ready ? "bg-emerald-500/15 text-emerald-700" : "bg-amber-500/15 text-amber-700")}>
+                      {ready ? "Connected" : "Choose a website"}
+                    </Badge>
+                  )}
+                  {!connected && (canManage
+                    ? <Button type="button" size="sm" disabled={busy} onClick={() => void connect()}>Connect</Button>
+                    : <span className="text-xs text-muted-foreground">Ask a company admin to connect this.</span>)}
+                  {connected && (ready || canManage) && (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="size-8 rounded-lg text-muted-foreground hover:text-foreground"
-                          aria-label={`More options for ${plugin.name}`}
-                          title={`More options for ${plugin.name}`}
-                        >
+                        <Button type="button" variant="ghost" size="icon" disabled={busy} className="size-8 rounded-lg text-muted-foreground hover:text-foreground" aria-label="More options for Google Analytics" title="More options for Google Analytics">
                           <MoreHorizontal className="size-4" aria-hidden="true" />
                         </Button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-44">
-                        {plugin.status === "expired" && (
-                          <DropdownMenuItem onSelect={() => reconnect(plugin)}>Reconnect</DropdownMenuItem>
-                        )}
-                        <DropdownMenuItem onSelect={() => toast("Plugin settings are part of this prototype.")}>Settings</DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem variant="destructive" onSelect={() => remove(plugin)}>Remove plugin</DropdownMenuItem>
+                      <DropdownMenuContent align="end" className="w-48">
+                        {ready && <DropdownMenuItem asChild><Link href={sectionHref("analytics")}>View analytics</Link></DropdownMenuItem>}
+                        {canManage && <>
+                          {ready && <DropdownMenuItem onSelect={() => void changeWebsite()}>Change website</DropdownMenuItem>}
+                          <DropdownMenuItem onSelect={() => void connect()}>Use another account</DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem variant="destructive" onSelect={() => setConfirming(true)}>Disconnect</DropdownMenuItem>
+                        </>}
                       </DropdownMenuContent>
                     </DropdownMenu>
-                  </div>
-                </li>
-              )
-            })}
+                  )}
+                </div>
+              </div>
+              {canManage && connected && options && (
+                <div className="mt-4 sm:pl-[52px]">
+                  {options.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">No websites found. Check that this Google account can see {company.name}&apos;s Google Analytics, or use another account.</p>
+                  ) : (
+                    <Select disabled={busy} value={connection?.resourceId} onValueChange={(id) => void pick(id)}>
+                      <SelectTrigger aria-label="Website" className="w-full max-w-sm"><SelectValue placeholder="Select a website" /></SelectTrigger>
+                      <SelectContent>{options.map((option) => <SelectItem key={option.id} value={option.id}>{option.label}</SelectItem>)}</SelectContent>
+                    </Select>
+                  )}
+                </div>
+              )}
+            </li>
           </ul>
         )}
       </section>
+
+      <AlertDialog open={confirming} onOpenChange={(open) => { if (!busy) setConfirming(open) }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Disconnect Google Analytics?</AlertDialogTitle>
+            <AlertDialogDescription>Website numbers and monthly reports stop for {company.name}. Nothing is deleted in Google, and you can connect again anytime.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busy}>Keep connected</AlertDialogCancel>
+            <AlertDialogAction disabled={busy} onClick={(event) => { event.preventDefault(); void disconnect() }}>{busy ? "Disconnecting…" : "Disconnect"}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
