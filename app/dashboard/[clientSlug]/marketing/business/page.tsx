@@ -83,7 +83,7 @@ export default function BusinessPage() {
       {/* The Google listing is for the company's own people and VisualCNS; everyone else gets just the links. */}
       <div className="mb-8 mt-6">
         {canSeeVisitors ? (
-          <GoogleBusinessCard companyId={company.id} about={companyAbout(company)} links={quickActions} onSaveAbout={admin?.onUpdateCompany} promo={promo} />
+          <GoogleBusinessCard companyId={company.id} about={companyAbout(company)} pluginsHref={sectionHref("plugins")} links={quickActions} onSaveAbout={admin?.onUpdateCompany} promo={promo} />
         ) : (
           <div className="scrollbar-none -mx-3 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:px-0">
             {quickActions.map(({ label, href, icon: Icon }, index) => (

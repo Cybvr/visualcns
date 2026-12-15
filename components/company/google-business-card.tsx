@@ -2,7 +2,6 @@
 
 import Link from "next/link"
 import { useCallback, useEffect, useState, type ComponentType, type FormEvent, type ReactNode } from "react"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { ArrowLeft, Building2, ChevronRight, Clock, ExternalLink, FileText, Globe, Link2, Linkedin, Loader2, MapPin, MessageCircle, Navigation, Pencil, Phone, Shapes, Star, Store, Tags, Users } from "lucide-react"
 import { toast } from "sonner"
 
@@ -14,7 +13,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { INDUSTRIES } from "@/lib/industries"
 import { COMPANY_SIZES, type CompanyLink } from "@/lib/organizations"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -22,7 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
-import type { GoogleBusinessInfo, GoogleBusinessProfile, GoogleHoursPeriod, GoogleLocationChoice } from "@/lib/social"
+import type { GoogleBusinessInfo, GoogleBusinessProfile, GoogleHoursPeriod } from "@/lib/social"
 import { useSocialRequest } from "@/lib/social-client"
 
 const DAYS = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"]
@@ -96,19 +94,15 @@ const href = (url: string) => (/^(https?:|mailto:|tel:)/i.test(url) ? url : `htt
 /**
  * `links` are the company's own pages (Sites, Brand Kit), shown first in the pill row.
  * `onSaveAbout` saves the company's details in the app; without it the details are read only.
+ * `pluginsHref` is where the listing gets connected.
  * `promo` sits at the end of the Overview tab.
  */
-export function GoogleBusinessCard({ companyId, about, links = [], onSaveAbout, promo }: { companyId: string; about: CompanyAbout; links?: ListingLink[]; onSaveAbout?: (patch: AboutPatch) => Promise<void>; promo?: ReactNode }) {
+export function GoogleBusinessCard({ companyId, about, pluginsHref, links = [], onSaveAbout, promo }: { companyId: string; about: CompanyAbout; pluginsHref: string; links?: ListingLink[]; onSaveAbout?: (patch: AboutPatch) => Promise<void>; promo?: ReactNode }) {
   const companyName = about.name
   const request = useSocialRequest()
   const [info, setInfo] = useState<GoogleBusinessInfo | null>(null)
   const [loading, setLoading] = useState(true)
-  const [connecting, setConnecting] = useState(false)
   const [editing, setEditing] = useState(false)
-  const pathname = usePathname() ?? "/"
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const connection = searchParams.get("connection") || ""
 
   const load = useCallback(async () => {
     try {
@@ -121,30 +115,6 @@ export function GoogleBusinessCard({ companyId, about, links = [], onSaveAbout, 
   }, [companyId, request])
 
   useEffect(() => { void load() }, [load])
-
-  async function connect() {
-    setConnecting(true)
-    try {
-      const { url } = await request<{ url: string }>("connect", { method: "POST", body: { companyId, platform: "google", returnTo: pathname } })
-      window.location.assign(url)
-    } catch (caught) {
-      toast.error(caught instanceof Error ? caught.message : "Couldn't start connecting.")
-      setConnecting(false)
-    }
-  }
-
-  function clearConnection() {
-    const params = new URLSearchParams(searchParams.toString())
-    params.delete("connection")
-    params.delete("social")
-    params.delete("social_reason")
-    const query = params.toString()
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
-  }
-
-  if (connection) {
-    return <ChooseLocation companyId={companyId} connection={connection} onDone={() => { clearConnection(); void load() }} />
-  }
 
   // The layout always shows. Only what comes from Google waits: placeholders while
   // loading, a note on what will appear here until the listing is connected.
@@ -182,9 +152,8 @@ export function GoogleBusinessCard({ companyId, about, links = [], onSaveAbout, 
         [28, 32].map((width) => <Skeleton key={width} className="h-10 shrink-0 rounded-full" style={{ width: `${width * 4}px` }} aria-hidden="true" />)
       ) : configured ? (
         // Nothing to connect until the integration is set up, so the button stays off the row until then.
-        <Button size="lg" variant="outline" className="shrink-0" onClick={() => void connect()} disabled={connecting}>
-          {connecting ? <Loader2 className="animate-spin" /> : <GoogleBusinessLogo className="size-5" />}
-          My Business
+        <Button size="lg" variant="outline" className="shrink-0" asChild>
+          <Link href={pluginsHref}><GoogleBusinessLogo className="size-5" /> {reconnect ? "Reconnect" : "Connect"} Google Business</Link>
         </Button>
       ) : null}
       {phone && (
@@ -441,53 +410,6 @@ function Updates({ profile }: { profile: GoogleBusinessProfile }) {
         </li>
       ))}
     </ul>
-  )
-}
-
-function ChooseLocation({ companyId, connection, onDone }: { companyId: string; connection: string; onDone: () => void }) {
-  const request = useSocialRequest()
-  const [choices, setChoices] = useState<GoogleLocationChoice[] | null>(null)
-  const [error, setError] = useState("")
-  const [picking, setPicking] = useState("")
-
-  useEffect(() => {
-    request<{ choices: GoogleLocationChoice[] }>(`google/pending?companyId=${encodeURIComponent(companyId)}&connection=${encodeURIComponent(connection)}`)
-      .then((result) => setChoices(result.choices))
-      .catch((caught) => setError(caught instanceof Error ? caught.message : "Couldn't load your businesses."))
-  }, [companyId, connection, request])
-
-  async function pick(locationId: string) {
-    setPicking(locationId)
-    try {
-      await request("google/pending", { method: "POST", body: { companyId, connection, locationId } })
-      toast.success("Google Business connected.")
-      onDone()
-    } catch (caught) {
-      toast.error(caught instanceof Error ? caught.message : "Couldn't connect that business.")
-      setPicking("")
-    }
-  }
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Pick your business</CardTitle>
-        <CardDescription>{error || "Your Google account manages more than one business. Pick the one for this company."}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-2">
-        {!choices && !error && <Loader2 className="size-5 animate-spin text-muted-foreground" />}
-        {choices?.map((choice) => (
-          <Button key={choice.id} variant="outline" className="h-auto justify-start py-3 text-left" disabled={Boolean(picking)} onClick={() => void pick(choice.id)}>
-            {picking === choice.id && <Loader2 className="animate-spin" />}
-            <span className="flex min-w-0 flex-col items-start">
-              <span className="truncate">{choice.name}</span>
-              {choice.description && <span className="truncate text-xs text-muted-foreground">{choice.description}</span>}
-            </span>
-          </Button>
-        ))}
-        {error && <Button variant="outline" className="self-start" onClick={onDone}>Close</Button>}
-      </CardContent>
-    </Card>
   )
 }
 

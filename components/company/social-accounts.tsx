@@ -16,13 +16,13 @@ import { cn } from "@/lib/utils"
 
 const RESULT_MESSAGES: Record<string, [ok: boolean, message: string]> = {
   connected: [true, "Account connected."],
-  choose: [true, "Pick which Google Business Profile to connect."],
   cancelled: [false, "Connecting was cancelled."],
   expired: [false, "That link expired. Please try again."],
   error: [false, "Couldn't connect that account."],
 }
 
-const CONNECT_PLATFORMS = SOCIAL_PLATFORMS.filter((platform) => !["threads", "youtube", "tiktok"].includes(platform.key))
+// Google Business connects from Plugins, where its listing can be picked.
+const CONNECT_PLATFORMS = SOCIAL_PLATFORMS.filter((platform) => !["threads", "youtube", "tiktok", "google"].includes(platform.key))
 
 /**
  * A company's social accounts on its settings page. The client (or the

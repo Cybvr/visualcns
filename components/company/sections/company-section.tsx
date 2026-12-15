@@ -59,6 +59,7 @@ function HomeActivitySection() {
   const google = canSeeVisitors ? <GoogleBusinessCard
     companyId={company.id}
     about={companyAbout(company)}
+    pluginsHref={`/dashboard/${encodeURIComponent(company.slug || company.id)}/plugins`}
     onSaveAbout={admin?.onUpdateCompany}
   /> : null
   // On the routed company dashboard the card sits on Home itself (app/dashboard/[clientSlug]/page.tsx).
