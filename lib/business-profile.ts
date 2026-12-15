@@ -74,11 +74,15 @@ function organizationProfile(organization: Organization): BusinessProfile {
  * an admin signs in and the one-time migration completes.
  */
 /** The public profile for share pages and documents, readable without signing in. */
-export async function getPublicBusinessProfile(): Promise<BusinessProfile | null> {
-  const response = await fetch("/api/platform/issuer", { cache: "no-store" })
-  if (!response.ok) return null
-  const data = await response.json() as { profile?: Partial<BusinessProfile> }
-  return data.profile ? asBusinessProfile(data.profile) : null
+export async function getPublicBusinessProfile(): Promise<BusinessProfile> {
+  try {
+    const response = await fetch("/api/platform/issuer", { cache: "no-store" })
+    if (!response.ok) return { ...INVOICE_ISSUER }
+    const data = await response.json() as { profile?: Partial<BusinessProfile> }
+    return data.profile ? asBusinessProfile(data.profile) : { ...INVOICE_ISSUER }
+  } catch {
+    return { ...INVOICE_ISSUER }
+  }
 }
 
 export async function getBusinessProfile(): Promise<BusinessProfile> {
