@@ -86,16 +86,13 @@ export function NavUser({ variant = "sidebar", accountLabel = "Account", account
           </Link>
         </DropdownMenuItem>
       )}
-      {onHelp ? (
-        <DropdownMenuItem onSelect={onHelp}><LifeBuoy />Help</DropdownMenuItem>
-      ) : (
       <DropdownMenuItem asChild>
         <Link href={accountHref}>
           <UserCog />
           {accountLabel}
         </Link>
       </DropdownMenuItem>
-      )}
+      {onHelp && <DropdownMenuItem onSelect={onHelp}><LifeBuoy />Help</DropdownMenuItem>}
       <DropdownMenuSeparator />
       <DropdownMenuItem onClick={signOut}>
         <LogOut />

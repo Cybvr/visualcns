@@ -241,7 +241,7 @@ function SidebarAccount({ header = false }: { header?: boolean }) {
   }
 
   // On a company page, Settings opens that company's own settings rather than the dashboard's.
-  if (user) return <NavUser variant={header ? "header" : "sidebar"} onHelp={openHelp} backToDashboard />
+  if (user) return <NavUser variant={header ? "header" : "sidebar"} accountLabel="Settings" accountHref={companySettingsPath(company)} onHelp={openHelp} backToDashboard />
   if (!company.slug) return null
   return (
     <Button asChild className={header ? "h-9" : "w-full group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:p-0"}>
