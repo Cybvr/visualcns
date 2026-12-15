@@ -16,7 +16,7 @@ export default function CompanyInboxPage() {
   const segment = params?.slug
   const [folder = "inbox", messageId] = Array.isArray(segment) ? segment : []
   const tab = folder === "sent" ? "messages" : folder
-  const basePath = `/dashboard/${encodeURIComponent(company.slug || company.id)}/inbox`
+  const companyPath = `/dashboard/${encodeURIComponent(company.slug || company.id)}`
   return (
     <EmailWorkspace
       initialTab={FOLDERS.includes(tab as EmailTab) ? (tab as EmailTab) : "inbox"}
@@ -28,7 +28,8 @@ export default function CompanyInboxPage() {
         website: company.website,
         address: company.address,
         phone: company.phone,
-        basePath,
+        basePath: `${companyPath}/inbox`,
+        pluginsHref: `${companyPath}/plugins`,
         routing: mode === "routes" ? "path" : "state",
       }}
     />

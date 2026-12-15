@@ -1,9 +1,10 @@
-import { NextResponse } from "next/server"
+import { NextResponse, type NextRequest } from "next/server"
 
 import { adminServices } from "@/lib/firebase-admin"
-import { getPlatformSecret, getCompanySecret } from "@/lib/server/platform-secrets"
-import { gmailSenders, hasGmailConnection } from "@/lib/server/google-gmail"
+import { getPlatformSecret, getCompanySecret, setCompanySecret } from "@/lib/server/platform-secrets"
+import { gmailSenders, hasGmailConnection, hasStoredGmailConnection } from "@/lib/server/google-gmail"
 import { hasGoogleCalendarConnection } from "@/lib/server/google-calendar"
+import { authorizeSocial, socialFailure } from "@/lib/server/social-api"
 import { worksAt } from "@/lib/company-membership"
 
 export async function GET(request: Request) {
@@ -26,8 +27,12 @@ export async function GET(request: Request) {
         return NextResponse.json({ error: "Company not found." }, { status: 404 })
       }
       const configured = await hasGmailConnection(companyId)
-      if (!configured) return NextResponse.json({ configured: false, calendarConfigured: false, email: null, senders: [] })
       const email = await getCompanySecret(companyId, "GMAIL_CONNECTED_EMAIL", "")
+      // Saved but no longer accepted by Google: it has to be connected again.
+      if (!configured) {
+        const needsReconnect = await hasStoredGmailConnection(companyId)
+        return NextResponse.json({ configured: false, needsReconnect, calendarConfigured: false, email: needsReconnect ? email || null : null, senders: [] })
+      }
       let senders: Awaited<ReturnType<typeof gmailSenders>> = []
       try { senders = await gmailSenders(companyId) } catch { /* Connected mailbox can still send using its primary address. */ }
       return NextResponse.json({ configured: true, calendarConfigured: false, email: email || null, senders })
@@ -41,5 +46,18 @@ export async function GET(request: Request) {
     return NextResponse.json({ configured: true, calendarConfigured, email: email || null, senders })
   } catch {
     return NextResponse.json({ configured: false, calendarConfigured: false, email: null, senders: [], warning: "Google connection status could not be loaded." })
+  }
+}
+
+/** DELETE ?companyId= forgets a company's Gmail connection. Open to the same people who may connect it. */
+export async function DELETE(request: NextRequest) {
+  try {
+    const companyId = request.nextUrl.searchParams.get("companyId")?.trim() || ""
+    await authorizeSocial(request, companyId)
+    await Promise.all(["GMAIL_REFRESH_TOKEN", "GMAIL_CONNECTED_EMAIL", "GMAIL_CONNECTED_AT", "GOOGLE_CALENDAR_CONNECTED"].map((name) => setCompanySecret(companyId, name, "")))
+    return NextResponse.json({ ok: true })
+  } catch (error) {
+    const { body, status } = socialFailure(error)
+    return NextResponse.json(body, { status })
   }
 }

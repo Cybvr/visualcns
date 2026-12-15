@@ -193,7 +193,7 @@ export function PublishPostDialog({ post, companyId, open, onOpenChange }: { pos
         ) : !info.configured ? (
           <p className="text-sm text-muted-foreground">Posting isn&apos;t switched on yet.</p>
         ) : !accounts.length ? (
-          <p className="text-sm text-muted-foreground">No social accounts connected yet. Connect them on the Social page.</p>
+          <p className="text-sm text-muted-foreground">No social accounts connected yet. Connect them in Plugins.</p>
         ) : (
           <form onSubmit={submit} className="space-y-5">
             {publish?.state === "failed" && (

@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import { ChevronLeft, ImageIcon, ImagePlus, Loader2, X } from "lucide-react"
 import { toast } from "sonner"
@@ -8,7 +9,6 @@ import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage, useSectionCount } from "@/components/company/company-page-context"
 import { formatWhen, PlatformPreviews, PublishPostDialog } from "@/components/company/publish-post-dialog"
 import { postLabel, postMediaType } from "@/components/dashboard/campaign-creatives"
-import { SocialConnectDialog } from "@/components/company/social-connect-dialog"
 import { SocialIcon } from "@/components/company/social-icon"
 import { CollectionView } from "@/components/dashboard/collection-view"
 import { PostCard as QueuePostCard } from "@/components/dashboard/post-card"
@@ -158,7 +158,6 @@ export function SocialOverview() {
   const [openId, setOpenId] = useState<string | null>(null)
   const [publishingId, setPublishingId] = useState<string | null>(null)
   const [loaded, setLoaded] = useState(false)
-  const [connectOpen, setConnectOpen] = useState(false)
   // The post opened from the grid: the feed starts there, with the other posts below.
   const [feedFromId, setFeedFromId] = useState<string | null>(null)
 
@@ -367,11 +366,11 @@ export function SocialOverview() {
       )}
 
       <section aria-label="Posts">
-        {/* Nothing posted and nothing connected: connect an account right here. */}
+        {/* Nothing posted and nothing connected: accounts connect from Plugins. */}
         {loaded && allPosts.length === 0 && accounts.length === 0 && info?.configured ? (
           <div className="rounded-2xl border border-dashed border-border p-8 text-center">
             <p className="text-sm text-muted-foreground">No social accounts connected yet.</p>
-            <Button type="button" size="sm" className="mt-4" onClick={() => setConnectOpen(true)}>Connect accounts</Button>
+            <Button size="sm" className="mt-4" asChild><Link href={`/dashboard/${encodeURIComponent(company.slug || company.id)}/plugins`}>Connect in Plugins</Link></Button>
           </div>
         ) : (
         <CollectionView
@@ -423,7 +422,6 @@ export function SocialOverview() {
 
       <NewPostDialog open={writing} onOpenChange={setWriting} info={info} accounts={accounts} onSent={reload} />
       {viewers}
-      <SocialConnectDialog companyId={company.id} platforms={["linkedin", "instagram", "facebook", "twitter"]} open={connectOpen} onOpenChange={setConnectOpen} title="Connect an account" text="Sign in on the platform, then you'll come straight back here." />
     </div>
   )
 }

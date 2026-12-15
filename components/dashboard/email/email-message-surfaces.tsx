@@ -105,8 +105,8 @@ export type EmailMessageSurfacesProps = {
   detailOnly?: boolean
   /** Offered on company Email when Gmail isn't connected yet (or needs reconnecting). */
   canConnectGmail?: boolean
-  onConnectGmail?: () => void
-  connectGmailBusy?: boolean
+  /** Where a company connects Gmail. Without it, the platform mailbox's own page is used. */
+  connectGmailHref?: string
 }
 
 export function EmailMessageSurfaces({
@@ -183,8 +183,7 @@ export function EmailMessageSurfaces({
   isScheduledPastDue,
   detailOnly = false,
   canConnectGmail = false,
-  onConnectGmail,
-  connectGmailBusy = false,
+  connectGmailHref,
 }: EmailMessageSurfacesProps) {
   if (tab === "inbox" || tab === "updates") {
     const selectedReceivedIndex = selectedReceived ? visibleReceivedMessages.findIndex((message) => message.id === selectedReceived.id) : -1
@@ -207,11 +206,7 @@ export function EmailMessageSurfaces({
           <div role="alert" className="flex items-center justify-between gap-3 border-b border-destructive/30 bg-destructive/5 px-4 py-3 text-xs leading-5 text-destructive">
             <span>{receivedError}</span>
             {receivedReconnectRequired ? (
-              onConnectGmail ? (
-                <Button type="button" variant="outline" size="sm" onClick={onConnectGmail} disabled={connectGmailBusy}>{connectGmailBusy ? "Connecting..." : "Reconnect Google"}</Button>
-              ) : (
-                <Button asChild variant="outline" size="sm"><Link href="/admin/account/integrations">Reconnect Google</Link></Button>
-              )
+              <Button asChild variant="outline" size="sm"><Link href={connectGmailHref ?? "/admin/account/integrations"}>Reconnect Google</Link></Button>
             ) : (
               <Button type="button" variant="outline" size="sm" onClick={onRetryReceived} disabled={receivedLoading}>Try again</Button>
             )}
@@ -274,10 +269,8 @@ export function EmailMessageSurfaces({
               <Inbox className="mx-auto size-5 text-muted-foreground" aria-hidden="true" />
               <p className="mt-3 text-sm font-medium">{tab === "updates" ? "No updates" : selectedLabel ? `No emails labeled "${selectedLabel.name}"` : "No received messages"}</p>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">{tab === "updates" ? "Visitor sign-ups and help requests appear here." : selectedLabel ? "Messages with this label in your Gmail mailbox appear here." : "Email sent to your connected inbox appears here."}</p>
-              {tab === "inbox" && canConnectGmail && onConnectGmail && (
-                <Button type="button" size="sm" className="mt-4" onClick={onConnectGmail} disabled={connectGmailBusy}>
-                  {connectGmailBusy ? "Connecting..." : "Connect Gmail"}
-                </Button>
+              {tab === "inbox" && canConnectGmail && connectGmailHref && (
+                <Button asChild size="sm" className="mt-4"><Link href={connectGmailHref}>Connect Gmail in Plugins</Link></Button>
               )}
             </div>
           ) : visibleReceivedMessages.length === 0 ? (

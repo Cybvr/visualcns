@@ -8,8 +8,7 @@ import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
-import { PluginError, PluginRow } from "@/components/company/plugin-row"
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
+import { DisconnectDialog, PluginError, PluginRow } from "@/components/company/plugin-row"
 import { Button } from "@/components/ui/button"
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -79,7 +78,8 @@ export function GoogleAnalyticsPlugin() {
   useEffect(() => {
     const url = new URL(window.location.href)
     const result = url.searchParams.get("google")
-    if (!result) return
+    // Gmail's sign-in also returns ?google=; its own row reports that one.
+    if (!result || url.searchParams.get("service") === "gmail") return
     if (result === "connected") toast.success("Google connected.")
     else toast.error(RETURN_MESSAGES[result] ?? RETURN_MESSAGES.error)
     url.searchParams.delete("google")
@@ -156,18 +156,9 @@ export function GoogleAnalyticsPlugin() {
         )}
       </PluginRow>
 
-      <AlertDialog open={confirming} onOpenChange={(open) => { if (!busy) setConfirming(open) }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Disconnect Google Analytics?</AlertDialogTitle>
-            <AlertDialogDescription>Website numbers and monthly reports stop for {company.name}. Nothing is deleted in Google, and you can connect again anytime.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy}>Keep connected</AlertDialogCancel>
-            <AlertDialogAction disabled={busy} onClick={(event) => { event.preventDefault(); void disconnect() }}>{busy ? "Disconnecting…" : "Disconnect"}</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DisconnectDialog name="Google Analytics" open={confirming} busy={busy} onOpenChange={setConfirming} onConfirm={() => void disconnect()}>
+        {`Website numbers and monthly reports stop for ${company.name}. Nothing is deleted in Google, and you can connect again anytime.`}
+      </DisconnectDialog>
     </>
   )
 }

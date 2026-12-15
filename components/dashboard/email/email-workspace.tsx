@@ -229,6 +229,8 @@ export type CompanyEmailScope = {
   address?: string
   phone?: string
   basePath?: string
+  /** Where the company connects its Gmail. */
+  pluginsHref: string
   routing?: "path" | "state"
 }
 
@@ -286,7 +288,6 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
   const [receivedError, setReceivedError] = useState("")
   const [receivedReconnectRequired, setReceivedReconnectRequired] = useState(false)
   const [canConnectGmail, setCanConnectGmail] = useState(false)
-  const [connectGmailBusy, setConnectGmailBusy] = useState(false)
   const successfulInboxRefreshRef = useRef(0)
   const [selectedReceivedId, setSelectedReceivedId] = useState<string | null>(receivedRouteId ?? null)
 
@@ -644,25 +645,6 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
         ? selectedSent ? selectedSent.subject || "(No subject)" : null
         : null,
   )
-
-  async function connectGmail() {
-    if (!user || !scopedToCompany || connectGmailBusy) return
-    setConnectGmailBusy(true)
-    try {
-      const idToken = await user.getIdToken()
-      const returnTo = usePathRouting ? basePath : `/dashboard/${encodeURIComponent(companyScope?.id || workspaceId)}`
-      const response = await fetch(`/api/email/google/connect?companyId=${encodeURIComponent(workspaceId)}&returnTo=${encodeURIComponent(returnTo)}`, {
-        headers: { Authorization: `Bearer ${idToken}` },
-        cache: "no-store",
-      })
-      const result = (await response.json().catch(() => ({}))) as { url?: string; error?: string }
-      if (!response.ok || !result.url) throw new Error(result.error || "Google mailbox could not be connected.")
-      window.location.href = result.url
-    } catch (error) {
-      setReceivedError(error instanceof Error ? error.message : "Google mailbox could not be connected.")
-      setConnectGmailBusy(false)
-    }
-  }
 
   async function loadReceivedMessages() {
     if (!user) return
@@ -1863,8 +1845,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
             receivedError={receivedError}
             receivedReconnectRequired={receivedReconnectRequired}
             canConnectGmail={canConnectGmail}
-            onConnectGmail={scopedToCompany ? () => void connectGmail() : undefined}
-            connectGmailBusy={connectGmailBusy}
+            connectGmailHref={companyScope?.pluginsHref}
             onRetryReceived={() => void loadReceivedMessages()}
             selectedReceived={selectedReceived}
             selectedReceivedId={selectedReceivedId}

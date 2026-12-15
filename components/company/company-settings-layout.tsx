@@ -3,14 +3,13 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useState, type ReactNode } from "react"
-import { CreditCard, Gem, Receipt, Settings2, Share2, TrendingUp, User, Users } from "lucide-react"
+import { CreditCard, Gem, Receipt, Settings2, TrendingUp, User, Users } from "lucide-react"
 
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { cn } from "@/lib/utils"
 
 const SETTINGS_ITEMS = [
   ["company-settings-profile", "Profile", User],
-  ["company-settings-social", "Social", Share2],
   ["company-settings-team", "Team", Users],
 ] as const
 

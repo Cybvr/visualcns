@@ -7,7 +7,6 @@ import { toast } from "sonner"
 import { useAuth } from "@/components/auth-provider"
 import { CompanyBookings } from "@/components/company/company-bookings"
 import { CompanyLinks } from "@/components/company/company-links"
-import { SocialAccounts } from "@/components/company/social-accounts"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { CompanyDetails, type CompanyDetailsPatch } from "@/components/company/company-sidebar"
 import { Button } from "@/components/ui/button"
@@ -231,7 +230,7 @@ function CompanyTagsCard({ tags = [], onSave }: { tags?: string[]; onSave?: (pat
 }
 
 export function AboutSection({ singleColumn = false, formStyle = false }: { singleColumn?: boolean; formStyle?: boolean } = {}) {
-  const { company, admin, canSeeVisitors } = useCompanyPage()
+  const { company, admin } = useCompanyPage()
   const { user } = useAuth()
 
   const profile = {
@@ -259,8 +258,6 @@ export function AboutSection({ singleColumn = false, formStyle = false }: { sing
   const tags = <CompanyTagsCard tags={company.tags} onSave={admin?.onUpdateCompany} />
   const links = <CompanyLinks links={company.links} onSave={admin ? (next) => admin.onUpdateCompany({ links: next }) : undefined} />
   const bookings = user ? <CompanyBookings companyId={company.id} canCancel={!admin} /> : null
-  // VisualCNS and the company's own people; same rule as the Social section.
-  const social = user && canSeeVisitors ? <SocialAccounts companyId={company.id} /> : null
 
   if (formStyle) {
     return (
@@ -308,7 +305,6 @@ export function AboutSection({ singleColumn = false, formStyle = false }: { sing
                   <div id="company-settings-details" className="rounded-3xl bg-muted/50 px-5 py-3">{details}</div>
                   <div id="company-settings-tags" className="rounded-3xl bg-muted/50 px-5 py-3">{tags}</div>
                   <div id="company-settings-links" className="rounded-3xl bg-muted/50 px-5 py-3">{links}</div>
-                  {social && <div id="company-settings-social" className="rounded-3xl bg-muted/50 px-5 py-3">{social}</div>}
                 </SectionCards>,
               )}
             </div>
@@ -321,7 +317,6 @@ export function AboutSection({ singleColumn = false, formStyle = false }: { sing
               <div id="company-settings-tags">{tags}</div>
               <div id="company-settings-links">{links}</div>
             </SettingsGroup>
-            {social && <SettingsGroup id="company-settings-social" title="Social">{social}</SettingsGroup>}
           </>
         )}
         <div id="company-settings-bookings" className="empty:hidden">{bookings}</div>
@@ -336,17 +331,7 @@ export function AboutSection({ singleColumn = false, formStyle = false }: { sing
         {details}
       </div>
       <div className="mt-6">{links}</div>
-      <div id="company-settings-social" className="mt-6 max-w-2xl empty:hidden">{social}</div>
       <div className="mt-6 empty:hidden">{bookings}</div>
     </div>
   )
-}
-
-/** Connected accounts live on their own page in the company-site settings. */
-export function CompanySocialSettings() {
-  const { company, canSeeVisitors } = useCompanyPage()
-  const { user } = useAuth()
-
-  if (!user || !canSeeVisitors) return <p className="mt-5 text-sm text-muted-foreground">Sign in with a company account to manage social connections.</p>
-  return <div className="mt-5 w-full max-w-2xl"><SocialAccounts companyId={company.id} /></div>
 }

@@ -3,6 +3,7 @@
 import type { ReactNode } from "react"
 import { MoreHorizontal } from "lucide-react"
 
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -58,5 +59,23 @@ export function PluginError({ error, onRetry }: { error: string; onRetry: () => 
     <li role="alert" className="py-4 text-sm text-destructive">
       {error} <button type="button" className="ml-2 underline" onClick={onRetry}>Try again</button>
     </li>
+  )
+}
+
+/** Confirms a disconnect. The children say what stops working. */
+export function DisconnectDialog({ name, open, busy, onOpenChange, onConfirm, children }: { name: string; open: boolean; busy: boolean; onOpenChange: (open: boolean) => void; onConfirm: () => void; children: ReactNode }) {
+  return (
+    <AlertDialog open={open} onOpenChange={(next) => { if (!busy) onOpenChange(next) }}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Disconnect {name}?</AlertDialogTitle>
+          <AlertDialogDescription>{children}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={busy}>Keep connected</AlertDialogCancel>
+          <AlertDialogAction disabled={busy} onClick={(event) => { event.preventDefault(); onConfirm() }}>{busy ? "Disconnecting…" : "Disconnect"}</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }

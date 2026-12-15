@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation"
 
-/** Social connections moved to Marketing Settings. */
+/** Social accounts connect from Plugins. Keeps a sign-in's result when it lands here. */
 export default async function CompanySocialSettingsPage({ params, searchParams }: { params: Promise<{ clientSlug: string }>; searchParams: Promise<{ social?: string }> }) {
   const { clientSlug } = await params
   const { social } = await searchParams
-  redirect(`/dashboard/${encodeURIComponent(clientSlug)}/marketing-settings${social ? `?social=${encodeURIComponent(social)}` : ""}`)
+  redirect(`/dashboard/${encodeURIComponent(clientSlug)}/plugins${social ? `?social=${encodeURIComponent(social)}` : ""}`)
 }

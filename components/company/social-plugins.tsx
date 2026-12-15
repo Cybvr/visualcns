@@ -8,27 +8,30 @@ import { toast } from "sonner"
 
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { GoogleBusinessLogo } from "@/components/company/google-business-logo"
-import { PluginError, PluginRow } from "@/components/company/plugin-row"
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
+import { DisconnectDialog, PluginError, PluginRow } from "@/components/company/plugin-row"
+import { SocialIcon } from "@/components/company/social-icon"
 import { Button } from "@/components/ui/button"
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
-import type { GoogleLocationChoice } from "@/lib/social"
+import { platformLabel, type GoogleLocationChoice, type SocialAccount } from "@/lib/social"
 import { useSocialAccounts, useSocialRequest } from "@/lib/social-client"
+
+/** Always offered, in this order. An account already connected on any other platform still gets a row. */
+const PLATFORMS = ["google", "instagram", "facebook", "linkedin", "twitter"]
 
 /** What the sign-in sent back, in ?social= on the return address. "choose" shows the choice instead. */
 const RETURN_ERRORS: Record<string, string> = {
-  cancelled: "Google sign-in was cancelled.",
-  expired: "The Google sign-in took too long. Try again.",
-  error: "Couldn't connect Google Business. Try again.",
+  cancelled: "Connecting was cancelled.",
+  expired: "That sign-in took too long. Try again.",
+  error: "Couldn't connect that account. Try again.",
 }
 
-/** Connects the company's Google listing, which shows on Marketing > Business. */
-export function GoogleBusinessPlugin() {
+/** Connects the company's Google listing (Marketing > Business) and its social accounts (Marketing > Social). */
+export function SocialPlugins() {
   const { company, sectionHref } = useCompanyPage()
   const { info, error, loading, reload, request } = useSocialAccounts(company.id)
   const [busy, setBusy] = useState(false)
-  const [confirming, setConfirming] = useState(false)
+  const [removing, setRemoving] = useState<SocialAccount | null>(null)
   const pathname = usePathname() ?? "/"
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -45,16 +48,16 @@ export function GoogleBusinessPlugin() {
   useEffect(() => {
     if (!result) return
     const reason = searchParams.get("social_reason")
-    if (result === "connected") toast.success("Google Business connected.")
+    if (result === "connected") toast.success("Account connected.")
     else if (result !== "choose") toast.error(RETURN_ERRORS[result] ?? RETURN_ERRORS.error, reason ? { description: reason } : undefined)
     clearParams("social", "social_reason")
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result])
 
-  async function connect() {
+  async function connect(platform: string) {
     setBusy(true)
     try {
-      const { url } = await request<{ url: string }>("connect", { method: "POST", body: { companyId: company.id, platform: "google", returnTo: pathname } })
+      const { url } = await request<{ url: string }>("connect", { method: "POST", body: { companyId: company.id, platform, returnTo: pathname } })
       window.location.assign(url)
     } catch (caught) {
       toast.error(caught instanceof Error ? caught.message : "Couldn't start connecting.")
@@ -62,15 +65,13 @@ export function GoogleBusinessPlugin() {
     }
   }
 
-  const account = info?.accounts.find((item) => item.platform === "google")
-
   async function disconnect() {
-    if (!account) return
+    if (!removing) return
     setBusy(true)
     try {
-      await request("accounts", { method: "DELETE", body: { companyId: company.id, accountId: account.id } })
-      setConfirming(false)
-      toast.success("Google Business disconnected.")
+      await request("accounts", { method: "DELETE", body: { companyId: company.id, accountId: removing.id } })
+      toast.success(`${platformLabel(removing.platform)} disconnected.`)
+      setRemoving(null)
       await reload()
     } catch (caught) {
       toast.error(caught instanceof Error ? caught.message : "Couldn't disconnect.")
@@ -82,42 +83,52 @@ export function GoogleBusinessPlugin() {
   if (loading && !info) return <li className="py-4"><Skeleton className="h-10 w-full" /></li>
   if (error) return <PluginError error={error} onRetry={() => void reload()} />
 
-  const active = account?.status === "active"
+  const accounts = info?.accounts ?? []
+  const platforms = [...new Set([...PLATFORMS, ...accounts.map((account) => account.platform)])]
+
+  // One row per connected account, or a single row offering to connect.
+  const rows = platforms.flatMap((platform) => {
+    const connected = accounts.filter((account) => account.platform === platform)
+    return (connected.length ? connected : [undefined]).map((account, index) => ({ platform, account, first: index === 0 }))
+  })
 
   return (
     <>
-      <PluginRow
-        icon={<GoogleBusinessLogo className="size-6" />}
-        iconClassName="bg-muted"
-        name="Google Business"
-        detail={account ? account.name || "Your Google listing" : "Show your Google listing, reviews and photos."}
-        status={account ? { label: active ? "Connected" : "Needs reconnecting", ok: active } : undefined}
-        busy={busy}
-        action={!info?.configured
-          ? <span className="text-xs text-muted-foreground">Not available yet.</span>
-          : !active && <Button type="button" size="sm" disabled={busy} onClick={() => void connect()}>{account ? "Reconnect" : "Connect"}</Button>}
-        menu={account && <>
-          <DropdownMenuItem asChild><Link href={sectionHref("business")}>View listing</Link></DropdownMenuItem>
-          {active && <DropdownMenuItem onSelect={() => void connect()}>Reconnect</DropdownMenuItem>}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onSelect={() => setConfirming(true)}>Disconnect</DropdownMenuItem>
-        </>}
-      >
-        {pending && <ChooseLocation companyId={company.id} connection={pending} onDone={() => { clearParams("connection"); void reload() }} />}
-      </PluginRow>
+      {rows.map(({ platform, account, first }) => {
+        const google = platform === "google"
+        const active = account?.status === "active"
+        const handle = account?.username ? `@${account.username.replace(/^@/, "")}` : ""
+        return (
+          <PluginRow
+            key={account?.id ?? platform}
+            icon={google ? <GoogleBusinessLogo className="size-6" /> : <SocialIcon platform={platform} className="size-5" />}
+            iconClassName="bg-muted"
+            name={platformLabel(platform)}
+            detail={account
+              ? [account.name, handle].filter(Boolean).join(" · ") || "Account connected"
+              : google ? "Show your Google listing, reviews and photos." : "Post from here and see your followers."}
+            status={account ? { label: active ? "Connected" : "Needs reconnecting", ok: active } : undefined}
+            busy={busy}
+            action={!info?.configured
+              ? <span className="text-xs text-muted-foreground">Not available yet.</span>
+              : !active && <Button type="button" size="sm" disabled={busy} onClick={() => void connect(platform)}>{account ? "Reconnect" : "Connect"}</Button>}
+            menu={account && <>
+              <DropdownMenuItem asChild><Link href={sectionHref(google ? "business" : "social")}>{google ? "View listing" : "View posts"}</Link></DropdownMenuItem>
+              {active && <DropdownMenuItem onSelect={() => void connect(platform)}>{google ? "Reconnect" : "Connect another account"}</DropdownMenuItem>}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onSelect={() => setRemoving(account)}>Disconnect</DropdownMenuItem>
+            </>}
+          >
+            {google && first && pending && <ChooseLocation companyId={company.id} connection={pending} onDone={() => { clearParams("connection"); void reload() }} />}
+          </PluginRow>
+        )
+      })}
 
-      <AlertDialog open={confirming} onOpenChange={(open) => { if (!busy) setConfirming(open) }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Disconnect Google Business?</AlertDialogTitle>
-            <AlertDialogDescription>{company.name}&apos;s listing, reviews and photos stop showing here. Nothing is deleted in Google, and you can connect again anytime.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy}>Keep connected</AlertDialogCancel>
-            <AlertDialogAction disabled={busy} onClick={(event) => { event.preventDefault(); void disconnect() }}>{busy ? "Disconnecting…" : "Disconnect"}</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DisconnectDialog name={platformLabel(removing?.platform ?? "")} open={Boolean(removing)} busy={busy} onOpenChange={(open) => { if (!open) setRemoving(null) }} onConfirm={() => void disconnect()}>
+        {removing?.platform === "google"
+          ? `${company.name}'s listing, reviews and photos stop showing here. Nothing is deleted in Google, and you can connect again anytime.`
+          : `You can't post to this account from here until it's connected again. Nothing is deleted on ${platformLabel(removing?.platform ?? "")}.`}
+      </DisconnectDialog>
     </>
   )
 }
