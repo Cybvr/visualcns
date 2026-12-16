@@ -3,7 +3,7 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import * as Tabs from "@radix-ui/react-tabs"
-import { ArrowRight, Check, Loader2 } from "lucide-react"
+import { ArrowRight, Check, ChevronDown, Loader2 } from "lucide-react"
 
 import { CompanyPageContext } from "@/components/company/company-page-context"
 import { PageActions } from "@/components/company/page-actions"
@@ -68,6 +68,7 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
   const [tab, setTab] = useState<ResultTab>("emails")
   const [confirming, setConfirming] = useState(false)
   const [addingEmails, setAddingEmails] = useState(false)
+  const [nextOpen, setNextOpen] = useState(true)
   const top = useRef<HTMLDivElement>(null)
   const results = useRef<HTMLElement>(null)
 
@@ -181,10 +182,13 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
       )}
 
       {steps.length > 0 && (
-        <Card className="mt-5 gap-0 px-4 py-4">
+        <Card className="mt-5 gap-0 border border-border px-4 py-4">
           <section aria-labelledby="marketing-next">
-          <h3 id="marketing-next" className={SECTION_TITLE}>Next steps · {stepsDone}/{steps.length}</h3>
-          <ol className={cn("mt-3 grid gap-x-6 gap-y-4 @md:grid-cols-2", steps.length === 4 ? "@3xl:grid-cols-4" : steps.length === 3 && "@3xl:grid-cols-3")}>
+            <button type="button" id="marketing-next" onClick={() => setNextOpen((open) => !open)} aria-expanded={nextOpen} aria-controls="marketing-next-list" className="flex w-full items-center justify-between gap-3 text-left">
+              <span className="text-sm font-medium text-muted-foreground">Next steps · {stepsDone}/{steps.length}</span>
+              <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", nextOpen && "rotate-180")} aria-hidden="true" />
+            </button>
+            {nextOpen && <ol id="marketing-next-list" className={cn("mt-3 grid gap-x-6 gap-y-4 @md:grid-cols-2", steps.length === 4 ? "@3xl:grid-cols-4" : steps.length === 3 && "@3xl:grid-cols-3")}>
             {steps.map((step) => {
               const link = cn("group inline-flex items-center gap-1 rounded font-medium hover:underline hover:underline-offset-4", step.done ? "text-muted-foreground" : "text-primary", FOCUS)
               const label = <>{step.button}<ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></>
@@ -202,7 +206,7 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
                 </li>
               )
             })}
-            </ol>
+            </ol>}
           </section>
         </Card>
       )}
