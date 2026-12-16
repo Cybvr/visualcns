@@ -37,8 +37,7 @@ export function AutomationStatus({ project }: { project: Project }) {
 /** Ready-made jobs to try from the top of the page. */
 export function AutomationAsk({ onAsk }: { onAsk: (request: string) => void }) {
   return (
-    <section aria-label="Try an automation" className="flex flex-col items-start gap-3">
-      <span className="text-sm text-muted-foreground">Try</span>
+    <section aria-label="Try an automation" className="w-full">
       <div className="grid w-full gap-3 md:grid-cols-2 xl:grid-cols-3">
         {AUTOMATION_JOBS.filter((job) => job.featured).map((job) => (
           <AutomationTemplateCard key={job.key} job={job} onUse={() => onAsk(job.prompt)} />
