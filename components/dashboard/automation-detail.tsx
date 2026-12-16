@@ -175,15 +175,15 @@ function Overview({ project, runs, failed, onTab }: { project: Project; runs: Au
 function JobActions({ job }: { job: ReturnType<typeof automationJob> }) {
   if (!job) return null
   return (
-    <Block title="Actions">
-      <ol className="divide-y divide-border">
-        {job.steps.map((step, index) => (
-          <li key={step.title} className="flex gap-4 py-4 first:pt-0 last:pb-0">
-            <span className="tabular-nums text-muted-foreground">{String(index + 1).padStart(2, "0")}</span>
-            <div><p className="font-medium text-foreground">{step.title}</p><p className="text-muted-foreground">{step.text}</p></div>
+    <Block title="To-do list">
+      <ul className="divide-y divide-border">
+        {job.steps.map((step) => (
+          <li key={step.title} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+            <CircleCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span className="font-medium text-foreground">{step.title}</span>
           </li>
         ))}
-      </ol>
+      </ul>
     </Block>
   )
 }
