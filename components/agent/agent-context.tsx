@@ -143,12 +143,11 @@ function splitStream(raw: string): { steps: string[]; answer: string } {
 /** The document or invoice a chat was started beside. It travels with the chat. */
 export type AgentChatContext = { kind: "document" | "invoice" | "automation"; id: string; title: string }
 
-/** The automation a chat is open inside: what it can do, what it can use, and how it is set up now. */
+/** The automation a chat is open inside: what it can work on, and how it is set up now. */
 export type AgentAutomationContext = {
   id: string
   title: string
   setup: string
-  jobs: { key: string; title: string; sentence: string; live: boolean }[]
   contentLabel: string
   items: { id: string; title: string }[]
 }

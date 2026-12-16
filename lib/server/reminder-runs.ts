@@ -45,7 +45,7 @@ export async function loadSender(db: Firestore): Promise<Sender> {
 }
 
 /** Posts one email to Resend. Returns its id, or "" when it wasn't accepted. */
-async function postEmail(sender: NonNullable<Sender>, key: string, body: Record<string, unknown>): Promise<string> {
+export async function postEmail(sender: NonNullable<Sender>, key: string, body: Record<string, unknown>): Promise<string> {
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {

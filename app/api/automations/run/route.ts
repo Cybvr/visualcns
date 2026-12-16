@@ -1,13 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server"
 
 import { adminServices } from "@/lib/firebase-admin"
-
+import { processAgentJobs, queueAutomationRun } from "@/lib/server/automation-runs"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
-export const maxDuration = 60
+export const maxDuration = 300
 
-/** Run and Pause: POST { projectId, action } switches an automation on, or off with "end". VisualCNS only. */
+/** Run now: POST { projectId } runs an automation once, straight away. Also how a waiting run is approved. VisualCNS only. */
 export async function POST(request: NextRequest) {
   const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "")
   if (!token) return NextResponse.json({ error: "Please sign in again." }, { status: 401 })
@@ -18,37 +18,23 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "You can't run this automation." }, { status: 403 })
   }
 
-  const body = (await request.json().catch(() => ({}))) as { projectId?: unknown; action?: unknown }
+  const body = (await request.json().catch(() => ({}))) as { projectId?: unknown }
   const projectId = typeof body.projectId === "string" ? body.projectId.trim() : ""
   const automation = projectId && !projectId.includes("/") ? await db.collection("projects").doc(projectId).get() : null
-  const companyId = automation?.get("companyId")
-  if (!automation?.exists || !companyId) return NextResponse.json({ error: "We couldn't find that automation." }, { status: 404 })
-  await db.runTransaction(async (transaction) => {
-    const current = await transaction.get(automation.ref)
-    const startedAt = current.get("timerStartedAt")
-    const at = new Date().toISOString()
-    if (body.action !== "end") {
-      if (startedAt && current.get("status") === "in-progress") return
-      transaction.update(automation.ref, {
-        timerStartedAt: at, status: "in-progress",
-        // The schedule waits for its next start time instead of catching up on one that has passed.
-        ...(current.get("automation") ? { "automation.activeFrom": at } : {}),
-      })
-      return
-    }
-    if (!startedAt) return
-    const stats = current.get("automationStats") ?? {}
-    const number = (stats.runs ?? 0) + 1
-    transaction.update(automation.ref, {
-      timerStartedAt: null, status: "on-hold",
-      automationStats: { ...stats, runs: number, lastRunAt: at },
-    })
-    transaction.set(db.collection("automationRuns").doc(), {
-      companyId, projectId, title: current.get("title") || "Automation",
-      number, trigger: "manual", status: "successful",
-      summary: "Automation paused.", at,
-      durationMs: Math.max(0, Date.now() - Date.parse(startedAt)),
-    })
-  })
-  return NextResponse.json({ ok: true })
+  if (!automation?.exists || !automation.get("automation")) return NextResponse.json({ error: "We couldn't find that automation." }, { status: 404 })
+
+  // A run waiting for approval is approved by running it now.
+  const waiting = await db.collection("automationRuns").where("projectId", "==", projectId).where("status", "==", "waiting").get()
+  await Promise.all(waiting.docs.map((doc) => doc.ref.set({ status: "successful", summary: "Approved and run." }, { merge: true })))
+
+  let jobId: string | null
+  try {
+    jobId = await queueAutomationRun(db, automation, "manual")
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "The automation couldn't start." }, { status: 400 })
+  }
+  const secret = process.env.AGENT_JOB_SECRET || process.env.CRON_SECRET || ""
+  if (!secret) return NextResponse.json({ error: "Background runs aren't set up yet." }, { status: 503 })
+  const [result] = jobId ? await processAgentJobs(db, new URL(request.url).origin, secret, [jobId]) : []
+  return NextResponse.json({ ok: true, status: result?.status ?? "queued" })
 }

@@ -15,11 +15,12 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Textarea } from "@/components/ui/textarea"
 import { contentType, QUESTIONS, summary, type Automation, type NamedItem } from "@/lib/automation-chat"
 import { db } from "@/lib/firebase"
 import { doc, onSnapshot } from "firebase/firestore"
-import { hourLabel, nextRun, scheduleTime, WEEKDAYS } from "@/lib/automation-schedule"
-import { AUTOMATION_CONTENT, AUTOMATION_JOBS, automationContentType, automationJob, automationState, RUN_STATUSES, type AutomationContentType, type AutomationRun } from "@/lib/automations"
+import { hourLabel, nextRun, scheduleLabel, scheduleTime, WEEKDAYS } from "@/lib/automation-schedule"
+import { AUTOMATION_CONTENT, automationContentType, automationState, automationTemplate, RUN_STATUSES, type AutomationRun } from "@/lib/automations"
 import { updateProject, type Project } from "@/lib/projects"
 import { cn } from "@/lib/utils"
 
@@ -29,7 +30,7 @@ type Change = { event?: string; reply?: boolean }
 
 /**
  * An open automation, as two views of the same thing: in Chat, Ngai sets it up
- * by asking what to do, what to work with and when, and Settings shows those
+ * by asking what to do, what to work on and when, and Settings shows those
  * answers as fields. A change in either shows up in the other. The run counts
  * sit beside the tabs and open the run history.
  */
@@ -40,7 +41,7 @@ export function AutomationDetail(props: {
   tab: string | null
   onTab: (tab: DetailTab) => void
   onPatched: (patch: Partial<Project>) => void
-  /** Runs it now, which is how waiting reminders are approved. */
+  /** Runs it now, which is also how a waiting run is approved. */
   onApprove: () => void
   running: boolean
 }) {
@@ -66,11 +67,10 @@ export function AutomationDetail(props: {
   const automationContext = useMemo<AgentAutomationContext>(() => ({
     id: project.id,
     title: project.title,
-    setup: automation.job ? summary(automation, items) : "nothing set yet",
-    jobs: AUTOMATION_JOBS.map((job) => ({ key: job.key, title: job.title, sentence: job.sentence, live: job.live })),
+    setup: project.description ? `Instruction: ${project.description} ${summary(automation, items)}` : "nothing set yet",
     contentLabel: AUTOMATION_CONTENT[type].label,
     items: (items ?? []).filter((item) => !item.done).slice(0, 300).map((item) => ({ id: item.id, title: item.title })),
-  }), [project.id, project.title, automation, items, type])
+  }), [project.id, project.title, project.description, automation, items, type])
 
   return (
     <AgentProvider companyContext={{ id: company.id, name: company.name }} automationContext={automationContext}>
@@ -90,11 +90,10 @@ function DetailBody({ project, companyId, canEdit, tab: requestedTab, onTab, onP
 
   /** Saves a change made in Settings, and tells the chat. */
   async function apply(next: Automation, change: Change = {}) {
-    const job = AUTOMATION_JOBS.find((item) => item.key === next.job)
     const before = automation
     const sameDays = (a?: number[], b?: number[]) => (a ?? []).length === (b ?? []).length && (a ?? []).every((day) => (b ?? []).includes(day))
-    // A new job or time waits for the next start time.
-    const rescheduled = before.job !== next.job || Boolean(before.manual) !== Boolean(next.manual) || before.hour !== next.hour || !sameDays(before.days, next.days)
+    // A new time waits for the next start time.
+    const rescheduled = Boolean(before.manual) !== Boolean(next.manual) || before.hour !== next.hour || !sameDays(before.days, next.days)
     const saved: Automation = {
       ...next,
       timeZone: next.timeZone ?? scheduleTime(before).timeZone,
@@ -105,10 +104,7 @@ function DetailBody({ project, companyId, canEdit, tab: requestedTab, onTab, onP
     if (saved.content && !saved.content.ids) saved.content = { type: saved.content.type }
     // Firestore refuses empty fields.
     for (const key of Object.keys(saved) as (keyof Automation)[]) if (saved[key] === undefined) delete saved[key]
-    const patch: Partial<Project> = {
-      ...(project.status === "in-progress" && !job?.live ? { status: "on-hold" as const } : {}),
-      automation: saved,
-    }
+    const patch: Partial<Project> = { automation: saved }
     try {
       await updateProject(project.id, patch)
       onPatched(patch)
@@ -119,6 +115,20 @@ function DetailBody({ project, companyId, canEdit, tab: requestedTab, onTab, onP
     } catch (error) {
       console.error("Error saving the automation:", error)
       toast.error("The change could not be saved.")
+    }
+  }
+
+  /** Saves the instruction, which is what each run is told to do. */
+  async function applyInstruction(text: string) {
+    const description = text.trim()
+    if (description === (project.description ?? "").trim()) return
+    try {
+      await updateProject(project.id, { description })
+      onPatched({ description })
+      agent.addNotes([{ role: "user", content: "You changed the instruction in Settings", note: true }])
+    } catch (error) {
+      console.error("Error saving the instruction:", error)
+      toast.error("The instruction could not be saved.")
     }
   }
 
@@ -133,8 +143,8 @@ function DetailBody({ project, companyId, canEdit, tab: requestedTab, onTab, onP
       </div>
       {automationState(project) === "attention" && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-4 text-sm">
-          <p>{stats?.waiting ? `${stats.waiting} waiting for approval` : stats?.lastError}</p>
-          {canEdit && Boolean(stats?.waiting) && <Button type="button" size="sm" onClick={onApprove} disabled={running}>{running ? "Sending…" : "Approve and send"}</Button>}
+          <p>{stats?.waiting ? "A run is waiting for your approval" : stats?.lastError}</p>
+          {canEdit && Boolean(stats?.waiting) && <Button type="button" size="sm" onClick={onApprove} disabled={running}>{running ? "Running…" : "Approve and run"}</Button>}
         </div>
       )}
       {/* Tabs on the left; the run counts on the right open the run history. */}
@@ -172,9 +182,9 @@ function DetailBody({ project, companyId, canEdit, tab: requestedTab, onTab, onP
           ))}
         </button>
       </div>
-      {tab === "chat" && <AutomationChat projectId={project.id} automation={automation} items={items} />}
+      {tab === "chat" && <AutomationChat projectId={project.id} instruction={project.description ?? ""} automation={automation} items={items} />}
       {tab === "details" && (canEdit ? (
-        <Settings automation={automation} companyId={companyId} items={items} apply={apply} />
+        <Settings instruction={project.description ?? ""} automation={automation} companyId={companyId} items={items} apply={apply} applyInstruction={applyInstruction} />
       ) : (
         <Overview project={project} onTab={onTab} />
       ))}
@@ -184,7 +194,7 @@ function DetailBody({ project, companyId, canEdit, tab: requestedTab, onTab, onP
 }
 
 /** Ngai, open inside this automation. A new chat starts with Ngai's first question, or with how it is set up. */
-function AutomationChat({ projectId, automation, items }: { projectId: string; automation: Automation; items: NamedItem[] | null }) {
+function AutomationChat({ projectId, instruction, automation, items }: { projectId: string; instruction: string; automation: Automation; items: NamedItem[] | null }) {
   const agent = useAgent()
   const started = useRef(false)
   const frame = useRef<HTMLDivElement>(null)
@@ -217,8 +227,8 @@ function AutomationChat({ projectId, automation, items }: { projectId: string; a
     // Wait while Ngai reopens this automation's last chat.
     if (agent.conversations.some((chat) => chat.context?.kind === "automation" && chat.context.id === projectId && chat.messages.length)) return
     started.current = true
-    agent.addNotes([{ role: "assistant", content: automation.job && (automation.days || automation.manual) ? summary(automation, items) : QUESTIONS.job }])
-  }, [agent, projectId, automation, items])
+    agent.addNotes([{ role: "assistant", content: instruction.trim() && (automation.days || automation.manual) ? `${instruction.trim()}\n\n${summary(automation, items)}` : QUESTIONS.job }])
+  }, [agent, projectId, instruction, automation, items])
 
   return (
     // data-ngai-page drops the page's bottom padding, which is there for the phone's bottom bar.
@@ -249,57 +259,30 @@ function Block({ title, action, children }: { title?: string; action?: ReactNode
   )
 }
 
-function Overview({ project, onTab }: { project: Project; onTab: (tab: DetailTab) => void }) {
-  const job = automationJob(project)
+function Overview({ project }: { project: Project; onTab: (tab: DetailTab) => void }) {
   const on = automationState(project) === "active" || automationState(project) === "attention"
   const next = on && !project.automation?.manual ? nextRun(project.automation) : null
+  const type = automationContentType(project)
+  const ids = project.automation?.content?.ids
   return (
     <div className="space-y-5">
-      <Block title="Instructions">
-        <p className="whitespace-pre-wrap">{project.description || (job ? `${job.sentence}.` : "No instructions yet.")}</p>
+      <Block title="Instruction">
+        <p className="whitespace-pre-wrap">{project.description || "No instruction yet."}</p>
       </Block>
-      {!job ? (
-        <Block title="Task"><p className="text-muted-foreground">Not set</p></Block>
-      ) : (
-        <>
-          <JobActions job={job} />
-          <Block>
-            <p>{project.automation?.content?.ids ? `${project.automation.content.ids.length} selected ${AUTOMATION_CONTENT[automationContentType(project)].plural}` : `All ${AUTOMATION_CONTENT[automationContentType(project)].plural}`}</p>
-          </Block>
-          <Block title="Schedule">
-            {job.live ? (
-              <>
-                <div className="flex items-center gap-3">
-                  <CalendarClock className="size-4 shrink-0" aria-hidden="true" />
-                  <div><p className="font-medium text-foreground">{project.automation?.manual ? "Manual" : "Recurring schedule"}</p></div>
-                </div>
-                <div className="mt-4 flex justify-between gap-3 border-t border-border pt-4">
-                  <span className="text-muted-foreground">Next run</span>
-                  <span>{next ? next.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Not scheduled"}</span>
-                </div>
-              </>
-            ) : <p className="text-muted-foreground">Coming soon</p>}
-          </Block>
-        </>
-      )}
+      <Block title="Works on">
+        <p>{type === "everything" ? AUTOMATION_CONTENT.everything.label : ids ? `${ids.length} selected ${AUTOMATION_CONTENT[type].plural}` : `All ${AUTOMATION_CONTENT[type].plural}`}</p>
+      </Block>
+      <Block title="Schedule">
+        <div className="flex items-center gap-3">
+          <CalendarClock className="size-4 shrink-0" aria-hidden="true" />
+          <p className="font-medium text-foreground">{project.automation?.manual ? "Only when someone runs it" : scheduleLabel(project.automation)}</p>
+        </div>
+        <div className="mt-4 flex justify-between gap-3 border-t border-border pt-4">
+          <span className="text-muted-foreground">Next run</span>
+          <span>{next ? next.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Not scheduled"}</span>
+        </div>
+      </Block>
     </div>
-  )
-}
-
-/** What the automation does each run, as numbered steps. */
-function JobActions({ job }: { job: ReturnType<typeof automationJob> }) {
-  if (!job) return null
-  return (
-    <Block title="Task">
-      <ol className="space-y-3">
-        {job.steps.map((step, index) => (
-          <li key={step.title} className="flex items-center gap-3">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold text-foreground" aria-hidden="true">{index + 1}</span>
-            <span className="text-base text-foreground md:text-sm">{step.title}</span>
-          </li>
-        ))}
-      </ol>
-    </Block>
   )
 }
 
@@ -315,7 +298,7 @@ function RunHistory({ runs, failed }: { runs: AutomationRun[] | null; failed: bo
 
   function copyCsv() {
     const cell = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`
-    const lines = [["Run", "Date", "Trigger", "Status", "Seconds", "Result"], ...shown.map((run) => [runName(run), run.at, TRIGGERS[run.trigger], RUN_STATUSES[run.status].label, (run.durationMs / 1000).toFixed(1), run.summary])]
+    const lines = [["Run", "Date", "Trigger", "Status", "Seconds", "Count", "Result"], ...shown.map((run) => [runName(run), run.at, TRIGGERS[run.trigger], RUN_STATUSES[run.status].label, (run.durationMs / 1000).toFixed(1), run.count ?? "", run.summary])]
     navigator.clipboard.writeText(lines.map((line) => line.map(cell).join(",")).join("\n"))
       .then(() => toast.success("CSV copied"), () => toast.error("Couldn't copy the CSV."))
   }
@@ -355,7 +338,19 @@ function RunHistory({ runs, failed }: { runs: AutomationRun[] | null; failed: bo
                       </Button>
                     </TableCell>
                   </TableRow>
-                  {open && <TableRow className="hover:bg-transparent"><TableCell colSpan={5} className="whitespace-normal text-muted-foreground">{run.summary}</TableCell></TableRow>}
+                  {open && (
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell colSpan={5} className="space-y-3 whitespace-normal text-muted-foreground">
+                        <p className="whitespace-pre-wrap">{run.summary}</p>
+                        {Boolean(run.actions?.length) && (
+                          <div><p className="font-medium text-foreground">What it did</p><ul className="mt-1 list-disc pl-5">{run.actions?.map((line, index) => <li key={index}>{line}</li>)}</ul></div>
+                        )}
+                        {Boolean(run.blocked?.length) && (
+                          <div><p className="font-medium text-foreground">Stopped by the laws</p><ul className="mt-1 list-disc pl-5">{run.blocked?.map((line, index) => <li key={index}>{line}</li>)}</ul></div>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  )}
                 </Fragment>
               )
             })}
@@ -375,15 +370,23 @@ function Option({ label, checked, onChange }: { label: string; checked: boolean;
   )
 }
 
-function Settings({ automation, companyId, items, apply }: {
+function Settings({ instruction, automation, companyId, items, apply, applyInstruction }: {
+  instruction: string
   automation: Automation
   companyId: string
   items: NamedItem[] | null
   apply: (next: Automation, change?: Change) => Promise<void>
+  applyInstruction: (text: string) => Promise<void>
 }) {
   const type = contentType(automation)
   const { plural } = AUTOMATION_CONTENT[type]
-  const job = AUTOMATION_JOBS.find((item) => item.key === automation.job)
+  const [draft, setDraft] = useState(instruction)
+  // A change from the chat shows here too, unless it is being typed over.
+  const [synced, setSynced] = useState(instruction)
+  if (instruction !== synced) {
+    setSynced(instruction)
+    setDraft(instruction)
+  }
   const days = automation.days?.length ? automation.days : WEEKDAYS.map((item) => item.day)
   const { hour } = scheduleTime(automation)
   const nameOf = (id: string) => items?.find((item) => item.id === id)?.title ?? `1 ${AUTOMATION_CONTENT[type].singular}`
@@ -407,16 +410,25 @@ function Settings({ automation, companyId, items, apply }: {
 
   return (
     <div className="space-y-5">
-      <JobActions key={job?.key} job={job} />
-      <Block>
+      <Block title="Instruction">
+        <Textarea
+          aria-label="Instruction"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          onBlur={() => void applyInstruction(draft)}
+          placeholder="What should it do each run? For example: Draft a check-in email for each customer we haven't contacted in 30 days."
+          className="min-h-28 rounded-xl bg-muted/50 text-base shadow-none md:text-sm"
+        />
+        <p className="mt-2 text-muted-foreground">Runs only make drafts and changes inside the app. Nothing is sent, published or deleted.</p>
+      </Block>
+      <Block title="Works on">
         <AutomationContentPicker
           companyId={companyId}
           type={type}
           ids={automation.content?.ids}
-          onType={(next) => void apply({ ...automation, job: AUTOMATION_CONTENT[next].job, content: { type: next } }, changed(`changed it to ${AUTOMATION_CONTENT[next].label.toLowerCase()}`))}
+          onType={(next) => void apply({ ...automation, content: { type: next } }, changed(`changed it to ${AUTOMATION_CONTENT[next].label.toLowerCase()}`))}
           onIds={setIds}
         />
-        {!job?.live && <p className="mt-3 text-muted-foreground">Coming soon</p>}
       </Block>
       <Block title="Schedule">
         <ScheduleFields
@@ -430,7 +442,7 @@ function Settings({ automation, companyId, items, apply }: {
       </Block>
       <Block title="Runs">
         <div className="divide-y divide-border">
-          <Option label="Ask before each run" checked={automation.approval === true} onChange={toggle("Ask before each run", "approval")} />
+          <Option label="Ask before each scheduled run" checked={automation.approval === true} onChange={toggle("Ask before each scheduled run", "approval")} />
           <Option label="Retry failed runs" checked={automation.retry !== false} onChange={toggle("Retry failed runs", "retry")} />
         </div>
       </Block>

@@ -12,8 +12,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/u
 import { VideoThumbnail } from "@/components/ui/video-thumbnail"
 import { AUTOMATION_CONTENT, type AutomationContentType } from "@/lib/automations"
 import { getInvoicesByCompanyId } from "@/lib/billing"
-import { creativeStatus, watchCompanyCampaignCreatives } from "@/lib/campaign-creatives"
 import { watchCustomers } from "@/lib/customers"
+import { watchLeads } from "@/lib/leads"
+import { getProjectsByCompanyId } from "@/lib/projects"
 import { invoiceIsOpen } from "@/lib/invoice-reminders"
 import { invoiceListAmount } from "@/lib/money"
 import { watchProducts } from "@/lib/store/live"
@@ -35,7 +36,7 @@ export function useContentItems(companyId: string, type: AutomationContentType) 
   const [loaded, setLoaded] = useState<{ key: string; items: ContentItem[] } | null>(null)
   const [failedKey, setFailedKey] = useState("")
   const key = `${companyId}:${type}`
-  // Ads and audiences are kept in Marketing.
+  // Audiences are kept in Marketing.
   const { flow, error: flowError } = useFlow()
 
   useEffect(() => {
@@ -50,18 +51,13 @@ export function useContentItems(companyId: string, type: AutomationContentType) 
       if (active) setFailedKey(key)
     }
     let stop: (() => void) | undefined
-    if (type === "posts") {
-      stop = watchCompanyCampaignCreatives(companyId, (rows) => show(rows
-        .filter((row) => row.type === "text" && row.kind !== "media")
-        .map((row) => ({
-          id: row.id,
-          title: row.title || row.body?.trim().split("\n")[0] || "Untitled post",
-          detail: creativeStatus(row),
-          image: row.mediaType === "video" ? undefined : row.mediaUrl,
-          video: row.mediaType === "video" ? row.mediaUrl : undefined,
-        }))), fail)
+    if (type === "leads") {
+      stop = watchLeads((rows) => show(rows.map((row) => ({ id: row.id, title: row.name || row.company || row.email || "Unnamed lead", detail: [row.company, row.stage].filter(Boolean).join(" · "), done: row.stage === "won" || row.stage === "lost" }))), fail)
     } else if (type === "customers") {
       stop = watchCustomers(companyId, (rows) => show(rows.map((row) => ({ id: row.id, title: row.name || row.email || "Unnamed customer", detail: row.name ? row.email : "" }))), fail)
+    } else if (type === "campaigns" || type === "projects") {
+      // Automations are projects too, but never something an automation works on.
+      getProjectsByCompanyId(companyId).then((rows) => show(rows.filter((row) => !row.automation).map((row) => ({ id: row.id, title: row.title || "Untitled", detail: row.status, done: row.status === "done" })))).catch(fail)
     } else if (type === "products") {
       stop = watchProducts({ companyId }, false, (rows) => show(rows.map((row) => ({ id: row.id, title: row.title || "Untitled product", detail: row.status, image: row.image || undefined }))), fail)
     } else if (type === "invoices") {
@@ -73,15 +69,15 @@ export function useContentItems(companyId: string, type: AutomationContentType) 
           detail: `${invoiceListAmount(row)}${open ? "" : " · Closed"}`,
           done: !open,
         }
-      })), fail)
+      }))).catch(fail)
+    } else if (type === "everything") {
+      show([])
     }
     return () => { active = false; stop?.() }
   }, [companyId, key, type])
 
-  if (type === "ads" || type === "audiences") {
-    const items = !flow ? null : type === "ads"
-      ? (flow.ads ?? []).map((ad): ContentItem => ({ id: ad.id, title: ad.headline || "Untitled ad", detail: flow.audiences?.find((item) => item.id === ad.audienceId)?.name ?? "", image: ad.image }))
-      : (flow.audiences ?? []).map((audience): ContentItem => ({ id: audience.id, title: audience.name, detail: audience.offer }))
+  if (type === "audiences") {
+    const items = !flow ? null : (flow.audiences ?? []).map((audience): ContentItem => ({ id: audience.id, title: audience.name, detail: audience.offer }))
     return { items, failed: Boolean(flowError) }
   }
   return { items: loaded?.key === key ? loaded.items : null, failed: failedKey === key }
@@ -128,13 +124,14 @@ export function AutomationContentPicker({ companyId, type, ids, onType, onIds }:
       <Select value={type} onValueChange={(value) => onType(value as AutomationContentType)}>
         <SelectTrigger aria-label="What it works with" className={softField}>
           <span className="min-w-0 flex-1 truncate text-left text-foreground">{label}</span>
-          {total !== undefined && <span className="shrink-0 text-muted-foreground">{total} {total === 1 ? "item" : "items"}</span>}
+          {total !== undefined && type !== "everything" && <span className="shrink-0 text-muted-foreground">{total} {total === 1 ? "item" : "items"}</span>}
         </SelectTrigger>
         <SelectContent>
           {Object.entries(AUTOMATION_CONTENT).map(([key, item]) => <SelectItem key={key} value={key}>{item.label}</SelectItem>)}
         </SelectContent>
       </Select>
 
+      {type === "everything" ? <p className="text-muted-foreground">It can read projects, tasks, invoices, documents, customers and leads.</p> : <>
       <div role="radiogroup" aria-label={`Which ${plural}`} className="flex gap-1 rounded-xl bg-muted p-1">
         <button type="button" role="radio" aria-checked={!ids} className={segment(!ids)} onClick={() => onIds(undefined)}>All</button>
         <button type="button" role="radio" aria-checked={Boolean(ids)} className={segment(Boolean(ids))} onClick={() => { if (!ids) onIds([]) }}>Selected</button>
@@ -175,6 +172,7 @@ export function AutomationContentPicker({ companyId, type, ids, onType, onIds }:
           {ids.length === 0 && <p className="text-muted-foreground">None selected</p>}
         </>
       )}
+      </>}
       {choosing && items && (
         <ChooseDialog
           title={`Select ${plural}`}

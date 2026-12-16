@@ -2,7 +2,7 @@
 // summaries the chat shows after a change in Settings.
 
 import { hourLabel, WEEKDAYS } from "@/lib/automation-schedule"
-import { AUTOMATION_CONTENT, AUTOMATION_JOBS, type AutomationContentType } from "@/lib/automations"
+import { AUTOMATION_CONTENT, isContentType, type AutomationContentType } from "@/lib/automations"
 import type { Project } from "@/lib/projects"
 
 export type Automation = NonNullable<Project["automation"]>
@@ -18,13 +18,13 @@ export function nameList(names: string[]) {
 }
 
 export function contentType(automation: Automation): AutomationContentType {
-  if (automation.content?.type) return automation.content.type
-  const types = Object.keys(AUTOMATION_CONTENT) as AutomationContentType[]
-  return types.find((type) => AUTOMATION_CONTENT[type].job === automation.job) ?? "posts"
+  return isContentType(automation.content?.type) ? automation.content.type : "everything"
 }
 
 export function targetText(automation: Automation, items: NamedItem[] | null) {
-  const { plural } = AUTOMATION_CONTENT[contentType(automation)]
+  const type = contentType(automation)
+  if (type === "everything") return "the whole workspace"
+  const { plural } = AUTOMATION_CONTENT[type]
   const ids = automation.content?.ids
   if (!ids) return `all ${plural}`
   if (!ids.length) return `no ${plural}`
@@ -42,10 +42,8 @@ export function whenText(automation: Automation) {
   return `every ${nameList(names)}${time}`
 }
 
-/** "Every Monday at 9:00 AM it will publish approved posts. It uses 3 posts: …" */
+/** "Every Monday at 9:00 AM it works on 3 leads: …" */
 export function summary(automation: Automation, items: NamedItem[] | null) {
-  const job = AUTOMATION_JOBS.find((item) => item.key === automation.job)
   const when = whenText(automation)
-  const doing = job ? job.sentence.charAt(0).toLowerCase() + job.sentence.slice(1) : "do nothing yet"
-  return `${when.charAt(0).toUpperCase()}${when.slice(1)} it will ${doing}. It uses ${targetText(automation, items)}.`
+  return `${when.charAt(0).toUpperCase()}${when.slice(1)} it works on ${targetText(automation, items)}.`
 }

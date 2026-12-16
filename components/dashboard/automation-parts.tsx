@@ -1,31 +1,33 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { CircleAlert, CircleCheck, Plus, Search, Target, UsersRound, Volume1, Zap, type LucideIcon } from "lucide-react"
+import { BriefcaseBusiness, CircleAlert, CircleCheck, Loader2, Megaphone, Plus, ShoppingBag, Target, UsersRound, Zap, type LucideIcon } from "lucide-react"
 
-import { Card, CardContent } from "@/components/ui/card"
-import { AUTOMATION_JOBS, AUTOMATION_STATES, RUN_STATUSES, automationJob, automationState, watchAutomationRuns, lastRunLabel, type AutomationJob, type AutomationRun } from "@/lib/automations"
+import { AUTOMATION_GROUPS, AUTOMATION_STATES, AUTOMATION_TEMPLATES, RUN_STATUSES, automationState, automationTemplate, lastRunLabel, type AutomationGroup, type AutomationRun, type AutomationTemplate } from "@/lib/automations"
+import { watchAutomationRuns } from "@/lib/automation-runs"
 import type { Project } from "@/lib/projects"
 import { cn } from "@/lib/utils"
 
-const JOB_ICONS: Record<AutomationJob, LucideIcon> = { "social-posts": Volume1, "customer-follow-ups": UsersRound, "find-leads": Search, "run-ads": Target }
+const GROUP_ICONS: Record<AutomationGroup, LucideIcon> = { Sales: Target, Customers: UsersRound, Marketing: Megaphone, Ecommerce: ShoppingBag, Operations: BriefcaseBusiness }
 
 // No dark: versions. The dashboard panel is always light, even when the app theme is dark.
-const JOB_COLORS: Record<AutomationJob, string> = {
-  "social-posts": "bg-[#EAF2FE] text-[#3B82F6]",
-  "customer-follow-ups": "bg-[#F1ECFE] text-[#8B5CF6]",
-  "find-leads": "bg-[#E4F8FB] text-[#0EA5C4]",
-  "run-ads": "bg-[#FDECEF] text-[#E5486B]",
+const GROUP_COLORS: Record<AutomationGroup, string> = {
+  Sales: "bg-[#E4F8FB] text-[#0EA5C4]",
+  Customers: "bg-[#F1ECFE] text-[#8B5CF6]",
+  Marketing: "bg-[#FDECEF] text-[#E5486B]",
+  Ecommerce: "bg-[#FEF6E0] text-[#C98A00]",
+  Operations: "bg-[#EAF2FE] text-[#3B82F6]",
 }
 
-// Live automations lead the list; the rest keep their template order.
-const ORDERED_JOBS = [...AUTOMATION_JOBS].sort((a, b) => Number(b.live) - Number(a.live))
+/** Shown before there are any automations, one from each of three groups. */
+const STARTERS = ["find-leads", "social-posts", "weekly-summary"]
 
-export function AutomationIcon({ job, hoverPlus = false }: { job?: AutomationJob; hoverPlus?: boolean }) {
-  // Old automations can still carry a job that no longer exists.
-  const Icon = (job && JOB_ICONS[job]) || Zap
+export function AutomationIcon({ template, hoverPlus = false }: { template?: string; hoverPlus?: boolean }) {
+  // Custom automations, and old ones whose template is gone, get the plain icon.
+  const group = AUTOMATION_TEMPLATES.find((item) => item.key === template)?.group
+  const Icon = group ? GROUP_ICONS[group] : Zap
   return (
-    <span className={cn("relative flex size-10 shrink-0 items-center justify-center rounded-xl", (job && JOB_COLORS[job]) || "bg-muted text-foreground")}>
+    <span className={cn("relative flex size-10 shrink-0 items-center justify-center rounded-xl", group ? GROUP_COLORS[group] : "bg-muted text-foreground")}>
       <Icon className={cn("size-4 transition-opacity", hoverPlus && "group-hover:opacity-0")} aria-hidden="true" />
       {hoverPlus && <Plus className="absolute inset-0 m-auto size-4 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />}
     </span>
@@ -34,7 +36,7 @@ export function AutomationIcon({ job, hoverPlus = false }: { job?: AutomationJob
 
 /** What an automation does, in one sentence. */
 export function automationSentence(project: Project) {
-  return automationJob(project)?.sentence || project.description || project.service || "Choose what this should do"
+  return project.description || automationTemplate(project)?.instruction || "Say what this should do"
 }
 
 export function AutomationStatus({ project }: { project: Project }) {
@@ -42,13 +44,13 @@ export function AutomationStatus({ project }: { project: Project }) {
   return <span className="inline-flex items-center gap-2 whitespace-nowrap"><span className={cn("size-2 rounded-full", state.dot)} aria-hidden="true" />{state.label}</span>
 }
 
-/** Ready-made jobs to try from the top of the page. */
-export function AutomationAsk({ onAsk }: { onAsk: (request: string) => void }) {
+/** A few templates to start from, before there are any automations. */
+export function AutomationAsk({ onUse }: { onUse: (template: string) => void }) {
   return (
-    <section aria-label="Try an automation" className="w-full">
+    <section aria-label="Start from a template" className="w-full">
       <div className="grid w-full gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {ORDERED_JOBS.filter((job) => job.featured).map((job) => (
-          <AutomationTemplateCard key={job.key} job={job} onUse={() => onAsk(job.prompt)} />
+        {AUTOMATION_TEMPLATES.filter((template) => STARTERS.includes(template.key)).map((template) => (
+          <AutomationTemplateCard key={template.key} template={template} onUse={() => onUse(template.key)} />
         ))}
       </div>
     </section>
@@ -80,27 +82,40 @@ export function StatTiles({ items }: { items: { label: string; value: number; ic
   )
 }
 
-/** Ready-made jobs to turn on. */
-export function AutomationTemplates({ onUse }: { onUse?: (job: AutomationJob) => void }) {
+/** Every template, in its group, numbered 1 to 3. Blank starts a custom one. */
+export function AutomationTemplates({ onUse }: { onUse?: (template?: string) => void }) {
   return (
-    <div className="mt-5 grid gap-x-8 gap-y-5 md:grid-cols-2">
-      {ORDERED_JOBS.map((job) => (
-        <AutomationTemplateRow key={job.key} job={job} onUse={onUse ? () => onUse(job.key) : undefined} />
+    <div className="mt-5 space-y-8">
+      {onUse && (
+        <button
+          type="button"
+          onClick={() => onUse()}
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border text-sm font-medium text-foreground outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Plus className="size-4" aria-hidden="true" />Start from blank
+        </button>
+      )}
+      {AUTOMATION_GROUPS.map((group) => (
+        <section key={group} aria-labelledby={`templates-${group}`}>
+          <h3 id={`templates-${group}`} className="mb-2 text-sm font-semibold text-foreground">{group}</h3>
+          <ol className="grid gap-x-8 gap-y-1 md:grid-cols-3">
+            {AUTOMATION_TEMPLATES.filter((template) => template.group === group).map((template) => (
+              <li key={template.key}><AutomationTemplateRow template={template} onUse={onUse ? () => onUse(template.key) : undefined} /></li>
+            ))}
+          </ol>
+        </section>
       ))}
     </div>
   )
 }
 
-function AutomationTemplateRow({ job, onUse }: { job: (typeof AUTOMATION_JOBS)[number]; onUse?: () => void }) {
+function AutomationTemplateRow({ template, onUse }: { template: AutomationTemplate; onUse?: () => void }) {
   const content = (
     <>
-      <AutomationIcon job={job.key} hoverPlus={Boolean(onUse)} />
+      <AutomationIcon template={template.key} hoverPlus={Boolean(onUse)} />
       <span className="min-w-0 flex-1">
-        <span className="flex items-start justify-between gap-2">
-          <span className="text-sm font-semibold text-foreground">{job.title}</span>
-          {!job.live && <span className="shrink-0 text-xs text-muted-foreground">Coming soon</span>}
-        </span>
-        <span className="mt-0.5 block text-sm text-muted-foreground">{job.sentence}{job.sentence.endsWith(".") ? "" : "."}</span>
+        <span className="block text-sm font-semibold text-foreground">{template.title}</span>
+        <span className="mt-0.5 block text-sm text-muted-foreground">{template.instruction}</span>
       </span>
     </>
   )
@@ -108,7 +123,7 @@ function AutomationTemplateRow({ job, onUse }: { job: (typeof AUTOMATION_JOBS)[n
     <button
       type="button"
       onClick={onUse}
-      aria-label={job.live ? `Create ${job.title}` : `Set up ${job.title}`}
+      aria-label={`Use ${template.title}`}
       className="group flex w-full cursor-pointer items-start gap-3 rounded-xl p-3 text-left outline-none transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
     >
       {content}
@@ -118,34 +133,19 @@ function AutomationTemplateRow({ job, onUse }: { job: (typeof AUTOMATION_JOBS)[n
   )
 }
 
-/** One automation template, shared by the Try suggestions and the Templates tab. */
-export function AutomationTemplateCard({ job, onUse, actionLabel = "Create", available = job.live }: {
-  job: (typeof AUTOMATION_JOBS)[number]
-  onUse?: () => void
-  actionLabel?: string
-  available?: boolean
-}) {
-  const content = (
-    <CardContent className="flex h-full flex-col items-start p-5">
-      <AutomationIcon job={job.key} hoverPlus={Boolean(onUse)} />
-      <div className="mt-4 min-w-0 flex-1">
-        <p className="text-base font-medium text-foreground">{job.title}</p>
-        <p className="mt-1 text-sm leading-6 text-muted-foreground">{job.sentence}{job.sentence.endsWith(".") ? "" : "."}</p>
-      </div>
-      {!available && <span className="mt-4 text-xs text-muted-foreground">Coming soon</span>}
-    </CardContent>
-  )
-  return onUse ? (
+/** One template as a card, for the starters. */
+export function AutomationTemplateCard({ template, onUse }: { template: AutomationTemplate; onUse: () => void }) {
+  return (
     <button
       type="button"
       onClick={onUse}
-      aria-label={available ? `${actionLabel} ${job.title}` : `Set up ${job.title}`}
-      className="group block h-full w-full cursor-pointer rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      aria-label={`Use ${template.title}`}
+      className="group block h-full w-full cursor-pointer rounded-xl bg-muted/40 p-5 text-left outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <Card className="h-full bg-muted/40 py-0 transition-colors group-hover:bg-muted/60">{content}</Card>
+      <AutomationIcon template={template.key} hoverPlus />
+      <p className="mt-4 text-base font-medium text-foreground">{template.title}</p>
+      <p className="mt-1 text-sm leading-6 text-muted-foreground">{template.instruction}</p>
     </button>
-  ) : (
-    <Card className="h-full bg-muted/40 py-0">{content}</Card>
   )
 }
 
@@ -186,7 +186,9 @@ export function AutomationActivity({ companyId }: { companyId: string }) {
         <li key={run.id} className="flex items-start gap-3 py-4 text-sm">
           {run.status === "successful"
             ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-label="Done" />
-            : <CircleAlert className="mt-0.5 size-4 shrink-0 text-red-600" aria-label="Needs fixing" />}
+            : run.status === "running"
+              ? <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-sky-500" aria-label="Running" />
+              : <CircleAlert className={cn("mt-0.5 size-4 shrink-0", run.status === "waiting" ? "text-amber-500" : "text-red-600")} aria-label={RUN_STATUSES[run.status].label} />}
           <div className="min-w-0 flex-1">
             <p className="font-medium text-foreground">{run.title}</p>
             <p className="text-muted-foreground">{run.summary}</p>

@@ -1,6 +1,7 @@
 import { FieldValue } from "firebase-admin/firestore"
 
 import { adminServices } from "@/lib/firebase-admin"
+import type { AutomationScope } from "@/lib/server/automation-laws"
 
 export type AgentJobStatus = "queued" | "running" | "waiting" | "succeeded" | "failed" | "cancelled"
 
@@ -19,6 +20,8 @@ export type AgentJob = {
   checkpoint?: string
   result?: string
   lastError?: string
+  /** Set when the job is an Autopilot run: the laws it works within. */
+  automation?: AutomationScope
 }
 
 export async function createAgentJob(input: Omit<AgentJob, "id" | "status" | "attempts" | "maxAttempts"> & { maxAttempts?: number }) {
