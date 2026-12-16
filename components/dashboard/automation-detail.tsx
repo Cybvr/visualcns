@@ -269,7 +269,7 @@ function Overview({ project }: { project: Project; onTab: (tab: DetailTab) => vo
       <Block title="Instruction">
         <p className="whitespace-pre-wrap">{project.description || "No instruction yet."}</p>
       </Block>
-      <Block title="Works on">
+      <Block title="Content">
         <p>{type === "everything" ? AUTOMATION_CONTENT.everything.label : ids ? `${ids.length} selected ${AUTOMATION_CONTENT[type].plural}` : `All ${AUTOMATION_CONTENT[type].plural}`}</p>
       </Block>
       <Block title="Schedule">
@@ -420,7 +420,7 @@ function Settings({ instruction, automation, companyId, items, apply, applyInstr
           className="min-h-28 rounded-xl bg-muted/50 text-base shadow-none md:text-sm"
         />
       </Block>
-      <Block title="Works on">
+      <Block title="Content">
         <AutomationContentPicker
           companyId={companyId}
           type={type}
