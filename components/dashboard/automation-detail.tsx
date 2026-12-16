@@ -1,7 +1,7 @@
 "use client"
 
 import { Fragment, useEffect, useState, type ReactNode } from "react"
-import { CalendarClock, ChevronDown, CircleAlert, CircleCheck, Copy, ListChecks, Loader2 } from "lucide-react"
+import { CalendarClock, ChevronDown, CircleAlert, CircleCheck, Copy, ListChecks, Loader2, X } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
@@ -172,21 +172,30 @@ function Overview({ project, onTab }: { project: Project; onTab: (tab: DetailTab
 }
 
 function JobActions({ job }: { job: ReturnType<typeof automationJob> }) {
+  const [hidden, setHidden] = useState<string[]>([])
   if (!job) return null
   return (
     <Block title="To-do list">
       <ul className="divide-y divide-border">
-        {job.steps.map((step) => (
-          <li key={step.title} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+        {job.steps.filter((step) => !hidden.includes(step.title)).map((step) => (
+          <li key={step.title} className="group flex items-start gap-3 py-3 first:pt-0 last:pb-0">
             <CircleCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span className="font-medium text-foreground">{step.title}</span>
+            <button
+              type="button"
+              onClick={() => setHidden((current) => [...current, step.title])}
+              aria-label={`Cancel ${step.title}`}
+              title="Cancel"
+              className="ml-auto flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground opacity-0 outline-none transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
+            >
+              <X className="size-4" aria-hidden="true" />
+            </button>
           </li>
         ))}
       </ul>
     </Block>
   )
 }
-
 const runName = (run: AutomationRun) => `RUN-${String(run.number).padStart(3, "0")}`
 const TRIGGERS: Record<AutomationRun["trigger"], string> = { scheduled: "Scheduled", manual: "Manual" }
 
