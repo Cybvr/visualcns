@@ -26,6 +26,10 @@ export type Competitors = {
   competitors: { name: string; url: string }[]
   /** Meta ads the competitors are running, from Adyntel through Firecrawl. */
   ads?: CompetitorAd[]
+  /** How strong each website is in Google, 0 to 100, from Moz through Firecrawl. Keyed by host; includes the business's own site. */
+  authority?: Record<string, number>
+  /** Google searches the top competitors get found for, from Moz through Firecrawl. */
+  keywords?: string[]
 }
 
 export type CompetitorAd = { competitor: string; headline: string; text: string; url: string }

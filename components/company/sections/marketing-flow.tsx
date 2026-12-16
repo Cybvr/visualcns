@@ -295,10 +295,28 @@ function CompetitorsStep({ flow }: { flow: FlowState; act: Act }) {
               <a href={item.url} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-2 rounded-lg bg-muted/60 px-3 py-2 hover:bg-muted">
                 <Favicon url={item.url} name={item.name} />
                 <span className="min-w-0 truncate text-sm font-medium">{hostOf(item.url)}</span>
+                {data.authority?.[hostOf(item.url)] != null && (
+                  <span className="ml-auto shrink-0 text-xs text-muted-foreground" title="How strong their website is in Google, out of 100">{data.authority[hostOf(item.url)]}/100</span>
+                )}
               </a>
             </li>
           ))}
         </ul>
+      )}
+      {data.authority?.[hostOf(flow.website)] != null && (
+        <p className="mt-2 text-xs text-muted-foreground">Your website scores {data.authority[hostOf(flow.website)]}/100 for how strong it is in Google.</p>
+      )}
+      {data.keywords && data.keywords.length > 0 && (
+        <>
+          <Label className="mt-6">What they get found for on Google</Label>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {data.keywords.map((item) => (
+              <li key={item} className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-sm text-muted-foreground">
+                <Search className="size-3.5 shrink-0" aria-hidden="true" /><span className="truncate">{item}</span>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
       {data.ads && data.ads.length > 0 && (
         <>

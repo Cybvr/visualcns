@@ -144,6 +144,56 @@ const localRow = (business: LocalBusiness): Row => ({
 
 const nameKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "")
 
+/** Competitors checked for the Google searches they rank for, one Moz call each (1 to 10 credits). */
+const KEYWORD_CHECKS = 3
+
+const mozFind = (tools: Tools, query: string, capability: RegExp, pin: string) =>
+  findTool(tools.firecrawl, query, (tool, words) => /moz/.test(words) && capability.test(`${tool.capability} ${tool.name ?? ""}`.toLowerCase()), {
+    provider: process.env[`FIRECRAWL_${pin}_PROVIDER`],
+    capability: process.env[`FIRECRAWL_${pin}_CAPABILITY`],
+  })
+
+/** How strong each site is in Google (Moz Domain Authority), in one batch call. */
+async function siteAuthority(tools: Tools, hosts: string[]): Promise<Record<string, number>> {
+  if (!hosts.length) return {}
+  const tool = await mozFind(tools, "Moz site metrics batch: domain authority for several websites at once", /batch/, "AUTHORITY")
+  if (!tool) return {}
+  const options: Record<string, unknown> = {}
+  for (const option of tool.options ?? []) {
+    if (/domain|site|url|target|host/i.test(option.name)) options[option.name] = /array|list|\[\]/i.test(option.type) || /s$/.test(option.name) ? hosts : hosts.join(",")
+  }
+  if (!Object.keys(options).length) options.targets = hosts
+  if ((tool.options ?? []).some((option) => option.required && !(option.name in options))) return {}
+  const data = await callTool(tools.firecrawl, tool, options, "Moz site metrics")
+  const out: Record<string, number> = {}
+  for (const record of recordsOf(data)) {
+    const site = field(record, /^(site|domain|url|target|host|root_?domain|query)$/i)
+    const score = num(field(record, /^(domain_?authority|da|authority)$/i))
+    const host = typeof site === "string" ? hostOf(site.startsWith("http") ? site : `https://${site}`) : ""
+    if (host && score != null && hosts.includes(host)) out[host] = Math.round(score)
+  }
+  return out
+}
+
+/** The Google searches a site gets found for (Moz ranking keywords), best first. */
+async function rankingKeywords(tools: Tools, host: string): Promise<string[]> {
+  const tool = await mozFind(tools, "Moz ranking keywords: the Google searches a website ranks for", /keyword/, "KEYWORDS")
+  if (!tool) return []
+  const options: Record<string, unknown> = {}
+  const list = tool.options ?? []
+  if (!list.length) options.target = host
+  for (const option of list) {
+    if (/domain|site|url|target|host/i.test(option.name)) options[option.name] = host
+    else if (/limit|max|count|size|num/i.test(option.name) && /number|integer/.test(option.type)) options[option.name] = 10
+  }
+  if (list.some((option) => option.required && !(option.name in options))) return []
+  const data = await callTool(tools.firecrawl, tool, options, "Moz ranking keywords")
+  return recordsOf(data).flatMap((record) => {
+    const keyword = clip(field(record, /^(keyword|query|term|search_?term|phrase)$/i), 60)
+    return keyword ? [keyword.toLowerCase()] : []
+  }).slice(0, 10)
+}
+
 /** Competitors checked for Meta ads in one run. Each check costs 5 to 10 Firecrawl credits. */
 const AD_CHECKS = 3
 
@@ -194,6 +244,7 @@ function about(state: FlowState) {
   const research = state.research
   let out = `BUSINESS: ${research?.name || ""}\nWebsite: ${state.website}\nWhat they do: ${research?.summary || ""}\nKeywords: ${[...(research?.keywords ?? []), ...(state.myKeywords ?? [])].join(", ")}\n`
   if (state.competitors) out += `Product: ${state.competitors.product}\nStrengths: ${state.competitors.points.join("; ")}\n`
+  if (state.competitors?.keywords?.length) out += `Google searches competitors get found for: ${state.competitors.keywords.join(", ")}\n`
   return out
 }
 
@@ -258,8 +309,21 @@ async function runCompetitors(tools: Tools, state: FlowState): Promise<Competito
     .map((item) => ({ name: str(item.name, 80), url: str(item.url, 300) }))
     .filter((item) => item.name && known.has(hostOf(item.url)) && !seen.has(hostOf(item.url)) && seen.add(hostOf(item.url)))
     .slice(0, 12)
-  const ads = (await Promise.all(competitors.slice(0, AD_CHECKS).map((item) => metaAds(tools, item)))).flat()
-  return { product: str(plan.product, 120), points: strs(plan.points, 3, 160), searches, competitors, ...(ads.length ? { ads } : {}) }
+  const [ads, authority, keywordLists] = await Promise.all([
+    Promise.all(competitors.slice(0, AD_CHECKS).map((item) => metaAds(tools, item))).then((lists) => lists.flat()),
+    siteAuthority(tools, [own, ...competitors.map((item) => hostOf(item.url))].filter(Boolean)),
+    Promise.all(competitors.slice(0, KEYWORD_CHECKS).map((item) => rankingKeywords(tools, hostOf(item.url)))),
+  ])
+  const keywords = Array.from(new Set(keywordLists.flat())).slice(0, 15)
+  return {
+    product: str(plan.product, 120),
+    points: strs(plan.points, 3, 160),
+    searches,
+    competitors,
+    ...(ads.length ? { ads } : {}),
+    ...(Object.keys(authority).length ? { authority } : {}),
+    ...(keywords.length ? { keywords } : {}),
+  }
 }
 
 async function runAudiences(tools: Tools, state: FlowState): Promise<Audience[]> {
