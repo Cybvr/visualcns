@@ -9,7 +9,7 @@ import type { Project } from "./projects"
  * (app/api/cron/invoice-reminders) or Run now runs it and writes down what happened.
  */
 
-export type AutomationJob = "invoice-reminders" | "social-posts" | "customer-follow-ups"
+export type AutomationJob = "invoice-reminders" | "social-posts" | "customer-follow-ups" | "find-leads"
 
 export const AUTOMATION_JOBS: { key: AutomationJob; title: string; prompt: string; sentence: string; steps: { title: string; text: string }[]; live: boolean; featured: boolean; words: RegExp }[] = [
   {
@@ -41,6 +41,16 @@ export const AUTOMATION_JOBS: { key: AutomationJob; title: string; prompt: strin
     live: true,
     featured: true,
     words: /\b(invoices?|unpaid|overdue|payments?|owed?)\b/i,
+  },
+  {
+    key: "find-leads",
+    title: "Find leads",
+    prompt: "Find leads for my business",
+    sentence: "Find companies and people that match your ideal customer",
+    steps: [{ title: "Search your market", text: "Look for companies and people that match your ideal customer" }, { title: "Add the matches", text: "Save new leads to your Leads list" }],
+    live: false,
+    featured: true,
+    words: /\b(find|finding|search|source|prospect|discover|identify)\b.*\bleads?\b|\bleads?\b.*\b(find|finding|search|source|prospect|discover|identify)\b/i,
   },
 ]
 
