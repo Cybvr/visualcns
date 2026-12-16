@@ -42,7 +42,7 @@ export function AutomationDetail({ project, companyId, canEdit, tab: requestedTa
   const { runs, failed } = useAutomationRuns(companyId, project.id, stats?.runs)
 
   return (
-    <div className="space-y-5 pb-8">
+    <div className="mt-5 space-y-5 pb-8">
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="text-lg font-semibold tracking-tight text-foreground">{project.title}</h1>
         <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
