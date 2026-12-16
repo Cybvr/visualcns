@@ -358,9 +358,10 @@ const AGENT_TOOLS = [
         itemIds: { type: ["array", "null"], items: { type: "string" }, description: "Only these items, by the exact ids listed in the context." },
         days: { type: ["array", "null"], items: { type: "number" }, description: "Weekdays it runs on, 0 for Sunday to 6 for Saturday. All seven for every day." },
         hour: { type: ["number", "null"], description: "The hour it runs, 0 to 23, in the person's time zone." },
+        enabled: { type: ["boolean", "null"], description: "True to enable scheduled runs, false to pause. Only administrators can change this." },
         manual: { type: ["boolean", "null"], description: "True when it should only run when the person presses Run." },
       },
-      required: ["projectId", "instructions", "contentType", "allItems", "itemIds", "days", "hour", "manual"],
+      required: ["projectId", "instructions", "contentType", "allItems", "itemIds", "days", "hour", "manual", "enabled"],
       additionalProperties: false,
     },
   },
@@ -1252,8 +1253,12 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     if (JSON.stringify([automation.days, automation.hour, automation.manual]) !== before) automation.activeFrom = new Date().toISOString()
     automation.notifyUid = uid
     const instructions = typeof args.instructions === "string" ? args.instructions.trim().slice(0, 2000) : ""
-    await ref.set({ automation, ...(instructions ? { description: instructions } : {}), updatedAt: now }, { merge: true })
-    return { type: "updated", projectId, automation }
+    if (typeof args.enabled === "boolean" && !isAdmin) throw new Error("Only an administrator can turn this task on or pause it.")
+    if (args.enabled === true && !(instructions || String(project.description || "").trim())) throw new Error("Add an instruction before turning this task on.")
+    const status = typeof args.enabled === "boolean" ? (args.enabled ? "in-progress" : "on-hold") : project.status
+    if (args.enabled === true && project.status !== "in-progress") automation.activeFrom = new Date().toISOString()
+    await ref.set({ automation, ...(typeof args.enabled === "boolean" ? { status } : {}), ...(instructions ? { description: instructions } : {}), updatedAt: now }, { merge: true })
+    return { type: "updated", projectId, automation, status, enabled: status === "in-progress", running: Boolean(project.timerStartedAt) }
   }
 
   if (name === "update_record") {
@@ -1673,7 +1678,7 @@ export async function POST(request: Request) {
     const clean = (value: unknown, max: number) => typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : ""
     // Open inside an automation: Ngai sets it up by asking, and saves each answer.
     const automationInstruction = automationId
-      ? `${invoiceInstruction}\n\nThis chat is open inside the automation "${clean(automation?.title, 200) || "Untitled automation"}" (projectId ${automationId}). An automation is routine work you carry out on your own, on a schedule or when the person presses Run. It has three settings: what to do (an instruction in plain words), what it works on (a content type, all items or selected ones) and when it runs. Set it up by asking one question at a time, in this order, skipping any that are already answered: "What should this automation do?", "What content should it use?", "How often should it run?". Keep every message to one or two short sentences. Save each answer with update_automation as soon as you have it. Content types: leads, customers, campaigns, products, projects, invoices, audiences, everything. Once all three are set, reply "Set up." and then one sentence saying when it runs, what it does and what it works on. Afterwards, change whatever the person asks with update_automation and reply "Updated." and one sentence saying what it now does. When a run will need something the app can't do, such as sending, paying, publishing or anything outside the app, say so plainly: runs only make drafts and changes inside the app. A user message that starts with "Settings change:" is a change they already made and saved in Settings; don't save it again.\n\nCurrent setup: ${clean(automation?.setup, 600) || "nothing set yet"}\n\n${clean(automation?.contentLabel, 60) || "Items"} it can work with (id: name):\n${(automation?.items ?? []).slice(0, 300).map((item) => `- ${clean(item.id, 200)}: ${clean(item.title, 120)}`).join("\n") || "none yet"}`
+      ? `${invoiceInstruction}\n\nThis chat is open inside the automation "${clean(automation?.title, 200) || "Untitled automation"}" (projectId ${automationId}). An automation is routine work you carry out on your own, on a schedule or when the person presses Run. It has three settings: what to do (an instruction in plain words), what it works on (a content type, all items or selected ones) and when it runs. Set it up by asking one question at a time, in this order, skipping any that are already answered: "What should this automation do?", "What content should it use?", "How often should it run?". Keep every message to one or two short sentences. Save each answer with update_automation as soon as you have it. Content types: leads, customers, campaigns, products, projects, invoices, audiences, everything. The current setup includes the saved status. Saving settings does not enable a task. When the person requests a scheduled task, enable it with update_automation enabled=true once its settings are complete. Only claim it is enabled after the tool confirms enabled=true. If paused, stopped or not started, say so plainly. Never say it is running unless an actual run is in progress. Once all three are set, reply "Set up." and then one sentence saying when it runs, what it does and what it works on. Afterwards, change whatever the person asks with update_automation and reply "Updated." and one sentence saying what it now does. When a run will need something the app can't do, such as sending, paying, publishing or anything outside the app, say so plainly: runs only make drafts and changes inside the app. A user message that starts with "Settings change:" is a change they already made and saved in Settings; don't save it again.\n\nCurrent setup: ${clean(automation?.setup, 600) || "nothing set yet"}\n\n${clean(automation?.contentLabel, 60) || "Items"} it can work with (id: name):\n${(automation?.items ?? []).slice(0, 300).map((item) => `- ${clean(item.id, 200)}: ${clean(item.title, 120)}`).join("\n") || "none yet"}`
       : invoiceInstruction
     const scope = internalJob?.automation ?? null
     // An Autopilot run: nobody is watching, so Ngai works to the end within the laws.
