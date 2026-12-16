@@ -648,9 +648,13 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                   <div
                     role={actionsOpen ? "dialog" : undefined}
                     aria-label="Actions"
-                    onClick={(event) => {
-                      // A button that opens its own menu keeps the sheet up; anything else closes it.
-                      if (!(event.target as HTMLElement).closest("[aria-haspopup]")) setActionsOpen(false)
+                    onClickCapture={(event) => {
+                      // Menu items can stop click propagation. Close the sheet before
+                      // their action opens a confirmation dialog or another view.
+                      const target = event.target as HTMLElement
+                      if (target.closest('[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]') || !target.closest("[aria-haspopup]")) {
+                        setActionsOpen(false)
+                      }
                     }}
                     className={cn(
                       "md:contents",
