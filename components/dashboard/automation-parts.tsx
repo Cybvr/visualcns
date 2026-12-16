@@ -1,11 +1,10 @@
 "use client"
 
-import { useEffect, useState, type FormEvent } from "react"
-import { ArrowUp, CircleAlert, CircleCheck, FileText, Megaphone, Sparkles, UsersRound, Zap, type LucideIcon } from "lucide-react"
+import { useEffect, useState } from "react"
+import { CircleAlert, CircleCheck, FileText, Megaphone, UsersRound, Zap, type LucideIcon } from "lucide-react"
 
 import { Stats } from "@/components/company/sections/section-stats"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { AUTOMATION_JOBS, AUTOMATION_STATES, RUN_STATUSES, automationJob, automationState, getAutomationRuns, lastRunLabel, type AutomationJob, type AutomationRun } from "@/lib/automations"
 import type { Project } from "@/lib/projects"
 import { cn } from "@/lib/utils"
@@ -27,31 +26,12 @@ export function AutomationStatus({ project }: { project: Project }) {
   return <span className="inline-flex items-center gap-2 whitespace-nowrap"><span className={cn("size-2 rounded-full", state.dot)} aria-hidden="true" />{state.label}</span>
 }
 
-/** Describe a job in plain words, or pick a suggestion. Sending it opens the set-up dialog; nothing turns on here. */
+/** Ready-made jobs to try from the top of the page. */
 export function AutomationAsk({ onAsk }: { onAsk: (request: string) => void }) {
-  const [request, setRequest] = useState("")
-
-  function submit(event: FormEvent) {
-    event.preventDefault()
-    if (!request.trim()) return
-    onAsk(request.trim())
-    setRequest("")
-  }
-
   return (
-    <section aria-labelledby="automation-ask" className="rounded-lg border border-border p-4 sm:p-5">
-      <h3 id="automation-ask" className="flex items-center gap-3 text-lg font-medium text-foreground">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground"><Sparkles className="size-5" aria-hidden="true" /></span>
-        What do you want to automate?
-      </h3>
-      <form onSubmit={submit} className="mt-4 flex items-center gap-2">
-        <Input value={request} onChange={(event) => setRequest(event.target.value)} aria-label="What to automate" placeholder="Describe the task" className="min-w-0 flex-1" />
-        <Button type="submit" size="icon" aria-label="Create this automation" disabled={!request.trim()}><ArrowUp className="size-4" aria-hidden="true" /></Button>
-      </form>
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <span className="text-sm text-muted-foreground">Try</span>
-        {AUTOMATION_JOBS.map((job) => <Button key={job.key} type="button" size="sm" variant="outline" onClick={() => onAsk(job.prompt)}>{job.prompt}</Button>)}
-      </div>
+    <section aria-label="Try an automation" className="flex flex-wrap items-center gap-2">
+      <span className="text-sm text-muted-foreground">Try</span>
+      {AUTOMATION_JOBS.map((job) => <Button key={job.key} type="button" size="sm" variant="outline" onClick={() => onAsk(job.prompt)}>{job.prompt}</Button>)}
     </section>
   )
 }
