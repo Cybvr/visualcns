@@ -28,7 +28,7 @@ import { createProject, deleteProjectWithTasks, duplicateProject, getProject, is
 import { tsToMillis } from "@/lib/tasks"
 import { cn } from "@/lib/utils"
 
-const TABS = [["automations", "My automations"], ["templates", "Templates"], ["activity", "Activity"]] as const
+const TABS = [["automations", "My tasks"], ["templates", "Templates"], ["activity", "Activity"]] as const
 
 export default function AutopilotPage() {
   const { company, projects: loadedProjects, admin, tasks, updateParams, setRecordOpen, goToSection } = useCompanyPage()
