@@ -96,7 +96,7 @@ export default function NewOrderPage() {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
+    <div className="mt-5 grid gap-6 pb-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
       <div className="space-y-5">
         <PageActions>
           <Button type="button" variant="outline" size="icon" aria-label="Back to orders" onClick={() => router.push(base)}><ArrowLeft className="size-4" /></Button>

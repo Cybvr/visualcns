@@ -92,7 +92,7 @@ export default function ProductPage() {
 
   if (preview) {
     return (
-      <div className="space-y-4">
+      <div className="mt-5 space-y-4 pb-8">
         <PageActions>{actions}</PageActions>
         <ProductDetail product={preview} store={store} onBack={() => setPreview(null)} onBuy={() => setPreview(null)} />
       </div>
@@ -100,7 +100,7 @@ export default function ProductPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="mt-5 space-y-5 pb-8">
       <PageActions>{actions}</PageActions>
       <ProductEditor
         product={product ?? NEW_PRODUCT}

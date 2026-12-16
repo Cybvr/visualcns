@@ -2,10 +2,11 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Plus, Receipt } from "lucide-react"
+import { CheckCircle2, Package, Plus, Receipt, RotateCcw } from "lucide-react"
 
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { PageActions } from "@/components/company/page-actions"
+import { Stats } from "@/components/company/sections/section-stats"
 import { useStoreScope } from "@/components/company/sections/ecommerce-sections"
 import { CollectionView, type CollectionColumn } from "@/components/dashboard/collection-view"
 import { Button } from "@/components/ui/button"
@@ -44,21 +45,16 @@ export default function OrdersPage() {
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="mt-5 space-y-5 pb-8">
       <PageActions>
         <Button asChild><Link href={`${base}/new`}><Plus className="size-4" aria-hidden="true" /> New order</Link></Button>
       </PageActions>
-      <section aria-label="Today" className="rounded-xl border border-border bg-card px-6 py-4">
-        <div className="flex flex-wrap items-center gap-x-10 gap-y-4">
-          <span className="text-sm text-muted-foreground">Today</span>
-          {stats.map((stat) => (
-            <div key={stat.label} className="min-w-24">
-              <p className="text-sm text-muted-foreground">{stat.label}</p>
-              <p className="mt-1 text-lg font-semibold tabular-nums">{stat.value}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+      <Stats className="mt-0 grid-cols-2 sm:grid-cols-4" items={[
+        { ...stats[0], icon: Receipt },
+        { ...stats[1], icon: Package },
+        { ...stats[2], icon: RotateCcw },
+        { ...stats[3], icon: CheckCircle2 },
+      ]} />
 
       <CollectionView
         items={orders}

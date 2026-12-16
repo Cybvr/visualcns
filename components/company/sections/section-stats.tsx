@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import type { ReactNode } from "react"
+import type { ComponentType, ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -28,13 +28,19 @@ export function NextStep({ step }: { step: Step | null | undefined }) {
 }
 
 /** Three key numbers for an area, side by side. */
-export function Stats({ items, className }: { items: { label: string; value: ReactNode; tone?: "bad" }[]; className?: string }) {
+export function Stats({ items, className }: {
+  items: { label: string; value: ReactNode; tone?: "bad"; icon?: ComponentType<{ className?: string }> }[]
+  className?: string
+}) {
   return (
     <dl className={cn("mt-4 grid grid-cols-3 gap-3", className)}>
       {items.map((item) => (
-        <div key={item.label} className="min-w-0 rounded-lg bg-muted/50 p-4">
-          <dt className="truncate text-xs text-muted-foreground">{item.label}</dt>
-          <dd className={cn("mt-1 truncate text-xl font-semibold tabular-nums sm:text-2xl", item.tone === "bad" ? "text-destructive" : "text-foreground")}>{item.value}</dd>
+        <div key={item.label} className="flex min-w-0 flex-col justify-between rounded-lg border border-border p-4">
+          <dt className="flex items-start justify-between gap-2 text-sm text-muted-foreground">
+            <span className="truncate">{item.label}</span>
+            {item.icon ? <item.icon className="size-4 shrink-0 max-sm:hidden" aria-hidden="true" /> : null}
+          </dt>
+          <dd className={cn("mt-3 truncate text-2xl font-semibold tabular-nums", item.tone === "bad" ? "text-destructive" : "text-foreground")}>{item.value}</dd>
         </div>
       ))}
     </dl>
