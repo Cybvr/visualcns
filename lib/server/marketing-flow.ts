@@ -80,7 +80,10 @@ class Tools {
         return business ? [business] : []
       }).slice(0, limit)
     } catch (error) {
-      console.warn("[marketing-flow] local search failed:", error instanceof Error ? error.message : error)
+      // A provider whose data terms aren't accepted yet answers 403 with a link to the page where an admin accepts them.
+      const action = (error as { requiresAction?: { url?: string } } | null)?.requiresAction
+      if (action?.url) console.warn(`[marketing-flow] local search needs Firecrawl's data terms accepted by an admin: ${action.url}`)
+      else console.warn("[marketing-flow] local search failed:", error instanceof Error ? error.message : error)
       return []
     }
   }
