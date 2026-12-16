@@ -13,16 +13,16 @@ import { cn } from "@/lib/utils"
 const JOB_ICONS: Record<AutomationJob, LucideIcon> = { "invoice-reminders": FileText, "social-posts": Megaphone, "customer-follow-ups": UsersRound, "find-leads": Search, "run-ads": Target }
 
 const JOB_COLORS: Record<AutomationJob, string> = {
-  "social-posts": "text-blue-600 dark:text-blue-400",
-  "customer-follow-ups": "text-violet-600 dark:text-violet-400",
-  "invoice-reminders": "text-amber-600 dark:text-amber-400",
-  "find-leads": "text-cyan-600 dark:text-cyan-400",
-  "run-ads": "text-rose-600 dark:text-rose-400",
+  "social-posts": "bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400",
+  "customer-follow-ups": "bg-violet-50 text-violet-600 dark:bg-violet-950/40 dark:text-violet-400",
+  "invoice-reminders": "bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400",
+  "find-leads": "bg-cyan-50 text-cyan-600 dark:bg-cyan-950/40 dark:text-cyan-400",
+  "run-ads": "bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400",
 }
 
 export function AutomationIcon({ job }: { job?: AutomationJob }) {
   const Icon = job ? JOB_ICONS[job] : Zap
-  return <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted"><Icon className={cn("size-4", job ? JOB_COLORS[job] : "text-foreground")} aria-hidden="true" /></span>
+  return <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl", job ? JOB_COLORS[job] : "bg-muted text-foreground")}><Icon className="size-4" aria-hidden="true" /></span>
 }
 
 /** What an automation does, in one sentence. */
@@ -78,22 +78,23 @@ export function AutomationTemplates({ onUse }: { onUse?: (job: AutomationJob) =>
 }
 
 /** One automation template, shared by the Try suggestions and the Templates tab. */
-export function AutomationTemplateCard({ job, onUse, actionLabel = "Try", available = job.live }: {
+export function AutomationTemplateCard({ job, onUse, actionLabel = "Use", available = job.live }: {
   job: (typeof AUTOMATION_JOBS)[number]
   onUse?: () => void
   actionLabel?: string
   available?: boolean
 }) {
+  const action = !available
+    ? <span className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "pointer-events-none rounded-lg text-muted-foreground")}>Coming soon</span>
+    : onUse && <span className={cn(buttonVariants({ variant: "default", size: "lg" }), "pointer-events-none rounded-lg")} aria-hidden="true">{actionLabel}</span>
   const content = (
-    <CardContent className="flex h-full items-center gap-3 p-4">
+    <CardContent className="flex h-full flex-col items-start p-5">
       <AutomationIcon job={job.key} />
-      <div className="min-w-0 flex-1">
-        <p className="font-medium text-foreground">{job.title}</p>
-        <p className="line-clamp-2 text-sm text-muted-foreground">{job.sentence}</p>
+      <div className="mt-4 min-w-0 flex-1">
+        <p className="text-base font-medium text-foreground">{job.title}</p>
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">{job.sentence}{job.sentence.endsWith(".") ? "" : "."}</p>
       </div>
-      {!available
-        ? <span className="shrink-0 text-xs text-muted-foreground">Coming soon</span>
-        : onUse && <span className={cn(buttonVariants({ variant: "outline" }), "pointer-events-none")} aria-hidden="true">{actionLabel}</span>}
+      {action && <span className="mt-5">{action}</span>}
     </CardContent>
   )
   return onUse ? (
