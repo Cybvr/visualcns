@@ -106,7 +106,8 @@ export function AutomationContentPicker({ companyId, type, ids, onType, onIds }:
   companyId: string
   type: AutomationContentType
   ids: string[] | undefined
-  onType: (type: AutomationContentType) => void
+  /** Left out when a template already chose the type. */
+  onType?: (type: AutomationContentType) => void
   onIds: (ids: string[] | undefined) => void
 }) {
   const { items, failed } = useContentItems(companyId, type)
@@ -121,15 +122,17 @@ export function AutomationContentPicker({ companyId, type, ids, onType, onIds }:
 
   return (
     <div className="space-y-3">
-      <Select value={type} onValueChange={(value) => onType(value as AutomationContentType)}>
-        <SelectTrigger aria-label="What it works with" className={softField}>
-          <span className="min-w-0 flex-1 truncate text-left text-foreground">{label}</span>
-          {total !== undefined && type !== "everything" && <span className="shrink-0 text-muted-foreground">{total} {total === 1 ? "item" : "items"}</span>}
-        </SelectTrigger>
-        <SelectContent>
-          {Object.entries(AUTOMATION_CONTENT).map(([key, item]) => <SelectItem key={key} value={key}>{item.label}</SelectItem>)}
-        </SelectContent>
-      </Select>
+      {onType && (
+        <Select value={type} onValueChange={(value) => onType(value as AutomationContentType)}>
+          <SelectTrigger aria-label="Content" className={softField}>
+            <span className="min-w-0 flex-1 truncate text-left text-foreground">{label}</span>
+            {total !== undefined && type !== "everything" && <span className="shrink-0 text-muted-foreground">{total} {total === 1 ? "item" : "items"}</span>}
+          </SelectTrigger>
+          <SelectContent>
+            {Object.entries(AUTOMATION_CONTENT).map(([key, item]) => <SelectItem key={key} value={key}>{item.label}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      )}
 
       {type === "everything" ? null : <>
       <div role="radiogroup" aria-label={`Which ${plural}`} className="flex gap-1 rounded-xl bg-muted p-1">

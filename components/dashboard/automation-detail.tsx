@@ -420,12 +420,12 @@ function Settings({ instruction, automation, companyId, items, apply, applyInstr
           className="min-h-28 rounded-xl bg-muted/50 text-base shadow-none md:text-sm"
         />
       </Block>
-      <Block title="Content">
+      <Block title={automation.template ? AUTOMATION_CONTENT[type].label : "Content"}>
         <AutomationContentPicker
           companyId={companyId}
           type={type}
           ids={automation.content?.ids}
-          onType={(next) => void apply({ ...automation, content: { type: next } }, changed(`changed it to ${AUTOMATION_CONTENT[next].label.toLowerCase()}`))}
+          onType={automation.template ? undefined : (next) => void apply({ ...automation, content: { type: next } }, changed(`changed it to ${AUTOMATION_CONTENT[next].label.toLowerCase()}`))}
           onIds={setIds}
         />
       </Block>
