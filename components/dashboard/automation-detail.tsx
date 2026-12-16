@@ -186,9 +186,9 @@ function JobActions({ job }: { job: ReturnType<typeof automationJob> }) {
               onClick={() => setHidden((current) => [...current, step.title])}
               aria-label={`Cancel ${step.title}`}
               title="Cancel"
-              className="ml-auto flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground opacity-0 outline-none transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
+              className="ml-auto flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground opacity-0 outline-none transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
             >
-              <X className="size-4" aria-hidden="true" />
+              <X className="size-3.5" aria-hidden="true" />
             </button>
           </li>
         ))}
