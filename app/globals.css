@@ -232,6 +232,10 @@
   .company-shell [data-slot="button"] {
     border-radius: var(--radius) !important;
   }
+  /* Ngai's send, attach and voice buttons stay circles. */
+  .company-shell .agent-chat-root [data-slot="button"].rounded-full {
+    border-radius: 9999px !important;
+  }
   .dashboard-body:not([data-slot="dialog-content"]) :where(p, a, button, label, input, textarea, select, option, th, td, [data-slot="dropdown-menu-item"]) {
     font-family: inherit;
     font-size: inherit !important;
