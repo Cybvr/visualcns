@@ -80,6 +80,16 @@ export function CampaignsMark(props: MarkProps) {
   )
 }
 
+/** Autopilot: a lightning bolt over a disc. */
+export function AutopilotMark(props: MarkProps) {
+  return (
+    <Mark {...props}>
+      <circle cx="50" cy="50" r="38" fill="#ffb21a" style={blend} />
+      <path d="M56 8 L22 56 H48 L42 92 L78 40 H52 Z" fill="#8a5cff" stroke="#8a5cff" {...round} style={blend} />
+    </Mark>
+  )
+}
+
 /** Contacts: two overlapping people. */
 export function ContactsMark(props: MarkProps) {
   return (

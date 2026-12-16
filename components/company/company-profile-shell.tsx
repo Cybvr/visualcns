@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, Inbox as InboxIcon, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
 
 import { CompanyNgaiProvider } from "@/components/agent/ngai"
-import { CampaignsMark, ContactsMark, EcommerceMark, FinanceMark, InboxMark, MarketingMark, PluginsMark, SitesMark } from "@/components/brand/product-marks"
+import { AutopilotMark, ContactsMark, EcommerceMark, FinanceMark, InboxMark, MarketingMark, PluginsMark, SitesMark } from "@/components/brand/product-marks"
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { CompanySearch } from "@/components/company/company-search"
@@ -64,7 +64,7 @@ const SUBMENU_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   outreach: Mail,
   email: Mail,
   ads: BadgeDollarSign,
-  projects: CampaignsMark,
+  projects: AutopilotMark,
   social: Share2,
   assets: ImageIcon,
   "finance-home": House,
@@ -321,7 +321,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
     if (section === "projects") {
       const recent = [...projects].sort((a, b) => (tsToMillis(b.updatedAt) || tsToMillis(b.createdAt)) - (tsToMillis(a.updatedAt) || tsToMillis(a.createdAt))).slice(0, 8)
       return [
-        { key: "all", label: "All automations", href: sectionHref("projects"), icon: CampaignsMark, active: !openCampaignId },
+        { key: "all", label: "All automations", href: sectionHref("projects"), icon: AutopilotMark, active: !openCampaignId },
         ...recent.map((project) => ({ key: project.id, label: project.title || "Untitled automation", href: sectionHref("projects", { automation: project.id }), active: openCampaignId === project.id })),
       ]
     }
@@ -373,7 +373,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
         { key: "all", label: "All", href: sectionHref("projects"), count: projects.length },
         ...recent.map((project): MenuGroupItem => ({ key: project.id, label: project.title || "Untitled automation", href: sectionHref("projects", { automation: project.id }), running: automationState(project) === "active" })),
       ]
-      return <MenuGroup key="projects" icon={CampaignsMark} label="Autopilot" items={campaigns} active={onPage && section === "projects" ? openCampaignId || "all" : null} />
+      return <MenuGroup key="projects" icon={AutopilotMark} label="Autopilot" items={campaigns} active={onPage && section === "projects" ? openCampaignId || "all" : null} />
     }
     // Inbox opens to its folders, like the other groups, rather than taking over the sidebar.
     if (item.key === "email") {
