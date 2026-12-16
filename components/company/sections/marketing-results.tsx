@@ -3,7 +3,7 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import * as Tabs from "@radix-ui/react-tabs"
-import { Check, ChevronDown, Loader2 } from "lucide-react"
+import { Check, Loader2 } from "lucide-react"
 
 import { CompanyPageContext } from "@/components/company/company-page-context"
 import { PageActions } from "@/components/company/page-actions"
@@ -11,7 +11,6 @@ import { useRecordTitle } from "@/components/dashboard/page-title-context"
 import { EditAdDialog, Favicon, FieldsDialog, GenerateImageButton, StepBody, copy, csv, download, keywordsOf, plural, type Act } from "@/components/company/sections/marketing-flow"
 import { QuickEmailComposer } from "@/components/dashboard/email/quick-email-composer"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
-import { Card } from "@/components/ui/card"
 import { watchCompanyCampaignCreatives, type CampaignCreative } from "@/lib/campaign-creatives"
 import { hostOf, type Ad, type Email, type FlowState, type FlowStep, type ReviewedStep } from "@/lib/marketing-flow"
 import { PUBLISH_LABELS } from "@/lib/social"
@@ -69,7 +68,6 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
   const [tab, setTab] = useState<ResultTab>("emails")
   const [confirming, setConfirming] = useState(false)
   const [addingEmails, setAddingEmails] = useState(false)
-  const [nextOpen, setNextOpen] = useState(true)
   const top = useRef<HTMLDivElement>(null)
   const results = useRef<HTMLElement>(null)
   useRecordTitle(hostOf(flow.website))
@@ -88,11 +86,6 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
   const keywords = keywordsOf(flow)
   const skipped = flow.skipped ?? []
 
-  function show(next: ResultTab) {
-    setTab(next)
-    results.current?.scrollIntoView({ behavior: "smooth", block: "start" })
-  }
-
   // One row per person who still needs an address, however many emails they get.
   const missing = emails.filter((email, index) =>
     !email.sent && !addressOf(flow, email) && (!email.personId || emails.findIndex((other) => other.personId === email.personId) === index))
@@ -106,56 +99,8 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
     }
   }
 
-  const sent = emails.filter((email) => email.sent).length
-  const scheduled = posts.filter((post) => isOut(copyOf(post))).length
-  const images = ads.filter((ad) => ad.image).length
   const reviewed = (step: ReviewedStep) => Boolean(flow.reviewed?.includes(step))
   const socialHref = page?.sectionHref("social")
-
-  const steps: { key: string; title: string; detail: string; done: boolean; button: string; href?: string; onClick?: () => void }[] = []
-  if (emails.length) {
-    const needsAddress = missing.length > 0
-    steps.push({
-      key: "emails",
-      title: `Send ${plural(emails.length, "email", "emails")}`,
-      detail: needsAddress ? `${missing.length === 1 ? "1 contact has" : `${missing.length} contacts have`} no email address.` : `${sent} of ${emails.length} sent.`,
-      done: sent === emails.length,
-      button: needsAddress ? "Add emails" : sent === emails.length ? "View" : "Send",
-      onClick: needsAddress ? () => setAddingEmails(true) : () => show("emails"),
-    })
-  }
-  if (posts.length) {
-    steps.push({
-      key: "social",
-      title: `Schedule ${plural(posts.length, "post", "posts")}`,
-      detail: scheduled ? `${scheduled} of ${posts.length} scheduled.` : "Not scheduled.",
-      done: scheduled === posts.length,
-      button: scheduled === posts.length ? "View" : "Schedule",
-      href: socialHref,
-      onClick: () => show("social"),
-    })
-  }
-  if (ads.length) {
-    steps.push({
-      key: "ads",
-      title: `Launch ${plural(ads.length, "ad", "ads")}`,
-      detail: reviewed("ads") ? "Launched." : `${images} of ${ads.length} images ready.`,
-      done: reviewed("ads"),
-      button: reviewed("ads") ? "View" : "Review ads",
-      onClick: () => show("ads"),
-    })
-  }
-  if (audiences.length) {
-    steps.push({
-      key: "audiences",
-      title: `Review ${plural(audiences.length, "audience", "audiences")}`,
-      detail: reviewed("audiences") ? "Reviewed." : "Not reviewed.",
-      done: reviewed("audiences"),
-      button: reviewed("audiences") ? "View" : "Review",
-      onClick: () => show("audiences"),
-    })
-  }
-  const stepsDone = steps.filter((step) => step.done).length
 
   const tabs: { key: ResultTab; label: string; count: number }[] = [
     { key: "emails", label: "Emails", count: emails.length },
@@ -182,58 +127,21 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
         </div>
       )}
 
-      {steps.length > 0 && (
-        <Card className="mt-5 gap-0 border border-border px-4 py-4">
-          <section aria-labelledby="marketing-next">
-            <button type="button" id="marketing-next" onClick={() => setNextOpen((open) => !open)} aria-expanded={nextOpen} aria-controls="marketing-next-list" className="flex w-full items-center justify-between gap-3 text-left">
-              <span className="text-sm font-medium text-muted-foreground">Next steps · {stepsDone}/{steps.length}</span>
-              <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", nextOpen && "rotate-180")} aria-hidden="true" />
-            </button>
-            {nextOpen && <ol id="marketing-next-list" className={cn("mt-3 grid gap-x-6 gap-y-4 @md:grid-cols-2", steps.length === 4 ? "@3xl:grid-cols-4" : steps.length === 3 && "@3xl:grid-cols-3")}>
-            {steps.map((step) => {
-              const rowClass = "flex items-start gap-3 rounded-lg outline-none transition-colors hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-ring"
-              const body = (
-                <>
-                  <span className={cn("mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border", step.done ? "border-foreground bg-foreground text-background" : "border-muted-foreground/50")} aria-hidden="true">
-                    {step.done && <Check className="size-3" strokeWidth={3} />}
-                  </span>
-                  <span className="min-w-0">
-                    <span className={cn("block text-base font-medium leading-snug", step.done && "text-muted-foreground")}>{step.title}</span>
-                    <span className="block text-muted-foreground">{step.detail}</span>
-                  </span>
-                </>
-              )
-              return (
-                <li key={step.key} className="min-w-0">
-                  {step.href
-                    ? <Link href={step.href} className={rowClass}>{body}</Link>
-                    : step.onClick
-                      ? <button type="button" onClick={step.onClick} className={cn(rowClass, "w-full text-left")}>{body}</button>
-                      : <div className={rowClass}>{body}</div>}
-                </li>
-              )
-            })}
-            </ol>}
-          </section>
-        </Card>
-      )}
-
       <section ref={results} aria-labelledby="marketing-results" className="mt-5 scroll-mt-20">
         <Tabs.Root value={tab} onValueChange={(value) => setTab(value as ResultTab)}>
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 id="marketing-results" className={cn(SECTION_TITLE, "border-0 pb-0")}>Results</h3>
-            <Tabs.List aria-label="Results" className="flex max-w-full overflow-x-auto rounded-lg border border-border bg-card p-0.5 [scrollbar-width:none]">
-              {tabs.map((item) => (
-                <Tabs.Trigger
-                  key={item.key}
-                  value={item.key}
-                  className="shrink-0 rounded-md px-2.5 py-1 text-sm font-medium outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=active]:bg-foreground data-[state=active]:text-background"
-                >
-                  {item.label} <span className="font-medium tabular-nums opacity-60">{item.count}</span>
-                </Tabs.Trigger>
-              ))}
-            </Tabs.List>
-          </div>
+          <h3 id="marketing-results" className="sr-only">Results</h3>
+          {/* The line under the tabs is a shadow, so the active tab's underline can sit on top of it. */}
+          <Tabs.List aria-label="Results" className="flex gap-5 overflow-x-auto text-sm shadow-[inset_0_-1px_0_var(--border)] [scrollbar-width:none]">
+            {tabs.map((item) => (
+              <Tabs.Trigger
+                key={item.key}
+                value={item.key}
+                className="shrink-0 border-b-2 border-transparent pb-2 font-medium tabular-nums text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=active]:border-foreground data-[state=active]:text-foreground"
+              >
+                {item.label} {item.count}
+              </Tabs.Trigger>
+            ))}
+          </Tabs.List>
 
           <Panel value="emails">
             {emails.length ? (
