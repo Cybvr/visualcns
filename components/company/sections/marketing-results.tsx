@@ -155,17 +155,6 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
   }
   const stepsDone = steps.filter((step) => step.done).length
 
-  const stats: [string | number, string][] = [
-    [keywords.length, keywords.length === 1 ? "keyword" : "keywords"],
-    [competitors.length, competitors.length === 1 ? "competitor" : "competitors"],
-    [audiences.length, audiences.length === 1 ? "audience" : "audiences"],
-    [leads.length, leads.length === 1 ? "lead" : "leads"],
-    [emails.length, emails.length === 1 ? "email" : "emails"],
-    [posts.length, posts.length === 1 ? "post" : "posts"],
-    [ads.length, ads.length === 1 ? "ad" : "ads"],
-    [`${completed}/${FLOW_STEPS.length}`, "steps"],
-  ]
-
   const tabs: { key: ResultTab; label: string; count: number }[] = [
     { key: "emails", label: "Emails", count: emails.length },
     { key: "social", label: "Social", count: posts.length },
@@ -192,8 +181,8 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
         </div>
       )}
 
-      <header className="mt-3 grid items-center gap-4 @4xl:grid-cols-[minmax(0,30rem)_minmax(0,1fr)]">
-        <div className="order-1 flex items-center gap-3 @4xl:order-2 @4xl:justify-end">
+      <header className="mt-3 flex items-center justify-end">
+        <div className="flex items-center gap-3">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground text-background duration-500 motion-safe:animate-in motion-safe:zoom-in-50 motion-safe:fade-in" aria-hidden="true">
             <Check className="size-5" strokeWidth={2.5} />
           </span>
@@ -201,18 +190,6 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
             {skipped.length ? `${completed} of ${FLOW_STEPS.length} steps complete` : `All ${FLOW_STEPS.length} steps complete`}
           </h2>
         </div>
-        <dl className="order-2 grid grid-cols-2 gap-2 @md:grid-cols-4 @4xl:order-1">
-          {stats.map(([value, label], index) => (
-            <div
-              key={label}
-              style={{ animationDelay: `${index * 50}ms` }}
-              className="flex flex-col-reverse justify-end rounded-lg border border-border bg-card px-3 py-2 duration-500 fill-mode-both motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3"
-            >
-              <dt className="text-sm text-muted-foreground">{label}</dt>
-              <dd className="text-lg font-semibold tabular-nums">{value}</dd>
-            </div>
-          ))}
-        </dl>
       </header>
 
       {steps.length > 0 && (
