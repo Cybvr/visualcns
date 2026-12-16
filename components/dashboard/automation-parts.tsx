@@ -65,16 +65,16 @@ export function StatTiles({ items }: { items: { label: string; value: number; ic
 /** Ready-made jobs to turn on. */
 export function AutomationTemplates({ onUse }: { onUse?: (job: AutomationJob) => void }) {
   return (
-    <ul className="divide-y divide-border">
+    <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
       {AUTOMATION_JOBS.map((job) => (
-        <li key={job.key} className="flex items-center gap-3 py-4">
+        <li key={job.key} className="flex items-center gap-3 rounded-lg border border-border p-4">
           <AutomationIcon job={job.key} />
           <div className="min-w-0 flex-1">
             <p className="font-medium text-foreground">{job.title}</p>
-            <p className="text-sm text-muted-foreground">{job.sentence}</p>
+            <p className="line-clamp-2 text-sm text-muted-foreground">{job.sentence}</p>
           </div>
           {!job.live
-            ? <span className="shrink-0 text-sm text-muted-foreground">Coming soon</span>
+            ? <span className="shrink-0 text-xs text-muted-foreground">Coming soon</span>
             : onUse && <Button type="button" variant="outline" onClick={() => onUse(job.key)}>Use</Button>}
         </li>
       ))}
