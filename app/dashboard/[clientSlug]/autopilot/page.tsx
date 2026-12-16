@@ -306,7 +306,7 @@ export default function AutopilotPage() {
             <PageActions>
               <Button type="button" onClick={() => setDraft({})}>
                 <Plus className="size-4" aria-hidden="true" />
-                Create automation
+                New
               </Button>
             </PageActions>
           )}
