@@ -72,7 +72,7 @@ export function AutomationTemplates({ onUse }: { onUse?: (job: AutomationJob) =>
 
 /** One automation template, shared by the Try suggestions and the Templates tab. */
 export function AutomationTemplateCard({ job, onUse, actionLabel = "Use", available = job.live }: {
-  job: AutomationJob
+  job: (typeof AUTOMATION_JOBS)[number]
   onUse?: () => void
   actionLabel?: string
   available?: boolean
