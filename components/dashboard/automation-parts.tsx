@@ -145,8 +145,8 @@ function AutomationTemplateRow({ job, onUse }: { job: (typeof AUTOMATION_JOBS)[n
         <span className="mt-0.5 block text-sm text-muted-foreground">{job.sentence}{job.sentence.endsWith(".") ? "" : "."}</span>
       </span>
       {!job.live
-        ? <span className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "pointer-events-none w-28 shrink-0 justify-center rounded-lg text-muted-foreground")}>Coming soon</span>
-        : onUse && <span className={cn(buttonVariants({ variant: "default", size: "lg" }), "pointer-events-none w-28 shrink-0 justify-center rounded-lg")} aria-hidden="true">Create</span>}
+        ? <span className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "pointer-events-none shrink-0 rounded-lg text-muted-foreground")}>Coming soon</span>
+        : onUse && <span className={cn(buttonVariants({ variant: "default", size: "sm" }), "pointer-events-none shrink-0 rounded-lg")} aria-hidden="true">Create</span>}
     </>
   )
   return onUse ? (
@@ -171,8 +171,8 @@ export function AutomationTemplateCard({ job, onUse, actionLabel = "Create", ava
   available?: boolean
 }) {
   const action = !available
-    ? <span className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "pointer-events-none rounded-lg text-muted-foreground")}>Coming soon</span>
-    : onUse && <span className={cn(buttonVariants({ variant: "default", size: "lg" }), "pointer-events-none rounded-lg")} aria-hidden="true">{actionLabel}</span>
+    ? <span className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "pointer-events-none rounded-lg text-muted-foreground")}>Coming soon</span>
+    : onUse && <span className={cn(buttonVariants({ variant: "default", size: "sm" }), "pointer-events-none rounded-lg")} aria-hidden="true">{actionLabel}</span>
   const content = (
     <CardContent className="flex h-full flex-col items-start p-5">
       <AutomationIcon job={job.key} />
