@@ -366,7 +366,6 @@ export default function AutopilotPage() {
         <>
           <h2 className="sr-only">Autopilot</h2>
           <div className="space-y-5">
-            <AutomationStats projects={projects} />
             <div role="tablist" aria-label="Autopilot" className="flex gap-5 border-b border-border">
               {TABS.map(([key, label]) => (
                 <button
@@ -384,7 +383,12 @@ export default function AutopilotPage() {
             </div>
           </div>
           {tab === "templates" && <AutomationTemplates onUse={canCreate ? (job) => void createAutomation(job) : undefined} />}
-          {tab === "activity" && <AutomationActivity companyId={company.id} />}
+          {tab === "activity" && (
+            <div className="mt-5 space-y-5">
+              <AutomationStats projects={projects} />
+              <AutomationActivity companyId={company.id} />
+            </div>
+          )}
           {tab === "automations" && (
             <CollectionView
               className="mt-5"
@@ -396,7 +400,7 @@ export default function AutopilotPage() {
               fixedView="list"
               filters={(
                 <Select value={stateFilter} onValueChange={(value) => setStateFilter(value as AutomationState | "all")}>
-                  <SelectTrigger className="h-11 w-full rounded-full sm:w-40" aria-label="Status"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="h-11 data-[size=sm]:h-11 w-full rounded-full sm:w-40" aria-label="Status"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All statuses</SelectItem>
                     {Object.entries(AUTOMATION_STATES).map(([key, state]) => <SelectItem key={key} value={key}>{state.label}</SelectItem>)}
