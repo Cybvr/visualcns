@@ -82,19 +82,10 @@ export function StatTiles({ items }: { items: { label: string; value: number; ic
   )
 }
 
-/** Every template, in its group, numbered 1 to 3. Blank starts a custom one. */
-export function AutomationTemplates({ onUse }: { onUse?: (template?: string) => void }) {
+/** Every template, in its group. */
+export function AutomationTemplates({ onUse }: { onUse?: (template: string) => void }) {
   return (
     <div className="mt-5 space-y-8">
-      {onUse && (
-        <button
-          type="button"
-          onClick={() => onUse()}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border text-sm font-medium text-foreground outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <Plus className="size-4" aria-hidden="true" />Start from blank
-        </button>
-      )}
       {AUTOMATION_GROUPS.map((group) => (
         <section key={group} aria-labelledby={`templates-${group}`}>
           <h3 id={`templates-${group}`} className="mb-2 text-sm font-semibold text-foreground">{group}</h3>

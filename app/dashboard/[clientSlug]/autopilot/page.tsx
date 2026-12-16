@@ -5,7 +5,7 @@ import { db } from "@/lib/firebase"
 
 import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
-import { CirclePause, CirclePlay, Ellipsis, Play, Zap } from "lucide-react"
+import { CirclePause, CirclePlay, Ellipsis, Play, Plus, Zap } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
@@ -381,6 +381,11 @@ export default function AutopilotPage() {
         </div>
       ) : (
         <>
+          {canCreate && (
+            <PageActions>
+              <Button type="button" disabled={busy} onClick={() => void createAutomation()}><Plus className="size-4" aria-hidden="true" /> New</Button>
+            </PageActions>
+          )}
           <h2 className="sr-only">Autopilot</h2>
           <div className="space-y-5">
             <div role="tablist" aria-label="Autopilot" className="flex gap-5 border-b border-border">
