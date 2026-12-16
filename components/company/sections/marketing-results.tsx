@@ -6,6 +6,7 @@ import * as Tabs from "@radix-ui/react-tabs"
 import { ArrowRight, Check, Loader2 } from "lucide-react"
 
 import { CompanyPageContext } from "@/components/company/company-page-context"
+import { PageActions } from "@/components/company/page-actions"
 import { EditAdDialog, Favicon, FieldsDialog, GenerateImageButton, StepBody, copy, csv, download, keywordsOf, plural, type Act } from "@/components/company/sections/marketing-flow"
 import { QuickEmailComposer } from "@/components/dashboard/email/quick-email-composer"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
@@ -178,13 +179,11 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
 
   return (
     <div ref={top} className="@container mt-3 w-full min-w-0 scroll-mt-20 text-sm text-foreground">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="min-w-0 truncate text-sm text-muted-foreground">Results for {host}</p>
-        <div className="flex gap-2">
-          <button type="button" className={cn(PILL, "border border-border bg-card hover:bg-muted")} onClick={() => setConfirming(true)}>Run again</button>
-          <button type="button" className={cn(PILL, "bg-button text-button-foreground hover:bg-button/90")} onClick={() => exportAll(flow)}>Export all</button>
-        </div>
-      </div>
+      <PageActions>
+        <button type="button" className={cn(PILL, "border border-border bg-card hover:bg-muted")} onClick={() => setConfirming(true)}>Run again</button>
+        <button type="button" className={cn(PILL, "bg-button text-button-foreground hover:bg-button/90")} onClick={() => exportAll(flow)}>Export all</button>
+      </PageActions>
+      <p className="min-w-0 truncate text-sm text-muted-foreground">Results for {host}</p>
 
       {problem && (
         <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card px-3 py-2 text-sm">
