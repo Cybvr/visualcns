@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useState, type ReactNode } from "react"
-import { CreditCard, Gem, Receipt, Settings2, TrendingUp, User, Users } from "lucide-react"
+import { ChevronRight, CreditCard, Gem, Receipt, Search, Settings2, TrendingUp, User, Users } from "lucide-react"
 
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { cn } from "@/lib/utils"
@@ -23,6 +23,55 @@ export const SETTINGS_PAGES = [
   ["billing", "Billing", Receipt, "billings"],
   ["payments", "Payments", CreditCard, "billings"],
 ] as const
+
+/** Headings for the phone settings list, by the section each page needs. */
+const GROUP_LABELS: Record<string, string> = { about: "Company", analytics: "Insights", billings: "Billing" }
+
+/** Phones: the settings home is a plain list of pages, as in Shopify. */
+function MobileSettingsList({ settingsPath, pages }: { settingsPath: string; pages: readonly (typeof SETTINGS_PAGES)[number][] }) {
+  const [query, setQuery] = useState("")
+  const term = query.trim().toLowerCase()
+  const shown = pages.filter(([, label]) => label.toLowerCase().includes(term))
+  const groups = Object.keys(GROUP_LABELS)
+    .map((key) => ({ key, label: GROUP_LABELS[key], items: shown.filter((page) => page[3] === key) }))
+    .filter((group) => group.items.length > 0)
+
+  return (
+    <div className="flex flex-col gap-6 md:hidden">
+      <label className="relative block">
+        <span className="sr-only">Search settings</span>
+        <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search settings"
+          className="h-12 w-full rounded-full border border-border bg-background pl-12 pr-4 text-base text-foreground shadow-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        />
+      </label>
+      {groups.map((group) => (
+        <section key={group.key} aria-labelledby={`settings-group-${group.key}`}>
+          <h2 id={`settings-group-${group.key}`} className="px-1 pb-1 text-lg font-semibold text-foreground">{group.label}</h2>
+          <ul>
+            {group.items.map(([path, label, Icon]) => (
+              <li key={path}>
+                <Link
+                  href={`${settingsPath}/${path || "general"}`}
+                  className="flex h-14 items-center gap-4 rounded-lg px-1 text-base text-foreground outline-none transition-colors active:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <span className="min-w-0 flex-1 truncate">{label}</span>
+                  <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      {groups.length === 0 && <p className="px-1 text-sm text-muted-foreground">No settings match.</p>}
+    </div>
+  )
+}
 
 const linkClass = (active: boolean) => cn(
   "flex h-9 shrink-0 items-center gap-2 rounded-full px-3 text-sm leading-6 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
@@ -78,7 +127,9 @@ export function CompanySettingsLayout({ children, includeProfile = true, include
           ? "max-w-6xl lg:grid-cols-[9rem_minmax(0,1fr)]"
           : "max-w-5xl lg:w-fit lg:max-w-full lg:grid-cols-[9rem_minmax(0,36rem)] lg:justify-center",
     )}>
-      <aside className={cn("lg:sticky lg:top-6 lg:pt-5", mode === "routes" && "md:hidden")}>
+      {/* Phones: the settings home lists every page; each page has the header's back arrow to return here. */}
+      {mode === "routes" && pathname === settingsPath && <MobileSettingsList settingsPath={settingsPath} pages={pages} />}
+      <aside className={cn("lg:sticky lg:top-6 lg:pt-5", mode === "routes" && "hidden")}>
         <nav aria-label="Settings pages" className="flex gap-0.5 overflow-x-auto lg:flex-col">
           {items.map(([id, label, Icon]) => {
             const isActive = onSettingsPage && active === id
@@ -106,7 +157,7 @@ export function CompanySettingsLayout({ children, includeProfile = true, include
           })}
         </nav>
       </aside>
-      {children}
+      {mode === "routes" && pathname === settingsPath ? <div className="max-md:hidden">{children}</div> : children}
     </div>
   )
 }

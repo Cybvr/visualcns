@@ -560,13 +560,15 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                     {/* Every page gets a way back: an open record to its list, any other page to Home. */}
                     {(() => {
                       const toList = Boolean(recordTitle || (section === "projects" && openCampaignId))
+                      // A settings page goes back to the settings list.
+                      const toSettings = isSettingsPage && Boolean(settingsSubpage)
                       return (
-                      <Link href={toList ? sectionHref(section) : sectionHref("about")} aria-label={toList ? `Back to ${pageLabel}` : "Back to Home"} className="-ml-2 flex size-10 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <Link href={toSettings ? settingsBase : toList ? sectionHref(section) : sectionHref("about")} aria-label={toSettings ? "Back to Settings" : toList ? `Back to ${pageLabel}` : "Back to Home"} className="-ml-2 flex size-10 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
                         <ArrowLeft className="size-5" aria-hidden="true" />
                       </Link>
                       )
                     })()}
-                    <span className="surface-record-title truncate">{pageLabel}</span>
+                    <span className="surface-record-title truncate">{isSettingsPage && !settingsSubpage ? "Settings" : pageLabel}</span>
                     {siblingPages.length > 1 && (
                       <DropdownMenu>
                         <DropdownMenuTrigger className="ml-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Pages in ${breadcrumbGroup?.label}`}>
