@@ -13,15 +13,15 @@ import { cn } from "@/lib/utils"
 const JOB_ICONS: Record<AutomationJob, LucideIcon> = { "invoice-reminders": FileText, "social-posts": Megaphone, "customer-follow-ups": UsersRound, "find-leads": Search }
 
 const JOB_COLORS: Record<AutomationJob, string> = {
-  "social-posts": "bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300",
-  "customer-follow-ups": "bg-violet-100 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300",
-  "invoice-reminders": "bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300",
-  "find-leads": "bg-cyan-100 text-cyan-700 dark:bg-cyan-950/50 dark:text-cyan-300",
+  "social-posts": "text-blue-600 dark:text-blue-400",
+  "customer-follow-ups": "text-violet-600 dark:text-violet-400",
+  "invoice-reminders": "text-amber-600 dark:text-amber-400",
+  "find-leads": "text-cyan-600 dark:text-cyan-400",
 }
 
 export function AutomationIcon({ job }: { job?: AutomationJob }) {
   const Icon = job ? JOB_ICONS[job] : Zap
-  return <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl", job ? JOB_COLORS[job] : "bg-muted text-foreground")}><Icon className="size-4" aria-hidden="true" /></span>
+  return <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted"><Icon className={cn("size-4", job ? JOB_COLORS[job] : "text-foreground")} aria-hidden="true" /></span>
 }
 
 /** What an automation does, in one sentence. */
