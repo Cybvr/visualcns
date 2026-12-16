@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { CheckCircle2, Package, Plus, Receipt, RotateCcw } from "lucide-react"
+import { Plus, Receipt } from "lucide-react"
 
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { PageActions } from "@/components/company/page-actions"
@@ -49,12 +49,7 @@ export default function OrdersPage() {
       <PageActions>
         <Button asChild><Link href={`${base}/new`}><Plus className="size-4" aria-hidden="true" /> New order</Link></Button>
       </PageActions>
-      <Stats className="mt-0 grid-cols-2 sm:grid-cols-4" items={[
-        { ...stats[0], icon: Receipt },
-        { ...stats[1], icon: Package },
-        { ...stats[2], icon: RotateCcw },
-        { ...stats[3], icon: CheckCircle2 },
-      ]} />
+      <Stats className="mt-0 grid-cols-2 sm:grid-cols-4" items={stats} />
 
       <CollectionView
         items={orders}
