@@ -73,8 +73,8 @@ export function StatTiles({ items }: { items: { label: string; value: number; ic
     <dl className="grid grid-cols-3 gap-4">
       {items.map(({ label, value }) => (
         <div key={label} className="flex min-w-0 items-baseline justify-between gap-2">
-          <dt className="truncate text-sm text-muted-foreground">{label}</dt>
-          <dd className="shrink-0 text-base font-semibold tabular-nums text-foreground">{value}</dd>
+          <dt className="truncate text-xs text-muted-foreground">{label}</dt>
+          <dd className="shrink-0 text-xl font-semibold tabular-nums text-foreground sm:text-2xl">{value}</dd>
         </div>
       ))}
     </dl>
