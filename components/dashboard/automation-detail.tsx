@@ -223,11 +223,21 @@ function AutomationChat({ projectId, instruction, automation, items }: { project
   }, [])
 
   useEffect(() => {
-    if (started.current || agent.conversationsLoading || agent.messages.length) return
+    if (started.current || agent.conversationsLoading || agent.sending) return
+    const setupSummary = instruction.trim() && (automation.days || automation.manual)
+      ? `${instruction.trim()}\n\n${summary(automation, items)}`
+      : ""
+    // Resume older chats that contain only the generated setup summary.
+    const summaryOnly = agent.messages.length === 1 && agent.messages[0].role === "assistant" && agent.messages[0].content === setupSummary
+    if (agent.messages.length && !summaryOnly) return
     // Wait while Ngai reopens this automation's last chat.
-    if (agent.conversations.some((chat) => chat.context?.kind === "automation" && chat.context.id === projectId && chat.messages.length)) return
+    if (!summaryOnly && agent.conversations.some((chat) => chat.context?.kind === "automation" && chat.context.id === projectId && chat.messages.length)) return
     started.current = true
-    agent.addNotes([{ role: "assistant", content: instruction.trim() && (automation.days || automation.manual) ? `${instruction.trim()}\n\n${summary(automation, items)}` : QUESTIONS.job }])
+    if (instruction.trim()) {
+      agent.send(`Help me set up this task: ${instruction.trim()}\n\n${summary(automation, items)}\n\nCheck the saved setup and available connections. Save any missing configuration you can infer, and explain what happens next or ask for anything required. Keep the scheduled timing unless I ask to run now.`)
+    } else {
+      agent.addNotes([{ role: "assistant", content: QUESTIONS.job }])
+    }
   }, [agent, projectId, instruction, automation, items])
 
   return (
