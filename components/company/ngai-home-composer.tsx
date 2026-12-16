@@ -74,7 +74,7 @@ export function NgaiHomeComposer() {
 
       {ngai && (
         <div className="mt-8 w-full sm:mt-10" onBlur={onBlur}>
-          <form onClick={focusBox} onSubmit={submit} className="w-full rounded-3xl border border-border bg-card p-4 shadow-[0_6px_24px_rgba(15,23,42,0.06)]">
+          <form onClick={focusBox} onSubmit={submit} className="w-full rounded-[12px] border border-border bg-card p-4 shadow-[0_6px_24px_rgba(15,23,42,0.06)]">
             <label htmlFor="ngai-home-input" className="sr-only">Work with Ngai</label>
             <textarea
               ref={inputRef}

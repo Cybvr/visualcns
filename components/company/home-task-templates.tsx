@@ -21,9 +21,9 @@ export function HomeTaskTemplates() {
     <section aria-label="Suggested tasks" className="mx-auto w-full max-w-3xl pb-3">
       {/* One card, with a second edge peeking out underneath, like a stack. */}
       <div className="relative">
-        <div aria-hidden="true" className="absolute inset-x-4 -bottom-3 top-3 rounded-[1.75rem] border border-border bg-card" />
+        <div aria-hidden="true" className="absolute inset-x-4 -bottom-3 top-3 rounded-[12px] border border-border bg-card" />
         <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open}
-          className="relative flex w-full items-center gap-4 rounded-[1.75rem] border border-border bg-card px-5 py-4 text-left shadow-[0_2px_10px_rgba(0,0,0,0.04)] outline-none transition-colors hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-ring">
+          className="relative flex w-full items-center gap-4 rounded-[12px] border border-border bg-card px-5 py-4 text-left shadow-[0_2px_10px_rgba(0,0,0,0.04)] outline-none transition-colors hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-ring">
           <Image alt="" width={56} height={56} src={first.icon} className="size-12 shrink-0" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-base font-semibold text-foreground">{first.title}</span>
