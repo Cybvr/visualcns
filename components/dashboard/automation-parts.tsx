@@ -20,6 +20,9 @@ const JOB_COLORS: Record<AutomationJob, string> = {
   "run-ads": "bg-[#FDECEF] text-[#E5486B] dark:bg-rose-950/40 dark:text-rose-400",
 }
 
+// Live automations lead the list; the rest keep their template order.
+const ORDERED_JOBS = [...AUTOMATION_JOBS].sort((a, b) => Number(b.live) - Number(a.live))
+
 export function AutomationIcon({ job }: { job?: AutomationJob }) {
   const Icon = job ? JOB_ICONS[job] : Zap
   return <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl", job ? JOB_COLORS[job] : "bg-muted text-foreground")}><Icon className="size-4" aria-hidden="true" /></span>
@@ -40,7 +43,7 @@ export function AutomationAsk({ onAsk }: { onAsk: (request: string) => void }) {
   return (
     <section aria-label="Try an automation" className="w-full">
       <div className="grid w-full gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {AUTOMATION_JOBS.filter((job) => job.featured).map((job) => (
+        {ORDERED_JOBS.filter((job) => job.featured).map((job) => (
           <AutomationTemplateCard key={job.key} job={job} onUse={() => onAsk(job.prompt)} />
         ))}
       </div>
@@ -68,7 +71,7 @@ export function StatTiles({ items }: { items: { label: string; value: number; ic
 export function AutomationTemplates({ onUse }: { onUse?: (job: AutomationJob) => void }) {
   return (
     <ul className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-      {AUTOMATION_JOBS.map((job) => (
+      {ORDERED_JOBS.map((job) => (
         <li key={job.key}>
           <AutomationTemplateCard job={job} onUse={onUse ? () => onUse(job.key) : undefined} />
         </li>
