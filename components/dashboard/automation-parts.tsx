@@ -5,10 +5,8 @@ import { CircleAlert, CircleCheck, Clock, FileText, Plus, Search, Target, UsersR
 
 import { Stats } from "@/components/company/sections/section-stats"
 import { Card, CardContent } from "@/components/ui/card"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@/components/ui/input"
 import { scheduleLabel } from "@/lib/automation-schedule"
-import { AUTOMATION_CATEGORIES, AUTOMATION_JOBS, AUTOMATION_STATES, RUN_STATUSES, automationJob, automationState, getAutomationRuns, lastRunLabel, type AutomationCategory, type AutomationJob, type AutomationRun } from "@/lib/automations"
+import { AUTOMATION_JOBS, AUTOMATION_STATES, RUN_STATUSES, automationJob, automationState, getAutomationRuns, lastRunLabel, type AutomationJob, type AutomationRun } from "@/lib/automations"
 import type { Project } from "@/lib/projects"
 import { cn } from "@/lib/utils"
 
@@ -77,54 +75,11 @@ export function StatTiles({ items }: { items: { label: string; value: number; ic
 
 /** Ready-made jobs to turn on. */
 export function AutomationTemplates({ onUse }: { onUse?: (job: AutomationJob) => void }) {
-  const [query, setQuery] = useState("")
-  const [category, setCategory] = useState<"all" | AutomationCategory>("all")
-  const [hideComingSoon, setHideComingSoon] = useState(false)
-  const term = query.trim().toLowerCase()
-  const visible = ORDERED_JOBS.filter((job) => {
-    if (category !== "all" && job.category !== category) return false
-    if (hideComingSoon && !job.live) return false
-    if (!term) return true
-    return [job.title, job.sentence, job.prompt].some((text) => text.toLowerCase().includes(term))
-  })
-  const pillClass = (active: boolean) => cn(
-    "rounded-full px-4 py-1.5 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-    active ? "bg-foreground text-background" : "bg-background text-foreground hover:bg-muted",
-  )
   return (
-    <div className="mt-5 space-y-4">
-      <div className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-        <Input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search automations"
-          aria-label="Search automations"
-          className="h-12 rounded-xl border-0 bg-muted/40 pl-11 pr-4 text-base shadow-none"
-        />
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Category">
-          <button type="button" onClick={() => setCategory("all")} aria-pressed={category === "all"} className={pillClass(category === "all")}>All</button>
-          {AUTOMATION_CATEGORIES.map((name) => (
-            <button key={name} type="button" onClick={() => setCategory(name)} aria-pressed={category === name} className={pillClass(category === name)}>{name}</button>
-          ))}
-        </div>
-        <label className="ml-auto flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
-          <Checkbox checked={hideComingSoon} onChange={(event) => setHideComingSoon(event.currentTarget.checked)} />
-          Hide coming soon
-        </label>
-      </div>
-      {visible.length ? (
-        <div className="grid gap-x-8 gap-y-5 md:grid-cols-2">
-          {visible.map((job) => (
-            <AutomationTemplateRow key={job.key} job={job} onUse={onUse ? () => onUse(job.key) : undefined} />
-          ))}
-        </div>
-      ) : (
-        <p className="rounded-xl bg-muted/30 px-5 py-10 text-center text-sm text-muted-foreground">No automations match these filters.</p>
-      )}
+    <div className="mt-5 grid gap-x-8 gap-y-5 md:grid-cols-2">
+      {ORDERED_JOBS.map((job) => (
+        <AutomationTemplateRow key={job.key} job={job} onUse={onUse ? () => onUse(job.key) : undefined} />
+      ))}
     </div>
   )
 }
