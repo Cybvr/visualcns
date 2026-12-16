@@ -1,7 +1,7 @@
 "use client"
 
 import { Fragment, useState, type FormEvent, type ReactNode } from "react"
-import { ArrowRight, CalendarClock, ChevronDown, CircleAlert, CircleCheck, Copy, ListChecks, Loader2, Pencil } from "lucide-react"
+import { ArrowRight, CalendarClock, ChevronDown, CircleAlert, CircleCheck, Copy, ListChecks, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
@@ -14,30 +14,29 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
 import { nextRun, scheduleLabel, WEEKDAYS } from "@/lib/automation-schedule"
-import { automationJob, automationState, RUN_STATUSES, type AutomationRun } from "@/lib/automations"
+import { AUTOMATION_JOBS, automationJob, automationState, RUN_STATUSES, type AutomationRun } from "@/lib/automations"
 import { renameProject, updateProject, type Project } from "@/lib/projects"
 import { cn } from "@/lib/utils"
 
-type DetailTab = "overview" | "activity" | "settings"
+type DetailTab = "details" | "activity"
 
 /**
  * An open automation. Its name and buttons are in the breadcrumb row; here are
  * its counts, then what it does, what it has done, and its settings.
  */
-export function AutomationDetail({ project, companyId, canEdit, tab: requestedTab, onTab, onPatched, onSetUp, onApprove, running }: {
+export function AutomationDetail({ project, companyId, canEdit, tab: requestedTab, onTab, onPatched, onApprove, running }: {
   project: Project
   companyId: string
   canEdit: boolean
   tab: string | null
   onTab: (tab: DetailTab) => void
   onPatched: (patch: Partial<Project>) => void
-  onSetUp: () => void
   /** Runs it now, which is how waiting reminders are approved. */
   onApprove: () => void
   running: boolean
 }) {
-  const tabs: [DetailTab, string][] = [["overview", "Overview"], ["activity", "Activity"], ...(canEdit ? [["settings", "Settings"] as [DetailTab, string]] : [])]
-  const tab = tabs.find(([key]) => key === requestedTab)?.[0] ?? "overview"
+  const tabs: [DetailTab, string][] = [["details", "Details"], ["activity", "Activity"]]
+  const tab: DetailTab = requestedTab === "activity" ? "activity" : "details"
   const stats = project.automationStats
   // A finished run changes the count, which reloads the history.
   const { runs, failed } = useAutomationRuns(companyId, project.id, stats?.runs)
@@ -70,9 +69,16 @@ export function AutomationDetail({ project, companyId, canEdit, tab: requestedTa
           </button>
         ))}
       </div>
-      {tab === "overview" && <Overview project={project} runs={runs} failed={failed} canEdit={canEdit} onTab={onTab} onSetUp={onSetUp} />}
+      {tab === "details" && (canEdit ? (
+        <div className="space-y-5">
+          <Settings key={`${project.id}-${project.status}`} project={project} onPatched={onPatched} />
+          <JobActions job={automationJob(project)} />
+          <RecentActivity runs={runs} failed={failed} onTab={onTab} />
+        </div>
+      ) : (
+        <Overview project={project} runs={runs} failed={failed} onTab={onTab} />
+      ))}
       {tab === "activity" && <RunHistory runs={runs} failed={failed} />}
-      {tab === "settings" && <Settings key={`${project.id}-${project.status}`} project={project} onPatched={onPatched} onSetUp={onSetUp} />}
     </div>
   )
 }
@@ -86,31 +92,25 @@ function Block({ title, action, children }: { title: string; action?: ReactNode;
   )
 }
 
-function Overview({ project, runs, failed, canEdit, onTab, onSetUp }: { project: Project; runs: AutomationRun[] | null; failed: boolean; canEdit: boolean; onTab: (tab: DetailTab) => void; onSetUp: () => void }) {
+function Overview({ project, runs, failed, onTab }: { project: Project; runs: AutomationRun[] | null; failed: boolean; onTab: (tab: DetailTab) => void }) {
   const job = automationJob(project)
   const on = automationState(project) === "active" || automationState(project) === "attention"
-  const next = on ? nextRun(project.automation?.days) : null
-  const edit = canEdit ? <Button type="button" variant="ghost" size="sm" onClick={() => onTab("settings")}><Pencil className="size-4" aria-hidden="true" />Edit</Button> : undefined
+  const next = on && !project.automation?.manual ? nextRun(project.automation?.days) : null
   return (
     <div className="space-y-5">
-      <Block title="Instructions" action={edit}>
+      <Block title="Instructions">
         <p className="whitespace-pre-wrap">{project.description || (job ? `${job.sentence}.` : "No instructions yet.")}</p>
       </Block>
       {!job ? (
-        <Block title="Job">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-muted-foreground">No job chosen, so this doesn&apos;t run.</p>
-            {canEdit && <Button type="button" variant="outline" size="sm" onClick={onSetUp}>Set up</Button>}
-          </div>
-        </Block>
+        <Block title="Job"><p className="text-muted-foreground">No job chosen, so this doesn&apos;t run.</p></Block>
       ) : (
         <>
-          <Block title="Trigger" action={job.live ? edit : undefined}>
+          <Block title="Trigger">
             {job.live ? (
               <>
                 <div className="flex items-center gap-3">
                   <CalendarClock className="size-4 shrink-0" aria-hidden="true" />
-                  <div><p className="font-medium text-foreground">Recurring schedule</p><p className="text-muted-foreground">{scheduleLabel(project.automation?.days)}</p></div>
+                  <div><p className="font-medium text-foreground">{project.automation?.manual ? "Manual" : "Recurring schedule"}</p><p className="text-muted-foreground">{project.automation?.manual ? "Runs when someone presses Run now" : scheduleLabel(project.automation?.days)}</p></div>
                 </div>
                 <div className="mt-4 flex justify-between gap-3 border-t border-border pt-4">
                   <span className="text-muted-foreground">Next run</span>
@@ -119,37 +119,49 @@ function Overview({ project, runs, failed, canEdit, onTab, onSetUp }: { project:
               </>
             ) : <p className="text-muted-foreground">This job isn&apos;t available yet, so it doesn&apos;t run.</p>}
           </Block>
-          <Block title="Actions">
-            <ol className="divide-y divide-border">
-              {job.steps.map((step, index) => (
-                <li key={step.title} className="flex gap-4 py-4 first:pt-0 last:pb-0">
-                  <span className="tabular-nums text-muted-foreground">{String(index + 1).padStart(2, "0")}</span>
-                  <div><p className="font-medium text-foreground">{step.title}</p><p className="text-muted-foreground">{step.text}</p></div>
-                </li>
-              ))}
-            </ol>
-          </Block>
+          <JobActions job={job} />
         </>
       )}
-      <Block title="Recent activity" action={<Button type="button" variant="ghost" size="sm" onClick={() => onTab("activity")}>View all<ArrowRight className="size-4" aria-hidden="true" /></Button>}>
-        {failed ? <p className="text-muted-foreground">Activity couldn&apos;t be loaded.</p>
-          : !runs ? <p className="text-muted-foreground">Loading…</p>
-          : !runs.length ? <p className="text-muted-foreground">No runs yet.</p>
-          : (
-            <ul className="divide-y divide-border">
-              {runs.slice(0, 3).map((run) => (
-                <li key={run.id} className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
-                  <div className="min-w-0"><p className="text-foreground">{run.summary}</p><p className="text-muted-foreground">{runDate(run.at)}</p></div>
-                  <RunStatus run={run} />
-                </li>
-              ))}
-            </ul>
-          )}
-      </Block>
+      <RecentActivity runs={runs} failed={failed} onTab={onTab} />
     </div>
   )
 }
 
+function JobActions({ job }: { job: ReturnType<typeof automationJob> }) {
+  if (!job) return null
+  return (
+    <Block title="Actions">
+      <ol className="divide-y divide-border">
+        {job.steps.map((step, index) => (
+          <li key={step.title} className="flex gap-4 py-4 first:pt-0 last:pb-0">
+            <span className="tabular-nums text-muted-foreground">{String(index + 1).padStart(2, "0")}</span>
+            <div><p className="font-medium text-foreground">{step.title}</p><p className="text-muted-foreground">{step.text}</p></div>
+          </li>
+        ))}
+      </ol>
+    </Block>
+  )
+}
+
+function RecentActivity({ runs, failed, onTab }: { runs: AutomationRun[] | null; failed: boolean; onTab: (tab: DetailTab) => void }) {
+  return (
+    <Block title="Recent activity" action={<Button type="button" variant="ghost" size="sm" onClick={() => onTab("activity")}>View all<ArrowRight className="size-4" aria-hidden="true" /></Button>}>
+      {failed ? <p className="text-muted-foreground">Activity couldn&apos;t be loaded.</p>
+        : !runs ? <p className="text-muted-foreground">Loading…</p>
+        : !runs.length ? <p className="text-muted-foreground">No runs yet.</p>
+        : (
+          <ul className="divide-y divide-border">
+            {runs.slice(0, 3).map((run) => (
+              <li key={run.id} className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                <div className="min-w-0"><p className="text-foreground">{run.summary}</p><p className="text-muted-foreground">{runDate(run.at)}</p></div>
+                <RunStatus run={run} />
+              </li>
+            ))}
+          </ul>
+        )}
+    </Block>
+  )
+}
 const runName = (run: AutomationRun) => `RUN-${String(run.number).padStart(3, "0")}`
 const TRIGGERS: Record<AutomationRun["trigger"], string> = { scheduled: "Scheduled", manual: "Manual" }
 
@@ -222,20 +234,24 @@ function Option({ label, hint, checked, onChange }: { label: string; hint: strin
   )
 }
 
-function Settings({ project, onPatched, onSetUp }: { project: Project; onPatched: (patch: Partial<Project>) => void; onSetUp: () => void }) {
+function Settings({ project, onPatched }: { project: Project; onPatched: (patch: Partial<Project>) => void }) {
   const { user } = useAuth()
-  const job = automationJob(project)
   const saved = project.automation
   const [title, setTitle] = useState(project.title)
   const [description, setDescription] = useState(project.description ?? "")
-  const [active, setActive] = useState(project.status === "in-progress")
+  const [jobKey, setJobKey] = useState<string>(saved?.job ?? "")
+  const job = AUTOMATION_JOBS.find((item) => item.key === jobKey)
+  // An automation with no working job opens as Paused, so choosing one doesn't also turn it on.
+  const [active, setActive] = useState(automationState(project) !== "setup" && project.status === "in-progress")
+  const [manual, setManual] = useState(saved?.manual === true)
   const [days, setDays] = useState<number[]>(saved?.days?.length ? saved.days : WEEKDAYS.map((item) => item.day))
   const [approval, setApproval] = useState(saved?.approval === true)
   const [retry, setRetry] = useState(saved?.retry !== false)
   const [notifyFailure, setNotifyFailure] = useState(saved?.notifyFailure !== false)
   const [notifySuccess, setNotifySuccess] = useState(saved?.notifySuccess === true)
   const [saving, setSaving] = useState(false)
-  const valid = Boolean(title.trim()) && days.length > 0
+  const on = active && Boolean(job?.live)
+  const valid = Boolean(title.trim()) && (manual || days.length > 0)
 
   async function save(event: FormEvent) {
     event.preventDefault()
@@ -245,15 +261,14 @@ function Settings({ project, onPatched, onSetUp }: { project: Project; onPatched
       const name = title.trim()
       const patch: Partial<Project> = {
         description: description.trim(),
-        ...(saved && job?.live ? {
-          // Pausing keeps a stopped automation stopped.
-          status: active ? "in-progress" : project.status === "done" ? "done" : "on-hold",
-          automation: {
-            ...saved, days, approval, retry, notifyFailure, notifySuccess,
-            // Alerts go to whoever saved these settings last.
-            ...(user ? { notifyUid: user.uid } : {}),
-          },
-        } : {}),
+        // Saving as Paused keeps a stopped automation stopped.
+        status: on ? "in-progress" : project.status === "done" ? "done" : "on-hold",
+        automation: {
+          ...(job ? { job: job.key } : {}),
+          manual, days, approval, retry, notifyFailure, notifySuccess,
+          // Alerts go to whoever saved these settings last.
+          ...(user ? { notifyUid: user.uid } : saved?.notifyUid ? { notifyUid: saved.notifyUid } : {}),
+        },
       }
       if (name !== project.title) await renameProject(project.id, name)
       await updateProject(project.id, patch)
@@ -273,30 +288,48 @@ function Settings({ project, onPatched, onSetUp }: { project: Project; onPatched
         <div className="space-y-4">
           <div className="space-y-1.5"><Label htmlFor="automation-title">Automation name</Label><Input id="automation-title" value={title} onChange={(event) => setTitle(event.target.value)} required /></div>
           <div className="space-y-1.5">
+            <Label htmlFor="automation-job">Job</Label>
+            <Select value={jobKey} onValueChange={setJobKey}>
+              <SelectTrigger id="automation-job" className="w-full"><SelectValue placeholder="Choose a job" /></SelectTrigger>
+              <SelectContent>
+                {AUTOMATION_JOBS.map((item) => <SelectItem key={item.key} value={item.key}>{item.title}{item.live ? "" : " (not available yet)"}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
             <Label htmlFor="automation-instructions">Instructions</Label>
             <Textarea id="automation-instructions" rows={3} value={description} placeholder={job?.sentence} onChange={(event) => setDescription(event.target.value)} />
-            {job?.live && <p className="text-muted-foreground">A note for your team. It doesn&apos;t change the reminder emails.</p>}
+            <p className="text-muted-foreground">A note for your team. It doesn&apos;t change what the job does.</p>
           </div>
-          {job?.live && (
-            <fieldset>
-              <legend className="text-sm font-medium">Status</legend>
-              <div className="mt-2 flex gap-5">
-                {[true, false].map((value) => (
-                  <label key={String(value)} className="flex cursor-pointer items-center gap-2">
-                    <input type="radio" name="automation-status" className="size-4 accent-primary" checked={active === value} onChange={() => setActive(value)} />
-                    {value ? "Active" : "Paused"}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          )}
+          <fieldset>
+            <legend className="text-sm font-medium">Status</legend>
+            <div className="mt-2 flex gap-5">
+              {[true, false].map((value) => (
+                <label key={String(value)} className={cn("flex items-center gap-2", value && !job?.live ? "text-muted-foreground" : "cursor-pointer")}>
+                  <input type="radio" name="automation-status" className="size-4 accent-primary" checked={on === value} disabled={value && !job?.live} onChange={() => setActive(value)} />
+                  {value ? "Active" : "Paused"}
+                </label>
+              ))}
+            </div>
+            {!job?.live && <p className="mt-2 text-muted-foreground">{job ? "This job isn't available yet, so it can't be turned on." : "Choose a job to turn this on."}</p>}
+          </fieldset>
         </div>
       </Block>
-      {job?.live ? (
-        <>
-          <Block title="Trigger">
+      <Block title="Trigger">
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="automation-trigger">When should this automation run?</Label>
+            <Select value={manual ? "manual" : "schedule"} onValueChange={(value) => setManual(value === "manual")}>
+              <SelectTrigger id="automation-trigger" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="schedule">Recurring schedule</SelectItem>
+                <SelectItem value="manual">Only when I run it</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          {!manual && (
             <fieldset>
-              <legend className="font-medium text-foreground">Run on</legend>
+              <legend className="text-sm font-medium">Schedule</legend>
               <div className="mt-3 flex flex-wrap gap-x-5 gap-y-3">
                 {WEEKDAYS.map((item) => (
                   <label key={item.day} className="flex cursor-pointer items-center gap-2">
@@ -305,30 +338,23 @@ function Settings({ project, onPatched, onSetUp }: { project: Project; onPatched
                   </label>
                 ))}
               </div>
+              <p className={cn("mt-3", days.length ? "text-muted-foreground" : "text-destructive")}>{days.length ? `${scheduleLabel(days)}, your time.` : "Choose at least one day."}</p>
             </fieldset>
-            <p className={cn("mt-3", days.length ? "text-muted-foreground" : "text-destructive")}>{days.length ? scheduleLabel(days) : "Choose at least one day."}</p>
-          </Block>
-          <Block title="Execution">
-            <div className="divide-y divide-border">
-              <Option label="Require approval" hint="Scheduled reminders wait until someone approves them." checked={approval} onChange={setApproval} />
-              <Option label="Retry failed emails" hint="Tries a second time if an email isn't accepted." checked={retry} onChange={setRetry} />
-            </div>
-          </Block>
-          <Block title="Notifications">
-            <div className="divide-y divide-border">
-              <Option label="Email me when it needs attention" hint="When a scheduled run fails or is waiting for approval." checked={notifyFailure} onChange={setNotifyFailure} />
-              <Option label="Email me when reminders are sent" hint="After a scheduled run that sent at least one." checked={notifySuccess} onChange={setNotifySuccess} />
-            </div>
-          </Block>
-        </>
-      ) : (
-        <Block title="Job">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-muted-foreground">{job ? `${job.title} isn't available yet.` : "No job chosen."}</p>
-            <Button type="button" variant="outline" size="sm" onClick={onSetUp}>{job ? "Change" : "Set up"}</Button>
-          </div>
-        </Block>
-      )}
+          )}
+        </div>
+      </Block>
+      <Block title="Execution">
+        <div className="divide-y divide-border">
+          <Option label="Require approval before execution" hint="Scheduled runs wait until someone approves them." checked={approval} onChange={setApproval} />
+          <Option label="Automatically retry failed runs" hint="Tries a failed email a second time." checked={retry} onChange={setRetry} />
+        </div>
+      </Block>
+      <Block title="Notifications">
+        <div className="divide-y divide-border">
+          <Option label="Notify me when something fails" hint="Emails you when a scheduled run fails or is waiting for approval." checked={notifyFailure} onChange={setNotifyFailure} />
+          <Option label="Notify me after successful runs" hint="Emails you after a scheduled run that sent something." checked={notifySuccess} onChange={setNotifySuccess} />
+        </div>
+      </Block>
       <div className="flex justify-end">
         <Button type="submit" disabled={saving || !valid}>{saving && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}Save changes</Button>
       </div>

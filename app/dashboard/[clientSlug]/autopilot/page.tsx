@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
-import { Pause, Play, Zap } from "lucide-react"
+import { CirclePause, CirclePlay, Ellipsis, Zap } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
@@ -96,6 +96,11 @@ export default function AutopilotPage() {
     updateParams({ automation: project.id, campaign: null, view: null, task: null })
   }
 
+  /** Settings is where an automation gets its job and schedule. */
+  function openSettings(project: Project) {
+    updateParams({ automation: project.id, campaign: null, view: "details", task: null })
+  }
+
   // Automation edits show at once, before the company data reloads.
   function patchSelected(patch: Partial<Project>) {
     if (!selectedProject) return
@@ -183,7 +188,7 @@ export default function AutopilotPage() {
       onRestore: canManageCampaigns && isProjectArchived(project) ? () => handleArchive(project, false) : undefined,
       extra: canManageCampaigns ? (
         <>
-          {canCreate && automationState(project) === "setup" && <DropdownMenuItem onSelect={() => setDraft({ project })}>Set up</DropdownMenuItem>}
+          {canCreate && automationState(project) === "setup" && <DropdownMenuItem onSelect={() => openSettings(project)}>Settings</DropdownMenuItem>}
           {canCreate && automationState(project) !== "setup" && (
             <>
               {project.status === "in-progress"
@@ -263,27 +268,33 @@ export default function AutopilotPage() {
     }
   }
 
+  /** Without a working job there is nothing to turn on or run, so go and choose one. */
+  function withJob(project: Project, action: () => void) {
+    if (automationState(project) !== "setup") return action()
+    toast("Choose a job that's available first.")
+    openSettings(project)
+  }
+
   const openState = selectedProject ? automationState(selectedProject) : null
+  const isOn = openState === "active" || openState === "attention"
   const openActions = selectedProject && canCreate ? (
-    <div className="flex flex-wrap items-center justify-end gap-2">
+    <div className="flex items-center justify-end gap-2">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button type="button" variant="outline">Actions</Button>
+          <Button type="button" variant="ghost" size="icon" aria-label="More options" title="More options"><Ellipsis className="size-4" aria-hidden="true" /></Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44">
           <ItemActionsMenu actions={actionsFor(selectedProject)} />
         </DropdownMenuContent>
       </DropdownMenu>
-      {openState === "setup" ? (
-        <Button type="button" onClick={() => setDraft({ project: selectedProject })}>Set up</Button>
-      ) : (
-        <>
-          {openState === "active" || openState === "attention"
-            ? <Button type="button" variant="outline" onClick={() => void handleStatus(selectedProject, "on-hold")}><Pause className="size-4" aria-hidden="true" />Pause</Button>
-            : <Button type="button" variant="outline" onClick={() => void handleStatus(selectedProject, "in-progress")}>Turn on</Button>}
-          <Button type="button" disabled={running} onClick={() => void runNow(selectedProject)}><Play className="size-4" aria-hidden="true" />{running ? "Running…" : "Run now"}</Button>
-        </>
-      )}
+      <Button type="button" variant="outline" onClick={() => withJob(selectedProject, () => void handleStatus(selectedProject, isOn ? "on-hold" : "in-progress"))}>
+        {isOn ? <CirclePause className="size-4" aria-hidden="true" /> : <CirclePlay className="size-4" aria-hidden="true" />}
+        {isOn ? "Pause" : "Turn on"}
+      </Button>
+      <Button type="button" disabled={running} onClick={() => withJob(selectedProject, () => void runNow(selectedProject))}>
+        <CirclePlay className="size-4" aria-hidden="true" />
+        {running ? "Running…" : "Run now"}
+      </Button>
     </div>
   ) : null
 
@@ -297,9 +308,8 @@ export default function AutopilotPage() {
             companyId={company.id}
             canEdit={canCreate}
             tab={searchParams.get("view")}
-            onTab={(next) => updateParams({ view: next === "overview" ? null : next }, true)}
+            onTab={(next) => updateParams({ view: next === "details" ? null : next }, true)}
             onPatched={patchSelected}
-            onSetUp={() => setDraft({ project: selectedProject })}
             onApprove={() => void runNow(selectedProject)}
             running={running}
           />
@@ -308,7 +318,6 @@ export default function AutopilotPage() {
         <>
           <h2 className="sr-only">Autopilot</h2>
           <div className="space-y-5">
-            {canCreate && <AutomationAsk onAsk={(request) => setDraft({ request, job: jobFromRequest(request) })} />}
             <AutomationStats projects={projects} />
             <div role="tablist" aria-label="Autopilot" className="flex gap-5 border-b border-border">
               {TABS.map(([key, label]) => (
@@ -372,6 +381,8 @@ export default function AutopilotPage() {
               row={(project) => ({ subtitle: `${AUTOMATION_STATES[automationState(project)].label} · ${project.automationStats?.runs ?? 0} runs` })}
             />
           )}
+          {/* Suggestions only help before there is a list; after that they are in Templates. */}
+          {tab === "automations" && !projects.length && canCreate && <AutomationAsk onAsk={(request) => setDraft({ request, job: jobFromRequest(request) })} />}
         </>
       )}
 
