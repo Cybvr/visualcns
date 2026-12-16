@@ -49,7 +49,10 @@ export type Email = { id: string; personId: string; audienceId?: string; to?: st
 
 export type SocialPlan = { posts: { id: string; title: string; text: string; image?: string; scheduledAt?: string }[] }
 
-export type Ad = { id: string; audienceId: string; headline: string; text: string; cta: string; jobTitles: string[]; image?: string }
+export type Ad = { id: string; audienceId: string; headline: string; text: string; cta: string; jobTitles: string[]; image?: string; /** Ticked off by the company once the ad is live in its own ads account. */ launched?: boolean }
+
+/** Steps the company has checked over and ticked off itself. */
+export type ReviewedStep = "audiences"
 
 export type FlowState = {
   website: string
@@ -64,6 +67,7 @@ export type FlowState = {
   ads?: Ad[]
   /** Steps the company chose to skip. They count as done, with nothing in them. */
   skipped?: FlowStep[]
+  reviewed?: ReviewedStep[]
   /** Keywords the company added itself. Kept when Marketing runs again. */
   myKeywords?: string[]
   updatedAt?: string

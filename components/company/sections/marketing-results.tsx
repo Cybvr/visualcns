@@ -1,19 +1,17 @@
 "use client"
 
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react"
-import Link from "next/link"
 import * as Tabs from "@radix-ui/react-tabs"
 import { Check, Loader2 } from "lucide-react"
 
 import { CompanyPageContext } from "@/components/company/company-page-context"
+import { AdPostCard, EmailPostCard, SocialPostCard } from "@/components/company/sections/marketing-cards"
 import { PageActions } from "@/components/company/page-actions"
 import { useRecordTitle } from "@/components/dashboard/page-title-context"
-import { EditAdDialog, Favicon, FieldsDialog, GenerateImageButton, StepBody, copy, csv, download, keywordsOf, plural, type Act } from "@/components/company/sections/marketing-flow"
-import { QuickEmailComposer } from "@/components/dashboard/email/quick-email-composer"
+import { Favicon, FieldsDialog, StepBody, csv, download, keywordsOf, plural, type Act } from "@/components/company/sections/marketing-flow"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { watchCompanyCampaignCreatives, type CampaignCreative } from "@/lib/campaign-creatives"
-import { hostOf, type Ad, type Email, type FlowState, type FlowStep, type ReviewedStep } from "@/lib/marketing-flow"
-import { PUBLISH_LABELS } from "@/lib/social"
+import { hostOf, type Email, type FlowState, type FlowStep, type ReviewedStep } from "@/lib/marketing-flow"
 import { cn } from "@/lib/utils"
 
 /*
@@ -28,10 +26,8 @@ import { cn } from "@/lib/utils"
 
 const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
 const PILL = cn("inline-flex h-8 items-center justify-center rounded-md px-3 text-sm font-medium transition-colors", FOCUS)
-const CARD_BUTTON = cn("inline-flex h-8 flex-1 items-center justify-center rounded-md px-3 text-sm font-medium transition-colors", FOCUS)
-const OPEN_BUTTON = cn(CARD_BUTTON, "border border-border bg-card hover:bg-muted")
-const COPY_BUTTON = cn(CARD_BUTTON, "bg-muted hover:bg-accent")
 const SECTION_TITLE = "border-b border-border pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+const CARD_LIST = "space-y-2"
 const CARD_GRID = "grid gap-2 @2xl:grid-cols-2 @5xl:grid-cols-3"
 
 type ResultTab = "emails" | "social" | "ads" | "customers" | "audiences" | "competitors" | "research"
@@ -50,8 +46,6 @@ function usePostCopies(companyId: string) {
   return (post: { id: string; title: string }) =>
     copies.find((row) => row.marketingPostId === post.id) ?? copies.find((row) => !row.marketingPostId && row.title === (post.title || "Post"))
 }
-
-const isOut = (copied?: CampaignCreative) => Boolean(copied?.publish && copied.publish.state !== "failed" && copied.publish.state !== "cancelled")
 
 export function MarketingResults({ flow, act, justFinished, problem, onRunAgain, onRetry }: {
   flow: FlowState
@@ -100,7 +94,6 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
   }
 
   const reviewed = (step: ReviewedStep) => Boolean(flow.reviewed?.includes(step))
-  const socialHref = page?.sectionHref("social")
 
   const tabs: { key: ResultTab; label: string; count: number }[] = [
     { key: "emails", label: "Emails", count: emails.length },
@@ -145,36 +138,25 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
 
           <Panel value="emails">
             {emails.length ? (
-              <div className={CARD_GRID}>
-                {emails.map((email, index) => <EmailResult key={email.id} email={email} index={index} flow={flow} act={act} />)}
+              <div className={CARD_LIST}>
+                {emails.map((email, index) => <EmailPostCard key={email.id} email={email} index={index} flow={flow} act={act} />)}
               </div>
             ) : nothing("emails", "No emails yet.")}
           </Panel>
 
           <Panel value="social">
             {posts.length ? (
-              <div className={CARD_GRID}>
-                {posts.map((post, index) => {
-                  const publish = copyOf(post)?.publish
-                  return (
-                    <ResultCard key={post.id} label="Post" meta={publish ? PUBLISH_LABELS[publish.state] : `Post ${index + 1}`} title={post.title || "Post"} text={post.text} image={post.image}>
-                      {socialHref && <Link href={socialHref} className={OPEN_BUTTON}>Open</Link>}
-                      <button type="button" className={COPY_BUTTON} onClick={() => copy(post.text)}>Copy</button>
-                    </ResultCard>
-                  )
-                })}
+              <div className={CARD_LIST}>
+                {posts.map((post, index) => <SocialPostCard key={post.id} post={post} copied={copyOf(post)} index={index} flow={flow} act={act} />)}
               </div>
             ) : nothing("social", "No posts yet.")}
           </Panel>
 
           <Panel value="ads">
             {ads.length ? (
-              <>
-                <ReviewBar step="ads" done={reviewed("ads")} act={act} question="Are these ads live?" doneText="You marked these ads as launched." button="Mark as launched" />
-                <div className={CARD_GRID}>
-                  {ads.map((ad) => <AdResult key={ad.id} ad={ad} flow={flow} act={act} />)}
-                </div>
-              </>
+              <div className={CARD_LIST}>
+                {ads.map((ad, index) => <AdPostCard key={ad.id} ad={ad} index={index} flow={flow} act={act} />)}
+              </div>
             ) : nothing("ads", "No ads yet.")}
           </Panel>
 
@@ -290,44 +272,7 @@ function ResultCard({ label, meta, title, text, image, children }: { label: stri
   )
 }
 
-function EmailResult({ email, index, flow, act }: { email: Email; index: number; flow: FlowState; act: Act }) {
-  const company = useContext(CompanyPageContext)?.company
-  const [open, setOpen] = useState(false)
-  const person = personOf(flow, email)
-  return (
-    <ResultCard label={email.sent ? "Sent" : "Email"} meta={person?.name || email.to || `Email ${index + 1}`} title={email.subject || "No subject"} text={email.body}>
-      <button type="button" className={OPEN_BUTTON} onClick={() => setOpen(true)}>Open</button>
-      <button type="button" className={COPY_BUTTON} onClick={() => copy(`${email.subject}\n\n${email.body}`)}>Copy</button>
-      {company && open && (
-        <QuickEmailComposer
-          open
-          onOpenChange={setOpen}
-          email={addressOf(flow, email)}
-          name={person?.name}
-          companyName={person?.company}
-          initialSubject={email.subject}
-          initialBody={email.body}
-          companyScope={{ id: company.id, name: company.name, logoUrl: company.logoUrl, website: company.website, address: company.address, phone: company.phone }}
-          onSent={() => { if (!email.sent) void act({ action: "email", id: email.id, sent: true }) }}
-        />
-      )}
-    </ResultCard>
-  )
-}
-
-function AdResult({ ad, flow, act }: { ad: Ad; flow: FlowState; act: Act }) {
-  const [open, setOpen] = useState(false)
-  return (
-    <ResultCard label="Ad" meta={flow.audiences?.find((item) => item.id === ad.audienceId)?.name} title={ad.headline || "Untitled ad"} text={ad.text} image={ad.image}>
-      {!ad.image && <GenerateImageButton act={act} step="ads" id={ad.id} hasImage={false} className="h-8 w-full text-sm" />}
-      <button type="button" className={OPEN_BUTTON} onClick={() => setOpen(true)}>Open</button>
-      <button type="button" className={COPY_BUTTON} onClick={() => copy([ad.headline, ad.text].filter(Boolean).join("\n\n"))}>Copy</button>
-      <EditAdDialog ad={ad} flow={flow} act={act} open={open} onOpenChange={setOpen} />
-    </ResultCard>
-  )
-}
-
-/** Ads go live and audiences get checked outside this page, so the company ticks those off itself. */
+/** Nothing else here can tell that a step was checked over, so the company ticks it off itself. */
 function ReviewBar({ step, done, act, question, doneText, button }: { step: ReviewedStep; done: boolean; act: Act; question: string; doneText: string; button: string }) {
   const [busy, setBusy] = useState(false)
   async function toggle() {

@@ -65,7 +65,7 @@ async function copySocialPosts(db: FirebaseFirestore.Firestore, ref: FirebaseFir
   for (const post of fresh) {
     batch.set(db.collection("campaignCreatives").doc(), {
       companyId, projectId: "", title: post.title || "Post", url: "", type: "text", kind: "content",
-      body: post.text, postedBy: "Founder", status: "Draft",
+      body: post.text, postedBy: "Founder", status: "Draft", marketingPostId: post.id,
       ...(post.image ? { mediaUrl: post.image, mediaType: "image" } : {}),
       createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
     })
@@ -83,7 +83,7 @@ export async function GET(request: Request) {
   return json({ flow: stored?.flow ?? { website: caller.website } })
 }
 
-type Body = { companyId?: string; action?: string; step?: string; website?: string; id?: string; ids?: unknown[]; url?: string; subject?: string; body?: string; to?: string; keywords?: unknown[]; name?: string; audienceId?: string; headline?: string; text?: string; cta?: string; sent?: boolean; scheduledAt?: string; description?: string; country?: string; industry?: string; contactName?: string; contactTitle?: string; contactEmail?: string; contactLinkedin?: string }
+type Body = { companyId?: string; action?: string; step?: string; website?: string; id?: string; ids?: unknown[]; url?: string; subject?: string; body?: string; to?: string; keywords?: unknown[]; name?: string; audienceId?: string; headline?: string; text?: string; cta?: string; sent?: boolean; done?: boolean; scheduledAt?: string; description?: string; country?: string; industry?: string; contactName?: string; contactTitle?: string; contactEmail?: string; contactLinkedin?: string }
 
 const REMOVABLE = ["customers", "people", "emails", "competitors", "ads"] as const
 const adFields = (body: Body, flow: FlowState) => ({
@@ -103,6 +103,7 @@ const siteUrl = (value: unknown) => {
  * run: run one step and clear the steps after it.
  * remove: drop one row the company doesn't want (a customer, person, email or competitor).
  * email: save an edited email.
+ * review: tick off (or untick) one ad as launched, or the audiences as checked.
  * keywords: save the keywords the company added itself.
  * add: add the company's own competitor, audience, lead or email.
  */
@@ -308,6 +309,21 @@ export async function POST(request: Request) {
     return json({ flow })
   }
 
+  if (body.action === "review") {
+    const done = body.done !== false
+    if (body.step === "ads") {
+      const ad = flow.ads?.find((item) => item.id === body.id)
+      if (!ad) return json({ error: "That ad doesn't exist." }, 404)
+      ad.launched = done
+    } else if (body.step === "audiences") {
+      flow.reviewed = done ? ["audiences"] : []
+    } else {
+      return json({ error: "That can't be ticked off." }, 400)
+    }
+    await ref.set({ flow: { ...flow, updatedAt: new Date().toISOString() } }, { merge: true })
+    return json({ flow })
+  }
+
   if (body.action === "email") {
     const email = flow.emails?.find((item) => item.id === body.id)
     if (!email) return json({ error: "That email doesn't exist." }, 404)
@@ -470,6 +486,7 @@ export async function POST(request: Request) {
     // People ride with customers, not as their own step, so a skipped customers step clears them too.
     if (skippedStep === "customers") next.people = []
     next.skipped = next.skipped?.filter((key) => !stepsAfter(skippedStep).includes(key))
+    next.reviewed = next.reviewed?.filter((key) => key !== skippedStep && !stepsAfter(skippedStep).includes(key))
     // update, not a merge, so the cleared later steps are really gone.
     await ref.update({ flow: withoutUndefined(next) })
     return json({ flow: next })
@@ -532,6 +549,7 @@ export async function POST(request: Request) {
       [step]: result,
       ...(step === "customers" ? { people } : {}),
       skipped: (flow.skipped ?? []).filter((key) => key !== step && !stepsAfter(step).includes(key)),
+      reviewed: (flow.reviewed ?? []).filter((key) => key !== step && !stepsAfter(step).includes(key)),
       updatedAt: new Date().toISOString(),
     })
     for (const later of stepsAfter(step)) delete next[later]

@@ -27,6 +27,8 @@ export interface CampaignCreative {
   type: "image" | "video" | "link" | "text" | "folder"
   /** Media folders are flat; an empty value keeps the item in All media. */
   folderId?: string
+  /** The Marketing run's post this was copied from. */
+  marketingPostId?: string
   /** Who posts it: the client themselves ("Founder") or the creators ("Roster"). */
   postedBy?: string
   /** An image or video shown with a written post. */

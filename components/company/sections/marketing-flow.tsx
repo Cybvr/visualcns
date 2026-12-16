@@ -314,7 +314,7 @@ export function keywordsOf(flow: FlowState) {
   return words
 }
 
-function plural(count: number, one: string, many: string) {
+export function plural(count: number, one: string, many: string) {
   return `${count} ${count === 1 ? one : many}`
 }
 
@@ -449,7 +449,7 @@ function FindMoreButton({ act }: { act: Act }) {
 }
 
 /** Generate an image for a post or ad; running it again retries. */
-function GenerateImageButton({ act, step, id, hasImage, variant = "outline", className }: { act: Act; step: "social" | "ads"; id: string; hasImage: boolean; variant?: "outline" | "default"; className?: string }) {
+export function GenerateImageButton({ act, step, id, hasImage, variant = "outline", className }: { act: Act; step: "social" | "ads"; id: string; hasImage: boolean; variant?: "outline" | "default"; className?: string }) {
   const [busy, setBusy] = useState(false)
   async function run() {
     setBusy(true)
@@ -706,7 +706,7 @@ function DraftsListHeader({ label, items }: { label: string; items: { image?: st
 }
 
 /** The business as a draft's preview shows it: its name, with the site's favicon for the avatar. */
-function brandOf(flow: FlowState) {
+export function brandOf(flow: FlowState) {
   const host = hostOf(flow.research?.website || flow.website || "")
   return {
     name: flow.research?.name || host || "Your business",
@@ -750,7 +750,6 @@ function SocialStep({ flow, act }: { flow: FlowState; act: Act }) {
               text={post.text}
               image={post.image}
               act={act}
-              brand={brandOf(flow)}
               onEdit={() => setEditing(post)}
               headerAction={(
                 <DropdownMenu>
@@ -807,7 +806,6 @@ function DraftMediaRow({
   text,
   image,
   act,
-  brand,
   meta,
   headerAction,
   onEdit,
@@ -818,7 +816,6 @@ function DraftMediaRow({
   text: string
   image?: string
   act: Act
-  brand?: { name: string; logoUrl?: string }
   meta?: ReactNode
   headerAction?: ReactNode
   onEdit?: () => void
@@ -833,7 +830,6 @@ function DraftMediaRow({
         title={title}
         text={text}
         image={image}
-        brand={brand}
         meta={meta}
         headerAction={headerAction}
         onEdit={onEdit}
@@ -897,11 +893,11 @@ function AdImageDrop({ image, alt, onChange }: { image?: string; alt: string; on
   )
 }
 
-function csv(rows: string[][]) {
+export function csv(rows: string[][]) {
   return rows.map((row) => row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(",")).join("\n")
 }
 
-function download(name: string, content: string) {
+export function download(name: string, content: string) {
   const url = URL.createObjectURL(new Blob([content], { type: "text/csv" }))
   const link = document.createElement("a")
   link.href = url
@@ -991,7 +987,6 @@ function AdRow({ ad, flow, act }: { ad: Ad; flow: FlowState; act: Act }) {
         text={ad.text}
         image={ad.image}
         act={act}
-        brand={brandOf(flow)}
         onEdit={() => setEditing(true)}
         headerAction={(
           <AdOptionsMenu
@@ -1004,7 +999,7 @@ function AdRow({ ad, flow, act }: { ad: Ad; flow: FlowState; act: Act }) {
           />
         )}
         meta={(audience?.name || ad.cta) ? (
-          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             {audience?.name && <span>{audience.name}</span>}
             {audience?.name && ad.cta && <span aria-hidden="true">·</span>}
             {ad.cta && <span className="rounded-full border border-border px-2.5 py-0.5 font-medium text-foreground">{ad.cta}</span>}

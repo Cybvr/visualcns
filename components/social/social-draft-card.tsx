@@ -5,18 +5,15 @@ import { toast } from "sonner"
 
 import { PostCard } from "@/components/dashboard/post-card"
 import { CLIENT_FILE_MAX_BYTES, uploadFileToStorage } from "@/lib/documents"
-import { cn } from "@/lib/utils"
 
 export type SocialDraftCardProps = {
   title: string
   text: string
   image?: string
-  /** A line under the title, such as the audience and button. */
+  /** The line beside the buttons, such as the audience and button. */
   meta?: ReactNode
   /** The card's own menu, beside Upload. */
   headerAction?: ReactNode
-  /** Whose business the draft speaks for. */
-  brand?: { name: string; logoUrl?: string }
   /** Publishes the draft; without it the card has no Publish button. */
   onPublish?: () => void
   /** Save a new image on the draft; an empty URL clears it. */
@@ -26,11 +23,11 @@ export type SocialDraftCardProps = {
 }
 
 /**
- * One social draft, post or ad, drawn by the shared queue card: whose it is, what
- * it says, a square of its picture, and what can be done to it. Shared by the
+ * One social draft, post or ad, drawn by the shared post card: what it says,
+ * its picture, and what can be done to it. Shared by the
  * Social Media and Ads steps so the two read as one surface.
  */
-export function SocialDraftCard({ title, text, image, meta, headerAction, brand, onPublish, onImageChange, onEdit }: SocialDraftCardProps) {
+export function SocialDraftCard({ title, text, image, meta, headerAction, onPublish, onImageChange, onEdit }: SocialDraftCardProps) {
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
 
@@ -52,24 +49,19 @@ export function SocialDraftCard({ title, text, image, meta, headerAction, brand,
   return (
     <>
       <PostCard
-        brand={brand ?? { name: "" }}
         onEdit={onEdit}
         headerAction={headerAction}
-        // A draft has not gone anywhere yet, so it only offers Publish when one was given.
-        onPublish={onPublish}
-        hidePublish={!onPublish}
-        onMediaClick={busy ? undefined : () => input.current?.click()}
+        // A draft has not gone anywhere yet, so it only offers Schedule when one was given.
+        onAction={onPublish}
+        onMediaClick={() => input.current?.click()}
+        mediaBusy={busy}
         post={{
           title,
           caption: text,
-          meta,
+          note: meta,
           mediaUrl: image,
           mediaType: "image",
-          status: (
-            <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium", image ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-amber-500/10 text-amber-700 dark:text-amber-400")}>
-              {image ? "Image ready" : "Needs image"}
-            </span>
-          ),
+          status: image ? "Image ready" : "Needs image",
         }}
       />
       <input ref={input} type="file" accept="image/*" className="hidden" onChange={(event) => void upload(event.target.files?.[0])} />

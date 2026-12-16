@@ -1,15 +1,13 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useState } from "react"
+import { useEffect } from "react"
 
 import { useOptionalAgent } from "@/components/agent/agent-context"
-import { useAuth } from "@/components/auth-provider"
 import { useOptionalCompanyPage } from "@/components/company/company-page-context"
-import { EditAdDialog, useFlow } from "@/components/company/sections/marketing-flow"
-import { PostCard } from "@/components/dashboard/post-card"
+import { useFlow } from "@/components/company/sections/marketing-flow"
+import { AdPostCard } from "@/components/company/sections/marketing-cards"
 import { Button } from "@/components/ui/button"
-import type { Ad } from "@/lib/marketing-flow"
 
 /**
  * The company's ads, listed under a campaign's Ads tab, on the same card as the
@@ -20,17 +18,11 @@ export function CampaignAds() {
   const { flow, act, error } = useFlow()
   const agent = useOptionalAgent()
   const companyPage = useOptionalCompanyPage()
-  const { user, appUser } = useAuth()
-  const [editing, setEditing] = useState<Ad | null>(null)
-
-  const profileName = appUser?.displayName || user?.displayName || "Your profile"
-  const profileAvatar = appUser?.photoURL || user?.photoURL
 
   if (error) return <p className="py-6 text-sm text-destructive">{error}</p>
   if (!flow) return <div className="h-32 w-full animate-pulse rounded-xl bg-muted/50" aria-busy="true" />
 
   const ads = flow.ads ?? []
-  const audienceOf = (ad: Ad) => flow.audiences?.find((item) => item.id === ad.audienceId)?.name
 
   return (
     <div className="space-y-3">
@@ -48,31 +40,9 @@ export function CampaignAds() {
           </div>
         </div>
       ) : (
-        ads.map((ad) => (
-          <PostCard
-            key={ad.id}
-            brand={{ name: profileName, logoUrl: profileAvatar ?? undefined }}
-            onEdit={() => setEditing(ad)}
-            onDelete={() => void act({ action: "remove", step: "ads", id: ad.id })}
-            post={{
-              title: ad.headline || "Untitled ad",
-              caption: ad.text,
-              mediaUrl: ad.image,
-              mediaType: "image",
-              status: (
-                <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground">
-                  {ad.cta || "Learn more"}
-                </span>
-              ),
-              meta: audienceOf(ad),
-            }}
-          />
-        ))
+        ads.map((ad, index) => <AdPostCard key={ad.id} ad={ad} index={index} flow={flow} act={act} />)
       )}
 
-      {editing && (
-        <EditAdDialog ad={editing} flow={flow} act={act} open onOpenChange={(open) => { if (!open) setEditing(null) }} />
-      )}
     </div>
   )
 }

@@ -6,9 +6,10 @@ import { ArrowRight, ArrowUp, Check, ChevronDown, Loader2, RotateCcw } from "luc
 
 import { NgaiMark } from "@/components/agent/ngai-mark"
 import { Card, HowItWorks, NOTHING_FOUND, StepBody, StepCounts, has, isGated, readGuestRun, saveGuestRun, useFlow } from "@/components/company/sections/marketing-flow"
+import { MarketingResults } from "@/components/company/sections/marketing-results"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { FLOW_STEPS, hostOf, type FlowStep } from "@/lib/marketing-flow"
+import { FLOW_STEPS, hostOf, type FlowState, type FlowStep } from "@/lib/marketing-flow"
 import { cn } from "@/lib/utils"
 
 /** The Marketing run screen. The Suspense boundary keeps its `?run=` read out of a static prerender. */
@@ -20,10 +21,14 @@ export default function MarketingPage() {
   )
 }
 
+/** Every step has run or been skipped. Emptying a list afterwards doesn't undo that. */
+const isComplete = (flow: FlowState) => FLOW_STEPS.every((step) => Boolean(flow[step.key]))
+
 function MarketingFlow() {
   const { flow, error: loadError, signedOut, api, set: setFlow, act, source, website: companyWebsite } = useFlow()
   const [running, setRunning] = useState<FlowStep | null>(null)
   const [failed, setFailed] = useState<{ step: FlowStep; message: string; gated?: boolean } | null>(null)
+  const [justFinished, setJustFinished] = useState(false)
   const [open, setOpen] = useState<FlowStep | null>(null)
   const [website, setWebsite] = useState(companyWebsite)
   // Ngai's Start button opens this page with ?run=<website>: the run starts here, where its steps show.
@@ -54,7 +59,7 @@ function MarketingFlow() {
     setOpen((current) => current ?? ([...FLOW_STEPS].reverse().find((step) => flow[step.key])?.key ?? null))
     // A run that stopped part way picks up where it left off.
     const next = FLOW_STEPS.find((step) => !has(flow, step.key))
-    if (!flow.research || !next) return
+    if (!flow.research || !next || isComplete(flow)) return
     // A step that ran and found nothing waits on that step for Try again or Skip.
     if (flow[next.key]) setFailed({ step: next.key, message: NOTHING_FOUND[next.key] ?? "Nothing found." })
     else void runFrom(next.key)
@@ -75,6 +80,7 @@ function MarketingFlow() {
   /** Runs from one step to the end, saving and ticking off each one. */
   async function runFrom(start: FlowStep, site?: string) {
     setFailed(null)
+    setJustFinished(false)
     const startIndex = FLOW_STEPS.findIndex((step) => step.key === start)
     for (const { key } of FLOW_STEPS.slice(startIndex)) {
       setRunning(key)
@@ -101,6 +107,7 @@ function MarketingFlow() {
       }
     }
     setRunning(null)
+    setJustFinished(true)
   }
 
   /** Skips a step, then carries on with the rest. */
@@ -130,6 +137,19 @@ function MarketingFlow() {
       <div className="mt-6 space-y-3" aria-busy="true">
         {FLOW_STEPS.map((step) => <div key={step.key} className="h-14 animate-pulse rounded-lg bg-muted/50" />)}
       </div>
+    )
+  }
+
+  if (isComplete(flow) && !running) {
+    return (
+      <MarketingResults
+        flow={flow}
+        act={act}
+        justFinished={justFinished}
+        problem={failed?.message}
+        onRunAgain={() => { setOpen(null); void runFrom("research", flow.website) }}
+        onRetry={() => { if (failed) void runFrom(failed.step, flow.website) }}
+      />
     )
   }
 

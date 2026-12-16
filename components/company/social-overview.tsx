@@ -368,20 +368,23 @@ export function SocialOverview() {
           row={(post) => ({ subtitle: subtitle(post), description: statsLine(post) })}
           listItem={(post) => (
             // A narrow column of cards, with room under the filter bar.
-            <div className="mx-auto max-w-3xl pt-6">
+            <div className="mx-auto max-w-3xl pt-3">
               <QueuePostCard
-                brand={brandFor()}
+                actionLabel={post.publish && post.publish.state !== "failed" && post.publish.state !== "cancelled" ? "View post" : "Schedule"}
+                onAction={() => setPublishingId(post.id)}
                 onEdit={() => setOpenId(post.id)}
-                onPublish={() => setOpenId(post.id)}
-                onDuplicate={() => void duplicatePost(post)}
-                onDelete={() => void removePost(post.id)}
+                onDuplicate={canEdit ? () => duplicatePost(post) : undefined}
+                onDelete={canEdit ? () => removePost(post.id) : undefined}
+                menu={canReview && creativeStatus(post) !== "Approved" ? <DropdownMenuItem onSelect={() => void updatePostStatus(post.id, "Approved")}>Approve</DropdownMenuItem> : undefined}
                 post={{
+                  label: "Post",
+                  status: stageLabel(post),
+                  title: post.title && post.title !== "Post" ? post.title : undefined,
                   caption: post.body?.trim() || postLabel(post),
                   mediaUrl: post.mediaUrl,
                   mediaType: postMediaType(post),
                   scheduledAt: post.publish?.scheduledAt || post.request?.scheduledAt,
                   createdAt: tsToMillis(post.createdAt),
-                  status: <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground">{stageLabel(post)}</span>,
                 }}
               />
             </div>
