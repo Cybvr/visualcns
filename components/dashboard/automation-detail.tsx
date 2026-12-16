@@ -1,7 +1,7 @@
 "use client"
 
 import { Fragment, useEffect, useState, type ReactNode } from "react"
-import { ArrowRight, CalendarClock, ChevronDown, CircleAlert, CircleCheck, Copy, ListChecks, Loader2 } from "lucide-react"
+import { CalendarClock, ChevronDown, CircleAlert, CircleCheck, Copy, ListChecks, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
@@ -118,10 +118,9 @@ export function AutomationDetail({ project, companyId, canEdit, tab: requestedTa
         <div className="space-y-5">
           <JobActions job={automationJob(project)} />
           <Settings key={`${project.id}-${project.status}`} project={project} onPatched={onPatched} />
-          <RecentActivity runs={runs} failed={failed} onTab={onTab} />
         </div>
       ) : (
-        <Overview project={project} runs={runs} failed={failed} onTab={onTab} />
+        <Overview project={project} onTab={onTab} />
       ))}
       {tab === "activity" && <RunHistory runs={runs} failed={failed} />}
     </div>
@@ -137,7 +136,7 @@ function Block({ title, action, children }: { title: string; action?: ReactNode;
   )
 }
 
-function Overview({ project, runs, failed, onTab }: { project: Project; runs: AutomationRun[] | null; failed: boolean; onTab: (tab: DetailTab) => void }) {
+function Overview({ project, onTab }: { project: Project; onTab: (tab: DetailTab) => void }) {
   const job = automationJob(project)
   const on = automationState(project) === "active" || automationState(project) === "attention"
   const next = on && !project.automation?.manual ? nextRun(project.automation?.days) : null
@@ -188,25 +187,6 @@ function JobActions({ job }: { job: ReturnType<typeof automationJob> }) {
   )
 }
 
-function RecentActivity({ runs, failed, onTab }: { runs: AutomationRun[] | null; failed: boolean; onTab: (tab: DetailTab) => void }) {
-  return (
-    <Block title="Recent activity" action={<Button type="button" variant="ghost" size="sm" onClick={() => onTab("activity")}>View all<ArrowRight className="size-4" aria-hidden="true" /></Button>}>
-      {failed ? <p className="text-muted-foreground">Activity couldn&apos;t be loaded.</p>
-        : !runs ? <p className="text-muted-foreground">Loading…</p>
-        : !runs.length ? <p className="text-muted-foreground">No runs yet.</p>
-        : (
-          <ul className="divide-y divide-border">
-            {runs.slice(0, 3).map((run) => (
-              <li key={run.id} className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
-                <div className="min-w-0"><p className="text-foreground">{run.summary}</p><p className="text-muted-foreground">{runDate(run.at)}</p></div>
-                <RunStatus run={run} />
-              </li>
-            ))}
-          </ul>
-        )}
-    </Block>
-  )
-}
 const runName = (run: AutomationRun) => `RUN-${String(run.number).padStart(3, "0")}`
 const TRIGGERS: Record<AutomationRun["trigger"], string> = { scheduled: "Scheduled", manual: "Manual" }
 
