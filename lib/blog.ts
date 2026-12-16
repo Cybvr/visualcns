@@ -197,6 +197,39 @@ export const blogPosts: BlogPost[] = [
     ],
   },
   {
+    slug: "see-your-competitors-ads",
+    title: "Your Competitors Already Paid to Test Their Ads. Learn From Them",
+    excerpt: "VisualCNS now shows the Facebook and Instagram ads your competitors are running, then writes yours to say something different.",
+    categories: ["Product"],
+    source: "VisualCNS",
+    author: "VisualCNS Editorial",
+    date: "December 16, 2026",
+    readTime: "2 min read",
+    url: "/blog/see-your-competitors-ads",
+    image: "/blog/see-your-competitors-ads.webp",
+    imageAlt: "Ads three competitors are running on Facebook and Instagram",
+    body: [
+      {
+        paragraphs: [
+          "Every ad a competitor keeps running is one that works well enough to pay for. That is free research, if you can see it.",
+          "Most owners never look. Or they look once, copy the idea and end up sounding the same.",
+        ],
+      },
+      {
+        heading: "Their ads, next to your plan",
+        paragraphs: ["When VisualCNS finds your competitors, it now checks the ads they run on Facebook and Instagram."],
+        list: [
+          "See what your top three competitors are saying right now",
+          "Open each ad to see it as their customers do",
+          "Get ads written for you that say what theirs don't",
+        ],
+      },
+      {
+        paragraphs: ["Stand out instead of blending in. See competitor ads on VisualCNS."],
+      },
+    ],
+  },
+  {
     slug: "email-outreach-still-works",
     title: "Email Still Returns $36 for Every $1. Are You Sending Any?",
     excerpt: "Nobody buys from a business they've never heard from. Outreach in VisualCNS makes the first hello easy.",
