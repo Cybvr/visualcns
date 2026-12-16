@@ -568,7 +568,8 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                       </Link>
                       )
                     })()}
-                    <span className="surface-record-title truncate">{isSettingsPage && !settingsSubpage ? "Settings" : pageLabel}</span>
+                    {/* An open automation is titled by its own name, cut short if it's long. */}
+                    <span className="surface-record-title min-w-0 truncate">{isSettingsPage && !settingsSubpage ? "Settings" : section === "projects" && openCampaignId && recordTitle ? recordTitle : pageLabel}</span>
                     {siblingPages.length > 1 && (
                       <DropdownMenu>
                         <DropdownMenuTrigger className="ml-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Pages in ${breadcrumbGroup?.label}`}>
@@ -669,8 +670,8 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               {children}
             </main>
           </div>
-          {/* Phones get the floating bar instead of the sidebar rail. */}
-          <MobileNav />
+          {/* Phones get the floating bar instead of the sidebar rail, except on an open automation, whose chat sits at the bottom. */}
+          {!(section === "projects" && openCampaignId) && <MobileNav />}
           {/* Web gets the "Work with Ngai" bar along the bottom. */}
           <NgaiWorkBar />
         </SidebarInset>

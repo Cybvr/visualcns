@@ -14,7 +14,7 @@ import { useCompanyPage } from "@/components/company/company-page-context"
 import { PageActions } from "@/components/company/page-actions"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { ItemActionsMenu } from "@/components/dashboard/item-menu"
+import { ItemActionsMenu, useItemActionDialogs } from "@/components/dashboard/item-menu"
 import { useRecordTitle } from "@/components/dashboard/page-title-context"
 import { TaskDetailSheet } from "@/components/company/task-detail-sheet"
 import { campaignGridCardProps, useCampaignShare } from "@/components/dashboard/campaign-grid-card"
@@ -32,6 +32,7 @@ const TABS = [["automations", "My automations"], ["templates", "Templates"], ["a
 export default function AutopilotPage() {
   const { company, projects: loadedProjects, admin, tasks, updateParams, setRecordOpen, goToSection } = useCompanyPage()
   const share = useCampaignShare()
+  const dialogs = useItemActionDialogs()
   const { user, appUser } = useAuth()
   // The public page has no admin handle, but VisualCNS's own admins can still create automations there.
   const canCreate = Boolean(admin)
@@ -305,14 +306,33 @@ export default function AutopilotPage() {
     }
   }
 
+  /** The open automation's menu, as one plain row each for the phone's ⋮ sheet. */
+  function phoneOptions(project: Project) {
+    const actions = actionsFor(project)
+    const row = (label: string, onClick: () => void, destructive = false) => (
+      <Button key={label} type="button" variant="ghost" onClick={onClick} className={cn("md:hidden", destructive && "text-destructive")}>{label}</Button>
+    )
+    const state = automationState(project)
+    return [
+      actions.onRename && dialogs && row("Rename", () => dialogs.rename(actions)),
+      actions.onDuplicate && row("Duplicate", () => void actions.onDuplicate?.()),
+      canManageCampaigns && canCreate && state !== "setup" && project.status !== "done" && row("Stop", () => void handleStatus(project, "done")),
+      canManageCampaigns && row("Share", () => share.share(project)),
+      actions.onArchive && row("Archive", () => void actions.onArchive?.()),
+      actions.onRestore && row("Restore", () => void actions.onRestore?.()),
+      actions.onDelete && dialogs && row("Delete", () => dialogs.remove(actions), true),
+    ]
+  }
+
   const isOn = selectedProject?.status === "in-progress"
   const openActions = selectedProject && canCreate ? (
     <>
-      {/* Separate children, so on phones each is its own row in the ⋮ sheet. */}
+      {/* Separate children, so on phones each is its own row in the ⋮ sheet: the options are listed there, not behind another menu. */}
+      {phoneOptions(selectedProject)}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button type="button" variant="ghost" aria-label="More options" title="More options" className="md:size-9 md:px-0">
-            <Ellipsis className="size-4" aria-hidden="true" /><span className="md:sr-only">More options</span>
+          <Button type="button" variant="ghost" aria-label="More options" title="More options" className="max-md:hidden md:size-9 md:px-0">
+            <Ellipsis className="size-4" aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44">

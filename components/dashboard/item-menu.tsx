@@ -46,6 +46,11 @@ export type ItemActions = {
   deleteLabel?: string
 }
 
+/** Its rename and delete dialogs, for plain buttons outside a menu. */
+export function useItemActionDialogs() {
+  return useContext(ItemActionsContext)
+}
+
 /** True when the item has anything to put in its menu; no dots are drawn otherwise. */
 export function hasItemActions(actions: ItemActions | undefined): actions is ItemActions {
   return Boolean(actions && (actions.onRename || actions.onDuplicate || actions.onArchive || actions.onRestore || actions.extra || actions.onDelete))

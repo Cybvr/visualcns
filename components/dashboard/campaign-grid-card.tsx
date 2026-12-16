@@ -23,6 +23,8 @@ export function useCampaignShare() {
   const [sharing, setSharing] = useState<Project | null>(null)
   return {
     shareItem: (project: Project) => <DropdownMenuItem onSelect={() => setSharing(project)}>Share</DropdownMenuItem>,
+    /** Opens the share dialog directly, e.g. from a plain button. */
+    share: (project: Project) => setSharing(project),
     dialog: (
       <ShareDialog
         open={sharing !== null}
