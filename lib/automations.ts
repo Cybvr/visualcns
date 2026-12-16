@@ -34,6 +34,8 @@ export type AutomationTemplate = {
   key: string
   group: AutomationGroup
   title: string
+  /** One line for the template list. */
+  description: string
   /** What Ngai is told to do, in plain words. */
   instruction: string
   content: AutomationContentType
@@ -49,39 +51,39 @@ const DAILY = [0, 1, 2, 3, 4, 5, 6]
 const WEEKDAYS_ONLY = [1, 2, 3, 4, 5]
 
 export const AUTOMATION_TEMPLATES: AutomationTemplate[] = [
-  { key: "find-leads", group: "Sales", title: "Find new leads", content: "audiences", days: WEEKLY(1), hour: 9, result: "leads added",
+  { key: "find-leads", description: "Add new leads that match your audiences", group: "Sales", title: "Find new leads", content: "audiences", days: WEEKLY(1), hour: 9, result: "leads added",
     instruction: "Search the web for companies that match each audience, and add up to 10 new leads with their name, company, website and why they fit. Skip anyone already in Leads." },
-  { key: "score-leads", group: "Sales", title: "Score your leads", content: "leads", days: DAILY, hour: 8, result: "leads scored",
+  { key: "score-leads", description: "Rate each lead on how well it fits", group: "Sales", title: "Score your leads", content: "leads", days: DAILY, hour: 8, result: "leads scored",
     instruction: "Score each new or contacted lead from 1 to 10 on how well it fits, and write the reason in its notes. Move strong fits to Qualified." },
-  { key: "lead-intros", group: "Sales", title: "Draft lead intros", content: "leads", days: WEEKLY(2), hour: 9, result: "intros drafted",
+  { key: "lead-intros", description: "Write an intro email for each new lead", group: "Sales", title: "Draft lead intros", content: "leads", days: WEEKLY(2), hour: 9, result: "intros drafted",
     instruction: "Draft a short, personal intro email for each new lead that has an email address and hasn't been contacted. Save each as a draft for me to send." },
 
-  { key: "welcome-notes", group: "Customers", title: "Draft welcome notes", content: "customers", days: WEEKLY(1), hour: 10, result: "notes drafted",
+  { key: "welcome-notes", description: "Welcome each new customer by email", group: "Customers", title: "Draft welcome notes", content: "customers", days: WEEKLY(1), hour: 10, result: "notes drafted",
     instruction: "Draft a warm welcome email for each customer added in the last 7 days. Save each as a draft for me to send." },
-  { key: "check-ins", group: "Customers", title: "Draft check-in emails", content: "customers", days: WEEKLY(3), hour: 10, result: "emails drafted",
+  { key: "check-ins", description: "Check in with customers you haven't heard from", group: "Customers", title: "Draft check-in emails", content: "customers", days: WEEKLY(3), hour: 10, result: "emails drafted",
     instruction: "Draft a friendly check-in email for each customer we haven't been in touch with for 30 days or more. Save each as a draft for me to send." },
-  { key: "clean-customers", group: "Customers", title: "Clean up customer records", content: "customers", days: WEEKLY(5), hour: 16, result: "records fixed",
+  { key: "clean-customers", description: "Tidy and complete customer records", group: "Customers", title: "Clean up customer records", content: "customers", days: WEEKLY(5), hour: 16, result: "records fixed",
     instruction: "Fix customer records: tidy names and emails, fill in missing details you can find, and note likely duplicates in their notes." },
 
-  { key: "social-posts", group: "Marketing", title: "Write social posts", content: "campaigns", days: WEEKLY(4), hour: 10, result: "posts written",
+  { key: "social-posts", description: "Write next week's posts for each campaign", group: "Marketing", title: "Write social posts", content: "campaigns", days: WEEKLY(4), hour: 10, result: "posts written",
     instruction: "Write next week's social posts for each campaign, one a day, in the campaign's voice. Save them as draft posts." },
-  { key: "draft-ads", group: "Marketing", title: "Draft new ads", content: "products", days: WEEKLY(2), hour: 16, result: "ads drafted",
+  { key: "draft-ads", description: "Write a new ad for your products", group: "Marketing", title: "Draft new ads", content: "products", days: WEEKLY(2), hour: 16, result: "ads drafted",
     instruction: "Write one new ad for the products, with a headline, text and call to action. Save it as a draft ad on the Marketing page." },
-  { key: "newsletter", group: "Marketing", title: "Write the newsletter", content: "products", days: WEEKLY(1), hour: 9, result: "newsletters drafted",
+  { key: "newsletter", description: "Write this month's newsletter", group: "Marketing", title: "Write the newsletter", content: "products", days: WEEKLY(1), hour: 9, result: "newsletters drafted",
     instruction: "Write this month's newsletter featuring the products, with a short intro, a section per product and a call to action. Save it as a document. Only run in the first week of the month." },
 
-  { key: "product-descriptions", group: "Ecommerce", title: "Write product descriptions", content: "products", days: WEEKLY(3), hour: 9, result: "descriptions written",
+  { key: "product-descriptions", description: "Write descriptions for your products", group: "Ecommerce", title: "Write product descriptions", content: "products", days: WEEKLY(3), hour: 9, result: "descriptions written",
     instruction: "Write a clear, selling description for each product that has none, plus 3 to 5 \"what's included\" points if it has none, and save them on the product." },
-  { key: "fix-listings", group: "Ecommerce", title: "Fix product listings", content: "products", days: WEEKLY(4), hour: 9, result: "listings fixed",
+  { key: "fix-listings", description: "Fill gaps in your product listings", group: "Ecommerce", title: "Fix product listings", content: "products", days: WEEKLY(4), hour: 9, result: "listings fixed",
     instruction: "Check each product listing for a missing category, type, tags or included points, fix what you can, and list what needs me, such as a missing image or price, in a task." },
-  { key: "stock-reorders", group: "Ecommerce", title: "Plan stock reorders", content: "products", days: WEEKLY(1), hour: 8, result: "items to reorder",
+  { key: "stock-reorders", description: "Plan what to restock from your sales", group: "Ecommerce", title: "Plan stock reorders", content: "products", days: WEEKLY(1), hour: 8, result: "items to reorder",
     instruction: "Look at each product's sales and recent orders, and write a reorder plan as a document: what is selling, what to restock or promote, and how many." },
 
-  { key: "project-progress", group: "Operations", title: "Update project progress", content: "projects", days: WEEKDAYS_ONLY, hour: 17, result: "projects updated",
+  { key: "project-progress", description: "Update each project's progress and status", group: "Operations", title: "Update project progress", content: "projects", days: WEEKDAYS_ONLY, hour: 17, result: "projects updated",
     instruction: "Update each project's progress from its finished and open tasks, and add a one-line status note." },
-  { key: "payment-requests", group: "Operations", title: "Draft payment requests", content: "invoices", days: WEEKLY(2), hour: 10, result: "requests drafted",
+  { key: "payment-requests", description: "Write a payment request for each unpaid invoice", group: "Operations", title: "Draft payment requests", content: "invoices", days: WEEKLY(2), hour: 10, result: "requests drafted",
     instruction: "Draft a polite payment request email for each unpaid invoice that is due or late. Save each as a draft for me to send." },
-  { key: "weekly-summary", group: "Operations", title: "Write weekly summary", content: "everything", days: WEEKLY(5), hour: 16, result: "summaries written",
+  { key: "weekly-summary", description: "Sum up the week and what needs you", group: "Operations", title: "Write weekly summary", content: "everything", days: WEEKLY(5), hour: 16, result: "summaries written",
     instruction: "Write a short summary of the week: projects, invoices, leads and anything that needs me. Save it as a document." },
 ]
 

@@ -106,7 +106,7 @@ function AutomationTemplateRow({ template, onUse }: { template: AutomationTempla
       <AutomationIcon template={template.key} hoverPlus={Boolean(onUse)} />
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold text-foreground">{template.title}</span>
-        <span className="mt-0.5 block text-sm text-muted-foreground">{template.instruction}</span>
+        <span className="mt-0.5 block truncate text-sm text-muted-foreground">{template.description}</span>
       </span>
     </>
   )
@@ -115,7 +115,7 @@ function AutomationTemplateRow({ template, onUse }: { template: AutomationTempla
       type="button"
       onClick={onUse}
       aria-label={`Use ${template.title}`}
-      className="group flex w-full cursor-pointer items-start gap-3 rounded-xl p-3 text-left outline-none transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      className="group flex w-full cursor-pointer items-center gap-3 rounded-xl p-3 text-left outline-none transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
     >
       {content}
     </button>
@@ -135,7 +135,7 @@ export function AutomationTemplateCard({ template, onUse }: { template: Automati
     >
       <AutomationIcon template={template.key} hoverPlus />
       <p className="mt-4 text-base font-medium text-foreground">{template.title}</p>
-      <p className="mt-1 text-sm leading-6 text-muted-foreground">{template.instruction}</p>
+      <p className="mt-1 truncate text-sm leading-6 text-muted-foreground">{template.description}</p>
     </button>
   )
 }
