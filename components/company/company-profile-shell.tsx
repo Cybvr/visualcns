@@ -314,7 +314,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   const breadcrumbGroup = groupOf(section)
   // The icon beside the page label is the very icon the sidebar shows for that page:
   // the page's own submenu icon, else its group's mark, else the section's icon.
-  const PageIcon = SUBMENU_ICONS[section] ?? breadcrumbGroup?.icon ?? sections.find((item) => item.key === section)?.icon
+  const PageIcon = breadcrumbGroup?.icon ?? SUBMENU_ICONS[section] ?? sections.find((item) => item.key === section)?.icon
   // Phones: the page's own header (as in Shopify) on every page but Home, which keeps its bar.
   const showPageHeader = (isSettingsPage || isCheckoutPage || isPricingPage || isCartPage || isBrandKitPage || section !== "about") && Boolean(pageLabel) && !hidePageTitle
   // The pages beside this one, for the title's dropdown on phones.
