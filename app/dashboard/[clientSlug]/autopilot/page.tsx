@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
-import { Pause, Play, Plus, Zap } from "lucide-react"
+import { Pause, Play, Zap } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
@@ -302,14 +302,6 @@ export default function AutopilotPage() {
       ) : (
         <>
           <h2 className="sr-only">Autopilot</h2>
-          {canCreate && (
-            <PageActions>
-              <Button type="button" onClick={() => setDraft({})}>
-                <Plus className="size-4" aria-hidden="true" />
-                New
-              </Button>
-            </PageActions>
-          )}
           <div className="space-y-5">
             {canCreate && <AutomationAsk onAsk={(request) => setDraft({ request, job: jobFromRequest(request) })} />}
             <AutomationStats projects={projects} />
