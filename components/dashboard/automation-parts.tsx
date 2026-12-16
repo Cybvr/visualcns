@@ -70,7 +70,7 @@ export function AutomationStats({ projects }: { projects: Project[] }) {
 /** Counts, one compact row each in three columns. */
 export function StatTiles({ items }: { items: { label: string; value: number; icon: LucideIcon }[] }) {
   return (
-    <dl className="grid grid-cols-3 gap-2">
+    <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
       {items.map(({ label, value }) => (
         <div key={label} className="flex min-w-0 items-baseline justify-start gap-2">
           <dt className="truncate text-xs text-muted-foreground">{label}</dt>
