@@ -146,14 +146,14 @@ function AutomationTemplateRow({ job, onUse }: { job: (typeof AUTOMATION_JOBS)[n
       </span>
       {!job.live
         ? <span className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "pointer-events-none w-28 shrink-0 justify-center rounded-lg text-muted-foreground")}>Coming soon</span>
-        : onUse && <span className={cn(buttonVariants({ variant: "default", size: "lg" }), "pointer-events-none w-28 shrink-0 justify-center rounded-lg")} aria-hidden="true">Use</span>}
+        : onUse && <span className={cn(buttonVariants({ variant: "default", size: "lg" }), "pointer-events-none w-28 shrink-0 justify-center rounded-lg")} aria-hidden="true">Create</span>}
     </>
   )
   return onUse ? (
     <button
       type="button"
       onClick={onUse}
-      aria-label={job.live ? `Use ${job.title}` : `Set up ${job.title}`}
+      aria-label={job.live ? `Create ${job.title}` : `Set up ${job.title}`}
       className="flex w-full cursor-pointer items-center gap-4 px-5 py-3 text-left outline-none transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
     >
       {content}
@@ -164,7 +164,7 @@ function AutomationTemplateRow({ job, onUse }: { job: (typeof AUTOMATION_JOBS)[n
 }
 
 /** One automation template, shared by the Try suggestions and the Templates tab. */
-export function AutomationTemplateCard({ job, onUse, actionLabel = "Use", available = job.live }: {
+export function AutomationTemplateCard({ job, onUse, actionLabel = "Create", available = job.live }: {
   job: (typeof AUTOMATION_JOBS)[number]
   onUse?: () => void
   actionLabel?: string
