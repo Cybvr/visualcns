@@ -307,10 +307,13 @@ export default function AutopilotPage() {
 
   const isOn = selectedProject?.status === "in-progress"
   const openActions = selectedProject && canCreate ? (
-    <div className="flex items-center justify-end gap-2">
+    <>
+      {/* Separate children, so on phones each is its own row in the ⋮ sheet. */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button type="button" variant="ghost" size="icon" aria-label="More options" title="More options"><Ellipsis className="size-4" aria-hidden="true" /></Button>
+          <Button type="button" variant="ghost" aria-label="More options" title="More options" className="md:size-9 md:px-0">
+            <Ellipsis className="size-4" aria-hidden="true" /><span className="md:sr-only">More options</span>
+          </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44">
           <ItemActionsMenu actions={actionsFor(selectedProject)} />
@@ -320,7 +323,7 @@ export default function AutopilotPage() {
         {isOn ? <CirclePause className="size-4" aria-hidden="true" /> : <CirclePlay className="size-4" aria-hidden="true" />}
         {isOn ? "Pause" : "Run"}
       </Button>
-    </div>
+    </>
   ) : null
 
   return (

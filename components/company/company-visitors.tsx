@@ -21,6 +21,7 @@ import { SettingRow, VisitorExtras } from "@/components/company/visitor-extras"
 import { PlanPricing } from "@/components/company/plan-pricing"
 import { SectionHeader } from "@/components/dashboard/section-header"
 import { getAllVisitors, kioskUrl, resetKioskKey, visitorsCsv, visitDay as day, visitTime as time, setKioskEnabled, signOutVisitor, watchKiosk, watchVisitors, type Visitor, type VisitorKiosk } from "@/lib/visitors"
+import { useTitleActionsSlot } from "@/components/company/page-actions"
 
 /** The company's Visitors tab: who is in now, past visits, and the front-desk tablet link. */
 export function CompanyVisitors({ companyId, slug }: { companyId: string; slug: string }) {
@@ -37,8 +38,7 @@ export function CompanyVisitors({ companyId, slug }: { companyId: string; slug: 
   const { user } = useAuth()
   const [shareOpen, setShareOpen] = useState(false)
   // The page title row (in the company shell) has a spot for page actions.
-  const [titleSlot, setTitleSlot] = useState<HTMLElement | null>(null)
-  useEffect(() => { setTitleSlot(document.getElementById("company-title-actions")) }, [])
+  const titleSlot = useTitleActionsSlot()
 
   useEffect(() => {
     if (!companyId) return

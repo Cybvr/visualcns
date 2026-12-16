@@ -557,11 +557,15 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                   <div className="flex min-w-0 flex-1 items-center gap-1 md:hidden">
                     {/* An open record shows its own name below, so the heading stays the page's name; the
                         dropdown is the way between pages, and the back arrow only stands in where there is none. */}
-                    {recordTitle && siblingPages.length <= 1 && (
-                      <Link href={sectionHref(section)} aria-label={`Back to ${pageLabel}`} className="-ml-2 flex size-10 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    {/* Every page gets a way back: an open record to its list, any other page to Home. */}
+                    {(() => {
+                      const toList = Boolean(recordTitle || (section === "projects" && openCampaignId))
+                      return (
+                      <Link href={toList ? sectionHref(section) : sectionHref("about")} aria-label={toList ? `Back to ${pageLabel}` : "Back to Home"} className="-ml-2 flex size-10 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
                         <ArrowLeft className="size-5" aria-hidden="true" />
                       </Link>
-                    )}
+                      )
+                    })()}
                     <span className="surface-record-title truncate">{pageLabel}</span>
                     {siblingPages.length > 1 && (
                       <DropdownMenu>
