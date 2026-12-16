@@ -29,9 +29,19 @@ export function AutomationStatus({ project }: { project: Project }) {
 /** Ready-made jobs to try from the top of the page. */
 export function AutomationAsk({ onAsk }: { onAsk: (request: string) => void }) {
   return (
-    <section aria-label="Try an automation" className="flex flex-wrap items-center gap-2">
+    <section aria-label="Try an automation" className="flex flex-col items-start gap-2">
       <span className="text-sm text-muted-foreground">Try</span>
-      {AUTOMATION_JOBS.map((job) => <Button key={job.key} type="button" size="sm" variant="outline" onClick={() => onAsk(job.prompt)}>{job.prompt}</Button>)}
+      <div className="flex flex-wrap items-center gap-2">
+        {AUTOMATION_JOBS.map((job) => {
+          const Icon = JOB_ICONS[job.key]
+          return (
+            <Button key={job.key} type="button" size="sm" variant="outline" onClick={() => onAsk(job.prompt)}>
+              <Icon className="size-4" aria-hidden="true" />
+              {job.prompt}
+            </Button>
+          )
+        })}
+      </div>
     </section>
   )
 }
