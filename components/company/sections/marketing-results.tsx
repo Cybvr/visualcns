@@ -3,7 +3,7 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import * as Tabs from "@radix-ui/react-tabs"
-import { ArrowRight, Check, ChevronDown, Loader2 } from "lucide-react"
+import { Check, ChevronDown, Loader2 } from "lucide-react"
 
 import { CompanyPageContext } from "@/components/company/company-page-context"
 import { PageActions } from "@/components/company/page-actions"
@@ -191,19 +191,25 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
             </button>
             {nextOpen && <ol id="marketing-next-list" className={cn("mt-3 grid gap-x-6 gap-y-4 @md:grid-cols-2", steps.length === 4 ? "@3xl:grid-cols-4" : steps.length === 3 && "@3xl:grid-cols-3")}>
             {steps.map((step) => {
-              const link = cn("group inline-flex items-center gap-1 rounded font-medium hover:underline hover:underline-offset-4", step.done ? "text-muted-foreground" : "text-primary", FOCUS)
-              const label = <>{step.button}<ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></>
+              const rowClass = "flex items-start gap-3 rounded-lg outline-none transition-colors hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-ring"
+              const body = (
+                <>
+                  <span className={cn("mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border", step.done ? "border-foreground bg-foreground text-background" : "border-muted-foreground/50")} aria-hidden="true">
+                    {step.done && <Check className="size-3" strokeWidth={3} />}
+                  </span>
+                  <span className="min-w-0">
+                    <span className={cn("block text-base font-medium leading-snug", step.done && "text-muted-foreground")}>{step.title}</span>
+                    <span className="block text-muted-foreground">{step.detail}</span>
+                  </span>
+                </>
+              )
               return (
                 <li key={step.key} className="min-w-0">
-                  <h4 className={cn("flex items-center gap-1.5 text-base font-medium leading-snug", step.done && "text-muted-foreground")}>
-                    {step.done && <Check className="size-4 shrink-0" aria-label="Done" />}{step.title}
-                  </h4>
-                  <p className="text-muted-foreground">{step.detail}</p>
-                  <div className="mt-1.5">
-                    {step.href
-                      ? <Link href={step.href} className={link}>{label}</Link>
-                      : <button type="button" className={link} onClick={step.onClick}>{label}</button>}
-                  </div>
+                  {step.href
+                    ? <Link href={step.href} className={rowClass}>{body}</Link>
+                    : step.onClick
+                      ? <button type="button" onClick={step.onClick} className={cn(rowClass, "w-full text-left")}>{body}</button>
+                      : <div className={rowClass}>{body}</div>}
                 </li>
               )
             })}
