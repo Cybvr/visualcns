@@ -1,11 +1,12 @@
 import Firecrawl from "firecrawl"
 
 import { hostOf, type Customer, type Person } from "@/lib/marketing-flow"
+import { callTool, field, findTool, recordsOf } from "@/lib/server/alexandria"
 
 /*
- * Email addresses for decision makers. With a Hunter key: the person's own
- * address and how sure Hunter is. Without one, or when Hunter finds nothing:
- * an address published on the company's own website, marked as such.
+ * Email addresses for decision makers, best source first: Data Legion (through
+ * Firecrawl, the top-ranked email finder there), then Hunter when there's a
+ * key, then an address published on the company's own website, marked as such.
  */
 
 export type EmailKeys = { hunter: string; firecrawl: string }
@@ -36,6 +37,43 @@ async function fromHunter(key: string, domain: string, name: string): Promise<Fo
   } catch {
     return null
   }
+}
+
+/** Data Legion's email finder, through Firecrawl Alexandria. FIRECRAWL_EMAIL_PROVIDER and FIRECRAWL_EMAIL_CAPABILITY pin another tool. */
+async function fromDataLegion(firecrawl: Firecrawl, domain: string, company: string, name: string): Promise<Found | null> {
+  const { first, last } = splitName(name)
+  if (!first || !last) return null
+  const tool = await findTool(
+    firecrawl,
+    "Data Legion email finder: work email for a person from their name and company domain",
+    (tool, words) => /legion/.test(words) && /email/.test(words) && !/verif/.test(tool.capability),
+    { provider: process.env.FIRECRAWL_EMAIL_PROVIDER, capability: process.env.FIRECRAWL_EMAIL_CAPABILITY },
+  )
+  if (!tool) return null
+  const options: Record<string, unknown> = {}
+  const list = tool.options ?? []
+  if (!list.length) Object.assign(options, { first_name: first, last_name: last, domain })
+  for (const option of list) {
+    const key = option.name
+    if (/first/i.test(key)) options[key] = first
+    else if (/last|surname/i.test(key)) options[key] = last
+    else if (/full_?name|^name$/i.test(key)) options[key] = name
+    else if (/domain|website|url/i.test(key)) options[key] = domain
+    else if (/company|organi[sz]ation|employer/i.test(key)) options[key] = company || domain
+  }
+  if (list.some((option) => option.required && !(option.name in options))) return null
+  const data = await callTool(firecrawl, tool, options, "Data Legion email finder")
+  const records = data && typeof data === "object" && !Array.isArray(data) ? [data as Record<string, unknown>, ...recordsOf(data)] : recordsOf(data)
+  for (const record of records) {
+    const value = field(record, /^(email|work_?email|email_?address|professional_?email)$/i)
+    const email = (Array.isArray(value) ? value[0] : value)
+    const address = typeof email === "string" ? email.trim().toLowerCase() : typeof email === "object" && email ? String((email as Record<string, unknown>).address ?? (email as Record<string, unknown>).email ?? "").trim().toLowerCase() : ""
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(address)) continue
+    const score = field(record, /^(score|confidence|confidence_?score|probability)$/i)
+    const n = typeof score === "number" ? score : typeof score === "string" ? Number.parseFloat(score) : Number.NaN
+    return { email: address, emailSource: "datalegion", emailScore: Number.isFinite(n) ? Math.round(n <= 1 ? n * 100 : n) : undefined }
+  }
+  return null
 }
 
 /** The best address published on the company's homepage or contact page, on its own domain. */
@@ -73,7 +111,8 @@ export async function findEmails(keys: EmailKeys, people: Person[], customers: C
     const customer = customers.find((item) => item.id === person.customerId)
     const domain = hostOf(customer?.url ?? "")
     if (!customer || !domain) return { ...person, emailSource: "none" as const }
-    const found = (keys.hunter ? await fromHunter(keys.hunter, domain, person.name) : null)
+    const found = (firecrawl ? await fromDataLegion(firecrawl, domain, customer.name, person.name) : null)
+      ?? (keys.hunter ? await fromHunter(keys.hunter, domain, person.name) : null)
       ?? (firecrawl ? await fromWebsite(firecrawl, customer.url, domain, person.name) : null)
     return found ? { ...person, ...found } : { ...person, emailSource: "none" as const }
   }))

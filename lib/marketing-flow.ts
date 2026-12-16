@@ -51,9 +51,9 @@ export type Person = {
   company: string
   linkedin: string
   email?: string
-  /** apollo/hunter: the person's own address from that database. website: published on the company's site. none: looked, found nothing. */
-  emailSource?: "apollo" | "hunter" | "website" | "none"
-  /** Hunter's confidence, 0 to 100. */
+  /** apollo/hunter/datalegion: the person's own address from that database. website: published on the company's site. none: looked, found nothing. */
+  emailSource?: "apollo" | "hunter" | "datalegion" | "website" | "none"
+  /** Hunter's or Data Legion's confidence, 0 to 100. */
   emailScore?: number
 }
 

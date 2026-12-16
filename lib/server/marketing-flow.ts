@@ -1,5 +1,7 @@
 import Firecrawl from "firecrawl"
 import type { DiscoveredTool, Document, SearchResultWeb } from "firecrawl"
+
+import { callTool, field, findTool, recordsOf } from "@/lib/server/alexandria"
 import OpenAI from "openai"
 
 import { hostOf, type Ad, type Audience, type Competitors, type Customer, type Email, type FlowState, type FlowStep, type Person, type Research, type SocialPlan } from "@/lib/marketing-flow"
@@ -65,27 +67,19 @@ class Tools {
 
   /** Local businesses (phone, website, rating, reviews) for "what" near "where". Empty when the tool isn't available. */
   async localSearch(what: string, where: string, limit = 10): Promise<LocalBusiness[]> {
-    try {
-      const tool = await localTool(this.firecrawl)
-      const options = tool && localOptions(tool, what, where, limit)
-      if (!tool || !options) return []
-      const result = await this.firecrawl.scrape({ alexandria: { provider: tool.provider, capability: tool.capability, options }, timeout: 45000 })
-      const item = result.alexandria[0]
-      if (!item || item.error) {
-        if (item?.error) console.warn("[marketing-flow] local search:", item.error.code, item.error.message)
-        return []
-      }
-      return recordsOf(item.data).flatMap((record) => {
-        const business = toBusiness(record)
-        return business ? [business] : []
-      }).slice(0, limit)
-    } catch (error) {
-      // A provider whose data terms aren't accepted yet answers 403 with a link to the page where an admin accepts them.
-      const action = (error as { requiresAction?: { url?: string } } | null)?.requiresAction
-      if (action?.url) console.warn(`[marketing-flow] local search needs Firecrawl's data terms accepted by an admin: ${action.url}`)
-      else console.warn("[marketing-flow] local search failed:", error instanceof Error ? error.message : error)
-      return []
-    }
+    const tool = await findTool(
+      this.firecrawl,
+      "local business search: find businesses near a place with phone, website, opening hours and rating",
+      (_tool, words) => /business|place/.test(words) && /local|nearby|near|place|map/.test(words) && /search|find|lookup/.test(words),
+      { provider: process.env.FIRECRAWL_LOCAL_PROVIDER, capability: process.env.FIRECRAWL_LOCAL_CAPABILITY },
+    )
+    const options = tool && localOptions(tool, what, where, limit)
+    if (!tool || !options) return []
+    const data = await callTool(this.firecrawl, tool, options, "local search")
+    return recordsOf(data).flatMap((record) => {
+      const business = toBusiness(record)
+      return business ? [business] : []
+    }).slice(0, limit)
   }
 
   /** One model call with a strict JSON shape. */
@@ -104,41 +98,7 @@ class Tools {
   }
 }
 
-// Local business search. Firecrawl serves it from Alexandria, its catalogue of
-// data tools. The tool is found by searching that catalogue once per server
-// process, so a renamed tool still works. FIRECRAWL_LOCAL_PROVIDER and
-// FIRECRAWL_LOCAL_CAPABILITY pin a specific one.
-let localToolCache: Promise<DiscoveredTool | null> | null = null
-
-function localTool(firecrawl: Firecrawl): Promise<DiscoveredTool | null> {
-  localToolCache ??= findLocalTool(firecrawl).then((tool) => {
-    if (!tool) localToolCache = null // try again on a later run
-    return tool
-  })
-  return localToolCache
-}
-
-async function findLocalTool(firecrawl: Firecrawl): Promise<DiscoveredTool | null> {
-  const provider = process.env.FIRECRAWL_LOCAL_PROVIDER
-  const capability = process.env.FIRECRAWL_LOCAL_CAPABILITY
-  try {
-    const data = await firecrawl.search("local business search: find businesses near a place with phone, website, opening hours and rating", {
-      sources: ["alexandria"],
-      toolDetail: "full",
-      limit: 5,
-    })
-    const tools = data.tools ?? []
-    if (provider && capability) return tools.find((tool) => tool.provider === provider && tool.capability === capability) ?? { provider, capability, description: "", options: [] }
-    return tools.find((tool) => {
-      const words = `${tool.name ?? ""} ${tool.capability} ${tool.description} ${tool.whenToUse ?? ""}`.toLowerCase()
-      return /business|place/.test(words) && /local|nearby|near|place|map/.test(words) && /search|find|lookup/.test(words)
-    }) ?? null
-  } catch (error) {
-    console.warn("[marketing-flow] couldn't find the local search tool:", error instanceof Error ? error.message : error)
-    return provider && capability ? { provider, capability, description: "", options: [] } : null
-  }
-}
-
+// Local business search, from Firecrawl Alexandria (see lib/server/alexandria.ts).
 /** Fills the tool's options from its contract. Null when a required option can't be filled. */
 function localOptions(tool: DiscoveredTool, what: string, where: string, limit: number): Record<string, unknown> | null {
   const options = tool.options ?? []
@@ -153,30 +113,6 @@ function localOptions(tool: DiscoveredTool, what: string, where: string, limit: 
   }
   const missing = options.some((option) => option.required && !(option.name in out))
   return missing ? null : out
-}
-
-/** The list of records in a tool result, wherever it sits. */
-function recordsOf(data: unknown): Record<string, unknown>[] {
-  const isRecords = (value: unknown): value is Record<string, unknown>[] => Array.isArray(value) && value.some((item) => item && typeof item === "object")
-  if (isRecords(data)) return data
-  if (data && typeof data === "object") {
-    for (const value of Object.values(data)) if (isRecords(value)) return value
-    for (const value of Object.values(data)) {
-      if (value && typeof value === "object") for (const inner of Object.values(value)) if (isRecords(inner)) return inner
-    }
-  }
-  return []
-}
-
-/** The first field whose name matches, looking one level down too. */
-function field(record: Record<string, unknown>, pattern: RegExp): unknown {
-  for (const [key, value] of Object.entries(record)) if (pattern.test(key) && value != null && value !== "") return value
-  for (const value of Object.values(record)) {
-    if (value && typeof value === "object" && !Array.isArray(value)) {
-      for (const [key, inner] of Object.entries(value)) if (pattern.test(key) && inner != null && inner !== "") return inner
-    }
-  }
-  return undefined
 }
 
 const num = (value: unknown) => {

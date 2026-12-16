@@ -597,7 +597,7 @@ function PersonEmail({ person, act }: { person: Person; act: Act }) {
     return (
       <div className="min-w-0 space-y-1">
         <button type="button" className="block max-w-full truncate text-left text-xs font-medium text-foreground hover:underline" title="Copy" onClick={() => copy(person.email!)}>{person.email}</button>
-        <span className={cn("inline-block rounded px-1.5 py-0.5 text-[11px]", person.emailSource === "hunter" && (person.emailScore ?? 0) >= 80 ? "bg-foreground text-background" : "bg-muted text-muted-foreground")}>
+        <span className={cn("inline-block rounded px-1.5 py-0.5 text-[11px]", (person.emailSource === "hunter" || person.emailSource === "datalegion") && (person.emailScore ?? 0) >= 80 ? "bg-foreground text-background" : "bg-muted text-muted-foreground")}>
           {person.emailSource === "website" ? "From their website" : person.emailScore !== undefined ? `${person.emailScore}% sure` : "Found"}
         </span>
       </div>
