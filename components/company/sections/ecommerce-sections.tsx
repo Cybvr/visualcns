@@ -88,7 +88,7 @@ function StoreDashboard({ store, products, onAdd, onOpen, onDelete }: {
       ]}
       defaultSort="name"
       defaultDirection="asc"
-      empty={{ icon: Store, title: "No products yet", description: "Add your first product to start selling.", action: <Button onClick={onAdd}><Plus /> New product</Button> }}
+      empty={{ icon: Store, title: "No products yet", description: "Add your first product to start selling.", action: <Button onClick={onAdd}><Plus /> New</Button> }}
       card={(product) => ({
         title: product.title,
         imageUrl: product.image,
@@ -707,7 +707,7 @@ function OrdersList({ orders, products, onOpen, onRename, onDuplicate, onDelete 
           onDelete: () => onDelete(order.id),
           deleteMessage: `Order #${order.id} will be removed from your orders.`,
         })}
-        empty={{ icon: Receipt, title: "No orders yet", description: "Orders appear here when someone buys from your store.", action: <Button onClick={() => setAdding(true)}>New order</Button> }}
+        empty={{ icon: Receipt, title: "No orders yet", description: "Orders appear here when someone buys from your store.", action: <Button onClick={() => setAdding(true)}>New</Button> }}
         card={(order) => ({
           title: titleOf(order.productId),
           icon: <Receipt className="size-4 text-muted-foreground" aria-hidden="true" />,
@@ -809,7 +809,7 @@ function CustomersList({ customers, onOpen, onDelete }: { customers: StoreCustom
           onDelete: () => onDelete(customer.id),
           deleteMessage: `${customer.name} will be removed from your customers.`,
         })}
-        empty={{ icon: Users, title: "No customers yet", description: "Buyers and subscribers show up here after their first order.", action: <Button onClick={() => setAdding(true)}>New customer</Button> }}
+        empty={{ icon: Users, title: "No customers yet", description: "Buyers and subscribers show up here after their first order.", action: <Button onClick={() => setAdding(true)}>New</Button> }}
         card={(customer) => ({
           title: customer.name,
           icon: <span className="grid size-6 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">{initials(customer.name)}</span>,

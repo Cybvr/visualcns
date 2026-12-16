@@ -33,7 +33,7 @@ export function TableFilterBar({ className, actions, createAction, ...props }: T
     createAction.href ? (
       <Button asChild data-primary className={NEW_BUTTON_CLASS}>
         <Link href={createAction.href} aria-label={createAction.label}>
-          <Plus className="size-4" aria-hidden="true" />{createAction.label}
+          <Plus className="size-4" aria-hidden="true" />New
         </Link>
       </Button>
     ) : (
@@ -45,7 +45,7 @@ export function TableFilterBar({ className, actions, createAction, ...props }: T
         onClick={createAction.onClick}
         className={NEW_BUTTON_CLASS}
       >
-        <Plus className="size-4" aria-hidden="true" />{createAction.label}
+        <Plus className="size-4" aria-hidden="true" />New
       </Button>
     )
   )

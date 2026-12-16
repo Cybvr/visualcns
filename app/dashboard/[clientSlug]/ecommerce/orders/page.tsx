@@ -47,7 +47,7 @@ export default function OrdersPage() {
   return (
     <div className="mt-5 space-y-5 pb-8">
       <PageActions>
-        <Button asChild><Link href={`${base}/new`}><Plus className="size-4" aria-hidden="true" /> New order</Link></Button>
+        <Button asChild><Link href={`${base}/new`}><Plus className="size-4" aria-hidden="true" /> New</Link></Button>
       </PageActions>
       <Stats className="mt-0 grid-cols-2 sm:grid-cols-4" items={stats} />
 
