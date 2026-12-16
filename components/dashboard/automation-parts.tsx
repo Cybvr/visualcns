@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { CircleAlert, CircleCheck, FileText, Megaphone, UsersRound, Zap, type LucideIcon } from "lucide-react"
 
 import { Stats } from "@/components/company/sections/section-stats"
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { AUTOMATION_JOBS, AUTOMATION_STATES, RUN_STATUSES, automationJob, automationState, getAutomationRuns, lastRunLabel, type AutomationJob, type AutomationRun } from "@/lib/automations"
 import type { Project } from "@/lib/projects"
@@ -77,19 +77,29 @@ export function AutomationTemplateCard({ job, onUse, actionLabel = "Try", availa
   actionLabel?: string
   available?: boolean
 }) {
-  return (
-    <Card className="h-full bg-background py-0">
-      <CardContent className="flex h-full items-center gap-3 p-4">
-        <AutomationIcon job={job.key} />
-        <div className="min-w-0 flex-1">
-          <p className="font-medium text-foreground">{job.title}</p>
-          <p className="line-clamp-2 text-sm text-muted-foreground">{job.sentence}</p>
-        </div>
-        {!available
-          ? <span className="shrink-0 text-xs text-muted-foreground">Coming soon</span>
-          : onUse && <Button type="button" variant="outline" onClick={onUse} aria-label={`${actionLabel} ${job.title}`}>{actionLabel}</Button>}
-      </CardContent>
-    </Card>
+  const content = (
+    <CardContent className="flex h-full items-center gap-3 p-4">
+      <AutomationIcon job={job.key} />
+      <div className="min-w-0 flex-1">
+        <p className="font-medium text-foreground">{job.title}</p>
+        <p className="line-clamp-2 text-sm text-muted-foreground">{job.sentence}</p>
+      </div>
+      {!available
+        ? <span className="shrink-0 text-xs text-muted-foreground">Coming soon</span>
+        : onUse && <span className={cn(buttonVariants({ variant: "outline" }), "pointer-events-none")} aria-hidden="true">{actionLabel}</span>}
+    </CardContent>
+  )
+  return onUse ? (
+    <button
+      type="button"
+      onClick={onUse}
+      aria-label={available ? `${actionLabel} ${job.title}` : `Set up ${job.title}`}
+      className="group block h-full w-full cursor-pointer rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <Card className="h-full bg-background py-0 transition-colors group-hover:bg-muted/40">{content}</Card>
+    </button>
+  ) : (
+    <Card className="h-full bg-background py-0">{content}</Card>
   )
 }
 
