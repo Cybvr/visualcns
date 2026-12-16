@@ -58,8 +58,8 @@ export function AutomationDetail(props: {
     const data = snapshot.data() as Partial<Project> | undefined
     if (!data) return
     const current = latest.current.project
-    if (JSON.stringify(data.automation ?? null) !== JSON.stringify(current.automation ?? null) || (data.description ?? "") !== (current.description ?? "")) {
-      latest.current.onPatched({ automation: data.automation, description: data.description ?? "" })
+    if (data.status !== current.status || data.timerStartedAt !== current.timerStartedAt || JSON.stringify(data.automation ?? null) !== JSON.stringify(current.automation ?? null) || (data.description ?? "") !== (current.description ?? "")) {
+      latest.current.onPatched({ status: data.status, timerStartedAt: data.timerStartedAt, automation: data.automation, description: data.description ?? "" })
     }
   }, (error) => console.error("Error watching the automation:", error)), [project.id])
 
@@ -67,10 +67,10 @@ export function AutomationDetail(props: {
   const automationContext = useMemo<AgentAutomationContext>(() => ({
     id: project.id,
     title: project.title,
-    setup: project.description ? `Instruction: ${project.description} ${summary(automation, items)}` : "nothing set yet",
+    setup: `Saved status: ${project.status}. Run in progress: ${Boolean(project.timerStartedAt)}. ` + (project.description ? `Instruction: ${project.description} ${summary(automation, items)}` : "nothing set yet"),
     contentLabel: AUTOMATION_CONTENT[type].label,
     items: (items ?? []).filter((item) => !item.done).slice(0, 300).map((item) => ({ id: item.id, title: item.title })),
-  }), [project.id, project.title, project.description, automation, items, type])
+  }), [project.id, project.title, project.description, project.status, project.timerStartedAt, automation, items, type])
 
   return (
     <AgentProvider companyContext={{ id: company.id, name: company.name }} automationContext={automationContext}>
@@ -135,8 +135,8 @@ function DetailBody({ project, companyId, canEdit, tab: requestedTab, onTab, onP
   return (
     <div className={cn("mt-5 space-y-5", tab !== "chat" && "pb-8")}>
       {/* Phones show the name in the page header. */}
-      <div className="flex flex-wrap items-center gap-2 max-md:hidden">
-        <h1 className="min-w-0 text-lg font-semibold tracking-tight text-foreground">{project.title}</h1>
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="min-w-0 text-lg font-semibold tracking-tight text-foreground max-md:hidden">{project.title}</h1>
         <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
           <AutomationStatus project={project} />
         </span>
