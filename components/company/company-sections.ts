@@ -1,4 +1,4 @@
-import { Image as ImageIcon, Activity, Inbox, BadgeDollarSign, Building2, Mail, Bot, Contact, CreditCard, FileText, Fingerprint, Globe, Info, Landmark, Link2, ListTodo, Megaphone, Package, Plus, Receipt, Share2, Store, Swords, Tag, TrendingUp, Users, UsersRound, Wallet } from "lucide-react"
+import { Image as ImageIcon, Activity, Inbox, BadgeDollarSign, Building2, Mail, Contact, CreditCard, FileText, Fingerprint, Globe, Info, Landmark, Link2, ListTodo, Megaphone, Package, Plus, Receipt, Share2, Store, Swords, Tag, TrendingUp, Users, UsersRound, Wallet } from "lucide-react"
 
 import { PluginsMark } from "@/components/brand/product-marks"
 
@@ -21,7 +21,6 @@ export const COMPANY_SECTIONS = [
   { key: "documents", label: "Documents", icon: FileText },
   // Images and videos, under Marketing.
   { key: "assets", label: "Assets", icon: ImageIcon },
-  { key: "ngai", label: "Help", icon: Bot },
   // The viewer's own Ngai builder chats (apps and websites), opened in the builder.
   { key: "domains", label: "Domains", icon: Link2 },
   // Home pages for the Websites, Finance and Security groups.
@@ -80,7 +79,6 @@ export const COMPANY_SECTION_PATHS: Partial<Record<CompanySectionKey, string>> =
   "store-customers": "ecommerce/customers",
   payouts: "ecommerce/payouts",
   bank: "ecommerce/bank",
-  ngai: "help",
   analytics: "marketing/analytics",
   documents: "finance/documents",
   assets: "marketing/assets",

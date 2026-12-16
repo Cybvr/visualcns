@@ -1,13 +1,7 @@
 "use client"
 
-import Link from "next/link"
-import { Maximize2 } from "lucide-react"
-
 import { useOptionalAgent } from "@/components/agent/agent-context"
 import { Ngai, useHasCompanyNgai } from "@/components/agent/ngai"
-import { useCompanyPage } from "@/components/company/company-page-context"
-
-const iconButton = "flex size-8 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 
 /**
  * The company dashboard's Ngai chat, opened and closed from anywhere in it: the
@@ -29,10 +23,8 @@ export function useCompanyNgai() {
  */
 export function CompanyNgaiPanel() {
   const ngai = useCompanyNgai()
-  const { section, sections, sectionHref } = useCompanyPage()
-  if (!ngai?.open || section === "ngai") return null
+  if (!ngai?.open) return null
   const close = () => ngai.setOpen(false)
-  const canExpand = sections.some((item) => item.key === "ngai")
 
   return (
     <aside
@@ -44,11 +36,6 @@ export function CompanyNgaiPanel() {
         layout="panel"
         className="min-h-0 flex-1"
         onClose={close}
-        headerActions={canExpand && (
-          <Link href={sectionHref("ngai")} onClick={close} aria-label="Open Ngai full screen" title="Full screen" className={iconButton}>
-            <Maximize2 className="size-4" aria-hidden="true" />
-          </Link>
-        )}
       />
     </aside>
   )

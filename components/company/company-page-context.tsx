@@ -175,7 +175,6 @@ export function CompanyPageProvider({
       .filter((item) => item.key !== "tasks")
       // Team sits on Account in the dashboard tabs.
       .filter((item) => mode === "routes" || item.key !== "team")
-      .filter((item) => mode === "routes" || item.key !== "ngai")
       // Sites lists the viewer's own builder chats, so it only belongs on the company page itself.
       .filter((item) => mode === "routes" || item.key !== "sites")
       // The Marketing pages belong on the company's own pages, not the dashboard tabs.
@@ -207,7 +206,6 @@ export function CompanyPageProvider({
       { ...about, label: "Home", icon: House },
       // The company's mailbox, on its own rather than under Marketing.
       find("email"),
-      find("ngai"),
       // Websites, Marketing, Finance, Contacts, then Security, as the menu shows them.
       find("sites"),
       find("domains"),

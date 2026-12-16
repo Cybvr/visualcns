@@ -6,7 +6,6 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, Inbox as InboxIcon, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
 
 import { CompanyNgaiProvider } from "@/components/agent/ngai"
-import { NgaiMark } from "@/components/agent/ngai-mark"
 import { CampaignsMark, ContactsMark, EcommerceMark, FinanceMark, InboxMark, MarketingMark, PluginsMark, SitesMark } from "@/components/brand/product-marks"
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
@@ -14,7 +13,7 @@ import { CompanySearch } from "@/components/company/company-search"
 import { MobileNav } from "@/components/company/mobile-nav"
 import { NgaiWorkBar } from "@/components/company/ngai-work-bar"
 import { OrganizationSwitcher } from "@/components/company/organization-switcher"
-import { CompanyNgaiPanel, useCompanyNgai } from "@/components/company/ngai-panel"
+import { CompanyNgaiPanel } from "@/components/company/ngai-panel"
 import { ItemActionsProvider } from "@/components/dashboard/item-menu"
 import { SidebarTakeoverMenu, SidebarTakeoverProvider } from "@/components/company/sidebar-takeover"
 import { companySettingsPath, SettingsPanel } from "@/components/company/settings-sidebar"
@@ -229,16 +228,14 @@ function MobileMenuBar({ settingsHref, newOrderHref }: { settingsHref: string; n
 
 /** The dashboard's account menu when signed in, a sign-in button for visitors. */
 function SidebarAccount({ header = false }: { header?: boolean }) {
-  const { company, sectionHref } = useCompanyPage()
+  const { company } = useCompanyPage()
   const { user } = useAuth()
-  const ngai = useCompanyNgai()
   const router = useRouter()
   const { setOpenMobile } = useSidebar()
 
   function openHelp() {
     setOpenMobile(false)
-    if (ngai) ngai.setOpen(true)
-    else router.push(sectionHref("ngai"))
+    router.push("/help")
   }
 
   // On a company page, Settings opens that company's own settings rather than the dashboard's.
@@ -360,7 +357,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
 
   // Each section shows once: on its own, or as the first page of its group, which then stands for the whole group.
   const menuSections = sidebarSections.filter((item) => {
-    if (item.key === "ngai" || item.key === "billings") return false
+    if (item.key === "billings") return false
     if (item.key === "security-home") return false
     const group = groupOf(item.key)
     if (!group) return true
@@ -420,9 +417,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
           className="h-8 gap-2 px-2 max-md:h-10 max-md:min-h-10 max-md:gap-3 max-md:px-3 [&>svg]:size-[18px] [&>svg]:max-md:size-5"
         >
           <CompanySidebarLink href={sectionHref(item.key)}>
-            {item.key === "ngai" ? (
-              <NgaiMark className="size-[18px] shrink-0 max-md:size-5" />
-            ) : ItemIcon ? (
+            {ItemIcon ? (
               <ItemIcon className="h-4 w-4" aria-hidden="true" />
             ) : null}
             <span className="sidebar-nav-label">{item.label}</span>
@@ -552,8 +547,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               !showPageHeader && "max-md:rounded-t-[1.75rem]",
               // With no bar above it, the page header clears the phone status bar.
               showPageHeader && "max-md:pt-[env(safe-area-inset-top)]",
-              // Ngai, as a page or a campaign tab, runs its composer down to the bottom edge; other pages keep room for the phone bar.
-              section === "ngai" ? "pb-1 md:pb-1" : "pb-28 md:pb-24 has-[[data-ngai-page]]:pb-1 md:has-[[data-ngai-page]]:pb-1",
+              "pb-28 md:pb-24 has-[[data-ngai-page]]:pb-1 md:has-[[data-ngai-page]]:pb-1",
               // One top padding for every page, record or not, so pages line up under the breadcrumb.
               "pt-4 sm:pt-6",
             )}>
@@ -670,7 +664,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
             </main>
           </div>
           {/* Phones get the floating bar instead of the sidebar rail. */}
-          {section !== "ngai" && <MobileNav />}
+          <MobileNav />
           {/* Web gets the "Work with Ngai" bar along the bottom. */}
           <NgaiWorkBar />
         </SidebarInset>

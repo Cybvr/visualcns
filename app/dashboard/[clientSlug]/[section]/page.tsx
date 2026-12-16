@@ -26,6 +26,8 @@ export default async function CompanySectionRedirect({ params, searchParams }: {
   if (moved) redirect(`${base}/${moved}${suffix ? `?${suffix}` : ""}`)
   // Creators is the old address of Leads.
   if (section === "creators") redirect(`${base}/${COMPANY_SECTION_PATHS.leads ?? "leads"}`)
+  // Help lives on the marketing site now.
+  if (section === "ngai" || section === "help") redirect("/help")
   // Old Notes links keep the open note.
   if (section === "notes") redirect(`${base}/${documentsPath}${note ? `?note=${encodeURIComponent(note)}` : ""}`)
   // Drive, finance and media are all Documents.

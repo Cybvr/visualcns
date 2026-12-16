@@ -22,7 +22,7 @@ export function NgaiWorkBar() {
   const ngai = useCompanyNgai()
   const [text, setText] = useState("")
 
-  if (!ngai || ngai.open || section === "ngai" || section === "about") return null
+  if (!ngai || ngai.open || section === "about") return null
 
   function submit(event: FormEvent) {
     event.preventDefault()

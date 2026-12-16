@@ -21,7 +21,6 @@ import CampaignsPage from "@/app/dashboard/[clientSlug]/autopilot/page"
 import SocialPage from "@/app/dashboard/[clientSlug]/marketing/social/page"
 import OutreachPage from "@/app/dashboard/[clientSlug]/marketing/outreach/page"
 import AdsPage from "@/app/dashboard/[clientSlug]/marketing/ads/page"
-import HelpPage from "@/app/dashboard/[clientSlug]/help/page"
 import WebsitesPage from "@/app/dashboard/[clientSlug]/websites/page"
 import DomainsPage from "@/app/dashboard/[clientSlug]/websites/domains/page"
 import { TeamSection } from "@/components/company/sections/team-section"
@@ -143,7 +142,6 @@ const SECTION_COMPONENTS: Record<CompanySectionKey, ComponentType> = {
   payouts: PayoutsPage,
   bank: BankPage,
   "security-home": VisitorsPage,
-  ngai: HelpPage,
   sites: WebsitesPage,
   domains: DomainsPage,
   analytics: CompanyAnalyticsPage,
