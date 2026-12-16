@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { CircleAlert, CircleCheck, FileText, Megaphone, Search, Target, UsersRound, Zap, type LucideIcon } from "lucide-react"
+import { CircleAlert, CircleCheck, FileText, Search, Target, UsersRound, Volume1, Zap, type LucideIcon } from "lucide-react"
 
 import { Stats } from "@/components/company/sections/section-stats"
 import { buttonVariants } from "@/components/ui/button"
@@ -10,14 +10,14 @@ import { AUTOMATION_JOBS, AUTOMATION_STATES, RUN_STATUSES, automationJob, automa
 import type { Project } from "@/lib/projects"
 import { cn } from "@/lib/utils"
 
-const JOB_ICONS: Record<AutomationJob, LucideIcon> = { "invoice-reminders": FileText, "social-posts": Megaphone, "customer-follow-ups": UsersRound, "find-leads": Search, "run-ads": Target }
+const JOB_ICONS: Record<AutomationJob, LucideIcon> = { "invoice-reminders": FileText, "social-posts": Volume1, "customer-follow-ups": UsersRound, "find-leads": Search, "run-ads": Target }
 
 const JOB_COLORS: Record<AutomationJob, string> = {
-  "social-posts": "bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400",
-  "customer-follow-ups": "bg-violet-50 text-violet-600 dark:bg-violet-950/40 dark:text-violet-400",
-  "invoice-reminders": "bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400",
-  "find-leads": "bg-cyan-50 text-cyan-600 dark:bg-cyan-950/40 dark:text-cyan-400",
-  "run-ads": "bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400",
+  "social-posts": "bg-[#EAF2FE] text-[#3B82F6] dark:bg-blue-950/40 dark:text-blue-400",
+  "customer-follow-ups": "bg-[#F1ECFE] text-[#8B5CF6] dark:bg-violet-950/40 dark:text-violet-400",
+  "invoice-reminders": "bg-[#FEF6E0] text-[#C98A00] dark:bg-amber-950/40 dark:text-amber-400",
+  "find-leads": "bg-[#E4F8FB] text-[#0EA5C4] dark:bg-cyan-950/40 dark:text-cyan-400",
+  "run-ads": "bg-[#FDECEF] text-[#E5486B] dark:bg-rose-950/40 dark:text-rose-400",
 }
 
 export function AutomationIcon({ job }: { job?: AutomationJob }) {
