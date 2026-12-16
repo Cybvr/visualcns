@@ -65,7 +65,7 @@ export function StatTiles({ items }: { items: { label: string; value: number; ic
 /** Ready-made jobs to turn on. */
 export function AutomationTemplates({ onUse }: { onUse?: (job: AutomationJob) => void }) {
   return (
-    <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+    <ul className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
       {AUTOMATION_JOBS.map((job) => (
         <li key={job.key} className="flex items-center gap-3 rounded-lg border border-border p-4">
           <AutomationIcon job={job.key} />
