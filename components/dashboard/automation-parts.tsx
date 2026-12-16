@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { CircleAlert, CircleCheck, FileText, Megaphone, Search, UsersRound, Zap, type LucideIcon } from "lucide-react"
+import { CircleAlert, CircleCheck, FileText, Megaphone, Search, Target, UsersRound, Zap, type LucideIcon } from "lucide-react"
 
 import { Stats } from "@/components/company/sections/section-stats"
 import { buttonVariants } from "@/components/ui/button"
@@ -10,13 +10,14 @@ import { AUTOMATION_JOBS, AUTOMATION_STATES, RUN_STATUSES, automationJob, automa
 import type { Project } from "@/lib/projects"
 import { cn } from "@/lib/utils"
 
-const JOB_ICONS: Record<AutomationJob, LucideIcon> = { "invoice-reminders": FileText, "social-posts": Megaphone, "customer-follow-ups": UsersRound, "find-leads": Search }
+const JOB_ICONS: Record<AutomationJob, LucideIcon> = { "invoice-reminders": FileText, "social-posts": Megaphone, "customer-follow-ups": UsersRound, "find-leads": Search, "run-ads": Target }
 
 const JOB_COLORS: Record<AutomationJob, string> = {
   "social-posts": "text-blue-600 dark:text-blue-400",
   "customer-follow-ups": "text-violet-600 dark:text-violet-400",
   "invoice-reminders": "text-amber-600 dark:text-amber-400",
   "find-leads": "text-cyan-600 dark:text-cyan-400",
+  "run-ads": "text-rose-600 dark:text-rose-400",
 }
 
 export function AutomationIcon({ job }: { job?: AutomationJob }) {

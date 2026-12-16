@@ -9,7 +9,7 @@ import type { Project } from "./projects"
  * (app/api/cron/invoice-reminders) or Run now runs it and writes down what happened.
  */
 
-export type AutomationJob = "invoice-reminders" | "social-posts" | "customer-follow-ups" | "find-leads"
+export type AutomationJob = "invoice-reminders" | "social-posts" | "customer-follow-ups" | "find-leads" | "run-ads"
 
 export const AUTOMATION_JOBS: { key: AutomationJob; title: string; prompt: string; sentence: string; steps: { title: string; text: string }[]; live: boolean; featured: boolean; words: RegExp }[] = [
   {
@@ -51,6 +51,16 @@ export const AUTOMATION_JOBS: { key: AutomationJob; title: string; prompt: strin
     live: false,
     featured: true,
     words: /\b(find|finding|search|source|prospect|discover|identify)\b.*\bleads?\b|\bleads?\b.*\b(find|finding|search|source|prospect|discover|identify)\b/i,
+  },
+  {
+    key: "run-ads",
+    title: "Run ads",
+    prompt: "Run ads for my business",
+    sentence: "Plan and launch ads that bring in new customers",
+    steps: [{ title: "Choose the audience", text: "Pick who the ads should reach" }, { title: "Launch the ads", text: "Put the ads live and track their results" }],
+    live: false,
+    featured: true,
+    words: /\b(ads?|advertis(e|ing)|promote|promotion)\b/i,
   },
 ]
 
