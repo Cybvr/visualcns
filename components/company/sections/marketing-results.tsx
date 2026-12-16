@@ -12,7 +12,7 @@ import { QuickEmailComposer } from "@/components/dashboard/email/quick-email-com
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Card } from "@/components/ui/card"
 import { watchCompanyCampaignCreatives, type CampaignCreative } from "@/lib/campaign-creatives"
-import { FLOW_STEPS, hostOf, type Ad, type Email, type FlowState, type FlowStep, type ReviewedStep } from "@/lib/marketing-flow"
+import { hostOf, type Ad, type Email, type FlowState, type FlowStep, type ReviewedStep } from "@/lib/marketing-flow"
 import { PUBLISH_LABELS } from "@/lib/social"
 import { cn } from "@/lib/utils"
 
@@ -84,7 +84,6 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
   const competitors = flow.competitors?.competitors ?? []
   const keywords = keywordsOf(flow)
   const skipped = flow.skipped ?? []
-  const completed = FLOW_STEPS.length - skipped.length
 
   function show(next: ResultTab) {
     setTab(next)
@@ -180,17 +179,6 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
           <button type="button" className={cn("rounded font-semibold underline underline-offset-4", FOCUS)} onClick={onRetry}>Try again</button>
         </div>
       )}
-
-      <header className="mt-3 flex items-center justify-end">
-        <div className="flex items-center gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground text-background duration-500 motion-safe:animate-in motion-safe:zoom-in-50 motion-safe:fade-in" aria-hidden="true">
-            <Check className="size-5" strokeWidth={2.5} />
-          </span>
-          <h2 className="text-balance text-2xl font-semibold leading-tight tracking-tight">
-            {skipped.length ? `${completed} of ${FLOW_STEPS.length} steps complete` : `All ${FLOW_STEPS.length} steps complete`}
-          </h2>
-        </div>
-      </header>
 
       {steps.length > 0 && (
         <Card className="mt-5 gap-0 px-4 py-4">
