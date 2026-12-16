@@ -43,7 +43,12 @@ export function AutomationDetail({ project, companyId, canEdit, tab: requestedTa
 
   return (
     <div className="space-y-5 pb-8">
-      <p className="text-sm"><AutomationStatus project={project} /></p>
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="text-lg font-semibold tracking-tight text-foreground">{project.title}</h1>
+        <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+          <AutomationStatus project={project} />
+        </span>
+      </div>
       <StatTiles items={[
         { label: "Total runs", value: stats?.runs ?? 0, icon: ListChecks },
         { label: "Successful", value: stats?.successful ?? 0, icon: CircleCheck },
@@ -262,7 +267,7 @@ function Settings({ project, onPatched }: { project: Project; onPatched: (patch:
       const patch: Partial<Project> = {
         description: description.trim(),
         // Saving as Paused keeps a stopped automation stopped.
-        status: on ? "in-progress" : project.status === "done" ? "done" : "on-hold",
+        status: on ? "in-progress" : project.status === "done" ? "done" : project.status === "review" ? "review" : "on-hold",
         automation: {
           ...(job ? { job: job.key } : {}),
           manual, days, approval, retry, notifyFailure, notifySuccess,
