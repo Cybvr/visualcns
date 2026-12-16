@@ -34,16 +34,6 @@ const CARD_GRID = "grid gap-2 @2xl:grid-cols-2 @5xl:grid-cols-3"
 
 type ResultTab = "emails" | "social" | "ads" | "customers" | "audiences" | "competitors" | "research"
 
-const STEP_NAMES: Record<FlowStep, string> = {
-  research: "Research",
-  competitors: "Competitors",
-  audiences: "Audiences",
-  customers: "Leads",
-  emails: "Emails",
-  social: "Social",
-  ads: "Ads",
-}
-
 const personOf = (flow: FlowState, email: Email) => flow.people?.find((person) => person.id === email.personId)
 const addressOf = (flow: FlowState, email: Email) => personOf(flow, email)?.email || email.to || ""
 
@@ -357,23 +347,6 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
             </div>
           </Panel>
         </Tabs.Root>
-      </section>
-
-      <section aria-labelledby="marketing-completed" className="mt-5 border-t border-border pt-3">
-        <h3 id="marketing-completed" className={cn(SECTION_TITLE, "border-0 pb-0")}>Completed steps</h3>
-        <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
-          {FLOW_STEPS.map((step) => {
-            const wasSkipped = skipped.includes(step.key)
-            return (
-              <li key={step.key} className={cn("flex items-center gap-2 text-sm font-medium", wasSkipped && "text-muted-foreground")}>
-                <span className={cn("flex size-5 items-center justify-center rounded-full", wasSkipped ? "bg-border" : "bg-foreground text-background")} aria-hidden="true">
-                  {!wasSkipped && <Check className="size-3" strokeWidth={3} />}
-                </span>
-                {STEP_NAMES[step.key]}{wasSkipped && " (skipped)"}
-              </li>
-            )
-          })}
-        </ul>
       </section>
 
       <FieldsDialog
