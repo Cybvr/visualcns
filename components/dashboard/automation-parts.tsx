@@ -1,10 +1,9 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { CircleAlert, CircleCheck, FileText, Search, Target, UsersRound, Volume1, Zap, type LucideIcon } from "lucide-react"
+import { CircleAlert, CircleCheck, FileText, Plus, Search, Target, UsersRound, Volume1, Zap, type LucideIcon } from "lucide-react"
 
 import { Stats } from "@/components/company/sections/section-stats"
-import { buttonVariants } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
@@ -26,9 +25,14 @@ const JOB_COLORS: Record<AutomationJob, string> = {
 // Live automations lead the list; the rest keep their template order.
 const ORDERED_JOBS = [...AUTOMATION_JOBS].sort((a, b) => Number(b.live) - Number(a.live))
 
-export function AutomationIcon({ job }: { job?: AutomationJob }) {
+export function AutomationIcon({ job, hoverPlus = false }: { job?: AutomationJob; hoverPlus?: boolean }) {
   const Icon = job ? JOB_ICONS[job] : Zap
-  return <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl", job ? JOB_COLORS[job] : "bg-muted text-foreground")}><Icon className="size-4" aria-hidden="true" /></span>
+  return (
+    <span className={cn("relative flex size-10 shrink-0 items-center justify-center rounded-xl", job ? JOB_COLORS[job] : "bg-muted text-foreground")}>
+      <Icon className={cn("size-4 transition-opacity", hoverPlus && "group-hover:opacity-0")} aria-hidden="true" />
+      {hoverPlus && <Plus className="absolute inset-0 m-auto size-4 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />}
+    </span>
+  )
 }
 
 /** What an automation does, in one sentence. */
@@ -139,14 +143,12 @@ export function AutomationTemplates({ onUse }: { onUse?: (job: AutomationJob) =>
 function AutomationTemplateRow({ job, onUse }: { job: (typeof AUTOMATION_JOBS)[number]; onUse?: () => void }) {
   const content = (
     <>
-      <AutomationIcon job={job.key} />
+      <AutomationIcon job={job.key} hoverPlus={Boolean(onUse)} />
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold text-foreground">{job.title}</span>
         <span className="mt-0.5 block text-sm text-muted-foreground">{job.sentence}{job.sentence.endsWith(".") ? "" : "."}</span>
       </span>
-      {!job.live
-        ? <span className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "pointer-events-none shrink-0 rounded-lg text-muted-foreground")}>Coming soon</span>
-        : onUse && <span className={cn(buttonVariants({ variant: "default", size: "sm" }), "pointer-events-none shrink-0 rounded-lg")} aria-hidden="true">Create</span>}
+      {!job.live && <span className="shrink-0 text-xs text-muted-foreground">Coming soon</span>}
     </>
   )
   return onUse ? (
@@ -154,12 +156,12 @@ function AutomationTemplateRow({ job, onUse }: { job: (typeof AUTOMATION_JOBS)[n
       type="button"
       onClick={onUse}
       aria-label={job.live ? `Create ${job.title}` : `Set up ${job.title}`}
-      className="flex w-full cursor-pointer items-center gap-4 px-5 py-3 text-left outline-none transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      className="group flex w-full cursor-pointer items-center gap-4 px-5 py-3 text-left outline-none transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
     >
       {content}
     </button>
   ) : (
-    <div className="flex w-full items-center gap-4 px-5 py-3">{content}</div>
+    <div className="group flex w-full items-center gap-4 px-5 py-3">{content}</div>
   )
 }
 
@@ -170,17 +172,14 @@ export function AutomationTemplateCard({ job, onUse, actionLabel = "Create", ava
   actionLabel?: string
   available?: boolean
 }) {
-  const action = !available
-    ? <span className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "pointer-events-none rounded-lg text-muted-foreground")}>Coming soon</span>
-    : onUse && <span className={cn(buttonVariants({ variant: "default", size: "sm" }), "pointer-events-none rounded-lg")} aria-hidden="true">{actionLabel}</span>
   const content = (
     <CardContent className="flex h-full flex-col items-start p-5">
-      <AutomationIcon job={job.key} />
+      <AutomationIcon job={job.key} hoverPlus={Boolean(onUse)} />
       <div className="mt-4 min-w-0 flex-1">
         <p className="text-base font-medium text-foreground">{job.title}</p>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">{job.sentence}{job.sentence.endsWith(".") ? "" : "."}</p>
       </div>
-      {action && <span className="mt-5">{action}</span>}
+      {!available && <span className="mt-4 text-xs text-muted-foreground">Coming soon</span>}
     </CardContent>
   )
   return onUse ? (
