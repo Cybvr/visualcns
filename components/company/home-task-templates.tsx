@@ -9,9 +9,9 @@ import { useCompanyNgai } from "@/components/company/ngai-panel"
 import { useCompanyPage } from "@/components/company/company-page-context"
 
 const templates = [
-  { key: "welcome-notes", title: "Give new customers a warm welcome", description: "Draft a personal welcome email for each customer added in the last seven days. Every Monday, Ngai prepares the drafts for you to review and send.", action: "Set up welcome notes", icon: "mail" },
-  { key: "social-posts", title: "Get a head start on next week’s posts", description: "Turn your campaigns into a fresh set of social post drafts. Keep your channels moving with a weekly writing task, with every draft ready for your review.", action: "Set up social posts", icon: "posts" },
-  { key: "weekly-summary", title: "See what needs your attention", description: "Bring the week’s workspace activity into one useful summary. Ngai highlights progress, outstanding work and what needs your attention every Friday.", action: "Set up weekly summaries", icon: "report" },
+  { key: "welcome-notes", title: "Welcome new customers", description: "Draft welcome emails for new customers every Monday.", action: "Set up welcome notes", icon: "mail" },
+  { key: "social-posts", title: "Draft next week’s posts", description: "Prepare next week’s social posts from your campaigns.", action: "Set up social posts", icon: "posts" },
+  { key: "weekly-summary", title: "Review your week", description: "Summarize progress and outstanding work every Friday.", action: "Set up weekly summaries", icon: "report" },
 ] as const
 
 /** Filled, overlapping shapes follow the sidebar product marks. */
