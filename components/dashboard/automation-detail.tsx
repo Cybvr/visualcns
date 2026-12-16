@@ -1,12 +1,12 @@
 "use client"
 
 import { Fragment, useEffect, useState, type ReactNode } from "react"
-import { CalendarClock, ChevronDown, CircleAlert, CircleCheck, Copy, ListChecks, Loader2, X } from "lucide-react"
+import { CalendarClock, ChevronDown, CircleCheck, CircleX, Copy, Loader2, RotateCw } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
 import { AutomationContentPicker, softField } from "@/components/dashboard/automation-content"
-import { AutomationStatus, RunStatus, runDate, StatTiles, useAutomationRuns } from "@/components/dashboard/automation-parts"
+import { AutomationStatus, RunStatus, runDate, useAutomationRuns } from "@/components/dashboard/automation-parts"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -90,30 +90,40 @@ export function AutomationDetail({ project, companyId, canEdit, tab: requestedTa
           <AutomationStatus project={project} />
         </span>
       </div>
-      <StatTiles items={[
-        { label: "Total runs", value: stats?.runs ?? 0, icon: ListChecks },
-        { label: "Successful", value: stats?.successful ?? 0, icon: CircleCheck },
-        { label: "Failed", value: stats?.failed ?? 0, icon: CircleAlert },
-      ]} />
       {automationState(project) === "attention" && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-4 text-sm">
           <p>{stats?.waiting ? `${stats.waiting} ${stats.waiting === 1 ? "reminder is" : "reminders are"} waiting for approval.` : stats?.lastError}</p>
           {canEdit && Boolean(stats?.waiting) && <Button type="button" size="sm" onClick={onApprove} disabled={running}>{running ? "Sending…" : "Approve and send"}</Button>}
         </div>
       )}
-      <div role="tablist" aria-label="Automation" className="flex gap-5 border-b border-border">
-        {tabs.map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={tab === key}
-            onClick={() => onTab(key)}
-            className={cn("-mb-px border-b-2 py-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring", tab === key ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}
-          >
-            {label}
-          </button>
-        ))}
+      {/* Tabs on the left, the run counts as small icons on the right. */}
+      <div className="flex items-center gap-4 border-b border-border">
+        <div role="tablist" aria-label="Automation" className="flex gap-6">
+          {tabs.map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={tab === key}
+              onClick={() => onTab(key)}
+              className={cn("-mb-px border-b-2 px-1 py-3 text-base font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-sm", tab === key ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <dl className="ml-auto flex items-center gap-4 text-sm font-semibold tabular-nums text-foreground">
+          {([
+            ["Runs", stats?.runs ?? 0, RotateCw, "text-muted-foreground"],
+            ["Successful", stats?.successful ?? 0, CircleCheck, "text-emerald-600"],
+            ["Failed", stats?.failed ?? 0, CircleX, "text-destructive"],
+          ] as const).map(([label, value, Icon, tone]) => (
+            <div key={label} className="flex items-center gap-1.5" title={label}>
+              <dt><Icon className={cn("size-4", tone)} aria-hidden="true" /><span className="sr-only">{label}</span></dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
       {tab === "details" && (canEdit ? (
         <Settings key={`${project.id}-${project.status}`} project={project} companyId={companyId} onPatched={onPatched} />
