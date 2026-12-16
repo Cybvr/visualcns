@@ -130,6 +130,40 @@ export const blogPosts: BlogPost[] = [
     ],
   },
   {
+    slug: "find-local-customers",
+    title: "98% of People Check Reviews Before Choosing a Local Business. So Should You",
+    excerpt: "If your customers are shops, clinics or restaurants, VisualCNS now finds them for you, with their phone number and rating.",
+    categories: ["Product"],
+    source: "VisualCNS",
+    author: "VisualCNS Editorial",
+    date: "December 16, 2026",
+    readTime: "2 min read",
+    url: "/blog/find-local-customers",
+    image: "/blog/find-local-customers.webp",
+    imageAlt: "A list of local dental clinics with phone numbers and ratings",
+    body: [
+      {
+        paragraphs: [
+          "BrightLocal's 2023 survey found that 98% of people read online reviews before picking a local business. Reviews tell you who is busy, who is struggling and who might need help.",
+          "Finding those businesses used to mean hours on a map, copying names and numbers into a sheet.",
+        ],
+      },
+      {
+        heading: "Local businesses in your lead list",
+        paragraphs: ["When your customers are local, VisualCNS now finds them for you and adds them to your list."],
+        list: [
+          "Search by type and place, like dental clinics in Lagos",
+          "See each business's phone number, address and website",
+          "See its rating and number of reviews",
+          "Call straight from the list",
+        ],
+      },
+      {
+        paragraphs: ["Find the businesses near you that need what you sell. Find local customers on VisualCNS."],
+      },
+    ],
+  },
+  {
     slug: "email-outreach-still-works",
     title: "Email Still Returns $36 for Every $1. Are You Sending Any?",
     excerpt: "Nobody buys from a business they've never heard from. Outreach in VisualCNS makes the first hello easy.",
