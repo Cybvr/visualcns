@@ -5,6 +5,7 @@ import { CircleAlert, CircleCheck, FileText, Megaphone, UsersRound, Zap, type Lu
 
 import { Stats } from "@/components/company/sections/section-stats"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 import { AUTOMATION_JOBS, AUTOMATION_STATES, RUN_STATUSES, automationJob, automationState, getAutomationRuns, lastRunLabel, type AutomationJob, type AutomationRun } from "@/lib/automations"
 import type { Project } from "@/lib/projects"
 import { cn } from "@/lib/utils"
@@ -67,15 +68,19 @@ export function AutomationTemplates({ onUse }: { onUse?: (job: AutomationJob) =>
   return (
     <ul className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
       {AUTOMATION_JOBS.map((job) => (
-        <li key={job.key} className="flex items-center gap-3 rounded-lg border border-border p-4">
-          <AutomationIcon job={job.key} />
-          <div className="min-w-0 flex-1">
-            <p className="font-medium text-foreground">{job.title}</p>
-            <p className="line-clamp-2 text-sm text-muted-foreground">{job.sentence}</p>
-          </div>
-          {!job.live
-            ? <span className="shrink-0 text-xs text-muted-foreground">Coming soon</span>
-            : onUse && <Button type="button" variant="outline" onClick={() => onUse(job.key)}>Use</Button>}
+        <li key={job.key}>
+          <Card className="h-full py-0">
+            <CardContent className="flex h-full items-center gap-3 p-4">
+              <AutomationIcon job={job.key} />
+              <div className="min-w-0 flex-1">
+                <p className="font-medium text-foreground">{job.title}</p>
+                <p className="line-clamp-2 text-sm text-muted-foreground">{job.sentence}</p>
+              </div>
+              {!job.live
+                ? <span className="shrink-0 text-xs text-muted-foreground">Coming soon</span>
+                : onUse && <Button type="button" variant="outline" onClick={() => onUse(job.key)}>Use</Button>}
+            </CardContent>
+          </Card>
         </li>
       ))}
     </ul>
