@@ -1,11 +1,10 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { CircleAlert, CircleCheck, Clock, FileText, Plus, Search, Target, UsersRound, Volume1, Zap, type LucideIcon } from "lucide-react"
+import { CircleAlert, CircleCheck, FileText, Plus, Search, Target, UsersRound, Volume1, Zap, type LucideIcon } from "lucide-react"
 
 import { Card, CardContent } from "@/components/ui/card"
-import { scheduleLabel } from "@/lib/automation-schedule"
-import { AUTOMATION_JOBS, AUTOMATION_STATES, RUN_STATUSES, automationJob, automationState, getAutomationRuns, lastRunLabel, type AutomationJob, type AutomationRun } from "@/lib/automations"
+import { AUTOMATION_JOBS, AUTOMATION_STATES, RUN_STATUSES, automationJob, automationState, watchAutomationRuns, lastRunLabel, type AutomationJob, type AutomationRun } from "@/lib/automations"
 import type { Project } from "@/lib/projects"
 import { cn } from "@/lib/utils"
 
@@ -102,10 +101,6 @@ function AutomationTemplateRow({ job, onUse }: { job: (typeof AUTOMATION_JOBS)[n
           {!job.live && <span className="shrink-0 text-xs text-muted-foreground">Coming soon</span>}
         </span>
         <span className="mt-0.5 block text-sm text-muted-foreground">{job.sentence}{job.sentence.endsWith(".") ? "" : "."}</span>
-        <span className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground">
-          <Clock className="size-4 shrink-0" aria-hidden="true" />
-          {scheduleLabel()}
-        </span>
       </span>
     </>
   )
@@ -169,15 +164,11 @@ export function useAutomationRuns(companyId: string, projectId?: string, version
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
-    let active = true
     setFailed(false)
-    getAutomationRuns(companyId)
-      .then((found) => { if (active) setRuns(projectId ? found.filter((run) => run.projectId === projectId) : found) })
-      .catch((error) => {
-        console.error("Error loading automation activity:", error)
-        if (active) setFailed(true)
-      })
-    return () => { active = false }
+    return watchAutomationRuns(companyId,
+      (found) => setRuns(projectId ? found.filter((run) => run.projectId === projectId) : found),
+      () => setFailed(true),
+    )
   }, [companyId, projectId, version])
 
   return { runs, failed }

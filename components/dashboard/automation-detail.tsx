@@ -12,8 +12,8 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useCompanyNgai } from "@/components/company/ngai-panel"
-import { nextRun, scheduleLabel, WEEKDAYS } from "@/lib/automation-schedule"
-import { AUTOMATION_JOBS, automationJob, automationState, RUN_STATUSES, type AutomationRun } from "@/lib/automations"
+import { hourLabel, nextRun, scheduleTime, WEEKDAYS } from "@/lib/automation-schedule"
+import { automationJob, automationState, RUN_STATUSES, type AutomationRun } from "@/lib/automations"
 import { renameProject, updateProject, type Project } from "@/lib/projects"
 import { cn } from "@/lib/utils"
 
@@ -139,7 +139,7 @@ function Block({ title, action, children }: { title: string; action?: ReactNode;
 function Overview({ project, onTab }: { project: Project; onTab: (tab: DetailTab) => void }) {
   const job = automationJob(project)
   const on = automationState(project) === "active" || automationState(project) === "attention"
-  const next = on && !project.automation?.manual ? nextRun(project.automation?.days) : null
+  const next = on && !project.automation?.manual ? nextRun(project.automation) : null
   return (
     <div className="space-y-5">
       <Block title="Instructions">
@@ -155,7 +155,7 @@ function Overview({ project, onTab }: { project: Project; onTab: (tab: DetailTab
               <>
                 <div className="flex items-center gap-3">
                   <CalendarClock className="size-4 shrink-0" aria-hidden="true" />
-                  <div><p className="font-medium text-foreground">{project.automation?.manual ? "Manual" : "Recurring schedule"}</p><p className="text-muted-foreground">{project.automation?.manual ? "Runs when someone presses Run now" : scheduleLabel(project.automation?.days)}</p></div>
+                  <div><p className="font-medium text-foreground">{project.automation?.manual ? "Manual" : "Recurring schedule"}</p></div>
                 </div>
                 <div className="mt-4 flex justify-between gap-3 border-t border-border pt-4">
                   <span className="text-muted-foreground">Next run</span>
@@ -166,7 +166,6 @@ function Overview({ project, onTab }: { project: Project; onTab: (tab: DetailTab
           </Block>
         </>
       )}
-      <RecentActivity runs={runs} failed={failed} onTab={onTab} />
     </div>
   )
 }
@@ -196,7 +195,8 @@ function JobActions({ job }: { job: ReturnType<typeof automationJob> }) {
     </Block>
   )
 }
-const runName = (run: AutomationRun) => `RUN-${String(run.number).padStart(3, "0")}`
+
+const runName = (run: AutomationRun) => run.event === "status" ? run.summary : `RUN-${String(run.number).padStart(3, "0")}`
 const TRIGGERS: Record<AutomationRun["trigger"], string> = { scheduled: "Scheduled", manual: "Manual" }
 
 function RunHistory({ runs, failed }: { runs: AutomationRun[] | null; failed: boolean }) {
@@ -271,10 +271,10 @@ function Option({ label, hint, checked, onChange }: { label: string; hint: strin
 function Settings({ project, onPatched }: { project: Project; onPatched: (patch: Partial<Project>) => void }) {
   const { user } = useAuth()
   const saved = project.automation
-  const [jobKey, setJobKey] = useState<string>(saved?.job ?? "")
-  const job = AUTOMATION_JOBS.find((item) => item.key === jobKey)
+  const job = automationJob(project)
   const [manual, setManual] = useState(saved?.manual === true)
   const [days, setDays] = useState<number[]>(saved?.days?.length ? saved.days : WEEKDAYS.map((item) => item.day))
+  const [{ hour, timeZone }, setTime] = useState(() => scheduleTime(saved))
   const [approval, setApproval] = useState(saved?.approval === true)
   const [retry, setRetry] = useState(saved?.retry !== false)
   const [notifyFailure, setNotifyFailure] = useState(saved?.notifyFailure !== false)
@@ -286,12 +286,18 @@ function Settings({ project, onPatched }: { project: Project; onPatched: (patch:
     event.preventDefault()
     if (!valid || saving) return
     setSaving(true)
+    const before = scheduleTime(saved)
+    const beforeDays = saved?.days?.length ? saved.days : WEEKDAYS.map((item) => item.day)
+    const rescheduled = manual !== (saved?.manual === true) || hour !== before.hour
+      || days.length !== beforeDays.length || days.some((day) => !beforeDays.includes(day))
+    const activeFrom = rescheduled ? new Date().toISOString() : saved?.activeFrom
     try {
       const patch: Partial<Project> = {
         ...(project.status === "in-progress" && !job?.live ? { status: "on-hold" as const } : {}),
         automation: {
-          ...(job ? { job: job.key } : {}),
-          manual, days, approval, retry, notifyFailure, notifySuccess,
+          ...(saved?.job ? { job: saved.job } : {}),
+          manual, days, hour, timeZone, approval, retry, notifyFailure, notifySuccess,
+          ...(activeFrom ? { activeFrom } : {}),
           // Alerts go to whoever saved these settings last.
           ...(user ? { notifyUid: user.uid } : saved?.notifyUid ? { notifyUid: saved.notifyUid } : {}),
         },
@@ -309,19 +315,6 @@ function Settings({ project, onPatched }: { project: Project; onPatched: (patch:
 
   return (
     <form onSubmit={save} className="space-y-5">
-      <Block title="General">
-        <div className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="automation-job">Job</Label>
-            <Select value={jobKey} onValueChange={setJobKey}>
-              <SelectTrigger id="automation-job" className="w-full"><SelectValue placeholder="Choose a job" /></SelectTrigger>
-              <SelectContent>
-                {AUTOMATION_JOBS.map((item) => <SelectItem key={item.key} value={item.key}>{item.title}{item.live ? "" : " (not available yet)"}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-      </Block>
       <Block title="Trigger">
         <div className="space-y-4">
           <div className="space-y-1.5">
@@ -345,7 +338,16 @@ function Settings({ project, onPatched }: { project: Project; onPatched: (patch:
                   </label>
                 ))}
               </div>
-              <p className={cn("mt-3", days.length ? "text-muted-foreground" : "text-destructive")}>{days.length ? `${scheduleLabel(days)}, your time.` : "Choose at least one day."}</p>
+              <div className="mt-4 space-y-1.5">
+                <Label htmlFor="automation-time">Time</Label>
+                <Select value={String(hour)} onValueChange={(value) => setTime({ hour: Number(value), timeZone })}>
+                  <SelectTrigger id="automation-time" className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {Array.from({ length: 24 }, (_, value) => <SelectItem key={value} value={String(value)}>{hourLabel(value)}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              {!days.length && <p className="mt-3 text-destructive">Choose at least one day.</p>}
             </fieldset>
           )}
         </div>

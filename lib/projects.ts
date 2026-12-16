@@ -32,6 +32,7 @@ export interface Project {
   client: string
   title: string
   service: string
+  timerStartedAt?: string | null
   status: ProjectStatus
   /** Archived campaigns stay available in the Archive view. */
   isArchived?: boolean
@@ -100,9 +101,16 @@ export interface Project {
   brief?: Partial<CampaignBrief>
   /** The job this does on Autopilot. Without one it is listed but never runs. */
   automation?: {
-    job: AutomationJob
-    /** Weekdays it runs on, 0 for Sunday, in UTC. Empty means every day. */
+    job?: AutomationJob
+    /** Runs only when someone presses Run now. Otherwise it follows its days. */
+    manual?: boolean
+    /** Weekdays it runs on, 0 for Sunday, in timeZone. Empty means every day. */
     days?: number[]
+    /** The hour it runs, 0 to 23, in timeZone. Without both it runs at 8:00 UTC. */
+    hour?: number
+    timeZone?: string
+    /** ISO time it was turned on or rescheduled. Start times before this are skipped. */
+    activeFrom?: string
     /** Scheduled runs wait for someone to approve them. */
     approval?: boolean
     /** Try a failed email a second time. On unless turned off. */

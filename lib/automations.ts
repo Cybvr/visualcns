@@ -1,4 +1,4 @@
-import { collection, getDocs, query, where } from "firebase/firestore"
+import { collection, getDocs, onSnapshot, query, where } from "firebase/firestore"
 
 import { db } from "./firebase"
 import type { Project } from "./projects"
@@ -81,11 +81,12 @@ export function automationJob(project: Pick<Project, "automation">) {
   return AUTOMATION_JOBS.find((job) => job.key === project.automation?.job)
 }
 
-export type AutomationState = "active" | "attention" | "paused" | "stopped" | "setup"
+export type AutomationState = "active" | "attention" | "not-started" | "paused" | "stopped" | "setup"
 
 export const AUTOMATION_STATES: Record<AutomationState, { label: string; dot: string }> = {
   active: { label: "Active", dot: "bg-emerald-600" },
   attention: { label: "Needs attention", dot: "bg-red-600" },
+  "not-started": { label: "Not started", dot: "bg-muted-foreground/40" },
   paused: { label: "Paused", dot: "bg-amber-500" },
   stopped: { label: "Stopped", dot: "bg-muted-foreground" },
   setup: { label: "Not set up", dot: "bg-muted-foreground/40" },
@@ -93,6 +94,7 @@ export const AUTOMATION_STATES: Record<AutomationState, { label: string; dot: st
 
 /** Only a job we can really run counts as on. Anything else is not set up, whatever its saved status. */
 export function automationState(project: Pick<Project, "automation" | "automationStats" | "status" | "isArchived">): AutomationState {
+  if (project.status === "review") return "not-started"
   if (!automationJob(project)?.live) return "setup"
   if (project.status === "done") return "stopped"
   // The daily job skips archived automations.
@@ -118,6 +120,7 @@ export interface AutomationRun {
   title: string
   /** Counts up from 1 for each automation. */
   number: number
+  event?: "status"
   trigger: "scheduled" | "manual"
   status: "successful" | "failed" | "waiting"
   summary: string
@@ -138,4 +141,10 @@ export async function getAutomationRuns(companyId: string): Promise<AutomationRu
   return snapshot.docs
     .map((item) => ({ ...(item.data() as Omit<AutomationRun, "id">), id: item.id }))
     .sort((a, b) => b.at.localeCompare(a.at))
+}
+
+export function watchAutomationRuns(companyId: string, onChange: (runs: AutomationRun[]) => void, onError: (error: Error) => void) {
+  return onSnapshot(query(collection(db, "automationRuns"), where("companyId", "==", companyId)), (snapshot) => {
+    onChange(snapshot.docs.map((item) => ({ ...item.data(), id: item.id } as AutomationRun)).sort((a, b) => b.at.localeCompare(a.at)))
+  }, onError)
 }

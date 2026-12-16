@@ -1,5 +1,8 @@
 "use client"
 
+import { doc, onSnapshot } from "firebase/firestore"
+import { db } from "@/lib/firebase"
+
 import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import { CirclePause, CirclePlay, Ellipsis, Zap } from "lucide-react"
@@ -15,13 +18,12 @@ import { ItemActionsMenu } from "@/components/dashboard/item-menu"
 import { useRecordTitle } from "@/components/dashboard/page-title-context"
 import { TaskDetailSheet } from "@/components/company/task-detail-sheet"
 import { campaignGridCardProps, useCampaignShare } from "@/components/dashboard/campaign-grid-card"
-import { AutomationDialog, type AutomationDraft } from "@/components/dashboard/automation-dialog"
 import { AutomationActivity, AutomationAsk, AutomationIcon, automationSentence, AutomationStats, AutomationStatus, AutomationTemplates } from "@/components/dashboard/automation-parts"
 import { AutomationDetail } from "@/components/dashboard/automation-detail"
 import { CollectionView } from "@/components/dashboard/collection-view"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { AUTOMATION_JOBS, AUTOMATION_STATES, automationState, jobFromRequest, lastRunLabel, type AutomationState } from "@/lib/automations"
-import { deleteProjectWithTasks, duplicateProject, getProject, isProjectArchived, renameProject, setProjectArchived, updateProject, type Project, type ProjectStatus } from "@/lib/projects"
+import { createProject, deleteProjectWithTasks, duplicateProject, getProject, isProjectArchived, renameProject, setProjectArchived, updateProject, type Project, type ProjectStatus } from "@/lib/projects"
 import { tsToMillis } from "@/lib/tasks"
 import { cn } from "@/lib/utils"
 
@@ -59,6 +61,15 @@ export default function AutopilotPage() {
   // The open automation reads as the last crumb in the page's breadcrumb bar.
   useRecordTitle(selectedProject?.title)
   const openCampaignId = selectedProject?.id
+  useEffect(() => {
+    if (!openCampaignId) return
+    return onSnapshot(doc(db, "projects", openCampaignId), (snapshot) => {
+      if (!snapshot.exists()) return
+      const updated = { ...snapshot.data(), id: snapshot.id } as Project
+      setSelectedProject(updated)
+      setAddedProjects((current) => [updated, ...current.filter((item) => item.id !== updated.id)])
+    }, (error) => console.error("Error watching automation:", error))
+  }, [openCampaignId])
   // Opening an automation swaps the page in place, so the panel keeps the list's scroll
   // position. Take it back to the top so the automation starts at its heading.
   useEffect(() => {
@@ -93,7 +104,7 @@ export default function AutopilotPage() {
 
   // An open automation lives in the address (?automation=id), with its tab as ?view=.
   function openCampaign(project: Project) {
-    updateParams({ automation: project.id, campaign: null, view: null, task: null })
+    updateParams({ new: null, request: null, automation: project.id, campaign: null, view: null, task: null })
   }
 
   /** Settings is where an automation gets its job and schedule. */
@@ -112,7 +123,6 @@ export default function AutopilotPage() {
     if (patch.title) void admin?.reload()
   }
 
-  const [draft, setDraft] = useState<AutomationDraft | null>(null)
   const [tab, setTab] = useState<(typeof TABS)[number][0]>("automations")
   const [stateFilter, setStateFilter] = useState<AutomationState | "all">("all")
   const shownProjects = stateFilter === "all" ? projects : projects.filter((project) => automationState(project) === stateFilter)
@@ -162,18 +172,58 @@ export default function AutopilotPage() {
   async function handleStatus(project: Project, status: ProjectStatus) {
     if (!canManageCampaigns || project.status === status) return
     const previous = project.status
+    const patch: Partial<Project> = {
+      status,
+      // Turning it on waits for the next start time instead of catching up on one that has passed.
+      ...(status === "in-progress" && project.automation ? { automation: { ...project.automation, activeFrom: new Date().toISOString() } } : {}),
+    }
     // Show the new state at once, then save it.
-    setAddedProjects((current) => [{ ...project, status }, ...current.filter((item) => item.id !== project.id)])
+    setAddedProjects((current) => [{ ...project, ...patch }, ...current.filter((item) => item.id !== project.id)])
     // The open automation's header shows the same state, so it lights up with the row.
-    setSelectedProject((current) => current?.id === project.id ? { ...current, status } : current)
+    setSelectedProject((current) => current?.id === project.id ? { ...current, ...patch } : current)
     try {
-      await updateProject(project.id, { status })
+      if (!user) throw new Error("Please sign in again.")
+      const response = await fetch("/api/automations/status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${await user.getIdToken()}` },
+        body: JSON.stringify({ projectId: project.id, status }),
+      })
+      if (!response.ok) throw new Error("Status could not be saved.")
       if (admin) await admin.reload()
     } catch (error) {
       console.error("Error updating automation status:", error)
       setAddedProjects((current) => [{ ...project, status: previous }, ...current.filter((item) => item.id !== project.id)])
       setSelectedProject((current) => current?.id === project.id ? { ...current, status: previous } : current)
       toast.error("The automation status could not be changed.")
+    }
+  }
+
+  async function createAutomation(jobKey?: string, request = "") {
+    if (!canCreate || busy) return
+    setBusy(true)
+    try {
+      const job = AUTOMATION_JOBS.find((item) => item.key === jobKey)
+      const id = await createProject({
+        title: job?.title ?? "New automation",
+        companyId: company.id,
+        client: company.name,
+        service: "",
+        description: request,
+        progress: 0,
+        dueDate: "",
+        status: "review",
+        ...(job ? { automation: { job: job.key, ...(user ? { notifyUid: user.uid } : {}) } } : {}),
+      })
+      const project = await getProject(id)
+      if (!project) throw new Error("Automation could not be loaded.")
+      setAddedProjects((current) => [project, ...current.filter((item) => item.id !== id)])
+      updateParams({ automation: id, campaign: null, view: "details", task: null })
+      if (admin) await admin.reload()
+    } catch (error) {
+      console.error("Error creating automation:", error)
+      toast.error("The automation could not be created.")
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -193,7 +243,7 @@ export default function AutopilotPage() {
             <>
               {project.status === "in-progress"
                 ? <DropdownMenuItem onSelect={() => void handleStatus(project, "on-hold")}>Pause</DropdownMenuItem>
-                : <DropdownMenuItem onSelect={() => void handleStatus(project, "in-progress")}>Turn on</DropdownMenuItem>}
+                : <DropdownMenuItem onSelect={() => void handleStatus(project, "in-progress")}>Run</DropdownMenuItem>}
               {project.status !== "done" && <DropdownMenuItem onSelect={() => void handleStatus(project, "done")}>Stop</DropdownMenuItem>}
             </>
           )}
@@ -238,7 +288,6 @@ export default function AutopilotPage() {
 
   const [running, setRunning] = useState(false)
 
-  /** Runs the open automation straight away, then shows its new counts. */
   async function runNow(project: Project) {
     if (!user || running) return
     setRunning(true)
@@ -246,37 +295,17 @@ export default function AutopilotPage() {
       const response = await fetch("/api/automations/run", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${await user.getIdToken()}` },
-        body: JSON.stringify({ projectId: project.id }),
+        body: JSON.stringify({ projectId: project.id, action: project.status === "in-progress" && project.timerStartedAt ? "end" : "start" }),
       })
-      const result = (await response.json().catch(() => ({}))) as { status?: string; summary?: string; error?: string }
-      if (!response.ok) {
-        toast.error(result.error || "The automation couldn't run. Try again.")
-        return
-      }
-      if (result.status === "failed") toast.error(result.summary)
-      else toast.success(result.summary)
-      const updated = await getProject(project.id)
-      if (updated) {
-        setAddedProjects((current) => [updated, ...current.filter((item) => item.id !== updated.id)])
-        setSelectedProject((current) => current?.id === updated.id ? updated : current)
-      }
-    } catch (error) {
-      console.error("Error running automation:", error)
-      toast.error("The automation couldn't run. Try again.")
+      if (!response.ok) throw new Error("The automation could not be updated.")
+    } catch {
+      toast.error("The automation could not be updated.")
     } finally {
       setRunning(false)
     }
   }
 
-  /** Without a working job there is nothing to turn on or run, so go and choose one. */
-  function withJob(project: Project, action: () => void) {
-    if (automationState(project) !== "setup") return action()
-    toast("Choose a job that's available first.")
-    openSettings(project)
-  }
-
-  const openState = selectedProject ? automationState(selectedProject) : null
-  const isOn = openState === "active" || openState === "attention"
+  const isOn = selectedProject?.status === "in-progress"
   const openActions = selectedProject && canCreate ? (
     <div className="flex items-center justify-end gap-2">
       <DropdownMenu>
@@ -287,13 +316,9 @@ export default function AutopilotPage() {
           <ItemActionsMenu actions={actionsFor(selectedProject)} />
         </DropdownMenuContent>
       </DropdownMenu>
-      <Button type="button" variant="outline" onClick={() => withJob(selectedProject, () => void handleStatus(selectedProject, isOn ? "on-hold" : "in-progress"))}>
+      <Button type="button" disabled={running} onClick={() => isOn && !selectedProject.timerStartedAt ? void handleStatus(selectedProject, "on-hold") : void runNow(selectedProject)}>
         {isOn ? <CirclePause className="size-4" aria-hidden="true" /> : <CirclePlay className="size-4" aria-hidden="true" />}
-        {isOn ? "Pause" : "Turn on"}
-      </Button>
-      <Button type="button" disabled={running} onClick={() => withJob(selectedProject, () => void runNow(selectedProject))}>
-        <CirclePlay className="size-4" aria-hidden="true" />
-        {running ? "Running…" : "Run now"}
+        {isOn ? "Pause" : "Run"}
       </Button>
     </div>
   ) : null
@@ -335,7 +360,7 @@ export default function AutopilotPage() {
               ))}
             </div>
           </div>
-          {tab === "templates" && <AutomationTemplates onUse={canCreate ? (job) => setDraft({ job }) : undefined} />}
+          {tab === "templates" && <AutomationTemplates onUse={canCreate ? (job) => void createAutomation(job) : undefined} />}
           {tab === "activity" && <AutomationActivity companyId={company.id} />}
           {tab === "automations" && (
             <CollectionView
@@ -381,25 +406,14 @@ export default function AutopilotPage() {
             />
           )}
           {/* Suggestions only help before there is a list; after that they are in Templates. */}
-          {tab === "automations" && !projects.length && canCreate && <AutomationAsk onAsk={(request) => setDraft({ request, job: jobFromRequest(request) })} />}
+          {tab === "automations" && !projects.length && canCreate && <AutomationAsk onAsk={(request) => void createAutomation(jobFromRequest(request), request)} />}
         </>
       )}
 
       {!admin && <TaskDetailSheet />}
       {share.dialog}
 
-      {canCreate && draft && (
-        <AutomationDialog
-          draft={draft}
-          company={company}
-          onClose={() => setDraft(null)}
-          onSaved={async (project) => {
-            setAddedProjects((current) => [project, ...current.filter((item) => item.id !== project.id)])
-            setSelectedProject((current) => current?.id === project.id ? project : current)
-            if (admin) await admin.reload()
-          }}
-        />
-      )}
+
     </div>
   )
 }

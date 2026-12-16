@@ -1,13 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server"
 
 import { adminServices } from "@/lib/firebase-admin"
-import { invoiceRow, loadSender, runReminderAutomation } from "@/lib/server/reminder-runs"
+
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 export const maxDuration = 60
 
-/** Run now: POST { projectId } runs one automation straight away. VisualCNS only, like turning one on. */
+/** Run and Pause: POST { projectId, action } switches an automation on, or off with "end". VisualCNS only. */
 export async function POST(request: NextRequest) {
   const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "")
   if (!token) return NextResponse.json({ error: "Please sign in again." }, { status: 401 })
@@ -18,21 +18,37 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "You can't run this automation." }, { status: 403 })
   }
 
-  const body = (await request.json().catch(() => ({}))) as { projectId?: unknown }
+  const body = (await request.json().catch(() => ({}))) as { projectId?: unknown; action?: unknown }
   const projectId = typeof body.projectId === "string" ? body.projectId.trim() : ""
   const automation = projectId && !projectId.includes("/") ? await db.collection("projects").doc(projectId).get() : null
   const companyId = automation?.get("companyId")
   if (!automation?.exists || !companyId) return NextResponse.json({ error: "We couldn't find that automation." }, { status: 404 })
-  if (automation.get("automation.job") !== "invoice-reminders") {
-    return NextResponse.json({ error: "This automation can't run yet." }, { status: 400 })
-  }
-
-  try {
-    const invoices = await db.collection("invoices").where("companyId", "==", companyId).get()
-    const { status, summary } = await runReminderAutomation(db, automation, invoices.docs.map(invoiceRow), await loadSender(db), "manual")
-    return NextResponse.json({ status, summary })
-  } catch (error) {
-    console.error("Run now failed", error)
-    return NextResponse.json({ error: "The automation couldn't run. Try again." }, { status: 500 })
-  }
+  await db.runTransaction(async (transaction) => {
+    const current = await transaction.get(automation.ref)
+    const startedAt = current.get("timerStartedAt")
+    const at = new Date().toISOString()
+    if (body.action !== "end") {
+      if (startedAt && current.get("status") === "in-progress") return
+      transaction.update(automation.ref, {
+        timerStartedAt: at, status: "in-progress",
+        // The schedule waits for its next start time instead of catching up on one that has passed.
+        ...(current.get("automation") ? { "automation.activeFrom": at } : {}),
+      })
+      return
+    }
+    if (!startedAt) return
+    const stats = current.get("automationStats") ?? {}
+    const number = (stats.runs ?? 0) + 1
+    transaction.update(automation.ref, {
+      timerStartedAt: null, status: "on-hold",
+      automationStats: { ...stats, runs: number, lastRunAt: at },
+    })
+    transaction.set(db.collection("automationRuns").doc(), {
+      companyId, projectId, title: current.get("title") || "Automation",
+      number, trigger: "manual", status: "successful",
+      summary: "Automation paused.", at,
+      durationMs: Math.max(0, Date.now() - Date.parse(startedAt)),
+    })
+  })
+  return NextResponse.json({ ok: true })
 }
