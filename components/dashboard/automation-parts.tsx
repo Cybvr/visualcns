@@ -34,7 +34,7 @@ export function AutomationAsk({ onAsk }: { onAsk: (request: string) => void }) {
       <span className="text-sm text-muted-foreground">Try</span>
       <div className="grid w-full gap-3 md:grid-cols-2 xl:grid-cols-3">
         {AUTOMATION_JOBS.map((job) => (
-          <AutomationTemplateCard key={job.key} job={job} onUse={() => onAsk(job.prompt)} actionLabel="Try" available />
+          <AutomationTemplateCard key={job.key} job={job} onUse={() => onAsk(job.prompt)} />
         ))}
       </div>
     </section>
@@ -63,7 +63,7 @@ export function AutomationTemplates({ onUse }: { onUse?: (job: AutomationJob) =>
     <ul className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
       {AUTOMATION_JOBS.map((job) => (
         <li key={job.key}>
-          <AutomationTemplateCard job={job} onUse={onUse ? () => onUse(job.key) : undefined} available={job.live} />
+          <AutomationTemplateCard job={job} onUse={onUse ? () => onUse(job.key) : undefined} />
         </li>
       ))}
     </ul>
@@ -71,7 +71,7 @@ export function AutomationTemplates({ onUse }: { onUse?: (job: AutomationJob) =>
 }
 
 /** One automation template, shared by the Try suggestions and the Templates tab. */
-export function AutomationTemplateCard({ job, onUse, actionLabel = "Use", available = job.live }: {
+export function AutomationTemplateCard({ job, onUse, actionLabel = "Try", available = job.live }: {
   job: (typeof AUTOMATION_JOBS)[number]
   onUse?: () => void
   actionLabel?: string
