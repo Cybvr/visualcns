@@ -1,6 +1,6 @@
 "use client"
 
-import { Fragment, useState, type FormEvent, type ReactNode } from "react"
+import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from "react"
 import { ArrowRight, CalendarClock, ChevronDown, CircleAlert, CircleCheck, Copy, ListChecks, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -40,11 +40,44 @@ export function AutomationDetail({ project, companyId, canEdit, tab: requestedTa
   const stats = project.automationStats
   // A finished run changes the count, which reloads the history.
   const { runs, failed } = useAutomationRuns(companyId, project.id, stats?.runs)
+  const [title, setTitle] = useState(project.title)
+  useEffect(() => { setTitle(project.title) }, [project.id, project.title])
+
+  async function saveTitle() {
+    const name = title.trim()
+    if (!name) { setTitle(project.title); return }
+    if (name === project.title) return
+    try {
+      await renameProject(project.id, name)
+      setTitle(name)
+      onPatched({ title: name })
+      toast.success("Automation renamed")
+    } catch (error) {
+      console.error("Error renaming automation:", error)
+      setTitle(project.title)
+      toast.error("The automation could not be renamed.")
+    }
+  }
 
   return (
     <div className="mt-5 space-y-5 pb-8">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-lg font-semibold tracking-tight text-foreground">{project.title}</h1>
+        {canEdit ? (
+          <Input
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            onBlur={() => void saveTitle()}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur() }
+              else if (event.key === "Escape") { setTitle(project.title); event.currentTarget.blur() }
+            }}
+            aria-label="Automation name"
+            title="Click to rename"
+            className="h-8 w-auto min-w-40 max-w-full border-b border-transparent px-0 text-lg font-semibold tracking-tight hover:border-input focus-visible:border-foreground [field-sizing:content]"
+          />
+        ) : (
+          <h1 className="text-lg font-semibold tracking-tight text-foreground">{project.title}</h1>
+        )}
         <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
           <AutomationStatus project={project} />
         </span>
@@ -242,7 +275,6 @@ function Option({ label, hint, checked, onChange }: { label: string; hint: strin
 function Settings({ project, onPatched }: { project: Project; onPatched: (patch: Partial<Project>) => void }) {
   const { user } = useAuth()
   const saved = project.automation
-  const [title, setTitle] = useState(project.title)
   const [description, setDescription] = useState(project.description ?? "")
   const [jobKey, setJobKey] = useState<string>(saved?.job ?? "")
   const job = AUTOMATION_JOBS.find((item) => item.key === jobKey)
@@ -256,14 +288,13 @@ function Settings({ project, onPatched }: { project: Project; onPatched: (patch:
   const [notifySuccess, setNotifySuccess] = useState(saved?.notifySuccess === true)
   const [saving, setSaving] = useState(false)
   const on = active && Boolean(job?.live)
-  const valid = Boolean(title.trim()) && (manual || days.length > 0)
+  const valid = manual || days.length > 0
 
   async function save(event: FormEvent) {
     event.preventDefault()
     if (!valid || saving) return
     setSaving(true)
     try {
-      const name = title.trim()
       const patch: Partial<Project> = {
         description: description.trim(),
         // Saving as Paused keeps a stopped automation stopped.
@@ -275,9 +306,8 @@ function Settings({ project, onPatched }: { project: Project; onPatched: (patch:
           ...(user ? { notifyUid: user.uid } : saved?.notifyUid ? { notifyUid: saved.notifyUid } : {}),
         },
       }
-      if (name !== project.title) await renameProject(project.id, name)
       await updateProject(project.id, patch)
-      onPatched(name !== project.title ? { ...patch, title: name } : patch)
+      onPatched(patch)
       toast.success("Settings saved")
     } catch (error) {
       console.error("Error saving automation settings:", error)
@@ -291,7 +321,6 @@ function Settings({ project, onPatched }: { project: Project; onPatched: (patch:
     <form onSubmit={save} className="space-y-5">
       <Block title="General">
         <div className="space-y-4">
-          <div className="space-y-1.5"><Label htmlFor="automation-title">Automation name</Label><Input id="automation-title" value={title} onChange={(event) => setTitle(event.target.value)} required /></div>
           <div className="space-y-1.5">
             <Label htmlFor="automation-job">Job</Label>
             <Select value={jobKey} onValueChange={setJobKey}>
