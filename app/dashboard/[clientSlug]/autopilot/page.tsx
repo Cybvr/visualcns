@@ -217,7 +217,7 @@ export default function AutopilotPage() {
       const project = await getProject(id)
       if (!project) throw new Error("Automation could not be loaded.")
       setAddedProjects((current) => [project, ...current.filter((item) => item.id !== id)])
-      updateParams({ automation: id, campaign: null, view: "details", task: null })
+      updateParams({ automation: id, campaign: null, view: null, task: null })
       if (admin) await admin.reload()
     } catch (error) {
       console.error("Error creating automation:", error)
@@ -336,7 +336,7 @@ export default function AutopilotPage() {
             companyId={company.id}
             canEdit={canCreate}
             tab={searchParams.get("view")}
-            onTab={(next) => updateParams({ view: next === "details" ? null : next }, true)}
+            onTab={(next) => updateParams({ view: next === "chat" ? null : next }, true)}
             onPatched={patchSelected}
             onApprove={() => void runNow(selectedProject)}
             running={running}

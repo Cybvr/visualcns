@@ -20,7 +20,7 @@ import { watchProducts } from "@/lib/store/live"
 import { cn } from "@/lib/utils"
 
 /** One thing an automation can work on, whatever its type. */
-type ContentItem = {
+export type ContentItem = {
   id: string
   title: string
   detail: string
@@ -31,7 +31,7 @@ type ContentItem = {
 }
 
 /** The company's own items of one type. Null while loading. */
-function useContentItems(companyId: string, type: AutomationContentType) {
+export function useContentItems(companyId: string, type: AutomationContentType) {
   const [loaded, setLoaded] = useState<{ key: string; items: ContentItem[] } | null>(null)
   const [failedKey, setFailedKey] = useState("")
   const key = `${companyId}:${type}`

@@ -1,28 +1,33 @@
 "use client"
 
-import { Fragment, useEffect, useState, type ReactNode } from "react"
-import { CalendarClock, ChevronDown, CircleCheck, CircleX, Copy, Loader2, RotateCw } from "lucide-react"
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react"
+import { CalendarClock, ChevronDown, CircleCheck, CircleX, Copy, RotateCw } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
-import { AutomationContentPicker, softField } from "@/components/dashboard/automation-content"
+import { AutomationChat } from "@/components/dashboard/automation-chat"
+import { AutomationContentPicker, softField, useContentItems } from "@/components/dashboard/automation-content"
 import { AutomationStatus, RunStatus, runDate, useAutomationRuns } from "@/components/dashboard/automation-parts"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { useCompanyNgai } from "@/components/company/ngai-panel"
+import { contentType, itemsIn, jobFromRequest, line, nameList, parseContent, parseSchedule, QUESTIONS, saveAutomationChat, startingChat, summary, watchAutomationChat, type Automation, type AutomationChatDoc, type ChatLine, type ChatStep, type NamedItem } from "@/lib/automation-chat"
 import { hourLabel, nextRun, scheduleTime, WEEKDAYS } from "@/lib/automation-schedule"
-import { AUTOMATION_CONTENT, AUTOMATION_JOBS, automationContentType, automationJob, automationState, RUN_STATUSES, type AutomationRun } from "@/lib/automations"
-import { renameProject, updateProject, type Project } from "@/lib/projects"
+import { AUTOMATION_CONTENT, AUTOMATION_JOBS, automationContentType, automationJob, automationState, RUN_STATUSES, type AutomationContentType, type AutomationRun } from "@/lib/automations"
+import { updateProject, type Project } from "@/lib/projects"
 import { cn } from "@/lib/utils"
 
-type DetailTab = "details" | "activity"
+type DetailTab = "chat" | "details" | "activity"
+/** How a change was made, so the chat can say so. */
+type Change = { event?: string; eventKey?: string; reply?: boolean; user?: string }
 
 /**
- * An open automation. Its name and buttons are in the breadcrumb row; here are
- * its counts, then what it does, what it has done, and its settings.
+ * An open automation, as two views of the same thing: Chat sets it up by asking
+ * what to do, what to work with and when, and Settings shows those answers as
+ * fields. A change in either shows up in the other. The run counts sit beside
+ * the tabs and open the run history.
  */
 export function AutomationDetail({ project, companyId, canEdit, tab: requestedTab, onTab, onPatched, onApprove, running }: {
   project: Project
@@ -35,69 +40,156 @@ export function AutomationDetail({ project, companyId, canEdit, tab: requestedTa
   onApprove: () => void
   running: boolean
 }) {
-  const ngai = useCompanyNgai()
-  const setNgaiOpen = ngai?.setOpen
-  useEffect(() => {
-    setNgaiOpen?.(true)
-  }, [project.id, setNgaiOpen])
-
-  const tabs: [DetailTab, string][] = [["details", "Settings"], ["activity", "Activity"]]
-  const tab: DetailTab = requestedTab === "activity" ? "activity" : "details"
+  const { user } = useAuth()
+  const tab: DetailTab = requestedTab === "activity" ? "activity" : requestedTab === "details" ? "details" : "chat"
+  const tabs: [DetailTab, string][] = [["chat", "Chat"], ["details", "Settings"]]
   const stats = project.automationStats
   // A finished run changes the count, which reloads the history.
   const { runs, failed } = useAutomationRuns(companyId, project.id, stats?.runs)
-  const [title, setTitle] = useState(project.title)
-  useEffect(() => { setTitle(project.title) }, [project.id, project.title])
+  const automation: Automation = project.automation ?? {}
+  const type = contentType(automation)
+  const { items } = useContentItems(companyId, type)
 
-  async function saveTitle() {
-    const name = title.trim()
-    if (!name) { setTitle(project.title); return }
-    if (name === project.title) return
-    try {
-      await renameProject(project.id, name)
-      setTitle(name)
-      onPatched({ title: name })
-      toast.success("Automation renamed")
-    } catch (error) {
-      console.error("Error renaming automation:", error)
-      setTitle(project.title)
-      toast.error("The automation could not be renamed.")
+  // The chat, kept in its own private record.
+  const [chat, setChat] = useState<AutomationChatDoc | null>(null)
+  const [chatLoaded, setChatLoaded] = useState(false)
+  const chatRef = useRef<AutomationChatDoc | null>(null)
+  useEffect(() => {
+    setChat(null)
+    setChatLoaded(false)
+    chatRef.current = null
+    return watchAutomationChat(project.id, (found) => {
+      chatRef.current = found
+      setChat(found)
+      setChatLoaded(true)
+    }, (error) => {
+      console.error("Error loading the automation chat:", error)
+      setChatLoaded(true)
+    })
+  }, [project.id])
+  // Its first question, the first time it is opened.
+  useEffect(() => {
+    if (!canEdit || !chatLoaded || chat) return
+    const first = startingChat(project, companyId, items)
+    chatRef.current = first
+    setChat(first)
+    saveAutomationChat(project.id, first).catch((error) => console.error("Error starting the automation chat:", error))
+  }, [canEdit, chatLoaded, chat, project, companyId, items])
+
+  function writeChat(next: AutomationChatDoc) {
+    chatRef.current = next
+    setChat(next)
+    saveAutomationChat(project.id, next).catch((error) => {
+      console.error("Error saving the automation chat:", error)
+      toast.error("The chat could not be saved.")
+    })
+  }
+
+  /** Adds lines to the chat. A repeated Settings change of the same kind replaces the last one. */
+  function addLines(added: ChatLine[], step?: ChatStep, replaceKey?: string) {
+    const current = chatRef.current ?? { companyId, step: "done" as ChatStep, lines: [] }
+    let lines = current.lines
+    if (replaceKey) {
+      const last = lines.findLastIndex((item) => item.role !== "assistant")
+      if (last >= 0 && lines[last].key === replaceKey) lines = lines.slice(0, last)
     }
+    writeChat({ ...current, step: step ?? current.step, lines: [...lines, ...added] })
+  }
+
+  /** Saves a new setup, from Chat or Settings, and tells the chat. */
+  async function apply(next: Automation, change: Change = {}, step?: ChatStep) {
+    const job = AUTOMATION_JOBS.find((item) => item.key === next.job)
+    const before = automation
+    const sameDays = (a?: number[], b?: number[]) => (a ?? []).length === (b ?? []).length && (a ?? []).every((day) => (b ?? []).includes(day))
+    // A new job or time waits for the next start time.
+    const rescheduled = before.job !== next.job || Boolean(before.manual) !== Boolean(next.manual) || before.hour !== next.hour || !sameDays(before.days, next.days)
+    const { timeZone } = scheduleTime(before)
+    const saved: Automation = {
+      ...next,
+      timeZone: next.timeZone ?? timeZone,
+      ...(rescheduled ? { activeFrom: new Date().toISOString() } : {}),
+      // Alerts go to whoever changed it last.
+      ...(user ? { notifyUid: user.uid } : {}),
+    }
+    if (!saved.content?.ids && saved.content) saved.content = { type: saved.content.type }
+    // Firestore refuses empty fields.
+    for (const key of Object.keys(saved) as (keyof Automation)[]) if (saved[key] === undefined) delete saved[key]
+    const patch: Partial<Project> = {
+      ...(project.status === "in-progress" && !job?.live ? { status: "on-hold" as const } : {}),
+      automation: saved,
+    }
+    const lines: ChatLine[] = []
+    if (change.user) lines.push(line("user", change.user))
+    if (change.event) lines.push(line("event", change.event, change.eventKey))
+    if (change.reply) lines.push(line("assistant", `${step === "done" && chatRef.current?.step !== "done" ? "Set up." : "Updated."} ${summary(saved, items)}`))
+    try {
+      await updateProject(project.id, patch)
+      onPatched(patch)
+      if (lines.length || step) addLines(lines, step, change.eventKey)
+    } catch (error) {
+      console.error("Error saving the automation:", error)
+      toast.error("The change could not be saved.")
+    }
+  }
+
+  /** Answers a message in the chat: the open question first, then any change it names. */
+  function answer(text: string) {
+    const step = chatRef.current?.step ?? "done"
+    const names = items ?? []
+    const say = (reply: string, nextStep?: ChatStep) => addLines([line("user", text), line("assistant", reply)], nextStep)
+    if (step === "job") {
+      const key = jobFromRequest(text)
+      const job = AUTOMATION_JOBS.find((item) => item.key === key)
+      if (!job) return say(`I can ${nameList(AUTOMATION_JOBS.map((item) => item.title.toLowerCase()))}. Which one?`)
+      const nextType = (Object.keys(AUTOMATION_CONTENT) as AutomationContentType[]).find((item) => AUTOMATION_CONTENT[item].job === job.key) ?? type
+      addLines([line("user", text)])
+      void updateProject(project.id, { description: text }).then(() => onPatched({ description: text })).catch(() => undefined)
+      return void apply({ ...automation, job: job.key, content: { type: nextType } }, {}, "content").then(() => addLines([line("assistant", QUESTIONS.content)]))
+    }
+    if (step === "content") {
+      const found = parseContent(text, automation.content?.ids, names)
+      if (!found) return say(`Name the ${AUTOMATION_CONTENT[type].plural} to use, or say all.`)
+      addLines([line("user", text)])
+      return void apply({ ...automation, content: { type, ...(found.ids ? { ids: found.ids } : {}) } }, {}, "schedule").then(() => addLines([line("assistant", QUESTIONS.schedule)]))
+    }
+    if (step === "schedule") {
+      const when = parseSchedule(text)
+      if (!when) return say("Say when, like every Monday at 9 AM.")
+      return void apply({ ...automation, days: automation.days ?? [0, 1, 2, 3, 4, 5, 6], hour: automation.hour ?? scheduleTime(automation).hour, ...when }, { user: text, reply: true }, "done")
+    }
+    // Set up already: change whatever the message names.
+    if (itemsIn(text, names).length) {
+      const found = parseContent(text, automation.content?.ids, names)
+      if (found) return void apply({ ...automation, content: { type, ...(found.ids ? { ids: found.ids } : {}) } }, { user: text, reply: true })
+    }
+    const when = parseSchedule(text)
+    if (when) return void apply({ ...automation, ...when }, { user: text, reply: true })
+    const key = jobFromRequest(text)
+    if (key && key !== automation.job) {
+      const nextType = (Object.keys(AUTOMATION_CONTENT) as AutomationContentType[]).find((item) => AUTOMATION_CONTENT[item].job === key) ?? type
+      return void apply({ ...automation, job: key, content: { type: nextType } }, { user: text, reply: true })
+    }
+    if (/\b(all|everything)\b/i.test(text)) return void apply({ ...automation, content: { type } }, { user: text, reply: true })
+    say("I can change what it does, what it uses, or when it runs.")
   }
 
   return (
     <div className="mt-5 space-y-5 pb-8">
-      <div className="flex flex-wrap items-center gap-2">
-        {canEdit ? (
-          <h1 className="min-w-0 text-lg font-semibold leading-7 tracking-tight text-foreground">
-            <input
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              onBlur={() => void saveTitle()}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur() }
-                else if (event.key === "Escape") { setTitle(project.title); event.currentTarget.blur() }
-              }}
-              aria-label="Automation name"
-              title="Click to rename"
-              className="w-auto min-w-0 max-w-full border-b border-transparent bg-transparent p-0 font-semibold tracking-tight text-foreground outline-none hover:border-input focus-visible:border-foreground [field-sizing:content]"
-            />
-          </h1>
-        ) : (
-          <h1 className="text-lg font-semibold tracking-tight text-foreground">{project.title}</h1>
-        )}
+      {/* Phones show the name in the page header. */}
+      <div className="flex flex-wrap items-center gap-2 max-md:hidden">
+        <h1 className="min-w-0 text-lg font-semibold tracking-tight text-foreground">{project.title}</h1>
         <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
           <AutomationStatus project={project} />
         </span>
       </div>
       {automationState(project) === "attention" && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-4 text-sm">
-          <p>{stats?.waiting ? `${stats.waiting} ${stats.waiting === 1 ? "reminder is" : "reminders are"} waiting for approval.` : stats?.lastError}</p>
+          <p>{stats?.waiting ? `${stats.waiting} waiting for approval` : stats?.lastError}</p>
           {canEdit && Boolean(stats?.waiting) && <Button type="button" size="sm" onClick={onApprove} disabled={running}>{running ? "Sending…" : "Approve and send"}</Button>}
         </div>
       )}
-      {/* Tabs on the left, the run counts as small icons on the right. */}
-      <div className="flex items-center gap-4 border-b border-border">
+      {/* Tabs on the left; the run counts on the right open the run history. */}
+      <div className="sticky top-0 z-10 -mx-4 flex items-center gap-4 border-b border-border bg-card px-4 sm:mx-0 sm:px-0">
         <div role="tablist" aria-label="Automation" className="flex gap-6">
           {tabs.map(([key, label]) => (
             <button
@@ -112,21 +204,28 @@ export function AutomationDetail({ project, companyId, canEdit, tab: requestedTa
             </button>
           ))}
         </div>
-        <dl className="ml-auto flex items-center gap-4 text-sm font-semibold tabular-nums text-foreground">
+        <button
+          type="button"
+          onClick={() => onTab("activity")}
+          aria-label={`Run history: ${stats?.runs ?? 0} runs, ${stats?.successful ?? 0} successful, ${stats?.failed ?? 0} failed`}
+          aria-pressed={tab === "activity"}
+          className={cn("-mb-px ml-auto flex items-center gap-4 border-b-2 py-3 text-sm font-semibold tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring", tab === "activity" ? "border-primary" : "border-transparent")}
+        >
           {([
-            ["Runs", stats?.runs ?? 0, RotateCw, "text-muted-foreground"],
-            ["Successful", stats?.successful ?? 0, CircleCheck, "text-emerald-600"],
-            ["Failed", stats?.failed ?? 0, CircleX, "text-destructive"],
-          ] as const).map(([label, value, Icon, tone]) => (
-            <div key={label} className="flex items-center gap-1.5" title={label}>
-              <dt><Icon className={cn("size-4", tone)} aria-hidden="true" /><span className="sr-only">{label}</span></dt>
-              <dd>{value}</dd>
-            </div>
+            [stats?.runs ?? 0, RotateCw, "text-muted-foreground"],
+            [stats?.successful ?? 0, CircleCheck, "text-emerald-600"],
+            [stats?.failed ?? 0, CircleX, "text-destructive"],
+          ] as const).map(([value, Icon, tone], index) => (
+            <span key={index} className="flex items-center gap-1.5">
+              <Icon className={cn("size-4", tone)} aria-hidden="true" />
+              {value}
+            </span>
           ))}
-        </dl>
+        </button>
       </div>
+      {tab === "chat" && <AutomationChat lines={chat?.lines ?? []} loading={!chatLoaded} onSend={canEdit ? answer : undefined} />}
       {tab === "details" && (canEdit ? (
-        <Settings key={`${project.id}-${project.status}`} project={project} companyId={companyId} onPatched={onPatched} />
+        <Settings automation={automation} companyId={companyId} items={items} apply={apply} />
       ) : (
         <Overview project={project} onTab={onTab} />
       ))}
@@ -270,88 +369,72 @@ function Option({ label, checked, onChange }: { label: string; checked: boolean;
   )
 }
 
-function Settings({ project, companyId, onPatched }: { project: Project; companyId: string; onPatched: (patch: Partial<Project>) => void }) {
-  const { user } = useAuth()
-  const saved = project.automation
-  const savedType = automationContentType(project)
-  const [content, setContent] = useState<{ type: typeof savedType; ids?: string[] }>({ type: savedType, ids: saved?.content?.ids })
-  const { job: contentJob } = AUTOMATION_CONTENT[content.type]
-  const job = AUTOMATION_JOBS.find((item) => item.key === contentJob)
-  const [manual, setManual] = useState(saved?.manual === true)
-  const [days, setDays] = useState<number[]>(saved?.days?.length ? saved.days : WEEKDAYS.map((item) => item.day))
-  const [{ hour, timeZone }, setTime] = useState(() => scheduleTime(saved))
-  const [approval, setApproval] = useState(saved?.approval === true)
-  const [retry, setRetry] = useState(saved?.retry !== false)
-  const [notifyFailure, setNotifyFailure] = useState(saved?.notifyFailure !== false)
-  const [notifySuccess, setNotifySuccess] = useState(saved?.notifySuccess === true)
-  const [saving, setSaving] = useState(false)
-  const valid = manual || days.length > 0
+function Settings({ automation, companyId, items, apply }: {
+  automation: Automation
+  companyId: string
+  items: NamedItem[] | null
+  apply: (next: Automation, change?: Change) => Promise<void>
+}) {
+  const type = contentType(automation)
+  const { plural } = AUTOMATION_CONTENT[type]
+  const job = AUTOMATION_JOBS.find((item) => item.key === automation.job)
+  const days = automation.days?.length ? automation.days : WEEKDAYS.map((item) => item.day)
+  const { hour } = scheduleTime(automation)
+  const nameOf = (id: string) => items?.find((item) => item.id === id)?.title ?? `1 ${AUTOMATION_CONTENT[type].singular}`
+  const changed = (event: string, eventKey?: string) => ({ event: `You ${event} in Settings`, eventKey, reply: true })
 
-  async function save(event: { preventDefault: () => void }) {
-    event.preventDefault()
-    if (!valid || saving) return
-    setSaving(true)
-    const before = scheduleTime(saved)
-    const beforeDays = saved?.days?.length ? saved.days : WEEKDAYS.map((item) => item.day)
-    // A different job also waits for the next start time.
-    const rescheduled = saved?.job !== job?.key || manual !== (saved?.manual === true) || hour !== before.hour
-      || days.length !== beforeDays.length || days.some((day) => !beforeDays.includes(day))
-    const activeFrom = rescheduled ? new Date().toISOString() : saved?.activeFrom
-    try {
-      const patch: Partial<Project> = {
-        ...(project.status === "in-progress" && !job?.live ? { status: "on-hold" as const } : {}),
-        automation: {
-          ...(job ? { job: job.key } : {}),
-          content: { type: content.type, ...(content.ids ? { ids: content.ids } : {}) },
-          manual, days, hour, timeZone, approval, retry, notifyFailure, notifySuccess,
-          ...(activeFrom ? { activeFrom } : {}),
-          // Alerts go to whoever saved these settings last.
-          ...(user ? { notifyUid: user.uid } : saved?.notifyUid ? { notifyUid: saved.notifyUid } : {}),
-        },
-      }
-      await updateProject(project.id, patch)
-      onPatched(patch)
-      toast.success("Settings saved")
-    } catch (error) {
-      console.error("Error saving automation settings:", error)
-      toast.error("The settings could not be saved.")
-    } finally {
-      setSaving(false)
-    }
+  function setIds(ids: string[] | undefined) {
+    const before = automation.content?.ids
+    const content = { type, ...(ids ? { ids } : {}) }
+    if (!ids) return void apply({ ...automation, content }, changed(`chose all ${plural}`))
+    if (!before) return void apply({ ...automation, content }, changed(`switched to selected ${plural}`))
+    const removed = before.filter((id) => !ids.includes(id))
+    const added = ids.filter((id) => !before.includes(id))
+    const event = removed.length === 1 && !added.length ? `removed ${nameOf(removed[0])}`
+      : added.length === 1 && !removed.length ? `added ${nameOf(added[0])}`
+      : `selected ${ids.length} ${plural}`
+    void apply({ ...automation, content }, changed(event))
   }
 
+  const toggle = (label: string, key: "approval" | "retry" | "notifyFailure" | "notifySuccess") => (on: boolean) =>
+    void apply({ ...automation, [key]: on }, { event: `You turned ${on ? "on" : "off"} ${label.charAt(0).toLowerCase()}${label.slice(1)} in Settings` })
+
   return (
-    <form onSubmit={save} className="space-y-5">
+    <div className="space-y-5">
       <JobActions key={job?.key} job={job} />
       <Block>
         <AutomationContentPicker
           companyId={companyId}
-          type={content.type}
-          ids={content.ids}
-          onType={(type) => setContent({ type })}
-          onIds={(ids) => setContent({ type: content.type, ids })}
+          type={type}
+          ids={automation.content?.ids}
+          onType={(next) => void apply({ ...automation, job: AUTOMATION_CONTENT[next].job, content: { type: next } }, changed(`changed it to ${AUTOMATION_CONTENT[next].label.toLowerCase()}`))}
+          onIds={setIds}
         />
         {!job?.live && <p className="mt-3 text-muted-foreground">Coming soon</p>}
       </Block>
       <Block title="Schedule">
-        <ScheduleFields manual={manual} days={days} hour={hour} onManual={setManual} onDays={setDays} onHour={(value) => setTime({ hour: value, timeZone })} />
+        <ScheduleFields
+          manual={automation.manual === true}
+          days={days}
+          hour={hour}
+          onManual={(manual) => void apply({ ...automation, manual, days }, changed("changed the schedule", "schedule"))}
+          onDays={(next) => void apply({ ...automation, manual: false, days: next, hour }, changed("changed the schedule", "schedule"))}
+          onHour={(next) => void apply({ ...automation, days, hour: next }, changed("changed the schedule", "schedule"))}
+        />
       </Block>
       <Block title="Runs">
         <div className="divide-y divide-border">
-          <Option label="Ask before each run" checked={approval} onChange={setApproval} />
-          <Option label="Retry failed runs" checked={retry} onChange={setRetry} />
+          <Option label="Ask before each run" checked={automation.approval === true} onChange={toggle("Ask before each run", "approval")} />
+          <Option label="Retry failed runs" checked={automation.retry !== false} onChange={toggle("Retry failed runs", "retry")} />
         </div>
       </Block>
       <Block title="Notifications">
         <div className="divide-y divide-border">
-          <Option label="Email me when a run fails" checked={notifyFailure} onChange={setNotifyFailure} />
-          <Option label="Email me after each run" checked={notifySuccess} onChange={setNotifySuccess} />
+          <Option label="Email me when a run fails" checked={automation.notifyFailure !== false} onChange={toggle("Email me when a run fails", "notifyFailure")} />
+          <Option label="Email me after each run" checked={automation.notifySuccess === true} onChange={toggle("Email me after each run", "notifySuccess")} />
         </div>
       </Block>
-      <div className="flex justify-end">
-        <Button type="submit" disabled={saving || !valid}>{saving && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}Save changes</Button>
-      </div>
-    </form>
+    </div>
   )
 }
 
@@ -385,10 +468,12 @@ function ScheduleFields({ manual, days, hour, onManual, onDays, onHour }: {
 
   function pickFrequency(value: Frequency) {
     setCustom(value === "custom")
-    onManual(value === "manual")
-    if (value === "daily") onDays(ALL_DAYS)
+    // One change each: picking days also turns off "only when I run it".
+    if (value === "manual") onManual(true)
+    else if (value === "daily") onDays(ALL_DAYS)
     else if (value === "weekdays") onDays(WORK_DAYS)
     else if (value === "weekly") onDays([days.length === 1 ? days[0] : 1])
+    else if (manual) onDays(days)
   }
 
   const when = frequency === "weekly" ? `${shortDay(days[0])} ${hourLabel(hour)}` : hourLabel(hour)

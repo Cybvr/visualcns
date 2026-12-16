@@ -363,6 +363,13 @@ service cloud.firestore {
       allow read: if isSuperAdmin() || owns(resource.data);
       allow write: if false;
     }
+    // Each automation's setup chat, by project id. It names the company's own items, so it stays with the company.
+    match /automationChats/{id} {
+      allow read: if isSuperAdmin() || owns(resource.data);
+      allow create: if isSuperAdmin() || owns(request.resource.data);
+      allow update: if (isSuperAdmin() || owns(resource.data)) && request.resource.data.companyId == resource.data.companyId;
+      allow delete: if isSuperAdmin();
+    }
     match /agentMemories/{id} {
       allow read: if isSuperAdmin();
       allow create: if isSuperAdmin();
