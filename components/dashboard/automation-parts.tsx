@@ -96,10 +96,10 @@ export function AutomationTemplateCard({ job, onUse, actionLabel = "Try", availa
       aria-label={available ? `${actionLabel} ${job.title}` : `Set up ${job.title}`}
       className="group block h-full w-full cursor-pointer rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <Card className="h-full bg-background py-0 transition-colors group-hover:bg-muted/40">{content}</Card>
+      <Card className="h-full bg-muted/40 py-0 transition-colors group-hover:bg-muted/60">{content}</Card>
     </button>
   ) : (
-    <Card className="h-full bg-background py-0">{content}</Card>
+    <Card className="h-full bg-muted/40 py-0">{content}</Card>
   )
 }
 
