@@ -7,7 +7,7 @@ import { useFlow } from "@/components/company/sections/marketing-flow"
 import { ListSearch, useListSearch } from "@/components/dashboard/list-search"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select"
 import { VideoThumbnail } from "@/components/ui/video-thumbnail"
 import { AUTOMATION_CONTENT, type AutomationContentType } from "@/lib/automations"
@@ -141,7 +141,7 @@ export function AutomationContentPicker({ companyId, type, ids, onType, onIds }:
       </div>
 
       {failed && !items ? (
-        <p role="alert" className="text-destructive">Your {plural} couldn&apos;t be loaded.</p>
+        <p role="alert" className="text-destructive">Couldn&apos;t load {plural}</p>
       ) : !ids ? (
         <p className="text-muted-foreground" aria-live="polite">{total === undefined ? `All ${plural}` : `All ${total} ${plural}`}</p>
       ) : (
@@ -172,7 +172,7 @@ export function AutomationContentPicker({ companyId, type, ids, onType, onIds }:
           >
             Select {plural}
           </button>
-          {ids.length === 0 && <p className="text-muted-foreground">Nothing is selected, so this automation has nothing to do.</p>}
+          {ids.length === 0 && <p className="text-muted-foreground">None selected</p>}
         </>
       )}
       {choosing && items && (
@@ -207,7 +207,7 @@ function ChooseDialog({ title, label, plural, items, chosen, onClose, onDone }: 
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>The automation will only work on the ones you tick.</DialogDescription>
+          
         </DialogHeader>
         {items.length > 0 && <ListSearch value={query} onChange={setQuery} placeholder={`Search ${plural}`} />}
         <ul aria-label={label} className="-mx-2 max-h-[50vh] overflow-y-auto text-sm">

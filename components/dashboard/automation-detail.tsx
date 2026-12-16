@@ -125,10 +125,10 @@ export function AutomationDetail({ project, companyId, canEdit, tab: requestedTa
   )
 }
 
-function Block({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+function Block({ title, action, children }: { title?: string; action?: ReactNode; children: ReactNode }) {
   return (
     <section className="border-b border-border pb-6 last:border-b-0">
-      <div className="mb-3 flex min-h-8 items-center justify-between gap-3"><h3 className="text-lg font-semibold tracking-tight text-foreground">{title}</h3>{action}</div>
+      {title && <div className="mb-3 flex min-h-8 items-center justify-between gap-3"><h3 className="text-lg font-semibold tracking-tight text-foreground">{title}</h3>{action}</div>}
       <div className="text-sm">{children}</div>
     </section>
   )
@@ -144,11 +144,11 @@ function Overview({ project, onTab }: { project: Project; onTab: (tab: DetailTab
         <p className="whitespace-pre-wrap">{project.description || (job ? `${job.sentence}.` : "No instructions yet.")}</p>
       </Block>
       {!job ? (
-        <Block title="Job"><p className="text-muted-foreground">No job chosen, so this doesn&apos;t run.</p></Block>
+        <Block title="Task"><p className="text-muted-foreground">Not set</p></Block>
       ) : (
         <>
           <JobActions job={job} />
-          <Block title="Works with">
+          <Block>
             <p>{project.automation?.content?.ids ? `${project.automation.content.ids.length} selected ${AUTOMATION_CONTENT[automationContentType(project)].plural}` : `All ${AUTOMATION_CONTENT[automationContentType(project)].plural}`}</p>
           </Block>
           <Block title="Schedule">
@@ -163,7 +163,7 @@ function Overview({ project, onTab }: { project: Project; onTab: (tab: DetailTab
                   <span>{next ? next.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Not scheduled"}</span>
                 </div>
               </>
-            ) : <p className="text-muted-foreground">This job isn&apos;t available yet, so it doesn&apos;t run.</p>}
+            ) : <p className="text-muted-foreground">Coming soon</p>}
           </Block>
         </>
       )}
@@ -194,7 +194,7 @@ const TRIGGERS: Record<AutomationRun["trigger"], string> = { scheduled: "Schedul
 function RunHistory({ runs, failed }: { runs: AutomationRun[] | null; failed: boolean }) {
   const [filter, setFilter] = useState<AutomationRun["status"] | "all">("all")
   const [openId, setOpenId] = useState<string | null>(null)
-  if (failed) return <p className="py-8 text-center text-sm text-muted-foreground">Activity couldn&apos;t be loaded.</p>
+  if (failed) return <p className="py-8 text-center text-sm text-muted-foreground">Couldn&apos;t load activity</p>
   if (!runs) return <div className="h-24 animate-pulse rounded-lg bg-muted/50" role="status" aria-label="Loading runs" />
   const shown = filter === "all" ? runs : runs.filter((run) => run.status === filter)
 
@@ -217,7 +217,7 @@ function RunHistory({ runs, failed }: { runs: AutomationRun[] | null; failed: bo
         </Select>
         <Button type="button" variant="outline" onClick={copyCsv} disabled={!shown.length}><Copy className="size-4" aria-hidden="true" />Copy CSV</Button>
       </div>
-      {!shown.length ? <p className="py-8 text-center text-sm text-muted-foreground">{runs.length ? "No runs with this status." : "No runs yet."}</p> : (
+      {!shown.length ? <p className="py-8 text-center text-sm text-muted-foreground">{runs.length ? "No matching runs" : "No runs yet"}</p> : (
         <Table className="text-sm">
           <TableHeader>
             <TableRow className="hover:bg-transparent">
@@ -251,11 +251,11 @@ function RunHistory({ runs, failed }: { runs: AutomationRun[] | null; failed: bo
   )
 }
 
-function Option({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (checked: boolean) => void }) {
+function Option({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
   return (
     <label className="flex cursor-pointer items-start gap-3 py-3 first:pt-0 last:pb-0">
       <Checkbox className="mt-0.5" checked={checked} onChange={(event) => onChange(event.currentTarget.checked)} />
-      <span><span className="block font-medium text-foreground">{label}</span><span className="text-muted-foreground">{hint}</span></span>
+      <span className="font-medium text-foreground">{label}</span>
     </label>
   )
 }
@@ -265,7 +265,7 @@ function Settings({ project, companyId, onPatched }: { project: Project; company
   const saved = project.automation
   const savedType = automationContentType(project)
   const [content, setContent] = useState<{ type: typeof savedType; ids?: string[] }>({ type: savedType, ids: saved?.content?.ids })
-  const { job: contentJob, plural } = AUTOMATION_CONTENT[content.type]
+  const { job: contentJob } = AUTOMATION_CONTENT[content.type]
   const job = AUTOMATION_JOBS.find((item) => item.key === contentJob)
   const [manual, setManual] = useState(saved?.manual === true)
   const [days, setDays] = useState<number[]>(saved?.days?.length ? saved.days : WEEKDAYS.map((item) => item.day))
@@ -313,7 +313,7 @@ function Settings({ project, companyId, onPatched }: { project: Project; company
   return (
     <form onSubmit={save} className="space-y-5">
       <JobActions key={job?.key} job={job} />
-      <Block title="Works with">
+      <Block>
         <AutomationContentPicker
           companyId={companyId}
           type={content.type}
@@ -321,21 +321,21 @@ function Settings({ project, companyId, onPatched }: { project: Project; company
           onType={(type) => setContent({ type })}
           onIds={(ids) => setContent({ type: content.type, ids })}
         />
-        {!job?.live && <p className="mt-3 text-muted-foreground">Automations can&apos;t work on {plural} yet. You can save your setup, and it won&apos;t run until that&apos;s ready.</p>}
+        {!job?.live && <p className="mt-3 text-muted-foreground">Coming soon</p>}
       </Block>
       <Block title="Schedule">
         <ScheduleFields manual={manual} days={days} hour={hour} onManual={setManual} onDays={setDays} onHour={(value) => setTime({ hour: value, timeZone })} />
       </Block>
-      <Block title="Execution">
+      <Block title="Runs">
         <div className="divide-y divide-border">
-          <Option label="Require approval before execution" hint="Scheduled runs wait until someone approves them." checked={approval} onChange={setApproval} />
-          <Option label="Automatically retry failed runs" hint="Tries a failed email a second time." checked={retry} onChange={setRetry} />
+          <Option label="Ask before each run" checked={approval} onChange={setApproval} />
+          <Option label="Retry failed runs" checked={retry} onChange={setRetry} />
         </div>
       </Block>
       <Block title="Notifications">
         <div className="divide-y divide-border">
-          <Option label="Notify me when something fails" hint="Emails you when a scheduled run fails or is waiting for approval." checked={notifyFailure} onChange={setNotifyFailure} />
-          <Option label="Notify me after successful runs" hint="Emails you after a scheduled run that sent something." checked={notifySuccess} onChange={setNotifySuccess} />
+          <Option label="Email me when a run fails" checked={notifyFailure} onChange={setNotifyFailure} />
+          <Option label="Email me after each run" checked={notifySuccess} onChange={setNotifySuccess} />
         </div>
       </Block>
       <div className="flex justify-end">
@@ -446,7 +446,7 @@ function ScheduleFields({ manual, days, hour, onManual, onDays, onHour }: {
           })}
         </div>
       )}
-      {!manual && !days.length && <p className="text-destructive">Choose at least one day.</p>}
+      {!manual && !days.length && <p className="text-destructive">Pick a day</p>}
     </div>
   )
 }
