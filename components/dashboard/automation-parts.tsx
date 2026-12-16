@@ -30,18 +30,12 @@ export function AutomationStatus({ project }: { project: Project }) {
 /** Ready-made jobs to try from the top of the page. */
 export function AutomationAsk({ onAsk }: { onAsk: (request: string) => void }) {
   return (
-    <section aria-label="Try an automation" className="flex flex-col items-start gap-2">
+    <section aria-label="Try an automation" className="flex flex-col items-start gap-3">
       <span className="text-sm text-muted-foreground">Try</span>
-      <div className="flex flex-wrap items-center gap-2">
-        {AUTOMATION_JOBS.map((job) => {
-          const Icon = JOB_ICONS[job.key]
-          return (
-            <Button key={job.key} type="button" size="sm" variant="outline" onClick={() => onAsk(job.prompt)}>
-              <Icon className="size-4" aria-hidden="true" />
-              {job.prompt}
-            </Button>
-          )
-        })}
+      <div className="grid w-full gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {AUTOMATION_JOBS.map((job) => (
+          <AutomationTemplateCard key={job.key} job={job} onUse={() => onAsk(job.prompt)} actionLabel="Try" available />
+        ))}
       </div>
     </section>
   )
@@ -69,21 +63,33 @@ export function AutomationTemplates({ onUse }: { onUse?: (job: AutomationJob) =>
     <ul className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
       {AUTOMATION_JOBS.map((job) => (
         <li key={job.key}>
-          <Card className="h-full py-0">
-            <CardContent className="flex h-full items-center gap-3 p-4">
-              <AutomationIcon job={job.key} />
-              <div className="min-w-0 flex-1">
-                <p className="font-medium text-foreground">{job.title}</p>
-                <p className="line-clamp-2 text-sm text-muted-foreground">{job.sentence}</p>
-              </div>
-              {!job.live
-                ? <span className="shrink-0 text-xs text-muted-foreground">Coming soon</span>
-                : onUse && <Button type="button" variant="outline" onClick={() => onUse(job.key)}>Use</Button>}
-            </CardContent>
-          </Card>
+          <AutomationTemplateCard job={job} onUse={onUse ? () => onUse(job.key) : undefined} available={job.live} />
         </li>
       ))}
     </ul>
+  )
+}
+
+/** One automation template, shared by the Try suggestions and the Templates tab. */
+export function AutomationTemplateCard({ job, onUse, actionLabel = "Use", available = job.live }: {
+  job: AutomationJob
+  onUse?: () => void
+  actionLabel?: string
+  available?: boolean
+}) {
+  return (
+    <Card className="h-full py-0">
+      <CardContent className="flex h-full items-center gap-3 p-4">
+        <AutomationIcon job={job.key} />
+        <div className="min-w-0 flex-1">
+          <p className="font-medium text-foreground">{job.title}</p>
+          <p className="line-clamp-2 text-sm text-muted-foreground">{job.sentence}</p>
+        </div>
+        {!available
+          ? <span className="shrink-0 text-xs text-muted-foreground">Coming soon</span>
+          : onUse && <Button type="button" variant="outline" onClick={onUse} aria-label={`${actionLabel} ${job.title}`}>{actionLabel}</Button>}
+      </CardContent>
+    </Card>
   )
 }
 
