@@ -387,6 +387,13 @@ export default function AutopilotPage() {
             </PageActions>
           )}
           <h2 className="sr-only">Autopilot</h2>
+          {canCreate && AUTOMATION_TEMPLATES.filter((item) => item.key === searchParams.get("template")).map((template) => (
+            <section key={template.key} className="mb-5 rounded-3xl border border-border bg-card p-5">
+              <h3 className="font-semibold">{template.title}</h3>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">{template.instruction}</p>
+              <Button className="mt-4 rounded-full" disabled={busy} onClick={() => void createAutomation(template.key)}>{busy ? "Creating…" : "Create task"}</Button>
+            </section>
+          ))}
           <div className="space-y-5">
             <div role="tablist" aria-label="Autopilot" className="flex gap-5 border-b border-border">
               {TABS.map(([key, label]) => (

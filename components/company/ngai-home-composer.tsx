@@ -1,5 +1,7 @@
 "use client"
 
+import { HomeTaskTemplates } from "@/components/company/home-task-templates"
+
 import { useRef, useState, type FocusEvent, type FormEvent, type KeyboardEvent, type MouseEvent } from "react"
 import { ArrowRight, ArrowUp, History, PanelRight } from "lucide-react"
 
@@ -69,6 +71,8 @@ export function NgaiHomeComposer() {
         {name ? `Welcome back, ${name}` : "Welcome back"}
         <span className="block">Let&apos;s grow {company.name}</span>
       </h2>
+
+      <div className="mt-8 w-full"><HomeTaskTemplates /></div>
 
       {ngai && (
         <div className="mt-8 w-full sm:mt-10" onBlur={onBlur}>

@@ -1,5 +1,7 @@
 "use client"
 
+import { HomeTaskTemplates } from "@/components/company/home-task-templates"
+
 import Link from "next/link"
 import { ArrowRight, Check, Snowflake } from "lucide-react"
 
@@ -55,6 +57,8 @@ export function MobileHome() {
         <span className="text-muted-foreground">{firstName ? `Hey ${firstName}!` : "Hey there!"}</span>{" "}
         Here&apos;s your activity
       </h2>
+
+      <HomeTaskTemplates />
 
       {/* The same holiday offer as the website's header bar, opening this company's plans. */}
       <Link
