@@ -1,34 +1,24 @@
 "use client"
 
+import Image from "next/image"
 import { useEffect, useState } from "react"
-import { BriefcaseBusiness, CircleAlert, CircleCheck, Loader2, Megaphone, Plus, ShoppingBag, Target, UsersRound, Zap, type LucideIcon } from "lucide-react"
+import { CircleAlert, CircleCheck, Loader2, Plus, Zap, type LucideIcon } from "lucide-react"
 
-import { AUTOMATION_GROUPS, AUTOMATION_STATES, AUTOMATION_TEMPLATES, RUN_STATUSES, automationState, automationTemplate, lastRunLabel, type AutomationGroup, type AutomationRun, type AutomationTemplate } from "@/lib/automations"
+import { AUTOMATION_GROUPS, AUTOMATION_STATES, AUTOMATION_TEMPLATES, RUN_STATUSES, automationState, automationTemplate, lastRunLabel, type AutomationRun, type AutomationTemplate } from "@/lib/automations"
 import { watchAutomationRuns } from "@/lib/automation-runs"
 import type { Project } from "@/lib/projects"
 import { cn } from "@/lib/utils"
-
-const GROUP_ICONS: Record<AutomationGroup, LucideIcon> = { Sales: Target, Customers: UsersRound, Marketing: Megaphone, Ecommerce: ShoppingBag, Operations: BriefcaseBusiness }
-
-// No dark: versions. The dashboard panel is always light, even when the app theme is dark.
-const GROUP_COLORS: Record<AutomationGroup, string> = {
-  Sales: "bg-[#E4F8FB] text-[#0EA5C4]",
-  Customers: "bg-[#F1ECFE] text-[#8B5CF6]",
-  Marketing: "bg-[#FDECEF] text-[#E5486B]",
-  Ecommerce: "bg-[#FEF6E0] text-[#C98A00]",
-  Operations: "bg-[#EAF2FE] text-[#3B82F6]",
-}
 
 /** Shown before there are any automations, one from each of three groups. */
 const STARTERS = ["find-leads", "social-posts", "weekly-summary"]
 
 export function AutomationIcon({ template, hoverPlus = false }: { template?: string; hoverPlus?: boolean }) {
   // Custom automations, and old ones whose template is gone, get the plain icon.
-  const group = AUTOMATION_TEMPLATES.find((item) => item.key === template)?.group
-  const Icon = group ? GROUP_ICONS[group] : Zap
+  const icon = AUTOMATION_TEMPLATES.find((item) => item.key === template)?.icon
+  const fade = cn("transition-opacity", hoverPlus && "group-hover:opacity-0")
   return (
-    <span className={cn("relative flex size-10 shrink-0 items-center justify-center rounded-xl", group ? GROUP_COLORS[group] : "bg-muted text-foreground")}>
-      <Icon className={cn("size-4 transition-opacity", hoverPlus && "group-hover:opacity-0")} aria-hidden="true" />
+    <span className={cn("relative flex size-10 shrink-0 items-center justify-center rounded-xl", !icon && "bg-muted text-foreground")}>
+      {icon ? <Image src={icon} alt="" width={40} height={40} className={fade} /> : <Zap className={cn("size-4", fade)} aria-hidden="true" />}
       {hoverPlus && <Plus className="absolute inset-0 m-auto size-4 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />}
     </span>
   )

@@ -4,51 +4,18 @@ import Link from "next/link"
 import { useState } from "react"
 import { X } from "lucide-react"
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog"
-import { cn } from "@/lib/utils"
+import Image from "next/image"
+import { AUTOMATION_TEMPLATES } from "@/lib/automations"
 import { useCompanyNgai } from "@/components/company/ngai-panel"
 import { useCompanyPage } from "@/components/company/company-page-context"
 
-const templates = [
-  { key: "welcome-notes", title: "Welcome new customers", description: "Draft welcome emails for new customers every Monday.", action: "Set up welcome notes", icon: "mail" },
-  { key: "social-posts", title: "Draft next week’s posts", description: "Prepare next week’s social posts from your campaigns.", action: "Set up social posts", icon: "posts" },
-  { key: "weekly-summary", title: "Review your week", description: "Summarize progress and outstanding work every Friday.", action: "Set up weekly summaries", icon: "report" },
-] as const
-
-/** Filled, overlapping shapes follow the sidebar product marks. */
-function TemplateIcon({ kind, className }: { kind: typeof templates[number]["icon"]; className?: string }) {
-  const blend = { mixBlendMode: "multiply" as const }
-  return (
-    <svg viewBox="0 0 100 100" className={cn("shrink-0", className)} style={{ isolation: "isolate" }} aria-hidden="true">
-      {kind === "mail" ? <>
-        <rect x="26" y="10" width="56" height="59" rx="12" fill="#ff4fa8" style={blend} />
-        <rect x="9" y="34" width="70" height="51" rx="12" fill="#1830ff" style={blend} />
-        <path d="m18 44 26 19 26-19" fill="none" stroke="white" strokeOpacity=".85" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M39 23h26m-26 9h17" stroke="white" strokeOpacity=".7" strokeWidth="3" strokeLinecap="round" />
-        <circle cx="80" cy="76" r="14" fill="#ffb21a" style={blend} />
-        <path d="M80 70v12m-6-6h12" stroke="white" strokeWidth="3" strokeLinecap="round" />
-      </> : kind === "posts" ? <>
-        <rect x="12" y="22" width="55" height="66" rx="12" fill="#ff7a1a" style={blend} />
-        <rect x="33" y="9" width="55" height="66" rx="12" fill="#ff4fa8" style={blend} />
-        <rect x="44" y="22" width="33" height="25" rx="6" fill="white" fillOpacity=".3" />
-        <path d="m47 42 9-9 7 7 6-5 5 7M46 57h27m-27 8h17" fill="none" stroke="white" strokeOpacity=".9" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M22 51v24h24" fill="none" stroke="white" strokeOpacity=".7" strokeWidth="3" strokeLinecap="round" />
-      </> : <>
-        <rect x="13" y="11" width="55" height="70" rx="12" fill="#19c8ff" style={blend} />
-        <rect x="34" y="28" width="54" height="61" rx="12" fill="#1830ff" style={blend} />
-        <path d="M24 25h28m-28 9h18" stroke="white" strokeOpacity=".8" strokeWidth="3" strokeLinecap="round" />
-        <path d="M46 73V60m12 13V51m12 22V42" stroke="white" strokeOpacity=".9" strokeWidth="5" strokeLinecap="round" />
-        <circle cx="77" cy="22" r="14" fill="#ffb21a" style={blend} />
-        <path d="m71 22 4 4 8-8" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-      </>}
-    </svg>
-  )
-}
+const templates = AUTOMATION_TEMPLATES.filter((template) => template.homeAction)
 
 export function HomeTaskTemplates() {
   const { sectionHref, sections, admin } = useCompanyPage()
   const ngai = useCompanyNgai()
   const [open, setOpen] = useState(false)
-  if (!admin || !sections.some((item) => item.key === "projects")) return null
+  if (!templates.length || !admin || !sections.some((item) => item.key === "projects")) return null
   const first = templates[0]
   return (
     <section aria-label="Suggested tasks" className="mx-auto w-full max-w-3xl pb-3">
@@ -57,7 +24,7 @@ export function HomeTaskTemplates() {
         <div aria-hidden="true" className="absolute inset-x-4 -bottom-3 top-3 rounded-[1.75rem] border border-border bg-card" />
         <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open}
           className="relative flex w-full items-center gap-4 rounded-[1.75rem] border border-border bg-card px-5 py-4 text-left shadow-[0_2px_10px_rgba(0,0,0,0.04)] outline-none transition-colors hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-ring">
-          <TemplateIcon kind={first.icon} className="size-12" />
+          <Image alt="" width={56} height={56} src={first.icon} className="size-12 shrink-0" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-base font-semibold text-foreground">{first.title}</span>
             <span className="mt-0.5 block truncate text-base text-muted-foreground">{first.description}</span>
@@ -78,11 +45,11 @@ export function HomeTaskTemplates() {
             {templates.map((template) => (
               <article key={template.key} className="rounded-[2rem] border border-border bg-card p-6 shadow-[0_2px_10px_rgba(0,0,0,0.04)]">
                 <div className="flex items-center gap-5">
-                  <TemplateIcon kind={template.icon} className="size-14" />
+                  <Image alt="" width={56} height={56} src={template.icon} className="size-14 shrink-0" />
                   <h3 className="text-xl font-semibold leading-snug text-foreground">{template.title}</h3>
                 </div>
                 <p className="mt-5 text-base leading-7 text-muted-foreground">{template.description}</p>
-                <Link onClick={() => setOpen(false)} href={sectionHref("projects", { template: template.key })} className="mt-6 flex h-12 items-center justify-center rounded-full border border-border px-4 text-base font-medium text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">{template.action}</Link>
+                <Link onClick={() => setOpen(false)} href={sectionHref("projects", { template: template.key })} className="mt-6 flex h-12 items-center justify-center rounded-full border border-border px-4 text-base font-medium text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">{template.homeAction}</Link>
               </article>
             ))}
           </div>
