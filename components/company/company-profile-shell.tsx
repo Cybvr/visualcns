@@ -632,6 +632,14 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                           <BreadcrumbPage className={cn("truncate text-sm", recordTitle && "font-normal text-muted-foreground")}>{pageLabel}</BreadcrumbPage>
                         )}
                       </BreadcrumbItem>
+                      {recordTitle && section === "marketing" && (
+                        <>
+                          <BreadcrumbSeparator />
+                          <BreadcrumbItem className="min-w-0">
+                            <BreadcrumbPage className="truncate text-sm font-normal text-muted-foreground">{recordTitle}</BreadcrumbPage>
+                          </BreadcrumbItem>
+                        </>
+                      )}
                       {sectionCount !== null && <BreadcrumbItem className="shrink-0 text-base font-normal tabular-nums text-muted-foreground">{sectionCount}</BreadcrumbItem>}
                     </BreadcrumbList>
                   </div>
