@@ -33,7 +33,7 @@ export function AutomationAsk({ onAsk }: { onAsk: (request: string) => void }) {
     <section aria-label="Try an automation" className="flex flex-col items-start gap-3">
       <span className="text-sm text-muted-foreground">Try</span>
       <div className="grid w-full gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {AUTOMATION_JOBS.map((job) => (
+        {AUTOMATION_JOBS.filter((job) => job.featured).map((job) => (
           <AutomationTemplateCard key={job.key} job={job} onUse={() => onAsk(job.prompt)} />
         ))}
       </div>

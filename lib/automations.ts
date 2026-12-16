@@ -11,7 +11,7 @@ import type { Project } from "./projects"
 
 export type AutomationJob = "invoice-reminders" | "social-posts" | "customer-follow-ups"
 
-export const AUTOMATION_JOBS: { key: AutomationJob; title: string; prompt: string; sentence: string; steps: { title: string; text: string }[]; live: boolean; words: RegExp }[] = [
+export const AUTOMATION_JOBS: { key: AutomationJob; title: string; prompt: string; sentence: string; steps: { title: string; text: string }[]; live: boolean; featured: boolean; words: RegExp }[] = [
   {
     key: "social-posts",
     title: "Social media posts",
@@ -19,6 +19,7 @@ export const AUTOMATION_JOBS: { key: AutomationJob; title: string; prompt: strin
     sentence: "Publish approved posts on the days you choose",
     steps: [{ title: "Pick the next post", text: "The oldest approved post that hasn't gone out" }, { title: "Publish it", text: "To the connected social accounts" }],
     live: false,
+    featured: false,
     words: /\b(social|posts?|posting|publish|instagram|facebook|linkedin|tiktok)\b/i,
   },
   {
@@ -28,6 +29,7 @@ export const AUTOMATION_JOBS: { key: AutomationJob; title: string; prompt: strin
     sentence: "Check in with customers who haven't replied",
     steps: [{ title: "Find customers to contact", text: "Those who haven't replied" }, { title: "Send a follow-up", text: "By email" }],
     live: false,
+    featured: false,
     words: /\b(follow|customers?|leads?|repl(y|ied|ies))\b/i,
   },
   {
@@ -37,6 +39,7 @@ export const AUTOMATION_JOBS: { key: AutomationJob; title: string; prompt: strin
     sentence: "Email a reminder before an invoice is due, on the day, and when it's late",
     steps: [{ title: "Check open invoices", text: "Due within 3 days, due today, or 7 and 14 days late" }, { title: "Send reminders", text: "One email per stage, to the billing email on the invoice" }],
     live: true,
+    featured: true,
     words: /\b(invoices?|unpaid|overdue|payments?|owed?)\b/i,
   },
 ]
