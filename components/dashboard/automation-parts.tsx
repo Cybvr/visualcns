@@ -78,7 +78,7 @@ export function AutomationTemplateCard({ job, onUse, actionLabel = "Use", availa
   available?: boolean
 }) {
   return (
-    <Card className="h-full py-0">
+    <Card className="h-full bg-background py-0">
       <CardContent className="flex h-full items-center gap-3 p-4">
         <AutomationIcon job={job.key} />
         <div className="min-w-0 flex-1">
