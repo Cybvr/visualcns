@@ -20,7 +20,7 @@ import { AutomationActivity, AutomationAsk, AutomationIcon, automationSentence, 
 import { AutomationDetail } from "@/components/dashboard/automation-detail"
 import { CollectionView } from "@/components/dashboard/collection-view"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { AUTOMATION_STATES, automationState, jobFromRequest, lastRunLabel, type AutomationState } from "@/lib/automations"
+import { AUTOMATION_JOBS, AUTOMATION_STATES, automationState, jobFromRequest, lastRunLabel, type AutomationState } from "@/lib/automations"
 import { deleteProjectWithTasks, duplicateProject, getProject, isProjectArchived, renameProject, setProjectArchived, updateProject, type Project, type ProjectStatus } from "@/lib/projects"
 import { tsToMillis } from "@/lib/tasks"
 import { cn } from "@/lib/utils"
@@ -111,6 +111,11 @@ export default function AutopilotPage() {
   const [tab, setTab] = useState<(typeof TABS)[number][0]>("automations")
   const [stateFilter, setStateFilter] = useState<AutomationState | "all">("all")
   const shownProjects = stateFilter === "all" ? projects : projects.filter((project) => automationState(project) === stateFilter)
+  const tabCounts: Record<(typeof TABS)[number][0], number> = {
+    automations: projects.length,
+    templates: AUTOMATION_JOBS.length,
+    activity: projects.reduce((total, project) => total + (project.automationStats?.runs ?? 0), 0),
+  }
   const [busy, setBusy] = useState(false)
 
   async function handleDuplicate(project: Project) {
@@ -313,9 +318,10 @@ export default function AutopilotPage() {
                   role="tab"
                   aria-selected={tab === key}
                   onClick={() => setTab(key)}
-                  className={cn("-mb-px border-b-2 py-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring", tab === key ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}
+                  className={cn("-mb-px inline-flex items-center gap-2 border-b-2 py-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring", tab === key ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}
                 >
                   {label}
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-muted px-1.5 text-[11px] font-medium tabular-nums text-muted-foreground">{tabCounts[key]}</span>
                 </button>
               ))}
             </div>
