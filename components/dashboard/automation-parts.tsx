@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react"
 import { CircleAlert, CircleCheck, Clock, FileText, Plus, Search, Target, UsersRound, Volume1, Zap, type LucideIcon } from "lucide-react"
 
-import { Stats } from "@/components/company/sections/section-stats"
 import { Card, CardContent } from "@/components/ui/card"
 import { scheduleLabel } from "@/lib/automation-schedule"
 import { AUTOMATION_JOBS, AUTOMATION_STATES, RUN_STATUSES, automationJob, automationState, getAutomationRuns, lastRunLabel, type AutomationJob, type AutomationRun } from "@/lib/automations"
@@ -68,9 +67,18 @@ export function AutomationStats({ projects }: { projects: Project[] }) {
   return <StatTiles items={items} />
 }
 
-/** Three counts in a row. */
+/** Counts, one compact row each in three columns. */
 export function StatTiles({ items }: { items: { label: string; value: number; icon: LucideIcon }[] }) {
-  return <Stats className="mt-0" items={items.map(({ label, value }) => ({ label, value }))} />
+  return (
+    <dl className="grid grid-cols-3 gap-4">
+      {items.map(({ label, value }) => (
+        <div key={label} className="flex min-w-0 items-baseline justify-between gap-2">
+          <dt className="truncate text-sm text-muted-foreground">{label}</dt>
+          <dd className="shrink-0 text-base font-semibold tabular-nums text-foreground">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
 }
 
 /** Ready-made jobs to turn on. */
