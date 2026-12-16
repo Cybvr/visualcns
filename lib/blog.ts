@@ -164,6 +164,39 @@ export const blogPosts: BlogPost[] = [
     ],
   },
   {
+    slug: "find-the-right-email",
+    title: "A Great Lead Is Worth Nothing Without the Right Email",
+    excerpt: "VisualCNS now finds the work email of the person who decides, using Data Legion, the top-ranked email finder on Firecrawl.",
+    categories: ["Product"],
+    source: "VisualCNS",
+    author: "VisualCNS Editorial",
+    date: "December 16, 2026",
+    readTime: "2 min read",
+    url: "/blog/find-the-right-email",
+    image: "/blog/find-the-right-email.webp",
+    imageAlt: "A list of decision makers with their work emails and how sure each one is",
+    body: [
+      {
+        paragraphs: [
+          "You found a business that fits. You know who runs it. Then you hit the wall: you can't find their email, so you write to info@ and hope someone passes it on.",
+          "Most of the time, nobody does.",
+        ],
+      },
+      {
+        heading: "The right inbox, first try",
+        paragraphs: ["VisualCNS now looks up the work email of each decision maker with Data Legion, ranked first among more than 40 email finders on Firecrawl."],
+        list: [
+          "Get the founder's or owner's own email, not a general inbox",
+          "See how sure we are about each address",
+          "Fall back to the company's website when no personal email exists",
+        ],
+      },
+      {
+        paragraphs: ["Write to the person who decides. Find emails on VisualCNS."],
+      },
+    ],
+  },
+  {
     slug: "email-outreach-still-works",
     title: "Email Still Returns $36 for Every $1. Are You Sending Any?",
     excerpt: "Nobody buys from a business they've never heard from. Outreach in VisualCNS makes the first hello easy.",
