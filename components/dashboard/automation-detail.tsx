@@ -1,6 +1,6 @@
 "use client"
 
-import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from "react"
+import { Fragment, useEffect, useState, type ReactNode } from "react"
 import { ArrowRight, CalendarClock, ChevronDown, CircleAlert, CircleCheck, Copy, ListChecks, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -11,7 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Textarea } from "@/components/ui/textarea"
+import { useCompanyNgai } from "@/components/company/ngai-panel"
 import { nextRun, scheduleLabel, WEEKDAYS } from "@/lib/automation-schedule"
 import { AUTOMATION_JOBS, automationJob, automationState, RUN_STATUSES, type AutomationRun } from "@/lib/automations"
 import { renameProject, updateProject, type Project } from "@/lib/projects"
@@ -34,6 +34,12 @@ export function AutomationDetail({ project, companyId, canEdit, tab: requestedTa
   onApprove: () => void
   running: boolean
 }) {
+  const ngai = useCompanyNgai()
+  const setNgaiOpen = ngai?.setOpen
+  useEffect(() => {
+    setNgaiOpen?.(true)
+  }, [project.id, setNgaiOpen])
+
   const tabs: [DetailTab, string][] = [["details", "Details"], ["activity", "Activity"]]
   const tab: DetailTab = requestedTab === "activity" ? "activity" : "details"
   const stats = project.automationStats
@@ -62,18 +68,20 @@ export function AutomationDetail({ project, companyId, canEdit, tab: requestedTa
     <div className="mt-5 space-y-5 pb-8">
       <div className="flex flex-wrap items-center gap-2">
         {canEdit ? (
-          <input
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            onBlur={() => void saveTitle()}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur() }
-              else if (event.key === "Escape") { setTitle(project.title); event.currentTarget.blur() }
-            }}
-            aria-label="Automation name"
-            title="Click to rename"
-            className="w-auto min-w-0 max-w-full border-b border-transparent bg-transparent p-0 text-lg font-semibold leading-7 tracking-tight text-foreground outline-none hover:border-input focus-visible:border-foreground [field-sizing:content]"
-          />
+          <h1 className="min-w-0 text-lg font-semibold leading-7 tracking-tight text-foreground">
+            <input
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              onBlur={() => void saveTitle()}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur() }
+                else if (event.key === "Escape") { setTitle(project.title); event.currentTarget.blur() }
+              }}
+              aria-label="Automation name"
+              title="Click to rename"
+              className="w-auto min-w-0 max-w-full border-b border-transparent bg-transparent p-0 font-semibold tracking-tight text-foreground outline-none hover:border-input focus-visible:border-foreground [field-sizing:content]"
+            />
+          </h1>
         ) : (
           <h1 className="text-lg font-semibold tracking-tight text-foreground">{project.title}</h1>
         )}
@@ -122,9 +130,9 @@ export function AutomationDetail({ project, companyId, canEdit, tab: requestedTa
 
 function Block({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section>
+    <section className="border-b border-border pb-5 last:border-b-0">
       <div className="mb-2 flex min-h-8 items-center justify-between gap-3"><h3 className="text-sm font-medium text-foreground">{title}</h3>{action}</div>
-      <div className="rounded-lg border border-border p-4 text-sm">{children}</div>
+      <div className="text-sm">{children}</div>
     </section>
   )
 }
@@ -274,11 +282,8 @@ function Option({ label, hint, checked, onChange }: { label: string; hint: strin
 function Settings({ project, onPatched }: { project: Project; onPatched: (patch: Partial<Project>) => void }) {
   const { user } = useAuth()
   const saved = project.automation
-  const [description, setDescription] = useState(project.description ?? "")
   const [jobKey, setJobKey] = useState<string>(saved?.job ?? "")
   const job = AUTOMATION_JOBS.find((item) => item.key === jobKey)
-  // An automation with no working job opens as Paused, so choosing one doesn't also turn it on.
-  const [active, setActive] = useState(automationState(project) !== "setup" && project.status === "in-progress")
   const [manual, setManual] = useState(saved?.manual === true)
   const [days, setDays] = useState<number[]>(saved?.days?.length ? saved.days : WEEKDAYS.map((item) => item.day))
   const [approval, setApproval] = useState(saved?.approval === true)
@@ -286,18 +291,15 @@ function Settings({ project, onPatched }: { project: Project; onPatched: (patch:
   const [notifyFailure, setNotifyFailure] = useState(saved?.notifyFailure !== false)
   const [notifySuccess, setNotifySuccess] = useState(saved?.notifySuccess === true)
   const [saving, setSaving] = useState(false)
-  const on = active && Boolean(job?.live)
   const valid = manual || days.length > 0
 
-  async function save(event: FormEvent) {
+  async function save(event: { preventDefault: () => void }) {
     event.preventDefault()
     if (!valid || saving) return
     setSaving(true)
     try {
       const patch: Partial<Project> = {
-        description: description.trim(),
-        // Saving as Paused keeps a stopped automation stopped.
-        status: on ? "in-progress" : project.status === "done" ? "done" : project.status === "review" ? "review" : "on-hold",
+        ...(project.status === "in-progress" && !job?.live ? { status: "on-hold" as const } : {}),
         automation: {
           ...(job ? { job: job.key } : {}),
           manual, days, approval, retry, notifyFailure, notifySuccess,
@@ -329,23 +331,6 @@ function Settings({ project, onPatched }: { project: Project; onPatched: (patch:
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="automation-instructions">Instructions</Label>
-            <Textarea id="automation-instructions" rows={3} value={description} placeholder={job?.sentence} onChange={(event) => setDescription(event.target.value)} />
-            <p className="text-muted-foreground">A note for your team. It doesn&apos;t change what the job does.</p>
-          </div>
-          <fieldset>
-            <legend className="text-sm font-medium">Status</legend>
-            <div className="mt-2 flex gap-5">
-              {[true, false].map((value) => (
-                <label key={String(value)} className={cn("flex items-center gap-2", value && !job?.live ? "text-muted-foreground" : "cursor-pointer")}>
-                  <input type="radio" name="automation-status" className="size-4 accent-primary" checked={on === value} disabled={value && !job?.live} onChange={() => setActive(value)} />
-                  {value ? "Active" : "Paused"}
-                </label>
-              ))}
-            </div>
-            {!job?.live && <p className="mt-2 text-muted-foreground">{job ? "This job isn't available yet, so it can't be turned on." : "Choose a job to turn this on."}</p>}
-          </fieldset>
         </div>
       </Block>
       <Block title="Trigger">
