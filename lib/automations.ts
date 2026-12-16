@@ -6,10 +6,10 @@ import type { Project } from "./projects"
 /*
  * Autopilot: an automation is a project record with a job to do. The job says
  * what it does, the project's status says whether it is on, and the daily job
- * (app/api/cron/invoice-reminders) or Run now runs it and writes down what happened.
+ * or Run now runs it and writes down what happened.
  */
 
-export type AutomationJob = "invoice-reminders" | "social-posts" | "customer-follow-ups" | "find-leads" | "run-ads"
+export type AutomationJob = "social-posts" | "customer-follow-ups" | "find-leads" | "run-ads"
 
 export const AUTOMATION_CATEGORIES = ["Billing", "Customers", "Marketing", "Sales"] as const
 export type AutomationCategory = (typeof AUTOMATION_CATEGORIES)[number]
@@ -38,17 +38,6 @@ export const AUTOMATION_JOBS: { key: AutomationJob; title: string; prompt: strin
     words: /\b(follow|customers?|leads?|repl(y|ied|ies))\b/i,
   },
   {
-    key: "invoice-reminders",
-    title: "Invoice reminders",
-    prompt: "Send invoice reminders",
-    sentence: "Email a reminder before an invoice is due, on the day, and after it's late",
-    category: "Billing",
-    steps: [{ title: "Check open invoices", text: "Due within 3 days, due today, or 7 and 14 days late" }, { title: "Send reminders", text: "One email per stage, to the billing email on the invoice" }],
-    live: true,
-    featured: true,
-    words: /\b(invoices?|unpaid|overdue|payments?|owed?)\b/i,
-  },
-  {
     key: "find-leads",
     title: "Find leads",
     prompt: "Find leads for my business",
@@ -72,7 +61,7 @@ export const AUTOMATION_JOBS: { key: AutomationJob; title: string; prompt: strin
   },
 ]
 
-/** The job a request describes. Invoices win over the broader words, e.g. "follow up on unpaid invoices". */
+/** The job a request describes. */
 export function jobFromRequest(request: string): AutomationJob | undefined {
   return [...AUTOMATION_JOBS].reverse().find((job) => job.words.test(request))?.key
 }
@@ -83,12 +72,12 @@ export function automationJob(project: Pick<Project, "automation">) {
 
 /**
  * What an automation can work on. Each type has one job, so choosing the type
- * chooses what happens to it. Products have no job yet.
+ * chooses what happens to it. Invoices and products have no job yet.
  */
 export const AUTOMATION_CONTENT = {
   posts: { label: "Social media posts", plural: "posts", singular: "post", job: "social-posts" },
   customers: { label: "Customers", plural: "customers", singular: "customer", job: "customer-follow-ups" },
-  invoices: { label: "Invoices", plural: "invoices", singular: "invoice", job: "invoice-reminders" },
+  invoices: { label: "Invoices", plural: "invoices", singular: "invoice", job: undefined },
   products: { label: "Products", plural: "products", singular: "product", job: undefined },
   ads: { label: "Ads", plural: "ads", singular: "ad", job: "run-ads" },
   audiences: { label: "Audiences", plural: "audiences", singular: "audience", job: "find-leads" },

@@ -26,8 +26,8 @@ type Surface = "client_portal" | "platform_dashboard"
 type AgentBody = { messages?: ChatMessage[]; firstName?: string; surface?: Surface; companyContext?: { id?: string; name?: string }; campaignContext?: { id?: string; title?: string }; documentContext?: { id?: string; title?: string }; invoiceContext?: { id?: string; title?: string }; automationContext?: AutomationChatContext; conversationId?: string }
 /** An automation the chat is open inside, with what it can do and use, sent by its page. */
 type AutomationChatContext = { id?: string; title?: string; setup?: string; jobs?: { key?: string; title?: string; sentence?: string; live?: boolean }[]; contentLabel?: string; items?: { id?: string; title?: string }[] }
-const AUTOMATION_JOB_KEYS = ["invoice-reminders", "social-posts", "customer-follow-ups", "find-leads", "run-ads"]
-const AUTOMATION_CONTENT_FOR_JOB: Record<string, string> = { "social-posts": "posts", "customer-follow-ups": "customers", "invoice-reminders": "invoices", "run-ads": "ads", "find-leads": "audiences" }
+const AUTOMATION_JOB_KEYS = ["social-posts", "customer-follow-ups", "find-leads", "run-ads"]
+const AUTOMATION_CONTENT_FOR_JOB: Record<string, string> = { "social-posts": "posts", "customer-follow-ups": "customers", "run-ads": "ads", "find-leads": "audiences" }
 
 function adminServices() {
   const app = getApps()[0] ?? initializeApp({

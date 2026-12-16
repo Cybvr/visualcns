@@ -1,20 +1,19 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { CircleAlert, CircleCheck, FileText, Plus, Search, Target, UsersRound, Volume1, Zap, type LucideIcon } from "lucide-react"
+import { CircleAlert, CircleCheck, Plus, Search, Target, UsersRound, Volume1, Zap, type LucideIcon } from "lucide-react"
 
 import { Card, CardContent } from "@/components/ui/card"
 import { AUTOMATION_JOBS, AUTOMATION_STATES, RUN_STATUSES, automationJob, automationState, watchAutomationRuns, lastRunLabel, type AutomationJob, type AutomationRun } from "@/lib/automations"
 import type { Project } from "@/lib/projects"
 import { cn } from "@/lib/utils"
 
-const JOB_ICONS: Record<AutomationJob, LucideIcon> = { "invoice-reminders": FileText, "social-posts": Volume1, "customer-follow-ups": UsersRound, "find-leads": Search, "run-ads": Target }
+const JOB_ICONS: Record<AutomationJob, LucideIcon> = { "social-posts": Volume1, "customer-follow-ups": UsersRound, "find-leads": Search, "run-ads": Target }
 
 // No dark: versions. The dashboard panel is always light, even when the app theme is dark.
 const JOB_COLORS: Record<AutomationJob, string> = {
   "social-posts": "bg-[#EAF2FE] text-[#3B82F6]",
   "customer-follow-ups": "bg-[#F1ECFE] text-[#8B5CF6]",
-  "invoice-reminders": "bg-[#FEF6E0] text-[#C98A00]",
   "find-leads": "bg-[#E4F8FB] text-[#0EA5C4]",
   "run-ads": "bg-[#FDECEF] text-[#E5486B]",
 }
@@ -23,9 +22,10 @@ const JOB_COLORS: Record<AutomationJob, string> = {
 const ORDERED_JOBS = [...AUTOMATION_JOBS].sort((a, b) => Number(b.live) - Number(a.live))
 
 export function AutomationIcon({ job, hoverPlus = false }: { job?: AutomationJob; hoverPlus?: boolean }) {
-  const Icon = job ? JOB_ICONS[job] : Zap
+  // Old automations can still carry a job that no longer exists.
+  const Icon = (job && JOB_ICONS[job]) || Zap
   return (
-    <span className={cn("relative flex size-10 shrink-0 items-center justify-center rounded-xl", job ? JOB_COLORS[job] : "bg-muted text-foreground")}>
+    <span className={cn("relative flex size-10 shrink-0 items-center justify-center rounded-xl", (job && JOB_COLORS[job]) || "bg-muted text-foreground")}>
       <Icon className={cn("size-4 transition-opacity", hoverPlus && "group-hover:opacity-0")} aria-hidden="true" />
       {hoverPlus && <Plus className="absolute inset-0 m-auto size-4 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />}
     </span>

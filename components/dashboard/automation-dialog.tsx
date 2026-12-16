@@ -73,7 +73,7 @@ export function AutomationSetup({ draft, company, onClose, onSaved }: {
             </Select>
             {job && (
               <p className="text-sm text-muted-foreground">
-                {job.sentence}.{job.live ? ` Reminders go to the billing email on ${company.name}'s invoices.` : " This can't run yet, so it will be saved but not turned on."}
+                {job.sentence}.{job.live ? "" : " This can't run yet, so it will be saved but not turned on."}
               </p>
             )}
           </div>
