@@ -12,7 +12,7 @@ import {
   Timestamp,
 } from "firebase/firestore"
 import { db } from "./firebase"
-import type { AutomationJob } from "./automations"
+import type { AutomationContentType, AutomationJob } from "./automations"
 import type { CampaignBrief } from "./campaign-brief"
 import {
   createTask,
@@ -102,6 +102,11 @@ export interface Project {
   /** The job this does on Autopilot. Without one it is listed but never runs. */
   automation?: {
     job?: AutomationJob
+    /**
+     * What it works on. Without ids it covers everything of that type; an empty list covers nothing.
+     * Ids only, never names, since this record is public.
+     */
+    content?: { type: AutomationContentType; ids?: string[] }
     /** Runs only when someone presses Run now. Otherwise it follows its days. */
     manual?: boolean
     /** Weekdays it runs on, 0 for Sunday, in timeZone. Empty means every day. */

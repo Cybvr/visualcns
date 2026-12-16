@@ -81,6 +81,28 @@ export function automationJob(project: Pick<Project, "automation">) {
   return AUTOMATION_JOBS.find((job) => job.key === project.automation?.job)
 }
 
+/**
+ * What an automation can work on. Each type has one job, so choosing the type
+ * chooses what happens to it. Products have no job yet.
+ */
+export const AUTOMATION_CONTENT = {
+  posts: { label: "Social media posts", plural: "posts", singular: "post", job: "social-posts" },
+  customers: { label: "Customers", plural: "customers", singular: "customer", job: "customer-follow-ups" },
+  invoices: { label: "Invoices", plural: "invoices", singular: "invoice", job: "invoice-reminders" },
+  products: { label: "Products", plural: "products", singular: "product", job: undefined },
+  ads: { label: "Ads", plural: "ads", singular: "ad", job: "run-ads" },
+  audiences: { label: "Audiences", plural: "audiences", singular: "audience", job: "find-leads" },
+} as const satisfies Record<string, { label: string; plural: string; singular: string; job: AutomationJob | undefined }>
+
+export type AutomationContentType = keyof typeof AUTOMATION_CONTENT
+
+/** The type an automation works on: the saved one, or the one its job is about. */
+export function automationContentType(project: Pick<Project, "automation">): AutomationContentType {
+  const types = Object.keys(AUTOMATION_CONTENT) as AutomationContentType[]
+  const job = project.automation?.job
+  return project.automation?.content?.type ?? (job && types.find((type) => AUTOMATION_CONTENT[type].job === job)) ?? "posts"
+}
+
 export type AutomationState = "active" | "attention" | "not-started" | "paused" | "stopped" | "setup"
 
 export const AUTOMATION_STATES: Record<AutomationState, { label: string; dot: string }> = {

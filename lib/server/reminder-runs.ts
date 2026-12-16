@@ -153,7 +153,9 @@ const reminders = (count: number) => `${count} ${count === 1 ? "reminder" : "rem
 export async function runReminderAutomation(db: Firestore, automation: DocumentSnapshot, rows: InvoiceRow[], sender: Sender, trigger: AutomationRun["trigger"]) {
   const started = Date.now()
   const settings = (automation.get("automation") ?? {}) as NonNullable<Project["automation"]>
-  const due = rows.filter((row) => dueStage(row))
+  // Only the invoices chosen for it, when some were.
+  const chosen = settings.content?.type === "invoices" ? settings.content.ids : undefined
+  const due = rows.filter((row) => (!chosen || chosen.includes(row.invoice.id)) && dueStage(row))
   const waiting = trigger === "scheduled" && settings.approval === true ? due.length : 0
   let sent = 0
   const problems = new Set<string>()

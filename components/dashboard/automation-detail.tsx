@@ -5,6 +5,7 @@ import { CalendarClock, ChevronDown, CircleAlert, CircleCheck, Copy, ListChecks,
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
+import { AutomationContentPicker } from "@/components/dashboard/automation-content"
 import { AutomationStatus, RunStatus, runDate, StatTiles, useAutomationRuns } from "@/components/dashboard/automation-parts"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -13,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useCompanyNgai } from "@/components/company/ngai-panel"
 import { hourLabel, nextRun, scheduleTime, WEEKDAYS } from "@/lib/automation-schedule"
-import { automationJob, automationState, RUN_STATUSES, type AutomationRun } from "@/lib/automations"
+import { AUTOMATION_CONTENT, AUTOMATION_JOBS, automationContentType, automationJob, automationState, RUN_STATUSES, type AutomationRun } from "@/lib/automations"
 import { renameProject, updateProject, type Project } from "@/lib/projects"
 import { cn } from "@/lib/utils"
 
@@ -115,10 +116,7 @@ export function AutomationDetail({ project, companyId, canEdit, tab: requestedTa
         ))}
       </div>
       {tab === "details" && (canEdit ? (
-        <div className="space-y-5">
-          <JobActions job={automationJob(project)} />
-          <Settings key={`${project.id}-${project.status}`} project={project} onPatched={onPatched} />
-        </div>
+        <Settings key={`${project.id}-${project.status}`} project={project} companyId={companyId} onPatched={onPatched} />
       ) : (
         <Overview project={project} onTab={onTab} />
       ))}
@@ -130,7 +128,7 @@ export function AutomationDetail({ project, companyId, canEdit, tab: requestedTa
 function Block({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
     <section className="border-b border-border pb-5 last:border-b-0">
-      <div className="mb-2 flex min-h-8 items-center justify-between gap-3"><h3 className="text-sm font-medium text-foreground">{title}</h3>{action}</div>
+      <div className="mb-2 flex min-h-8 items-center justify-between gap-3"><h3 className="text-base font-semibold tracking-tight text-foreground">{title}</h3>{action}</div>
       <div className="text-sm">{children}</div>
     </section>
   )
@@ -149,6 +147,9 @@ function Overview({ project, onTab }: { project: Project; onTab: (tab: DetailTab
         <Block title="Job"><p className="text-muted-foreground">No job chosen, so this doesn&apos;t run.</p></Block>
       ) : (
         <>
+          <Block title="Works on">
+            <p>{project.automation?.content?.ids ? `${project.automation.content.ids.length} selected ${AUTOMATION_CONTENT[automationContentType(project)].plural}` : `All ${AUTOMATION_CONTENT[automationContentType(project)].plural}`}</p>
+          </Block>
           <JobActions job={job} />
           <Block title="Trigger">
             {job.live ? (
@@ -268,10 +269,13 @@ function Option({ label, hint, checked, onChange }: { label: string; hint: strin
   )
 }
 
-function Settings({ project, onPatched }: { project: Project; onPatched: (patch: Partial<Project>) => void }) {
+function Settings({ project, companyId, onPatched }: { project: Project; companyId: string; onPatched: (patch: Partial<Project>) => void }) {
   const { user } = useAuth()
   const saved = project.automation
-  const job = automationJob(project)
+  const savedType = automationContentType(project)
+  const [content, setContent] = useState<{ type: typeof savedType; ids?: string[] }>({ type: savedType, ids: saved?.content?.ids })
+  const { job: contentJob, plural } = AUTOMATION_CONTENT[content.type]
+  const job = AUTOMATION_JOBS.find((item) => item.key === contentJob)
   const [manual, setManual] = useState(saved?.manual === true)
   const [days, setDays] = useState<number[]>(saved?.days?.length ? saved.days : WEEKDAYS.map((item) => item.day))
   const [{ hour, timeZone }, setTime] = useState(() => scheduleTime(saved))
@@ -288,14 +292,16 @@ function Settings({ project, onPatched }: { project: Project; onPatched: (patch:
     setSaving(true)
     const before = scheduleTime(saved)
     const beforeDays = saved?.days?.length ? saved.days : WEEKDAYS.map((item) => item.day)
-    const rescheduled = manual !== (saved?.manual === true) || hour !== before.hour
+    // A different job also waits for the next start time.
+    const rescheduled = saved?.job !== job?.key || manual !== (saved?.manual === true) || hour !== before.hour
       || days.length !== beforeDays.length || days.some((day) => !beforeDays.includes(day))
     const activeFrom = rescheduled ? new Date().toISOString() : saved?.activeFrom
     try {
       const patch: Partial<Project> = {
         ...(project.status === "in-progress" && !job?.live ? { status: "on-hold" as const } : {}),
         automation: {
-          ...(saved?.job ? { job: saved.job } : {}),
+          ...(job ? { job: job.key } : {}),
+          content: { type: content.type, ...(content.ids ? { ids: content.ids } : {}) },
           manual, days, hour, timeZone, approval, retry, notifyFailure, notifySuccess,
           ...(activeFrom ? { activeFrom } : {}),
           // Alerts go to whoever saved these settings last.
@@ -315,6 +321,17 @@ function Settings({ project, onPatched }: { project: Project; onPatched: (patch:
 
   return (
     <form onSubmit={save} className="space-y-5">
+      <Block title="Works on">
+        <AutomationContentPicker
+          companyId={companyId}
+          type={content.type}
+          ids={content.ids}
+          onType={(type) => setContent({ type })}
+          onIds={(ids) => setContent({ type: content.type, ids })}
+        />
+        {!job?.live && <p className="mt-3 text-muted-foreground">Automations can&apos;t work on {plural} yet. You can save your setup, and it won&apos;t run until that&apos;s ready.</p>}
+      </Block>
+      <JobActions key={job?.key} job={job} />
       <Block title="Trigger">
         <div className="space-y-4">
           <div className="space-y-1.5">
