@@ -48,7 +48,7 @@ export function AutomationStatus({ project }: { project: Project }) {
 export function AutomationAsk({ onUse }: { onUse: (template: string) => void }) {
   return (
     <section aria-label="Start from a template" className="w-full">
-      <div className="grid w-full gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid w-full grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
         {AUTOMATION_TEMPLATES.filter((template) => STARTERS.includes(template.key)).map((template) => (
           <AutomationTemplateCard key={template.key} template={template} onUse={() => onUse(template.key)} />
         ))}
@@ -89,7 +89,7 @@ export function AutomationTemplates({ onUse }: { onUse?: (template: string) => v
       {AUTOMATION_GROUPS.map((group) => (
         <section key={group} aria-labelledby={`templates-${group}`}>
           <h3 id={`templates-${group}`} className="mb-2 text-sm font-semibold text-foreground">{group}</h3>
-          <ol className="grid gap-x-8 gap-y-1 md:grid-cols-3">
+          <ol className="grid grid-cols-1 gap-x-8 gap-y-1 md:grid-cols-3">
             {AUTOMATION_TEMPLATES.filter((template) => template.group === group).map((template) => (
               <li key={template.key}><AutomationTemplateRow template={template} onUse={onUse ? () => onUse(template.key) : undefined} /></li>
             ))}
@@ -106,7 +106,7 @@ function AutomationTemplateRow({ template, onUse }: { template: AutomationTempla
       <AutomationIcon template={template.key} hoverPlus={Boolean(onUse)} />
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold text-foreground">{template.title}</span>
-        <span className="mt-0.5 block truncate text-sm text-muted-foreground">{template.description}</span>
+        <span className="mt-0.5 block text-sm text-muted-foreground [overflow-wrap:anywhere] md:truncate">{template.description}</span>
       </span>
     </>
   )

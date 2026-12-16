@@ -395,7 +395,7 @@ export default function AutopilotPage() {
             </section>
           ))}
           <div className="space-y-5">
-            <div role="tablist" aria-label="Autopilot" className="flex gap-5 border-b border-border">
+            <div role="tablist" aria-label="Autopilot" className="flex flex-wrap gap-x-3 sm:gap-x-5 border-b border-border">
               {TABS.map(([key, label]) => (
                 <button
                   key={key}
@@ -403,7 +403,7 @@ export default function AutopilotPage() {
                   role="tab"
                   aria-selected={tab === key}
                   onClick={() => setTab(key)}
-                  className={cn("-mb-px inline-flex items-center gap-2 border-b-2 py-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring", tab === key ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}
+                  className={cn("-mb-px inline-flex items-center gap-1 sm:gap-2 border-b-2 py-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring", tab === key ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}
                 >
                   {label}
                   <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-muted px-1.5 text-[11px] font-medium tabular-nums text-muted-foreground">{tabCounts[key]}</span>
