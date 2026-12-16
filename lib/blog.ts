@@ -36,6 +36,8 @@ export const blogPosts: BlogPost[] = [
     date: "December 16, 2026",
     readTime: "2 min read",
     url: "/blog/stop-switching-apps-ask-ngai",
+    image: "/blog/stop-switching-apps-ask-ngai.webp",
+    imageAlt: "Ngai drafting an invoice in chat",
     body: [
       {
         paragraphs: [
@@ -68,6 +70,8 @@ export const blogPosts: BlogPost[] = [
     date: "December 16, 2026",
     readTime: "2 min read",
     url: "/blog/hand-your-routine-work-to-autopilot",
+    image: "/blog/hand-your-routine-work-to-autopilot.webp",
+    imageAlt: "An Autopilot task that writes welcome notes every Monday",
     body: [
       {
         paragraphs: [
@@ -102,6 +106,8 @@ export const blogPosts: BlogPost[] = [
     date: "December 16, 2026",
     readTime: "2 min read",
     url: "/blog/reach-your-leads-first",
+    image: "/blog/reach-your-leads-first.webp",
+    imageAlt: "A list of leads with scores",
     body: [
       {
         paragraphs: [
@@ -133,6 +139,8 @@ export const blogPosts: BlogPost[] = [
     date: "December 16, 2026",
     readTime: "2 min read",
     url: "/blog/email-outreach-still-works",
+    image: "/blog/email-outreach-still-works.webp",
+    imageAlt: "An intro email drafted by Ngai",
     body: [
       {
         paragraphs: [
@@ -164,6 +172,8 @@ export const blogPosts: BlogPost[] = [
     date: "December 16, 2026",
     readTime: "2 min read",
     url: "/blog/answer-customers-faster",
+    image: "/blog/answer-customers-faster.webp",
+    imageAlt: "A customer email next to their last order",
     body: [
       {
         paragraphs: [
@@ -192,6 +202,8 @@ export const blogPosts: BlogPost[] = [
     date: "December 16, 2026",
     readTime: "2 min read",
     url: "/blog/show-up-every-week",
+    image: "/blog/show-up-every-week.webp",
+    imageAlt: "A week of social posts on a calendar",
     body: [
       {
         paragraphs: [
@@ -223,6 +235,8 @@ export const blogPosts: BlogPost[] = [
     date: "December 16, 2026",
     readTime: "2 min read",
     url: "/blog/look-like-yourself-everywhere",
+    image: "/blog/look-like-yourself-everywhere.webp",
+    imageAlt: "A brand kit with logo colours and fonts",
     body: [
       {
         paragraphs: [
@@ -251,6 +265,8 @@ export const blogPosts: BlogPost[] = [
     date: "December 16, 2026",
     readTime: "2 min read",
     url: "/blog/own-your-online-store",
+    image: "/blog/own-your-online-store.webp",
+    imageAlt: "A product card with a new order",
     body: [
       {
         paragraphs: [
@@ -282,6 +298,8 @@ export const blogPosts: BlogPost[] = [
     date: "December 16, 2026",
     readTime: "2 min read",
     url: "/blog/get-paid-on-time",
+    image: "/blog/get-paid-on-time.webp",
+    imageAlt: "A paid invoice next to an overdue one",
     body: [
       {
         paragraphs: [
@@ -313,6 +331,8 @@ export const blogPosts: BlogPost[] = [
     date: "December 16, 2026",
     readTime: "2 min read",
     url: "/blog/your-website-is-your-first-impression",
+    image: "/blog/your-website-is-your-first-impression.webp",
+    imageAlt: "A small business website on its own domain",
     body: [
       {
         paragraphs: [
