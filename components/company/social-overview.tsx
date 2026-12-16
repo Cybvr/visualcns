@@ -9,7 +9,6 @@ import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage, useSectionCount } from "@/components/company/company-page-context"
 import { formatWhen, PlatformPreviews, PublishPostDialog } from "@/components/company/publish-post-dialog"
 import { postLabel, postMediaType } from "@/components/dashboard/campaign-creatives"
-import { SocialIcon } from "@/components/company/social-icon"
 import { CollectionView } from "@/components/dashboard/collection-view"
 import { PostCard as QueuePostCard } from "@/components/dashboard/post-card"
 import { SocialPostDialog } from "@/components/social/social-post-editor"
@@ -191,7 +190,6 @@ export function SocialOverview() {
   )
   useSectionCount(loaded ? allPosts.length : null)
   const postNumbers = new Map(numbers.posts.map((item) => [item.creativeId, item]))
-  const accountNumbers = new Map(numbers.accounts.map((item) => [item.id, item]))
   const accounts = (info?.accounts ?? []).filter((account) => account.status !== "disconnected")
   const canEdit = info?.role === "manager"
   const canReview = info?.role === "client"
@@ -337,33 +335,6 @@ export function SocialOverview() {
           Posting isn&apos;t switched on yet. You can still write posts.
         </p>
       ) : null}
-
-      {accounts.length > 0 && (
-        <section aria-label="Accounts" className="grid gap-3 sm:grid-cols-2">
-          {accounts.map((account) => {
-            const found = accountNumbers.get(account.id)
-            const stat = (value: number | null | undefined, label: string) => (
-              <div>
-                <p className="text-xl font-semibold tabular-nums" title={value == null ? found?.problem : undefined}>{typeof value === "number" ? compact.format(value) : "—"}</p>
-                <p className="text-sm text-muted-foreground">{label}</p>
-              </div>
-            )
-            return (
-              <div key={account.id} className="rounded-xl border border-border p-4">
-                <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
-                  <SocialIcon platform={account.platform} />
-                  <span className="truncate">{account.username ? `@${account.username.replace(/^@/, "")}` : account.name || platformLabel(account.platform)}</span>
-                </p>
-                <div className="mt-4 grid grid-cols-3 gap-2">
-                  {stat(found?.posts, "posts")}
-                  {stat(found?.followers, "followers")}
-                  {stat(found?.following, "following")}
-                </div>
-              </div>
-            )
-          })}
-        </section>
-      )}
 
       <section aria-label="Posts">
         {/* Nothing posted and nothing connected: accounts connect from Plugins. */}
