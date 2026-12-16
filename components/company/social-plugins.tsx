@@ -8,16 +8,24 @@ import { toast } from "sonner"
 
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { GoogleBusinessLogo } from "@/components/company/google-business-logo"
-import { DisconnectDialog, PluginError, PluginRow } from "@/components/company/plugin-row"
+import { ConnectButton, DisconnectDialog, PluginError, PluginLoading, PluginRow } from "@/components/company/plugin-row"
 import { SocialIcon } from "@/components/company/social-icon"
 import { Button } from "@/components/ui/button"
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
-import { Skeleton } from "@/components/ui/skeleton"
 import { platformLabel, type GoogleLocationChoice, type SocialAccount } from "@/lib/social"
 import { useSocialAccounts, useSocialRequest } from "@/lib/social-client"
 
 /** Always offered, in this order. An account already connected on any other platform still gets a row. */
 const PLATFORMS = ["google", "instagram", "facebook", "linkedin", "twitter"]
+
+/** What each one does, shown until it's connected. */
+const DESCRIPTIONS: Record<string, string> = {
+  google: "Manage your listing and reviews",
+  instagram: "Post and track your followers",
+  facebook: "Post and see how your page is doing",
+  linkedin: "Post and see your page stats",
+  twitter: "Post and track your followers",
+}
 
 /** What the sign-in sent back, in ?social= on the return address. "choose" shows the choice instead. */
 const RETURN_ERRORS: Record<string, string> = {
@@ -80,8 +88,8 @@ export function SocialPlugins() {
     }
   }
 
-  if (loading && !info) return <li className="py-4"><Skeleton className="h-10 w-full" /></li>
-  if (error) return <PluginError error={error} onRetry={() => void reload()} />
+  if (loading && !info) return <>{PLATFORMS.map((platform) => <PluginLoading key={platform} slot={platform} />)}</>
+  if (error) return <PluginError slot="instagram" error={error} onRetry={() => void reload()} />
 
   const accounts = info?.accounts ?? []
   const platforms = [...new Set([...PLATFORMS, ...accounts.map((account) => account.platform)])]
@@ -101,17 +109,18 @@ export function SocialPlugins() {
         return (
           <PluginRow
             key={account?.id ?? platform}
+            slot={platform}
             icon={google ? <GoogleBusinessLogo className="size-6" /> : <SocialIcon platform={platform} className="size-5" />}
             iconClassName="bg-muted"
             name={platformLabel(platform)}
             detail={account
-              ? [account.name, handle].filter(Boolean).join(" · ") || "Account connected"
-              : google ? "Show your Google listing, reviews and photos." : "Post from here and see your followers."}
-            status={account ? { label: active ? "Connected" : "Needs reconnecting", ok: active } : undefined}
+              ? handle || account.name || "Account connected"
+              : DESCRIPTIONS[platform] ?? "Post and track your followers"}
+            status={account ? { label: active ? "On" : "Needs reconnecting", ok: active } : undefined}
             busy={busy}
             action={!info?.configured
-              ? <span className="text-xs text-muted-foreground">Not available yet.</span>
-              : !active && <Button type="button" size="sm" disabled={busy} onClick={() => void connect(platform)}>{account ? "Reconnect" : "Connect"}</Button>}
+              ? <span className="text-sm text-muted-foreground">Not available yet</span>
+              : !active && <ConnectButton busy={busy} onClick={() => void connect(platform)}>{account ? "Reconnect" : "Connect"}</ConnectButton>}
             menu={account && <>
               <DropdownMenuItem asChild><Link href={sectionHref(google ? "business" : "social")}>{google ? "View listing" : "View posts"}</Link></DropdownMenuItem>
               {active && <DropdownMenuItem onSelect={() => void connect(platform)}>{google ? "Reconnect" : "Connect another account"}</DropdownMenuItem>}
