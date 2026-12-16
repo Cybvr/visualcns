@@ -6,18 +6,21 @@ import { CircleAlert, CircleCheck, FileText, Search, Target, UsersRound, Volume1
 import { Stats } from "@/components/company/sections/section-stats"
 import { buttonVariants } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { AUTOMATION_JOBS, AUTOMATION_STATES, RUN_STATUSES, automationJob, automationState, getAutomationRuns, lastRunLabel, type AutomationJob, type AutomationRun } from "@/lib/automations"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Input } from "@/components/ui/input"
+import { AUTOMATION_CATEGORIES, AUTOMATION_JOBS, AUTOMATION_STATES, RUN_STATUSES, automationJob, automationState, getAutomationRuns, lastRunLabel, type AutomationCategory, type AutomationJob, type AutomationRun } from "@/lib/automations"
 import type { Project } from "@/lib/projects"
 import { cn } from "@/lib/utils"
 
 const JOB_ICONS: Record<AutomationJob, LucideIcon> = { "invoice-reminders": FileText, "social-posts": Volume1, "customer-follow-ups": UsersRound, "find-leads": Search, "run-ads": Target }
 
+// No dark: versions. The dashboard panel is always light, even when the app theme is dark.
 const JOB_COLORS: Record<AutomationJob, string> = {
-  "social-posts": "bg-[#EAF2FE] text-[#3B82F6] dark:bg-blue-950/40 dark:text-blue-400",
-  "customer-follow-ups": "bg-[#F1ECFE] text-[#8B5CF6] dark:bg-violet-950/40 dark:text-violet-400",
-  "invoice-reminders": "bg-[#FEF6E0] text-[#C98A00] dark:bg-amber-950/40 dark:text-amber-400",
-  "find-leads": "bg-[#E4F8FB] text-[#0EA5C4] dark:bg-cyan-950/40 dark:text-cyan-400",
-  "run-ads": "bg-[#FDECEF] text-[#E5486B] dark:bg-rose-950/40 dark:text-rose-400",
+  "social-posts": "bg-[#EAF2FE] text-[#3B82F6]",
+  "customer-follow-ups": "bg-[#F1ECFE] text-[#8B5CF6]",
+  "invoice-reminders": "bg-[#FEF6E0] text-[#C98A00]",
+  "find-leads": "bg-[#E4F8FB] text-[#0EA5C4]",
+  "run-ads": "bg-[#FDECEF] text-[#E5486B]",
 }
 
 // Live automations lead the list; the rest keep their template order.
@@ -69,14 +72,94 @@ export function StatTiles({ items }: { items: { label: string; value: number; ic
 
 /** Ready-made jobs to turn on. */
 export function AutomationTemplates({ onUse }: { onUse?: (job: AutomationJob) => void }) {
+  const [query, setQuery] = useState("")
+  const [category, setCategory] = useState<"all" | AutomationCategory>("all")
+  const [hideComingSoon, setHideComingSoon] = useState(false)
+  const term = query.trim().toLowerCase()
+  const visible = ORDERED_JOBS.filter((job) => {
+    if (category !== "all" && job.category !== category) return false
+    if (hideComingSoon && !job.live) return false
+    if (!term) return true
+    return [job.title, job.sentence, job.prompt].some((text) => text.toLowerCase().includes(term))
+  })
+  const groups = AUTOMATION_CATEGORIES
+    .map((name) => ({ name, jobs: visible.filter((job) => job.category === name) }))
+    .filter((group) => group.jobs.length > 0)
+  const pillClass = (active: boolean) => cn(
+    "rounded-full px-4 py-1.5 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+    active ? "bg-foreground text-background" : "bg-background text-foreground hover:bg-muted",
+  )
   return (
-    <ul className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-      {ORDERED_JOBS.map((job) => (
-        <li key={job.key}>
-          <AutomationTemplateCard job={job} onUse={onUse ? () => onUse(job.key) : undefined} />
-        </li>
-      ))}
-    </ul>
+    <div className="mt-5 space-y-4">
+      <div className="relative">
+        <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <Input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search automations"
+          aria-label="Search automations"
+          className="h-12 rounded-xl border-0 bg-muted/40 pl-11 pr-4 text-base shadow-none"
+        />
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Category">
+          <button type="button" onClick={() => setCategory("all")} aria-pressed={category === "all"} className={pillClass(category === "all")}>All</button>
+          {AUTOMATION_CATEGORIES.map((name) => (
+            <button key={name} type="button" onClick={() => setCategory(name)} aria-pressed={category === name} className={pillClass(category === name)}>{name}</button>
+          ))}
+        </div>
+        <label className="ml-auto flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+          <Checkbox checked={hideComingSoon} onChange={(event) => setHideComingSoon(event.currentTarget.checked)} />
+          Hide coming soon
+        </label>
+      </div>
+      {groups.length ? (
+        <div className="overflow-hidden rounded-xl bg-muted/30">
+          {groups.map((group) => (
+            <section key={group.name} aria-label={group.name}>
+              <h3 className="px-5 pt-4 pb-1 text-xs font-medium text-muted-foreground">{group.name}</h3>
+              <ul>
+                {group.jobs.map((job) => (
+                  <li key={job.key}>
+                    <AutomationTemplateRow job={job} onUse={onUse ? () => onUse(job.key) : undefined} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      ) : (
+        <p className="rounded-xl bg-muted/30 px-5 py-10 text-center text-sm text-muted-foreground">No automations match these filters.</p>
+      )}
+    </div>
+  )
+}
+
+function AutomationTemplateRow({ job, onUse }: { job: (typeof AUTOMATION_JOBS)[number]; onUse?: () => void }) {
+  const content = (
+    <>
+      <AutomationIcon job={job.key} />
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold text-foreground">{job.title}</span>
+        <span className="mt-0.5 block text-sm text-muted-foreground">{job.sentence}{job.sentence.endsWith(".") ? "" : "."}</span>
+      </span>
+      {!job.live
+        ? <span className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "pointer-events-none w-28 shrink-0 justify-center rounded-lg text-muted-foreground")}>Coming soon</span>
+        : onUse && <span className={cn(buttonVariants({ variant: "default", size: "lg" }), "pointer-events-none w-28 shrink-0 justify-center rounded-lg")} aria-hidden="true">Use</span>}
+    </>
+  )
+  return onUse ? (
+    <button
+      type="button"
+      onClick={onUse}
+      aria-label={job.live ? `Use ${job.title}` : `Set up ${job.title}`}
+      className="flex w-full cursor-pointer items-center gap-4 px-5 py-3 text-left outline-none transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+    >
+      {content}
+    </button>
+  ) : (
+    <div className="flex w-full items-center gap-4 px-5 py-3">{content}</div>
   )
 }
 

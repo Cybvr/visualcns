@@ -11,12 +11,16 @@ import type { Project } from "./projects"
 
 export type AutomationJob = "invoice-reminders" | "social-posts" | "customer-follow-ups" | "find-leads" | "run-ads"
 
-export const AUTOMATION_JOBS: { key: AutomationJob; title: string; prompt: string; sentence: string; steps: { title: string; text: string }[]; live: boolean; featured: boolean; words: RegExp }[] = [
+export const AUTOMATION_CATEGORIES = ["Billing", "Customers", "Marketing", "Sales"] as const
+export type AutomationCategory = (typeof AUTOMATION_CATEGORIES)[number]
+
+export const AUTOMATION_JOBS: { key: AutomationJob; title: string; prompt: string; sentence: string; category: AutomationCategory; steps: { title: string; text: string }[]; live: boolean; featured: boolean; words: RegExp }[] = [
   {
     key: "social-posts",
     title: "Social media posts",
     prompt: "Schedule social posts",
     sentence: "Publish approved posts on the days you choose",
+    category: "Marketing",
     steps: [{ title: "Pick the next post", text: "The oldest approved post that hasn't gone out" }, { title: "Publish it", text: "To the connected social accounts" }],
     live: false,
     featured: false,
@@ -27,6 +31,7 @@ export const AUTOMATION_JOBS: { key: AutomationJob; title: string; prompt: strin
     title: "Customer follow-ups",
     prompt: "Follow up with customers",
     sentence: "Check in with customers who haven't heard from you in a while",
+    category: "Customers",
     steps: [{ title: "Find customers to contact", text: "Those who haven't replied" }, { title: "Send a follow-up", text: "By email" }],
     live: false,
     featured: false,
@@ -37,6 +42,7 @@ export const AUTOMATION_JOBS: { key: AutomationJob; title: string; prompt: strin
     title: "Invoice reminders",
     prompt: "Send invoice reminders",
     sentence: "Email a reminder before an invoice is due, on the day, and after it's late",
+    category: "Billing",
     steps: [{ title: "Check open invoices", text: "Due within 3 days, due today, or 7 and 14 days late" }, { title: "Send reminders", text: "One email per stage, to the billing email on the invoice" }],
     live: true,
     featured: true,
@@ -47,6 +53,7 @@ export const AUTOMATION_JOBS: { key: AutomationJob; title: string; prompt: strin
     title: "Find leads",
     prompt: "Find leads for my business",
     sentence: "Find companies and people that match your ideal customer",
+    category: "Sales",
     steps: [{ title: "Search your market", text: "Look for companies and people that match your ideal customer" }, { title: "Add the matches", text: "Save new leads to your Leads list" }],
     live: false,
     featured: true,
@@ -57,6 +64,7 @@ export const AUTOMATION_JOBS: { key: AutomationJob; title: string; prompt: strin
     title: "Run ads",
     prompt: "Run ads for my business",
     sentence: "Plan and launch ads that bring in new customers",
+    category: "Marketing",
     steps: [{ title: "Choose the audience", text: "Pick who the ads should reach" }, { title: "Launch the ads", text: "Put the ads live and track their results" }],
     live: false,
     featured: true,
