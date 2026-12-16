@@ -1,5 +1,5 @@
 import Firecrawl from "firecrawl"
-import type { Document, SearchResultWeb } from "firecrawl"
+import type { DiscoveredTool, Document, SearchResultWeb } from "firecrawl"
 import OpenAI from "openai"
 
 import { hostOf, type Ad, type Audience, type Competitors, type Customer, type Email, type FlowState, type FlowStep, type Person, type Research, type SocialPlan } from "@/lib/marketing-flow"
@@ -9,6 +9,9 @@ const MODEL = process.env.OPENAI_MODEL || "gpt-6-luna"
 export type FlowKeys = { firecrawl: string; openai: string; hunter?: string; apollo?: string }
 
 type Row = { title: string; url: string; snippet: string }
+
+/** A business from Firecrawl's local business search (Alexandria). */
+type LocalBusiness = { name: string; url: string; phone: string; address: string; category: string; rating?: number; reviews?: number }
 
 const clip = (value: unknown, max: number) => (typeof value === "string" ? value : "").replace(/\s+/g, " ").trim().slice(0, max)
 const str = (value: unknown, max = 600) => clip(value, max)
@@ -60,6 +63,28 @@ class Tools {
     }
   }
 
+  /** Local businesses (phone, website, rating, reviews) for "what" near "where". Empty when the tool isn't available. */
+  async localSearch(what: string, where: string, limit = 10): Promise<LocalBusiness[]> {
+    try {
+      const tool = await localTool(this.firecrawl)
+      const options = tool && localOptions(tool, what, where, limit)
+      if (!tool || !options) return []
+      const result = await this.firecrawl.scrape({ alexandria: { provider: tool.provider, capability: tool.capability, options }, timeout: 45000 })
+      const item = result.alexandria[0]
+      if (!item || item.error) {
+        if (item?.error) console.warn("[marketing-flow] local search:", item.error.code, item.error.message)
+        return []
+      }
+      return recordsOf(item.data).flatMap((record) => {
+        const business = toBusiness(record)
+        return business ? [business] : []
+      }).slice(0, limit)
+    } catch (error) {
+      console.warn("[marketing-flow] local search failed:", error instanceof Error ? error.message : error)
+      return []
+    }
+  }
+
   /** One model call with a strict JSON shape. */
   async ask<T>(name: string, schema: Record<string, unknown>, instructions: string, input: string): Promise<Partial<T>> {
     const response = await this.openai.responses.create({
@@ -75,6 +100,110 @@ class Tools {
     }
   }
 }
+
+// Local business search. Firecrawl serves it from Alexandria, its catalogue of
+// data tools. The tool is found by searching that catalogue once per server
+// process, so a renamed tool still works. FIRECRAWL_LOCAL_PROVIDER and
+// FIRECRAWL_LOCAL_CAPABILITY pin a specific one.
+let localToolCache: Promise<DiscoveredTool | null> | null = null
+
+function localTool(firecrawl: Firecrawl): Promise<DiscoveredTool | null> {
+  localToolCache ??= findLocalTool(firecrawl).then((tool) => {
+    if (!tool) localToolCache = null // try again on a later run
+    return tool
+  })
+  return localToolCache
+}
+
+async function findLocalTool(firecrawl: Firecrawl): Promise<DiscoveredTool | null> {
+  const provider = process.env.FIRECRAWL_LOCAL_PROVIDER
+  const capability = process.env.FIRECRAWL_LOCAL_CAPABILITY
+  try {
+    const data = await firecrawl.search("local business search: find businesses near a place with phone, website, opening hours and rating", {
+      sources: ["alexandria"],
+      toolDetail: "full",
+      limit: 5,
+    })
+    const tools = data.tools ?? []
+    if (provider && capability) return tools.find((tool) => tool.provider === provider && tool.capability === capability) ?? { provider, capability, description: "", options: [] }
+    return tools.find((tool) => {
+      const words = `${tool.name ?? ""} ${tool.capability} ${tool.description} ${tool.whenToUse ?? ""}`.toLowerCase()
+      return /business|place/.test(words) && /local|nearby|near|place|map/.test(words) && /search|find|lookup/.test(words)
+    }) ?? null
+  } catch (error) {
+    console.warn("[marketing-flow] couldn't find the local search tool:", error instanceof Error ? error.message : error)
+    return provider && capability ? { provider, capability, description: "", options: [] } : null
+  }
+}
+
+/** Fills the tool's options from its contract. Null when a required option can't be filled. */
+function localOptions(tool: DiscoveredTool, what: string, where: string, limit: number): Record<string, unknown> | null {
+  const options = tool.options ?? []
+  if (!options.length) return { query: `${what} in ${where}`, location: where, limit }
+  const hasPlace = options.some((option) => /location|near|city|address|where|place|area|region/i.test(option.name))
+  const out: Record<string, unknown> = {}
+  for (const option of options) {
+    const name = option.name
+    if (/^(q|query|search|keyword|keywords|term|text|what)$|query|keyword|search_term/i.test(name)) out[name] = hasPlace ? what : `${what} in ${where}`
+    else if (/location|near|city|address|where|place|area|region/i.test(name) && option.type === "string") out[name] = where
+    else if (/limit|max|count|size|num/i.test(name) && /number|integer/.test(option.type)) out[name] = limit
+  }
+  const missing = options.some((option) => option.required && !(option.name in out))
+  return missing ? null : out
+}
+
+/** The list of records in a tool result, wherever it sits. */
+function recordsOf(data: unknown): Record<string, unknown>[] {
+  const isRecords = (value: unknown): value is Record<string, unknown>[] => Array.isArray(value) && value.some((item) => item && typeof item === "object")
+  if (isRecords(data)) return data
+  if (data && typeof data === "object") {
+    for (const value of Object.values(data)) if (isRecords(value)) return value
+    for (const value of Object.values(data)) {
+      if (value && typeof value === "object") for (const inner of Object.values(value)) if (isRecords(inner)) return inner
+    }
+  }
+  return []
+}
+
+/** The first field whose name matches, looking one level down too. */
+function field(record: Record<string, unknown>, pattern: RegExp): unknown {
+  for (const [key, value] of Object.entries(record)) if (pattern.test(key) && value != null && value !== "") return value
+  for (const value of Object.values(record)) {
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      for (const [key, inner] of Object.entries(value)) if (pattern.test(key) && inner != null && inner !== "") return inner
+    }
+  }
+  return undefined
+}
+
+const num = (value: unknown) => {
+  const n = typeof value === "number" ? value : typeof value === "string" ? Number.parseFloat(value) : Number.NaN
+  return Number.isFinite(n) ? n : undefined
+}
+
+function toBusiness(record: Record<string, unknown>): LocalBusiness | null {
+  const name = clip(field(record, /^(name|title|business_?name|display_?name)$/i), 80)
+  if (!name) return null
+  const address = field(record, /^(address|formatted_?address|full_?address|location)$/i)
+  const category = field(record, /^(category|categories|type|types|business_?type)$/i)
+  return {
+    name,
+    url: clip(field(record, /^(website|url|site|web_?site|homepage)$/i), 300),
+    phone: clip(field(record, /^(phone|phone_?number|telephone|international_?phone(_number)?|formatted_?phone(_number)?)$/i), 40),
+    address: clip(typeof address === "string" ? address : "", 200),
+    category: clip(Array.isArray(category) ? category.join(", ") : category, 80),
+    rating: num(field(record, /^(rating|stars|average_?rating|review_?rating)$/i)),
+    reviews: num(field(record, /^(review_?count|reviews_?count|user_?ratings_?total|total_?reviews|reviews|num_?reviews)$/i)),
+  }
+}
+
+const localRow = (business: LocalBusiness): Row => ({
+  title: business.name,
+  url: business.url,
+  snippet: [business.category, business.address, business.rating != null ? `rated ${business.rating}${business.reviews != null ? ` from ${business.reviews} reviews` : ""}` : "", business.phone ? `phone ${business.phone}` : ""].filter(Boolean).join(" | "),
+})
+
+const nameKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "")
 
 // Schema helpers.
 const text = (description: string) => ({ type: "string", description })
@@ -187,14 +316,31 @@ async function runAudiences(tools: Tools, state: FlowState): Promise<Audience[]>
 async function runCustomers(tools: Tools, state: FlowState): Promise<Customer[]> {
   const audiences = state.audiences ?? []
   if (!audiences.length) throw new Error("Define audiences first.")
-  const plan = await tools.ask<{ searches: { audienceId: string; query: string }[] }>(
+  const plan = await tools.ask<{ searches: { audienceId: string; query: string }[]; local: { audienceId: string; what: string; where: string }[] }>(
     "customer_searches",
-    object({ searches: list({ audienceId: text("The audience id in brackets."), query: text("A web search that finds companies in this group.") }, "Two searches for each audience.") }),
-    "Write web searches that turn up real companies matching each audience. Aim for company websites and startup directories, not articles about the topic.",
+    object({
+      searches: list({ audienceId: text("The audience id in brackets."), query: text("A web search that finds companies in this group.") }, "Two searches for each audience."),
+      local: list(
+        {
+          audienceId: text("The audience id in brackets."),
+          what: text("The kind of local business, as you'd type it into a map, e.g. 'dental clinic' or 'restaurant'."),
+          where: text("The city or area, e.g. 'Lagos, Nigeria'."),
+        },
+        "One map search for each audience made of local businesses in a named place, such as shops, clinics or restaurants. Leave it empty when no audience is local.",
+      ),
+    }),
+    "Write web searches that turn up real companies matching each audience. Aim for company websites and startup directories, not articles about the topic. For audiences of local businesses, also write a map search.",
     `${about(state)}\nAUDIENCES\n${audiencesText(audiences)}`,
   )
   const searches = (plan.searches ?? []).filter((item) => audiences.some((a) => a.id === item.audienceId)).slice(0, 10)
-  const results = await Promise.all(searches.map(async (item) => ({ audienceId: item.audienceId, rows: await tools.search(str(item.query, 120), 10) })))
+  const localSearches = (plan.local ?? []).filter((item) => audiences.some((a) => a.id === item.audienceId) && str(item.what) && str(item.where)).slice(0, 5)
+  const [results, localResults] = await Promise.all([
+    Promise.all(searches.map(async (item) => ({ audienceId: item.audienceId, rows: await tools.search(str(item.query, 120), 10) }))),
+    Promise.all(localSearches.map(async (item) => ({ audienceId: item.audienceId, businesses: await tools.localSearch(str(item.what, 80), str(item.where, 80), 10) }))),
+  ])
+  for (const item of localResults) if (item.businesses.length) results.push({ audienceId: item.audienceId, rows: item.businesses.map(localRow) })
+  const local = localResults.flatMap((item) => item.businesses)
+  const localFor = (name: string, url: string) => local.find((business) => (url && business.url && hostOf(business.url) === hostOf(url)) || nameKey(business.name) === nameKey(name))
   const own = hostOf(state.website)
   const competitorHosts = new Set((state.competitors?.competitors ?? []).map((item) => hostOf(item.url)))
   const evidence = results.map((item) => `AUDIENCE ${item.audienceId}\n${rowsText(item.rows)}`).join("\n\n")
@@ -220,7 +366,24 @@ async function runCustomers(tools: Tools, state: FlowState): Promise<Customer[]>
   const seen = new Set<string>()
   const customers = (raw.customers ?? [])
     .filter((item) => audiences.some((a) => a.id === item.audienceId))
-    .map((item) => ({ id: id(), audienceId: item.audienceId, name: str(item.name, 80), url: str(item.url, 300), description: str(item.description, 240), country: str(item.country, 2).toUpperCase(), industry: str(item.industry, 60) }))
+    .map((item) => {
+      const name = str(item.name, 80)
+      const url = str(item.url, 300)
+      const business = localFor(name, url)
+      return {
+        id: id(),
+        audienceId: item.audienceId,
+        name,
+        url: url || business?.url || "",
+        description: str(item.description, 240),
+        country: str(item.country, 2).toUpperCase(),
+        industry: str(item.industry, 60),
+        ...(business?.phone ? { phone: business.phone } : {}),
+        ...(business?.address ? { address: business.address } : {}),
+        ...(business?.rating != null ? { rating: business.rating } : {}),
+        ...(business?.reviews != null ? { reviews: business.reviews } : {}),
+      }
+    })
     .filter((item) => {
       const key = hostOf(item.url) || item.name.toLowerCase()
       if (!item.name || seen.has(key) || hostOf(item.url) === own || competitorHosts.has(hostOf(item.url))) return false

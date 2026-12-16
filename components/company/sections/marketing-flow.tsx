@@ -393,6 +393,13 @@ function CustomersStep({ flow, act }: { flow: FlowState; act: Act }) {
                       <a href={item.url} target="_blank" rel="noreferrer" className="mt-0.5 block truncate text-xs text-muted-foreground hover:underline">{hostOf(item.url)}</a>
                     )}
                     {item.description && <p className="mt-1 line-clamp-2 text-sm leading-snug text-muted-foreground">{item.description}</p>}
+                    {(item.rating != null || item.phone || item.address) && (
+                      <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+                        {item.rating != null && <span>{item.rating.toFixed(1)} stars{item.reviews != null ? ` (${item.reviews} reviews)` : ""}</span>}
+                        {item.phone && <a href={`tel:${item.phone.replace(/[^\d+]/g, "")}`} className="hover:underline">{item.phone}</a>}
+                        {item.address && <span className="truncate">{item.address}</span>}
+                      </p>
+                    )}
                   </div>
                 </div>
 
