@@ -331,49 +331,48 @@ export default function AutopilotPage() {
           {tab === "templates" && <AutomationTemplates onUse={canCreate ? (job) => setDraft({ job }) : undefined} />}
           {tab === "activity" && <AutomationActivity companyId={company.id} />}
           {tab === "automations" && (
-            <>
-              <Select value={stateFilter} onValueChange={(value) => setStateFilter(value as AutomationState | "all")}>
-                <SelectTrigger className="mt-5 w-full" aria-label="Status"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All statuses</SelectItem>
-                  {Object.entries(AUTOMATION_STATES).map(([key, state]) => <SelectItem key={key} value={key}>{state.label}</SelectItem>)}
-                </SelectContent>
-              </Select>
-              <CollectionView
-                className="mt-3"
-                items={shownProjects}
-                getKey={(project) => project.id}
-                searchFields={(project) => [project.title]}
-                searchPlaceholder="Search automations"
-                viewKey="company-automations"
-                fixedView="list"
-                hideToolbar
-                hidePhoneThumbnail
-                empty={{ icon: Zap, title: projects.length ? "No automations with this status" : "No automations yet" }}
-                date={(project) => tsToMillis(project.updatedAt) || tsToMillis(project.createdAt)}
-                itemActions={actionsFor}
-                card={(project) => campaignGridCardProps(project, { onOpen: () => openCampaign(project) })}
-                columns={[
-                  {
-                    header: "Automation",
-                    className: "whitespace-normal",
-                    cell: (project) => (
-                      <span className="flex items-center gap-3">
-                        <AutomationIcon job={project.automation?.job} />
-                        <span className="min-w-0">
-                          <span className="block font-medium text-foreground">{project.title}</span>
-                          <span className="line-clamp-1 text-muted-foreground">{automationSentence(project)}</span>
-                        </span>
+            <CollectionView
+              className="mt-5"
+              items={shownProjects}
+              getKey={(project) => project.id}
+              searchFields={(project) => [project.title, automationSentence(project)]}
+              searchPlaceholder="Search automations"
+              viewKey="company-automations"
+              fixedView="list"
+              filters={(
+                <Select value={stateFilter} onValueChange={(value) => setStateFilter(value as AutomationState | "all")}>
+                  <SelectTrigger className="h-11 w-full rounded-full sm:w-40" aria-label="Status"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All statuses</SelectItem>
+                    {Object.entries(AUTOMATION_STATES).map(([key, state]) => <SelectItem key={key} value={key}>{state.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              )}
+              hidePhoneThumbnail
+              empty={{ icon: Zap, title: projects.length ? "No automations with this status" : "No automations yet" }}
+              date={(project) => tsToMillis(project.updatedAt) || tsToMillis(project.createdAt)}
+              itemActions={actionsFor}
+              card={(project) => campaignGridCardProps(project, { onOpen: () => openCampaign(project) })}
+              columns={[
+                {
+                  header: "Automation",
+                  className: "whitespace-normal",
+                  cell: (project) => (
+                    <span className="flex items-center gap-3">
+                      <AutomationIcon job={project.automation?.job} />
+                      <span className="min-w-0">
+                        <span className="block font-medium text-foreground">{project.title}</span>
+                        <span className="line-clamp-1 text-muted-foreground">{automationSentence(project)}</span>
                       </span>
-                    ),
-                  },
-                  { header: "Status", cell: (project) => <AutomationStatus project={project} /> },
-                  { header: "Runs", align: "right", cell: (project) => <span className="tabular-nums">{project.automationStats?.runs ?? 0}</span> },
-                  { header: "Last run", cell: (project) => <span className="whitespace-nowrap text-muted-foreground">{lastRunLabel(project.automationStats?.lastRunAt)}</span> },
-                ]}
-                row={(project) => ({ subtitle: `${AUTOMATION_STATES[automationState(project)].label} · ${project.automationStats?.runs ?? 0} runs` })}
-              />
-            </>
+                    </span>
+                  ),
+                },
+                { header: "Status", cell: (project) => <AutomationStatus project={project} /> },
+                { header: "Runs", align: "right", cell: (project) => <span className="tabular-nums">{project.automationStats?.runs ?? 0}</span> },
+                { header: "Last run", cell: (project) => <span className="whitespace-nowrap text-muted-foreground">{lastRunLabel(project.automationStats?.lastRunAt)}</span> },
+              ]}
+              row={(project) => ({ subtitle: `${AUTOMATION_STATES[automationState(project)].label} · ${project.automationStats?.runs ?? 0} runs` })}
+            />
           )}
         </>
       )}
