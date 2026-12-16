@@ -107,7 +107,7 @@ export type AutomationState = "active" | "attention" | "not-started" | "paused" 
 
 export const AUTOMATION_STATES: Record<AutomationState, { label: string; dot: string }> = {
   active: { label: "Active", dot: "bg-emerald-600" },
-  attention: { label: "Needs attention", dot: "bg-red-600" },
+  attention: { label: "Needs fixing", dot: "bg-red-600" },
   "not-started": { label: "Not started", dot: "bg-muted-foreground/40" },
   paused: { label: "Paused", dot: "bg-amber-500" },
   stopped: { label: "Stopped", dot: "bg-muted-foreground" },

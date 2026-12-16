@@ -59,9 +59,9 @@ export function AutomationStats({ projects }: { projects: Project[] }) {
   const states = projects.map(automationState)
   const attention = states.filter((state) => state === "attention").length
   const items = [
-    { label: "Active automations", value: states.filter((state) => state === "active").length + attention, icon: Zap },
-    { label: "Actions completed", value: projects.reduce((total, project) => total + (project.automationStats?.actions ?? 0), 0), icon: CircleCheck },
-    { label: "Needs attention", value: attention, icon: CircleAlert },
+    { label: "Active", value: states.filter((state) => state === "active").length + attention, icon: Zap },
+    { label: "Completed", value: projects.reduce((total, project) => total + (project.automationStats?.actions ?? 0), 0), icon: CircleCheck },
+    { label: "Needs fixing", value: attention, icon: CircleAlert },
   ]
   return <StatTiles items={items} />
 }
@@ -186,7 +186,7 @@ export function AutomationActivity({ companyId }: { companyId: string }) {
         <li key={run.id} className="flex items-start gap-3 py-4 text-sm">
           {run.status === "successful"
             ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-label="Done" />
-            : <CircleAlert className="mt-0.5 size-4 shrink-0 text-red-600" aria-label="Needs attention" />}
+            : <CircleAlert className="mt-0.5 size-4 shrink-0 text-red-600" aria-label="Needs fixing" />}
           <div className="min-w-0 flex-1">
             <p className="font-medium text-foreground">{run.title}</p>
             <p className="text-muted-foreground">{run.summary}</p>
