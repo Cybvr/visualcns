@@ -131,7 +131,7 @@ export function AutomationContentPicker({ companyId, type, ids, onType, onIds }:
         </SelectContent>
       </Select>
 
-      {type === "everything" ? <p className="text-muted-foreground">It can read projects, tasks, invoices, documents, customers and leads.</p> : <>
+      {type === "everything" ? null : <>
       <div role="radiogroup" aria-label={`Which ${plural}`} className="flex gap-1 rounded-xl bg-muted p-1">
         <button type="button" role="radio" aria-checked={!ids} className={segment(!ids)} onClick={() => onIds(undefined)}>All</button>
         <button type="button" role="radio" aria-checked={Boolean(ids)} className={segment(Boolean(ids))} onClick={() => { if (!ids) onIds([]) }}>Selected</button>

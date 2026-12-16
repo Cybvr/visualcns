@@ -416,10 +416,9 @@ function Settings({ instruction, automation, companyId, items, apply, applyInstr
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onBlur={() => void applyInstruction(draft)}
-          placeholder="What should it do each run? For example: Draft a check-in email for each customer we haven't contacted in 30 days."
+          placeholder="What should it do?"
           className="min-h-28 rounded-xl bg-muted/50 text-base shadow-none md:text-sm"
         />
-        <p className="mt-2 text-muted-foreground">Runs only make drafts and changes inside the app. Nothing is sent, published or deleted.</p>
       </Block>
       <Block title="Works on">
         <AutomationContentPicker

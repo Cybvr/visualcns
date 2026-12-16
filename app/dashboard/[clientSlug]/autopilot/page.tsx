@@ -302,7 +302,7 @@ export default function AutopilotPage() {
       return
     }
     setRunning(true)
-    const pending = toast.loading("Running. You can leave this page; the result shows in Activity.")
+    const pending = toast.loading("Running…")
     try {
       const response = await fetch("/api/automations/run", {
         method: "POST",
@@ -311,7 +311,7 @@ export default function AutopilotPage() {
       })
       const result = (await response.json().catch(() => ({}))) as { error?: string; status?: string }
       if (!response.ok) throw new Error(result.error || "The automation couldn't run.")
-      toast.success(result.status === "failed" ? "The run didn't finish. See Activity." : "Run finished. See Activity.", { id: pending })
+      toast.success(result.status === "failed" ? "Run failed" : "Run finished", { id: pending })
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "The automation couldn't run.", { id: pending })
     } finally {
