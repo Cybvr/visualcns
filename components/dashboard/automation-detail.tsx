@@ -178,7 +178,7 @@ function JobActions({ job }: { job: ReturnType<typeof automationJob> }) {
     <Block title="To-do list">
       <ul className="divide-y divide-border">
         {job.steps.filter((step) => !hidden.includes(step.title)).map((step) => (
-          <li key={step.title} className="group flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+          <li key={step.title} className="group flex items-start gap-3 py-2 first:pt-0 last:pb-0">
             <CircleCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span className="font-medium text-foreground">{step.title}</span>
             <button
