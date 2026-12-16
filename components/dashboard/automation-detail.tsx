@@ -8,7 +8,6 @@ import { useAuth } from "@/components/auth-provider"
 import { AutomationStatus, RunStatus, runDate, StatTiles, useAutomationRuns } from "@/components/dashboard/automation-parts"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -63,7 +62,7 @@ export function AutomationDetail({ project, companyId, canEdit, tab: requestedTa
     <div className="mt-5 space-y-5 pb-8">
       <div className="flex flex-wrap items-center gap-2">
         {canEdit ? (
-          <Input
+          <input
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             onBlur={() => void saveTitle()}
@@ -73,7 +72,7 @@ export function AutomationDetail({ project, companyId, canEdit, tab: requestedTa
             }}
             aria-label="Automation name"
             title="Click to rename"
-            className="h-8 w-auto min-w-40 max-w-full border-b border-transparent px-0 text-lg font-semibold tracking-tight hover:border-input focus-visible:border-foreground [field-sizing:content]"
+            className="w-auto min-w-0 max-w-full border-b border-transparent bg-transparent p-0 text-lg font-semibold leading-7 tracking-tight text-foreground outline-none hover:border-input focus-visible:border-foreground [field-sizing:content]"
           />
         ) : (
           <h1 className="text-lg font-semibold tracking-tight text-foreground">{project.title}</h1>
