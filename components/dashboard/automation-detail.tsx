@@ -1,6 +1,6 @@
 "use client"
 
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { CalendarClock, ChevronDown, CircleCheck, CircleX, Copy, RotateCw } from "lucide-react"
 import { toast } from "sonner"
 
@@ -123,7 +123,7 @@ function DetailBody({ project, companyId, canEdit, tab: requestedTab, onTab, onP
   }
 
   return (
-    <div className="mt-5 space-y-5 pb-8">
+    <div className={cn("mt-5 space-y-5", tab !== "chat" && "pb-8")}>
       {/* Phones show the name in the page header. */}
       <div className="flex flex-wrap items-center gap-2 max-md:hidden">
         <h1 className="min-w-0 text-lg font-semibold tracking-tight text-foreground">{project.title}</h1>
@@ -187,6 +187,31 @@ function DetailBody({ project, companyId, canEdit, tab: requestedTab, onTab, onP
 function AutomationChat({ projectId, automation, items }: { projectId: string; automation: Automation; items: NamedItem[] | null }) {
   const agent = useAgent()
   const started = useRef(false)
+  const frame = useRef<HTMLDivElement>(null)
+
+  // The chat runs from where it starts to the bottom of the window, so the message box sits at the bottom edge.
+  useLayoutEffect(() => {
+    const element = frame.current
+    if (!element) return
+    const scroller = element.closest("[data-slot=sidebar-inset]")
+    const fit = () => {
+      const top = element.getBoundingClientRect().top + (scroller?.scrollTop ?? window.scrollY)
+      const main = element.closest("main:not([data-slot])")
+      const below = main ? parseFloat(getComputedStyle(main).paddingBottom) + parseFloat(getComputedStyle(main).marginBottom) : 0
+      element.style.height = `${Math.max(320, Math.floor(window.innerHeight - top - below))}px`
+    }
+    fit()
+    const frameId = requestAnimationFrame(fit)
+    const observer = new ResizeObserver(fit)
+    observer.observe(document.body)
+    window.addEventListener("resize", fit)
+    return () => {
+      cancelAnimationFrame(frameId)
+      observer.disconnect()
+      window.removeEventListener("resize", fit)
+    }
+  }, [])
+
   useEffect(() => {
     if (started.current || agent.conversationsLoading || agent.messages.length) return
     // Wait while Ngai reopens this automation's last chat.
@@ -196,7 +221,8 @@ function AutomationChat({ projectId, automation, items }: { projectId: string; a
   }, [agent, projectId, automation, items])
 
   return (
-    <div className="-mx-4 flex h-[70svh] min-h-[28rem] flex-col overflow-hidden border-border sm:mx-0 sm:rounded-xl sm:border">
+    // data-ngai-page drops the page's bottom padding, which is there for the phone's bottom bar.
+    <div ref={frame} data-ngai-page="" className="-mx-4 flex flex-col overflow-hidden border-border sm:mx-0 sm:rounded-xl sm:border">
       <AgentChat
         className="min-h-0 flex-1"
         messages={agent.messages}
