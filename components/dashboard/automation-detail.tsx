@@ -40,7 +40,7 @@ export function AutomationDetail({ project, companyId, canEdit, tab: requestedTa
     setNgaiOpen?.(true)
   }, [project.id, setNgaiOpen])
 
-  const tabs: [DetailTab, string][] = [["details", "Details"], ["activity", "Activity"]]
+  const tabs: [DetailTab, string][] = [["details", "Settings"], ["activity", "Activity"]]
   const tab: DetailTab = requestedTab === "activity" ? "activity" : "details"
   const stats = project.automationStats
   // A finished run changes the count, which reloads the history.
