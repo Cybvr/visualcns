@@ -116,8 +116,8 @@ export function AutomationDetail({ project, companyId, canEdit, tab: requestedTa
       </div>
       {tab === "details" && (canEdit ? (
         <div className="space-y-5">
-          <Settings key={`${project.id}-${project.status}`} project={project} onPatched={onPatched} />
           <JobActions job={automationJob(project)} />
+          <Settings key={`${project.id}-${project.status}`} project={project} onPatched={onPatched} />
           <RecentActivity runs={runs} failed={failed} onTab={onTab} />
         </div>
       ) : (
@@ -150,6 +150,7 @@ function Overview({ project, runs, failed, onTab }: { project: Project; runs: Au
         <Block title="Job"><p className="text-muted-foreground">No job chosen, so this doesn&apos;t run.</p></Block>
       ) : (
         <>
+          <JobActions job={job} />
           <Block title="Trigger">
             {job.live ? (
               <>
@@ -164,7 +165,6 @@ function Overview({ project, runs, failed, onTab }: { project: Project; runs: Au
               </>
             ) : <p className="text-muted-foreground">This job isn&apos;t available yet, so it doesn&apos;t run.</p>}
           </Block>
-          <JobActions job={job} />
         </>
       )}
       <RecentActivity runs={runs} failed={failed} onTab={onTab} />
