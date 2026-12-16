@@ -9,6 +9,7 @@ import { CompanyPageContext } from "@/components/company/company-page-context"
 import { EditAdDialog, Favicon, FieldsDialog, GenerateImageButton, StepBody, copy, csv, download, keywordsOf, plural, type Act } from "@/components/company/sections/marketing-flow"
 import { QuickEmailComposer } from "@/components/dashboard/email/quick-email-composer"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
+import { Card } from "@/components/ui/card"
 import { watchCompanyCampaignCreatives, type CampaignCreative } from "@/lib/campaign-creatives"
 import { FLOW_STEPS, hostOf, type Ad, type Email, type FlowState, type FlowStep, type ReviewedStep } from "@/lib/marketing-flow"
 import { PUBLISH_LABELS } from "@/lib/social"
@@ -216,7 +217,8 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
       </header>
 
       {steps.length > 0 && (
-        <section aria-labelledby="marketing-next" className="mt-5">
+        <Card className="mt-5 gap-0 px-4 py-4">
+          <section aria-labelledby="marketing-next">
           <h3 id="marketing-next" className={SECTION_TITLE}>Next steps · {stepsDone}/{steps.length}</h3>
           <ol className={cn("mt-3 grid gap-x-6 gap-y-4 @md:grid-cols-2", steps.length === 4 ? "@3xl:grid-cols-4" : steps.length === 3 && "@3xl:grid-cols-3")}>
             {steps.map((step) => {
@@ -236,8 +238,9 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
                 </li>
               )
             })}
-          </ol>
-        </section>
+            </ol>
+          </section>
+        </Card>
       )}
 
       <section ref={results} aria-labelledby="marketing-results" className="mt-5 scroll-mt-20">
