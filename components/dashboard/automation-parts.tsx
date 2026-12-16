@@ -12,9 +12,15 @@ import { cn } from "@/lib/utils"
 
 const JOB_ICONS: Record<AutomationJob, LucideIcon> = { "invoice-reminders": FileText, "social-posts": Megaphone, "customer-follow-ups": UsersRound }
 
+const JOB_COLORS: Record<AutomationJob, string> = {
+  "social-posts": "bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300",
+  "customer-follow-ups": "bg-violet-100 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300",
+  "invoice-reminders": "bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300",
+}
+
 export function AutomationIcon({ job }: { job?: AutomationJob }) {
   const Icon = job ? JOB_ICONS[job] : Zap
-  return <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground"><Icon className="size-4" aria-hidden="true" /></span>
+  return <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl", job ? JOB_COLORS[job] : "bg-muted text-foreground")}><Icon className="size-4" aria-hidden="true" /></span>
 }
 
 /** What an automation does, in one sentence. */
