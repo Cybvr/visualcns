@@ -4,7 +4,7 @@ import type { DiscoveredTool, Document, SearchResultWeb } from "firecrawl"
 import { callTool, field, findTool, recordsOf } from "@/lib/server/alexandria"
 import OpenAI from "openai"
 
-import { hostOf, type Ad, type Audience, type Competitors, type Customer, type Email, type FlowState, type FlowStep, type Person, type Research, type SocialPlan } from "@/lib/marketing-flow"
+import { hostOf, type Ad, type Audience, type CompetitorAd, type Competitors, type Customer, type Email, type FlowState, type FlowStep, type Person, type Research, type SocialPlan } from "@/lib/marketing-flow"
 
 const MODEL = process.env.OPENAI_MODEL || "gpt-6-luna"
 
@@ -144,6 +144,42 @@ const localRow = (business: LocalBusiness): Row => ({
 
 const nameKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "")
 
+/** Competitors checked for Meta ads in one run. Each check costs 5 to 10 Firecrawl credits. */
+const AD_CHECKS = 3
+
+/** Meta ads a company is running, from Adyntel through Firecrawl Alexandria. FIRECRAWL_ADS_PROVIDER and FIRECRAWL_ADS_CAPABILITY pin another tool. */
+async function metaAds(tools: Tools, competitor: { name: string; url: string }): Promise<CompetitorAd[]> {
+  const tool = await findTool(
+    tools.firecrawl,
+    "Adyntel Meta ads for a company: the Facebook and Instagram ads a company is running",
+    (tool, words) => /adyntel/.test(words) && /meta|facebook/.test(words) && /compan|domain|advertiser|page/.test(words) && !/keyword/.test(tool.capability),
+    { provider: process.env.FIRECRAWL_ADS_PROVIDER, capability: process.env.FIRECRAWL_ADS_CAPABILITY },
+  )
+  if (!tool) return []
+  const domain = hostOf(competitor.url)
+  const options: Record<string, unknown> = {}
+  const list = tool.options ?? []
+  if (!list.length) Object.assign(options, { company_domain: domain })
+  for (const option of list) {
+    const key = option.name
+    if (/domain|url|website/i.test(key)) options[key] = domain
+    else if (/company|name|advertiser|page|query|keyword|search/i.test(key) && option.type === "string") options[key] = competitor.name
+    else if (/limit|max|count|size|num/i.test(key) && /number|integer/.test(option.type)) options[key] = 5
+  }
+  if (list.some((option) => option.required && !(option.name in options))) return []
+  const data = await callTool(tools.firecrawl, tool, options, "Meta ads")
+  const seen = new Set<string>()
+  return recordsOf(data).flatMap((record) => {
+    const body = field(record, /^(body|text|ad_?text|primary_?text|ad_?creative_?bodies?|ad_?copy|message|description|caption)$/i)
+    const title = field(record, /^(headline|title|link_?title|ad_?creative_?link_?titles?|ad_?title)$/i)
+    const link = field(record, /^(ad_?snapshot_?url|snapshot_?url|ad_?url|url|link|ad_?library_?url)$/i)
+    const text = clip(Array.isArray(body) ? body[0] : body, 400)
+    if (!text || seen.has(text)) return []
+    seen.add(text)
+    return [{ competitor: competitor.name, headline: clip(Array.isArray(title) ? title[0] : title, 120), text, url: clip(link, 400) }]
+  }).slice(0, 3)
+}
+
 // Schema helpers.
 const text = (description: string) => ({ type: "string", description })
 const texts = (description: string) => ({ type: "array", items: { type: "string" }, description })
@@ -222,7 +258,8 @@ async function runCompetitors(tools: Tools, state: FlowState): Promise<Competito
     .map((item) => ({ name: str(item.name, 80), url: str(item.url, 300) }))
     .filter((item) => item.name && known.has(hostOf(item.url)) && !seen.has(hostOf(item.url)) && seen.add(hostOf(item.url)))
     .slice(0, 12)
-  return { product: str(plan.product, 120), points: strs(plan.points, 3, 160), searches, competitors }
+  const ads = (await Promise.all(competitors.slice(0, AD_CHECKS).map((item) => metaAds(tools, item)))).flat()
+  return { product: str(plan.product, 120), points: strs(plan.points, 3, 160), searches, competitors, ...(ads.length ? { ads } : {}) }
 }
 
 async function runAudiences(tools: Tools, state: FlowState): Promise<Audience[]> {
@@ -551,6 +588,11 @@ async function runSocial(tools: Tools, state: FlowState): Promise<SocialPlan> {
   return { posts: (raw.posts ?? []).slice(0, 3).map((item) => ({ id: id(), title: str(item.title, 80), text: (typeof item.text === "string" ? item.text : "").trim().slice(0, 1200) })) }
 }
 
+function competitorAds(state: FlowState) {
+  const ads = state.competitors?.ads ?? []
+  return ads.length ? `\n\nCOMPETITOR META ADS\n${ads.map((ad) => `- ${ad.competitor}: ${ad.headline ? `${ad.headline}. ` : ""}${ad.text}`).join("\n")}` : ""
+}
+
 async function runAds(tools: Tools, state: FlowState): Promise<Ad[]> {
   const audiences = state.audiences ?? []
   const raw = await tools.ask<{ ads: Omit<Ad, "id">[] }>(
@@ -567,8 +609,8 @@ async function runAds(tools: Tools, state: FlowState): Promise<Ad[]> {
         "One ad for each audience.",
       ),
     }),
-    "Write one ad per audience. Speak to the audience's pain.",
-    `${about(state)}\nAUDIENCES\n${audiencesText(audiences)}`,
+    "Write one ad per audience. Speak to the audience's pain. If competitor ads are shown, say something they don't and never copy their words.",
+    `${about(state)}\nAUDIENCES\n${audiencesText(audiences)}${competitorAds(state)}`,
   )
   const seen = new Set<string>()
   return (raw.ads ?? [])

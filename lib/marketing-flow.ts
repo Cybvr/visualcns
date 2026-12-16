@@ -24,7 +24,11 @@ export type Competitors = {
   points: string[]
   searches: string[]
   competitors: { name: string; url: string }[]
+  /** Meta ads the competitors are running, from Adyntel through Firecrawl. */
+  ads?: CompetitorAd[]
 }
+
+export type CompetitorAd = { competitor: string; headline: string; text: string; url: string }
 
 export type Audience = { id: string; name: string; offer: string; pain: string; criteria: string[]; examples: string[] }
 

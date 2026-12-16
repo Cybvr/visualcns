@@ -300,6 +300,21 @@ function CompetitorsStep({ flow }: { flow: FlowState; act: Act }) {
           ))}
         </ul>
       )}
+      {data.ads && data.ads.length > 0 && (
+        <>
+          <Label className="mt-6">Their ads on Facebook and Instagram</Label>
+          <ul className="mt-2 space-y-2">
+            {data.ads.map((ad) => (
+              <li key={`${ad.competitor}-${ad.text}`} className="rounded-lg bg-muted/60 px-3 py-2">
+                <p className="text-xs font-medium text-muted-foreground">{ad.competitor}</p>
+                {ad.headline && <p className="mt-0.5 text-sm font-semibold">{ad.headline}</p>}
+                <p className="mt-0.5 line-clamp-3 text-sm text-muted-foreground">{ad.text}</p>
+                {ad.url && <a href={ad.url} target="_blank" rel="noreferrer" className="mt-1 inline-block text-xs text-muted-foreground hover:underline">See the ad</a>}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </Card>
   )
 }
