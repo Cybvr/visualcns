@@ -1,11 +1,13 @@
 "use client"
 
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react"
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { CalendarClock, ChevronDown, CircleCheck, CircleX, Copy, RotateCw } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
-import { AutomationChat } from "@/components/dashboard/automation-chat"
+import { AgentChat } from "@/components/agent/agent-chat"
+import { AgentProvider, useAgent, type AgentAutomationContext } from "@/components/agent/agent-context"
+import { useCompanyPage } from "@/components/company/company-page-context"
 import { AutomationContentPicker, softField, useContentItems } from "@/components/dashboard/automation-content"
 import { AutomationStatus, RunStatus, runDate, useAutomationRuns } from "@/components/dashboard/automation-parts"
 import { Button } from "@/components/ui/button"
@@ -13,23 +15,25 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { contentType, itemsIn, jobFromRequest, line, nameList, parseContent, parseSchedule, QUESTIONS, saveAutomationChat, startingChat, summary, watchAutomationChat, type Automation, type AutomationChatDoc, type ChatLine, type ChatStep, type NamedItem } from "@/lib/automation-chat"
+import { contentType, QUESTIONS, summary, type Automation, type NamedItem } from "@/lib/automation-chat"
+import { db } from "@/lib/firebase"
+import { doc, onSnapshot } from "firebase/firestore"
 import { hourLabel, nextRun, scheduleTime, WEEKDAYS } from "@/lib/automation-schedule"
 import { AUTOMATION_CONTENT, AUTOMATION_JOBS, automationContentType, automationJob, automationState, RUN_STATUSES, type AutomationContentType, type AutomationRun } from "@/lib/automations"
 import { updateProject, type Project } from "@/lib/projects"
 import { cn } from "@/lib/utils"
 
 type DetailTab = "chat" | "details" | "activity"
-/** How a change was made, so the chat can say so. */
-type Change = { event?: string; eventKey?: string; reply?: boolean; user?: string }
+/** How a change in Settings is told in the chat. */
+type Change = { event?: string; reply?: boolean }
 
 /**
- * An open automation, as two views of the same thing: Chat sets it up by asking
- * what to do, what to work with and when, and Settings shows those answers as
- * fields. A change in either shows up in the other. The run counts sit beside
- * the tabs and open the run history.
+ * An open automation, as two views of the same thing: in Chat, Ngai sets it up
+ * by asking what to do, what to work with and when, and Settings shows those
+ * answers as fields. A change in either shows up in the other. The run counts
+ * sit beside the tabs and open the run history.
  */
-export function AutomationDetail({ project, companyId, canEdit, tab: requestedTab, onTab, onPatched, onApprove, running }: {
+export function AutomationDetail(props: {
   project: Project
   companyId: string
   canEdit: boolean
@@ -40,137 +44,82 @@ export function AutomationDetail({ project, companyId, canEdit, tab: requestedTa
   onApprove: () => void
   running: boolean
 }) {
-  const { user } = useAuth()
-  const tab: DetailTab = requestedTab === "activity" ? "activity" : requestedTab === "details" ? "details" : "chat"
-  const tabs: [DetailTab, string][] = [["chat", "Chat"], ["details", "Settings"]]
-  const stats = project.automationStats
-  // A finished run changes the count, which reloads the history.
-  const { runs, failed } = useAutomationRuns(companyId, project.id, stats?.runs)
+  const { project, companyId, onPatched } = props
+  const { company } = useCompanyPage()
   const automation: Automation = project.automation ?? {}
   const type = contentType(automation)
   const { items } = useContentItems(companyId, type)
 
-  // The chat, kept in its own private record.
-  const [chat, setChat] = useState<AutomationChatDoc | null>(null)
-  const [chatLoaded, setChatLoaded] = useState(false)
-  const chatRef = useRef<AutomationChatDoc | null>(null)
-  useEffect(() => {
-    setChat(null)
-    setChatLoaded(false)
-    chatRef.current = null
-    return watchAutomationChat(project.id, (found) => {
-      chatRef.current = found
-      setChat(found)
-      setChatLoaded(true)
-    }, (error) => {
-      console.error("Error loading the automation chat:", error)
-      setChatLoaded(true)
-    })
-  }, [project.id])
-  // Its first question, the first time it is opened.
-  useEffect(() => {
-    if (!canEdit || !chatLoaded || chat) return
-    const first = startingChat(project, companyId, items)
-    chatRef.current = first
-    setChat(first)
-    saveAutomationChat(project.id, first).catch((error) => console.error("Error starting the automation chat:", error))
-  }, [canEdit, chatLoaded, chat, project, companyId, items])
-
-  function writeChat(next: AutomationChatDoc) {
-    chatRef.current = next
-    setChat(next)
-    saveAutomationChat(project.id, next).catch((error) => {
-      console.error("Error saving the automation chat:", error)
-      toast.error("The chat could not be saved.")
-    })
-  }
-
-  /** Adds lines to the chat. A repeated Settings change of the same kind replaces the last one. */
-  function addLines(added: ChatLine[], step?: ChatStep, replaceKey?: string) {
-    const current = chatRef.current ?? { companyId, step: "done" as ChatStep, lines: [] }
-    let lines = current.lines
-    if (replaceKey) {
-      const last = lines.findLastIndex((item) => item.role !== "assistant")
-      if (last >= 0 && lines[last].key === replaceKey) lines = lines.slice(0, last)
+  // Ngai saves to the automation itself, so its changes arrive here.
+  const latest = useRef({ project, onPatched })
+  latest.current = { project, onPatched }
+  useEffect(() => onSnapshot(doc(db, "projects", project.id), (snapshot) => {
+    const data = snapshot.data() as Partial<Project> | undefined
+    if (!data) return
+    const current = latest.current.project
+    if (JSON.stringify(data.automation ?? null) !== JSON.stringify(current.automation ?? null) || (data.description ?? "") !== (current.description ?? "")) {
+      latest.current.onPatched({ automation: data.automation, description: data.description ?? "" })
     }
-    writeChat({ ...current, step: step ?? current.step, lines: [...lines, ...added] })
-  }
+  }, (error) => console.error("Error watching the automation:", error)), [project.id])
 
-  /** Saves a new setup, from Chat or Settings, and tells the chat. */
-  async function apply(next: Automation, change: Change = {}, step?: ChatStep) {
+  // What Ngai is told about this automation with every message.
+  const automationContext = useMemo<AgentAutomationContext>(() => ({
+    id: project.id,
+    title: project.title,
+    setup: automation.job ? summary(automation, items) : "nothing set yet",
+    jobs: AUTOMATION_JOBS.map((job) => ({ key: job.key, title: job.title, sentence: job.sentence, live: job.live })),
+    contentLabel: AUTOMATION_CONTENT[type].label,
+    items: (items ?? []).filter((item) => !item.done).slice(0, 300).map((item) => ({ id: item.id, title: item.title })),
+  }), [project.id, project.title, automation, items, type])
+
+  return (
+    <AgentProvider companyContext={{ id: company.id, name: company.name }} automationContext={automationContext}>
+      <DetailBody {...props} automation={automation} items={items} />
+    </AgentProvider>
+  )
+}
+
+function DetailBody({ project, companyId, canEdit, tab: requestedTab, onTab, onPatched, onApprove, running, automation, items }: Parameters<typeof AutomationDetail>[0] & { automation: Automation; items: NamedItem[] | null }) {
+  const { user } = useAuth()
+  const agent = useAgent()
+  const tab: DetailTab = requestedTab === "activity" ? "activity" : requestedTab === "details" || !canEdit ? "details" : "chat"
+  const tabs: [DetailTab, string][] = canEdit ? [["chat", "Chat"], ["details", "Settings"]] : [["details", "Settings"]]
+  const stats = project.automationStats
+  // A finished run changes the count, which reloads the history.
+  const { runs, failed } = useAutomationRuns(companyId, project.id, stats?.runs)
+
+  /** Saves a change made in Settings, and tells the chat. */
+  async function apply(next: Automation, change: Change = {}) {
     const job = AUTOMATION_JOBS.find((item) => item.key === next.job)
     const before = automation
     const sameDays = (a?: number[], b?: number[]) => (a ?? []).length === (b ?? []).length && (a ?? []).every((day) => (b ?? []).includes(day))
     // A new job or time waits for the next start time.
     const rescheduled = before.job !== next.job || Boolean(before.manual) !== Boolean(next.manual) || before.hour !== next.hour || !sameDays(before.days, next.days)
-    const { timeZone } = scheduleTime(before)
     const saved: Automation = {
       ...next,
-      timeZone: next.timeZone ?? timeZone,
+      timeZone: next.timeZone ?? scheduleTime(before).timeZone,
       ...(rescheduled ? { activeFrom: new Date().toISOString() } : {}),
       // Alerts go to whoever changed it last.
       ...(user ? { notifyUid: user.uid } : {}),
     }
-    if (!saved.content?.ids && saved.content) saved.content = { type: saved.content.type }
+    if (saved.content && !saved.content.ids) saved.content = { type: saved.content.type }
     // Firestore refuses empty fields.
     for (const key of Object.keys(saved) as (keyof Automation)[]) if (saved[key] === undefined) delete saved[key]
     const patch: Partial<Project> = {
       ...(project.status === "in-progress" && !job?.live ? { status: "on-hold" as const } : {}),
       automation: saved,
     }
-    const lines: ChatLine[] = []
-    if (change.user) lines.push(line("user", change.user))
-    if (change.event) lines.push(line("event", change.event, change.eventKey))
-    if (change.reply) lines.push(line("assistant", `${step === "done" && chatRef.current?.step !== "done" ? "Set up." : "Updated."} ${summary(saved, items)}`))
     try {
       await updateProject(project.id, patch)
       onPatched(patch)
-      if (lines.length || step) addLines(lines, step, change.eventKey)
+      if (change.event) agent.addNotes([
+        { role: "user", content: change.event, note: true },
+        ...(change.reply ? [{ role: "assistant" as const, content: `Updated. ${summary(saved, items)}` }] : []),
+      ])
     } catch (error) {
       console.error("Error saving the automation:", error)
       toast.error("The change could not be saved.")
     }
-  }
-
-  /** Answers a message in the chat: the open question first, then any change it names. */
-  function answer(text: string) {
-    const step = chatRef.current?.step ?? "done"
-    const names = items ?? []
-    const say = (reply: string, nextStep?: ChatStep) => addLines([line("user", text), line("assistant", reply)], nextStep)
-    if (step === "job") {
-      const key = jobFromRequest(text)
-      const job = AUTOMATION_JOBS.find((item) => item.key === key)
-      if (!job) return say(`I can ${nameList(AUTOMATION_JOBS.map((item) => item.title.toLowerCase()))}. Which one?`)
-      const nextType = (Object.keys(AUTOMATION_CONTENT) as AutomationContentType[]).find((item) => AUTOMATION_CONTENT[item].job === job.key) ?? type
-      addLines([line("user", text)])
-      void updateProject(project.id, { description: text }).then(() => onPatched({ description: text })).catch(() => undefined)
-      return void apply({ ...automation, job: job.key, content: { type: nextType } }, {}, "content").then(() => addLines([line("assistant", QUESTIONS.content)]))
-    }
-    if (step === "content") {
-      const found = parseContent(text, automation.content?.ids, names)
-      if (!found) return say(`Name the ${AUTOMATION_CONTENT[type].plural} to use, or say all.`)
-      addLines([line("user", text)])
-      return void apply({ ...automation, content: { type, ...(found.ids ? { ids: found.ids } : {}) } }, {}, "schedule").then(() => addLines([line("assistant", QUESTIONS.schedule)]))
-    }
-    if (step === "schedule") {
-      const when = parseSchedule(text)
-      if (!when) return say("Say when, like every Monday at 9 AM.")
-      return void apply({ ...automation, days: automation.days ?? [0, 1, 2, 3, 4, 5, 6], hour: automation.hour ?? scheduleTime(automation).hour, ...when }, { user: text, reply: true }, "done")
-    }
-    // Set up already: change whatever the message names.
-    if (itemsIn(text, names).length) {
-      const found = parseContent(text, automation.content?.ids, names)
-      if (found) return void apply({ ...automation, content: { type, ...(found.ids ? { ids: found.ids } : {}) } }, { user: text, reply: true })
-    }
-    const when = parseSchedule(text)
-    if (when) return void apply({ ...automation, ...when }, { user: text, reply: true })
-    const key = jobFromRequest(text)
-    if (key && key !== automation.job) {
-      const nextType = (Object.keys(AUTOMATION_CONTENT) as AutomationContentType[]).find((item) => AUTOMATION_CONTENT[item].job === key) ?? type
-      return void apply({ ...automation, job: key, content: { type: nextType } }, { user: text, reply: true })
-    }
-    if (/\b(all|everything)\b/i.test(text)) return void apply({ ...automation, content: { type } }, { user: text, reply: true })
-    say("I can change what it does, what it uses, or when it runs.")
   }
 
   return (
@@ -223,13 +172,44 @@ export function AutomationDetail({ project, companyId, canEdit, tab: requestedTa
           ))}
         </button>
       </div>
-      {tab === "chat" && <AutomationChat lines={chat?.lines ?? []} loading={!chatLoaded} onSend={canEdit ? answer : undefined} />}
+      {tab === "chat" && <AutomationChat projectId={project.id} automation={automation} items={items} />}
       {tab === "details" && (canEdit ? (
         <Settings automation={automation} companyId={companyId} items={items} apply={apply} />
       ) : (
         <Overview project={project} onTab={onTab} />
       ))}
       {tab === "activity" && <RunHistory runs={runs} failed={failed} />}
+    </div>
+  )
+}
+
+/** Ngai, open inside this automation. A new chat starts with Ngai's first question, or with how it is set up. */
+function AutomationChat({ projectId, automation, items }: { projectId: string; automation: Automation; items: NamedItem[] | null }) {
+  const agent = useAgent()
+  const started = useRef(false)
+  useEffect(() => {
+    if (started.current || agent.conversationsLoading || agent.messages.length) return
+    // Wait while Ngai reopens this automation's last chat.
+    if (agent.conversations.some((chat) => chat.context?.kind === "automation" && chat.context.id === projectId && chat.messages.length)) return
+    started.current = true
+    agent.addNotes([{ role: "assistant", content: automation.job && (automation.days || automation.manual) ? summary(automation, items) : QUESTIONS.job }])
+  }, [agent, projectId, automation, items])
+
+  return (
+    <div className="-mx-4 flex h-[70svh] min-h-[28rem] flex-col overflow-hidden border-border sm:mx-0 sm:rounded-xl sm:border">
+      <AgentChat
+        className="min-h-0 flex-1"
+        messages={agent.messages}
+        conversations={agent.conversations}
+        activeConversationId={agent.activeConversationId}
+        sending={agent.sending}
+        onSend={agent.send}
+        onFeedback={agent.rateResponse}
+        onSelectConversation={agent.selectConversation}
+        onNewChat={agent.reset}
+        compact
+        allowAttachments={false}
+      />
     </div>
   )
 }
@@ -381,7 +361,7 @@ function Settings({ automation, companyId, items, apply }: {
   const days = automation.days?.length ? automation.days : WEEKDAYS.map((item) => item.day)
   const { hour } = scheduleTime(automation)
   const nameOf = (id: string) => items?.find((item) => item.id === id)?.title ?? `1 ${AUTOMATION_CONTENT[type].singular}`
-  const changed = (event: string, eventKey?: string) => ({ event: `You ${event} in Settings`, eventKey, reply: true })
+  const changed = (event: string) => ({ event: `You ${event} in Settings`, reply: true })
 
   function setIds(ids: string[] | undefined) {
     const before = automation.content?.ids
@@ -417,9 +397,9 @@ function Settings({ automation, companyId, items, apply }: {
           manual={automation.manual === true}
           days={days}
           hour={hour}
-          onManual={(manual) => void apply({ ...automation, manual, days }, changed("changed the schedule", "schedule"))}
-          onDays={(next) => void apply({ ...automation, manual: false, days: next, hour }, changed("changed the schedule", "schedule"))}
-          onHour={(next) => void apply({ ...automation, days, hour: next }, changed("changed the schedule", "schedule"))}
+          onManual={(manual) => void apply({ ...automation, manual, days }, changed("changed the schedule"))}
+          onDays={(next) => void apply({ ...automation, manual: false, days: next, hour }, changed("changed the schedule"))}
+          onHour={(next) => void apply({ ...automation, days, hour: next }, changed("changed the schedule"))}
         />
       </Block>
       <Block title="Runs">

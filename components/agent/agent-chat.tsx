@@ -2,7 +2,7 @@
 
 import { useContext, useEffect, useRef, useState, type ChangeEvent, type ClipboardEvent, type DragEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react"
 import Link from "next/link"
-import { ArrowUp, Check, ChevronDown, Copy, Ellipsis, FileText, ListChecks, Loader2, Megaphone, MessageSquare, Mic, Plus, Receipt, RotateCcw, ThumbsDown, ThumbsUp, UploadCloud, X } from "lucide-react"
+import { ArrowUp, Check, ChevronDown, Copy, Ellipsis, FileText, ListChecks, Loader2, Megaphone, MessageSquare, Mic, Plus, Receipt, RotateCcw, SlidersHorizontal, ThumbsDown, ThumbsUp, UploadCloud, X } from "lucide-react"
 import { toast } from "sonner"
 
 import type { AgentArtifact, AgentConversation, AgentFile, AgentForm, AgentMarketingRun, AgentMention, AgentMessage, AgentPlan } from "@/components/agent/agent-context"
@@ -1016,7 +1016,13 @@ export function AgentChat({
             compact ? "gap-4 px-4 py-5" : "gap-5 px-4 py-8 sm:px-[max(1.5rem,calc((100%-48rem)/2))]",
           )}
         >
-          {messages.map((message, messageIndex) => (
+          {messages.map((message, messageIndex) => message.note ? (
+            // A change made outside the chat, e.g. in Settings.
+            <p key={message.id} className="flex items-center justify-center gap-2 text-center text-sm text-muted-foreground">
+              <SlidersHorizontal className="size-4 shrink-0" aria-hidden="true" />
+              {message.content}
+            </p>
+          ) : (
             <div
               key={message.id}
               className={cn("flex w-full", message.role === "user" ? "justify-end" : "items-start")}

@@ -58,6 +58,8 @@ export type AgentMessage = {
   steps?: string[]
   /** Documents the agent made in this reply, opened beside the chat. */
   artifacts?: AgentArtifact[]
+  /** A change made outside the chat, e.g. in an automation's Settings, shown as a small line. */
+  note?: boolean
 }
 
 /** A document Ngai made, which opens beside the chat like an artifact. */
@@ -139,12 +141,22 @@ function splitStream(raw: string): { steps: string[]; answer: string } {
 }
 
 /** The document or invoice a chat was started beside. It travels with the chat. */
-export type AgentChatContext = { kind: "document" | "invoice"; id: string; title: string }
+export type AgentChatContext = { kind: "document" | "invoice" | "automation"; id: string; title: string }
+
+/** The automation a chat is open inside: what it can do, what it can use, and how it is set up now. */
+export type AgentAutomationContext = {
+  id: string
+  title: string
+  setup: string
+  jobs: { key: string; title: string; sentence: string; live: boolean }[]
+  contentLabel: string
+  items: { id: string; title: string }[]
+}
 
 function validChatContext(value: unknown): AgentChatContext | undefined {
   if (!value || typeof value !== "object") return undefined
   const { kind, id, title } = value as Record<string, unknown>
-  if ((kind !== "document" && kind !== "invoice") || typeof id !== "string" || !id) return undefined
+  if ((kind !== "document" && kind !== "invoice" && kind !== "automation") || typeof id !== "string" || !id) return undefined
   return { kind, id, title: typeof title === "string" ? title : "" }
 }
 
@@ -176,6 +188,8 @@ interface AgentContextValue {
   /** Tells the chat which document or invoice is open beside it, or null when none is. */
   setItemContext: (context: AgentChatContext | null) => void
   renameConversation: (id: string, title: string) => void
+  /** Adds lines to the open chat without asking the model, e.g. a change made in Settings and what it means now. */
+  addNotes: (lines: Pick<AgentMessage, "role" | "content" | "note">[]) => void
 }
 
 const AgentContext = createContext<AgentContextValue | null>(null)
@@ -213,8 +227,11 @@ export function AgentProvider({
   campaignContext,
   documentContext: documentContextProp,
   invoiceContext: invoiceContextProp,
+  automationContext,
   initialConversationId,
 }: {
+  /** Open inside an automation, so Ngai sets that automation up. */
+  automationContext?: AgentAutomationContext
   /** Opens this chat once the chats load, e.g. one carried over from the main chat. */
   initialConversationId?: string
   children: ReactNode
@@ -374,7 +391,9 @@ export function AgentProvider({
       const title = existing?.title && existing.title !== NEW_CHAT_TITLE ? existing.title : fallbackTitle
       const pending = [...history, { id: assistantId, role: "assistant" as const, content: "" }]
       // Beside a document or invoice, the chat remembers it; reopened elsewhere, it still points there.
-      const context: AgentChatContext | undefined = documentContext
+      const context: AgentChatContext | undefined = automationContext
+        ? { kind: "automation", id: automationContext.id, title: automationContext.title }
+        : documentContext
         ? { kind: "document", ...documentContext }
         : invoiceContext
           ? { kind: "invoice", ...invoiceContext }
@@ -390,10 +409,10 @@ export function AgentProvider({
 
       // A plan lives outside the text, so spell it out for the model to follow on "go ahead".
       // Documents it made are named too, so "change that document" finds the right one.
-      const payload = history.map(({ role, content: c, images: im, files: fl, mentions: mn, plan, marketingRun, artifacts: made }) => ({
+      const payload = history.map(({ role, content: c, images: im, files: fl, mentions: mn, plan, marketingRun, artifacts: made, note }) => ({
         role,
         content: [
-          plan ? `${c}\n\nProposed plan: ${plan.title}\n${plan.steps.map((item, index) => `${index + 1}. ${item}`).join("\n")}` : c,
+          note ? `Settings change: ${c}` : plan ? `${c}\n\nProposed plan: ${plan.title}\n${plan.steps.map((item, index) => `${index + 1}. ${item}`).join("\n")}` : c,
           marketingRun ? `Offered a Marketing run for ${marketingRun.website}, with a Start button that opens the Marketing page to run it.` : "",
           made?.length ? `Created: ${made.map((item) => `${item.kind} "${item.title}" (id ${item.id})`).join(", ")}` : "",
         ].filter(Boolean).join("\n\n"),
@@ -407,7 +426,7 @@ export function AgentProvider({
           const response = await fetch("/api/agent", {
             method: "POST",
             headers: { "content-type": "application/json", Authorization: `Bearer ${await currentUser.getIdToken()}` },
-            body: JSON.stringify({ messages: payload, firstName, surface, companyContext, campaignContext, documentContext: sentDocumentContext, invoiceContext: sentInvoiceContext, conversationId }),
+            body: JSON.stringify({ messages: payload, firstName, surface, companyContext, campaignContext, documentContext: sentDocumentContext, invoiceContext: sentInvoiceContext, automationContext, conversationId }),
           })
 
           if (!response.ok || !response.body) {
@@ -452,8 +471,19 @@ export function AgentProvider({
         }
       })()
     },
-    [messages, sending, firstName, activeConversationId, conversations, rememberConversation, user, surface, companyContext, campaignContext, documentContext, invoiceContext, trackEvent],
+    [messages, sending, firstName, activeConversationId, conversations, rememberConversation, user, surface, companyContext, campaignContext, documentContext, invoiceContext, automationContext, trackEvent],
   )
+
+  const addNotes = useCallback((lines: Pick<AgentMessage, "role" | "content" | "note">[]) => {
+    if (!lines.length || !user?.uid) return
+    const conversationId = activeConversationId || messageId(nextId)
+    const existing = conversations.find((conversation) => conversation.id === conversationId)
+    const next = [...messages, ...lines.map((item) => ({ id: messageId(nextId), role: item.role, content: item.content, ...(item.note ? { note: true } : {}) }))]
+    const context: AgentChatContext | undefined = automationContext ? { kind: "automation", id: automationContext.id, title: automationContext.title } : existing?.context
+    setActiveConversationId(conversationId)
+    setMessages(next)
+    rememberConversation({ id: conversationId, title: existing?.title ?? automationContext?.title ?? NEW_CHAT_TITLE, messages: next, ...(context ? { context } : {}) })
+  }, [activeConversationId, conversations, messages, rememberConversation, user?.uid, automationContext])
 
   const rateResponse = useCallback((messageId: string, feedback: AgentMessage["feedback"] | null) => {
     if (!activeConversationId || sending) return
@@ -513,22 +543,22 @@ export function AgentProvider({
   useEffect(() => {
     if (picked.current || conversationsLoading) return
     picked.current = true
-    const item = documentContext ?? invoiceContext
-    const kind = documentContext ? "document" : "invoice"
+    const item = automationContext ?? documentContext ?? invoiceContext
+    const kind = automationContext ? "automation" : documentContext ? "document" : "invoice"
     const target = (initialConversationId && conversations.find((chat) => chat.id === initialConversationId))
       || (item ? conversations.find((chat) => chat.context?.kind === kind && chat.context.id === item.id && chat.messages.length > 0) : undefined)
     if (target) selectConversation(target.id)
-  }, [conversationsLoading, conversations, initialConversationId, documentContext, invoiceContext, selectConversation])
+  }, [conversationsLoading, conversations, initialConversationId, automationContext, documentContext, invoiceContext, selectConversation])
 
   // Only when this chat isn't already open beside its document or invoice.
   const conversationContext = useMemo(() => {
-    if (documentContext || invoiceContext) return null
+    if (automationContext || documentContext || invoiceContext) return null
     return conversations.find((item) => item.id === activeConversationId)?.context ?? null
-  }, [documentContext, invoiceContext, conversations, activeConversationId])
+  }, [automationContext, documentContext, invoiceContext, conversations, activeConversationId])
 
   const value = useMemo(
-    () => ({ open, setOpen, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, rateResponse, reset, selectConversation, deleteConversations, conversationContext, setItemContext, renameConversation }),
-    [open, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, rateResponse, reset, selectConversation, deleteConversations, conversationContext, renameConversation],
+    () => ({ open, setOpen, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, rateResponse, reset, selectConversation, deleteConversations, conversationContext, setItemContext, renameConversation, addNotes }),
+    [open, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, rateResponse, reset, selectConversation, deleteConversations, conversationContext, renameConversation, addNotes],
   )
 
   return <AgentContext.Provider value={value}>{children}</AgentContext.Provider>

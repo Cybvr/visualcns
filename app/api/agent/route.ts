@@ -23,7 +23,11 @@ type AttachedFile = { name?: string; url?: string; mimeType?: string }
 type ChatMention = { type?: string; id?: string; label?: string; companyId?: string }
 type ChatMessage = { role: "user" | "assistant"; content: string; images?: string[]; files?: AttachedFile[]; mentions?: ChatMention[] }
 type Surface = "client_portal" | "platform_dashboard"
-type AgentBody = { messages?: ChatMessage[]; firstName?: string; surface?: Surface; companyContext?: { id?: string; name?: string }; campaignContext?: { id?: string; title?: string }; documentContext?: { id?: string; title?: string }; invoiceContext?: { id?: string; title?: string }; conversationId?: string }
+type AgentBody = { messages?: ChatMessage[]; firstName?: string; surface?: Surface; companyContext?: { id?: string; name?: string }; campaignContext?: { id?: string; title?: string }; documentContext?: { id?: string; title?: string }; invoiceContext?: { id?: string; title?: string }; automationContext?: AutomationChatContext; conversationId?: string }
+/** An automation the chat is open inside, with what it can do and use, sent by its page. */
+type AutomationChatContext = { id?: string; title?: string; setup?: string; jobs?: { key?: string; title?: string; sentence?: string; live?: boolean }[]; contentLabel?: string; items?: { id?: string; title?: string }[] }
+const AUTOMATION_JOB_KEYS = ["invoice-reminders", "social-posts", "customer-follow-ups", "find-leads", "run-ads"]
+const AUTOMATION_CONTENT_FOR_JOB: Record<string, string> = { "social-posts": "posts", "customer-follow-ups": "customers", "invoice-reminders": "invoices", "run-ads": "ads", "find-leads": "audiences" }
 
 function adminServices() {
   const app = getApps()[0] ?? initializeApp({
@@ -311,6 +315,27 @@ const AGENT_TOOLS = [
         steps: { type: "array", items: { type: "string" }, description: "3 to 8 plain steps, each one thing you will do." },
       },
       required: ["title", "steps"],
+      additionalProperties: false,
+    },
+  },
+  {
+    type: "function",
+    name: "update_automation",
+    description:
+      "Save the setup of the automation this chat is open inside. Send only what changes; leave the rest null. Call it as soon as the person answers a setup question, and again whenever they ask for a change.",
+    parameters: {
+      type: "object",
+      properties: {
+        projectId: { type: "string", description: "The automation's id, from the chat's context." },
+        job: { type: ["string", "null"], enum: [...AUTOMATION_JOB_KEYS, null], description: "What it does, as one of the job keys in the context." },
+        instructions: { type: ["string", "null"], description: "The person's own words for what it should do, kept as its instructions." },
+        allItems: { type: ["boolean", "null"], description: "True to use every item of its type." },
+        itemIds: { type: ["array", "null"], items: { type: "string" }, description: "Only these items, by the exact ids listed in the context." },
+        days: { type: ["array", "null"], items: { type: "number" }, description: "Weekdays it runs on, 0 for Sunday to 6 for Saturday. All seven for every day." },
+        hour: { type: ["number", "null"], description: "The hour it runs, 0 to 23, in the person's time zone." },
+        manual: { type: ["boolean", "null"], description: "True when it should only run when the person presses Run." },
+      },
+      required: ["projectId", "job", "instructions", "allItems", "itemIds", "days", "hour", "manual"],
       additionalProperties: false,
     },
   },
@@ -619,7 +644,7 @@ const AGENT_TOOLS = [
 ] as const
 
 /** Read-only lookups plus the few writes a client is allowed to make in the portal. */
-const CLIENT_ACTION_TOOLS = ["complete_task", "start_marketing_run"]
+const CLIENT_ACTION_TOOLS = ["complete_task", "start_marketing_run", "update_automation"]
 const PORTAL_TOOLS = AGENT_TOOLS.filter(
   (tool) => tool.name === "query_workspace" || tool.name === "workspace_summary" || CLIENT_ACTION_TOOLS.includes(tool.name),
 )
@@ -851,6 +876,7 @@ function stepLabel(name: string, rawArgs: string): string {
     case "research_campaign_creators": return "Finding creators for the campaign"
     case "generate_campaign_parts": return "Building the campaign brief and content"
     case "update_record": return "Saving changes"
+    case "update_automation": return "Saving the automation"
     case "open_item": return "Opening it beside the chat"
     case "create_company": return `Adding ${text("name") || "the client"}`
     case "create_project": return `Creating project ${text("title")}`.trim()
@@ -1118,6 +1144,37 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     const data = snapshot.data() ?? {}
     // Shaped like a made item, so it shows as a card and opens beside the chat.
     return { type: kind, id, title: String(data.title || data.invoiceNumber || data.estimateNumber || "") }
+  }
+
+  if (name === "update_automation") {
+    const projectId = requireText(args, "projectId")
+    const ref = db.collection("projects").doc(projectId)
+    const snapshot = await ref.get()
+    if (!snapshot.exists) throw new Error("That automation no longer exists.")
+    const project = snapshot.data() ?? {}
+    if (!isAdmin && !worksAt(userData, String(project.companyId || ""))) throw new Error("You can't change this automation.")
+    const automation: Record<string, unknown> = { ...(project.automation ?? {}) }
+    const before = JSON.stringify([automation.job, automation.days, automation.hour, automation.manual])
+    const job = typeof args.job === "string" && AUTOMATION_JOB_KEYS.includes(args.job) ? args.job : ""
+    if (job && job !== automation.job) {
+      automation.job = job
+      automation.content = { type: AUTOMATION_CONTENT_FOR_JOB[job] }
+    }
+    const type = (automation.content as { type?: string } | undefined)?.type || AUTOMATION_CONTENT_FOR_JOB[String(automation.job || "")] || "posts"
+    if (args.allItems === true) automation.content = { type }
+    else if (Array.isArray(args.itemIds)) automation.content = { type, ids: [...new Set(args.itemIds.filter((id): id is string => typeof id === "string" && id.length > 0 && id.length < 200))].slice(0, 500) }
+    if (Array.isArray(args.days)) {
+      const days = [...new Set(args.days.filter((day): day is number => Number.isInteger(day) && day >= 0 && day <= 6))]
+      if (days.length) { automation.days = days; automation.manual = false }
+    }
+    if (typeof args.hour === "number" && Number.isInteger(args.hour) && args.hour >= 0 && args.hour <= 23) automation.hour = args.hour
+    if (typeof args.manual === "boolean") automation.manual = args.manual
+    // A new job or time waits for the next start time; alerts go to whoever changed it last.
+    if (JSON.stringify([automation.job, automation.days, automation.hour, automation.manual]) !== before) automation.activeFrom = new Date().toISOString()
+    automation.notifyUid = uid
+    const instructions = typeof args.instructions === "string" ? args.instructions.trim().slice(0, 2000) : ""
+    await ref.set({ automation, ...(instructions ? { description: instructions } : {}), updatedAt: now }, { merge: true })
+    return { type: "updated", projectId, automation }
   }
 
   if (name === "update_record") {
@@ -1529,7 +1586,14 @@ export async function POST(request: Request) {
     const invoiceInstruction = invoiceId && !portal
       ? `${documentInstruction}\n\nThis chat is open beside the invoice "${invoiceTitle || "Invoice"}" (collection invoices, id ${invoiceId}). "This invoice", "it" and "the invoice" mean that one. Read it with read_file (collection invoices, id ${invoiceId}) before changing it. To change it, call update_record on collection invoices with id ${invoiceId} and a patchJson holding only the fields that change; send the full lineItems list when any line changes, since totals are recalculated from it. The invoice beside the chat updates by itself, so just say briefly what you changed.`
       : documentInstruction
-    const systemInstruction = `${invoiceInstruction}\n\nWhen a user selects a campaign with the @ picker, the message contains its exact projectId and companyId. Treat that selected record as the campaign they mean, use projectId to scope query_workspace, and do not resolve it again from its display name.\n\nAgent prompt version: ${AGENT_PROMPT_VERSION}. Toolset version: ${AGENT_TOOLSET_VERSION}.`
+    const automation = body.automationContext
+    const automationId = typeof automation?.id === "string" ? automation.id.trim().slice(0, 200) : ""
+    const clean = (value: unknown, max: number) => typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : ""
+    // Open inside an automation: Ngai sets it up by asking, and saves each answer.
+    const automationInstruction = automationId
+      ? `${invoiceInstruction}\n\nThis chat is open inside the automation "${clean(automation?.title, 200) || "Untitled automation"}" (projectId ${automationId}). An automation is an AI task that runs on its own on a schedule. It has three settings: what to do, what to work with (all items or selected ones) and when to run. Set it up by asking one question at a time, in this order, skipping any that are already answered: "What should this automation do?", "What should it work with?", "How often should it run?". Keep every message to one or two short sentences. Save each answer with update_automation as soon as you have it. Once all three are set, reply "Set up." and then one sentence saying when it runs, what it does and what it uses, like "Every Monday at 9:00 AM it will write a guide for one of the 4 selected cities." Afterwards, change whatever the person asks with update_automation and reply "Updated." and one sentence saying what it now does. If what they want isn't one of the jobs below, say plainly which jobs it can do. A user message that starts with "Settings change:" is a change they already made and saved in Settings; don't save it again.\n\nJobs (key: what it does):\n${(automation?.jobs ?? []).slice(0, 20).map((item) => `- ${clean(item.key, 40)}: ${clean(item.sentence, 200)}${item.live === false ? " (not available yet)" : ""}`).join("\n")}\n\nCurrent setup: ${clean(automation?.setup, 600) || "nothing set yet"}\n\n${clean(automation?.contentLabel, 60) || "Items"} it can work with (id: name):\n${(automation?.items ?? []).slice(0, 300).map((item) => `- ${clean(item.id, 200)}: ${clean(item.title, 120)}`).join("\n") || "none yet"}`
+      : invoiceInstruction
+    const systemInstruction = `${automationInstruction}\n\nWhen a user selects a campaign with the @ picker, the message contains its exact projectId and companyId. Treat that selected record as the campaign they mean, use projectId to scope query_workspace, and do not resolve it again from its display name.\n\nAgent prompt version: ${AGENT_PROMPT_VERSION}. Toolset version: ${AGENT_TOOLSET_VERSION}.`
 
     const apiKey = await getPlatformSecret("OPENAI_API_KEY", process.env.OPENAI_API_KEY || "")
     if (!apiKey) return new Response(JSON.stringify({ error: "The assistant is not configured yet." }), { status: 503, headers: { "content-type": "application/json" } })
@@ -1578,7 +1642,9 @@ export async function POST(request: Request) {
     })
     // web_search is a hosted tool: OpenAI runs it and returns the results as a
     // web_search_call output item, so it never enters the function_call loop below.
-    const baseTools = (portal ? PORTAL_TOOLS : AGENT_TOOLS).filter((tool) => tool.name !== "start_marketing_run" || Boolean(companyId))
+    const baseTools = (portal ? PORTAL_TOOLS : AGENT_TOOLS)
+      .filter((tool) => tool.name !== "start_marketing_run" || Boolean(companyId))
+      .filter((tool) => tool.name !== "update_automation" || Boolean(automationId))
     const tools = [...baseTools, { type: "web_search" }] as any
     const [style, knowledge, memories] = await Promise.all([
       portal ? "" : platformStyle(),
