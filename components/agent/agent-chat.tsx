@@ -1012,8 +1012,8 @@ export function AgentChat({
       ) : (
         <div
           className={cn(
-            "scrollbar-none mx-auto flex w-full min-h-0 flex-1 flex-col overflow-y-auto",
-            compact ? "gap-5 px-4 py-5" : "max-w-3xl gap-7 px-4 py-8 sm:px-6",
+            "scrollbar-none flex w-full min-h-0 flex-1 flex-col overflow-y-auto bg-muted/50",
+            compact ? "gap-4 px-4 py-5" : "gap-5 px-4 py-8 sm:px-[max(1.5rem,calc((100%-48rem)/2))]",
           )}
         >
           {messages.map((message, messageIndex) => (
@@ -1025,7 +1025,7 @@ export function AgentChat({
                 message.steps?.length ? (
                   <AgentSteps steps={message.steps} live />
                 ) : (
-                  <span className="flex items-center gap-2 pt-1 text-sm text-muted-foreground" role="status" aria-live="polite">
+                  <span className="flex items-center gap-2 rounded-[1.5rem] border border-border bg-card px-5 py-3 text-sm text-muted-foreground" role="status" aria-live="polite">
                     <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                     Thinking
                   </span>
@@ -1036,8 +1036,8 @@ export function AgentChat({
                     "leading-6",
                     compact ? "max-w-[88%] text-sm" : "max-w-[85%] text-sm",
                     message.role === "user"
-                      ? "whitespace-pre-wrap rounded-[16px] rounded-br-[4px] bg-card px-4 py-2.5 text-foreground"
-                      : "pt-0.5 text-foreground",
+                      ? "whitespace-pre-wrap rounded-[1.5rem] bg-foreground px-5 py-3 text-base text-background md:text-sm"
+                      : "text-foreground",
                   )}
                 >
                   {message.role === "user" ? (
@@ -1071,7 +1071,10 @@ export function AgentChat({
                   ) : (
                     <>
                       {message.steps && message.steps.length > 0 && <AgentSteps steps={message.steps} live={false} />}
-                      <AgentMarkdown content={message.content} />
+                      {/* Ngai's reply sits in a white bubble on the grey transcript. */}
+                      <div className="rounded-[1.5rem] border border-border bg-card px-5 py-3 text-base md:text-sm">
+                        <AgentMarkdown content={message.content} />
+                      </div>
                     </>
                   )}
                   {message.form && (

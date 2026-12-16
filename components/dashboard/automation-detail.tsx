@@ -5,11 +5,11 @@ import { CalendarClock, ChevronDown, CircleAlert, CircleCheck, Copy, ListChecks,
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
-import { AutomationContentPicker } from "@/components/dashboard/automation-content"
+import { AutomationContentPicker, softField } from "@/components/dashboard/automation-content"
 import { AutomationStatus, RunStatus, runDate, StatTiles, useAutomationRuns } from "@/components/dashboard/automation-parts"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Label } from "@/components/ui/label"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useCompanyNgai } from "@/components/company/ngai-panel"
@@ -127,8 +127,8 @@ export function AutomationDetail({ project, companyId, canEdit, tab: requestedTa
 
 function Block({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className="border-b border-border pb-5 last:border-b-0">
-      <div className="mb-2 flex min-h-8 items-center justify-between gap-3"><h3 className="text-base font-semibold tracking-tight text-foreground">{title}</h3>{action}</div>
+    <section className="border-b border-border pb-6 last:border-b-0">
+      <div className="mb-3 flex min-h-8 items-center justify-between gap-3"><h3 className="text-lg font-semibold tracking-tight text-foreground">{title}</h3>{action}</div>
       <div className="text-sm">{children}</div>
     </section>
   )
@@ -147,11 +147,11 @@ function Overview({ project, onTab }: { project: Project; onTab: (tab: DetailTab
         <Block title="Job"><p className="text-muted-foreground">No job chosen, so this doesn&apos;t run.</p></Block>
       ) : (
         <>
-          <Block title="Works on">
+          <JobActions job={job} />
+          <Block title="Works with">
             <p>{project.automation?.content?.ids ? `${project.automation.content.ids.length} selected ${AUTOMATION_CONTENT[automationContentType(project)].plural}` : `All ${AUTOMATION_CONTENT[automationContentType(project)].plural}`}</p>
           </Block>
-          <JobActions job={job} />
-          <Block title="Trigger">
+          <Block title="Schedule">
             {job.live ? (
               <>
                 <div className="flex items-center gap-3">
@@ -171,28 +171,19 @@ function Overview({ project, onTab }: { project: Project; onTab: (tab: DetailTab
   )
 }
 
+/** What the automation does each run, as numbered steps. */
 function JobActions({ job }: { job: ReturnType<typeof automationJob> }) {
-  const [hidden, setHidden] = useState<string[]>([])
   if (!job) return null
   return (
-    <Block title="To-do list">
-      <ul className="divide-y divide-border">
-        {job.steps.filter((step) => !hidden.includes(step.title)).map((step) => (
-          <li key={step.title} className="group flex items-start gap-3 py-2 first:pt-0 last:pb-0">
-            <CircleCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <span className="font-medium text-foreground">{step.title}</span>
-            <button
-              type="button"
-              onClick={() => setHidden((current) => [...current, step.title])}
-              aria-label={`Cancel ${step.title}`}
-              title="Cancel"
-              className="ml-auto flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground opacity-0 outline-none transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
-            >
-              <X className="size-3.5" aria-hidden="true" />
-            </button>
+    <Block title="Task">
+      <ol className="space-y-3">
+        {job.steps.map((step, index) => (
+          <li key={step.title} className="flex items-center gap-3">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold text-foreground" aria-hidden="true">{index + 1}</span>
+            <span className="text-base text-foreground md:text-sm">{step.title}</span>
           </li>
         ))}
-      </ul>
+      </ol>
     </Block>
   )
 }
@@ -321,7 +312,8 @@ function Settings({ project, companyId, onPatched }: { project: Project; company
 
   return (
     <form onSubmit={save} className="space-y-5">
-      <Block title="Works on">
+      <JobActions key={job?.key} job={job} />
+      <Block title="Works with">
         <AutomationContentPicker
           companyId={companyId}
           type={content.type}
@@ -331,43 +323,8 @@ function Settings({ project, companyId, onPatched }: { project: Project; company
         />
         {!job?.live && <p className="mt-3 text-muted-foreground">Automations can&apos;t work on {plural} yet. You can save your setup, and it won&apos;t run until that&apos;s ready.</p>}
       </Block>
-      <JobActions key={job?.key} job={job} />
-      <Block title="Trigger">
-        <div className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="automation-trigger">When should this automation run?</Label>
-            <Select value={manual ? "manual" : "schedule"} onValueChange={(value) => setManual(value === "manual")}>
-              <SelectTrigger id="automation-trigger" className="w-full"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="schedule">Recurring schedule</SelectItem>
-                <SelectItem value="manual">Only when I run it</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          {!manual && (
-            <fieldset>
-              <legend className="text-sm font-medium">Schedule</legend>
-              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-3">
-                {WEEKDAYS.map((item) => (
-                  <label key={item.day} className="flex cursor-pointer items-center gap-2">
-                    <Checkbox checked={days.includes(item.day)} onChange={(event) => setDays(event.currentTarget.checked ? [...days, item.day] : days.filter((day) => day !== item.day))} />
-                    {item.label}
-                  </label>
-                ))}
-              </div>
-              <div className="mt-4 space-y-1.5">
-                <Label htmlFor="automation-time">Time</Label>
-                <Select value={String(hour)} onValueChange={(value) => setTime({ hour: Number(value), timeZone })}>
-                  <SelectTrigger id="automation-time" className="w-full"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {Array.from({ length: 24 }, (_, value) => <SelectItem key={value} value={String(value)}>{hourLabel(value)}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              {!days.length && <p className="mt-3 text-destructive">Choose at least one day.</p>}
-            </fieldset>
-          )}
-        </div>
+      <Block title="Schedule">
+        <ScheduleFields manual={manual} days={days} hour={hour} onManual={setManual} onDays={setDays} onHour={(value) => setTime({ hour: value, timeZone })} />
       </Block>
       <Block title="Execution">
         <div className="divide-y divide-border">
@@ -385,5 +342,111 @@ function Settings({ project, companyId, onPatched }: { project: Project; company
         <Button type="submit" disabled={saving || !valid}>{saving && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}Save changes</Button>
       </div>
     </form>
+  )
+}
+
+type Frequency = "daily" | "weekdays" | "weekly" | "custom" | "manual"
+const ALL_DAYS = WEEKDAYS.map((item) => item.day)
+const WORK_DAYS = [1, 2, 3, 4, 5]
+const sameDays = (a: number[], b: number[]) => a.length === b.length && a.every((day) => b.includes(day))
+const shortDay = (day: number) => WEEKDAYS.find((item) => item.day === day)?.label.slice(0, 3) ?? ""
+
+function frequencyOf(manual: boolean, days: number[]): Frequency {
+  if (manual) return "manual"
+  if (sameDays(days, ALL_DAYS)) return "daily"
+  if (sameDays(days, WORK_DAYS)) return "weekdays"
+  if (days.length === 1) return "weekly"
+  return "custom"
+}
+
+/** How often it runs, and the day and time, as two soft dropdowns. */
+function ScheduleFields({ manual, days, hour, onManual, onDays, onHour }: {
+  manual: boolean
+  days: number[]
+  hour: number
+  onManual: (manual: boolean) => void
+  onDays: (days: number[]) => void
+  onHour: (hour: number) => void
+}) {
+  // Custom stays chosen while its days are being picked, even if they briefly match another option.
+  const [custom, setCustom] = useState(() => frequencyOf(manual, days) === "custom")
+  const frequency: Frequency = manual ? "manual" : custom ? "custom" : frequencyOf(manual, days)
+  const [open, setOpen] = useState(false)
+
+  function pickFrequency(value: Frequency) {
+    setCustom(value === "custom")
+    onManual(value === "manual")
+    if (value === "daily") onDays(ALL_DAYS)
+    else if (value === "weekdays") onDays(WORK_DAYS)
+    else if (value === "weekly") onDays([days.length === 1 ? days[0] : 1])
+  }
+
+  const when = frequency === "weekly" ? `${shortDay(days[0])} ${hourLabel(hour)}` : hourLabel(hour)
+  const dayButton = (active: boolean) => cn(
+    "h-10 min-w-11 flex-1 rounded-lg text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+    active ? "bg-foreground text-background" : "bg-muted text-foreground hover:bg-muted/70",
+  )
+
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-3">
+        <Select value={frequency} onValueChange={(value) => pickFrequency(value as Frequency)}>
+          <SelectTrigger aria-label="How often" className={cn(softField, manual && "col-span-2")}><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="daily">Every day</SelectItem>
+            <SelectItem value="weekdays">Weekdays</SelectItem>
+            <SelectItem value="weekly">Every week</SelectItem>
+            <SelectItem value="custom">Custom days</SelectItem>
+            <SelectItem value="manual">Only when I run it</SelectItem>
+          </SelectContent>
+        </Select>
+        {!manual && (
+          <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger aria-label="Day and time" className={cn(softField, "flex items-center justify-between gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring")}>
+              <span className="min-w-0 truncate text-foreground">{when}</span>
+              <ChevronDown className="size-4 shrink-0 opacity-50" aria-hidden="true" />
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-72 p-3">
+              {frequency === "weekly" && (
+                <div className="mb-3 grid grid-cols-7 gap-1">
+                  {WEEKDAYS.map((item) => (
+                    <button key={item.day} type="button" aria-pressed={days[0] === item.day} aria-label={item.label} onClick={() => onDays([item.day])} className={cn(dayButton(days[0] === item.day), "min-w-0 px-0 text-xs")}>
+                      {item.label.slice(0, 2)}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <ul aria-label="Time" className="max-h-56 overflow-y-auto">
+                {Array.from({ length: 24 }, (_, value) => (
+                  <li key={value}>
+                    <button
+                      type="button"
+                      onClick={() => { onHour(value); setOpen(false) }}
+                      className={cn("flex w-full items-center justify-between rounded-md px-3 py-2 text-sm outline-none hover:bg-muted focus-visible:bg-muted", value === hour && "font-semibold")}
+                    >
+                      {hourLabel(value)}
+                      {value === hour && <CircleCheck className="size-4" aria-hidden="true" />}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </PopoverContent>
+          </Popover>
+        )}
+      </div>
+      {frequency === "custom" && (
+        <div role="group" aria-label="Days" className="flex flex-wrap gap-1.5">
+          {WEEKDAYS.map((item) => {
+            const on = days.includes(item.day)
+            return (
+              <button key={item.day} type="button" aria-pressed={on} onClick={() => onDays(on ? days.filter((day) => day !== item.day) : [...days, item.day])} className={dayButton(on)}>
+                {item.label.slice(0, 3)}
+              </button>
+            )
+          })}
+        </div>
+      )}
+      {!manual && !days.length && <p className="text-destructive">Choose at least one day.</p>}
+    </div>
   )
 }
