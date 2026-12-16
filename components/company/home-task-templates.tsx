@@ -2,7 +2,9 @@
 
 import Link from "next/link"
 import { useState } from "react"
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog"
+import { X } from "lucide-react"
+import { Dialog, DialogClose, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog"
+import { cn } from "@/lib/utils"
 import { useCompanyNgai } from "@/components/company/ngai-panel"
 import { useCompanyPage } from "@/components/company/company-page-context"
 
@@ -13,10 +15,10 @@ const templates = [
 ] as const
 
 /** Filled, overlapping shapes follow the sidebar product marks. */
-function TemplateIcon({ kind }: { kind: typeof templates[number]["icon"] }) {
+function TemplateIcon({ kind, className }: { kind: typeof templates[number]["icon"]; className?: string }) {
   const blend = { mixBlendMode: "multiply" as const }
   return (
-    <svg viewBox="0 0 100 100" className="size-14 shrink-0" style={{ isolation: "isolate" }} aria-hidden="true">
+    <svg viewBox="0 0 100 100" className={cn("shrink-0", className)} style={{ isolation: "isolate" }} aria-hidden="true">
       {kind === "mail" ? <>
         <rect x="26" y="10" width="56" height="59" rx="12" fill="#ff4fa8" style={blend} />
         <rect x="9" y="34" width="70" height="51" rx="12" fill="#1830ff" style={blend} />
@@ -49,25 +51,38 @@ export function HomeTaskTemplates() {
   if (!admin || !sections.some((item) => item.key === "projects")) return null
   const first = templates[0]
   return (
-    <section aria-label="Suggested tasks" className="mx-auto w-full max-w-3xl">
-      <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open}
-        className="relative isolate flex w-full items-center gap-4 rounded-[2rem] border border-border bg-card p-5 text-left shadow-[0_3px_14px_rgba(0,0,0,0.04)] outline-none before:absolute before:inset-x-2 before:-bottom-2 before:-z-10 before:h-8 before:rounded-b-[2rem] before:border before:border-border before:bg-card after:absolute after:inset-x-4 after:-bottom-3.5 after:-z-20 after:h-8 after:rounded-b-[2rem] after:border after:border-border after:bg-card hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-ring">
-        <TemplateIcon kind={first.icon} />
-        <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold sm:text-base">{first.title}</span><span className="mt-1 block truncate text-sm text-muted-foreground">{first.description}</span></span>
-        <span className="sr-only">View all three suggested tasks</span>
-      </button>
+    <section aria-label="Suggested tasks" className="mx-auto w-full max-w-3xl pb-3">
+      {/* One card, with a second edge peeking out underneath, like a stack. */}
+      <div className="relative">
+        <div aria-hidden="true" className="absolute inset-x-4 -bottom-3 top-3 rounded-[1.75rem] border border-border bg-card" />
+        <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open}
+          className="relative flex w-full items-center gap-4 rounded-[1.75rem] border border-border bg-card px-5 py-4 text-left shadow-[0_2px_10px_rgba(0,0,0,0.04)] outline-none transition-colors hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-ring">
+          <TemplateIcon kind={first.icon} className="size-12" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-base font-semibold text-foreground">{first.title}</span>
+            <span className="mt-0.5 block truncate text-base text-muted-foreground">{first.description}</span>
+          </span>
+          <span className="sr-only">See all {templates.length} suggested tasks</span>
+        </button>
+      </div>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="block max-h-[90svh] overflow-y-auto rounded-3xl p-6 pt-16 sm:max-w-2xl max-sm:inset-0 max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0">
-          <div className="mb-5 text-center">
-            <DialogTitle className="text-xl font-medium leading-snug">{ngai?.firstName ? `Welcome back, ${ngai.firstName}` : "Welcome back"}</DialogTitle>
-            <DialogDescription className="mt-1 text-xl">What can I help with?</DialogDescription>
+        <DialogContent className="block max-h-[90svh] overflow-y-auto rounded-3xl border-0 bg-background p-5 sm:max-w-xl max-sm:inset-0 max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none [&>button:last-child]:hidden">
+          <DialogClose aria-label="Close" className="flex size-12 items-center justify-center rounded-full border border-border bg-card shadow-[0_2px_10px_rgba(0,0,0,0.05)] outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
+            <X className="size-5" aria-hidden="true" />
+          </DialogClose>
+          <div className="mt-6 mb-6 text-center">
+            <DialogTitle className="text-2xl font-normal leading-snug">{ngai?.firstName ? `Welcome back, ${ngai.firstName}` : "Welcome back"}</DialogTitle>
+            <DialogDescription className="mt-1 text-2xl text-muted-foreground">What can I help with?</DialogDescription>
           </div>
           <div className="space-y-4 pb-6">
             {templates.map((template) => (
-              <article key={template.key} className="rounded-[2rem] border border-border bg-card p-6 shadow-[0_3px_14px_rgba(0,0,0,0.035)]">
-                <div className="flex items-center gap-4"><TemplateIcon kind={template.icon} /><h3 className="text-base font-semibold leading-7">{template.title}</h3></div>
+              <article key={template.key} className="rounded-[2rem] border border-border bg-card p-6 shadow-[0_2px_10px_rgba(0,0,0,0.04)]">
+                <div className="flex items-center gap-5">
+                  <TemplateIcon kind={template.icon} className="size-14" />
+                  <h3 className="text-xl font-semibold leading-snug text-foreground">{template.title}</h3>
+                </div>
                 <p className="mt-5 text-base leading-7 text-muted-foreground">{template.description}</p>
-                <Link onClick={() => setOpen(false)} href={sectionHref("projects", { template: template.key })} className="mt-5 flex min-h-12 items-center justify-center rounded-full border border-border px-4 text-sm font-medium outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">{template.action}</Link>
+                <Link onClick={() => setOpen(false)} href={sectionHref("projects", { template: template.key })} className="mt-6 flex h-12 items-center justify-center rounded-full border border-border px-4 text-base font-medium text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">{template.action}</Link>
               </article>
             ))}
           </div>
