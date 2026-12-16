@@ -2,7 +2,7 @@
 
 import { useCallback } from "react"
 import Link from "next/link"
-import { House, Inbox, Megaphone, Menu, Search } from "lucide-react"
+import { House, Inbox, Menu, Search, Zap } from "lucide-react"
 
 import { NgaiMark } from "@/components/agent/ngai-mark"
 import { useCompanyPage } from "@/components/company/company-page-context"
@@ -34,7 +34,7 @@ export function MobileNav() {
 
   const items = [
     { key: "email", label: "Inbox", icon: Inbox, href: sectionHref("email") },
-    { key: "projects", label: "Autopilot", icon: Megaphone, href: sectionHref("projects") },
+    { key: "projects", label: "Autopilot", icon: Zap, href: sectionHref("projects") },
   ]
 
   return (

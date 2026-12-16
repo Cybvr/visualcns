@@ -1,123 +1,119 @@
-import { collection, getDocs, onSnapshot, query, where } from "firebase/firestore"
-
-import { db } from "./firebase"
+// No Firebase imports: the server runs automations from this too.
 import type { Project } from "./projects"
 
 /*
- * Autopilot: an automation is a project record with a job to do. The job says
- * what it does, the project's status says whether it is on, and the daily job
- * (app/api/cron/invoice-reminders) or Run now runs it and writes down what happened.
+ * Autopilot: an automation is a piece of routine work handed to Ngai. It has an
+ * instruction (the project's description), the content it works on, and a
+ * schedule. At its time, or on Run now, Ngai carries out the instruction within
+ * the laws in lib/server/automation-laws, and the run is written to the log.
+ * A template is a ready-made instruction, content and schedule.
  */
 
-export type AutomationJob = "invoice-reminders" | "social-posts" | "customer-follow-ups" | "find-leads" | "run-ads"
+export const AUTOMATION_GROUPS = ["Sales", "Customers", "Marketing", "Ecommerce", "Operations"] as const
+export type AutomationGroup = (typeof AUTOMATION_GROUPS)[number]
 
-export const AUTOMATION_CATEGORIES = ["Billing", "Customers", "Marketing", "Sales"] as const
-export type AutomationCategory = (typeof AUTOMATION_CATEGORIES)[number]
-
-export const AUTOMATION_JOBS: { key: AutomationJob; title: string; prompt: string; sentence: string; category: AutomationCategory; steps: { title: string; text: string }[]; live: boolean; featured: boolean; words: RegExp }[] = [
-  {
-    key: "social-posts",
-    title: "Social media posts",
-    prompt: "Schedule social posts",
-    sentence: "Publish approved posts on the days you choose",
-    category: "Marketing",
-    steps: [{ title: "Pick the next post", text: "The oldest approved post that hasn't gone out" }, { title: "Publish it", text: "To the connected social accounts" }],
-    live: false,
-    featured: false,
-    words: /\b(social|posts?|posting|publish|instagram|facebook|linkedin|tiktok)\b/i,
-  },
-  {
-    key: "customer-follow-ups",
-    title: "Customer follow-ups",
-    prompt: "Follow up with customers",
-    sentence: "Check in with customers who haven't heard from you in a while",
-    category: "Customers",
-    steps: [{ title: "Find customers to contact", text: "Those who haven't replied" }, { title: "Send a follow-up", text: "By email" }],
-    live: false,
-    featured: false,
-    words: /\b(follow|customers?|leads?|repl(y|ied|ies))\b/i,
-  },
-  {
-    key: "invoice-reminders",
-    title: "Invoice reminders",
-    prompt: "Send invoice reminders",
-    sentence: "Email a reminder before an invoice is due, on the day, and after it's late",
-    category: "Billing",
-    steps: [{ title: "Check open invoices", text: "Due within 3 days, due today, or 7 and 14 days late" }, { title: "Send reminders", text: "One email per stage, to the billing email on the invoice" }],
-    live: true,
-    featured: true,
-    words: /\b(invoices?|unpaid|overdue|payments?|owed?)\b/i,
-  },
-  {
-    key: "find-leads",
-    title: "Find leads",
-    prompt: "Find leads for my business",
-    sentence: "Find companies and people that match your ideal customer",
-    category: "Sales",
-    steps: [{ title: "Search your market", text: "Look for companies and people that match your ideal customer" }, { title: "Add the matches", text: "Save new leads to your Leads list" }],
-    live: false,
-    featured: true,
-    words: /\b(find|finding|search|source|prospect|discover|identify)\b.*\bleads?\b|\bleads?\b.*\b(find|finding|search|source|prospect|discover|identify)\b/i,
-  },
-  {
-    key: "run-ads",
-    title: "Run ads",
-    prompt: "Run ads for my business",
-    sentence: "Plan and launch ads that bring in new customers",
-    category: "Marketing",
-    steps: [{ title: "Choose the audience", text: "Pick who the ads should reach" }, { title: "Launch the ads", text: "Put the ads live and track their results" }],
-    live: false,
-    featured: true,
-    words: /\b(ads?|advertis(e|ing)|promote|promotion)\b/i,
-  },
-]
-
-/** The job a request describes. Invoices win over the broader words, e.g. "follow up on unpaid invoices". */
-export function jobFromRequest(request: string): AutomationJob | undefined {
-  return [...AUTOMATION_JOBS].reverse().find((job) => job.words.test(request))?.key
-}
-
-export function automationJob(project: Pick<Project, "automation">) {
-  return AUTOMATION_JOBS.find((job) => job.key === project.automation?.job)
-}
-
-/**
- * What an automation can work on. Each type has one job, so choosing the type
- * chooses what happens to it. Products have no job yet.
- */
+/** What an automation can work on. Each maps to the records Ngai reads and may change. */
 export const AUTOMATION_CONTENT = {
-  posts: { label: "Social media posts", plural: "posts", singular: "post", job: "social-posts" },
-  customers: { label: "Customers", plural: "customers", singular: "customer", job: "customer-follow-ups" },
-  invoices: { label: "Invoices", plural: "invoices", singular: "invoice", job: "invoice-reminders" },
-  products: { label: "Products", plural: "products", singular: "product", job: undefined },
-  ads: { label: "Ads", plural: "ads", singular: "ad", job: "run-ads" },
-  audiences: { label: "Audiences", plural: "audiences", singular: "audience", job: "find-leads" },
-} as const satisfies Record<string, { label: string; plural: string; singular: string; job: AutomationJob | undefined }>
+  leads: { label: "Leads", plural: "leads", singular: "lead" },
+  customers: { label: "Customers", plural: "customers", singular: "customer" },
+  campaigns: { label: "Campaigns", plural: "campaigns", singular: "campaign" },
+  products: { label: "Products", plural: "products", singular: "product" },
+  projects: { label: "Projects", plural: "projects", singular: "project" },
+  invoices: { label: "Invoices", plural: "invoices", singular: "invoice" },
+  audiences: { label: "Audiences", plural: "audiences", singular: "audience" },
+  everything: { label: "Whole workspace", plural: "records", singular: "record" },
+} as const satisfies Record<string, { label: string; plural: string; singular: string }>
 
 export type AutomationContentType = keyof typeof AUTOMATION_CONTENT
 
-/** The type an automation works on: the saved one, or the one its job is about. */
+export function isContentType(value: unknown): value is AutomationContentType {
+  return typeof value === "string" && Object.hasOwn(AUTOMATION_CONTENT, value)
+}
+
+export type AutomationTemplate = {
+  key: string
+  icon: string
+  homeAction?: string
+  group: AutomationGroup
+  title: string
+  /** One line for the template list. */
+  description: string
+  /** What Ngai is told to do, in plain words. */
+  instruction: string
+  content: AutomationContentType
+  /** Weekdays, 0 for Sunday. */
+  days: number[]
+  hour: number
+  /** What a run counts, e.g. "leads added". */
+  result: string
+}
+
+const WEEKLY = (day: number) => [day]
+const DAILY = [0, 1, 2, 3, 4, 5, 6]
+const WEEKDAYS_ONLY = [1, 2, 3, 4, 5]
+
+export const AUTOMATION_TEMPLATES: AutomationTemplate[] = [
+  { key: "find-leads", icon: "/task-icons/find-leads.svg", description: "Add new leads that match your audiences", group: "Sales", title: "Find new leads", content: "audiences", days: WEEKLY(1), hour: 9, result: "leads added",
+    instruction: "Search the web for companies that match each audience, and add up to 10 new leads with their name, company, website and why they fit. Skip anyone already in Leads." },
+  { key: "score-leads", icon: "/task-icons/score-leads.svg", description: "Rate each lead on how well it fits", group: "Sales", title: "Score your leads", content: "leads", days: DAILY, hour: 8, result: "leads scored",
+    instruction: "Score each new or contacted lead from 1 to 10 on how well it fits, and write the reason in its notes. Move strong fits to Qualified." },
+  { key: "lead-intros", icon: "/task-icons/lead-intros.svg", description: "Write an intro email for each new lead", group: "Sales", title: "Draft lead intros", content: "leads", days: WEEKLY(2), hour: 9, result: "intros drafted",
+    instruction: "Draft a short, personal intro email for each new lead that has an email address and hasn't been contacted. Save each as a draft for me to send." },
+
+  { key: "welcome-notes", icon: "/task-icons/welcome-notes.svg", homeAction: "Set up welcome notes", description: "Draft welcome emails for new customers every Monday.", group: "Customers", title: "Welcome new customers", content: "customers", days: WEEKLY(1), hour: 10, result: "notes drafted",
+    instruction: "Draft a warm welcome email for each customer added in the last 7 days. Save each as a draft for me to send." },
+  { key: "check-ins", icon: "/task-icons/check-ins.svg", description: "Check in with customers you haven't heard from", group: "Customers", title: "Draft check-in emails", content: "customers", days: WEEKLY(3), hour: 10, result: "emails drafted",
+    instruction: "Draft a friendly check-in email for each customer we haven't been in touch with for 30 days or more. Save each as a draft for me to send." },
+  { key: "clean-customers", icon: "/task-icons/clean-customers.svg", description: "Tidy and complete customer records", group: "Customers", title: "Clean up customer records", content: "customers", days: WEEKLY(5), hour: 16, result: "records fixed",
+    instruction: "Fix customer records: tidy names and emails, fill in missing details you can find, and note likely duplicates in their notes." },
+
+  { key: "social-posts", icon: "/task-icons/social-posts.svg", homeAction: "Set up social posts", description: "Prepare next week’s social posts from your campaigns.", group: "Marketing", title: "Draft next week’s posts", content: "campaigns", days: WEEKLY(4), hour: 10, result: "posts written",
+    instruction: "Write next week's social posts for each campaign, one a day, in the campaign's voice. Save them as draft posts." },
+  { key: "draft-ads", icon: "/task-icons/draft-ads.svg", description: "Write a new ad for your products", group: "Marketing", title: "Draft new ads", content: "products", days: WEEKLY(2), hour: 16, result: "ads drafted",
+    instruction: "Write one new ad for the products, with a headline, text and call to action. Save it as a draft ad on the Marketing page." },
+  { key: "newsletter", icon: "/task-icons/newsletter.svg", description: "Write this month's newsletter", group: "Marketing", title: "Write the newsletter", content: "products", days: WEEKLY(1), hour: 9, result: "newsletters drafted",
+    instruction: "Write this month's newsletter featuring the products, with a short intro, a section per product and a call to action. Save it as a document. Only run in the first week of the month." },
+
+  { key: "product-descriptions", icon: "/task-icons/product-descriptions.svg", description: "Write descriptions for your products", group: "Ecommerce", title: "Write product descriptions", content: "products", days: WEEKLY(3), hour: 9, result: "descriptions written",
+    instruction: "Write a clear, selling description for each product that has none, plus 3 to 5 \"what's included\" points if it has none, and save them on the product." },
+  { key: "fix-listings", icon: "/task-icons/fix-listings.svg", description: "Fill gaps in your product listings", group: "Ecommerce", title: "Fix product listings", content: "products", days: WEEKLY(4), hour: 9, result: "listings fixed",
+    instruction: "Check each product listing for a missing category, type, tags or included points, fix what you can, and list what needs me, such as a missing image or price, in a task." },
+  { key: "stock-reorders", icon: "/task-icons/stock-reorders.svg", description: "Plan what to restock from your sales", group: "Ecommerce", title: "Plan stock reorders", content: "products", days: WEEKLY(1), hour: 8, result: "items to reorder",
+    instruction: "Look at each product's sales and recent orders, and write a reorder plan as a document: what is selling, what to restock or promote, and how many." },
+
+  { key: "project-progress", icon: "/task-icons/project-progress.svg", description: "Update each project's progress and status", group: "Operations", title: "Update project progress", content: "projects", days: WEEKDAYS_ONLY, hour: 17, result: "projects updated",
+    instruction: "Update each project's progress from its finished and open tasks, and add a one-line status note." },
+  { key: "payment-requests", icon: "/task-icons/payment-requests.svg", description: "Write a payment request for each unpaid invoice", group: "Operations", title: "Draft payment requests", content: "invoices", days: WEEKLY(2), hour: 10, result: "requests drafted",
+    instruction: "Draft a polite payment request email for each unpaid invoice that is due or late. Save each as a draft for me to send." },
+  { key: "weekly-summary", icon: "/task-icons/weekly-summary.svg", homeAction: "Set up weekly summaries", description: "Summarize progress and outstanding work every Friday.", group: "Operations", title: "Review your week", content: "everything", days: WEEKLY(5), hour: 16, result: "summaries written",
+    instruction: "Write a short summary of the week: projects, invoices, leads and anything that needs me. Save it as a document." },
+]
+
+export function automationTemplate(project: Pick<Project, "automation">) {
+  return AUTOMATION_TEMPLATES.find((template) => template.key === project.automation?.template)
+}
+
+/** The content an automation works on: the saved type, its template's, or the whole workspace. */
 export function automationContentType(project: Pick<Project, "automation">): AutomationContentType {
-  const types = Object.keys(AUTOMATION_CONTENT) as AutomationContentType[]
-  const job = project.automation?.job
-  return project.automation?.content?.type ?? (job && types.find((type) => AUTOMATION_CONTENT[type].job === job)) ?? "posts"
+  const saved = project.automation?.content?.type
+  return isContentType(saved) ? saved : automationTemplate(project)?.content ?? "everything"
 }
 
 export type AutomationState = "active" | "attention" | "not-started" | "paused" | "stopped" | "setup"
 
 export const AUTOMATION_STATES: Record<AutomationState, { label: string; dot: string }> = {
   active: { label: "Active", dot: "bg-emerald-600" },
-  attention: { label: "Needs attention", dot: "bg-red-600" },
+  attention: { label: "Needs fixing", dot: "bg-red-600" },
   "not-started": { label: "Not started", dot: "bg-muted-foreground/40" },
   paused: { label: "Paused", dot: "bg-amber-500" },
   stopped: { label: "Stopped", dot: "bg-muted-foreground" },
   setup: { label: "Not set up", dot: "bg-muted-foreground/40" },
 }
 
-/** Only a job we can really run counts as on. Anything else is not set up, whatever its saved status. */
-export function automationState(project: Pick<Project, "automation" | "automationStats" | "status" | "isArchived">): AutomationState {
+/** Without an instruction there is nothing to do, so it is not set up, whatever its saved status. */
+export function automationState(project: Pick<Project, "automation" | "automationStats" | "status" | "isArchived" | "description">): AutomationState {
+  if (!project.description?.trim()) return "setup"
   if (project.status === "review") return "not-started"
-  if (!automationJob(project)?.live) return "setup"
   if (project.status === "done") return "stopped"
   // The daily job skips archived automations.
   if (project.status !== "in-progress" || project.isArchived) return "paused"
@@ -144,29 +140,23 @@ export interface AutomationRun {
   number: number
   event?: "status"
   trigger: "scheduled" | "manual"
-  status: "successful" | "failed" | "waiting"
+  status: "running" | "successful" | "failed" | "waiting"
   summary: string
+  /** How many things it made or changed, and what they are, e.g. "leads added". */
+  count?: number
+  result?: string
+  /** What Ngai did, one line each. */
+  actions?: string[]
+  /** What the laws stopped, one line each. */
+  blocked?: string[]
   /** ISO time. */
   at: string
   durationMs: number
 }
 
 export const RUN_STATUSES: Record<AutomationRun["status"], { label: string; dot: string }> = {
+  running: { label: "Running", dot: "bg-sky-500" },
   successful: { label: "Successful", dot: "bg-emerald-600" },
   failed: { label: "Failed", dot: "bg-red-600" },
   waiting: { label: "Waiting for approval", dot: "bg-amber-500" },
-}
-
-/** A company's automation activity, newest first. */
-export async function getAutomationRuns(companyId: string): Promise<AutomationRun[]> {
-  const snapshot = await getDocs(query(collection(db, "automationRuns"), where("companyId", "==", companyId)))
-  return snapshot.docs
-    .map((item) => ({ ...(item.data() as Omit<AutomationRun, "id">), id: item.id }))
-    .sort((a, b) => b.at.localeCompare(a.at))
-}
-
-export function watchAutomationRuns(companyId: string, onChange: (runs: AutomationRun[]) => void, onError: (error: Error) => void) {
-  return onSnapshot(query(collection(db, "automationRuns"), where("companyId", "==", companyId)), (snapshot) => {
-    onChange(snapshot.docs.map((item) => ({ ...item.data(), id: item.id } as AutomationRun)).sort((a, b) => b.at.localeCompare(a.at)))
-  }, onError)
 }

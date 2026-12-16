@@ -1,17 +1,14 @@
-import { FieldValue, type DocumentSnapshot, type Firestore, type QueryDocumentSnapshot } from "firebase-admin/firestore"
+import { FieldValue, type Firestore, type QueryDocumentSnapshot } from "firebase-admin/firestore"
 
-import type { AutomationRun } from "@/lib/automations"
 import type { Invoice } from "@/lib/billing"
 import { parseEmailList } from "@/lib/email-composer"
 import { invoiceIsOpen, reminderBody, reminderStageFor, reminderSubject, todayIso } from "@/lib/invoice-reminders"
 import { markdownToHtml } from "@/lib/markdown"
-import type { Project } from "@/lib/projects"
 import { getPlatformSecret, recordPlatformUsage } from "@/lib/server/platform-secrets"
 import { LINKEDIN_URL, SITE_ORIGIN, X_URL, brandedEmail, extractEmailAddress, normalizeEmailAddress } from "@/lib/server/email-branding"
 
 /*
- * Sends invoice reminders, and runs the Autopilot automations that do it.
- * Used by the daily job and by Run now, so both send and record the same way.
+ * Sends invoice reminders. Used by the daily job.
  */
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -48,7 +45,7 @@ export async function loadSender(db: Firestore): Promise<Sender> {
 }
 
 /** Posts one email to Resend. Returns its id, or "" when it wasn't accepted. */
-async function postEmail(sender: NonNullable<Sender>, key: string, body: Record<string, unknown>): Promise<string> {
+export async function postEmail(sender: NonNullable<Sender>, key: string, body: Record<string, unknown>): Promise<string> {
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
@@ -135,84 +132,4 @@ export async function sendReminder(db: Firestore, row: InvoiceRow, sender: Sende
   }
   void recordPlatformUsage("emailsSent", 1 + cc.length).catch(() => undefined)
   return "sent"
-}
-
-const PROBLEMS: Partial<Record<SendResult, string>> = {
-  failed: "A reminder email couldn't be sent.",
-  "no-address": "An invoice has no billing email, so its reminder wasn't sent.",
-  "no-sender": "Email sending isn't set up, so reminders weren't sent.",
-}
-
-const reminders = (count: number) => `${count} ${count === 1 ? "reminder" : "reminders"}`
-
-/**
- * Runs one Invoice reminders automation over its company's invoices and records
- * the run. A scheduled run that needs approval only counts what is due; running
- * it by hand is the approval.
- */
-export async function runReminderAutomation(db: Firestore, automation: DocumentSnapshot, rows: InvoiceRow[], sender: Sender, trigger: AutomationRun["trigger"]) {
-  const started = Date.now()
-  const settings = (automation.get("automation") ?? {}) as NonNullable<Project["automation"]>
-  // Only the invoices chosen for it, when some were.
-  const chosen = settings.content?.type === "invoices" ? settings.content.ids : undefined
-  const due = rows.filter((row) => (!chosen || chosen.includes(row.invoice.id)) && dueStage(row))
-  const waiting = trigger === "scheduled" && settings.approval === true ? due.length : 0
-  let sent = 0
-  const problems = new Set<string>()
-  if (!waiting) {
-    for (const row of due) {
-      const result = await sendReminder(db, row, sender, { retry: settings.retry !== false })
-      if (result === "sent") sent += 1
-      const problem = PROBLEMS[result]
-      if (problem) problems.add(problem)
-    }
-  }
-
-  const problem = [...problems].join(" ")
-  const status: AutomationRun["status"] = waiting ? "waiting" : problem ? "failed" : "successful"
-  const summary = waiting
-    ? `${reminders(waiting)} waiting for approval.`
-    : [sent ? `Sent ${reminders(sent)}.` : "", problem].filter(Boolean).join(" ") || "No reminders were due."
-  const at = new Date(started).toISOString()
-  const title = String(automation.get("title") || "Invoice reminders")
-
-  await db.runTransaction(async (transaction) => {
-    const current = await transaction.get(automation.ref)
-    const stats = (current.get("automationStats") ?? {}) as NonNullable<Project["automationStats"]>
-    const number = (stats.runs ?? 0) + 1
-    transaction.update(automation.ref, {
-      automationStats: {
-        runs: number,
-        failed: (stats.failed ?? 0) + (status === "failed" ? 1 : 0),
-        successful: (stats.successful ?? 0) + (status === "successful" ? 1 : 0),
-        actions: (stats.actions ?? 0) + sent,
-        lastRunAt: at,
-        lastError: problem,
-        waiting,
-      },
-      updatedAt: FieldValue.serverTimestamp(),
-    })
-    transaction.set(db.collection("automationRuns").doc(), {
-      companyId: String(automation.get("companyId") || ""),
-      projectId: automation.id,
-      title,
-      number,
-      trigger,
-      status,
-      summary,
-      at,
-      durationMs: Date.now() - started,
-    })
-  })
-
-  const notify = status === "successful" ? settings.notifySuccess === true && sent > 0 : settings.notifyFailure !== false
-  if (notify && sender && settings.notifyUid && trigger === "scheduled") {
-    const to = String((await db.collection("users").doc(settings.notifyUid).get()).get("email") || "")
-    if (EMAIL_PATTERN.test(to)) {
-      const subject = `${title}: ${status === "waiting" ? "waiting for approval" : status}`
-      const html = brandedEmail(markdownToHtml(summary), subject, sender.brand, sender.from, undefined)
-      await postEmail(sender, `automation-${automation.id}-${at}`, { to: [to], subject, text: summary, html })
-    }
-  }
-  return { status, summary, sent, failed: problems.size }
 }

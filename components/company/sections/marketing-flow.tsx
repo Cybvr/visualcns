@@ -295,10 +295,43 @@ function CompetitorsStep({ flow }: { flow: FlowState; act: Act }) {
               <a href={item.url} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-2 rounded-lg bg-muted/60 px-3 py-2 hover:bg-muted">
                 <Favicon url={item.url} name={item.name} />
                 <span className="min-w-0 truncate text-sm font-medium">{hostOf(item.url)}</span>
+                {data.authority?.[hostOf(item.url)] != null && (
+                  <span className="ml-auto shrink-0 text-xs text-muted-foreground" title="How strong their website is in Google, out of 100">{data.authority[hostOf(item.url)]}/100</span>
+                )}
               </a>
             </li>
           ))}
         </ul>
+      )}
+      {data.authority?.[hostOf(flow.website)] != null && (
+        <p className="mt-2 text-xs text-muted-foreground">Your website scores {data.authority[hostOf(flow.website)]}/100 for how strong it is in Google.</p>
+      )}
+      {data.keywords && data.keywords.length > 0 && (
+        <>
+          <Label className="mt-6">What they get found for on Google</Label>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {data.keywords.map((item) => (
+              <li key={item} className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-sm text-muted-foreground">
+                <Search className="size-3.5 shrink-0" aria-hidden="true" /><span className="truncate">{item}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {data.ads && data.ads.length > 0 && (
+        <>
+          <Label className="mt-6">Their ads on Facebook and Instagram</Label>
+          <ul className="mt-2 space-y-2">
+            {data.ads.map((ad) => (
+              <li key={`${ad.competitor}-${ad.text}`} className="rounded-lg bg-muted/60 px-3 py-2">
+                <p className="text-xs font-medium text-muted-foreground">{ad.competitor}</p>
+                {ad.headline && <p className="mt-0.5 text-sm font-semibold">{ad.headline}</p>}
+                <p className="mt-0.5 line-clamp-3 text-sm text-muted-foreground">{ad.text}</p>
+                {ad.url && <a href={ad.url} target="_blank" rel="noreferrer" className="mt-1 inline-block text-xs text-muted-foreground hover:underline">See the ad</a>}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </Card>
   )
@@ -393,6 +426,13 @@ function CustomersStep({ flow, act }: { flow: FlowState; act: Act }) {
                       <a href={item.url} target="_blank" rel="noreferrer" className="mt-0.5 block truncate text-xs text-muted-foreground hover:underline">{hostOf(item.url)}</a>
                     )}
                     {item.description && <p className="mt-1 line-clamp-2 text-sm leading-snug text-muted-foreground">{item.description}</p>}
+                    {(item.rating != null || item.phone || item.address) && (
+                      <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+                        {item.rating != null && <span>{item.rating.toFixed(1)} stars{item.reviews != null ? ` (${item.reviews} reviews)` : ""}</span>}
+                        {item.phone && <a href={`tel:${item.phone.replace(/[^\d+]/g, "")}`} className="hover:underline">{item.phone}</a>}
+                        {item.address && <span className="truncate">{item.address}</span>}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -590,7 +630,7 @@ function PersonEmail({ person, act }: { person: Person; act: Act }) {
     return (
       <div className="min-w-0 space-y-1">
         <button type="button" className="block max-w-full truncate text-left text-xs font-medium text-foreground hover:underline" title="Copy" onClick={() => copy(person.email!)}>{person.email}</button>
-        <span className={cn("inline-block rounded px-1.5 py-0.5 text-[11px]", person.emailSource === "hunter" && (person.emailScore ?? 0) >= 80 ? "bg-foreground text-background" : "bg-muted text-muted-foreground")}>
+        <span className={cn("inline-block rounded px-1.5 py-0.5 text-[11px]", (person.emailSource === "hunter" || person.emailSource === "datalegion") && (person.emailScore ?? 0) >= 80 ? "bg-foreground text-background" : "bg-muted text-muted-foreground")}>
           {person.emailSource === "website" ? "From their website" : person.emailScore !== undefined ? `${person.emailScore}% sure` : "Found"}
         </span>
       </div>

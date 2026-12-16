@@ -2,7 +2,7 @@
 
 import { useContext, useEffect, useRef, useState, type ChangeEvent, type ClipboardEvent, type DragEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react"
 import Link from "next/link"
-import { ArrowUp, Check, ChevronDown, Copy, Ellipsis, FileText, ListChecks, Loader2, Megaphone, MessageSquare, Mic, Plus, Receipt, RotateCcw, ThumbsDown, ThumbsUp, UploadCloud, X } from "lucide-react"
+import { ArrowUp, Check, ChevronDown, Copy, Ellipsis, FileText, ListChecks, Loader2, Megaphone, MessageSquare, Mic, Plus, Receipt, RotateCcw, SlidersHorizontal, ThumbsDown, ThumbsUp, UploadCloud, X } from "lucide-react"
 import { toast } from "sonner"
 
 import type { AgentArtifact, AgentConversation, AgentFile, AgentForm, AgentMarketingRun, AgentMention, AgentMessage, AgentPlan } from "@/components/agent/agent-context"
@@ -822,10 +822,8 @@ export function AgentChat({
         <form
           onSubmit={submit}
           className={cn(
-            "mx-auto flex w-full flex-col gap-2 rounded-[16px] border border-border",
-            compact
-              ? "bg-sidebar-accent/25 p-2"
-              : "max-w-3xl bg-sidebar-accent/25 p-1.5",
+            "mx-auto flex w-full flex-col gap-2",
+            !compact && "max-w-3xl",
           )}
         >
           {(attachments.length > 0 || uploading) && (
@@ -873,7 +871,7 @@ export function AgentChat({
               ))}
             </div>
           )}
-          <div className="relative space-y-2">
+          <div className="relative flex items-end gap-2">
             <input ref={fileInput} type="file" accept={ACCEPT_ATTR} multiple onChange={handleFiles} className="hidden" />
             {mentionTrigger && campaignMentions && (
               <div
@@ -906,6 +904,21 @@ export function AgentChat({
                 )}
               </div>
             )}
+            {/* The message field: a rounded pill with attach and voice inside, the round send button beside it. */}
+            <div className="flex min-h-12 min-w-0 flex-1 items-end gap-1 rounded-[1.5rem] border border-border bg-muted/40 px-1.5 py-1.5">
+            {allowAttachments ? (
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                aria-label="Attach file"
+                disabled={uploading || streaming}
+                onClick={() => fileInput.current?.click()}
+                className="size-9 shrink-0 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <Plus className="size-5" aria-hidden="true" />
+              </Button>
+            ) : null}
             <Textarea
               ref={textInput}
               value={input}
@@ -915,29 +928,14 @@ export function AgentChat({
               onBlur={() => setMentionTrigger(null)}
               onPaste={allowAttachments ? handlePaste : undefined}
               rows={1}
-              placeholder="How can I help you today?"
+              placeholder="Message"
               aria-label="Message Ngai"
               aria-autocomplete={campaignMentions ? "list" : undefined}
               aria-expanded={campaignMentions ? Boolean(mentionTrigger) : undefined}
               aria-controls={mentionTrigger ? "ngai-campaign-mentions" : undefined}
               aria-activedescendant={mentionTrigger && matchingCampaigns[activeMentionIndex] ? `ngai-campaign-${matchingCampaigns[activeMentionIndex].id}` : undefined}
-              className="agent-composer-input h-auto min-h-0 max-h-40 w-full resize-none overflow-y-auto rounded-lg border-0 bg-transparent! px-2 py-1 text-sm !text-foreground placeholder:!text-muted-foreground font-medium shadow-none outline-none focus:border-transparent focus-visible:border-transparent focus:ring-0 focus-visible:ring-0"
+              className="agent-composer-input h-auto min-h-0 max-h-40 min-w-0 flex-1 resize-none overflow-y-auto rounded-none border-0 bg-transparent! px-2 py-1.5 text-base md:text-sm !text-foreground placeholder:!text-muted-foreground font-medium shadow-none outline-none focus:border-transparent focus-visible:border-transparent focus:ring-0 focus-visible:ring-0"
             />
-            <div className="flex items-center justify-between">
-            {allowAttachments ? (
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                aria-label="Attach file"
-                disabled={uploading || streaming}
-                onClick={() => fileInput.current?.click()}
-                className="size-8 shrink-0 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
-              >
-                <Plus className="size-5" aria-hidden="true" />
-              </Button>
-            ) : <span aria-hidden="true" />}
-            <div className="flex items-center gap-1">
             {voiceSupported && (
               <Button
                 type="button"
@@ -948,24 +946,23 @@ export function AgentChat({
                 disabled={streaming}
                 onClick={toggleVoice}
                 className={cn(
-                  "size-8 shrink-0 rounded-full hover:bg-muted hover:text-foreground",
+                  "size-9 shrink-0 rounded-full hover:bg-muted hover:text-foreground",
                   listening ? "text-destructive" : "text-muted-foreground",
                 )}
               >
                 <Mic className={cn("size-5", listening && "animate-pulse")} aria-hidden="true" />
               </Button>
             )}
+            </div>
             <Button
               type="submit"
               size="icon"
               aria-label="Send message"
               disabled={!canSend}
-              className="size-8 shrink-0 rounded-full bg-accent text-accent-foreground hover:bg-accent/90"
+              className="size-12 shrink-0 rounded-full bg-foreground text-background hover:bg-foreground/90 disabled:opacity-40"
             >
-              <ArrowUp className="size-4" aria-hidden="true" />
+              <ArrowUp className="size-5" aria-hidden="true" />
             </Button>
-            </div>
-            </div>
           </div>
           {attachError && <p role="alert" className="px-1 text-xs text-destructive">{attachError}</p>}
         </form>
@@ -1015,11 +1012,17 @@ export function AgentChat({
       ) : (
         <div
           className={cn(
-            "scrollbar-none mx-auto flex w-full min-h-0 flex-1 flex-col overflow-y-auto",
-            compact ? "gap-5 px-4 py-5" : "max-w-3xl gap-7 px-4 py-8 sm:px-6",
+            "scrollbar-none flex w-full min-h-0 flex-1 flex-col overflow-y-auto bg-muted/50",
+            compact ? "gap-4 px-4 py-5" : "gap-5 px-4 py-8 sm:px-[max(1.5rem,calc((100%-48rem)/2))]",
           )}
         >
-          {messages.map((message, messageIndex) => (
+          {messages.map((message, messageIndex) => message.note ? (
+            // A change made outside the chat, e.g. in Settings.
+            <p key={message.id} className="flex items-center justify-center gap-2 text-center text-sm text-muted-foreground">
+              <SlidersHorizontal className="size-4 shrink-0" aria-hidden="true" />
+              {message.content}
+            </p>
+          ) : (
             <div
               key={message.id}
               className={cn("flex w-full", message.role === "user" ? "justify-end" : "items-start")}
@@ -1028,7 +1031,7 @@ export function AgentChat({
                 message.steps?.length ? (
                   <AgentSteps steps={message.steps} live />
                 ) : (
-                  <span className="flex items-center gap-2 pt-1 text-sm text-muted-foreground" role="status" aria-live="polite">
+                  <span className="flex items-center gap-2 rounded-[1.5rem] border border-border bg-card px-5 py-3 text-sm text-muted-foreground" role="status" aria-live="polite">
                     <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                     Thinking
                   </span>
@@ -1039,8 +1042,8 @@ export function AgentChat({
                     "leading-6",
                     compact ? "max-w-[88%] text-sm" : "max-w-[85%] text-sm",
                     message.role === "user"
-                      ? "whitespace-pre-wrap rounded-[16px] rounded-br-[4px] bg-card px-4 py-2.5 text-foreground"
-                      : "pt-0.5 text-foreground",
+                      ? "whitespace-pre-wrap rounded-[1.5rem] bg-foreground px-5 py-3 text-base text-background md:text-sm"
+                      : "text-foreground",
                   )}
                 >
                   {message.role === "user" ? (
@@ -1074,7 +1077,10 @@ export function AgentChat({
                   ) : (
                     <>
                       {message.steps && message.steps.length > 0 && <AgentSteps steps={message.steps} live={false} />}
-                      <AgentMarkdown content={message.content} />
+                      {/* Ngai's reply sits in a white bubble on the grey transcript. */}
+                      <div className="rounded-[1.5rem] border border-border bg-card px-5 py-3 text-base md:text-sm">
+                        <AgentMarkdown content={message.content} />
+                      </div>
                     </>
                   )}
                   {message.form && (

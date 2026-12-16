@@ -3,16 +3,14 @@
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ChartNoAxesColumn } from "lucide-react"
+import { SiGoogleanalytics } from "react-icons/si"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
-import { DisconnectDialog, PluginError, PluginRow } from "@/components/company/plugin-row"
-import { Button } from "@/components/ui/button"
+import { ConnectButton, DisconnectDialog, PluginError, PluginLoading, PluginRow } from "@/components/company/plugin-row"
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Skeleton } from "@/components/ui/skeleton"
 
 type Connection = { service: string; connected: boolean; email?: string; resourceId?: string; resourceLabel?: string }
 type Option = { id: string; label: string }
@@ -119,26 +117,27 @@ export function GoogleAnalyticsPlugin() {
   const connected = Boolean(connection?.connected)
   const ready = connected && Boolean(connection?.resourceId)
 
-  if (loading) return <li className="py-4"><Skeleton className="h-10 w-full" /></li>
-  if (error) return <PluginError error={error} onRetry={() => void load()} />
+  if (loading) return <PluginLoading slot="ga" />
+  if (error) return <PluginError slot="ga" error={error} onRetry={() => void load()} />
 
   return (
     <>
       <PluginRow
-        icon={<ChartNoAxesColumn className="size-5" />}
-        iconClassName="bg-[#f9ab00] text-[#161616]"
+        slot="ga"
+        icon={<SiGoogleanalytics className="size-5 text-[#E37400]" />}
+        iconClassName="bg-muted"
         name="Google Analytics"
-        detail={connected ? [connection?.resourceLabel, connection?.email].filter(Boolean).join(" · ") || "Signed in with Google" : "See who visits your website."}
-        status={connected ? { label: ready ? "Connected" : "Choose a website", ok: ready } : undefined}
+        detail={connected ? connection?.email || connection?.resourceLabel || "Signed in with Google" : "See who visits your website"}
+        status={connected ? { label: ready ? "On" : "Choose a website", ok: ready } : undefined}
         busy={busy}
         action={!connected && (canManage
-          ? <Button type="button" size="sm" disabled={busy} onClick={() => void connect()}>Connect</Button>
+          ? <ConnectButton busy={busy} onClick={() => void connect()} />
           : <span className="text-xs text-muted-foreground">Ask a company admin to connect this.</span>)}
         menu={connected && (ready || canManage) && <>
           {ready && <DropdownMenuItem asChild><Link href={sectionHref("analytics")}>View analytics</Link></DropdownMenuItem>}
           {canManage && <>
             {ready && <DropdownMenuItem onSelect={() => void changeWebsite()}>Change website</DropdownMenuItem>}
-            <DropdownMenuItem onSelect={() => void connect()}>Use another account</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void connect()}>Switch account</DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onSelect={() => setConfirming(true)}>Disconnect</DropdownMenuItem>
           </>}

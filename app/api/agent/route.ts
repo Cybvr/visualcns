@@ -12,9 +12,11 @@ import { appendAgentEvent, finishAgentRun, inferAgentOutcome, recordAdoptionEven
 import { createAgentJob, getAgentJob } from "@/lib/agent/jobs"
 import { getApprovedAgentMemories, proposeAgentMemory } from "@/lib/agent/memory"
 import { worksAt } from "@/lib/company-membership"
+import { checkTool, lawsText, AUTOMATION_TOOL_NAMES, type AutomationScope } from "@/lib/server/automation-laws"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
+export const maxDuration = 300
 
 const MODEL = process.env.OPENAI_MODEL || "gpt-6-luna"
 const MAX_TOOL_ROUNDS = 16
@@ -23,7 +25,10 @@ type AttachedFile = { name?: string; url?: string; mimeType?: string }
 type ChatMention = { type?: string; id?: string; label?: string; companyId?: string }
 type ChatMessage = { role: "user" | "assistant"; content: string; images?: string[]; files?: AttachedFile[]; mentions?: ChatMention[] }
 type Surface = "client_portal" | "platform_dashboard"
-type AgentBody = { messages?: ChatMessage[]; firstName?: string; surface?: Surface; companyContext?: { id?: string; name?: string }; campaignContext?: { id?: string; title?: string }; documentContext?: { id?: string; title?: string }; invoiceContext?: { id?: string; title?: string }; conversationId?: string }
+type AgentBody = { messages?: ChatMessage[]; firstName?: string; surface?: Surface; companyContext?: { id?: string; name?: string }; campaignContext?: { id?: string; title?: string }; documentContext?: { id?: string; title?: string }; invoiceContext?: { id?: string; title?: string }; automationContext?: AutomationChatContext; conversationId?: string }
+/** An automation the chat is open inside, with what it can do and use, sent by its page. */
+type AutomationChatContext = { id?: string; title?: string; setup?: string; contentLabel?: string; items?: { id?: string; title?: string }[] }
+const AUTOMATION_CONTENT_TYPES = ["leads", "customers", "campaigns", "products", "projects", "invoices", "audiences", "everything"]
 
 function adminServices() {
   const app = getApps()[0] ?? initializeApp({
@@ -175,6 +180,30 @@ You can also search the live web with the web_search tool for public information
 research the portal does not hold. Use query_workspace for their own account data and web_search for
 anything external, and cite the sources you used.`
 
+/** Autopilot runs only: saves what a run made as a draft a person checks. */
+const SAVE_DRAFT_TOOL = {
+  type: "function",
+  name: "save_draft",
+  description: "Save something you made as a draft for a person to check. email: goes to Email > Drafts, never sent. post: a draft post on a campaign. ad: a draft ad on the Marketing page. lead: a new lead in Leads.",
+  parameters: {
+    type: "object",
+    properties: {
+      kind: { type: "string", enum: ["email", "post", "ad", "lead"] },
+      to: { type: ["string", "null"], description: "email: the recipient's address." },
+      subject: { type: ["string", "null"], description: "email: the subject." },
+      title: { type: ["string", "null"], description: "post: a short title. ad: the headline. lead: the person's or company's name." },
+      body: { type: "string", description: "email or post: the words. ad: the ad text. lead: why they fit." },
+      projectId: { type: ["string", "null"], description: "post: the campaign's id." },
+      cta: { type: ["string", "null"], description: "ad: the call to action." },
+      company: { type: ["string", "null"], description: "lead: their company." },
+      website: { type: ["string", "null"], description: "lead: their website." },
+      email: { type: ["string", "null"], description: "lead: their email, if found." },
+    },
+    required: ["kind", "to", "subject", "title", "body", "projectId", "cta", "company", "website", "email"],
+    additionalProperties: false,
+  },
+}
+
 const AGENT_TOOLS = [
   {
     type: "function",
@@ -186,9 +215,9 @@ const AGENT_TOOLS = [
       properties: {
         collection: {
           type: "string",
-          enum: ["organizations", "projects", "tasks", "invoices", "contracts", "companyDocuments", "documents", "users", "campaignPeople"],
+          enum: ["organizations", "projects", "tasks", "invoices", "contracts", "companyDocuments", "documents", "users", "campaignPeople", "customers", "leads", "campaignCreatives", "storeProducts", "storeOrders"],
           description:
-            "Which records to read. organizations = client companies, projects = campaigns, tasks = tasks, invoices/contracts = billing documents, companyDocuments = written company documents, documents = uploaded/shared files, users = people, campaignPeople = creators on campaigns.",
+            "Which records to read. organizations = client companies, projects = campaigns and projects, tasks = tasks, invoices/contracts = billing documents, companyDocuments = written company documents, documents = uploaded/shared files, users = people, campaignPeople = creators on campaigns, customers = a company's customers, leads = the platform's sales leads, campaignCreatives = campaign posts and media, storeProducts/storeOrders = a company's store products and orders.",
         },
         limit: { type: ["number", "null"], description: "Maximum records to return. Defaults to 100, capped at 300." },
         companyId: { type: ["string", "null"], description: "Only return records for this client company (id from find_client). Admins only." },
@@ -316,6 +345,28 @@ const AGENT_TOOLS = [
   },
   {
     type: "function",
+    name: "update_automation",
+    description:
+      "Save the setup of the automation this chat is open inside. Send only what changes; leave the rest null. Call it as soon as the person answers a setup question, and again whenever they ask for a change.",
+    parameters: {
+      type: "object",
+      properties: {
+        projectId: { type: "string", description: "The automation's id, from the chat's context." },
+        instructions: { type: ["string", "null"], description: "What it should do each run, in plain words, as its instruction." },
+        contentType: { type: ["string", "null"], enum: [...AUTOMATION_CONTENT_TYPES, null], description: "What it works on." },
+        allItems: { type: ["boolean", "null"], description: "True to use every item of its type." },
+        itemIds: { type: ["array", "null"], items: { type: "string" }, description: "Only these items, by the exact ids listed in the context." },
+        days: { type: ["array", "null"], items: { type: "number" }, description: "Weekdays it runs on, 0 for Sunday to 6 for Saturday. All seven for every day." },
+        hour: { type: ["number", "null"], description: "The hour it runs, 0 to 23, in the person's time zone." },
+        enabled: { type: ["boolean", "null"], description: "True to enable scheduled runs, false to pause. Only administrators can change this." },
+        manual: { type: ["boolean", "null"], description: "True when it should only run when the person presses Run." },
+      },
+      required: ["projectId", "instructions", "contentType", "allItems", "itemIds", "days", "hour", "manual", "enabled"],
+      additionalProperties: false,
+    },
+  },
+  {
+    type: "function",
     name: "start_marketing_run",
     description: "Start the company's Marketing run: research their business from their website, then competitors, audiences, leads, emails, social posts and ads. Use when they want any of that done or say they want to grow, get customers or market their business. You need their website: take it from the chat, or ask for it first. This shows them a card to confirm; once they press Start, the run happens on their Marketing page, where they watch each step. This ends your turn.",
     parameters: {
@@ -397,7 +448,7 @@ const AGENT_TOOLS = [
       properties: {
         collection: {
           type: "string",
-          enum: ["organizations", "projects", "tasks", "invoices", "contracts", "companyDocuments"],
+          enum: ["organizations", "projects", "tasks", "invoices", "contracts", "companyDocuments", "customers", "leads", "campaignCreatives", "storeProducts"],
         },
         id: { type: "string", description: "Document id of the record to update." },
         patchJson: {
@@ -619,7 +670,7 @@ const AGENT_TOOLS = [
 ] as const
 
 /** Read-only lookups plus the few writes a client is allowed to make in the portal. */
-const CLIENT_ACTION_TOOLS = ["complete_task", "start_marketing_run"]
+const CLIENT_ACTION_TOOLS = ["complete_task", "start_marketing_run", "update_automation"]
 const PORTAL_TOOLS = AGENT_TOOLS.filter(
   (tool) => tool.name === "query_workspace" || tool.name === "workspace_summary" || CLIENT_ACTION_TOOLS.includes(tool.name),
 )
@@ -649,9 +700,16 @@ const READABLE_COLLECTIONS = [
   "documents",
   "users",
   "campaignPeople",
+  "customers",
+  "leads",
+  "campaignCreatives",
+  "storeProducts",
+  "storeOrders",
 ]
 
-const UPDATABLE_COLLECTIONS = ["organizations", "projects", "tasks", "invoices", "contracts", "companyDocuments"]
+const UPDATABLE_COLLECTIONS = ["organizations", "projects", "tasks", "invoices", "contracts", "companyDocuments", "customers", "leads", "campaignCreatives", "storeProducts"]
+/** Leads are the platform's own sales pipeline, so they carry no companyId. */
+const PLATFORM_COLLECTIONS = ["leads"]
 
 /** Where a record lives in the dashboard, so the agent can link straight to it. */
 function recordUrl(collectionName: string, id: string) {
@@ -841,7 +899,9 @@ function stepLabel(name: string, rawArgs: string): string {
   const readable: Record<string, string> = {
     organizations: "clients", projects: "projects", tasks: "tasks", invoices: "invoices",
     contracts: "contracts", companyDocuments: "documents", documents: "Drive files", users: "people", campaignPeople: "campaign creators",
+    customers: "customers", leads: "leads", campaignCreatives: "campaign posts", storeProducts: "products", storeOrders: "orders",
   }
+  const singular: Record<string, string> = { organizations: "client", projects: "project", tasks: "task", invoices: "invoice", contracts: "contract", companyDocuments: "document", customers: "customer", leads: "lead", campaignCreatives: "post", storeProducts: "product" }
   switch (name) {
     case "find_client": return `Looking up “${text("name")}”`
     case "client_overview": return text("client") ? `Reading ${text("client")}'s records` : "Reading the client's records"
@@ -850,7 +910,11 @@ function stepLabel(name: string, rawArgs: string): string {
     case "workspace_summary": return "Pulling together an overview"
     case "research_campaign_creators": return "Finding creators for the campaign"
     case "generate_campaign_parts": return "Building the campaign brief and content"
-    case "update_record": return "Saving changes"
+    case "update_record": return `Updated a ${singular[text("collection")] ?? "record"}`
+    case "save_draft": return text("kind") === "email" ? `Drafted email${text("subject") ? ` “${text("subject")}”` : ""}`
+      : text("kind") === "lead" ? `Added lead ${text("title")}`.trim()
+      : `Drafted ${text("kind") === "ad" ? "ad" : "post"}${text("title") ? ` “${text("title")}”` : ""}`
+    case "update_automation": return "Saving the automation"
     case "open_item": return "Opening it beside the chat"
     case "create_company": return `Adding ${text("name") || "the client"}`
     case "create_project": return `Creating project ${text("title")}`.trim()
@@ -867,7 +931,7 @@ function stepLabel(name: string, rawArgs: string): string {
   }
 }
 
-async function runAgentTool(name: string, rawArgs: string, uid: string, authorization: string, pageCompanyId = "") {
+async function runAgentTool(name: string, rawArgs: string, uid: string, authorization: string, pageCompanyId = "", scope: AutomationScope | null = null) {
   const { db } = adminServices()
   const userSnapshot = await db.collection("users").doc(uid).get()
   const userData = userSnapshot.data()
@@ -876,10 +940,12 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
   }
   if (!userData?.role) throw new Error("Your account setup is incomplete.")
 
-  const isAdmin = userData?.role === "superadmin"
+  // An Autopilot run reads like a client of its own company, whoever owns it.
+  const isAdmin = userData?.role === "superadmin" && !scope
+  const canWrite = userData?.role === "superadmin"
   // A client's lookups stay inside one company: the one whose page the chat is on, when
   // they work there, else their own. The page's id comes from the browser, so it's checked.
-  const ownCompanyId = worksAt(userData, pageCompanyId) ? pageCompanyId : typeof userData?.companyId === "string" ? userData.companyId : ""
+  const ownCompanyId = scope ? scope.companyId : worksAt(userData, pageCompanyId) ? pageCompanyId : typeof userData?.companyId === "string" ? userData.companyId : ""
 
   if (name === "query_workspace") {
     const readArgs = JSON.parse(rawArgs) as Record<string, unknown>
@@ -892,7 +958,10 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     // The superadmin reads every collection. Everyone else is pinned to their own
     // company, so a client can ask about their own work and nothing else.
     let query: FirebaseFirestore.Query = db.collection(collectionName)
-    if (!isAdmin) {
+    if (PLATFORM_COLLECTIONS.includes(collectionName) && !isAdmin && !scope?.ownerCompany) {
+      throw new Error(`Only the platform reads ${collectionName}.`)
+    }
+    if (!isAdmin && !PLATFORM_COLLECTIONS.includes(collectionName)) {
       const companyId = ownCompanyId
       if (!companyId) throw new Error("Your account is not linked to a client company.")
       query =
@@ -1059,12 +1128,51 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     return { type: "task_updated", id, status }
   }
 
-  if (!isAdmin) {
+  if (!canWrite) {
     throw new Error("Only the superadmin can change platform records.")
   }
 
   const args = JSON.parse(rawArgs) as Record<string, unknown>
   const now = FieldValue.serverTimestamp()
+  // An Autopilot run makes things for its own company only.
+  if (scope) {
+    args.companyId = scope.companyId
+    args.client = String((await db.collection("organizations").doc(scope.companyId).get()).get("name") || "")
+  }
+
+  if (name === "save_draft") {
+    if (!scope) throw new Error("Drafts are saved by Autopilot runs.")
+    const kind = requireText(args, "kind")
+    const body = clip(requireText(args, "body"), 8000)
+    const from = { companyId: scope.companyId, automationId: scope.projectId, automationRunId: scope.runId }
+    if (kind === "email") {
+      const ref = db.collection("emailDrafts").doc()
+      await ref.set({ ...from, createdBy: uid, to: optionalText(args, "to"), subject: optionalText(args, "subject"), body, messageKind: "transactional", updatedAt: new Date().toISOString() })
+      return { type: "email_draft", id: ref.id, note: "Saved to Email > Drafts. Not sent." }
+    }
+    if (kind === "post") {
+      const projectId = requireText(args, "projectId")
+      const project = await db.collection("projects").doc(projectId).get()
+      if (project.get("companyId") !== scope.companyId) throw new Error("That campaign isn't this company's.")
+      if (scope.contentType === "campaigns" && scope.ids && !scope.ids.includes(projectId)) throw new Error("That campaign isn't one of the chosen ones.")
+      const ref = db.collection("campaignCreatives").doc()
+      await ref.set({ ...from, projectId, title: optionalText(args, "title") || body.split("\n")[0].slice(0, 80), url: "", type: "text", kind: "content", body, status: "Draft", createdAt: now, updatedAt: now })
+      return { type: "post_draft", id: ref.id, projectId }
+    }
+    if (kind === "ad") {
+      const ref = db.collection("marketingFlows").doc(scope.companyId)
+      const ad = { id: `ad-${Date.now().toString(36)}`, audienceId: "", headline: optionalText(args, "title") || "New ad", text: body, cta: optionalText(args, "cta") || "Learn more", jobTitles: [] }
+      await ref.set({ ads: FieldValue.arrayUnion(ad) }, { merge: true })
+      return { type: "ad_draft", id: ad.id }
+    }
+    if (kind === "lead") {
+      const ref = db.collection("leads").doc()
+      const stamp = new Date().toISOString()
+      await ref.set({ createdBy: uid, name: requireText(args, "title"), company: optionalText(args, "company"), website: optionalText(args, "website"), email: optionalText(args, "email"), notes: body, source: "Autopilot", stage: "new", doNotCall: false, value: 0, createdAt: stamp, updatedAt: stamp })
+      return { type: "lead", id: ref.id }
+    }
+    throw new Error(`"${kind}" isn't a kind of draft.`)
+  }
 
   if (name === "research_campaign_creators") {
     const projectId = requireText(args, "projectId")
@@ -1120,6 +1228,39 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     return { type: kind, id, title: String(data.title || data.invoiceNumber || data.estimateNumber || "") }
   }
 
+  if (name === "update_automation") {
+    const projectId = requireText(args, "projectId")
+    const ref = db.collection("projects").doc(projectId)
+    const snapshot = await ref.get()
+    if (!snapshot.exists) throw new Error("That automation no longer exists.")
+    const project = snapshot.data() ?? {}
+    if (!isAdmin && !worksAt(userData, String(project.companyId || ""))) throw new Error("You can't change this automation.")
+    const automation: Record<string, unknown> = { ...(project.automation ?? {}) }
+    const before = JSON.stringify([automation.days, automation.hour, automation.manual])
+    const savedType = (automation.content as { type?: string } | undefined)?.type
+    const type = typeof args.contentType === "string" && AUTOMATION_CONTENT_TYPES.includes(args.contentType) ? args.contentType
+      : savedType && AUTOMATION_CONTENT_TYPES.includes(savedType) ? savedType : "everything"
+    if (type !== savedType) automation.content = { type }
+    if (args.allItems === true) automation.content = { type }
+    else if (Array.isArray(args.itemIds)) automation.content = { type, ids: [...new Set(args.itemIds.filter((id): id is string => typeof id === "string" && id.length > 0 && id.length < 200))].slice(0, 500) }
+    if (Array.isArray(args.days)) {
+      const days = [...new Set(args.days.filter((day): day is number => Number.isInteger(day) && day >= 0 && day <= 6))]
+      if (days.length) { automation.days = days; automation.manual = false }
+    }
+    if (typeof args.hour === "number" && Number.isInteger(args.hour) && args.hour >= 0 && args.hour <= 23) automation.hour = args.hour
+    if (typeof args.manual === "boolean") automation.manual = args.manual
+    // A new time waits for the next start time; alerts go to whoever changed it last.
+    if (JSON.stringify([automation.days, automation.hour, automation.manual]) !== before) automation.activeFrom = new Date().toISOString()
+    automation.notifyUid = uid
+    const instructions = typeof args.instructions === "string" ? args.instructions.trim().slice(0, 2000) : ""
+    if (typeof args.enabled === "boolean" && !isAdmin) throw new Error("Only an administrator can turn this task on or pause it.")
+    if (args.enabled === true && !(instructions || String(project.description || "").trim())) throw new Error("Add an instruction before turning this task on.")
+    const status = typeof args.enabled === "boolean" ? (args.enabled ? "in-progress" : "on-hold") : project.status
+    if (args.enabled === true && project.status !== "in-progress") automation.activeFrom = new Date().toISOString()
+    await ref.set({ automation, ...(typeof args.enabled === "boolean" ? { status } : {}), ...(instructions ? { description: instructions } : {}), updatedAt: now }, { merge: true })
+    return { type: "updated", projectId, automation, status, enabled: status === "in-progress", running: Boolean(project.timerStartedAt) }
+  }
+
   if (name === "update_record") {
     const collectionName = requireText(args, "collection")
     if (!UPDATABLE_COLLECTIONS.includes(collectionName)) {
@@ -1142,6 +1283,9 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     const ref = db.collection(collectionName).doc(id)
     const existing = await ref.get()
     if (!existing.exists) throw new Error("That record no longer exists.")
+    if (scope && !PLATFORM_COLLECTIONS.includes(collectionName) && existing.get("companyId") !== scope.companyId) {
+      throw new Error("That record isn't this company's.")
+    }
     // Recalculate money so stored totals always match the lines.
     if (Array.isArray(patch.lineItems)) {
       const rows = patch.lineItems as Record<string, unknown>[]
@@ -1529,7 +1673,19 @@ export async function POST(request: Request) {
     const invoiceInstruction = invoiceId && !portal
       ? `${documentInstruction}\n\nThis chat is open beside the invoice "${invoiceTitle || "Invoice"}" (collection invoices, id ${invoiceId}). "This invoice", "it" and "the invoice" mean that one. Read it with read_file (collection invoices, id ${invoiceId}) before changing it. To change it, call update_record on collection invoices with id ${invoiceId} and a patchJson holding only the fields that change; send the full lineItems list when any line changes, since totals are recalculated from it. The invoice beside the chat updates by itself, so just say briefly what you changed.`
       : documentInstruction
-    const systemInstruction = `${invoiceInstruction}\n\nWhen a user selects a campaign with the @ picker, the message contains its exact projectId and companyId. Treat that selected record as the campaign they mean, use projectId to scope query_workspace, and do not resolve it again from its display name.\n\nAgent prompt version: ${AGENT_PROMPT_VERSION}. Toolset version: ${AGENT_TOOLSET_VERSION}.`
+    const automation = body.automationContext
+    const automationId = typeof automation?.id === "string" ? automation.id.trim().slice(0, 200) : ""
+    const clean = (value: unknown, max: number) => typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : ""
+    // Open inside an automation: Ngai sets it up by asking, and saves each answer.
+    const automationInstruction = automationId
+      ? `${invoiceInstruction}\n\nThis chat is open inside the automation "${clean(automation?.title, 200) || "Untitled automation"}" (projectId ${automationId}). An automation is routine work you carry out on your own, on a schedule or when the person presses Run. It has three settings: what to do (an instruction in plain words), what it works on (a content type, all items or selected ones) and when it runs. Set it up by asking one question at a time, in this order, skipping any that are already answered: "What should this automation do?", "What content should it use?", "How often should it run?". Keep every message to one or two short sentences. Save each answer with update_automation as soon as you have it. Content types: leads, customers, campaigns, products, projects, invoices, audiences, everything. The current setup includes the saved status. Saving settings does not enable a task. When the person requests a scheduled task, enable it with update_automation enabled=true once its settings are complete. Only claim it is enabled after the tool confirms enabled=true. If paused, stopped or not started, say so plainly. Never say it is running unless an actual run is in progress. Once all three are set, reply "Set up." and then one sentence saying when it runs, what it does and what it works on. Afterwards, change whatever the person asks with update_automation and reply "Updated." and one sentence saying what it now does. When a run will need something the app can't do, such as sending, paying, publishing or anything outside the app, say so plainly: runs only make drafts and changes inside the app. A user message that starts with "Settings change:" is a change they already made and saved in Settings; don't save it again.\n\nCurrent setup: ${clean(automation?.setup, 600) || "nothing set yet"}\n\n${clean(automation?.contentLabel, 60) || "Items"} it can work with (id: name):\n${(automation?.items ?? []).slice(0, 300).map((item) => `- ${clean(item.id, 200)}: ${clean(item.title, 120)}`).join("\n") || "none yet"}`
+      : invoiceInstruction
+    const scope = internalJob?.automation ?? null
+    // An Autopilot run: nobody is watching, so Ngai works to the end within the laws.
+    const runInstruction = scope
+      ? `${automationInstruction}\n\nThis is an Autopilot run. Nobody is watching, so never ask questions or wait for answers: do the work, then reply with a short report of what you did. Use companyId ${scope.companyId} for everything.\n\n${lawsText(scope)}`
+      : automationInstruction
+    const systemInstruction = `${runInstruction}\n\nWhen a user selects a campaign with the @ picker, the message contains its exact projectId and companyId. Treat that selected record as the campaign they mean, use projectId to scope query_workspace, and do not resolve it again from its display name.\n\nAgent prompt version: ${AGENT_PROMPT_VERSION}. Toolset version: ${AGENT_TOOLSET_VERSION}.`
 
     const apiKey = await getPlatformSecret("OPENAI_API_KEY", process.env.OPENAI_API_KEY || "")
     if (!apiKey) return new Response(JSON.stringify({ error: "The assistant is not configured yet." }), { status: 503, headers: { "content-type": "application/json" } })
@@ -1578,7 +1734,11 @@ export async function POST(request: Request) {
     })
     // web_search is a hosted tool: OpenAI runs it and returns the results as a
     // web_search_call output item, so it never enters the function_call loop below.
-    const baseTools = (portal ? PORTAL_TOOLS : AGENT_TOOLS).filter((tool) => tool.name !== "start_marketing_run" || Boolean(companyId))
+    const baseTools = scope
+      ? [...AGENT_TOOLS.filter((tool) => AUTOMATION_TOOL_NAMES.has(tool.name)), SAVE_DRAFT_TOOL]
+      : (portal ? PORTAL_TOOLS : AGENT_TOOLS)
+        .filter((tool) => tool.name !== "start_marketing_run" || Boolean(companyId))
+        .filter((tool) => tool.name !== "update_automation" || Boolean(automationId))
     const tools = [...baseTools, { type: "web_search" }] as any
     const [style, knowledge, memories] = await Promise.all([
       portal ? "" : platformStyle(),
@@ -1603,15 +1763,27 @@ export async function POST(request: Request) {
         const step = (label: string) => write(`${STEP_MARKER}${label.replace(/\n/g, " ")}\n`)
         let closed = false
         const artifacts: { kind: string; id: string; title: string }[] = []
+        // An Autopilot run's log: each change it made, and each one the laws stopped.
+        const done: string[] = []
+        const blocked: string[] = []
         const finish =(value: string, outcome: AgentOutcome = "answered") => {
           if (closed) return
           closed = true
+
           if (runId) {
             void finishAgentRun(runId, { status: outcome === "failed" ? "failed" : "succeeded", outcome }).catch((error) => console.error("Agent telemetry finish failed", error))
             void recordAdoptionEvent({ userId: uid, type: outcome === "failed" ? "run_failed" : "run_completed", surface: portal ? "client_portal" : "platform_dashboard", runId, metadata: { outcome, durationMs: Date.now() - startedAt } }).catch(() => undefined)
           }
-          write(`${ANSWER_MARKER}${value}${artifacts.length ? `${ARTIFACT_MARKER}${JSON.stringify(artifacts)}` : ""}`)
-          controller.close()
+          const close = () => {
+            write(`${ANSWER_MARKER}${value}${artifacts.length ? `${ARTIFACT_MARKER}${JSON.stringify(artifacts)}` : ""}`)
+            controller.close()
+          }
+          // An Autopilot run's log is saved before the stream ends, so the worker reads it when it finishes the run.
+          if (!scope) return close()
+          adminServices().db.collection("automationRuns").doc(scope.runId)
+            .set({ answer: value.slice(0, 6000), outcome, actions: done.slice(0, 100), blocked: blocked.slice(0, 50) }, { merge: true })
+            .catch((error) => console.error("Couldn't save the automation run's log", error))
+            .finally(close)
         }
 
         try {
@@ -1699,7 +1871,19 @@ export async function POST(request: Request) {
               let toolError = ""
               try {
                 if (!uid) throw new Error("Please sign in before using platform tools.")
-                result = await runAgentTool(call.name || "", call.arguments || "{}", uid, authorization, companyId)
+                if (scope) {
+                  let parsed: Record<string, unknown> = {}
+                  try { parsed = JSON.parse(call.arguments || "{}") } catch { /* checked as empty */ }
+                  const law = checkTool(scope, toolName, parsed, done.length)
+                  if (!law.ok) {
+                    blocked.push(law.reason)
+                    throw new Error(`Blocked by this automation's laws: ${law.reason}`)
+                  }
+                }
+                result = await runAgentTool(call.name || "", call.arguments || "{}", uid, authorization, companyId, scope)
+                if (scope && ["update_record", "create_task", "create_document", "create_reminder", "save_draft"].includes(toolName)) {
+                  done.push(stepLabel(toolName, call.arguments || "{}"))
+                }
               } catch (error) {
                 toolOk = false
                 toolError = error instanceof Error ? error.message : "That could not be completed."

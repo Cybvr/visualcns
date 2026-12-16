@@ -31,6 +31,7 @@ export const AGENT_TOOL_MANIFEST: Record<string, { risk: AgentToolRisk; idempote
   create_reminder: { risk: "write", idempotent: false, skill: "follow-up" },
   create_agent_job: { risk: "write", idempotent: false, skill: "durable-work" },
   update_record: { risk: "write", idempotent: false, skill: "guided-creation" },
+  update_automation: { risk: "write", idempotent: false, skill: "guided-creation" },
   create_company: { risk: "write", idempotent: false, skill: "guided-creation" },
   create_project: { risk: "write", idempotent: false, skill: "guided-creation" },
   create_task: { risk: "write", idempotent: false, skill: "guided-creation" },

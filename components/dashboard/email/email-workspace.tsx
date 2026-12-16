@@ -99,6 +99,7 @@ import { EmailListPicker, EmailLists } from "@/components/dashboard/email/email-
 import { EmailMessageSurfaces } from "@/components/dashboard/email/email-message-surfaces"
 import { EmailBin, type EmailBinItem } from "@/components/dashboard/email/email-bin"
 import { EmailTemplates } from "@/components/dashboard/email/email-templates"
+import { useTitleActionsSlot } from "@/components/company/page-actions"
 
 type ComposeStart = Omit<ComponentProps<typeof QuickEmailComposer>, "open" | "onOpenChange" | "onSent" | "onDraftSaved" | "onDraftTrashed">
 
@@ -625,8 +626,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
   // On company pages the folders are the sidebar's Inbox dropdown, so the page neither takes over the sidebar nor lists them itself.
   const foldersInMenu = companyScope?.routing === "path"
   // With no folder column, Compose sits in the page title bar the company shell provides.
-  const [titleActions, setTitleActions] = useState<HTMLElement | null>(null)
-  useEffect(() => { if (foldersInMenu) setTitleActions(document.getElementById("company-title-actions")) }, [foldersInMenu])
+  const titleActions = useTitleActionsSlot(foldersInMenu)
   // Elsewhere the folders replace the dashboard sidebar links while Email is open; Back shows the main menu.
   const inSidebar = useSidebarTakeover(foldersInMenu ? null : {
     title: "Inbox",

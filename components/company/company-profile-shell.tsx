@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, Inbox as InboxIcon, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
 
 import { CompanyNgaiProvider } from "@/components/agent/ngai"
-import { CampaignsMark, ContactsMark, EcommerceMark, FinanceMark, InboxMark, MarketingMark, PluginsMark, SitesMark } from "@/components/brand/product-marks"
+import { AutopilotMark, ContactsMark, EcommerceMark, FinanceMark, InboxMark, MarketingMark, PluginsMark, SitesMark } from "@/components/brand/product-marks"
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { CompanySearch } from "@/components/company/company-search"
@@ -64,7 +64,7 @@ const SUBMENU_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   outreach: Mail,
   email: Mail,
   ads: BadgeDollarSign,
-  projects: CampaignsMark,
+  projects: AutopilotMark,
   social: Share2,
   assets: ImageIcon,
   "finance-home": House,
@@ -321,7 +321,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
     if (section === "projects") {
       const recent = [...projects].sort((a, b) => (tsToMillis(b.updatedAt) || tsToMillis(b.createdAt)) - (tsToMillis(a.updatedAt) || tsToMillis(a.createdAt))).slice(0, 8)
       return [
-        { key: "all", label: "All automations", href: sectionHref("projects"), icon: CampaignsMark, active: !openCampaignId },
+        { key: "all", label: "All automations", href: sectionHref("projects"), icon: AutopilotMark, active: !openCampaignId },
         ...recent.map((project) => ({ key: project.id, label: project.title || "Untitled automation", href: sectionHref("projects", { automation: project.id }), active: openCampaignId === project.id })),
       ]
     }
@@ -373,7 +373,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
         { key: "all", label: "All", href: sectionHref("projects"), count: projects.length },
         ...recent.map((project): MenuGroupItem => ({ key: project.id, label: project.title || "Untitled automation", href: sectionHref("projects", { automation: project.id }), running: automationState(project) === "active" })),
       ]
-      return <MenuGroup key="projects" icon={CampaignsMark} label="Autopilot" items={campaigns} active={onPage && section === "projects" ? openCampaignId || "all" : null} />
+      return <MenuGroup key="projects" icon={AutopilotMark} label="Autopilot" items={campaigns} active={onPage && section === "projects" ? openCampaignId || "all" : null} />
     }
     // Inbox opens to its folders, like the other groups, rather than taking over the sidebar.
     if (item.key === "email") {
@@ -557,12 +557,19 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                   <div className="flex min-w-0 flex-1 items-center gap-1 md:hidden">
                     {/* An open record shows its own name below, so the heading stays the page's name; the
                         dropdown is the way between pages, and the back arrow only stands in where there is none. */}
-                    {recordTitle && siblingPages.length <= 1 && (
-                      <Link href={sectionHref(section)} aria-label={`Back to ${pageLabel}`} className="-ml-2 flex size-10 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    {/* Every page gets a way back: an open record to its list, any other page to Home. */}
+                    {(() => {
+                      const toList = Boolean(recordTitle || (section === "projects" && openCampaignId))
+                      // A settings page goes back to the settings list.
+                      const toSettings = isSettingsPage && Boolean(settingsSubpage)
+                      return (
+                      <Link href={toSettings ? settingsBase : toList ? sectionHref(section) : sectionHref("about")} aria-label={toSettings ? "Back to Settings" : toList ? `Back to ${pageLabel}` : "Back to Home"} className="-ml-2 flex size-10 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
                         <ArrowLeft className="size-5" aria-hidden="true" />
                       </Link>
-                    )}
-                    <span className="surface-record-title truncate">{pageLabel}</span>
+                      )
+                    })()}
+                    {/* An open automation is titled by its own name, cut short if it's long. */}
+                    <span className="surface-record-title min-w-0 truncate">{isSettingsPage && !settingsSubpage ? "Settings" : section === "projects" && openCampaignId && recordTitle ? recordTitle : pageLabel}</span>
                     {siblingPages.length > 1 && (
                       <DropdownMenu>
                         <DropdownMenuTrigger className="ml-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Pages in ${breadcrumbGroup?.label}`}>
@@ -649,9 +656,13 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                   <div
                     role={actionsOpen ? "dialog" : undefined}
                     aria-label="Actions"
-                    onClick={(event) => {
-                      // A button that opens its own menu keeps the sheet up; anything else closes it.
-                      if (!(event.target as HTMLElement).closest("[aria-haspopup]")) setActionsOpen(false)
+                    onClickCapture={(event) => {
+                      // Menu items can stop click propagation. Close the sheet before
+                      // their action opens a confirmation dialog or another view.
+                      const target = event.target as HTMLElement
+                      if (target.closest('[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]') || !target.closest("[aria-haspopup]")) {
+                        setActionsOpen(false)
+                      }
                     }}
                     className={cn(
                       "md:contents",
@@ -671,8 +682,8 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               {children}
             </main>
           </div>
-          {/* Phones get the floating bar instead of the sidebar rail. */}
-          <MobileNav />
+          {/* Phones get the floating bar instead of the sidebar rail, except on an open automation, whose chat sits at the bottom. */}
+          {!(section === "projects" && openCampaignId) && <MobileNav />}
           {/* Web gets the "Work with Ngai" bar along the bottom. */}
           <NgaiWorkBar />
         </SidebarInset>

@@ -27,6 +27,467 @@ export interface BlogPost {
 
 export const blogPosts: BlogPost[] = [
   {
+    slug: "stop-switching-apps-ask-ngai",
+    title: "You Switch Apps 1,200 Times a Day. Ngai Cuts That Down",
+    excerpt: "Most small business owners don't need more apps. They need more hands. Ngai is the helper inside VisualCNS that does the work for you.",
+    categories: ["Product"],
+    source: "VisualCNS",
+    author: "VisualCNS Editorial",
+    date: "December 16, 2026",
+    readTime: "2 min read",
+    url: "/blog/stop-switching-apps-ask-ngai",
+    image: "/blog/stop-switching-apps-ask-ngai.webp",
+    imageAlt: "Ngai drafting an invoice in chat",
+    body: [
+      {
+        paragraphs: [
+          "Harvard Business Review found the average worker switches between apps about 1,200 times a day. That adds up to close to four hours a week spent finding your place again.",
+          "For a small business owner it is worse. Leads live in one tool. Invoices live in another. Posts live in a third. Every switch costs a little focus.",
+        ],
+      },
+      {
+        heading: "One place to ask",
+        paragraphs: ["Ngai is the helper built into VisualCNS. You ask in plain words and it does the work inside your account."],
+        list: [
+          "Draft an invoice for a client",
+          "Find leads that fit your business",
+          "Write this week's social posts",
+          "Sum up how your projects are going",
+        ],
+      },
+      {
+        paragraphs: ["No copy and paste between tools. You ask and it gets done. Meet Ngai on VisualCNS."],
+      },
+    ],
+  },
+  {
+    slug: "hand-your-routine-work-to-autopilot",
+    title: "Autopilot: Your Routine Work Done on Time",
+    excerpt: "The work that eats your week is the work you repeat every week. Autopilot hands it to Ngai and runs it on a schedule.",
+    categories: ["Product"],
+    source: "VisualCNS",
+    author: "VisualCNS Editorial",
+    date: "December 16, 2026",
+    readTime: "2 min read",
+    url: "/blog/hand-your-routine-work-to-autopilot",
+    image: "/blog/hand-your-routine-work-to-autopilot.webp",
+    imageAlt: "An Autopilot task that writes welcome notes every Monday",
+    body: [
+      {
+        paragraphs: [
+          "Asana's Anatomy of Work research found people spend about 58% of their working day on work about work. Chasing updates. Repeating the same jobs. Very little of it moves the business forward.",
+          "Most of that work is the same every week. Which means it can be handed off.",
+        ],
+      },
+      {
+        heading: "How Autopilot works",
+        paragraphs: ["Each Autopilot task has three parts."],
+        list: [
+          "What to do: the job in plain words",
+          "Content: the customers or leads or products it works on",
+          "When: the day and time it runs",
+        ],
+      },
+      {
+        paragraphs: [
+          "Pick a ready made task like welcome notes or a weekly summary or write your own. Ngai does the work on schedule and every run shows what it did. It drafts and suggests. You stay in charge of what gets sent.",
+          "Your routine work done on time. Now on VisualCNS.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "reach-your-leads-first",
+    title: "78% of Customers Buy From Whoever Answers First",
+    excerpt: "Finding leads is half the job. Reaching them first is the other half.",
+    categories: ["Product"],
+    source: "VisualCNS",
+    author: "VisualCNS Editorial",
+    date: "December 16, 2026",
+    readTime: "2 min read",
+    url: "/blog/reach-your-leads-first",
+    image: "/blog/reach-your-leads-first.webp",
+    imageAlt: "A list of leads with scores",
+    body: [
+      {
+        paragraphs: [
+          "Sales research from InsideSales and Lead Connect found that 78% of customers buy from the first business that gets back to them. Not the cheapest. Not the biggest. The first.",
+          "That means a lead sitting in a spreadsheet for a week is a lead someone else has already called.",
+        ],
+      },
+      {
+        heading: "Leads in one list",
+        paragraphs: ["VisualCNS finds people who fit your business and keeps every lead in one place."],
+        list: [
+          "See who each lead is and where they came from",
+          "Score leads so the best ones rise to the top",
+          "Know who to talk to next without digging",
+        ],
+      },
+      {
+        paragraphs: ["Stop guessing who to talk to. Find leads on VisualCNS."],
+      },
+    ],
+  },
+  {
+    slug: "find-local-customers",
+    title: "98% of People Check Reviews Before Choosing a Local Business. So Should You",
+    excerpt: "If your customers are shops, clinics or restaurants, VisualCNS now finds them for you, with their phone number and rating.",
+    categories: ["Product"],
+    source: "VisualCNS",
+    author: "VisualCNS Editorial",
+    date: "December 16, 2026",
+    readTime: "2 min read",
+    url: "/blog/find-local-customers",
+    image: "/blog/find-local-customers.webp",
+    imageAlt: "A list of local dental clinics with phone numbers and ratings",
+    body: [
+      {
+        paragraphs: [
+          "BrightLocal's 2023 survey found that 98% of people read online reviews before picking a local business. Reviews tell you who is busy, who is struggling and who might need help.",
+          "Finding those businesses used to mean hours on a map, copying names and numbers into a sheet.",
+        ],
+      },
+      {
+        heading: "Local businesses in your lead list",
+        paragraphs: ["When your customers are local, VisualCNS now finds them for you and adds them to your list."],
+        list: [
+          "Search by type and place, like dental clinics in Lagos",
+          "See each business's phone number, address and website",
+          "See its rating and number of reviews",
+          "Call straight from the list",
+        ],
+      },
+      {
+        paragraphs: ["Find the businesses near you that need what you sell. Find local customers on VisualCNS."],
+      },
+    ],
+  },
+  {
+    slug: "find-the-right-email",
+    title: "A Great Lead Is Worth Nothing Without the Right Email",
+    excerpt: "VisualCNS now finds the work email of the person who decides, using Data Legion, the top-ranked email finder on Firecrawl.",
+    categories: ["Product"],
+    source: "VisualCNS",
+    author: "VisualCNS Editorial",
+    date: "December 16, 2026",
+    readTime: "2 min read",
+    url: "/blog/find-the-right-email",
+    image: "/blog/find-the-right-email.webp",
+    imageAlt: "A list of decision makers with their work emails and how sure each one is",
+    body: [
+      {
+        paragraphs: [
+          "You found a business that fits. You know who runs it. Then you hit the wall: you can't find their email, so you write to info@ and hope someone passes it on.",
+          "Most of the time, nobody does.",
+        ],
+      },
+      {
+        heading: "The right inbox, first try",
+        paragraphs: ["VisualCNS now looks up the work email of each decision maker with Data Legion, ranked first among more than 40 email finders on Firecrawl."],
+        list: [
+          "Get the founder's or owner's own email, not a general inbox",
+          "See how sure we are about each address",
+          "Fall back to the company's website when no personal email exists",
+        ],
+      },
+      {
+        paragraphs: ["Write to the person who decides. Find emails on VisualCNS."],
+      },
+    ],
+  },
+  {
+    slug: "see-your-competitors-ads",
+    title: "Your Competitors Already Paid to Test Their Ads. Learn From Them",
+    excerpt: "VisualCNS now shows the Facebook and Instagram ads your competitors are running, then writes yours to say something different.",
+    categories: ["Product"],
+    source: "VisualCNS",
+    author: "VisualCNS Editorial",
+    date: "December 16, 2026",
+    readTime: "2 min read",
+    url: "/blog/see-your-competitors-ads",
+    image: "/blog/see-your-competitors-ads.webp",
+    imageAlt: "Ads three competitors are running on Facebook and Instagram",
+    body: [
+      {
+        paragraphs: [
+          "Every ad a competitor keeps running is one that works well enough to pay for. That is free research, if you can see it.",
+          "Most owners never look. Or they look once, copy the idea and end up sounding the same.",
+        ],
+      },
+      {
+        heading: "Their ads, next to your plan",
+        paragraphs: ["When VisualCNS finds your competitors, it now checks the ads they run on Facebook and Instagram."],
+        list: [
+          "See what your top three competitors are saying right now",
+          "Open each ad to see it as their customers do",
+          "Get ads written for you that say what theirs don't",
+        ],
+      },
+      {
+        paragraphs: ["Stand out instead of blending in. See competitor ads on VisualCNS."],
+      },
+    ],
+  },
+  {
+    slug: "get-found-on-google",
+    title: "The Top Google Result Gets About 27% of Clicks. Is It Yours?",
+    excerpt: "VisualCNS now shows how strong your website is in Google next to your competitors, and the searches that bring them customers.",
+    categories: ["Product"],
+    source: "VisualCNS",
+    author: "VisualCNS Editorial",
+    date: "December 16, 2026",
+    readTime: "2 min read",
+    url: "/blog/get-found-on-google",
+    image: "/blog/get-found-on-google.webp",
+    imageAlt: "Your website's Google strength next to two competitors, and the searches they get found for",
+    body: [
+      {
+        paragraphs: [
+          "Backlinko studied millions of Google searches and found the first result gets about 27% of all clicks. Few people scroll past the first few.",
+          "If a competitor shows up first for what your customers search, they get the visit. You never hear about it.",
+        ],
+      },
+      {
+        heading: "See where you stand",
+        paragraphs: ["When VisualCNS finds your competitors, it now checks how they do on Google."],
+        list: [
+          "A score out of 100 for how strong your website is in Google, next to each competitor's",
+          "The Google searches that bring your top competitors visitors",
+          "Posts and ads written around those searches",
+        ],
+      },
+      {
+        paragraphs: ["Know what your customers search for. Google insights on VisualCNS."],
+      },
+    ],
+  },
+  {
+    slug: "email-outreach-still-works",
+    title: "Email Still Returns $36 for Every $1. Are You Sending Any?",
+    excerpt: "Nobody buys from a business they've never heard from. Outreach in VisualCNS makes the first hello easy.",
+    categories: ["Product"],
+    source: "VisualCNS",
+    author: "VisualCNS Editorial",
+    date: "December 16, 2026",
+    readTime: "2 min read",
+    url: "/blog/email-outreach-still-works",
+    image: "/blog/email-outreach-still-works.webp",
+    imageAlt: "An intro email drafted by Ngai",
+    body: [
+      {
+        paragraphs: [
+          "Litmus research puts the return on email at about $36 for every $1 spent. It is still one of the cheapest ways to start a conversation with a new customer.",
+          "The hard part is not sending. It is starting. A blank page stops most people before the first line.",
+        ],
+      },
+      {
+        heading: "Outreach where your leads live",
+        list: [
+          "Write intro emails from the same place you found the lead",
+          "Let Ngai draft the first one in your voice",
+          "See who you have contacted and who you have not",
+        ],
+        paragraphs: [],
+      },
+      {
+        paragraphs: ["Say hello first. Outreach on VisualCNS."],
+      },
+    ],
+  },
+  {
+    slug: "answer-customers-faster",
+    title: "You Spend 28% of Your Week on Email. Make It Count",
+    excerpt: "A slow reply loses more sales than a high price. The VisualCNS inbox helps you answer faster.",
+    categories: ["Product"],
+    source: "VisualCNS",
+    author: "VisualCNS Editorial",
+    date: "December 16, 2026",
+    readTime: "2 min read",
+    url: "/blog/answer-customers-faster",
+    image: "/blog/answer-customers-faster.webp",
+    imageAlt: "A customer email next to their last order",
+    body: [
+      {
+        paragraphs: [
+          "McKinsey found the average professional spends about 28% of the workweek on email. Yet customers still wait days for an answer.",
+          "The problem is not effort. It is context. You read an email then go looking for the order or the invoice or the last conversation before you can reply.",
+        ],
+      },
+      {
+        heading: "Everything next to the message",
+        paragraphs: [
+          "The VisualCNS inbox puts your customer emails in one place next to everything you know about that customer. Read it and answer it and move on.",
+        ],
+      },
+      {
+        paragraphs: ["Reply faster. Inbox on VisualCNS."],
+      },
+    ],
+  },
+  {
+    slug: "show-up-every-week",
+    title: "A Post You Never Publish Reaches 0 People",
+    excerpt: "Posting once a month is the same as not posting at all. Plan your posts and ads in one place.",
+    categories: ["Product"],
+    source: "VisualCNS",
+    author: "VisualCNS Editorial",
+    date: "December 16, 2026",
+    readTime: "2 min read",
+    url: "/blog/show-up-every-week",
+    image: "/blog/show-up-every-week.webp",
+    imageAlt: "A week of social posts on a calendar",
+    body: [
+      {
+        paragraphs: [
+          "Every business owner has a folder of post ideas that never went out. The idea was good. The week got busy.",
+          "Being seen comes from showing up often. Not from one perfect post.",
+        ],
+      },
+      {
+        heading: "Posts and ads together",
+        list: [
+          "Plan your social posts for the week ahead",
+          "Write your ads next to your posts",
+          "Let Ngai draft them so you only need to check and post",
+        ],
+        paragraphs: [],
+      },
+      {
+        paragraphs: ["Stay seen. Posts and ads on VisualCNS."],
+      },
+    ],
+  },
+  {
+    slug: "look-like-yourself-everywhere",
+    title: "Consistent Brands Earn Up to 23% More. Here's the Easy Part",
+    excerpt: "People trust what looks the same every time they see it. The brand kit keeps your business looking like you.",
+    categories: ["Product"],
+    source: "VisualCNS",
+    author: "VisualCNS Editorial",
+    date: "December 16, 2026",
+    readTime: "2 min read",
+    url: "/blog/look-like-yourself-everywhere",
+    image: "/blog/look-like-yourself-everywhere.webp",
+    imageAlt: "A brand kit with logo colours and fonts",
+    body: [
+      {
+        paragraphs: [
+          "Research from Marq (formerly Lucidpress) links consistent branding to up to 23% more revenue. People trust what they recognise.",
+          "Most small brands are not inconsistent on purpose. The logo is in one folder. The colours are in someone's head. The fonts change with whoever made the last flyer.",
+        ],
+      },
+      {
+        heading: "Your brand kit",
+        paragraphs: [
+          "Keep your logo and colours and fonts together in VisualCNS. Everything you make in the app uses them so your posts and pages and emails all look like you.",
+        ],
+      },
+      {
+        paragraphs: ["Look like yourself everywhere. Brand kit on VisualCNS."],
+      },
+    ],
+  },
+  {
+    slug: "own-your-online-store",
+    title: "Sell $1,000 on a Marketplace and $150 Can Go on Fees",
+    excerpt: "If you only sell on someone else's platform you're building their business. Your own storefront keeps your customers yours.",
+    categories: ["Product"],
+    source: "VisualCNS",
+    author: "VisualCNS Editorial",
+    date: "December 16, 2026",
+    readTime: "2 min read",
+    url: "/blog/own-your-online-store",
+    image: "/blog/own-your-online-store.webp",
+    imageAlt: "A product card with a new order",
+    body: [
+      {
+        paragraphs: [
+          "Amazon charges a referral fee of 15% in most categories. Sell $1,000 and $150 can be gone before you see a penny. Other marketplaces have their own fees on top.",
+          "The bigger cost is the customer. On a marketplace they belong to the platform. You can't email them. You can't welcome them back.",
+        ],
+      },
+      {
+        heading: "Your own storefront",
+        list: [
+          "Add your products with photos and prices",
+          "Take orders and get paid",
+          "Keep your customers and your sales in one place",
+        ],
+        paragraphs: [],
+      },
+      {
+        paragraphs: ["Own your shop. Storefront on VisualCNS."],
+      },
+    ],
+  },
+  {
+    slug: "get-paid-on-time",
+    title: "56% of Small Businesses Are Owed Money. Don't Be One of Them",
+    excerpt: "You haven't been paid until the money is in the bank. Invoices in VisualCNS help you get paid on time.",
+    categories: ["Product"],
+    source: "VisualCNS",
+    author: "VisualCNS Editorial",
+    date: "December 16, 2026",
+    readTime: "2 min read",
+    url: "/blog/get-paid-on-time",
+    image: "/blog/get-paid-on-time.webp",
+    imageAlt: "A paid invoice next to an overdue one",
+    body: [
+      {
+        paragraphs: [
+          "A QuickBooks survey found 56% of small businesses are owed money from unpaid invoices. The average amount is about $17,500.",
+          "That is money for work already done. It is often late because the invoice went out late or nobody followed up.",
+        ],
+      },
+      {
+        heading: "Invoices that get paid",
+        list: [
+          "Send an invoice in minutes",
+          "See who has paid and who hasn't",
+          "Get overdue invoices flagged so nothing slips",
+        ],
+        paragraphs: [],
+      },
+      {
+        paragraphs: ["Get paid on time. Invoices on VisualCNS."],
+      },
+    ],
+  },
+  {
+    slug: "your-website-is-your-first-impression",
+    title: "75% of People Judge Your Business by Its Website",
+    excerpt: "If people can't find you online they find someone else. Build your website and connect your own domain.",
+    categories: ["Product"],
+    source: "VisualCNS",
+    author: "VisualCNS Editorial",
+    date: "December 16, 2026",
+    readTime: "2 min read",
+    url: "/blog/your-website-is-your-first-impression",
+    image: "/blog/your-website-is-your-first-impression.webp",
+    imageAlt: "A small business website on its own domain",
+    body: [
+      {
+        paragraphs: [
+          "Stanford's web credibility research found 75% of people judge how far to trust a business by its website. It is often the first thing a new customer sees.",
+          "Many small businesses still have no website at all or one that has not changed in years.",
+        ],
+      },
+      {
+        heading: "Build it without hiring anyone",
+        list: [
+          "Build your website from your brand kit",
+          "Show your products and services",
+          "Connect your own domain",
+        ],
+        paragraphs: [],
+      },
+      {
+        paragraphs: ["Get found. Websites on VisualCNS."],
+      },
+    ],
+  },
+  {
     slug: "why-most-businesses-still-look-invisible-online",
     title: "Why Most Businesses Still Look Invisible Online (And How to Fix It Fast)",
     excerpt:

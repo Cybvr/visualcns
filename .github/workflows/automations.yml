@@ -15,7 +15,7 @@ concurrency: automations
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 6
     steps:
       - name: Run automations that are due
         env:
@@ -25,6 +25,6 @@ jobs:
             echo "::warning::CRON_SECRET is not set, so automations only run once a day."
             exit 0
           fi
-          curl --fail --silent --show-error --max-time 90 \
+          curl --fail --silent --show-error --max-time 310 \
             -H "Authorization: Bearer $CRON_SECRET" \
-            "https://www.visualcns.com/api/cron/invoice-reminders?only=automations"
+            "https://www.visualcns.com/api/cron/automations"

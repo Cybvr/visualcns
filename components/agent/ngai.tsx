@@ -316,9 +316,10 @@ export function NgaiConversation({ layout, startingOptions, onOpenArtifact, acti
   return (
     <>
     {/* A chat started beside a document or invoice, reopened here, shows that item as a card to go back to it. */}
-    {conversationContext && messages.length > 0 && (
+    {/* An automation's chat stays on its own page, so it gets no card here. */}
+    {conversationContext && conversationContext.kind !== "automation" && messages.length > 0 && (
       <div className={cn("shrink-0 pt-2", layout === "page" ? "mx-auto w-full max-w-4xl px-4" : "px-4")}>
-        <ArtifactCard artifact={{ kind: conversationContext.kind, id: conversationContext.id, title: conversationContext.title }} onOpen={() => openItem({ kind: conversationContext.kind, id: conversationContext.id, title: conversationContext.title })} />
+        <ArtifactCard artifact={{ kind: conversationContext.kind, id: conversationContext.id, title: conversationContext.title }} onOpen={() => openItem({ kind: conversationContext.kind as "document" | "invoice", id: conversationContext.id, title: conversationContext.title })} />
       </div>
     )}
     <AgentChat

@@ -1,6 +1,5 @@
 "use client"
 
-import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
 import Link from "next/link"
 import { Plus } from "lucide-react"
@@ -8,6 +7,7 @@ import { Plus } from "lucide-react"
 import { FilterBar, type FilterBarProps } from "@/components/dashboard/filter-bar"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { useTitleActionsSlot } from "@/components/company/page-actions"
 
 type CreateAction = { label: string; disabled?: boolean } & (
   | { href: string; onClick?: never }
@@ -24,10 +24,7 @@ export type TableFilterBarProps = FilterBarProps & {
 /** Clients-style toolbar shared by dashboard lists and tables. */
 export function TableFilterBar({ className, actions, createAction, ...props }: TableFilterBarProps) {
   // The company shell's breadcrumb row owns the page's CTAs; the New button lives there.
-  const [breadcrumbSlot, setBreadcrumbSlot] = useState<HTMLElement | null>(null)
-  useEffect(() => {
-    setBreadcrumbSlot(document.getElementById("company-title-actions"))
-  }, [])
+  const breadcrumbSlot = useTitleActionsSlot()
 
   const createButton = createAction && (
     createAction.href ? (

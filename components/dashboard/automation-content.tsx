@@ -7,20 +7,21 @@ import { useFlow } from "@/components/company/sections/marketing-flow"
 import { ListSearch, useListSearch } from "@/components/dashboard/list-search"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select"
 import { VideoThumbnail } from "@/components/ui/video-thumbnail"
 import { AUTOMATION_CONTENT, type AutomationContentType } from "@/lib/automations"
 import { getInvoicesByCompanyId } from "@/lib/billing"
-import { creativeStatus, watchCompanyCampaignCreatives } from "@/lib/campaign-creatives"
 import { watchCustomers } from "@/lib/customers"
+import { watchLeads } from "@/lib/leads"
+import { getProjectsByCompanyId } from "@/lib/projects"
 import { invoiceIsOpen } from "@/lib/invoice-reminders"
 import { invoiceListAmount } from "@/lib/money"
 import { watchProducts } from "@/lib/store/live"
+import { cn } from "@/lib/utils"
 
 /** One thing an automation can work on, whatever its type. */
-type ContentItem = {
+export type ContentItem = {
   id: string
   title: string
   detail: string
@@ -31,11 +32,11 @@ type ContentItem = {
 }
 
 /** The company's own items of one type. Null while loading. */
-function useContentItems(companyId: string, type: AutomationContentType) {
+export function useContentItems(companyId: string, type: AutomationContentType) {
   const [loaded, setLoaded] = useState<{ key: string; items: ContentItem[] } | null>(null)
   const [failedKey, setFailedKey] = useState("")
   const key = `${companyId}:${type}`
-  // Ads and audiences are kept in Marketing.
+  // Audiences are kept in Marketing.
   const { flow, error: flowError } = useFlow()
 
   useEffect(() => {
@@ -50,18 +51,13 @@ function useContentItems(companyId: string, type: AutomationContentType) {
       if (active) setFailedKey(key)
     }
     let stop: (() => void) | undefined
-    if (type === "posts") {
-      stop = watchCompanyCampaignCreatives(companyId, (rows) => show(rows
-        .filter((row) => row.type === "text" && row.kind !== "media")
-        .map((row) => ({
-          id: row.id,
-          title: row.title || row.body?.trim().split("\n")[0] || "Untitled post",
-          detail: creativeStatus(row),
-          image: row.mediaType === "video" ? undefined : row.mediaUrl,
-          video: row.mediaType === "video" ? row.mediaUrl : undefined,
-        }))), fail)
+    if (type === "leads") {
+      stop = watchLeads((rows) => show(rows.map((row) => ({ id: row.id, title: row.name || row.company || row.email || "Unnamed lead", detail: [row.company, row.stage].filter(Boolean).join(" · "), done: row.stage === "won" || row.stage === "lost" }))), fail)
     } else if (type === "customers") {
       stop = watchCustomers(companyId, (rows) => show(rows.map((row) => ({ id: row.id, title: row.name || row.email || "Unnamed customer", detail: row.name ? row.email : "" }))), fail)
+    } else if (type === "campaigns" || type === "projects") {
+      // Automations are projects too, but never something an automation works on.
+      getProjectsByCompanyId(companyId).then((rows) => show(rows.filter((row) => !row.automation).map((row) => ({ id: row.id, title: row.title || "Untitled", detail: row.status, done: row.status === "done" })))).catch(fail)
     } else if (type === "products") {
       stop = watchProducts({ companyId }, false, (rows) => show(rows.map((row) => ({ id: row.id, title: row.title || "Untitled product", detail: row.status, image: row.image || undefined }))), fail)
     } else if (type === "invoices") {
@@ -73,15 +69,15 @@ function useContentItems(companyId: string, type: AutomationContentType) {
           detail: `${invoiceListAmount(row)}${open ? "" : " · Closed"}`,
           done: !open,
         }
-      })), fail)
+      }))).catch(fail)
+    } else if (type === "everything") {
+      show([])
     }
     return () => { active = false; stop?.() }
   }, [companyId, key, type])
 
-  if (type === "ads" || type === "audiences") {
-    const items = !flow ? null : type === "ads"
-      ? (flow.ads ?? []).map((ad): ContentItem => ({ id: ad.id, title: ad.headline || "Untitled ad", detail: flow.audiences?.find((item) => item.id === ad.audienceId)?.name ?? "", image: ad.image }))
-      : (flow.audiences ?? []).map((audience): ContentItem => ({ id: audience.id, title: audience.name, detail: audience.offer }))
+  if (type === "audiences") {
+    const items = !flow ? null : (flow.audiences ?? []).map((audience): ContentItem => ({ id: audience.id, title: audience.name, detail: audience.offer }))
     return { items, failed: Boolean(flowError) }
   }
   return { items: loaded?.key === key ? loaded.items : null, failed: failedKey === key }
@@ -99,92 +95,96 @@ function Thumbnail({ item }: { item: ContentItem }) {
   )
 }
 
+/** The soft rounded field used across automation settings. */
+export const softField = "h-12 w-full rounded-xl border border-border bg-muted/50 px-4 text-base shadow-none md:text-sm"
+
 /**
- * What an automation works on: a type, then everything of that type or only the
+ * What an automation works with: a type, then everything of that type or only the
  * ones chosen. `ids` is undefined for everything, and [] for nothing.
  */
 export function AutomationContentPicker({ companyId, type, ids, onType, onIds }: {
   companyId: string
   type: AutomationContentType
   ids: string[] | undefined
-  onType: (type: AutomationContentType) => void
+  /** Left out when a template already chose the type. */
+  onType?: (type: AutomationContentType) => void
   onIds: (ids: string[] | undefined) => void
 }) {
   const { items, failed } = useContentItems(companyId, type)
   const [choosing, setChoosing] = useState(false)
-  // An unticked row stays in view until it is removed, so it can be ticked again.
-  const [listed, setListed] = useState<string[]>(ids ?? [])
   const { label, plural, singular } = AUTOMATION_CONTENT[type]
-  const rows = ids ? listed.map((id) => items?.find((item) => item.id === id) ?? { id, title: `This ${singular} is no longer available`, detail: "" }) : []
-
-  function choose(next: string[] | undefined) {
-    setListed(next ?? [])
-    onIds(next)
-  }
+  const total = items?.filter((item) => !item.done).length
+  const chips = (ids ?? []).map((id) => items?.find((item) => item.id === id) ?? { id, title: `This ${singular} is no longer available`, detail: "" })
+  const segment = (active: boolean) => cn(
+    "h-10 flex-1 rounded-lg text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+    active ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+  )
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-1.5">
-        <Label htmlFor="automation-content">What should this automation work on?</Label>
-        <Select value={type} onValueChange={(value) => { setListed([]); onType(value as AutomationContentType) }}>
-          <SelectTrigger id="automation-content" className="w-full"><SelectValue /></SelectTrigger>
+    <div className="space-y-3">
+      {onType && (
+        <Select value={type} onValueChange={(value) => onType(value as AutomationContentType)}>
+          <SelectTrigger aria-label="Content" className={softField}>
+            <span className="min-w-0 flex-1 truncate text-left text-foreground">{label}</span>
+            {total !== undefined && type !== "everything" && <span className="shrink-0 text-muted-foreground">{total} {total === 1 ? "item" : "items"}</span>}
+          </SelectTrigger>
           <SelectContent>
             {Object.entries(AUTOMATION_CONTENT).map(([key, item]) => <SelectItem key={key} value={key}>{item.label}</SelectItem>)}
           </SelectContent>
         </Select>
+      )}
+
+      {type === "everything" ? null : <>
+      <div role="radiogroup" aria-label={`Which ${plural}`} className="flex gap-1 rounded-xl bg-muted p-1">
+        <button type="button" role="radio" aria-checked={!ids} className={segment(!ids)} onClick={() => onIds(undefined)}>All</button>
+        <button type="button" role="radio" aria-checked={Boolean(ids)} className={segment(Boolean(ids))} onClick={() => { if (!ids) onIds([]) }}>Selected</button>
       </div>
-      <div>
-        <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
-          <p className="text-muted-foreground" aria-live="polite">{ids ? `${ids.length} selected` : `All ${plural}`}</p>
-          <div className="flex items-center gap-2">
-            {ids && <Button type="button" variant="ghost" size="sm" onClick={() => choose(undefined)}>Use all</Button>}
-            <Button type="button" variant="outline" size="sm" disabled={!items} onClick={() => setChoosing(true)}>Choose {plural}</Button>
-          </div>
-        </div>
-        {failed && !items ? (
-          <p role="alert" className="mt-2 text-destructive">Your {plural} couldn&apos;t be loaded.</p>
-        ) : ids && !items ? (
-          <div className="mt-2 h-12 animate-pulse rounded-md bg-muted/50" role="status" aria-label={`Loading ${plural}`} />
-        ) : rows.length > 0 && (
-          <ul className="mt-2 divide-y divide-border border-b border-border">
-            {rows.map((item) => (
-              <li key={item.id} className="flex items-center gap-3 py-2">
-                <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
-                  <Checkbox
-                    checked={ids?.includes(item.id) ?? false}
-                    onChange={(event) => onIds(event.currentTarget.checked ? [...(ids ?? []), item.id] : (ids ?? []).filter((id) => id !== item.id))}
-                  />
-                  <Thumbnail item={item} />
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium text-foreground">{item.title}</span>
-                    {item.detail && <span className="block truncate text-xs text-muted-foreground">{item.detail}</span>}
-                  </span>
-                </label>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Remove ${item.title}`}
-                  title="Remove"
-                  onClick={() => { setListed(listed.filter((id) => id !== item.id)); onIds((ids ?? []).filter((id) => id !== item.id)) }}
-                >
-                  <X className="size-4" aria-hidden="true" />
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {ids?.length === 0 && <p className="mt-2 text-muted-foreground">Nothing is selected, so this automation has nothing to do.</p>}
-      </div>
+
+      {failed && !items ? (
+        <p role="alert" className="text-destructive">Couldn&apos;t load {plural}</p>
+      ) : !ids ? (
+        <p className="text-muted-foreground" aria-live="polite">{total === undefined ? `All ${plural}` : `All ${total} ${plural}`}</p>
+      ) : (
+        <>
+          <p className="text-muted-foreground" aria-live="polite">{ids.length}{total !== undefined ? ` of ${total}` : ""} selected</p>
+          {chips.length > 0 && (
+            <ul className="flex flex-wrap gap-2">
+              {chips.map((item) => (
+                <li key={item.id} className="flex max-w-full items-center gap-1 rounded-full bg-muted py-1.5 pl-4 pr-1.5 text-foreground">
+                  <span className="min-w-0 truncate">{item.title}</span>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${item.title}`}
+                    onClick={() => onIds(ids.filter((id) => id !== item.id))}
+                    className="flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <X className="size-4" aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <button
+            type="button"
+            disabled={!items}
+            onClick={() => setChoosing(true)}
+            className="flex h-12 w-full items-center justify-center rounded-xl border border-dashed border-border text-sm font-medium text-foreground outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+          >
+            Select {plural}
+          </button>
+          {ids.length === 0 && <p className="text-muted-foreground">None selected</p>}
+        </>
+      )}
+      </>}
       {choosing && items && (
         <ChooseDialog
-          title={`Choose ${plural}`}
+          title={`Select ${plural}`}
           label={label}
           plural={plural}
           items={items.filter((item) => !item.done || ids?.includes(item.id))}
           chosen={ids ?? []}
           onClose={() => setChoosing(false)}
-          onDone={(next) => { choose(next); setChoosing(false) }}
+          onDone={(next) => { onIds(next); setChoosing(false) }}
         />
       )}
     </div>
@@ -208,7 +208,7 @@ function ChooseDialog({ title, label, plural, items, chosen, onClose, onDone }: 
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>The automation will only work on the ones you tick.</DialogDescription>
+          
         </DialogHeader>
         {items.length > 0 && <ListSearch value={query} onChange={setQuery} placeholder={`Search ${plural}`} />}
         <ul aria-label={label} className="-mx-2 max-h-[50vh] overflow-y-auto text-sm">

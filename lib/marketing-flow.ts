@@ -24,11 +24,32 @@ export type Competitors = {
   points: string[]
   searches: string[]
   competitors: { name: string; url: string }[]
+  /** Meta ads the competitors are running, from Adyntel through Firecrawl. */
+  ads?: CompetitorAd[]
+  /** How strong each website is in Google, 0 to 100, from Moz through Firecrawl. Keyed by host; includes the business's own site. */
+  authority?: Record<string, number>
+  /** Google searches the top competitors get found for, from Moz through Firecrawl. */
+  keywords?: string[]
 }
+
+export type CompetitorAd = { competitor: string; headline: string; text: string; url: string }
 
 export type Audience = { id: string; name: string; offer: string; pain: string; criteria: string[]; examples: string[] }
 
-export type Customer = { id: string; audienceId: string; name: string; url: string; description: string; country: string; industry?: string }
+export type Customer = {
+  id: string
+  audienceId: string
+  name: string
+  url: string
+  description: string
+  country: string
+  industry?: string
+  /** From local business search, for businesses found on a map. */
+  phone?: string
+  address?: string
+  rating?: number
+  reviews?: number
+}
 
 export type Person = {
   id: string
@@ -38,9 +59,9 @@ export type Person = {
   company: string
   linkedin: string
   email?: string
-  /** apollo/hunter: the person's own address from that database. website: published on the company's site. none: looked, found nothing. */
-  emailSource?: "apollo" | "hunter" | "website" | "none"
-  /** Hunter's confidence, 0 to 100. */
+  /** apollo/hunter/datalegion: the person's own address from that database. website: published on the company's site. none: looked, found nothing. */
+  emailSource?: "apollo" | "hunter" | "datalegion" | "website" | "none"
+  /** Hunter's or Data Legion's confidence, 0 to 100. */
   emailScore?: number
 }
 

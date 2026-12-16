@@ -8,10 +8,8 @@ import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
-import { DisconnectDialog, PluginError, PluginRow } from "@/components/company/plugin-row"
-import { Button } from "@/components/ui/button"
+import { ConnectButton, DisconnectDialog, PluginError, PluginLoading, PluginRow } from "@/components/company/plugin-row"
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
-import { Skeleton } from "@/components/ui/skeleton"
 
 type Status = { configured: boolean; needsReconnect?: boolean; email: string | null }
 
@@ -80,24 +78,25 @@ export function GmailPlugin() {
     }
   }
 
-  if (error) return <PluginError error={error} onRetry={() => void load()} />
-  if (!status) return <li className="py-4"><Skeleton className="h-10 w-full" /></li>
+  if (error) return <PluginError slot="gmail" error={error} onRetry={() => void load()} />
+  if (!status) return <PluginLoading slot="gmail" />
 
   const saved = status.configured || Boolean(status.needsReconnect)
 
   return (
     <>
       <PluginRow
+        slot="gmail"
         icon={<SiGmail className="size-5 text-[#EA4335]" />}
         iconClassName="bg-muted"
         name="Gmail"
-        detail={saved ? status.email || "Your Gmail mailbox" : "Read and send your email from Inbox."}
-        status={saved ? { label: status.configured ? "Connected" : "Needs reconnecting", ok: status.configured } : undefined}
+        detail={saved ? status.email || "Your Gmail mailbox" : "Read and reply to email"}
+        status={saved ? { label: status.configured ? "On" : "Needs reconnecting", ok: status.configured } : undefined}
         busy={busy}
-        action={!status.configured && <Button type="button" size="sm" disabled={busy} onClick={() => void connect()}>{saved ? "Reconnect" : "Connect"}</Button>}
+        action={!status.configured && <ConnectButton busy={busy} onClick={() => void connect()}>{saved ? "Reconnect" : "Connect"}</ConnectButton>}
         menu={saved && <>
           <DropdownMenuItem asChild><Link href={`${companyPath}/inbox`}>Open Inbox</Link></DropdownMenuItem>
-          {status.configured && <DropdownMenuItem onSelect={() => void connect()}>Use another account</DropdownMenuItem>}
+          {status.configured && <DropdownMenuItem onSelect={() => void connect()}>Switch account</DropdownMenuItem>}
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" onSelect={() => setConfirming(true)}>Disconnect</DropdownMenuItem>
         </>}

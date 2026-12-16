@@ -5,7 +5,7 @@ import { db } from "@/lib/firebase"
 
 import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
-import { CirclePause, CirclePlay, Ellipsis, Zap } from "lucide-react"
+import { CirclePause, CirclePlay, Ellipsis, Play, Plus, Zap } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
@@ -14,7 +14,7 @@ import { useCompanyPage } from "@/components/company/company-page-context"
 import { PageActions } from "@/components/company/page-actions"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { ItemActionsMenu } from "@/components/dashboard/item-menu"
+import { ItemActionsMenu, useItemActionDialogs } from "@/components/dashboard/item-menu"
 import { useRecordTitle } from "@/components/dashboard/page-title-context"
 import { TaskDetailSheet } from "@/components/company/task-detail-sheet"
 import { campaignGridCardProps, useCampaignShare } from "@/components/dashboard/campaign-grid-card"
@@ -22,16 +22,18 @@ import { AutomationActivity, AutomationAsk, AutomationIcon, automationSentence, 
 import { AutomationDetail } from "@/components/dashboard/automation-detail"
 import { CollectionView } from "@/components/dashboard/collection-view"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { AUTOMATION_JOBS, AUTOMATION_STATES, automationState, jobFromRequest, lastRunLabel, type AutomationState } from "@/lib/automations"
+import { AUTOMATION_STATES, AUTOMATION_TEMPLATES, automationState, lastRunLabel, type AutomationState } from "@/lib/automations"
+import { scheduleTime } from "@/lib/automation-schedule"
 import { createProject, deleteProjectWithTasks, duplicateProject, getProject, isProjectArchived, renameProject, setProjectArchived, updateProject, type Project, type ProjectStatus } from "@/lib/projects"
 import { tsToMillis } from "@/lib/tasks"
 import { cn } from "@/lib/utils"
 
-const TABS = [["automations", "My automations"], ["templates", "Templates"], ["activity", "Activity"]] as const
+const TABS = [["automations", "My tasks"], ["templates", "Templates"], ["activity", "Activity"]] as const
 
 export default function AutopilotPage() {
   const { company, projects: loadedProjects, admin, tasks, updateParams, setRecordOpen, goToSection } = useCompanyPage()
   const share = useCampaignShare()
+  const dialogs = useItemActionDialogs()
   const { user, appUser } = useAuth()
   // The public page has no admin handle, but VisualCNS's own admins can still create automations there.
   const canCreate = Boolean(admin)
@@ -107,7 +109,7 @@ export default function AutopilotPage() {
     updateParams({ new: null, request: null, automation: project.id, campaign: null, view: null, task: null })
   }
 
-  /** Settings is where an automation gets its job and schedule. */
+  /** Settings is where an automation gets its instruction, content and schedule. */
   function openSettings(project: Project) {
     updateParams({ automation: project.id, campaign: null, view: "details", task: null })
   }
@@ -128,7 +130,7 @@ export default function AutopilotPage() {
   const shownProjects = stateFilter === "all" ? projects : projects.filter((project) => automationState(project) === stateFilter)
   const tabCounts: Record<(typeof TABS)[number][0], number> = {
     automations: projects.length,
-    templates: AUTOMATION_JOBS.length,
+    templates: AUTOMATION_TEMPLATES.length,
     activity: projects.reduce((total, project) => total + (project.automationStats?.runs ?? 0), 0),
   }
   const [busy, setBusy] = useState(false)
@@ -198,26 +200,30 @@ export default function AutopilotPage() {
     }
   }
 
-  async function createAutomation(jobKey?: string, request = "") {
+  /** Starts an automation from a template, filled in and ready to turn on, or blank for a custom one. */
+  async function createAutomation(templateKey?: string) {
     if (!canCreate || busy) return
     setBusy(true)
     try {
-      const job = AUTOMATION_JOBS.find((item) => item.key === jobKey)
+      const template = AUTOMATION_TEMPLATES.find((item) => item.key === templateKey)
+      const owner = user ? { notifyUid: user.uid } : {}
       const id = await createProject({
-        title: job?.title ?? "New automation",
+        title: template?.title ?? "New automation",
         companyId: company.id,
         client: company.name,
         service: "",
-        description: request,
+        description: template?.instruction ?? "",
         progress: 0,
         dueDate: "",
         status: "review",
-        ...(job ? { automation: { job: job.key, ...(user ? { notifyUid: user.uid } : {}) } } : {}),
+        automation: template
+          ? { template: template.key, content: { type: template.content }, days: template.days, hour: template.hour, timeZone: scheduleTime().timeZone, ...owner }
+          : { content: { type: "everything" }, ...owner },
       })
       const project = await getProject(id)
       if (!project) throw new Error("Automation could not be loaded.")
       setAddedProjects((current) => [project, ...current.filter((item) => item.id !== id)])
-      updateParams({ automation: id, campaign: null, view: "details", task: null })
+      updateParams({ automation: id, campaign: null, view: null, task: null })
       if (admin) await admin.reload()
     } catch (error) {
       console.error("Error creating automation:", error)
@@ -243,7 +249,7 @@ export default function AutopilotPage() {
             <>
               {project.status === "in-progress"
                 ? <DropdownMenuItem onSelect={() => void handleStatus(project, "on-hold")}>Pause</DropdownMenuItem>
-                : <DropdownMenuItem onSelect={() => void handleStatus(project, "in-progress")}>Run</DropdownMenuItem>}
+                : <DropdownMenuItem onSelect={() => void handleStatus(project, "in-progress")}>Turn on</DropdownMenuItem>}
               {project.status !== "done" && <DropdownMenuItem onSelect={() => void handleStatus(project, "done")}>Stop</DropdownMenuItem>}
             </>
           )}
@@ -288,39 +294,73 @@ export default function AutopilotPage() {
 
   const [running, setRunning] = useState(false)
 
+  /** Runs it once, straight away. Ngai does the work, which can take a minute or two. */
   async function runNow(project: Project) {
     if (!user || running) return
+    if (!project.description?.trim()) {
+      toast.error("Add an instruction first.")
+      return
+    }
     setRunning(true)
+    const pending = toast.loading("Running…")
     try {
       const response = await fetch("/api/automations/run", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${await user.getIdToken()}` },
-        body: JSON.stringify({ projectId: project.id, action: project.status === "in-progress" && project.timerStartedAt ? "end" : "start" }),
+        body: JSON.stringify({ projectId: project.id }),
       })
-      if (!response.ok) throw new Error("The automation could not be updated.")
-    } catch {
-      toast.error("The automation could not be updated.")
+      const result = (await response.json().catch(() => ({}))) as { error?: string; status?: string }
+      if (!response.ok) throw new Error(result.error || "The automation couldn't run.")
+      toast.success(result.status === "failed" ? "Run failed" : "Run finished", { id: pending })
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "The automation couldn't run.", { id: pending })
     } finally {
       setRunning(false)
     }
   }
 
+  /** The open automation's menu, as one plain row each for the phone's ⋮ sheet. */
+  function phoneOptions(project: Project) {
+    const actions = actionsFor(project)
+    const row = (label: string, onClick: () => void, destructive = false) => (
+      <Button key={label} type="button" variant="ghost" onClick={onClick} className={cn("md:hidden", destructive && "text-destructive")}>{label}</Button>
+    )
+    const state = automationState(project)
+    return [
+      actions.onRename && dialogs && row("Rename", () => dialogs.rename(actions)),
+      actions.onDuplicate && row("Duplicate", () => void actions.onDuplicate?.()),
+      canManageCampaigns && canCreate && state !== "setup" && project.status !== "done" && row("Stop", () => void handleStatus(project, "done")),
+      canManageCampaigns && row("Share", () => share.share(project)),
+      actions.onArchive && row("Archive", () => void actions.onArchive?.()),
+      actions.onRestore && row("Restore", () => void actions.onRestore?.()),
+      actions.onDelete && dialogs && row("Delete", () => dialogs.remove(actions), true),
+    ]
+  }
+
   const isOn = selectedProject?.status === "in-progress"
   const openActions = selectedProject && canCreate ? (
-    <div className="flex items-center justify-end gap-2">
+    <>
+      {/* Separate children, so on phones each is its own row in the ⋮ sheet: the options are listed there, not behind another menu. */}
+      {phoneOptions(selectedProject)}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button type="button" variant="ghost" size="icon" aria-label="More options" title="More options"><Ellipsis className="size-4" aria-hidden="true" /></Button>
+          <Button type="button" variant="ghost" aria-label="More options" title="More options" className="max-md:hidden md:size-9 md:px-0">
+            <Ellipsis className="size-4" aria-hidden="true" />
+          </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44">
           <ItemActionsMenu actions={actionsFor(selectedProject)} />
         </DropdownMenuContent>
       </DropdownMenu>
-      <Button type="button" disabled={running} onClick={() => isOn && !selectedProject.timerStartedAt ? void handleStatus(selectedProject, "on-hold") : void runNow(selectedProject)}>
-        {isOn ? <CirclePause className="size-4" aria-hidden="true" /> : <CirclePlay className="size-4" aria-hidden="true" />}
-        {isOn ? "Pause" : "Run"}
+      <Button type="button" variant="outline" disabled={running} onClick={() => void runNow(selectedProject)}>
+        <Play className="size-4" aria-hidden="true" />
+        {running ? "Running…" : "Run now"}
       </Button>
-    </div>
+      <Button type="button" disabled={automationState(selectedProject) === "setup"} onClick={() => void handleStatus(selectedProject, isOn ? "on-hold" : "in-progress")}>
+        {isOn ? <CirclePause className="size-4" aria-hidden="true" /> : <CirclePlay className="size-4" aria-hidden="true" />}
+        {isOn ? "Pause" : "Turn on"}
+      </Button>
+    </>
   ) : null
 
   return (
@@ -333,7 +373,7 @@ export default function AutopilotPage() {
             companyId={company.id}
             canEdit={canCreate}
             tab={searchParams.get("view")}
-            onTab={(next) => updateParams({ view: next === "details" ? null : next }, true)}
+            onTab={(next) => updateParams({ view: next === "chat" ? null : next }, true)}
             onPatched={patchSelected}
             onApprove={() => void runNow(selectedProject)}
             running={running}
@@ -341,10 +381,21 @@ export default function AutopilotPage() {
         </div>
       ) : (
         <>
+          {canCreate && (
+            <PageActions>
+              <Button type="button" disabled={busy} onClick={() => void createAutomation()}><Plus className="size-4" aria-hidden="true" /> New</Button>
+            </PageActions>
+          )}
           <h2 className="sr-only">Autopilot</h2>
+          {canCreate && AUTOMATION_TEMPLATES.filter((item) => item.key === searchParams.get("template")).map((template) => (
+            <section key={template.key} className="mb-5 rounded-3xl border border-border bg-card p-5">
+              <h3 className="font-semibold">{template.title}</h3>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">{template.instruction}</p>
+              <Button className="mt-4 rounded-full" disabled={busy} onClick={() => void createAutomation(template.key)}>{busy ? "Creating…" : "Create task"}</Button>
+            </section>
+          ))}
           <div className="space-y-5">
-            <AutomationStats projects={projects} />
-            <div role="tablist" aria-label="Autopilot" className="flex gap-5 border-b border-border">
+            <div role="tablist" aria-label="Autopilot" className="flex flex-wrap gap-x-3 sm:gap-x-5 border-b border-border">
               {TABS.map(([key, label]) => (
                 <button
                   key={key}
@@ -352,7 +403,7 @@ export default function AutopilotPage() {
                   role="tab"
                   aria-selected={tab === key}
                   onClick={() => setTab(key)}
-                  className={cn("-mb-px inline-flex items-center gap-2 border-b-2 py-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring", tab === key ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}
+                  className={cn("-mb-px inline-flex items-center gap-1 sm:gap-2 border-b-2 py-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring", tab === key ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}
                 >
                   {label}
                   <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-muted px-1.5 text-[11px] font-medium tabular-nums text-muted-foreground">{tabCounts[key]}</span>
@@ -360,8 +411,13 @@ export default function AutopilotPage() {
               ))}
             </div>
           </div>
-          {tab === "templates" && <AutomationTemplates onUse={canCreate ? (job) => void createAutomation(job) : undefined} />}
-          {tab === "activity" && <AutomationActivity companyId={company.id} />}
+          {tab === "templates" && <AutomationTemplates onUse={canCreate ? (template) => void createAutomation(template) : undefined} />}
+          {tab === "activity" && (
+            <div className="mt-5 space-y-5">
+              <AutomationStats projects={projects} />
+              <AutomationActivity companyId={company.id} />
+            </div>
+          )}
           {tab === "automations" && (
             <CollectionView
               className="mt-5"
@@ -373,7 +429,7 @@ export default function AutopilotPage() {
               fixedView="list"
               filters={(
                 <Select value={stateFilter} onValueChange={(value) => setStateFilter(value as AutomationState | "all")}>
-                  <SelectTrigger className="h-11 w-full rounded-full sm:w-40" aria-label="Status"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="h-11 data-[size=sm]:h-11 w-full rounded-full sm:w-40" aria-label="Status"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All statuses</SelectItem>
                     {Object.entries(AUTOMATION_STATES).map(([key, state]) => <SelectItem key={key} value={key}>{state.label}</SelectItem>)}
@@ -391,7 +447,7 @@ export default function AutopilotPage() {
                   className: "whitespace-normal",
                   cell: (project) => (
                     <span className="flex items-center gap-3">
-                      <AutomationIcon job={project.automation?.job} />
+                      <AutomationIcon template={project.automation?.template} />
                       <span className="min-w-0">
                         <span className="block font-medium text-foreground">{project.title}</span>
                       </span>
@@ -406,7 +462,7 @@ export default function AutopilotPage() {
             />
           )}
           {/* Suggestions only help before there is a list; after that they are in Templates. */}
-          {tab === "automations" && !projects.length && canCreate && <AutomationAsk onAsk={(request) => void createAutomation(jobFromRequest(request), request)} />}
+          {tab === "automations" && !projects.length && canCreate && <AutomationAsk onUse={(template) => void createAutomation(template)} />}
         </>
       )}
 

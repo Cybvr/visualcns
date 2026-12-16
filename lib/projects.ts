@@ -12,7 +12,7 @@ import {
   Timestamp,
 } from "firebase/firestore"
 import { db } from "./firebase"
-import type { AutomationContentType, AutomationJob } from "./automations"
+import type { AutomationContentType } from "./automations"
 import type { CampaignBrief } from "./campaign-brief"
 import {
   createTask,
@@ -99,9 +99,10 @@ export interface Project {
   technologies?: string[]
   /** The campaign's goal, platform and dates. See lib/campaign-brief. */
   brief?: Partial<CampaignBrief>
-  /** The job this does on Autopilot. Without one it is listed but never runs. */
+  /** Its Autopilot setup. The instruction is the project's description. */
   automation?: {
-    job?: AutomationJob
+    /** The template it started from, if any. */
+    template?: string
     /**
      * What it works on. Without ids it covers everything of that type; an empty list covers nothing.
      * Ids only, never names, since this record is public.
@@ -118,7 +119,7 @@ export interface Project {
     activeFrom?: string
     /** Scheduled runs wait for someone to approve them. */
     approval?: boolean
-    /** Try a failed email a second time. On unless turned off. */
+    /** Try a failed run a second time. On unless turned off. */
     retry?: boolean
     /** Email notifyUid when a run fails or waits. On unless turned off. */
     notifyFailure?: boolean
