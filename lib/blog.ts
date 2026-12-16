@@ -230,6 +230,39 @@ export const blogPosts: BlogPost[] = [
     ],
   },
   {
+    slug: "get-found-on-google",
+    title: "The Top Google Result Gets About 27% of Clicks. Is It Yours?",
+    excerpt: "VisualCNS now shows how strong your website is in Google next to your competitors, and the searches that bring them customers.",
+    categories: ["Product"],
+    source: "VisualCNS",
+    author: "VisualCNS Editorial",
+    date: "December 16, 2026",
+    readTime: "2 min read",
+    url: "/blog/get-found-on-google",
+    image: "/blog/get-found-on-google.webp",
+    imageAlt: "Your website's Google strength next to two competitors, and the searches they get found for",
+    body: [
+      {
+        paragraphs: [
+          "Backlinko studied millions of Google searches and found the first result gets about 27% of all clicks. Few people scroll past the first few.",
+          "If a competitor shows up first for what your customers search, they get the visit. You never hear about it.",
+        ],
+      },
+      {
+        heading: "See where you stand",
+        paragraphs: ["When VisualCNS finds your competitors, it now checks how they do on Google."],
+        list: [
+          "A score out of 100 for how strong your website is in Google, next to each competitor's",
+          "The Google searches that bring your top competitors visitors",
+          "Posts and ads written around those searches",
+        ],
+      },
+      {
+        paragraphs: ["Know what your customers search for. Google insights on VisualCNS."],
+      },
+    ],
+  },
+  {
     slug: "email-outreach-still-works",
     title: "Email Still Returns $36 for Every $1. Are You Sending Any?",
     excerpt: "Nobody buys from a business they've never heard from. Outreach in VisualCNS makes the first hello easy.",
