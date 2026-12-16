@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react"
 import { ArrowUp, CircleAlert, CircleCheck, FileText, Megaphone, Sparkles, UsersRound, Zap, type LucideIcon } from "lucide-react"
 
+import { Stats } from "@/components/company/sections/section-stats"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { AUTOMATION_JOBS, AUTOMATION_STATES, RUN_STATUSES, automationJob, automationState, getAutomationRuns, lastRunLabel, type AutomationJob, type AutomationRun } from "@/lib/automations"
@@ -68,16 +69,7 @@ export function AutomationStats({ projects }: { projects: Project[] }) {
 
 /** Three counts in a row. */
 export function StatTiles({ items }: { items: { label: string; value: number; icon: LucideIcon }[] }) {
-  return (
-    <dl className="grid grid-cols-3 gap-3">
-      {items.map(({ label, value, icon: Icon }) => (
-        <div key={label} className="flex min-w-0 flex-col justify-between rounded-lg border border-border p-4">
-          <dt className="flex items-start justify-between gap-2 text-sm text-muted-foreground">{label}<Icon className="size-4 shrink-0 max-sm:hidden" aria-hidden="true" /></dt>
-          <dd className="mt-3 text-2xl font-semibold tabular-nums text-foreground">{value}</dd>
-        </div>
-      ))}
-    </dl>
-  )
+  return <Stats className="mt-0" items={items.map(({ label, value }) => ({ label, value }))} />
 }
 
 /** Ready-made jobs to turn on. */
