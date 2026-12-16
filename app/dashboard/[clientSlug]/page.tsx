@@ -3,7 +3,6 @@
 import { useEffect, useRef } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 
-import { MobileHome } from "@/components/company/mobile-home"
 import { NgaiHomeComposer } from "@/components/company/ngai-home-composer"
 import { isCompanySection, useCompanyPage } from "@/components/company/company-page-context"
 
@@ -45,11 +44,10 @@ export default function CompanyHomePage() {
 
   if (legacySection || legacySettings) return null
 
-  // Phones get the activity and setup checklist; larger screens the Ngai box.
+  // Home shares the greeting, templates and Ngai composer across screen sizes.
   return (
     <>
-      <MobileHome />
-      <div className="max-md:hidden"><NgaiHomeComposer /></div>
+      <NgaiHomeComposer />
     </>
   )
 }
