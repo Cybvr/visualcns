@@ -1,12 +1,13 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { CircleAlert, CircleCheck, FileText, Plus, Search, Target, UsersRound, Volume1, Zap, type LucideIcon } from "lucide-react"
+import { CircleAlert, CircleCheck, Clock, FileText, Plus, Search, Target, UsersRound, Volume1, Zap, type LucideIcon } from "lucide-react"
 
 import { Stats } from "@/components/company/sections/section-stats"
 import { Card, CardContent } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
+import { scheduleLabel } from "@/lib/automation-schedule"
 import { AUTOMATION_CATEGORIES, AUTOMATION_JOBS, AUTOMATION_STATES, RUN_STATUSES, automationJob, automationState, getAutomationRuns, lastRunLabel, type AutomationCategory, type AutomationJob, type AutomationRun } from "@/lib/automations"
 import type { Project } from "@/lib/projects"
 import { cn } from "@/lib/utils"
@@ -86,9 +87,6 @@ export function AutomationTemplates({ onUse }: { onUse?: (job: AutomationJob) =>
     if (!term) return true
     return [job.title, job.sentence, job.prompt].some((text) => text.toLowerCase().includes(term))
   })
-  const groups = AUTOMATION_CATEGORIES
-    .map((name) => ({ name, jobs: visible.filter((job) => job.category === name) }))
-    .filter((group) => group.jobs.length > 0)
   const pillClass = (active: boolean) => cn(
     "rounded-full px-4 py-1.5 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
     active ? "bg-foreground text-background" : "bg-background text-foreground hover:bg-muted",
@@ -118,19 +116,10 @@ export function AutomationTemplates({ onUse }: { onUse?: (job: AutomationJob) =>
           Hide coming soon
         </label>
       </div>
-      {groups.length ? (
-        <div className="overflow-hidden rounded-xl bg-muted/30">
-          {groups.map((group) => (
-            <section key={group.name} aria-label={group.name}>
-              <h3 className="px-5 pt-4 pb-1 text-xs font-medium text-muted-foreground">{group.name}</h3>
-              <ul>
-                {group.jobs.map((job) => (
-                  <li key={job.key}>
-                    <AutomationTemplateRow job={job} onUse={onUse ? () => onUse(job.key) : undefined} />
-                  </li>
-                ))}
-              </ul>
-            </section>
+      {visible.length ? (
+        <div className="grid gap-x-8 gap-y-5 md:grid-cols-2">
+          {visible.map((job) => (
+            <AutomationTemplateRow key={job.key} job={job} onUse={onUse ? () => onUse(job.key) : undefined} />
           ))}
         </div>
       ) : (
@@ -145,10 +134,16 @@ function AutomationTemplateRow({ job, onUse }: { job: (typeof AUTOMATION_JOBS)[n
     <>
       <AutomationIcon job={job.key} hoverPlus={Boolean(onUse)} />
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold text-foreground">{job.title}</span>
+        <span className="flex items-start justify-between gap-2">
+          <span className="text-sm font-semibold text-foreground">{job.title}</span>
+          {!job.live && <span className="shrink-0 text-xs text-muted-foreground">Coming soon</span>}
+        </span>
         <span className="mt-0.5 block text-sm text-muted-foreground">{job.sentence}{job.sentence.endsWith(".") ? "" : "."}</span>
+        <span className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground">
+          <Clock className="size-4 shrink-0" aria-hidden="true" />
+          {scheduleLabel()}
+        </span>
       </span>
-      {!job.live && <span className="shrink-0 text-xs text-muted-foreground">Coming soon</span>}
     </>
   )
   return onUse ? (
@@ -156,12 +151,12 @@ function AutomationTemplateRow({ job, onUse }: { job: (typeof AUTOMATION_JOBS)[n
       type="button"
       onClick={onUse}
       aria-label={job.live ? `Create ${job.title}` : `Set up ${job.title}`}
-      className="group flex w-full cursor-pointer items-center gap-4 px-5 py-3 text-left outline-none transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      className="group flex w-full cursor-pointer items-start gap-3 rounded-xl p-3 text-left outline-none transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
     >
       {content}
     </button>
   ) : (
-    <div className="group flex w-full items-center gap-4 px-5 py-3">{content}</div>
+    <div className="group flex w-full items-start gap-3 rounded-xl p-3">{content}</div>
   )
 }
 

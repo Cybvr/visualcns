@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
-import { CirclePause, CirclePlay, Clock, Ellipsis, Zap } from "lucide-react"
+import { CirclePause, CirclePlay, Ellipsis, Zap } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
@@ -20,7 +20,6 @@ import { AutomationActivity, AutomationAsk, AutomationIcon, automationSentence, 
 import { AutomationDetail } from "@/components/dashboard/automation-detail"
 import { CollectionView } from "@/components/dashboard/collection-view"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { scheduleLabel } from "@/lib/automation-schedule"
 import { AUTOMATION_JOBS, AUTOMATION_STATES, automationJob, automationState, jobFromRequest, lastRunLabel, type AutomationState } from "@/lib/automations"
 import { deleteProjectWithTasks, duplicateProject, getProject, isProjectArchived, renameProject, setProjectArchived, updateProject, type Project, type ProjectStatus } from "@/lib/projects"
 import { tsToMillis } from "@/lib/tasks"
@@ -346,8 +345,7 @@ export default function AutopilotPage() {
               searchFields={(project) => [project.title, automationSentence(project)]}
               searchPlaceholder="Search automations"
               viewKey="company-automations"
-              fixedView="grid"
-              gridClassName="grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-2"
+              fixedView="list"
               filters={(
                 <Select value={stateFilter} onValueChange={(value) => setStateFilter(value as AutomationState | "all")}>
                   <SelectTrigger className="h-11 w-full rounded-full sm:w-40" aria-label="Status"><SelectValue /></SelectTrigger>
@@ -357,40 +355,30 @@ export default function AutopilotPage() {
                   </SelectContent>
                 </Select>
               )}
+              hidePhoneThumbnail
               empty={{ icon: Zap, title: projects.length ? "No automations with this status" : "No automations yet" }}
               date={(project) => tsToMillis(project.updatedAt) || tsToMillis(project.createdAt)}
+              itemActions={actionsFor}
               card={(project) => campaignGridCardProps(project, { onOpen: () => openCampaign(project) })}
-              gridItem={(project) => (
-                <div className="group flex items-start gap-2 rounded-xl p-3 transition-colors hover:bg-muted/40">
-                  <button
-                    type="button"
-                    onClick={() => openCampaign(project)}
-                    className="flex min-w-0 flex-1 items-start gap-3 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <AutomationIcon job={project.automation?.job} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-medium text-foreground">{project.title}</span>
-                      <span className="mt-1 line-clamp-2 block text-sm leading-6 text-muted-foreground">{automationSentence(project)}{automationSentence(project).endsWith(".") ? "" : "."}</span>
-                      <span className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground">
-                        <Clock className="size-4 shrink-0" aria-hidden="true" />
-                        {project.automation?.manual ? "Only when run manually" : scheduleLabel(project.automation?.days)}
+              columns={[
+                {
+                  header: "Automation",
+                  className: "whitespace-normal",
+                  cell: (project) => (
+                    <span className="flex items-center gap-3">
+                      <AutomationIcon job={project.automation?.job} />
+                      <span className="min-w-0">
+                        <span className="block font-medium text-foreground">{project.title}</span>
                       </span>
                     </span>
-                  </button>
-                  <div className="opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 max-sm:opacity-100">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button type="button" variant="ghost" size="icon" aria-label={`Actions for ${project.title}`} title="More options">
-                          <Ellipsis className="size-4" aria-hidden="true" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-44">
-                        <ItemActionsMenu actions={actionsFor(project)} />
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                </div>
-              )}
+                  ),
+                },
+                { header: "Category", cell: (project) => <span className="whitespace-nowrap text-muted-foreground">{automationJob(project)?.category ?? "—"}</span> },
+                { header: "Status", cell: (project) => <AutomationStatus project={project} /> },
+                { header: "Runs", align: "right", cell: (project) => <span className="tabular-nums">{project.automationStats?.runs ?? 0}</span> },
+                { header: "Last run", cell: (project) => <span className="whitespace-nowrap text-muted-foreground">{lastRunLabel(project.automationStats?.lastRunAt)}</span> },
+              ]}
+              row={(project) => ({ subtitle: `${AUTOMATION_STATES[automationState(project)].label} · ${project.automationStats?.runs ?? 0} runs` })}
             />
           )}
           {/* Suggestions only help before there is a list; after that they are in Templates. */}
