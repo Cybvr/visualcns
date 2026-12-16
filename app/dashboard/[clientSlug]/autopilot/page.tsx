@@ -20,7 +20,7 @@ import { AutomationActivity, AutomationAsk, AutomationIcon, automationSentence, 
 import { AutomationDetail } from "@/components/dashboard/automation-detail"
 import { CollectionView } from "@/components/dashboard/collection-view"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { AUTOMATION_JOBS, AUTOMATION_STATES, automationState, jobFromRequest, lastRunLabel, type AutomationState } from "@/lib/automations"
+import { AUTOMATION_JOBS, AUTOMATION_STATES, automationJob, automationState, jobFromRequest, lastRunLabel, type AutomationState } from "@/lib/automations"
 import { deleteProjectWithTasks, duplicateProject, getProject, isProjectArchived, renameProject, setProjectArchived, updateProject, type Project, type ProjectStatus } from "@/lib/projects"
 import { tsToMillis } from "@/lib/tasks"
 import { cn } from "@/lib/utils"
@@ -360,11 +360,11 @@ export default function AutopilotPage() {
                       <AutomationIcon job={project.automation?.job} />
                       <span className="min-w-0">
                         <span className="block font-medium text-foreground">{project.title}</span>
-                        <span className="line-clamp-1 text-muted-foreground">{automationSentence(project)}</span>
                       </span>
                     </span>
                   ),
                 },
+                { header: "Category", cell: (project) => <span className="whitespace-nowrap text-muted-foreground">{automationJob(project)?.category ?? "—"}</span> },
                 { header: "Status", cell: (project) => <AutomationStatus project={project} /> },
                 { header: "Runs", align: "right", cell: (project) => <span className="tabular-nums">{project.automationStats?.runs ?? 0}</span> },
                 { header: "Last run", cell: (project) => <span className="whitespace-nowrap text-muted-foreground">{lastRunLabel(project.automationStats?.lastRunAt)}</span> },
