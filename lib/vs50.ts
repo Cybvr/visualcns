@@ -26,6 +26,8 @@ export type Vs50Category = {
 
 /** The year shown on /vs50. */
 export const VS50_YEAR = 2026
+export const VS50_2017_COVER = "/vs50/2017-cover.png"
+export const VS50_2026_COVER = "/vs50/2026-cover.png"
 export const VS50_TOTAL = 50
 export const VS50_PER_CATEGORY = 10
 

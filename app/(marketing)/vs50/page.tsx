@@ -8,13 +8,13 @@ import { PageHeading } from "@/components/page-heading"
 import { Button } from "@/components/ui/button"
 import { Vs50Header } from "@/components/vs50-header"
 import { publicPageMetadata } from "@/lib/public-page-metadata"
-import { VS50_TOTAL, VS50_YEAR } from "@/lib/vs50"
+import { VS50_2017_COVER, VS50_2026_COVER, VS50_TOTAL, VS50_YEAR } from "@/lib/vs50"
 
 import "./vs50.css"
 
 const editions = [
-  { year: VS50_YEAR, title: "Startup Game Changers", image: "/vs50/2026-cover.png" },
-  { year: 2017, title: "Young Creative Artists", image: "/vs50/2017-cover.png" },
+  { year: VS50_YEAR, title: "Startup Game Changers", image: VS50_2026_COVER },
+  { year: 2017, title: "Young Creative Artists", image: VS50_2017_COVER },
 ]
 
 /** Photos scattered around the hero. Positions are kept clear of the centred headline. */
@@ -35,6 +35,7 @@ export const metadata: Metadata = publicPageMetadata({
   title: "VS50 | VisualCNS",
   description: "VS50 celebrates 50 game changers in startup businesses: the founders, builders, backers, operators and community leaders moving new companies forward.",
   path: "/vs50",
+  image: VS50_2026_COVER,
 })
 
 export default function Vs50Page() {

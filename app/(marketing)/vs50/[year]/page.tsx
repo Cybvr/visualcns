@@ -9,8 +9,11 @@ import { Vs50EditionDetails } from "@/components/vs50-edition-details"
 import { Vs50Header } from "@/components/vs50-header"
 import { getBlogPosts } from "@/lib/blog"
 import { publicPageMetadata } from "@/lib/public-page-metadata"
-import { VS50_PER_CATEGORY, VS50_YEAR, vs50CategoriesFor } from "@/lib/vs50"
+import { cn } from "@/lib/utils"
+import { VS50_2017_COVER, VS50_2026_COVER, VS50_PER_CATEGORY, VS50_YEAR, vs50CategoriesFor } from "@/lib/vs50"
 import { VS50_2017_SOURCE, vs50Year2017 } from "@/lib/vs50-2017"
+
+import styles from "./mosaic-grid.module.css"
 
 type EditionParams = { params: Promise<{ year: string }> }
 type Profile = { name: string; role?: string; note?: string; imageUrl?: string; link?: string }
@@ -21,6 +24,8 @@ const editions = [
     year: VS50_YEAR,
     title: `VS50 ${VS50_YEAR}`,
     description: "Celebrating the founders, builders, backers, operators and community leaders moving new companies forward.",
+    socialImage: VS50_2026_COVER,
+    mosaicGrid: true,
     groups: vs50CategoriesFor(VS50_YEAR).map((category) => ({
       slug: category.slug,
       title: category.title,
@@ -35,6 +40,7 @@ const editions = [
     year: 2017,
     title: "VS50 2017: Young Creative Artists",
     description: "Young creative artists in street culture, film, art, fashion and design.",
+    socialImage: VS50_2017_COVER,
     originalPost: VS50_2017_SOURCE,
     sources: vs50Year2017.flatMap((person) =>
       person.sourceUrl ? [{ name: person.name, url: person.sourceUrl }] : [],
@@ -62,15 +68,18 @@ export async function generateMetadata({ params }: EditionParams): Promise<Metad
     title: `${edition.title} | VisualCNS`,
     description: edition.description,
     path: `/vs50/${edition.year}`,
+    image: edition.socialImage,
   })
 }
 
-function ProfileCard({ profile, number }: { profile?: Profile; number: number }) {
+function ProfileCard({ profile, number, mosaic }: { profile?: Profile; number: number; mosaic?: boolean }) {
   const label = String(number).padStart(2, "0")
-
   if (!profile) {
     return (
-      <li className="flex min-h-48 flex-col rounded-lg border border-dashed border-border bg-background p-4">
+      <li className={cn(
+        "flex flex-col bg-background",
+        mosaic ? "p-2 md:p-3" : "min-h-48 rounded-lg border border-dashed border-border p-4",
+      )}>
         <span className="font-mono text-xs text-muted-foreground">{label}</span>
         <p className="mt-auto text-sm font-medium text-muted-foreground">To be announced</p>
       </li>
@@ -90,7 +99,7 @@ function ProfileCard({ profile, number }: { profile?: Profile; number: number })
           />
         </div>
       )}
-      <div className="flex flex-1 flex-col p-4">
+      <div className={cn("flex flex-1 flex-col", mosaic ? "p-2 md:p-3" : "p-4")}>
         <span className="font-mono text-xs text-muted-foreground">{label}</span>
         <p className="mt-2 font-semibold tracking-[-0.01em]">{profile.name}</p>
         {profile.role && <p className="mt-1 text-sm text-muted-foreground">{profile.role}</p>}
@@ -100,7 +109,7 @@ function ProfileCard({ profile, number }: { profile?: Profile; number: number })
   )
 
   return (
-    <li className="flex flex-col overflow-hidden rounded-lg bg-background">
+    <li className={cn("flex flex-col overflow-hidden bg-background", !mosaic && "rounded-lg")}>
       {profile.link ? (
         <a href={profile.link} target="_blank" rel="noreferrer" className="flex flex-1 flex-col">
           {body}
@@ -155,9 +164,12 @@ export default async function Vs50EditionPage({ params }: EditionParams) {
                       <p className="mt-2 max-w-2xl text-muted-foreground">{group.description}</p>
                     </div>
                   )}
-                  <ol start={previousCount + 1} className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+                  <ol
+                    start={previousCount + 1}
+                    className={edition.mosaicGrid ? styles.mosaic : "grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5"}
+                  >
                     {group.profiles.map((profile, index) => (
-                      <ProfileCard key={index} profile={profile} number={previousCount + index + 1} />
+                      <ProfileCard key={index} profile={profile} number={previousCount + index + 1} mosaic={edition.mosaicGrid} />
                     ))}
                   </ol>
                 </div>
