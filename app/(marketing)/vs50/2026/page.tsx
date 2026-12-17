@@ -93,7 +93,7 @@ export default function Vs50Year2026Page() {
                   <p className="mt-2 max-w-2xl text-muted-foreground">{category.description}</p>
                 </div>
 
-                <ol className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                <ol className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
                   {Array.from({ length: VS50_PER_CATEGORY }, (_, index) => (
                     <HonoreeCard
                       key={index}
