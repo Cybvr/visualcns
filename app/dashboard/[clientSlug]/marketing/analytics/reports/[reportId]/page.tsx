@@ -1,15 +1,16 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
+import { toast } from "sonner"
 import { useItemActionDialogs } from "@/components/dashboard/item-menu"
 import { useParams, usePathname, useRouter } from "next/navigation"
-import { Download, EllipsisVertical, Eye, Pencil, Share, Trash2 } from "lucide-react"
+import { EllipsisVertical, FileText, Image as ImageIcon, Eye, Pencil, Share, Trash2 } from "lucide-react"
 import { ShareDialog } from "@/components/dashboard/share-dialog"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { PageActions, PageActionsHeading } from "@/components/company/page-actions"
 import { BottomSheet, SheetAction, SheetActionGroup } from "@/components/ui/bottom-sheet"
 import { Button } from "@/components/ui/button"
-import { gaDate, iso, rangeText, ReportMetrics, useAnalytics, type Report } from "../../report-ui"
+import { rangeText, ReportMetrics, useAnalytics, type Report } from "../../report-ui"
 
 export default function ReportPage() {
   const { reportId } = useParams<{ reportId: string }>()
@@ -35,25 +36,48 @@ export default function ReportPage() {
   const site = report?.site.replace(/^https?:\/\//, "").replace(/\/$/, "") || ""
   const range = { start: report?.startDate || "", end: report?.endDate || "" }
 
-  function summaryRows(): string[][] {
-    if (!report) return []
-    const [visitors, views, events] = report.current
-    return [
-      ["Website", site], ["Period", rangeText(range.start, range.end)], [],
-      ["Visitors", String(visitors || 0)], ["Page views", String(views || 0)], ["Key events", String(events || 0)], [],
-      ["Date", "Visitors"], ...report.daily.map((r) => [gaDate(r.label) ? iso(gaDate(r.label)!) : r.label, String(r.value)]), [],
-      ["Source", "Sessions"], ...report.sources.map((r) => [r.label, String(r.value)]), [],
-      ["Page", "Views"], ...report.pages.map((r) => [r.label, String(r.value)]),
-    ]
+  const exportRef = useRef<HTMLDivElement>(null)
+  const [exporting, setExporting] = useState<"jpeg" | "pdf" | null>(null)
+
+  /** Draws the report off screen at a fixed width, then saves it as a picture or a PDF. */
+  async function downloadReport(format: "jpeg" | "pdf") {
+    setMenuOpen(false)
+    setExporting(format)
   }
 
-  function downloadReport() {
-    const csv = summaryRows().map((row) => row.map((c) => `"${c.replace(/"/g, '""')}"`).join(",")).join("\n")
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }))
-    const a = Object.assign(document.createElement("a"), { href: url, download: `${site || "website"}-analytics-${range.start}-to-${range.end}.csv` })
-    a.click(); URL.revokeObjectURL(url)
-    setMenuOpen(false)
-  }
+  useEffect(() => {
+    if (!exporting) return
+    let cancelled = false
+    const toastId = toast.loading(exporting === "pdf" ? "Making PDF…" : "Making image…")
+    // Give the charts a moment to measure and draw before taking the picture.
+    const timer = window.setTimeout(async () => {
+      try {
+        const node = exportRef.current
+        if (!node || cancelled) return
+        const { toJpeg } = await import("html-to-image")
+        const dataUrl = await toJpeg(node, { quality: 0.95, pixelRatio: 2, backgroundColor: "#ffffff" })
+        const fileName = `${site || "website"}-analytics-${range.start}-to-${range.end}`
+        if (exporting === "jpeg") {
+          Object.assign(document.createElement("a"), { href: dataUrl, download: `${fileName}.jpg` }).click()
+        } else {
+          const { jsPDF } = await import("jspdf")
+          // One page sized to the report, A4 wide, so nothing is cut or split.
+          const width = 595, height = Math.round(node.offsetHeight * width / node.offsetWidth)
+          const pdf = new jsPDF({ unit: "pt", format: [width, height], orientation: height > width ? "portrait" : "landscape" })
+          pdf.addImage(dataUrl, "JPEG", 0, 0, width, height)
+          pdf.save(`${fileName}.pdf`)
+        }
+        toast.success("Report downloaded.", { id: toastId })
+      } catch (err) {
+        console.error("Report export failed", err)
+        toast.error("Couldn't download the report.", { id: toastId })
+      } finally {
+        if (!cancelled) setExporting(null)
+      }
+    }, 600)
+    return () => { cancelled = true; window.clearTimeout(timer) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exporting])
 
   function openPanel(next: "preview" | "share") {
     setMenuOpen(false)
@@ -93,7 +117,8 @@ export default function ReportPage() {
       </div>
       <PageActions heading={<PageActionsHeading title={report.name || site} description={period} />}>
         <Button variant="ghost" className="md:hidden" onClick={() => openPanel("preview")}><Eye />Preview report</Button>
-        <Button variant="ghost" className="md:hidden" onClick={downloadReport}><Download />Download report</Button>
+        <Button variant="ghost" className="md:hidden" disabled={!!exporting} onClick={() => void downloadReport("pdf")}><FileText />Download PDF</Button>
+        <Button variant="ghost" className="md:hidden" disabled={!!exporting} onClick={() => void downloadReport("jpeg")}><ImageIcon />Download image</Button>
         <Button variant="ghost" className="md:hidden" onClick={() => openPanel("share")}><Share />Share report</Button>
         {report.canManage && <>
           <Button variant="ghost" className="md:hidden" onClick={rename}><Pencil />Rename</Button>
@@ -103,7 +128,8 @@ export default function ReportPage() {
       <BottomSheet open={menuOpen} onOpenChange={setMenuOpen} title={report.name || site} description={period || ""}>
         <SheetActionGroup>
           <SheetAction icon={<Eye />} onClick={() => openPanel("preview")}>Preview report</SheetAction>
-          <SheetAction icon={<Download />} onClick={downloadReport}>Download report</SheetAction>
+          <SheetAction icon={<FileText />} disabled={!!exporting} onClick={() => void downloadReport("pdf")}>Download PDF</SheetAction>
+          <SheetAction icon={<ImageIcon />} disabled={!!exporting} onClick={() => void downloadReport("jpeg")}>Download image</SheetAction>
           <SheetAction icon={<Share />} onClick={() => openPanel("share")}>Share report</SheetAction>
           {report.canManage && <>
             <SheetAction icon={<Pencil />} onClick={rename}>Rename</SheetAction>
@@ -131,6 +157,15 @@ export default function ReportPage() {
         </DialogContent>
       </Dialog>
       {panel !== "preview" && <ReportMetrics report={report} />}
+      {exporting && <div aria-hidden className="pointer-events-none fixed top-0 -left-[10000px]">
+        <div ref={exportRef} className="light-surface w-[800px] space-y-4 bg-muted/40 p-8">
+          <div className="pb-2">
+            <div className="text-3xl font-bold text-foreground">{actions.name}</div>
+            <div className="mt-1 text-base text-muted-foreground">{report.name && `${period} · `}{site} · Google Analytics</div>
+          </div>
+          <ReportMetrics report={report} />
+        </div>
+      </div>}
     </>}
   </div>
 }
