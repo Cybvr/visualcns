@@ -60,7 +60,7 @@ function IndexTile({ profile, number, year }: { profile?: Vs50Profile; number: n
           <Image
             src={profile.imageUrl}
             alt={profile.name}
-            unoptimized={year === 2019}
+            unoptimized
             fill
             sizes="(max-width: 767px) 20vw, 10vw"
             className="object-cover contrast-150 grayscale transition duration-500 group-hover:scale-105 group-hover:contrast-100 group-hover:grayscale-0"
@@ -92,7 +92,7 @@ function ProfileSection({ entry, prev, next, flip, year }: { entry: Entry; prev?
           <Image
             src={profile.imageUrl}
             alt={profile.name}
-            unoptimized={year === 2019}
+            unoptimized
             fill
             sizes="(max-width: 767px) 100vw, 40vw"
             className="object-cover"

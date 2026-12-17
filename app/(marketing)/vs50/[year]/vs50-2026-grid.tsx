@@ -190,6 +190,7 @@ function Vs50MosaicGrid({ profiles, start }: { profiles: (MosaicProfile | undefi
                 {profile.imageUrl && (
                   <Image
                     src={profile.imageUrl}
+                    unoptimized
                     alt={profile.name}
                     fill
                     sizes="(max-width: 639px) 92vw, (max-width: 1023px) 45vw, 420px"

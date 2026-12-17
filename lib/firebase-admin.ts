@@ -1,6 +1,6 @@
 import { cert, getApps, initializeApp } from "firebase-admin/app"
 import { getAuth } from "firebase-admin/auth"
-import { getFirestore } from "firebase-admin/firestore"
+import { getFirestore, initializeFirestore } from "firebase-admin/firestore"
 import { getStorage } from "firebase-admin/storage"
 
 export function adminServices() {
@@ -14,4 +14,11 @@ export function adminServices() {
   })
 
   return { auth: getAuth(app), db: getFirestore(app), storage: getStorage(app) }
+}
+
+export function adminRestFirestore() {
+  const name = "firestore-rest"
+  const { auth } = adminServices()
+  const app = getApps().find((entry) => entry.name === name) ?? initializeApp(auth.app.options, name)
+  return initializeFirestore(app, { preferRest: true })
 }

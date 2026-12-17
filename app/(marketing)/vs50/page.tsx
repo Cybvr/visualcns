@@ -8,17 +8,19 @@ import { PageHeading } from "@/components/page-heading"
 import { Button } from "@/components/ui/button"
 import { Vs50Header } from "@/components/vs50-header"
 import { Vs50Methodology } from "@/components/vs50-methodology"
+import { adminRestFirestore } from "@/lib/firebase-admin"
 import { publicPageMetadata } from "@/lib/public-page-metadata"
-import { VS50_2017_COVER, VS50_2026_COVER, VS50_TOTAL, VS50_YEAR } from "@/lib/vs50"
-import { VS50_2019_COVER } from "@/lib/vs50-2019"
+import { VS50_EDITION_YEARS, VS50_TOTAL, VS50_YEAR } from "@/lib/vs50"
 
 import "./vs50.css"
 
-const editions = [
-  { year: VS50_YEAR, title: "Startup Game Changers", image: VS50_2026_COVER },
-  { year: 2019, title: "Creative Artists", image: VS50_2019_COVER },
-  { year: 2017, title: "Young Creative Artists", image: VS50_2017_COVER },
-]
+export const revalidate = 300
+
+const editionTitles: Record<number, string> = {
+  [VS50_YEAR]: "Startup Game Changers",
+  2019: "Creative Artists",
+  2017: "Young Creative Artists",
+}
 
 /** Photos scattered around the hero. Positions are kept clear of the centred headline. */
 const HERO_PHOTOS = [
@@ -38,10 +40,18 @@ export const metadata: Metadata = publicPageMetadata({
   title: "VS50 | VisualCNS",
   description: "VS50 celebrates 50 game changers in startup businesses: the founders, builders, backers, operators and community leaders moving new companies forward.",
   path: "/vs50",
-  image: VS50_2026_COVER,
+  image: "/vs50/logo.png",
 })
 
-export default function Vs50Page() {
+export default async function Vs50Page() {
+  const db = adminRestFirestore()
+  const collection = db.collection("vs50Editions")
+  const snapshots = await db.getAll(...VS50_EDITION_YEARS.map((year) => collection.doc(String(year))))
+  const editions = snapshots.map((snapshot, index) => ({
+    year: VS50_EDITION_YEARS[index],
+    title: editionTitles[VS50_EDITION_YEARS[index]],
+    image: snapshot.get("socialImage") as string,
+  }))
   return (
     <div className="min-h-screen">
       <Vs50Header
@@ -106,6 +116,7 @@ export default function Vs50Page() {
                       <Image
                         src={edition.image}
                         alt=""
+                        unoptimized
                         fill
                         sizes="(max-width: 639px) 100vw, 50vw"
                         className="object-contain motion-safe:transition-transform motion-safe:group-hover:scale-105"
