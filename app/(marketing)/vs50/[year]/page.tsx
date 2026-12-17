@@ -103,7 +103,7 @@ export default async function Vs50EditionPage({ params }: EditionParams) {
           <div className="mx-auto max-w-7xl">
             <PageHeading
               title={edition.mosaicGrid ? (
-                <span className="font-[family-name:var(--font-vs50-display)] text-5xl font-extrabold uppercase leading-[0.85] tracking-tight md:text-7xl">
+                <span className="font-[family-name:var(--vs-font)] text-5xl font-black leading-[0.88] tracking-[-0.045em] md:text-7xl">
                   {edition.title}
                 </span>
               ) : edition.title}
