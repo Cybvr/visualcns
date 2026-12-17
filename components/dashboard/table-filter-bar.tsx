@@ -15,7 +15,7 @@ type CreateAction = { label: string; disabled?: boolean } & (
 )
 
 /** The plus glyph has ~3px of air inside its box, so the left padding is trimmed to make the two sides look even. */
-const NEW_BUTTON_CLASS = "has-[>svg]:pl-2 has-[>svg]:pr-3"
+const NEW_BUTTON_CLASS = "sm:has-[>svg]:pl-2 sm:has-[>svg]:pr-3 max-sm:size-11 max-sm:[&_svg]:size-5"
 
 export type TableFilterBarProps = FilterBarProps & {
   createAction?: CreateAction
@@ -23,14 +23,14 @@ export type TableFilterBarProps = FilterBarProps & {
 
 /** Clients-style toolbar shared by dashboard lists and tables. */
 export function TableFilterBar({ className, actions, createAction, ...props }: TableFilterBarProps) {
-  // The company shell's breadcrumb row owns the page's CTAs; the New button lives there.
-  const breadcrumbSlot = useTitleActionsSlot()
+  const hasMobileSearch = props.showSearch !== false && props.mobileSearch !== false
+  const breadcrumbSlot = useTitleActionsSlot(true, hasMobileSearch)
 
   const createButton = createAction && (
     createAction.href ? (
       <Button asChild data-primary className={NEW_BUTTON_CLASS}>
         <Link href={createAction.href} aria-label={createAction.label}>
-          <Plus className="size-4" aria-hidden="true" />New
+          <Plus className="size-4" aria-hidden="true" /><span className="max-sm:hidden">New</span>
         </Link>
       </Button>
     ) : (
@@ -42,13 +42,10 @@ export function TableFilterBar({ className, actions, createAction, ...props }: T
         onClick={createAction.onClick}
         className={NEW_BUTTON_CLASS}
       >
-        <Plus className="size-4" aria-hidden="true" />New
+        <Plus className="size-4" aria-hidden="true" /><span className="max-sm:hidden">New</span>
       </Button>
     )
   )
-
-  // Phones: with the shell's header in place its ⊕ is the New button, so the search bar doesn't repeat it.
-  const mobileCreate = breadcrumbSlot ? undefined : createButton
 
   return (
     <>
@@ -57,7 +54,7 @@ export function TableFilterBar({ className, actions, createAction, ...props }: T
         className={cn("mb-0 min-h-0", className)}
         actions={actions}
         desktopActions={breadcrumbSlot ? undefined : createButton}
-        mobileCreate={props.mobileCreate ?? mobileCreate}
+        mobileCreate={props.mobileCreate ?? createButton}
       />
       {breadcrumbSlot && createButton ? createPortal(createButton, breadcrumbSlot) : null}
     </>

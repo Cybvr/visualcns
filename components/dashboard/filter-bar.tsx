@@ -113,7 +113,7 @@ export function MobileSearchBar({ query, onQueryChange, sorts, sortKey, onSortKe
   )
 
   return (
-    <div className={cn("flex items-center gap-2", className)}>
+    <div data-mobile-search className={cn("flex items-center gap-2", className)}>
       <div className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-2xl border border-border bg-card pr-0.5 pl-4">
         <Search className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
         <input

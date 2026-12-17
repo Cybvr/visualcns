@@ -14,10 +14,10 @@ interface SectionAddButtonProps extends ComponentPropsWithoutRef<"button"> {
 export const SectionAddButton = forwardRef<HTMLButtonElement, SectionAddButtonProps>(
   function SectionAddButton({ label, className, ...props }, ref) {
     return (
-      <Button asChild>
+      <Button asChild className="in-data-mobile-search:size-11">
         <button ref={ref} type="button" aria-label={label} title={label} className={className} {...props}>
-          <Plus className="size-4" aria-hidden="true" />
-          New
+          <Plus className="size-4 in-data-mobile-search:size-5" aria-hidden="true" />
+          <span className="in-data-mobile-search:hidden">New</span>
         </button>
       </Button>
     )

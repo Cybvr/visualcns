@@ -9,17 +9,22 @@ import { createPortal } from "react-dom"
  * it once: otherwise a page that opens first would lose its buttons, and on phones
  * the ⋮ menu that lists them.
  */
-export function useTitleActionsSlot(enabled = true) {
+export function useTitleActionsSlot(enabled = true, desktopOnly = false) {
   const [slot, setSlot] = useState<HTMLElement | null>(null)
 
   useEffect(() => {
     if (!enabled) { setSlot(null); return }
-    const read = () => setSlot(document.getElementById("company-title-actions"))
+    const desktop = window.matchMedia("(min-width: 40rem)")
+    const read = () => setSlot(!desktopOnly || desktop.matches ? document.getElementById("company-title-actions") : null)
+    if (desktopOnly) desktop.addEventListener("change", read)
     read()
     const observer = new MutationObserver(read)
     observer.observe(document.body, { childList: true, subtree: true })
-    return () => observer.disconnect()
-  }, [enabled])
+    return () => {
+      observer.disconnect()
+      desktop.removeEventListener("change", read)
+    }
+  }, [enabled, desktopOnly])
 
   return slot
 }

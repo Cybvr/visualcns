@@ -626,7 +626,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
   // On company pages the folders are the sidebar's Inbox dropdown, so the page neither takes over the sidebar nor lists them itself.
   const foldersInMenu = companyScope?.routing === "path"
   // With no folder column, Compose sits in the page title bar the company shell provides.
-  const titleActions = useTitleActionsSlot(foldersInMenu)
+  const titleActions = useTitleActionsSlot(foldersInMenu, true)
   // Elsewhere the folders replace the dashboard sidebar links while Email is open; Back shows the main menu.
   const inSidebar = useSidebarTakeover(foldersInMenu ? null : {
     title: "Inbox",
@@ -1798,6 +1798,11 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
           <div className="sm:hidden">
             <MobileSearchBar
               {...activeFilterBar}
+              create={foldersInMenu && (
+                <Button type="button" size="icon" className="size-11" aria-label="Compose" onClick={() => openCompose()}>
+                  <Plus className="size-5" aria-hidden="true" />
+                </Button>
+              )}
               placeholder={tab === "inbox" ? "Search emails" : tab === "updates" ? "Search updates" : tab === "drafts" ? "Search drafts" : tab === "messages" ? "Search sent" : tab === "bin" ? "Search bin" : tab === "templates" ? "Search templates" : "Search lists"}
               className="mt-1 mb-4"
             />

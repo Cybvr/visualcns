@@ -57,7 +57,7 @@ export function GridCard({
   return (
     <div
       className={cn(
-        "relative flex flex-col gap-1 rounded-2xl bg-sidebar-accent/25 px-2 py-1 transition-colors hover:bg-sidebar-accent/40",
+        "relative flex flex-col gap-1 rounded-2xl bg-card px-2 py-1 transition-colors hover:bg-sidebar-accent/40",
         selected && "bg-sidebar-accent/40 ring-2 ring-primary/60",
         (href || onClick) && "cursor-pointer",
       )}

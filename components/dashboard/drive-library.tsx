@@ -336,14 +336,14 @@ export function DriveLibrary({ mode = "artifacts" }: { mode?: "artifacts" | "inv
   if (!user || !adminView) return null
 
   const newMenu = invoicesOnly ? (
-    <Button asChild>
-      <Link href="/admin/invoices/new"><Plus className="size-4" aria-hidden="true" /> New invoice</Link>
+    <Button asChild className="max-sm:size-11">
+      <Link aria-label="New invoice" href="/admin/invoices/new"><Plus className="size-4 max-sm:size-5" aria-hidden="true" /><span className="max-sm:hidden">New invoice</span></Link>
     </Button>
   ) : (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button type="button" aria-label="New in Artifacts">
-          <Plus className="size-4" aria-hidden="true" /> New
+        <Button className="max-sm:size-11" type="button" aria-label="New in Artifacts">
+          <Plus className="size-4 max-sm:size-5" aria-hidden="true" /><span className="max-sm:hidden">New</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
