@@ -120,15 +120,17 @@ export default function ReportPage() {
         onOpenChange={open => setPanel(open ? "share" : null)}
       />
       <Dialog open={panel === "preview"} onOpenChange={open => setPanel(open ? "preview" : null)}>
-        <DialogContent className="max-h-[94dvh] max-w-3xl grid-cols-1 overflow-y-auto p-4 sm:p-6">
-          <DialogHeader className="pr-7">
-            <DialogTitle className="break-words text-2xl">{actions.name}</DialogTitle>
-            <DialogDescription className="break-words">{report.name && `${period} · `}{site}</DialogDescription>
+        <DialogContent className="h-[94dvh] max-w-3xl grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden p-0 [&>button]:size-10 [&>button]:top-2 [&>button]:right-2 [&>button]:grid [&>button]:place-items-center">
+          <DialogHeader className="min-w-0 border-b p-4 pr-14">
+            <DialogTitle className="line-clamp-2 break-words text-2xl">{actions.name}</DialogTitle>
+            <DialogDescription className="truncate">{report.name && `${period} · `}{site}</DialogDescription>
           </DialogHeader>
-          <ReportMetrics report={report} />
+          <div className="min-h-0 min-w-0 space-y-4 overflow-y-auto overscroll-contain bg-background p-4 sm:p-6" tabIndex={0}>
+            <ReportMetrics report={report} />
+          </div>
         </DialogContent>
       </Dialog>
-      <ReportMetrics report={report} />
+      {panel !== "preview" && <ReportMetrics report={report} />}
     </>}
   </div>
 }
