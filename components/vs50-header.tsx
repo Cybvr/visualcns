@@ -15,7 +15,7 @@ export function Vs50Header({ links }: { links: NavLink[] }) {
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-b border-border bg-background/90 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:px-8 md:px-20">
-        <Link href="/vs50" className="shrink-0 rounded-md bg-neutral-950">
+        <Link href="/vs50" className="shrink-0">
           <Image
             src="/vs50/logo.png"
             alt="VS50"
