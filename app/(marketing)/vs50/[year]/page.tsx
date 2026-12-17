@@ -5,16 +5,16 @@ import { Footer } from "@/components/footer"
 import { EditorialNewsSection } from "@/components/news-section"
 import { PageHeading } from "@/components/page-heading"
 import { Vs50EditionDetails } from "@/components/vs50-edition-details"
-import { Vs50Grid2017 } from "@/components/vs50-2017-grid"
 import { Vs50Header } from "@/components/vs50-header"
 import { Vs50Methodology } from "@/components/vs50-methodology"
-import { Vs50ProfileCard, type Vs50Profile } from "@/components/vs50-profile-card"
 import { getBlogPosts } from "@/lib/blog"
 import { publicPageMetadata } from "@/lib/public-page-metadata"
 import { VS50_2017_COVER, VS50_2026_COVER, VS50_PER_CATEGORY, VS50_YEAR, vs50CategoriesFor } from "@/lib/vs50"
 import { VS50_2017_SOURCE, vs50Year2017 } from "@/lib/vs50-2017"
 
 import styles from "./mosaic-grid.module.css"
+import { Vs50Grid2017 } from "./vs50-2017-grid"
+import { Vs50ProfileCard, type Vs50Profile } from "./vs50-profile-card"
 
 type EditionParams = { params: Promise<{ year: string }> }
 type Group = { slug?: string; title?: string; description?: string; profiles: (Vs50Profile | undefined)[] }
