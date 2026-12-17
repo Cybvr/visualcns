@@ -28,7 +28,33 @@ export function useTitleActionsSlot(enabled = true) {
  * Puts a page's CTAs in the company shell's breadcrumb row, so every page's
  * actions live in the same place beside the title.
  */
-export function PageActions({ children }: { children: ReactNode }) {
+export function PageActions({ children, heading }: { children: ReactNode; heading?: ReactNode }) {
   const slot = useTitleActionsSlot()
-  return slot ? createPortal(children, slot) : null
+  const headingSlot = useHeadingSlot(Boolean(heading))
+  return <>
+    {slot && createPortal(children, slot)}
+    {headingSlot && heading && createPortal(heading, headingSlot)}
+  </>
+}
+
+/** The title area of the phone ⋮ sheet, so each page can name it (e.g. the site and period). */
+function useHeadingSlot(enabled: boolean) {
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => {
+    if (!enabled) { setSlot(null); return }
+    const read = () => setSlot(document.getElementById("company-title-actions-heading"))
+    read()
+    const observer = new MutationObserver(read)
+    observer.observe(document.body, { childList: true, subtree: true })
+    return () => observer.disconnect()
+  }, [enabled])
+  return slot
+}
+
+/** Standard title for the phone ⋮ sheet. */
+export function PageActionsHeading({ title, description }: { title: ReactNode; description?: ReactNode }) {
+  return <>
+    <p className="truncate text-lg! font-semibold text-foreground">{title}</p>
+    {description && <p className="mt-0.5 text-sm! text-muted-foreground">{description}</p>}
+  </>
 }

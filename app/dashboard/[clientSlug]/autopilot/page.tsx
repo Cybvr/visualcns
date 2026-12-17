@@ -5,13 +5,13 @@ import { db } from "@/lib/firebase"
 
 import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
-import { CirclePause, CirclePlay, Ellipsis, Play, Plus, Zap } from "lucide-react"
+import { Archive, ArchiveRestore, CirclePause, CirclePlay, CircleStop, Copy, Ellipsis, Pencil, Play, Plus, Share, Trash2, Zap } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
 import { worksAt } from "@/lib/company-membership"
 import { useCompanyPage } from "@/components/company/company-page-context"
-import { PageActions } from "@/components/company/page-actions"
+import { PageActions, PageActionsHeading } from "@/components/company/page-actions"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { ItemActionsMenu, useItemActionDialogs } from "@/components/dashboard/item-menu"
@@ -322,9 +322,15 @@ export default function AutopilotPage() {
   /** The open automation's menu, as one plain row each for the phone's ⋮ sheet. */
   function phoneOptions(project: Project) {
     const actions = actionsFor(project)
-    const row = (label: string, onClick: () => void, destructive = false) => (
-      <Button key={label} type="button" variant="ghost" onClick={onClick} className={cn("md:hidden", destructive && "text-destructive")}>{label}</Button>
-    )
+    const icons: Record<string, typeof Pencil> = { Rename: Pencil, Duplicate: Copy, Stop: CircleStop, Share: Share, Archive: Archive, Restore: ArchiveRestore, Delete: Trash2 }
+    const row = (label: string, onClick: () => void, destructive = false) => {
+      const Icon = icons[label]
+      return (
+        <Button key={label} type="button" variant="ghost" onClick={onClick} data-destructive={destructive || undefined} className={cn("md:hidden", destructive && "text-destructive")}>
+          {Icon && <Icon aria-hidden="true" />}{label}
+        </Button>
+      )
+    }
     const state = automationState(project)
     return [
       actions.onRename && dialogs && row("Rename", () => dialogs.rename(actions)),
@@ -367,7 +373,7 @@ export default function AutopilotPage() {
     <div className={selectedProject ? "mt-0" : "mt-5"}>
       {selectedProject ? (
         <div className="md:px-4">
-          <PageActions>{openActions}</PageActions>
+          <PageActions heading={<PageActionsHeading title={selectedProject.title || "Untitled automation"} description="Automation" />}>{openActions}</PageActions>
           <AutomationDetail
             project={selectedProject}
             companyId={company.id}

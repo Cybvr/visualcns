@@ -670,11 +670,28 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                       actionsOpen ? "max-md:translate-y-0" : "max-md:invisible max-md:translate-y-full",
                     )}
                   >
-                    <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-muted-foreground/40 md:hidden" aria-hidden="true" />
-                    <p className="mb-2 text-lg font-semibold md:hidden">Actions</p>
+                    <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-muted-foreground/25 md:hidden" aria-hidden="true" />
+                    {/* Pages can name the sheet with <PageActions heading=…>; otherwise it says Actions. */}
+                    <div className="mb-4 flex items-start justify-between gap-3 px-1 md:hidden">
+                      <div id="company-title-actions-heading" className="min-w-0 empty:hidden [&:not(:empty)+p]:hidden" />
+                      <p className="text-lg! font-semibold text-foreground">Actions</p>
+                      <button type="button" aria-label="Close" onClick={() => setActionsOpen(false)} className="grid size-10 shrink-0 place-items-center rounded-full bg-muted text-foreground/80 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                        <X className="size-5" aria-hidden="true" />
+                      </button>
+                    </div>
+                    {/* On phones each action is one row of a grouped list; data-destructive rows are red and start their own group. */}
                     <div
                       id="company-title-actions"
-                      className="ml-auto flex shrink-0 items-center gap-2 max-md:flex-col max-md:items-stretch max-md:[&>*]:w-full max-md:[&>*]:justify-start max-md:[&>[data-primary]]:hidden"
+                      className={cn(
+                        "ml-auto flex shrink-0 items-center gap-2",
+                        "max-md:flex-col max-md:items-stretch max-md:gap-0",
+                        "max-md:[&>*]:h-auto max-md:[&>*]:min-h-14 max-md:[&>*]:w-full max-md:[&>*]:justify-start max-md:[&>*]:gap-4 max-md:[&>*]:rounded-none max-md:[&>*]:border-0 max-md:[&>*]:bg-muted/60 max-md:[&>*]:px-4 max-md:[&>*]:text-base! max-md:[&>*]:font-normal max-md:[&>*]:text-foreground max-md:[&>*]:shadow-none max-md:[&>*:hover]:bg-muted",
+                        "max-md:[&>*:not(:first-child)]:border-t max-md:[&>*:not(:first-child)]:border-background max-md:[&>*_svg]:size-5 max-md:[&>*_svg]:text-foreground/70",
+                        "max-md:[&>*:first-child]:rounded-t-2xl max-md:[&>*:last-child]:rounded-b-2xl max-md:[&>*:has(+[data-destructive])]:rounded-b-2xl",
+                        "max-md:[&>[data-destructive]]:mt-3 max-md:[&>[data-destructive]]:rounded-t-2xl max-md:[&>[data-destructive]]:border-t-0 max-md:[&>[data-destructive]~[data-destructive]]:mt-0 max-md:[&>[data-destructive]~[data-destructive]]:rounded-t-none max-md:[&>[data-destructive]~[data-destructive]]:border-t",
+                        "max-md:[&>[data-destructive]]:text-destructive max-md:[&>[data-destructive]_svg]:text-destructive max-md:[&>.text-destructive]:text-destructive",
+                        "max-md:[&>[data-primary]]:hidden",
+                      )}
                     />
                   </div>
                 </Breadcrumb>

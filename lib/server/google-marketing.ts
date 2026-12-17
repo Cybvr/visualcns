@@ -266,18 +266,31 @@ export async function resourceOptions(companyId: string, service: GoogleService)
 export type GoogleSummary = { label: string; value: string }[]
 
 /** A company's selected GA4 property is always resolved on the server. */
-export async function ga4WebsiteReport(companyId: string, days: 7 | 30 | 90) {
+export type ReportPeriod = 7 | 30 | 90 | { start: string; end: string }
+
+const isoDay = (d: Date) => d.toISOString().slice(0, 10)
+
+/** Resolves a period to GA4 date ranges, with the previous period of the same length. */
+function reportRanges(period: ReportPeriod) {
+  if (typeof period === "number") return { days: period, range: { startDate: `${period}daysAgo`, endDate: "yesterday" }, previous: { startDate: `${period * 2}daysAgo`, endDate: `${period + 1}daysAgo` } }
+  const start = new Date(`${period.start}T00:00:00Z`), end = new Date(`${period.end}T00:00:00Z`)
+  const days = Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1
+  const prevEnd = new Date(start.getTime() - 86_400_000), prevStart = new Date(prevEnd.getTime() - (days - 1) * 86_400_000)
+  return { days, range: { startDate: period.start, endDate: period.end }, previous: { startDate: isoDay(prevStart), endDate: isoDay(prevEnd) } }
+}
+
+export async function ga4WebsiteReport(companyId: string, period: ReportPeriod) {
   const stored = (await readGoogleConnections(companyId)).ga4
   if (!stored?.refreshToken || !stored.resourceId) throw new GoogleRefused("Google Analytics isn't connected to a property yet.", 409)
   if (!/^properties\/\d+$/.test(stored.resourceId)) throw new GoogleRefused("The selected Analytics property is invalid.", 409)
   const token = await accessTokenFor(companyId, "ga4")
-  const range = { startDate: `${days}daysAgo`, endDate: "yesterday" }
+  const { days, range, previous: previousRange } = reportRanges(period)
   const metrics = [{ name: "totalUsers" }, { name: "screenPageViews" }, { name: "keyEvents" }]
   const report = (dimensions: string[], requestedMetrics = metrics) => ({ dateRanges: [range], dimensions: dimensions.map((name) => ({ name })), metrics: requestedMetrics, limit: "10" })
   const response = await fetch(`https://analyticsdata.googleapis.com/v1beta/${stored.resourceId}:batchRunReports`, {
     method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, cache: "no-store",
     body: JSON.stringify({ requests: [
-      { dateRanges: [range, { startDate: `${days * 2}daysAgo`, endDate: `${days + 1}daysAgo` }], metrics },
+      { dateRanges: [range, previousRange], metrics },
       { ...report(["date"], [{ name: "totalUsers" }]), limit: String(days), orderBys: [{ dimension: { dimensionName: "date" } }] },
       { ...report(["sessionDefaultChannelGroup"], [{ name: "sessions" }]), orderBys: [{ metric: { metricName: "sessions" }, desc: true }], limit: "5" },
       { ...report(["pagePath"], [{ name: "screenPageViews" }]), orderBys: [{ metric: { metricName: "screenPageViews" }, desc: true }], limit: "5" },
@@ -299,7 +312,7 @@ export async function ga4WebsiteReport(companyId: string, days: 7 | 30 | 90) {
   const current = totals.find((row) => row.dimensionValues?.[0]?.value === "date_range_0") ?? totals[0]
   const previous = totals.find((row) => row.dimensionValues?.[0]?.value === "date_range_1") ?? totals[1]
   const list = (index: number) => rows(index).map((row) => ({ label: row.dimensionValues?.[0]?.value || "Unknown", value: Number(row.metricValues?.[0]?.value || 0) }))
-  return { property: stored.resourceLabel || stored.resourceId, days, current: values(current), previous: values(previous), daily: list(1), sources: list(2), pages: list(3) }
+  return { property: stored.resourceLabel || stored.resourceId, days, startDate: range.startDate, endDate: range.endDate, current: values(current), previous: values(previous), daily: list(1), sources: list(2), pages: list(3) }
 }
 
 /** Sessions, users and conversions over the last 28 days for the chosen GA4 property. */
