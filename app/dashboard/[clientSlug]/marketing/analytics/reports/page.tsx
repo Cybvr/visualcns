@@ -8,12 +8,12 @@ import { CollectionView } from "@/components/dashboard/collection-view"
 import { Button } from "@/components/ui/button"
 import { number, presetRange, rangeText, RangeSheet, useAnalytics, type Report } from "../report-ui"
 
-type Summary = Pick<Report, "startDate" | "endDate" | "current"> & { id: string; site: string; createdAt: number }
+type Summary = Pick<Report, "name" | "startDate" | "endDate" | "current"> & { id: string; site: string; createdAt: number }
 const period = (item: Summary) => rangeText(item.startDate, item.endDate)
 const created = (item: Summary) => new Date(item.createdAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })
 
 export default function ReportsPage() {
-  const { api, request, reportsHref, createReport, creating } = useAnalytics()
+  const { api, request, reportsHref, createReport, creating, updateReport } = useAnalytics()
   const router = useRouter()
   const [items, setItems] = useState<Summary[]>([])
   const [canManage, setCanManage] = useState(false)
@@ -45,7 +45,7 @@ export default function ReportsPage() {
       viewKey="website-reports"
       fixedView="list"
       searchPlaceholder="Search reports"
-      searchFields={item => [item.site, period(item), created(item)]}
+      searchFields={item => [item.name || "", item.site, period(item), created(item)]}
       sorts={[
         { value: "created", label: "Created", get: item => item.createdAt, ascLabel: "Oldest", descLabel: "Newest" },
         { value: "period", label: "Start date", get: item => item.startDate, ascLabel: "Oldest", descLabel: "Newest" },
@@ -56,13 +56,16 @@ export default function ReportsPage() {
       </Button>}
       empty={{ icon: FileText, title: "No reports" }}
       card={item => ({
-        title: period(item),
-        subtitle: created(item),
+        title: item.name || period(item),
+        subtitle: item.name ? period(item) : created(item),
         icon: <FileText className="size-5" />,
         onClick: () => router.push(reportsHref(item.id)),
       })}
       columns={[
-        { header: "Period", cell: period },
+        { header: "Report", cell: item => <div className="max-w-xs truncate">
+          {item.name || period(item)}
+          {item.name && <div className="text-xs text-muted-foreground">{period(item)}</div>}
+        </div> },
         { header: "Website", cell: item => item.site },
         { header: "Visitors", align: "right", cell: item => number(item.current[0]) },
         { header: "Page views", align: "right", cell: item => number(item.current[1]) },
@@ -70,9 +73,13 @@ export default function ReportsPage() {
       ]}
       itemActions={canManage ? item => ({
         noun: "report",
-        name: period(item),
+        name: item.name || period(item),
+        onRename: async value => {
+          const { name } = await updateReport(item.id, value)
+          setItems(previous => previous.map(row => row.id === item.id ? { ...row, name } : row))
+        },
         onDelete: async () => {
-          await request(`${api}&id=${item.id}`, { method: "DELETE" })
+          await updateReport(item.id)
           setItems(previous => previous.filter(row => row.id !== item.id))
         },
       }) : undefined}

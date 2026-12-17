@@ -16,13 +16,20 @@ async function reports(request: NextRequest) {
         await ref.delete()
         return NextResponse.json({ ok: true })
       }
-      if (request.method !== "GET") throw new SocialRefused("Invalid request.", 400)
+      if (request.method !== "GET" && request.method !== "PATCH") throw new SocialRefused("Invalid request.", 400)
       const doc = await ref.get()
       if (!doc.exists) throw new SocialRefused("Report not found.", 404)
-      return NextResponse.json(doc.data())
+      if (request.method === "PATCH") {
+        const body = await request.json().catch(() => null)
+        const name = typeof body?.name === "string" ? body.name.trim() : ""
+        if (!name || name.length > 150) throw new SocialRefused("Enter a report name of 1 to 150 characters.", 400)
+        await ref.update({ name })
+        return NextResponse.json({ name })
+      }
+      return NextResponse.json({ ...doc.data(), canManage: role === "manager" })
     }
     if (request.method === "GET") {
-      const list = await collection.orderBy("createdAt", "desc").select("site", "createdAt", "startDate", "endDate", "current").get()
+      const list = await collection.orderBy("createdAt", "desc").select("name", "site", "createdAt", "startDate", "endDate", "current").get()
       return NextResponse.json({ canManage: role === "manager", reports: list.docs.map(doc => ({ id: doc.id, ...doc.data() })) })
     }
     if (request.method !== "POST") throw new SocialRefused("Missing report ID.", 400)
@@ -42,4 +49,4 @@ async function reports(request: NextRequest) {
   }
 }
 
-export { reports as GET, reports as POST, reports as DELETE }
+export { reports as GET, reports as POST, reports as PATCH, reports as DELETE }

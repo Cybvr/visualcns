@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils"
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 
 type Row = { label: string; value: number }
-export type Report = { property: string; startDate: string; endDate: string; current: number[]; previous: number[]; daily: Row[]; sources: Row[]; pages: Row[] }
+export type Report = { name?: string; property: string; startDate: string; endDate: string; current: number[]; previous: number[]; daily: Row[]; sources: Row[]; pages: Row[] }
 type Preset = "today" | "yesterday" | "7" | "30" | "90" | "month" | "lastMonth" | "custom"
 export type Range = { preset: Preset; start: string; end: string }
 
@@ -85,7 +85,18 @@ export function useAnalytics() {
     }
   }
 
-  return { request, api, reportsHref, createReport, creating }
+  async function updateReport(id: string, name?: string) {
+    try {
+      return await request(`${api}&id=${encodeURIComponent(id)}`, name === undefined
+        ? { method: "DELETE" }
+        : { method: "PATCH", body: JSON.stringify({ name }) })
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not update report.")
+      throw error
+    }
+  }
+
+  return { request, api, reportsHref, createReport, creating, updateReport }
 }
 
 export function ReportMetrics({ report }: { report: Report }) {

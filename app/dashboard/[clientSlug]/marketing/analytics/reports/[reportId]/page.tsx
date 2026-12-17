@@ -1,8 +1,9 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { useParams } from "next/navigation"
-import { Download, EllipsisVertical, Share } from "lucide-react"
+import { useItemActionDialogs } from "@/components/dashboard/item-menu"
+import { useParams, useRouter } from "next/navigation"
+import { Download, EllipsisVertical, Pencil, Share, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { PageActions, PageActionsHeading } from "@/components/company/page-actions"
 import { BottomSheet, SheetAction, SheetActionGroup } from "@/components/ui/bottom-sheet"
@@ -11,8 +12,10 @@ import { gaDate, iso, number, rangeText, ReportMetrics, useAnalytics, type Repor
 
 export default function ReportPage() {
   const { reportId } = useParams<{ reportId: string }>()
-  const { request, api } = useAnalytics()
-  const [report, setReport] = useState<(Report & { site: string }) | null>(null)
+  const router = useRouter()
+  const dialogs = useItemActionDialogs()
+  const { request, api, reportsHref, updateReport } = useAnalytics()
+  const [report, setReport] = useState<(Report & { site: string; canManage: boolean }) | null>(null)
   const [error, setError] = useState("")
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -55,29 +58,58 @@ export default function ReportPage() {
     const text = `${site} · ${rangeText(range.start, range.end)}\nVisitors: ${number(visitors)}\nPage views: ${number(views)}`
     setMenuOpen(false)
     try {
-      if (navigator.share) await navigator.share({ title: `${site} analytics`, text, url: window.location.origin + window.location.pathname })
+      if (navigator.share) await navigator.share({ title: report.name || `${site} analytics`, text, url: window.location.origin + window.location.pathname })
       else { await navigator.clipboard.writeText(`${text}\n${window.location.origin}${window.location.pathname}`); toast.success("Report copied.") }
     } catch { /* closed by the user */ }
   }
 
-  const period = report && rangeText(range.start, range.end)
+  const period = report ? rangeText(range.start, range.end) : ""
+  const actions = {
+    noun: "report",
+    name: report?.name || period,
+    onRename: async (value: string) => {
+      const { name } = await updateReport(reportId, value)
+      setReport(current => current && { ...current, name })
+    },
+    onDelete: async () => {
+      await updateReport(reportId)
+      router.replace(reportsHref())
+    },
+  }
+  function rename() {
+    setMenuOpen(false)
+    dialogs?.rename(actions)
+  }
+  function remove() {
+    setMenuOpen(false)
+    dialogs?.remove(actions)
+  }
+
   return <div className="mx-auto mt-4 w-full max-w-3xl space-y-4 pb-10">
     {error ? <p role="alert">{error}</p> : !report ? <div aria-busy="true" className="h-72 animate-pulse rounded-xl bg-muted" /> : <>
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold">{period}</h1>
-          <p className="truncate text-muted-foreground">{site}</p>
+          <h1 className="break-words text-2xl font-semibold">{actions.name}</h1>
+          <p className="truncate text-muted-foreground">{report.name && `${period} · `}{site}</p>
         </div>
         <Button variant="outline" size="icon" className="max-md:hidden" aria-label="Report options" onClick={() => setMenuOpen(true)}><EllipsisVertical /></Button>
       </div>
-      <PageActions heading={<PageActionsHeading title={site} description={period} />}>
+      <PageActions heading={<PageActionsHeading title={report.name || site} description={period} />}>
         <Button variant="ghost" className="md:hidden" onClick={downloadReport}><Download />Download report</Button>
         <Button variant="ghost" className="md:hidden" onClick={shareReport}><Share />Share report</Button>
+        {report.canManage && <>
+          <Button variant="ghost" className="md:hidden" onClick={rename}><Pencil />Rename</Button>
+          <Button variant="ghost" className="md:hidden" data-destructive onClick={remove}><Trash2 />Delete</Button>
+        </>}
       </PageActions>
-      <BottomSheet open={menuOpen} onOpenChange={setMenuOpen} title={site} description={period || ""}>
+      <BottomSheet open={menuOpen} onOpenChange={setMenuOpen} title={report.name || site} description={period || ""}>
         <SheetActionGroup>
           <SheetAction icon={<Download />} onClick={downloadReport}>Download report</SheetAction>
           <SheetAction icon={<Share />} onClick={shareReport}>Share report</SheetAction>
+          {report.canManage && <>
+            <SheetAction icon={<Pencil />} onClick={rename}>Rename</SheetAction>
+            <SheetAction icon={<Trash2 />} destructive onClick={remove}>Delete</SheetAction>
+          </>}
         </SheetActionGroup>
       </BottomSheet>
       <ReportMetrics report={report} />
