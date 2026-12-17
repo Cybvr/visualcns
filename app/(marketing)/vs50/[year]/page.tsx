@@ -20,6 +20,8 @@ import { Vs50Grid2017, type Vs50Profile } from "./vs50-2017-grid"
 type EditionParams = { params: Promise<{ year: string }> }
 type Group = { slug?: string; title?: string; description?: string; profiles: (Vs50Profile | undefined)[] }
 
+const currentCategories = vs50CategoriesFor(VS50_YEAR)
+
 const editions = [
   {
     year: VS50_YEAR,
@@ -27,7 +29,10 @@ const editions = [
     description: "Celebrating the founders, builders, backers, operators and community leaders moving new companies forward.",
     socialImage: VS50_2026_COVER,
     mosaicGrid: true,
-    groups: vs50CategoriesFor(VS50_YEAR).map((category) => ({
+    sources: currentCategories.flatMap(({ honorees }) =>
+      honorees.flatMap(({ name, sourceUrl }) => sourceUrl ? [{ name, url: sourceUrl }] : []),
+    ),
+    groups: currentCategories.map((category) => ({
       slug: category.slug,
       title: category.title,
       description: category.description,
@@ -196,7 +201,7 @@ export default async function Vs50EditionPage({ params }: EditionParams) {
         <Vs50Methodology />
 
         <Vs50EditionDetails
-          sources={edition.sources && (
+          sources={edition.sources.length > 0 ? (
             <ul className="space-y-2">
               {edition.sources.map(({ name, url }) => (
                 <li key={name}>
@@ -210,7 +215,7 @@ export default async function Vs50EditionPage({ params }: EditionParams) {
                 </li>
               ))}
             </ul>
-          )}
+          ) : undefined}
           credits={edition.credits && <p>{edition.credits}</p>}
         />
 
