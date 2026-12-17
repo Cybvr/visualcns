@@ -1,5 +1,6 @@
 "use client"
 
+import { MonthlyAnalyticsControl } from "@/components/account/monthly-analytics-control"
 import Link from "next/link"
 
 import { ProfileSettings } from "@/components/account/profile-settings"
@@ -19,6 +20,8 @@ export default function CompanyAccountSettingsPage() {
         {user ? (
           <>
             <ProfileSettings showBackLink={false} embedded />
+            <h2 className="mt-7 text-lg font-semibold">Notifications</h2>
+            <MonthlyAnalyticsControl company={company} />
             <CompanyBookings companyId={company.id} canCancel />
           </>
         ) : (

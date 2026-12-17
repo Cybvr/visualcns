@@ -37,6 +37,7 @@ export interface AppUser {
   companyId?: string
   /** Additional company teams this person belongs to; does not change their own workspace. */
   companyIds?: string[]
+  monthlyAnalyticsCompanyIds?: string[]
   phone?: string
   website?: string
   linkedIn?: string

@@ -54,7 +54,6 @@ export async function GET(request: NextRequest) {
       configured: googleMarketingConfigured(),
       canManage: access.role === "manager",
       connections: GOOGLE_SERVICES.map((key) => connectionView(key, stored[key])),
-      ...(access.role === "manager" ? { websiteAnalyticsEmail: access.org.websiteAnalyticsEmail || null } : {}),
     })
   } catch (error) {
     return fail(error)

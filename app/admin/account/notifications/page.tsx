@@ -1,5 +1,6 @@
 "use client"
 
+import { MonthlyAnalyticsControl } from "@/components/account/monthly-analytics-control"
 import { AccountHeader, AccountNav } from "@/components/account/account-nav"
 import { useAuth } from "@/components/auth-provider"
 import { EmailNotificationControl } from "@/components/account/email-notification-control"
@@ -21,6 +22,7 @@ export default function NotificationsPage() {
         </div>
         <EmailNotificationControl workspaceId={workspaceId} />
       </section>
+      <MonthlyAnalyticsControl />
     </main>
   )
 }

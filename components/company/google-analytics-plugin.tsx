@@ -156,7 +156,7 @@ export function GoogleAnalyticsPlugin() {
       </PluginRow>
 
       <DisconnectDialog name="Google Analytics" open={confirming} busy={busy} onOpenChange={setConfirming} onConfirm={() => void disconnect()}>
-        {`Website numbers and monthly reports stop for ${company.name}. Nothing is deleted in Google, and you can connect again anytime.`}
+        {`Disconnect Google Analytics from ${company.name}? Saved reports will remain available.`}
       </DisconnectDialog>
     </>
   )
