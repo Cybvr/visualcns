@@ -36,9 +36,7 @@ export function Vs50Header({ year, links }: { year: number; links: NavLink[] }) 
           <Link href="/" className="hidden text-sm text-muted-foreground hover:text-foreground sm:inline">
             VisualCNS
           </Link>
-          <Button asChild size="sm" className="hidden sm:inline-flex">
-            <Link href="/contact">Nominate</Link>
-          </Button>
+          <Button type="button" size="sm" disabled className="hidden sm:inline-flex">Nominate</Button>
           <button
             type="button"
             className="rounded-md p-2 md:hidden"
@@ -54,7 +52,7 @@ export function Vs50Header({ year, links }: { year: number; links: NavLink[] }) 
       {open && (
         <nav aria-label="VS50" className="border-t border-border px-4 py-4 sm:px-8 md:hidden">
           <ul className="space-y-1">
-            {[...links, { title: "Nominate", href: "/contact" }, { title: "VisualCNS", href: "/" }].map((link) => (
+            {[...links, { title: "VisualCNS", href: "/" }].map((link) => (
               <li key={link.href}>
                 <Link
                   href={link.href}
@@ -65,6 +63,9 @@ export function Vs50Header({ year, links }: { year: number; links: NavLink[] }) 
                 </Link>
               </li>
             ))}
+            <li>
+              <span aria-disabled="true" className="block cursor-not-allowed rounded-md px-3 py-2 text-base text-muted-foreground/60">Nominate</span>
+            </li>
           </ul>
         </nav>
       )}

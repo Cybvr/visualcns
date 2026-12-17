@@ -128,9 +128,7 @@ export default function Vs50Page() {
               <Button asChild size="lg">
                 <Link href="#list">See the list</Link>
               </Button>
-              <Button asChild size="lg" variant="outline" className="rounded-full">
-                <Link href="/contact">Nominate someone</Link>
-              </Button>
+              <Button type="button" size="lg" variant="outline" className="rounded-full" disabled>Nominate someone</Button>
             </div>
           </div>
         </section>
@@ -168,11 +166,9 @@ export default function Vs50Page() {
             <p className="mx-auto mb-8 max-w-xl text-muted-foreground">
               Tell us who they are and what they changed. We read every nomination.
             </p>
-            <Button size="lg" asChild>
-              <Link href="/contact">
-                Nominate someone
-                <ArrowRight className="ml-2 size-4" />
-              </Link>
+            <Button type="button" size="lg" disabled>
+              Nominate someone
+              <ArrowRight className="ml-2 size-4" />
             </Button>
           </div>
         </section>
