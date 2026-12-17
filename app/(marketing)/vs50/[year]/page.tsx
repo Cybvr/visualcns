@@ -112,7 +112,14 @@ export default async function Vs50EditionPage({ params }: EditionParams) {
         <section className="px-4 py-20 sm:px-8 md:px-20">
           <div className={cn("mx-auto max-w-7xl", showSmallBusinessFigures && "grid gap-12 lg:grid-cols-2")}>
             <div>
-              <PageHeading title={edition.title} subtitle={edition.intro ? undefined : edition.description} />
+              <PageHeading
+                title={edition.mosaicGrid ? (
+                  <span className="font-[family-name:var(--vs-font)] text-5xl font-black leading-[0.88] tracking-[-0.045em] md:text-7xl">
+                    {edition.title}
+                  </span>
+                ) : edition.title}
+                subtitle={edition.intro ? undefined : edition.description}
+              />
               {edition.intro && (
                 <div className="mt-6 grid gap-5 text-base leading-7 text-muted-foreground md:grid-cols-2 md:gap-10">
                   <p>{edition.intro[0]}</p>
