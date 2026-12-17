@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState, type ComponentProps, type ComponentType, type CSSProperties, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType, type CSSProperties, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, Inbox as InboxIcon, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
@@ -357,6 +357,24 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
     observer.observe(slot, { childList: true })
     return () => observer.disconnect()
   }, [showPageHeader, pathname])
+  // The page's buttons are portalled into this sheet, so React click events from them bubble
+  // through the page, not the shell. Listen on the DOM itself so any tap closes the sheet
+  // before the action opens a dialog or preview, which would otherwise sit under it.
+  const actionsSheetRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const sheet = actionsSheetRef.current
+    if (!sheet) return
+    const onClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement
+      // Only taps on an action close it, not taps on the sheet's title or empty space.
+      if (!target.closest("#company-title-actions button, #company-title-actions a")) return
+      if (target.closest('[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]') || !target.closest("[aria-haspopup]")) {
+        setActionsOpen(false)
+      }
+    }
+    sheet.addEventListener("click", onClick, true)
+    return () => sheet.removeEventListener("click", onClick, true)
+  }, [showPageHeader])
   const runPrimary = () => (document.querySelector("#company-title-actions > [data-primary]") as HTMLElement | null)?.click()
 
   // Each section shows once: on its own, or as the first page of its group, which then stands for the whole group.
@@ -660,14 +678,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                   <div
                     role={actionsOpen ? "dialog" : undefined}
                     aria-label="Actions"
-                    onClickCapture={(event) => {
-                      // Menu items can stop click propagation. Close the sheet before
-                      // their action opens a confirmation dialog or another view.
-                      const target = event.target as HTMLElement
-                      if (target.closest('[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]') || !target.closest("[aria-haspopup]")) {
-                        setActionsOpen(false)
-                      }
-                    }}
+                    ref={actionsSheetRef}
                     className={cn(
                       "md:contents",
                       "max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-[70] max-md:rounded-t-[1.75rem] max-md:bg-card max-md:px-4 max-md:pb-[max(1.5rem,env(safe-area-inset-bottom))] max-md:pt-3 max-md:shadow-2xl max-md:transition-transform",
