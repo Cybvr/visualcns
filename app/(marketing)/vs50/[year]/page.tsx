@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import Image from "next/image"
 import { notFound } from "next/navigation"
 
 import { Footer } from "@/components/footer"
@@ -9,12 +10,12 @@ import { Vs50Header } from "@/components/vs50-header"
 import { Vs50Methodology } from "@/components/vs50-methodology"
 import { getBlogPosts } from "@/lib/blog"
 import { publicPageMetadata } from "@/lib/public-page-metadata"
+import { cn } from "@/lib/utils"
 import { VS50_2017_COVER, VS50_2026_COVER, VS50_PER_CATEGORY, VS50_YEAR, vs50CategoriesFor } from "@/lib/vs50"
 import { VS50_2017_SOURCE, vs50Year2017 } from "@/lib/vs50-2017"
 
 import styles from "./mosaic-grid.module.css"
-import { Vs50Grid2017 } from "./vs50-2017-grid"
-import { Vs50ProfileCard, type Vs50Profile } from "./vs50-profile-card"
+import { Vs50Grid2017, type Vs50Profile } from "./vs50-2017-grid"
 
 type EditionParams = { params: Promise<{ year: string }> }
 type Group = { slug?: string; title?: string; description?: string; profiles: (Vs50Profile | undefined)[] }
@@ -72,6 +73,53 @@ export async function generateMetadata({ params }: EditionParams): Promise<Metad
   })
 }
 
+function ProfileCard({ profile, number, mosaic }: { profile?: Vs50Profile; number: number; mosaic?: boolean }) {
+  const label = String(number).padStart(2, "0")
+  if (!profile) {
+    return (
+      <li className={cn(
+        "flex flex-col bg-background",
+        mosaic ? "p-2 md:p-3" : "min-h-48 rounded-lg border border-dashed border-border p-4",
+      )}>
+        <span className="font-mono text-xs text-muted-foreground">{label}</span>
+        <p className="mt-auto text-sm font-medium text-muted-foreground">To be announced</p>
+      </li>
+    )
+  }
+
+  const body = (
+    <>
+      {profile.imageUrl && (
+        <div className="relative aspect-square">
+          <Image
+            src={profile.imageUrl}
+            alt={profile.name}
+            fill
+            sizes="(max-width: 639px) 50vw, (max-width: 1023px) 33vw, 20vw"
+            className="object-cover"
+          />
+        </div>
+      )}
+      <div className={cn("flex flex-1 flex-col", mosaic ? "p-2 md:p-3" : "p-4")}>
+        <span className="font-mono text-xs text-muted-foreground">{label}</span>
+        <p className="mt-2 font-semibold tracking-[-0.01em]">{profile.name}</p>
+        {profile.role && <p className="mt-1 text-sm text-muted-foreground">{profile.role}</p>}
+        {profile.note && <p className="mt-3 text-sm leading-6">{profile.note}</p>}
+      </div>
+    </>
+  )
+
+  return (
+    <li className={cn("flex flex-col overflow-hidden bg-background", !mosaic && "rounded-lg")}>
+      {profile.link ? (
+        <a href={profile.link} target="_blank" rel="noreferrer" className="flex flex-1 flex-col">
+          {body}
+        </a>
+      ) : body}
+    </li>
+  )
+}
+
 export default async function Vs50EditionPage({ params }: EditionParams) {
   const edition = await getEdition(params)
   const groups: Group[] = edition.groups
@@ -120,7 +168,7 @@ export default async function Vs50EditionPage({ params }: EditionParams) {
                   {edition.mosaicGrid ? (
                     <ol start={previousCount + 1} className={styles.mosaic}>
                       {group.profiles.map((profile, index) => (
-                        <Vs50ProfileCard key={index} profile={profile} number={previousCount + index + 1} mosaic />
+                        <ProfileCard key={index} profile={profile} number={previousCount + index + 1} mosaic />
                       ))}
                     </ol>
                   ) : (
