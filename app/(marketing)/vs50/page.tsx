@@ -82,7 +82,7 @@ export default function Vs50Page() {
     <div className="min-h-screen">
       <Vs50Header
         year={VS50_YEAR}
-        links={categories.map((category) => ({ title: category.title, href: `#${category.slug}` }))}
+        links={[{ title: String(VS50_YEAR), href: "#list" }]}
       />
 
       <main>
