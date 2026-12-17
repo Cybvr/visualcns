@@ -2,14 +2,11 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import Image from "next/image"
-import { Inter_Tight } from "next/font/google"
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { cn } from "@/lib/utils"
 
 import styles from "./mosaic-grid.module.css"
-
-const font = Inter_Tight({ subsets: ["latin"], weight: ["400", "600", "900"], variable: "--vs-font" })
 
 type MosaicProfile = {
   name: string
@@ -172,7 +169,7 @@ function Vs50MosaicGrid({ profiles, start }: { profiles: (MosaicProfile | undefi
   const openProfile = open === null ? undefined : profiles[open]
 
   return (
-    <ol start={start + 1} className={cn(font.variable, styles.grid, open !== null && styles.hasOpen)}>
+    <ol start={start + 1} className={cn(styles.grid, open !== null && styles.hasOpen)}>
       {/* Empty slots arrive from the server as array holes, which map() skips; Array.from fills them in. */}
       {Array.from(profiles, (profile, index) => {
         const number = numberOf(index)

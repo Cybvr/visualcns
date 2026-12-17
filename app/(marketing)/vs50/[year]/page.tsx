@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import Image from "next/image"
 import { notFound } from "next/navigation"
 
 import { Footer } from "@/components/footer"
@@ -101,7 +102,19 @@ export default async function Vs50EditionPage({ params }: EditionParams) {
       <main className="pt-16">
         <section className="px-4 py-20 sm:px-8 md:px-20">
           <div className="mx-auto max-w-7xl">
-            <PageHeading title={edition.title} subtitle={edition.intro ? undefined : edition.description} />
+            <PageHeading
+              title={edition.mosaicGrid ? (
+                <Image
+                  src="/vs50/logo.png"
+                  alt={edition.title}
+                  width={2035}
+                  height={773}
+                  priority
+                  className="h-12 w-auto rounded-md bg-neutral-950"
+                />
+              ) : edition.title}
+              subtitle={edition.intro ? undefined : edition.description}
+            />
             {edition.intro && (
               <div className="mt-6 grid gap-5 text-base leading-7 text-muted-foreground md:grid-cols-2 md:gap-10">
                 <p>{edition.intro[0]}</p>
