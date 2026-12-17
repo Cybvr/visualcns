@@ -72,7 +72,7 @@ export default function Vs50Page() {
               Celebrating {VS50_TOTAL} game changers in <span className="text-muted-foreground">startup businesses</span>
             </h1>
             <Button asChild size="lg" variant="outline" className="mt-8 bg-background">
-              <Link href={`/vs50/${VS50_YEAR}#list`}>See the list</Link>
+              <Link href={`/vs50/${VS50_YEAR}#list`}>View {VS50_YEAR} List</Link>
             </Button>
           </div>
         </section>
@@ -85,9 +85,8 @@ export default function Vs50Page() {
             />
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Button asChild size="lg">
-                <Link href={`/vs50/${VS50_YEAR}#list`}>See the list</Link>
+                <Link href={`/vs50/${VS50_YEAR}#list`}>View {VS50_YEAR} List</Link>
               </Button>
-              <Button type="button" size="lg" variant="outline" className="rounded-full" disabled>Nominate someone</Button>
             </div>
           </div>
         </section>
