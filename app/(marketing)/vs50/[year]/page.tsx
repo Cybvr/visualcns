@@ -7,13 +7,14 @@ import { PageHeading } from "@/components/page-heading"
 import { Vs50EditionDetails } from "@/components/vs50-edition-details"
 import { Vs50Header } from "@/components/vs50-header"
 import { Vs50Methodology } from "@/components/vs50-methodology"
+import { Vs50Share } from "@/components/vs50-share"
 import { getBlogPosts } from "@/lib/blog"
 import { publicPageMetadata } from "@/lib/public-page-metadata"
 import { VS50_2017_COVER, VS50_2026_COVER, VS50_PER_CATEGORY, VS50_YEAR, vs50CategoriesFor } from "@/lib/vs50"
 import { VS50_2017_SOURCE, vs50Year2017 } from "@/lib/vs50-2017"
 
 import { Vs50Grid2017, type Vs50Profile } from "./vs50-2017-grid"
-import { Vs50MosaicGrid } from "./vs50-2026-grid"
+import { Vs50MosaicTabs } from "./vs50-2026-grid"
 
 type EditionParams = { params: Promise<{ year: string }> }
 type Group = { slug?: string; title?: string; description?: string; profiles: (Vs50Profile | undefined)[] }
@@ -29,6 +30,9 @@ const editions = [
     mosaicGrid: true,
     sources: currentCategories.flatMap(({ honorees }) =>
       honorees.flatMap(({ name, sourceUrl }) => sourceUrl ? [{ name, url: sourceUrl }] : []),
+    ),
+    photoCredits: currentCategories.flatMap(({ honorees }) =>
+      honorees.flatMap(({ name, photoCredit }) => photoCredit ? [{ name, ...photoCredit }] : []),
     ),
     groups: currentCategories.map((category) => ({
       slug: category.slug,
@@ -115,33 +119,17 @@ export default async function Vs50EditionPage({ params }: EditionParams) {
                 {" "}Some profiles include work published after 2017.
               </p>
             )}
+            <Vs50Share path={`/vs50/${edition.year}`} title={edition.title} />
           </div>
         </section>
 
         <section id="list" className="scroll-mt-24 bg-secondary px-4 py-20 sm:px-8 md:px-20">
-          <div className="mx-auto max-w-7xl space-y-20">
-            {groups.map((group, groupIndex) => {
-              const previousCount = groups.slice(0, groupIndex).reduce((total, previous) => total + previous.profiles.length, 0)
-
-              return (
-                <div key={group.slug ?? edition.year} id={group.slug} className="scroll-mt-24">
-                  {group.title && (
-                    <div className="mb-8">
-                      <p className="mb-2 text-sm font-medium text-muted-foreground">
-                        {String(previousCount + 1).padStart(2, "0")}–{String(previousCount + group.profiles.length).padStart(2, "0")}
-                      </p>
-                      <h2 className="font-bold">{group.title}</h2>
-                      <p className="mt-2 max-w-2xl text-muted-foreground">{group.description}</p>
-                    </div>
-                  )}
-                  {edition.mosaicGrid ? (
-                    <Vs50MosaicGrid profiles={group.profiles} start={previousCount} />
-                  ) : (
-                    <Vs50Grid2017 profiles={group.profiles} start={previousCount} />
-                  )}
-                </div>
-              )
-            })}
+          <div className="mx-auto max-w-7xl">
+            {edition.mosaicGrid ? (
+              <Vs50MosaicTabs groups={groups} />
+            ) : (
+              groups.map((group) => <Vs50Grid2017 key={edition.year} profiles={group.profiles} start={0} />)
+            )}
           </div>
         </section>
 
@@ -149,19 +137,36 @@ export default async function Vs50EditionPage({ params }: EditionParams) {
 
         <Vs50EditionDetails
           sources={edition.sources.length > 0 ? (
-            <ul className="space-y-2">
-              {edition.sources.map(({ name, url }) => (
-                <li key={name}>
-                  <a
-                    href={url}
-                    className="[overflow-wrap:anywhere] underline underline-offset-4 hover:text-muted-foreground"
-                    aria-label={`Source for ${name}: ${url}`}
-                  >
-                    {url}
-                  </a>
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className="space-y-2">
+                {edition.sources.map(({ name, url }) => (
+                  <li key={name}>
+                    <a
+                      href={url}
+                      className="[overflow-wrap:anywhere] underline underline-offset-4 hover:text-muted-foreground"
+                      aria-label={`Source for ${name}: ${url}`}
+                    >
+                      {url}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              {edition.photoCredits && edition.photoCredits.length > 0 && (
+                <div className="mt-8">
+                  <h3 className="text-base font-semibold">Photo credits</h3>
+                  <p className="mt-2 text-muted-foreground">Photos are cropped to fit the cards.</p>
+                  <ul className="mt-3 space-y-2">
+                    {edition.photoCredits.map(({ name, author, sourceUrl, license, licenseUrl }) => (
+                      <li key={name}>
+                        <a href={sourceUrl} className="underline underline-offset-4">{name}</a>
+                        {" by "}{author}{" · "}
+                        <a href={licenseUrl} className="underline underline-offset-4">{license}</a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </>
           ) : undefined}
           credits={edition.credits && <p>{edition.credits}</p>}
         />
