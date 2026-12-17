@@ -52,6 +52,8 @@ export const vs50Categories: Vs50Category[] = [
         role: "Co-founder and group CEO",
         note: "Moniepoint’s microfinance bank reported disbursing over ₦1 trillion in credit to small businesses in 2025.",
         sourceUrl: "https://ng.moniepoint.com/blog/moniepoint-celebrates-a-decade-of-impact-microfinance-bank-disburses-over-naira1-trillion-in-credit-to-empower-small-businesses-in-2025",
+        // Photo from https://elisanetwork.com/news/Tosin-Eniolorunda/
+        imageUrl: "/vs50/2026/tosin-eniolorunda.jpg",
       },
       {
         year: 2026,
@@ -60,6 +62,8 @@ export const vs50Categories: Vs50Category[] = [
         role: "Co-founder and CEO",
         note: "Built a delivery channel for restaurants and shops. Endeavor reported nearly 9,000 vendors in 14 cities in Nigeria and Ghana in October 2026.",
         sourceUrl: "https://nigeria.endeavor.org/chowdeck-co-founders-join-endeavor-nigerias-global-network/",
+        // Photo from https://thecondia.com/people/femi-aluko/
+        imageUrl: "/vs50/2026/femi-aluko.jpg",
       },
       {
         year: 2026,
@@ -99,6 +103,8 @@ export const vs50Categories: Vs50Category[] = [
         role: "Co-founder and CEO",
         note: "Built payment infrastructure for African businesses. In November 2026, he said Paystack served more than 400,000 businesses and processed over $15 billion annually.",
         sourceUrl: "https://techpoint.africa/news/paystack-15bn-solana-breakpoint/",
+        // Photo from https://restofworld.org/profile/shola-akinlade/
+        imageUrl: "/vs50/2026/shola-akinlade.jpg",
       },
       {
         year: 2026,
@@ -107,6 +113,8 @@ export const vs50Categories: Vs50Category[] = [
         role: "Co-founder and CEO",
         note: "Built shared transport for Nigerian commuters and employers. Shuttlers reported ten million trips by June 2026 and made its bus routes available on Google Maps.",
         sourceUrl: "https://techcabal.com/2026/06/08/shuttlers-integrates-bus-routes-into-google-maps-transit/",
+        // Photo from https://awards.thefutureafrica.com/people/damilola-olokesusi/
+        imageUrl: "/vs50/2026/damilola-olokesusi.jpg",
       },
       {
         year: 2026,
@@ -123,6 +131,8 @@ export const vs50Categories: Vs50Category[] = [
         role: "Founder and CEO",
         note: "Built a logistics network that helps hospitals source and receive blood, oxygen, and other essential medical supplies.",
         sourceUrl: "https://africarenewal.un.org/en/magazine/temie-giwa-tubosun-nigerian-entrepreneur-delivering-blood-patients",
+        // Photo from https://www.womenlifthealth.org/profile/temie-giwa-tubosun/
+        imageUrl: "/vs50/2026/temie-giwa-tubosun.jpg",
       },
       {
         year: 2026,
@@ -147,6 +157,8 @@ export const vs50Categories: Vs50Category[] = [
         role: "Creator",
         note: "Built an open-source component library that helps teams ship accessible interfaces without building every component from scratch.",
         sourceUrl: "https://github.com/readme/stories/segun-adebayo",
+        // Photo from https://github.com/segunadebayo
+        imageUrl: "/vs50/2026/segun-adebayo.jpg",
       },
       {
         year: 2026,
@@ -155,6 +167,8 @@ export const vs50Categories: Vs50Category[] = [
         role: "Founder and CEO",
         note: "Built storefront and payment tools for digital creators. Techpoint reported ₦18 billion in creator payouts on Selar in 2025.",
         sourceUrl: "https://techpoint.africa/insight/nigerias-creator-economy-may-finally-be-coming-of-age/",
+        // Photo from https://thecondia.com/people/douglas-kendyson/
+        imageUrl: "/vs50/2026/douglas-kendyson.jpg",
       },
       {
         year: 2026,
@@ -171,6 +185,8 @@ export const vs50Categories: Vs50Category[] = [
         role: "Product leader",
         note: "Led product work on YouTube Studio, the tools creators use to manage their channels and publish their work.",
         sourceUrl: "https://blog.youtube/inside-youtube/ebi-atawodi/",
+        // Photo from https://blog.youtube/inside-youtube/ebi-atawodi/
+        imageUrl: "/vs50/2026/ebi-atawodi.jpg",
       },
       {
         year: 2026,
@@ -203,6 +219,8 @@ export const vs50Categories: Vs50Category[] = [
         role: "Lead maintainer",
         note: "Maintains Sails.js and created the Boring JavaScript Stack, giving developers a starting point for building and deploying full-stack apps.",
         sourceUrl: "https://github.com/DominusKelvin",
+        // Photo from https://github.com/DominusKelvin
+        imageUrl: "/vs50/2026/kelvin-omereshone.jpg",
       },
       {
         year: 2026,
@@ -219,6 +237,8 @@ export const vs50Categories: Vs50Category[] = [
         role: "Co-founder and CTO",
         note: "Helped develop Taproot Assets, an open protocol and SDK that developers can use to build stablecoin payment products on the Lightning Network.",
         sourceUrl: "https://lightning.engineering/posts/2026-06-23-tapd-0.8-launch/",
+        // Photo from https://github.com/Roasbeef
+        imageUrl: "/vs50/2026/olaoluwa-osuntokun.jpg",
       },
     ],
   },
@@ -235,6 +255,8 @@ export const vs50Categories: Vs50Category[] = [
         role: "Founding and managing partner",
         note: "Built a Lagos-based early-stage investment firm. Ventures Platform closed its second fund at a reported $84 million in 2026.",
         sourceUrl: "https://nairametrics.com/2026/08/26/ventures-platform-secures-84-million-for-second-pan-african-tech-fund/",
+        // Photo from https://www.venturesplatform.com/team
+        imageUrl: "/vs50/2026/kola-aina.jpg",
       },
       {
         year: 2026,
@@ -243,6 +265,8 @@ export const vs50Categories: Vs50Category[] = [
         role: "Co-founder",
         note: "Helped create a path to first institutional capital for women-led startups through FirstCheck Africa.",
         sourceUrl: "https://www.firstcheck.africa/",
+        // Photo from https://www.tlcomcapital.com/team/eloho-omame
+        imageUrl: "/vs50/2026/eloho-omame.jpg",
       },
       {
         year: 2026,
@@ -289,6 +313,13 @@ export const vs50Categories: Vs50Category[] = [
         role: "Founder and managing partner",
         note: "Built a Lagos-based venture fund that writes early cheques for African technology startups and supports the teams as they grow.",
         sourceUrl: "https://ingressivecapital.com/top-venture-capital-firms-in-africa/",
+        imageUrl: "/vs50/2026/maya-horgan-famodu.jpg",
+        photoCredit: {
+          author: "Incubate Productions",
+          sourceUrl: "https://commons.wikimedia.org/wiki/File:Maya_Horgan_Famodu_issues_intl_vc4a.png",
+          license: "CC BY 3.0",
+          licenseUrl: "https://creativecommons.org/licenses/by/3.0/",
+        },
       },
       {
         year: 2026,
@@ -313,6 +344,8 @@ export const vs50Categories: Vs50Category[] = [
         role: "Co-founder and managing partner",
         note: "Built an early-stage funding route for African technology founders through Voltron Capital, alongside his work as an angel investor.",
         sourceUrl: "https://www.voltron.africa/en/team/olumide",
+        // Photo from https://dawncommission.org/2025/03/22/
+        imageUrl: "/vs50/2026/olumide-soyombo.jpg",
       },
       {
         year: 2026,
@@ -321,6 +354,8 @@ export const vs50Categories: Vs50Category[] = [
         role: "Founder and executive chair",
         note: "Built a gender-lens venture firm that backs businesses across Africa. In 2026, Janngo led GoCab’s $15 million equity round for electric mobility.",
         sourceUrl: "https://www.janngo.com/mobility-fintech-gocab-raises-45m-to-scale-electric-mobility-and-financial-inclusion-across-africa/",
+        // Photo from https://worth.com/person/fatoumata-ba/
+        imageUrl: "/vs50/2026/fatoumata-ba.jpg",
       },
     ],
   },
@@ -440,6 +475,8 @@ export const vs50Categories: Vs50Category[] = [
         role: "Founder and host",
         note: "Built a resource for African entrepreneurs through in-depth founder interviews and live events, including the 2026 Lagos edition.",
         sourceUrl: "https://techcabal.com/2026/07/01/founders-connect-live-in-lagos-is-back/",
+        // Photo from https://brightonseo.com/people/peace-itimi
+        imageUrl: "/vs50/2026/peace-itimi.jpg",
       },
       {
         year: 2026,
@@ -456,6 +493,13 @@ export const vs50Categories: Vs50Category[] = [
         role: "Co-founder",
         note: "Helped build a community that supports African developers in contributing to and maintaining open-source projects.",
         sourceUrl: "https://github.com/readme/stories/samson-goddy",
+        imageUrl: "/vs50/2026/samson-goddy.jpg",
+        photoCredit: {
+          author: "Farid Novelo",
+          sourceUrl: "https://commons.wikimedia.org/wiki/File:Samson_Goddy_Headshot.jpg",
+          license: "GFDL",
+          licenseUrl: "https://www.gnu.org/licenses/fdl-1.3.html",
+        },
       },
       {
         year: 2026,
@@ -464,6 +508,8 @@ export const vs50Categories: Vs50Category[] = [
         role: "Creator and educator",
         note: "Teaches creators how to earn from their work and build sustainable businesses, including through workshops with Selar.",
         sourceUrl: "https://selar.com/t1f17k31s0",
+        // Photo from https://www.youtube.com/channel/UCWHECOBvlhosLKVTHvw-3qw
+        imageUrl: "/vs50/2026/fisayo-fosudo.jpg",
       },
       {
         year: 2026,
@@ -472,6 +518,8 @@ export const vs50Categories: Vs50Category[] = [
         role: "Filmmaker and founder",
         note: "Shared the economics of building a creator business and built Leenkies, a tool for creators to manage links and payments.",
         sourceUrl: "https://techcabal.com/2026/02/28/digital-nomads-tayo-aina/",
+        // Photo from https://www.youtube.com/channel/UC8p_y3iHPe-n3zRfXK2czWA
+        imageUrl: "/vs50/2026/tayo-aina.jpg",
       },
       {
         year: 2026,
@@ -480,6 +528,13 @@ export const vs50Categories: Vs50Category[] = [
         role: "CEO",
         note: "Helped build Moonshot by TechCabal into a gathering where founders, funders, and operators can meet. It returned for a fourth Lagos edition in 2026.",
         sourceUrl: "https://techcabal.com/2026/05/04/moonshot-by-techcabal-returns-for-fourth-edition/",
+        imageUrl: "/vs50/2026/tomiwa-aladekomo.jpg",
+        photoCredit: {
+          author: "Jennifer 8. Lee",
+          sourceUrl: "https://commons.wikimedia.org/wiki/File:Tomiwa_Aladekomo_at_the_International_Journalism_Festival_2024_in_Perugia,_Italy_5.jpg",
+          license: "CC BY-SA 4.0",
+          licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+        },
       },
       {
         year: 2026,
@@ -496,6 +551,13 @@ export const vs50Categories: Vs50Category[] = [
         role: "Founder",
         note: "Built a community that connects agrifood entrepreneurs with training, funding opportunities, and markets. It announced a wider accelerator model in 2026.",
         sourceUrl: "https://www.afchub.org/news/african-food-changemakers-afc-poised-to-become-a-continent-wide-agribusiness-accelerator",
+        imageUrl: "/vs50/2026/ndidi-okonkwo-nwuneli.jpg",
+        photoCredit: {
+          author: "Sahelconsulting",
+          sourceUrl: "https://commons.wikimedia.org/wiki/File:Ndidi_Nwuneli--0.jpg",
+          license: "CC BY-SA 4.0",
+          licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+        },
       },
       {
         year: 2026,
