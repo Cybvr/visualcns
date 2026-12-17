@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation"
 
-/** Reports moved to Marketing; old links land there. */
+/** Keep legacy report links working. */
 export default async function CompanyReportsPage({ params }: { params: Promise<{ clientSlug: string }> }) {
   const { clientSlug } = await params
-  redirect(`/dashboard/${encodeURIComponent(clientSlug)}/marketing`)
+  redirect(`/dashboard/${encodeURIComponent(clientSlug)}/marketing/analytics/reports`)
 }

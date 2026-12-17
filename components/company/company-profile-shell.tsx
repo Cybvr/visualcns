@@ -292,7 +292,11 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const sectionLabel = sections.find((item) => item.key === section)?.label
   const settingsPageLabel = settingsSubpage === "account" ? "Account" : settingsSubpage === "team" ? "Team" : settingsSubpage === "social" ? "Social" : settingsSubpage === "analytics" ? "Analytics" : settingsSubpage === "plan" ? "Plan" : settingsSubpage === "billing" ? "Billing" : settingsSubpage === "payments" ? "Payments" : "General"
-  const pageLabel = isSettingsPage ? settingsPageLabel : isCheckoutPage ? "Checkout" : isPricingPage ? "Pricing" : isCartPage ? "Cart" : isBrandKitPage ? "Brand Kit" : sectionLabel
+  const inReports = section === "analytics" && segments[baseIndex + 2] === "reports"
+  const reportDetail = inReports && Boolean(segments[baseIndex + 3])
+  const reportParent = reportDetail ? pathname.slice(0, pathname.lastIndexOf("/")) + (searchParams.size ? "?" + searchParams.toString() : "") : sectionHref("analytics")
+  const reportParentLabel = reportDetail ? "Reports" : "Analytics"
+  const pageLabel = inReports ? (reportDetail ? "Report" : "Reports") : isSettingsPage ? settingsPageLabel : isCheckoutPage ? "Checkout" : isPricingPage ? "Pricing" : isCartPage ? "Cart" : isBrandKitPage ? "Brand Kit" : sectionLabel
   const activity = useMemo(() => buildActivity({ projects, tasks, invoices, contracts, documents }, 20), [projects, tasks, invoices, contracts, documents])
   const activityHref = useCallback((item: ActivityItem) => {
     if (item.kind === "task") return sectionHref("projects", { task: item.refId })
@@ -563,7 +567,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                       // A settings page goes back to the settings list.
                       const toSettings = isSettingsPage && Boolean(settingsSubpage)
                       return (
-                      <Link href={toSettings ? settingsBase : toList ? sectionHref(section) : sectionHref("about")} aria-label={toSettings ? "Back to Settings" : toList ? `Back to ${pageLabel}` : "Back to Home"} className="-ml-2 flex size-10 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <Link href={inReports ? reportParent : toSettings ? settingsBase : toList ? sectionHref(section) : sectionHref("about")} aria-label={inReports ? `Back to ${reportParentLabel}` : toSettings ? "Back to Settings" : toList ? `Back to ${pageLabel}` : "Back to Home"} className="-ml-2 flex size-10 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
                         <ArrowLeft className="size-5" aria-hidden="true" />
                       </Link>
                       )
@@ -603,11 +607,11 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                   </div>
                   <div className="flex min-w-0 items-center gap-1 max-md:hidden">
                     {/* The way out of an open record, at the left of its breadcrumb. */}
-                    {recordTitle && (
+                    {(recordTitle || inReports) && (
                       <Link
-                        href={sectionHref(section)}
-                        aria-label={`Back to ${pageLabel}`}
-                        title={`Back to ${pageLabel}`}
+                        href={inReports ? reportParent : sectionHref(section)}
+                        aria-label={`Back to ${inReports ? reportParentLabel : pageLabel}`}
+                        title={`Back to ${inReports ? reportParentLabel : pageLabel}`}
                         className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <ArrowLeft className="size-4" aria-hidden="true" />
