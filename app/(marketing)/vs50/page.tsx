@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Image from "next/image"
 import Link from "next/link"
+import { ArrowRight } from "lucide-react"
 
 import { Footer } from "@/components/footer"
 import { PageHeading } from "@/components/page-heading"
@@ -91,6 +92,10 @@ export default function Vs50Page() {
             {categories.map((category, categoryIndex) => (
               <div key={category.slug} id={category.slug} className="scroll-mt-24">
                 <div className="mb-8">
+                  <p className="mb-2 text-sm font-medium text-muted-foreground">
+                    {String(categoryIndex * VS50_PER_CATEGORY + 1).padStart(2, "0")}–
+                    {String((categoryIndex + 1) * VS50_PER_CATEGORY).padStart(2, "0")}
+                  </p>
                   <h2 className="font-bold">{category.title}</h2>
                   <p className="mt-2 max-w-2xl text-muted-foreground">{category.description}</p>
                 </div>
@@ -106,6 +111,21 @@ export default function Vs50Page() {
                 </ol>
               </div>
             ))}
+          </div>
+        </section>
+
+        <section className="px-4 py-20 sm:px-8 md:px-20">
+          <div className="mx-auto max-w-7xl text-center">
+            <h2 className="mb-4 font-bold">Know someone who belongs on VS50?</h2>
+            <p className="mx-auto mb-8 max-w-xl text-muted-foreground">
+              Tell us who they are and what they changed. We read every nomination.
+            </p>
+            <Button size="lg" asChild>
+              <Link href="/contact">
+                Nominate someone
+                <ArrowRight className="ml-2 size-4" />
+              </Link>
+            </Button>
           </div>
         </section>
       </main>
