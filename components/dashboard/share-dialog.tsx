@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils"
 type ShareDialogProps = {
   path: string
   title: string
+  companyOnly?: boolean
   triggerLabel?: string
   triggerClassName?: string
   open?: boolean
@@ -56,6 +57,7 @@ function suggestedMessage(path: string, title: string): string {
 export function ShareDialog({
   path,
   title,
+  companyOnly = false,
   triggerLabel = "Share",
   triggerClassName,
   open,
@@ -110,7 +112,7 @@ export function ShareDialog({
   const url = path ? siteUrl(path) : ""
   const itemTitle = title.replace(/^Share\s+/i, "")
   const canCopy = Boolean(path && (access?.enabled ?? true))
-  const restricted = access?.enabled === false
+  const restricted = companyOnly || access?.enabled === false
   const recipientParts = recipientInput.split(/[,;\n]/)
   const searchTerm = recipientParts[recipientParts.length - 1].trim().toLowerCase()
   const selectedEmails = new Set(recipientParts.slice(0, -1).map((part) => part.trim().toLowerCase()))
@@ -350,7 +352,7 @@ export function ShareDialog({
                 {restricted ? <LockKeyhole className="size-5" /> : <Globe2 className="size-5" />}
               </span>
               <div className="min-w-0 flex-1">
-                {access ? (
+                {companyOnly ? <p className="text-sm font-medium">Company members</p> : access ? (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button type="button" variant="ghost" className="-ml-2 h-8 gap-1 px-2 text-sm font-medium" disabled={access.disabled || !path}>
@@ -363,7 +365,7 @@ export function ShareDialog({
                     </DropdownMenuContent>
                   </DropdownMenu>
                 ) : <p className="text-sm font-medium text-foreground">Anyone with the link</p>}
-                <p className="text-xs text-muted-foreground">{!path ? "Save this item to generate a link." : restricted ? "Turn on the link to let others view this item." : "Anyone with the link can view this item."}</p>
+                {!companyOnly && <p className="text-xs text-muted-foreground">{!path ? "Save this item to generate a link." : restricted ? "Turn on the link to let others view this item." : "Anyone with the link can view this item."}</p>}
               </div>
             </div>
           </section>

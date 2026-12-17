@@ -2,21 +2,24 @@
 
 import { useEffect, useState } from "react"
 import { useItemActionDialogs } from "@/components/dashboard/item-menu"
-import { useParams, useRouter } from "next/navigation"
-import { Download, EllipsisVertical, Pencil, Share, Trash2 } from "lucide-react"
-import { toast } from "sonner"
+import { useParams, usePathname, useRouter } from "next/navigation"
+import { Download, EllipsisVertical, Eye, Pencil, Share, Trash2 } from "lucide-react"
+import { ShareDialog } from "@/components/dashboard/share-dialog"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { PageActions, PageActionsHeading } from "@/components/company/page-actions"
 import { BottomSheet, SheetAction, SheetActionGroup } from "@/components/ui/bottom-sheet"
 import { Button } from "@/components/ui/button"
-import { gaDate, iso, number, rangeText, ReportMetrics, useAnalytics, type Report } from "../../report-ui"
+import { gaDate, iso, rangeText, ReportMetrics, useAnalytics, type Report } from "../../report-ui"
 
 export default function ReportPage() {
   const { reportId } = useParams<{ reportId: string }>()
   const router = useRouter()
+  const pathname = usePathname()
   const dialogs = useItemActionDialogs()
   const { request, api, reportsHref, updateReport } = useAnalytics()
   const [report, setReport] = useState<(Report & { site: string; canManage: boolean }) | null>(null)
   const [error, setError] = useState("")
+  const [panel, setPanel] = useState<"preview" | "share" | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
 
   useEffect(() => {
@@ -52,15 +55,9 @@ export default function ReportPage() {
     setMenuOpen(false)
   }
 
-  async function shareReport() {
-    if (!report) return
-    const [visitors, views] = report.current
-    const text = `${site} · ${rangeText(range.start, range.end)}\nVisitors: ${number(visitors)}\nPage views: ${number(views)}`
+  function openPanel(next: "preview" | "share") {
     setMenuOpen(false)
-    try {
-      if (navigator.share) await navigator.share({ title: report.name || `${site} analytics`, text, url: window.location.origin + window.location.pathname })
-      else { await navigator.clipboard.writeText(`${text}\n${window.location.origin}${window.location.pathname}`); toast.success("Report copied.") }
-    } catch { /* closed by the user */ }
+    setPanel(next)
   }
 
   const period = report ? rangeText(range.start, range.end) : ""
@@ -95,8 +92,9 @@ export default function ReportPage() {
         <Button variant="outline" size="icon" className="max-md:hidden" aria-label="Report options" onClick={() => setMenuOpen(true)}><EllipsisVertical /></Button>
       </div>
       <PageActions heading={<PageActionsHeading title={report.name || site} description={period} />}>
+        <Button variant="ghost" className="md:hidden" onClick={() => openPanel("preview")}><Eye />Preview report</Button>
         <Button variant="ghost" className="md:hidden" onClick={downloadReport}><Download />Download report</Button>
-        <Button variant="ghost" className="md:hidden" onClick={shareReport}><Share />Share report</Button>
+        <Button variant="ghost" className="md:hidden" onClick={() => openPanel("share")}><Share />Share report</Button>
         {report.canManage && <>
           <Button variant="ghost" className="md:hidden" onClick={rename}><Pencil />Rename</Button>
           <Button variant="ghost" className="md:hidden" data-destructive onClick={remove}><Trash2 />Delete</Button>
@@ -104,14 +102,32 @@ export default function ReportPage() {
       </PageActions>
       <BottomSheet open={menuOpen} onOpenChange={setMenuOpen} title={report.name || site} description={period || ""}>
         <SheetActionGroup>
+          <SheetAction icon={<Eye />} onClick={() => openPanel("preview")}>Preview report</SheetAction>
           <SheetAction icon={<Download />} onClick={downloadReport}>Download report</SheetAction>
-          <SheetAction icon={<Share />} onClick={shareReport}>Share report</SheetAction>
+          <SheetAction icon={<Share />} onClick={() => openPanel("share")}>Share report</SheetAction>
           {report.canManage && <>
             <SheetAction icon={<Pencil />} onClick={rename}>Rename</SheetAction>
             <SheetAction icon={<Trash2 />} destructive onClick={remove}>Delete</SheetAction>
           </>}
         </SheetActionGroup>
       </BottomSheet>
+      <ShareDialog
+        path={pathname}
+        title={report.name || `${site} · ${period}`}
+        companyOnly
+        showTrigger={false}
+        open={panel === "share"}
+        onOpenChange={open => setPanel(open ? "share" : null)}
+      />
+      <Dialog open={panel === "preview"} onOpenChange={open => setPanel(open ? "preview" : null)}>
+        <DialogContent className="max-h-[94dvh] max-w-3xl grid-cols-1 overflow-y-auto p-4 sm:p-6">
+          <DialogHeader className="pr-7">
+            <DialogTitle className="break-words text-2xl">{actions.name}</DialogTitle>
+            <DialogDescription className="break-words">{report.name && `${period} · `}{site}</DialogDescription>
+          </DialogHeader>
+          <ReportMetrics report={report} />
+        </DialogContent>
+      </Dialog>
       <ReportMetrics report={report} />
     </>}
   </div>
