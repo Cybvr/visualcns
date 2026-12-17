@@ -10,11 +10,13 @@ import { Vs50Header } from "@/components/vs50-header"
 import { Vs50Methodology } from "@/components/vs50-methodology"
 import { publicPageMetadata } from "@/lib/public-page-metadata"
 import { VS50_2017_COVER, VS50_2026_COVER, VS50_TOTAL, VS50_YEAR } from "@/lib/vs50"
+import { VS50_2019_COVER } from "@/lib/vs50-2019"
 
 import "./vs50.css"
 
 const editions = [
   { year: VS50_YEAR, title: "Startup Game Changers", image: VS50_2026_COVER },
+  { year: 2019, title: "Creative Artists", image: VS50_2019_COVER },
   { year: 2017, title: "Young Creative Artists", image: VS50_2017_COVER },
 ]
 
@@ -43,10 +45,7 @@ export default function Vs50Page() {
   return (
     <div className="min-h-screen">
       <Vs50Header
-        links={[
-          { title: String(VS50_YEAR), href: `/vs50/${VS50_YEAR}` },
-          { title: "2017", href: "/vs50/2017" },
-        ]}
+        links={editions.map(({ year }) => ({ title: String(year), href: `/vs50/${year}` }))}
       />
 
       <main>
@@ -103,7 +102,7 @@ export default function Vs50Page() {
                     href={`/vs50/${edition.year}`}
                     className="group block overflow-hidden rounded-lg bg-background focus-visible:outline-2 focus-visible:outline-offset-4"
                   >
-                    <div className="relative aspect-video overflow-hidden bg-black">
+                    <div className={`relative overflow-hidden bg-black ${edition.year === 2019 ? "aspect-[964/444]" : "aspect-video"}`}>
                       <Image
                         src={edition.image}
                         alt=""

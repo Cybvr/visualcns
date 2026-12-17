@@ -14,6 +14,7 @@ import { publicPageMetadata } from "@/lib/public-page-metadata"
 import { cn } from "@/lib/utils"
 import { VS50_2017_COVER, VS50_2026_COVER, VS50_PER_CATEGORY, VS50_YEAR, vs50CategoriesFor } from "@/lib/vs50"
 import { VS50_2017_SOURCE, vs50Year2017 } from "@/lib/vs50-2017"
+import { VS50_2019_COVER, VS50_2019_SOURCE, vs50Year2019 } from "@/lib/vs50-2019"
 
 import { Vs50Grid2017, type Vs50Profile } from "./vs50-2017-grid"
 import { Vs50MosaicTabs } from "./vs50-2026-grid"
@@ -52,6 +53,15 @@ const editions = [
         return honoree && { ...honoree, role: `${honoree.role}, ${honoree.company}` }
       }),
     })),
+  },
+  {
+    year: 2019,
+    title: "VS50 2019",
+    description: "The original 2019 Visual profiles celebrating creatives across art, fashion, film, music, photography and writing. The profiles reflect the time they were published.",
+    socialImage: VS50_2019_COVER,
+    originalPost: VS50_2019_SOURCE,
+    sources: vs50Year2019.map(({ name, sourceUrl }) => ({ name, url: sourceUrl })),
+    groups: [{ profiles: vs50Year2019.map(({ sourceUrl, ...profile }) => ({ ...profile, link: sourceUrl })) }] satisfies Group[],
   },
   {
     year: 2017,
@@ -130,11 +140,11 @@ export default async function Vs50EditionPage({ params }: EditionParams) {
               )}
               {edition.originalPost && (
                 <p className="mt-6 text-sm text-muted-foreground">
-                  First published on the Visual blog on 11 April 2017.{" "}
+                  {edition.year === 2017 && "First published on the Visual blog on 11 April 2017. "}
                   <a href={edition.originalPost} target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-foreground">
-                    Read the original post
+                    {edition.year === 2017 ? "Read the original post" : "Explore the original Wix archive"}
                   </a>
-                  {" "}Some profiles include work published after 2017.
+                  {edition.year === 2017 && " Some profiles include work published after 2017."}
                 </p>
               )}
               <Vs50Share path={`/vs50/${edition.year}`} title={edition.title} />
@@ -173,7 +183,7 @@ export default async function Vs50EditionPage({ params }: EditionParams) {
             {edition.mosaicGrid ? (
               <Vs50MosaicTabs groups={groups} />
             ) : (
-              groups.map((group) => <Vs50Grid2017 key={edition.year} profiles={group.profiles} start={0} />)
+              groups.map((group) => <Vs50Grid2017 key={edition.year} profiles={group.profiles} start={0} year={edition.year} />)
             )}
           </div>
         </section>

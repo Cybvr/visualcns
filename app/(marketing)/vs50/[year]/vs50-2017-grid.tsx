@@ -14,8 +14,7 @@ export type Vs50Profile = {
 type Entry = { profile: Vs50Profile; number: number }
 
 const pad = (n: number) => String(n).padStart(2, "0")
-const anchor = (n: number) => `vs50-2017-${n}`
-const INDEX_ID = "vs50-2017-index"
+const anchor = (year: number, id: number | "index") => `vs50-${year}-${id}`
 
 // Halftone dot overlay used on every photo
 const dots =
@@ -44,7 +43,7 @@ function splitNote(note?: string) {
   return { lead: undefined, body: paras }
 }
 
-function IndexTile({ profile, number }: { profile?: Vs50Profile; number: number }) {
+function IndexTile({ profile, number, year }: { profile?: Vs50Profile; number: number; year: number }) {
   if (!profile) {
     return (
       <li className="relative aspect-square border border-dashed border-white/20">
@@ -56,11 +55,12 @@ function IndexTile({ profile, number }: { profile?: Vs50Profile; number: number 
 
   return (
     <li>
-      <a href={`#${anchor(number)}`} className="group relative block aspect-square overflow-hidden bg-[#151515]">
+      <a href={`#${anchor(year, number)}`} className="group relative block aspect-square overflow-hidden bg-[#151515]">
         {profile.imageUrl && (
           <Image
             src={profile.imageUrl}
             alt={profile.name}
+            unoptimized={year === 2019}
             fill
             sizes="(max-width: 767px) 20vw, 10vw"
             className="object-cover contrast-150 grayscale transition duration-500 group-hover:scale-105 group-hover:contrast-100 group-hover:grayscale-0"
@@ -69,7 +69,7 @@ function IndexTile({ profile, number }: { profile?: Vs50Profile; number: number 
         <span className={`${dots} opacity-50 transition-opacity duration-300 group-hover:opacity-10`} />
         <span className={`${display} absolute left-1.5 top-0.5 z-10 text-lg`}>{number}</span>
         <span
-          className={`${display} absolute inset-x-0 bottom-0 z-10 translate-y-full bg-[#ff3b1f] p-1.5 text-[15px] uppercase leading-[0.95] transition-transform duration-200 group-hover:translate-y-0`}
+          className={`${display} absolute inset-x-0 bottom-0 z-10 bg-[#ff3b1f] p-1.5 text-[15px] uppercase leading-[0.95] transition-transform duration-200 group-hover:translate-y-0 group-focus-visible:translate-y-0 ${profile.imageUrl ? "translate-y-full" : ""}`}
         >
           {profile.name}
         </span>
@@ -78,13 +78,13 @@ function IndexTile({ profile, number }: { profile?: Vs50Profile; number: number 
   )
 }
 
-function ProfileSection({ entry, prev, next, flip }: { entry: Entry; prev?: Entry; next?: Entry; flip: boolean }) {
+function ProfileSection({ entry, prev, next, flip, year }: { entry: Entry; prev?: Entry; next?: Entry; flip: boolean; year: number }) {
   const { profile, number } = entry
   const { lead, body } = splitNote(profile.note)
 
   return (
     <article
-      id={anchor(number)}
+      id={anchor(year, number)}
       className={`grid scroll-mt-4 border-t border-white/10 ${flip ? "md:grid-cols-[3fr_2fr]" : "md:grid-cols-[2fr_3fr]"}`}
     >
       <div className={`relative h-[70vh] overflow-hidden bg-[#151515] md:sticky md:top-0 md:h-svh ${flip ? "md:order-2" : ""}`}>
@@ -92,6 +92,7 @@ function ProfileSection({ entry, prev, next, flip }: { entry: Entry; prev?: Entr
           <Image
             src={profile.imageUrl}
             alt={profile.name}
+            unoptimized={year === 2019}
             fill
             sizes="(max-width: 767px) 100vw, 40vw"
             className="object-cover"
@@ -127,27 +128,27 @@ function ProfileSection({ entry, prev, next, flip }: { entry: Entry; prev?: Entr
             ))}
           </div>
         )}
-        {!lead && body.length === 0 && (
+        {!lead && body.length === 0 && !profile.link && (
           <p className="mt-10 text-sm uppercase tracking-[0.1em] text-white/40">Bio coming soon</p>
         )}
 
         <nav className="mt-12 flex flex-wrap gap-7 text-[11px] uppercase tracking-[0.12em] text-white/50">
           {prev && (
-            <a href={`#${anchor(prev.number)}`} className="hover:text-[#ff3b1f]">
+            <a href={`#${anchor(year, prev.number)}`} className="hover:text-[#ff3b1f]">
               ← {pad(prev.number)}
             </a>
           )}
-          <a href={`#${INDEX_ID}`} className="hover:text-[#ff3b1f]">
+          <a href={`#${anchor(year, "index")}`} className="hover:text-[#ff3b1f]">
             Index
           </a>
           {next && (
-            <a href={`#${anchor(next.number)}`} className="hover:text-[#ff3b1f]">
+            <a href={`#${anchor(year, next.number)}`} className="hover:text-[#ff3b1f]">
               {pad(next.number)} →
             </a>
           )}
           {profile.link && (
             <a href={profile.link} target="_blank" rel="noreferrer" className="text-white hover:text-[#ff3b1f]">
-              Visit ↗
+              {year === 2019 ? "Read original profile ↗" : "Visit ↗"}
             </a>
           )}
         </nav>
@@ -156,8 +157,8 @@ function ProfileSection({ entry, prev, next, flip }: { entry: Entry; prev?: Entr
   )
 }
 
-/** The VS50 2017 archive: an index wall of faces, then one full section per person. */
-export function Vs50Grid2017({ profiles, start }: { profiles: (Vs50Profile | undefined)[]; start: number }) {
+/** The VS50 archive index and profile sections. */
+export function Vs50Grid2017({ profiles, start, year }: { profiles: (Vs50Profile | undefined)[]; start: number; year: number }) {
   const entries: Entry[] = profiles.flatMap((profile, index) =>
     profile ? [{ profile, number: start + index + 1 }] : [],
   )
@@ -166,7 +167,7 @@ export function Vs50Grid2017({ profiles, start }: { profiles: (Vs50Profile | und
 
   return (
     <section className={`${mono} bg-[#0a0a0a] text-white`}>
-      <div id={INDEX_ID} className="scroll-mt-4 px-[4vw] pb-[10vh] pt-[6vh]">
+      <div id={anchor(year, "index")} className="scroll-mt-4 px-[4vw] pb-[10vh] pt-[6vh]">
         <div className="mb-4 flex justify-between text-xs uppercase tracking-[0.12em] text-white/50">
           <span>The index</span>
           <span>
@@ -175,13 +176,13 @@ export function Vs50Grid2017({ profiles, start }: { profiles: (Vs50Profile | und
         </div>
         <ol start={first} className="grid grid-cols-5 gap-1 lg:grid-cols-10">
           {profiles.map((profile, index) => (
-            <IndexTile key={index} profile={profile} number={start + index + 1} />
+            <IndexTile key={index} profile={profile} number={start + index + 1} year={year} />
           ))}
         </ol>
       </div>
 
       {entries.map((entry, i) => (
-        <ProfileSection key={entry.number} entry={entry} prev={entries[i - 1]} next={entries[i + 1]} flip={i % 2 === 1} />
+        <ProfileSection key={entry.number} entry={entry} prev={entries[i - 1]} next={entries[i + 1]} flip={i % 2 === 1} year={year} />
       ))}
     </section>
   )
