@@ -62,7 +62,7 @@ export const vs50Categories: Vs50Category[] = [
     year: 2026,
     slug: "community",
     title: "Community",
-    description: "Organisers, writers and educators who opened doors for other founders.",
+    description: "Organisers, writers, educators and influencers who opened doors for other founders.",
     honorees: [],
   },
 ]
