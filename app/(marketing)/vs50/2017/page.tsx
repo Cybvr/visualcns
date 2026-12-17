@@ -3,6 +3,7 @@ import Image from "next/image"
 
 import { Footer } from "@/components/footer"
 import { PageHeading } from "@/components/page-heading"
+import { Vs50EditionDetails } from "@/components/vs50-edition-details"
 import { Vs50Header } from "@/components/vs50-header"
 import { publicPageMetadata } from "@/lib/public-page-metadata"
 import { VS50_YEAR } from "@/lib/vs50"
@@ -62,10 +63,9 @@ export default function Vs50Year2017Page() {
           </ol>
         </section>
 
-        <section className="px-4 py-12 sm:px-8 md:px-20" aria-labelledby="sources">
-          <div className="mx-auto max-w-7xl">
-            <h2 id="sources" className="text-2xl font-semibold tracking-tight">Sources</h2>
-            <ul className="mt-4 space-y-2 text-sm">
+        <Vs50EditionDetails
+          sources={
+            <ul className="space-y-2">
               {vs50Year2017.map((person) => person.sourceUrl && (
                 <li key={person.name}>
                   <a
@@ -78,15 +78,9 @@ export default function Vs50Year2017Page() {
                 </li>
               ))}
             </ul>
-          </div>
-        </section>
-
-        <section className="px-4 py-12 sm:px-8 md:px-20" aria-labelledby="credits">
-          <div className="mx-auto max-w-7xl">
-            <h2 id="credits" className="text-2xl font-semibold tracking-tight">CREDITS</h2>
-            <p className="mt-4 text-sm">Jide Pinheiro, Ifeoma Chukwuogo, Ebere Okereke and Michael Isaac</p>
-          </div>
-        </section>
+          }
+          credits={<p>Jide Pinheiro, Ifeoma Chukwuogo, Ebere Okereke and Michael Isaac</p>}
+        />
       </main>
 
       <Footer />

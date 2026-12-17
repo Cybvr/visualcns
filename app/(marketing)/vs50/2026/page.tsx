@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react"
 
 import { Footer } from "@/components/footer"
 import { PageHeading } from "@/components/page-heading"
+import { Vs50EditionDetails } from "@/components/vs50-edition-details"
 import { Button } from "@/components/ui/button"
 import { Vs50Header } from "@/components/vs50-header"
 import { publicPageMetadata } from "@/lib/public-page-metadata"
@@ -106,6 +107,8 @@ export default function Vs50Year2026Page() {
             ))}
           </div>
         </section>
+
+        <Vs50EditionDetails />
 
         <section className="px-4 py-20 sm:px-8 md:px-20">
           <div className="mx-auto max-w-7xl text-center">
