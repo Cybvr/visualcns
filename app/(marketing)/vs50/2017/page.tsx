@@ -1,0 +1,72 @@
+import type { Metadata } from "next"
+import Image from "next/image"
+
+import { Footer } from "@/components/footer"
+import { PageHeading } from "@/components/page-heading"
+import { Vs50Header } from "@/components/vs50-header"
+import { publicPageMetadata } from "@/lib/public-page-metadata"
+import { VS50_YEAR } from "@/lib/vs50"
+import { VS50_2017_SOURCE, vs50Year2017 } from "@/lib/vs50-2017"
+
+export const metadata: Metadata = publicPageMetadata({
+  title: "VS50 2017 | VisualCNS",
+  description: "VS50 2017: young creative artists in street culture, film, art, fashion and design.",
+  path: "/vs50/2017",
+})
+
+export default function Vs50Year2017Page() {
+  return (
+    <div className="min-h-screen">
+      <Vs50Header
+        year={2017}
+        links={[
+          { title: String(VS50_YEAR), href: "/vs50" },
+          { title: "2017", href: "#list" },
+        ]}
+      />
+
+      <main className="pt-16">
+        <section className="px-4 py-20 sm:px-8 md:px-20">
+          <div className="mx-auto max-w-7xl">
+            <PageHeading
+              title="VS50 2017: Young Creative Artists"
+              subtitle="Our 2017 list looked at creative people who made their mark through street culture, film, art, fashion, photography and design, and whose work reached well beyond where they started."
+            />
+            <p className="mt-6 text-sm text-muted-foreground">
+              First published on the Visual blog on 11 April 2017.{" "}
+              <a href={VS50_2017_SOURCE} target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-foreground">
+                Read the original post
+              </a>
+            </p>
+          </div>
+        </section>
+
+        <section id="list" className="scroll-mt-24 bg-secondary px-4 py-20 sm:px-8 md:px-20">
+          <ol className="mx-auto grid max-w-7xl grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+            {vs50Year2017.map((person, index) => (
+              <li key={person.name} className="flex flex-col overflow-hidden rounded-lg bg-background">
+                <div className="relative aspect-square">
+                  <Image
+                    src={person.imageUrl}
+                    alt={person.name}
+                    fill
+                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+                    className="object-cover"
+                  />
+                </div>
+                <div className="flex flex-1 flex-col p-4">
+                  <span className="font-mono text-xs text-muted-foreground">{String(index + 1).padStart(2, "0")}</span>
+                  <p className="mt-2 font-semibold tracking-[-0.01em]">{person.name}</p>
+                  {person.role && <p className="mt-1 text-sm text-muted-foreground">{person.role}</p>}
+                  {person.note && <p className="mt-3 text-sm leading-6">{person.note}</p>}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </main>
+
+      <Footer />
+    </div>
+  )
+}

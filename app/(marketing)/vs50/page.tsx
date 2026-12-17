@@ -82,7 +82,10 @@ export default function Vs50Page() {
     <div className="min-h-screen">
       <Vs50Header
         year={VS50_YEAR}
-        links={[{ title: String(VS50_YEAR), href: "#list" }]}
+        links={[
+          { title: String(VS50_YEAR), href: "#list" },
+          { title: "2017", href: "/vs50/2017" },
+        ]}
       />
 
       <main>
