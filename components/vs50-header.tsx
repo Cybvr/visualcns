@@ -39,8 +39,14 @@ export function Vs50Header({ links }: { links: NavLink[] }) {
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
-          <Link href="/" className="hidden text-sm text-muted-foreground hover:text-foreground sm:inline">
-            VisualCNS
+          <Link href="/" aria-label="VisualCNS home" className="inline-flex h-9 shrink-0 items-center">
+            <Image
+              src="/Logos/emaillogo.png"
+              alt=""
+              width={84}
+              height={20}
+              className="brightness-0 invert drop-shadow-[0_0_1px_#000] dark:drop-shadow-none"
+            />
           </Link>
           <Button type="button" size="sm" disabled className="hidden sm:inline-flex">Nominate</Button>
           <button
@@ -58,7 +64,7 @@ export function Vs50Header({ links }: { links: NavLink[] }) {
       {open && (
         <nav aria-label="VS50" className="border-t border-border px-4 py-4 sm:px-8 md:hidden">
           <ul className="space-y-1">
-            {[...links, { title: "VisualCNS", href: "/" }].map((link) => (
+            {links.map((link) => (
               <li key={link.href}>
                 <Link
                   href={link.href}

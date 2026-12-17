@@ -40,7 +40,12 @@ const editions = [
   {
     year: 2017,
     title: "VS50 2017: Young Creative Artists",
-    description: "Young creative artists in street culture, film, art, fashion and design.",
+    description: "Our 2017 list looked at creative people who made their mark through street culture, film, art, fashion, photography and design, and whose work reached well beyond where they started.",
+    intro: [
+      "The creative industry is a sector that encompasses visual arts, crafts, paintings, sculptures, photography, publishing, music, dance, film, radio, fashion to architecture. It is one of the most rapidly growing sectors globally. Social media has allowed creators widen the reach of their message, various creative fields have consequently integrated with other forms of expression. Whether it be within art, blogging, design or fashion, having a clear creative vision is necessary in creating an authentic and consistent message amidst the rapidly changing and unpredictable nature of the internet.",
+      "For 2017 we are pleased to offer up a closer, in-depth look at some of our industries top influencers and creatives. We reflect on the individuals, who not only made a significant impact in their respective circles but have been able to break stereotypical and geographical boundaries to make their mark globally. We will explore their creative processes, where they get the inspirations for original ideas, the challenges they face since they launched their brand and the things that has helped them improve over the years. We will also discuss how they see their respective labels evolving in the future and hint at upcoming collaborations",
+      "The following list merits the achievements of futurists that have inspired us through street culture, film and art and pushed our imagination through design and creative content.",
+    ],
     socialImage: VS50_2017_COVER,
     originalPost: VS50_2017_SOURCE,
     sources: vs50Year2017.flatMap((person) =>
@@ -136,7 +141,15 @@ export default async function Vs50EditionPage({ params }: EditionParams) {
       <main className="pt-16">
         <section className="px-4 py-20 sm:px-8 md:px-20">
           <div className="mx-auto max-w-7xl">
-            <PageHeading title={edition.title} subtitle={edition.originalPost ? undefined : edition.description} />
+            <PageHeading title={edition.title} subtitle={edition.intro ? undefined : edition.description} />
+            {edition.intro && (
+              <div className="mt-6 grid gap-5 text-base leading-7 text-muted-foreground md:grid-cols-2 md:gap-10">
+                <p>{edition.intro[0]}</p>
+                <div className="space-y-5">
+                  {edition.intro.slice(1).map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+                </div>
+              </div>
+            )}
             {edition.originalPost && (
               <p className="mt-6 text-sm text-muted-foreground">
                 First published on the Visual blog on 11 April 2017.{" "}

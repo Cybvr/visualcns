@@ -7,7 +7,7 @@ import { ThemeProvider } from "@/components/theme-provider"
 import { ServiceWorkerRegister } from "@/components/service-worker-register"
 import { Toaster } from "sonner"
 
-import { DM_Sans, EB_Garamond, Geist_Mono, Inter, Poppins } from "next/font/google"
+import { Big_Shoulders, DM_Sans, EB_Garamond, Geist_Mono, Inter, Poppins, Space_Mono } from "next/font/google"
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" })
 // The dashboard and company pages.
@@ -19,6 +19,8 @@ const poppins = Poppins({
   variable: "--font-poppins",
   weight: ["500", "600", "700"],
 })
+const bigShoulders = Big_Shoulders({ subsets: ["latin"], weight: "800", variable: "--font-vs50-display" })
+const spaceMono = Space_Mono({ subsets: ["latin"], weight: "400", variable: "--font-vs50-mono" })
 
 const FAVICON_URL = "/visualhqlogo.svg"
 
@@ -54,7 +56,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${dmSans.variable} ${geistMono.variable} ${ebGaramond.variable} ${poppins.variable}`}
+      className={`${inter.variable} ${dmSans.variable} ${geistMono.variable} ${ebGaramond.variable} ${poppins.variable} ${bigShoulders.variable} ${spaceMono.variable}`}
     >
       <body className="font-sans antialiased">
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
