@@ -7,6 +7,7 @@ import { Footer } from "@/components/footer"
 import { PageHeading } from "@/components/page-heading"
 import { Button } from "@/components/ui/button"
 import { Vs50Header } from "@/components/vs50-header"
+import { Vs50Methodology } from "@/components/vs50-methodology"
 import { publicPageMetadata } from "@/lib/public-page-metadata"
 import { VS50_2017_COVER, VS50_2026_COVER, VS50_TOTAL, VS50_YEAR } from "@/lib/vs50"
 
@@ -124,6 +125,7 @@ export default function Vs50Page() {
             </ul>
           </div>
         </section>
+        <Vs50Methodology />
       </main>
 
       <Footer />

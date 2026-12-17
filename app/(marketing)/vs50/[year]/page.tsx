@@ -7,6 +7,7 @@ import { EditorialNewsSection } from "@/components/news-section"
 import { PageHeading } from "@/components/page-heading"
 import { Vs50EditionDetails } from "@/components/vs50-edition-details"
 import { Vs50Header } from "@/components/vs50-header"
+import { Vs50Methodology } from "@/components/vs50-methodology"
 import { getBlogPosts } from "@/lib/blog"
 import { publicPageMetadata } from "@/lib/public-page-metadata"
 import { cn } from "@/lib/utils"
@@ -177,6 +178,8 @@ export default async function Vs50EditionPage({ params }: EditionParams) {
             })}
           </div>
         </section>
+
+        <Vs50Methodology />
 
         <Vs50EditionDetails
           sources={edition.sources && (
