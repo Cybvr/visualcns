@@ -1,0 +1,190 @@
+import type { Metadata } from "next"
+import Image from "next/image"
+import { notFound } from "next/navigation"
+
+import { Footer } from "@/components/footer"
+import { PageHeading } from "@/components/page-heading"
+import { Vs50EditionDetails } from "@/components/vs50-edition-details"
+import { Vs50Header } from "@/components/vs50-header"
+import { publicPageMetadata } from "@/lib/public-page-metadata"
+import { VS50_PER_CATEGORY, VS50_YEAR, vs50CategoriesFor } from "@/lib/vs50"
+import { VS50_2017_SOURCE, vs50Year2017 } from "@/lib/vs50-2017"
+
+type EditionParams = { params: Promise<{ year: string }> }
+type Profile = { name: string; role?: string; note?: string; imageUrl?: string; link?: string }
+type Group = { slug?: string; title?: string; description?: string; profiles: (Profile | undefined)[] }
+
+const editions = [
+  {
+    year: VS50_YEAR,
+    title: `VS50 ${VS50_YEAR}`,
+    description: "Celebrating the founders, builders, backers, operators and community leaders moving new companies forward.",
+    groups: vs50CategoriesFor(VS50_YEAR).map((category) => ({
+      slug: category.slug,
+      title: category.title,
+      description: category.description,
+      profiles: Array.from({ length: VS50_PER_CATEGORY }, (_, index) => {
+        const honoree = category.honorees[index]
+        return honoree && { ...honoree, role: `${honoree.role}, ${honoree.company}` }
+      }),
+    })),
+  },
+  {
+    year: 2017,
+    title: "VS50 2017: Young Creative Artists",
+    description: "Young creative artists in street culture, film, art, fashion and design.",
+    originalPost: VS50_2017_SOURCE,
+    sources: vs50Year2017.flatMap((person) =>
+      person.sourceUrl ? [{ name: person.name, url: person.sourceUrl }] : [],
+    ),
+    credits: "Jide Pinheiro, Ifeoma Chukwuogo, Ebere Okereke and Michael Isaac",
+    groups: [{ profiles: vs50Year2017 }] satisfies Group[],
+  },
+]
+
+export function generateStaticParams() {
+  return editions.map(({ year }) => ({ year: String(year) }))
+}
+
+async function getEdition(params: EditionParams["params"]) {
+  const { year } = await params
+  const edition = editions.find((entry) => String(entry.year) === year)
+  if (!edition) notFound()
+  return edition
+}
+
+export async function generateMetadata({ params }: EditionParams): Promise<Metadata> {
+  const edition = await getEdition(params)
+
+  return publicPageMetadata({
+    title: `${edition.title} | VisualCNS`,
+    description: edition.description,
+    path: `/vs50/${edition.year}`,
+  })
+}
+
+function ProfileCard({ profile, number }: { profile?: Profile; number: number }) {
+  const label = String(number).padStart(2, "0")
+
+  if (!profile) {
+    return (
+      <li className="flex min-h-48 flex-col rounded-lg border border-dashed border-border bg-background p-4">
+        <span className="font-mono text-xs text-muted-foreground">{label}</span>
+        <p className="mt-auto text-sm font-medium text-muted-foreground">To be announced</p>
+      </li>
+    )
+  }
+
+  const body = (
+    <>
+      {profile.imageUrl && (
+        <div className="relative aspect-square">
+          <Image
+            src={profile.imageUrl}
+            alt={profile.name}
+            fill
+            sizes="(max-width: 639px) 50vw, (max-width: 1023px) 33vw, 20vw"
+            className="object-cover"
+          />
+        </div>
+      )}
+      <div className="flex flex-1 flex-col p-4">
+        <span className="font-mono text-xs text-muted-foreground">{label}</span>
+        <p className="mt-2 font-semibold tracking-[-0.01em]">{profile.name}</p>
+        {profile.role && <p className="mt-1 text-sm text-muted-foreground">{profile.role}</p>}
+        {profile.note && <p className="mt-3 text-sm leading-6">{profile.note}</p>}
+      </div>
+    </>
+  )
+
+  return (
+    <li className="flex flex-col overflow-hidden rounded-lg bg-background">
+      {profile.link ? (
+        <a href={profile.link} target="_blank" rel="noreferrer" className="flex flex-1 flex-col">
+          {body}
+        </a>
+      ) : body}
+    </li>
+  )
+}
+
+export default async function Vs50EditionPage({ params }: EditionParams) {
+  const edition = await getEdition(params)
+  const groups: Group[] = edition.groups
+
+  return (
+    <div className="min-h-screen">
+      <Vs50Header
+        links={editions.map(({ year }) => ({
+          title: String(year),
+          href: year === edition.year ? "#list" : `/vs50/${year}`,
+        }))}
+      />
+
+      <main className="pt-16">
+        <section className="px-4 py-20 sm:px-8 md:px-20">
+          <div className="mx-auto max-w-7xl">
+            <PageHeading title={edition.title} subtitle={edition.originalPost ? undefined : edition.description} />
+            {edition.originalPost && (
+              <p className="mt-6 text-sm text-muted-foreground">
+                First published on the Visual blog on 11 April 2017.{" "}
+                <a href={edition.originalPost} target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-foreground">
+                  Read the original post
+                </a>
+                {" "}Some profiles include work published after 2017.
+              </p>
+            )}
+          </div>
+        </section>
+
+        <section id="list" className="scroll-mt-24 bg-secondary px-4 py-20 sm:px-8 md:px-20">
+          <div className="mx-auto max-w-7xl space-y-20">
+            {groups.map((group, groupIndex) => {
+              const previousCount = groups.slice(0, groupIndex).reduce((total, previous) => total + previous.profiles.length, 0)
+
+              return (
+                <div key={group.slug ?? edition.year} id={group.slug} className="scroll-mt-24">
+                  {group.title && (
+                    <div className="mb-8">
+                      <p className="mb-2 text-sm font-medium text-muted-foreground">
+                        {String(previousCount + 1).padStart(2, "0")}–{String(previousCount + group.profiles.length).padStart(2, "0")}
+                      </p>
+                      <h2 className="font-bold">{group.title}</h2>
+                      <p className="mt-2 max-w-2xl text-muted-foreground">{group.description}</p>
+                    </div>
+                  )}
+                  <ol start={previousCount + 1} className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+                    {group.profiles.map((profile, index) => (
+                      <ProfileCard key={index} profile={profile} number={previousCount + index + 1} />
+                    ))}
+                  </ol>
+                </div>
+              )
+            })}
+          </div>
+        </section>
+
+        <Vs50EditionDetails
+          sources={edition.sources && (
+            <ul className="space-y-2">
+              {edition.sources.map(({ name, url }) => (
+                <li key={name}>
+                  <a
+                    href={url}
+                    className="[overflow-wrap:anywhere] underline underline-offset-4 hover:text-muted-foreground"
+                    aria-label={`Source for ${name}: ${url}`}
+                  >
+                    {url}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+          credits={edition.credits && <p>{edition.credits}</p>}
+        />
+      </main>
+
+      <Footer />
+    </div>
+  )
+}
