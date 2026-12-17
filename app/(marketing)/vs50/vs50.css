@@ -1,0 +1,13 @@
+/* A slow drift for the VS50 hero photos. Turned off for people who ask for less motion. */
+@keyframes vs50-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+.vs50-float {
+  animation: vs50-float 8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vs50-float { animation: none; }
+}
