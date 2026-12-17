@@ -86,7 +86,7 @@ const mobileGroups: MenuGroup[] = [
   ...solutionGroups.map((group) => ({ title: group.title, items: group.links.map((link) => ({ name: link.title, href: link.href })) })),
   { title: "Resources", items: helpNavItems },
   { title: "Consulting", items: consultingNavItems },
-  { title: "VS50", items: [{ name: "VS50 2026", href: "/vs50" }] },
+  { title: "VS50", items: [{ name: "VS50 2026", href: "/vs50/2026" }] },
 ]
 
 type MenuKind = "more" | "products" | "solutions" | "help"

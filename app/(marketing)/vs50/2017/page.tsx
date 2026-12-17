@@ -18,9 +18,8 @@ export default function Vs50Year2017Page() {
   return (
     <div className="min-h-screen">
       <Vs50Header
-        year={2017}
         links={[
-          { title: String(VS50_YEAR), href: "/vs50" },
+          { title: String(VS50_YEAR), href: `/vs50/${VS50_YEAR}` },
           { title: "2017", href: "#list" },
         ]}
       />
@@ -37,6 +36,7 @@ export default function Vs50Year2017Page() {
               <a href={VS50_2017_SOURCE} target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-foreground">
                 Read the original post
               </a>
+              {" "}Some profiles include work published after 2017.
             </p>
           </div>
         </section>
@@ -63,6 +63,32 @@ export default function Vs50Year2017Page() {
               </li>
             ))}
           </ol>
+        </section>
+
+        <section className="px-4 py-12 sm:px-8 md:px-20" aria-labelledby="sources">
+          <div className="mx-auto max-w-7xl">
+            <h2 id="sources" className="text-2xl font-semibold tracking-tight">Sources</h2>
+            <ul className="mt-4 space-y-2 text-sm">
+              {vs50Year2017.map((person) => person.sourceUrl && (
+                <li key={person.name}>
+                  <a
+                    href={person.sourceUrl}
+                    className="[overflow-wrap:anywhere] underline underline-offset-4 hover:text-muted-foreground"
+                    aria-label={`Source for ${person.name}: ${person.sourceUrl}`}
+                  >
+                    {person.sourceUrl}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section className="px-4 py-12 sm:px-8 md:px-20" aria-labelledby="credits">
+          <div className="mx-auto max-w-7xl">
+            <h2 id="credits" className="text-2xl font-semibold tracking-tight">CREDITS</h2>
+            <p className="mt-4 text-sm">Jide Pinheiro, Ifeoma Chukwuogo, Ebere Okereke and Michael Isaac</p>
+          </div>
         </section>
       </main>
 

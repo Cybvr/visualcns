@@ -1,5 +1,6 @@
 "use client"
 
+import Image from "next/image"
 import Link from "next/link"
 import { useState } from "react"
 import { Menu, X } from "lucide-react"
@@ -8,16 +9,21 @@ import { Button } from "@/components/ui/button"
 
 type NavLink = { title: string; href: string }
 
-/** VS50's own top bar: its name and year, the groups on the list, and a way to nominate. */
-export function Vs50Header({ year, links }: { year: number; links: NavLink[] }) {
+export function Vs50Header({ links }: { links: NavLink[] }) {
   const [open, setOpen] = useState(false)
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-b border-border bg-background/90 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:px-8 md:px-20">
-        <Link href="/vs50" className="flex items-baseline gap-2" aria-label={`VS50 ${year}`}>
-          <span className="text-xl font-bold tracking-tight">VS50</span>
-          <span className="font-mono text-xs text-muted-foreground">{year}</span>
+        <Link href="/vs50" className="shrink-0 rounded-md bg-neutral-950">
+          <Image
+            src="/vs50/logo.png"
+            alt="VS50"
+            width={2035}
+            height={773}
+            className="h-auto w-28"
+            sizes="112px"
+          />
         </Link>
 
         <nav aria-label="VS50" className="hidden flex-1 items-center gap-1 md:flex">
