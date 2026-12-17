@@ -1,55 +1,16 @@
 import Image from "next/image"
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { ArrowUpRight, Check } from "lucide-react"
+import { Check } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { EmailStartForm } from "@/components/email-start-form"
 import { HomeCaseStudies } from "@/components/home-case-studies"
 import { HomeHelpBanner } from "@/components/home-help-banner"
-import { NewsGrid } from "@/components/news-section"
+import { EditorialNewsSection } from "@/components/news-section"
 import { ConsultingScene, EcommerceScene, NgaiScene, VisitorScene } from "@/components/home-feature-illustrations"
 import type { Capability } from "@/lib/capabilities"
 import type { BlogPost } from "@/lib/blog"
-
-
-// Editorial section frame: a big title on the left, a mono index tag on the
-// right, a hairline underneath. Every block on the page shares it.
-function Section({
-  id,
-  title,
-  viewAllHref,
-  card = false,
-  children,
-}: {
-  id: string
-  title: string
-  /** Where "View all" goes; leave out for no link. */
-  viewAllHref?: string
-  /** Sits on a raised panel so it stands apart from the plain sections around it. */
-  card?: boolean
-  children: ReactNode
-}) {
-  return (
-    <section aria-labelledby={`home-${id}`} className={card ? "my-6 rounded-3xl bg-card px-5 py-12 md:my-10 md:px-12 md:py-16" : "py-14 md:py-20"}>
-      <div className="mb-10 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 md:mb-14">
-        <h2 id={`home-${id}`} className="tracking-[-0.03em] text-foreground">
-          {title}
-        </h2>
-        {viewAllHref && (
-          <Link
-            href={viewAllHref}
-            className="group inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
-          >
-            View all
-            <ArrowUpRight className="size-4 transition-transform duration-500 ease-out group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transition-none" />
-          </Link>
-        )}
-      </div>
-      {children}
-    </section>
-  )
-}
 
 // Ngai, our capybara, fills the picture side of the Marketing and Sites rows.
 function NgaiArt({ src, alt }: { src: string; alt: string }) {
@@ -157,9 +118,7 @@ export function HomeSections({
       <HomeCaseStudies />
 
       <div className={`${container} pb-8`}>
-      <Section id="news" title="News & Insights" viewAllHref="/blog">
-        <NewsGrid posts={news} />
-      </Section>
+      <EditorialNewsSection posts={news} />
 
       <HomeHelpBanner />
 

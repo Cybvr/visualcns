@@ -3,9 +3,11 @@ import Image from "next/image"
 import { notFound } from "next/navigation"
 
 import { Footer } from "@/components/footer"
+import { EditorialNewsSection } from "@/components/news-section"
 import { PageHeading } from "@/components/page-heading"
 import { Vs50EditionDetails } from "@/components/vs50-edition-details"
 import { Vs50Header } from "@/components/vs50-header"
+import { getBlogPosts } from "@/lib/blog"
 import { publicPageMetadata } from "@/lib/public-page-metadata"
 import { VS50_PER_CATEGORY, VS50_YEAR, vs50CategoriesFor } from "@/lib/vs50"
 import { VS50_2017_SOURCE, vs50Year2017 } from "@/lib/vs50-2017"
@@ -182,6 +184,10 @@ export default async function Vs50EditionPage({ params }: EditionParams) {
           )}
           credits={edition.credits && <p>{edition.credits}</p>}
         />
+
+        <div className="mx-auto max-w-7xl px-4 sm:px-8 md:px-20">
+          <EditorialNewsSection posts={getBlogPosts()} productLabel="Changelog" />
+        </div>
       </main>
 
       <Footer />

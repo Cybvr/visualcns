@@ -1,9 +1,18 @@
 import Link from "next/link"
+import { ArrowUpRight } from "lucide-react"
 
 import type { BlogPost } from "@/lib/blog"
 
 /** The news cards, reusable inside any section frame. */
-export function NewsGrid({ posts, limit = 4 }: { posts: BlogPost[]; limit?: number }) {
+export function NewsGrid({
+  posts,
+  limit = 4,
+  productLabel = "Product",
+}: {
+  posts: BlogPost[]
+  limit?: number
+  productLabel?: string
+}) {
   return (
     <ul className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
       {posts.slice(0, limit).map((item) => (
@@ -21,12 +30,34 @@ export function NewsGrid({ posts, limit = 4 }: { posts: BlogPost[]; limit?: numb
                 />
               ) : null}
             </div>
-            {item.categories?.length ? <p className="mt-4 text-xs uppercase tracking-[0.18em] text-muted-foreground">{item.categories[0]}</p> : null}
+            {item.categories?.length ? (
+              <p className="mt-4 text-xs uppercase tracking-[0.18em] text-muted-foreground">
+                {item.categories[0] === "Product" ? productLabel : item.categories[0]}
+              </p>
+            ) : null}
             <h3 className="mt-2 line-clamp-2 text-lg tracking-[-0.01em] text-foreground transition-colors group-hover:text-primary">{item.title}</h3>
           </Link>
         </li>
       ))}
     </ul>
+  )
+}
+
+export function EditorialNewsSection({ posts, productLabel }: { posts: BlogPost[]; productLabel?: string }) {
+  return (
+    <section aria-labelledby="home-news" className="py-14 md:py-20">
+      <div className="mb-10 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 md:mb-14">
+        <h2 id="home-news" className="tracking-[-0.03em] text-foreground">News &amp; Insights</h2>
+        <Link
+          href="/blog"
+          className="group inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
+        >
+          View all
+          <ArrowUpRight className="size-4 transition-transform duration-500 ease-out group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transition-none" />
+        </Link>
+      </div>
+      <NewsGrid posts={posts} productLabel={productLabel} />
+    </section>
   )
 }
 
