@@ -4,14 +4,16 @@ import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 
 import { Footer } from "@/components/footer"
-import { Header } from "@/components/header"
 import { PageHeading } from "@/components/page-heading"
 import { Button } from "@/components/ui/button"
+import { Vs50Header } from "@/components/vs50-header"
 import { publicPageMetadata } from "@/lib/public-page-metadata"
-import { VS50_PER_CATEGORY, VS50_TOTAL, vs50Categories, type Vs50Honoree } from "@/lib/vs50"
+import { VS50_PER_CATEGORY, VS50_TOTAL, VS50_YEAR, vs50CategoriesFor, type Vs50Honoree } from "@/lib/vs50"
+
+const categories = vs50CategoriesFor(VS50_YEAR)
 
 export const metadata: Metadata = publicPageMetadata({
-  title: "VS50 | VisualCNS",
+  title: `VS50 ${VS50_YEAR} | VisualCNS`,
   description: "VS50 celebrates 50 game changers in startup businesses: the founders, builders, backers, operators and community leaders moving new companies forward.",
   path: "/vs50",
 })
@@ -62,12 +64,15 @@ function HonoreeCard({ honoree, number }: { honoree?: Vs50Honoree; number: numbe
 export default function Vs50Page() {
   return (
     <div className="min-h-screen">
-      <Header />
+      <Vs50Header
+        year={VS50_YEAR}
+        links={categories.map((category) => ({ title: category.title, href: `#${category.slug}` }))}
+      />
 
       <main>
         <section className="px-4 pb-20 pt-32 sm:px-8 md:px-20">
           <div className="mx-auto max-w-7xl">
-            <p className="mb-4 font-mono text-[0.6875rem] uppercase tracking-[0.24em] text-muted-foreground">VS50</p>
+            <p className="mb-4 font-mono text-[0.6875rem] uppercase tracking-[0.24em] text-muted-foreground">VS50 {VS50_YEAR}</p>
             <PageHeading
               title={`Celebrating ${VS50_TOTAL} game changers in startup businesses`}
               subtitle="VS50 recognises the people changing how new companies start, grow and last. Fifty names across five groups, chosen for the difference their work has made."
@@ -80,24 +85,12 @@ export default function Vs50Page() {
                 <Link href="/contact">Nominate someone</Link>
               </Button>
             </div>
-
-            <nav aria-label="VS50 groups" className="mt-12 flex flex-wrap gap-2">
-              {vs50Categories.map((category) => (
-                <Link
-                  key={category.slug}
-                  href={`#${category.slug}`}
-                  className="rounded-full border border-border px-4 py-2 text-sm hover:bg-secondary"
-                >
-                  {category.title}
-                </Link>
-              ))}
-            </nav>
           </div>
         </section>
 
         <section id="list" className="scroll-mt-24 bg-secondary px-4 py-20 sm:px-8 md:px-20">
           <div className="mx-auto max-w-7xl space-y-20">
-            {vs50Categories.map((category, categoryIndex) => (
+            {categories.map((category, categoryIndex) => (
               <div key={category.slug} id={category.slug} className="scroll-mt-24">
                 <div className="mb-8">
                   <p className="mb-2 text-sm font-medium text-muted-foreground">
