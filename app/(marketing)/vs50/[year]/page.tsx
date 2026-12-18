@@ -50,11 +50,12 @@ const readEdition = cache(async (year: string) => {
   return (snapshot.data() as Edition | undefined) ?? null
 })
 
+// Founder figures from FATE Foundation's 2026 State of Entrepreneurship survey.
 const smallBusinessFigures = [
-  { value: "72.2%", description: "Reported that their business grew over the previous year." },
-  { value: "26%", description: "Hired additional staff over the same period." },
-  { value: "23%", description: "Accessed funding from a financial institution or investor." },
-  { value: "14.7%", description: "Sold products or services outside Nigeria." },
+  { value: "52%", description: "Are women" },
+  { value: "84%", description: "Are under 40" },
+  { value: "90%", description: "Feel hopeful about next year" },
+  { value: "69%", description: "Plan to expand" },
 ]
 
 async function getEdition(params: EditionParams["params"]) {
@@ -125,7 +126,7 @@ export default async function Vs50EditionPage({ params }: EditionParams) {
             {showSmallBusinessFigures && (
               <section aria-labelledby="small-business-heading">
                 <h2 id="small-business-heading" className="font-[family-name:var(--vs-font)] text-xl font-black leading-tight tracking-[-0.03em]">
-                  The state of small business in Nigeria
+                  Nigeria’s founders in 2026
                 </h2>
                 <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-5">
                   {smallBusinessFigures.map(({ value, description }) => (
@@ -136,9 +137,9 @@ export default async function Vs50EditionPage({ params }: EditionParams) {
                   ))}
                 </dl>
                 <p className="mt-5 text-xs leading-5 text-muted-foreground">
-                  Based on FATE Foundation’s August 2026 survey of 10,721 businesses across Nigeria. Most respondents were nano or micro enterprises.{" "}
+                  Source: FATE Foundation survey of 10,721 founders.{" "}
                   <a href="https://thefateinstitute.org/soe2026/" className="underline underline-offset-4 hover:text-foreground">
-                    Read the 2026 State of Entrepreneurship report
+                    Read the report
                   </a>
                 </p>
                 <a href="#list" className="mt-4 inline-flex items-center gap-2 text-sm font-medium underline underline-offset-4">
