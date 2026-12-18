@@ -1,10 +1,10 @@
 "use client"
 
 import { HomeTaskTemplates } from "@/components/company/home-task-templates"
+import { HomeActionCard, HomeActionRow, HomeViewAll } from "@/components/company/home-action-card"
 
-import Link from "next/link"
-import { useRef, useState, type FocusEvent, type FormEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from "react"
-import { ArrowRight, ArrowUp, History, ListTodo, PanelRight, Receipt } from "lucide-react"
+import { useRef, useState, type FocusEvent, type FormEvent, type KeyboardEvent, type MouseEvent } from "react"
+import { ArrowRight, ArrowUp, History, PanelRight } from "lucide-react"
 
 import { useNgaiHistory } from "@/components/agent/ngai"
 import { NgaiMark } from "@/components/agent/ngai-mark"
@@ -91,9 +91,9 @@ export function NgaiHomeComposer() {
 
       <div className="mt-8 space-y-4">
         {openTasks.length > 0 && (
-          <ActionCard icon={<ListTodo className="size-5" aria-hidden="true" />} verb="Complete" rest={`${openTasks.length} ${openTasks.length === 1 ? "task" : "tasks"}`} href={sectionHref("tasks")}>
+          <HomeActionCard verb="Complete" rest={`${openTasks.length} ${openTasks.length === 1 ? "task" : "tasks"}`} action={<HomeViewAll href={sectionHref("tasks")} />}>
             {openTasks.slice(0, 3).map((task) => (
-              <ActionRow
+              <HomeActionRow
                 key={task.id}
                 href={sectionHref("projects", { task: task.id })}
                 title={task.name || "Untitled task"}
@@ -101,12 +101,12 @@ export function NgaiHomeComposer() {
                 alert={Boolean(task.dueDate) && task.dueDate < todayIso}
               />
             ))}
-          </ActionCard>
+          </HomeActionCard>
         )}
         {openInvoices.length > 0 && hasInvoices && (
-          <ActionCard icon={<Receipt className="size-5" aria-hidden="true" />} verb="Review" rest={`${openInvoices.length} unpaid ${openInvoices.length === 1 ? "invoice" : "invoices"}`} href={sectionHref("invoices")}>
+          <HomeActionCard verb="Review" rest={`${openInvoices.length} unpaid ${openInvoices.length === 1 ? "invoice" : "invoices"}`} action={<HomeViewAll href={sectionHref("invoices")} />}>
             {openInvoices.slice(0, 3).map((invoice) => (
-              <ActionRow
+              <HomeActionRow
                 key={invoice.id}
                 href={sectionHref("invoices")}
                 title={`${invoice.title || invoice.invoiceNumber || "Invoice"} · ${formatMoney(invoiceBalance(invoice), invoice.currency)}`}
@@ -114,7 +114,7 @@ export function NgaiHomeComposer() {
                 alert={invoiceIsOverdue(invoice)}
               />
             ))}
-          </ActionCard>
+          </HomeActionCard>
         )}
         {openTasks.length === 0 && !(openInvoices.length > 0 && hasInvoices) && (
           <p className="rounded-3xl border border-border bg-card px-5 py-8 text-center text-sm text-muted-foreground">Nothing needs you right now.</p>
@@ -193,31 +193,4 @@ function dueLabel(value: string) {
   const date = new Date(`${value}T00:00:00`)
   if (Number.isNaN(date.getTime())) return value
   return `Due ${new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(date)}`
-}
-
-/** One card of things to do: an icon, "Complete 3 tasks", a View all link, then up to three rows. */
-function ActionCard({ icon, verb, rest, href, children }: { icon: ReactNode; verb: string; rest: string; href: string; children: ReactNode }) {
-  return (
-    <section className="rounded-3xl border border-border bg-card p-5 shadow-[0_6px_24px_rgba(15,23,42,0.06)]">
-      <div className="flex items-center gap-3 border-b border-border pb-4">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-foreground">{icon}</span>
-        <h2 className="min-w-0 flex-1 text-base">
-          <span className="font-semibold text-foreground">{verb}</span> <span className="text-muted-foreground">{rest}</span>
-        </h2>
-        <Link href={href} className="shrink-0 text-sm font-medium text-foreground hover:underline">View all</Link>
-      </div>
-      <ul className="mt-2 divide-y divide-border/60">{children}</ul>
-    </section>
-  )
-}
-
-function ActionRow({ href, title, detail, alert = false }: { href: string; title: string; detail?: string; alert?: boolean }) {
-  return (
-    <li>
-      <Link href={href} scroll={false} className="flex flex-col gap-0.5 rounded-lg px-1 py-3 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring">
-        <span className="truncate text-sm font-medium text-foreground">{title}</span>
-        {detail && <span className={alert ? "text-xs font-medium text-destructive" : "text-xs text-muted-foreground"}>{detail}</span>}
-      </Link>
-    </li>
-  )
 }
