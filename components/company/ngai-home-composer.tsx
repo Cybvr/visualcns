@@ -123,7 +123,7 @@ export function NgaiHomeComposer() {
       </div>
 
       {ngai && (
-        // The message box floats at the bottom of the page, above the phone bar, with a coloured edge.
+        // The message box floats at the bottom of the page, above the phone bar.
         <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 mt-10 pb-4 md:bottom-0" onBlur={onBlur}>
           <div
             aria-hidden={!promptsOpen}
@@ -157,7 +157,7 @@ export function NgaiHomeComposer() {
           <form
             onClick={focusBox}
             onSubmit={submit}
-            className="flex items-center gap-1 rounded-full border-2 border-transparent py-1.5 pl-4 pr-1.5 shadow-[0_10px_30px_rgba(15,23,42,0.14)] [background:linear-gradient(var(--card),var(--card))_padding-box,linear-gradient(90deg,#f97316,#ec4899)_border-box]"
+            className="flex items-center gap-1 rounded-full border border-border bg-card py-1.5 pl-4 pr-1.5 shadow-[0_10px_30px_rgba(15,23,42,0.14)]"
           >
             <NgaiMark className="size-6 shrink-0" />
             <label htmlFor="ngai-home-input" className="sr-only">Work with Ngai</label>
