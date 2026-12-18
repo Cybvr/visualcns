@@ -6,6 +6,7 @@ import { useAgent } from "@/components/agent/agent-context"
 import { ArtifactTitleMenu } from "@/components/agent/artifact-title-menu"
 import { DocumentPane, InvoicePane, type ArtifactInfo } from "@/components/agent/artifact-panes"
 import { ArtifactWindowControls } from "@/components/agent/artifact-window-controls"
+import { HomeSuggestedActions } from "@/components/agent/home-suggested-actions"
 import { NgaiConversation, NgaiHeader, NgaiOpenItemContext } from "@/components/agent/ngai"
 import { DocumentArtifact, type ArtifactRef } from "@/components/dashboard/document-artifact"
 import { useHideHeader, useHideMobileFooter } from "@/components/dashboard/page-title-context"
@@ -162,6 +163,7 @@ export function NgaiWorkspace({ initial }: { initial?: ArtifactRef }) {
             onOpenArtifact={() => {}}
             activeArtifactId={item?.id}
             minimalWelcome={Boolean(item)}
+            home={item ? undefined : <HomeSuggestedActions />}
           />
         </aside>
 
