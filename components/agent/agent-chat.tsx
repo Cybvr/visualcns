@@ -418,11 +418,6 @@ function greeting(firstName?: string) {
   return firstName && firstName !== "there" ? `${part}, ${firstName}` : part
 }
 
-/** "Friday, December 18". */
-function todayLabel() {
-  return new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day: "numeric" }).format(new Date())
-}
-
 function timeAgo(ms?: number) {
   if (!ms) return ""
   const minutes = Math.round((Date.now() - ms) / 60000)
@@ -558,7 +553,6 @@ export function AgentChat({
   onOpenArtifact,
   activeArtifactId,
   minimalWelcome = false,
-  home,
 }: {
   messages: AgentMessage[]
   conversations: AgentConversation[]
@@ -586,8 +580,6 @@ export function AgentChat({
   activeArtifactId?: string
   /** A new chat shows only a short line: no logo, suggestions or recent chats. */
   minimalWelcome?: boolean
-  /** The full-page home: today's date, the greeting, then this (what needs doing), with the message box floating at the bottom. */
-  home?: ReactNode
 }) {
   const recentChats = conversations.filter((conversation) => conversation.messages.length > 0).slice(0, 6)
   const [input, setInput] = useState("")
@@ -824,11 +816,9 @@ export function AgentChat({
     }
   }
 
-  const showHome = Boolean(home) && !compact && messages.length === 0
   // The message box: under the greeting on a new chat, pinned to the bottom once it has messages.
-  // On the home it floats over the list at the bottom, with a coloured edge.
   const composer = (
-      <div className={cn("sticky bottom-0 z-10 shrink-0", showHome ? "pointer-events-none absolute inset-x-0 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-6 [&_form]:pointer-events-auto" : compact ? "border-t border-border/60 bg-background/95 px-4 supports-[backdrop-filter]:backdrop-blur-sm pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2" : "px-2 pb-[calc(0.25rem+env(safe-area-inset-bottom))] pt-1 sm:px-3")}>
+      <div className={cn("sticky bottom-0 z-10 shrink-0", compact ? "border-t border-border/60 bg-background/95 px-4 supports-[backdrop-filter]:backdrop-blur-sm pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2" : "px-2 pb-[calc(0.25rem+env(safe-area-inset-bottom))] pt-1 sm:px-3")}>
         <form
           onSubmit={submit}
           className={cn(
@@ -915,7 +905,7 @@ export function AgentChat({
               </div>
             )}
             {/* The message field: a rounded pill with attach and voice inside, the round send button beside it. */}
-            <div className={cn("flex min-h-12 min-w-0 flex-1 items-end gap-1 rounded-[1.5rem] border border-border bg-muted/40 px-1.5 py-1.5", showHome && "agent-composer-floating border-transparent")}>
+            <div className="flex min-h-12 min-w-0 flex-1 items-end gap-1 rounded-[1.5rem] border border-border bg-muted/40 px-1.5 py-1.5">
             {allowAttachments ? (
               <Button
                 type="button"
@@ -995,17 +985,7 @@ export function AgentChat({
           </div>
         </div>
       )}
-      {showHome ? (
-        <div className="scrollbar-none flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pt-8 pb-32 sm:px-6 sm:pt-12">
-          <div className="mx-auto w-full min-w-0 max-w-3xl">
-            <p className="text-sm text-muted-foreground">{todayLabel()}</p>
-            <h1 className="mt-2 font-sans text-3xl leading-tight tracking-[-0.02em] sm:text-4xl">
-              {greeting(firstName)}. Here&apos;s what needs you today.
-            </h1>
-            <div className="mt-8">{home}</div>
-          </div>
-        </div>
-      ) : messages.length === 0 && minimalWelcome ? (
+      {messages.length === 0 && minimalWelcome ? (
         <div className="flex min-h-0 flex-1 items-center justify-center px-4 py-6">
           <p className="text-sm text-muted-foreground">{welcome ?? "How can I help?"}</p>
         </div>
@@ -1142,7 +1122,7 @@ export function AgentChat({
         </div>
       )}
 
-      {(messages.length > 0 || minimalWelcome || showHome) && composer}
+      {(messages.length > 0 || minimalWelcome) && composer}
     </div>
   )
 }

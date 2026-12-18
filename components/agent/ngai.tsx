@@ -264,7 +264,7 @@ export function DeleteChatDialog({ chat, onClose }: { chat: NgaiChatRef | null; 
   )
 }
 
-export function NgaiConversation({ layout, startingOptions, onOpenArtifact, activeArtifactId, minimalWelcome, home }: { layout: NgaiLayout; startingOptions?: string[]; onOpenArtifact: (artifact: ArtifactRef) => void; activeArtifactId?: string; minimalWelcome?: boolean; home?: ReactNode }) {
+export function NgaiConversation({ layout, startingOptions, onOpenArtifact, activeArtifactId, minimalWelcome }: { layout: NgaiLayout; startingOptions?: string[]; onOpenArtifact: (artifact: ArtifactRef) => void; activeArtifactId?: string; minimalWelcome?: boolean }) {
   const { messages, conversations, activeConversationId, sending, send, rateResponse, reset, selectConversation, conversationContext, firstName } = useAgent()
   const pathname = usePathname()
   const router = useRouter()
@@ -339,7 +339,6 @@ export function NgaiConversation({ layout, startingOptions, onOpenArtifact, acti
       compact={layout === "panel"}
       minimalWelcome={minimalWelcome}
       firstName={firstName}
-      home={home}
     />
     </>
   )

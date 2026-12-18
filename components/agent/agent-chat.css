@@ -31,12 +31,3 @@
 .agent-chat-root .agent-start-option {
   font-weight: 500;
 }
-
-/* The home's floating message box: a white pill with an orange-to-pink edge and a soft shadow. */
-.dashboard-body.agent-chat-root .agent-composer-floating {
-  border-width: 2px;
-  background:
-    linear-gradient(var(--background), var(--background)) padding-box,
-    linear-gradient(90deg, #f97316, #ec4899) border-box;
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
-}
