@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useState, type ReactNode } from "react"
-import { Bell, Building2, CreditCard, Gem, LogOut, Receipt, User, Users } from "lucide-react"
+import { Bell, Building2, ChevronRight, CreditCard, Gem, LogOut, Receipt, User, Users } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
 
@@ -31,9 +31,13 @@ export const SETTINGS_PAGES = [
 /** Phones: the settings home, as plain rows in rounded groups. */
 function MobileSettingsList({ settingsPath, pages }: { settingsPath: string; pages: readonly (typeof SETTINGS_PAGES)[number][] }) {
   const { company } = useCompanyPage()
-  const { user, signOut } = useAuth()
+  const { user, appUser, signOut } = useAuth()
   const billing = useSubscription(company.id)
   const planName = billing?.plan ? PLANS[billing.plan]?.name : undefined
+  const name = appUser?.displayName || user?.displayName || user?.email?.split("@")[0] || "You"
+  const email = appUser?.email || user?.email || ""
+  const photo = appUser?.photoURL || user?.photoURL || ""
+  const showProfile = Boolean(user) && pages.some(([path]) => path === "account")
   const groups = [
     pages.filter(([path]) => path === "" || path === "team" || path === "notifications"),
     pages.filter(([, , , key]) => key === "billings"),
@@ -41,15 +45,35 @@ function MobileSettingsList({ settingsPath, pages }: { settingsPath: string; pag
 
   return (
     <div className="flex flex-col gap-3 md:hidden">
+      {/* You at the top: photo, name and email, opening your profile. */}
+      {showProfile && (
+        <Link
+          href={`${settingsPath}/account`}
+          aria-label={`Your profile: ${name}`}
+          className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 outline-none transition-colors active:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-base font-medium text-foreground">
+            {photo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={photo} alt="" referrerPolicy="no-referrer" className="size-full object-cover" />
+            ) : name.trim().charAt(0).toUpperCase()}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-base text-foreground">{name}</span>
+            {email && <span className="block truncate text-sm text-muted-foreground">{email}</span>}
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        </Link>
+      )}
       {groups.map((group) => (
         <ul key={group[0][0] || "general"} className="overflow-hidden rounded-xl border border-border bg-card">
           {group.map(([path, label, Icon]) => (
             <li key={path} className="border-b border-border last:border-b-0">
               <Link
                 href={`${settingsPath}/${path || "general"}`}
-                className="flex h-12 items-center gap-3 px-4 text-sm text-foreground outline-none transition-colors active:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                className="flex h-10 items-center gap-3 px-3 text-sm text-foreground outline-none transition-colors active:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               >
-                <Icon className="size-6 shrink-0" aria-hidden="true" />
+                <Icon className="size-[22px] shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate">{label}</span>
                 {path === "plan" && planName && <span className="shrink-0 text-muted-foreground">{planName}</span>}
               </Link>
@@ -61,9 +85,9 @@ function MobileSettingsList({ settingsPath, pages }: { settingsPath: string; pag
         <button
           type="button"
           onClick={() => void signOut()}
-          className="flex h-12 w-full items-center gap-3 rounded-xl border border-border bg-card px-4 text-left text-sm text-foreground outline-none transition-colors active:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex h-10 w-full items-center gap-3 rounded-xl border border-border bg-card px-3 text-left text-sm text-foreground outline-none transition-colors active:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <LogOut className="size-6 shrink-0" aria-hidden="true" />
+          <LogOut className="size-[22px] shrink-0" aria-hidden="true" />
           Sign out
         </button>
       )}
