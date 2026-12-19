@@ -7,6 +7,7 @@ import {
   browserLocalPersistence,
   browserSessionPersistence,
   onAuthStateChanged,
+  sendEmailVerification,
   setPersistence,
   signInWithEmailAndPassword,
   signInWithPopup,
@@ -204,6 +205,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function signUpWithEmail(name: string, email: string, password: string, keepSignedIn = true) {
     await setPersistence(auth, keepSignedIn ? browserLocalPersistence : browserSessionPersistence)
     const credential = await createUserWithEmailAndPassword(auth, email, password)
+    // Best effort: a failed send shouldn't block sign-up; Settings > Security can resend.
+    void sendEmailVerification(credential.user).catch(() => {})
     const displayName = name.trim()
 
     if (displayName) {

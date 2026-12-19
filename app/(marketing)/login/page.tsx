@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { sendPasswordResetEmail } from "firebase/auth"
 import { Loader2 } from "lucide-react"
 import { BrandLockup } from "@/components/brand-lockup"
 import { GrowthScene, SupportScene, VisitorScene, WebsiteScene } from "@/components/home-feature-illustrations"
@@ -14,6 +15,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { getOrganization, getOwnerOrganization, organizationRef } from "@/lib/organizations"
 import { safeReturnTo } from "@/lib/navigation"
+import { auth } from "@/lib/firebase"
 import { cn } from "@/lib/utils"
 
 type AuthAction = "email" | "google" | null
@@ -29,6 +31,8 @@ export default function LoginPage() {
   const [password, setPassword] = useState("")
   const [keepSignedIn, setKeepSignedIn] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [resetting, setResetting] = useState(false)
   const [signupHref, setSignupHref] = useState("/signup")
   const [visitorLogin, setVisitorLogin] = useState(false)
   const [slide, setSlide] = useState(0)
@@ -109,10 +113,27 @@ export default function LoginPage() {
     return () => { active = false }
   }, [loading, user, appUser, isAdmin, router, action, visitorLogin])
 
+  async function handleForgotPassword() {
+    setNotice(null)
+    setError(null)
+    const address = email.trim()
+    if (!address) { setError("Enter your email above, then choose Forgot password."); return }
+    setResetting(true)
+    try {
+      await sendPasswordResetEmail(auth, address)
+      setNotice(`If an account exists for ${address}, a reset link is on its way.`)
+    } catch (resetError) {
+      setError(authErrorMessage(resetError))
+    } finally {
+      setResetting(false)
+    }
+  }
+
   async function handleEmailSignIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setAction("email")
     setError(null)
+    setNotice(null)
     try {
       await signInWithEmail(email.trim(), password, keepSignedIn)
     } catch (err) {
@@ -191,7 +212,13 @@ export default function LoginPage() {
               <Input id="visitor-login-email" type="email" inputMode="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} disabled={busy} required className="h-10 bg-background text-base md:text-sm" />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="visitor-login-password">Password</Label>
+              <div className="flex items-center justify-between gap-3">
+                <Label htmlFor="visitor-login-password">Password</Label>
+                <button type="button" onClick={() => void handleForgotPassword()} disabled={busy || resetting}
+                  className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline disabled:opacity-60">
+                  {resetting ? "Sending…" : "Forgot password?"}
+                </button>
+              </div>
               <Input id="visitor-login-password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} disabled={busy} required className="h-10 bg-background text-base md:text-sm" />
             </div>
             <label htmlFor="visitor-login-keep-signed-in" className="surface-caption flex items-center gap-2">
@@ -227,6 +254,12 @@ export default function LoginPage() {
               </>
             )}
           </Button>
+
+          {notice && (
+            <p role="status" className="mt-3 text-sm leading-5 text-muted-foreground">
+              {notice}
+            </p>
+          )}
 
           {error && (
             <p role="alert" className="mt-3 text-sm leading-5 text-destructive">

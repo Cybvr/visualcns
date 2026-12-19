@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useState, type ReactNode } from "react"
-import { Bell, Building2, ChevronRight, CreditCard, Gem, LogOut, Receipt, User, Users } from "lucide-react"
+import { Bell, Building2, ChevronRight, CreditCard, Gem, LogOut, Palette, Receipt, ShieldCheck, User, Users } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
 
@@ -23,6 +23,8 @@ export const SETTINGS_PAGES = [
   ["account", "Your profile", User, "about"],
   ["team", "Team", Users, "about"],
   ["notifications", "Notifications", Bell, "about"],
+  ["security", "Security", ShieldCheck, "about"],
+  ["appearance", "Appearance", Palette, "about"],
   ["plan", "Plan", Gem, "billings"],
   ["billing", "Billing", Receipt, "billings"],
   ["payments", "Payments", CreditCard, "billings"],
@@ -39,7 +41,7 @@ function MobileSettingsList({ settingsPath, pages }: { settingsPath: string; pag
   const photo = appUser?.photoURL || user?.photoURL || ""
   const showProfile = Boolean(user) && pages.some(([path]) => path === "account")
   const groups = [
-    pages.filter(([path]) => path === "" || path === "team" || path === "notifications"),
+    pages.filter(([path]) => path === "" || path === "team" || path === "notifications" || path === "security" || path === "appearance"),
     pages.filter(([, , , key]) => key === "billings"),
   ].filter((group) => group.length > 0)
 

@@ -10,6 +10,7 @@ import { SchedulesMark, ContactsMark, EcommerceMark, FinanceMark, InboxMark, Mar
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { CompanySearch } from "@/components/company/company-search"
+import { SETTINGS_PAGES } from "@/components/company/company-settings-layout"
 import { MobileNav } from "@/components/company/mobile-nav"
 import { GaiaWorkBar } from "@/components/company/ngai-work-bar"
 import { OrganizationSwitcher } from "@/components/company/organization-switcher"
@@ -293,7 +294,8 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   // The sidebar's own open state; settings force it to the icon rail without changing it.
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const sectionLabel = sections.find((item) => item.key === section)?.label
-  const settingsPageLabel = !settingsSubpage ? "Settings" : settingsSubpage === "account" ? "Your profile" : settingsSubpage === "team" ? "Team" : settingsSubpage === "notifications" ? "Notifications" : settingsSubpage === "social" ? "Social" : settingsSubpage === "analytics" ? "Analytics" : settingsSubpage === "plan" ? "Plan" : settingsSubpage === "billing" ? "Billing" : settingsSubpage === "payments" ? "Payments" : "Organisation"
+  const settingsPageLabel = !settingsSubpage ? "Settings" : SETTINGS_PAGES.find(([path]) => path === settingsSubpage)?.[1]
+    ?? (settingsSubpage === "social" ? "Social" : settingsSubpage === "analytics" ? "Analytics" : "Organisation")
   const inReports = section === "marketing-reports"
   const reportDetail = inReports && Boolean(segments[baseIndex + 3])
   const reportParent = reportDetail ? pathname.slice(0, pathname.lastIndexOf("/")) + (searchParams.size ? "?" + searchParams.toString() : "") : sectionHref("analytics")
