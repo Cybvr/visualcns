@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
 
 import { CompanyGaiaProvider } from "@/components/agent/ngai"
-import { SchedulesMark, ContactsMark, EcommerceMark, FinanceMark, InboxMark, MarketingMark, PluginsMark, SitesMark } from "@/components/brand/product-marks"
+import { BookingsMark, SchedulesMark, ContactsMark, EcommerceMark, FinanceMark, InboxMark, MarketingMark, PluginsMark, SitesMark } from "@/components/brand/product-marks"
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { CompanySearch } from "@/components/company/company-search"
@@ -81,6 +81,7 @@ const SUBMENU_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   bank: Landmark,
   billings: CreditCard,
   plugins: PluginsMark,
+  bookings: BookingsMark,
   "security-home": House,
   visitors: Users,
 }
@@ -186,7 +187,7 @@ const MENU_GROUPS = [
   { key: "finance", label: "Finance", icon: FinanceMark, items: [{ key: "finance-home", label: "Home" }, { key: "invoices", label: "Invoices" }, { key: "documents", label: "Documents" }] },
   { key: "ecommerce", label: "eCommerce", icon: EcommerceMark, items: [{ key: "orders", label: "Orders" }, { key: "products", label: "All Products" }, { key: "create-product", label: "New Product" }, { key: "store-customers", label: "Customers" }, { key: "payouts", label: "Payouts" }, { key: "bank", label: "Bank" }, { key: "storefront", label: "Storefront" }] },
   // Customers the company already serves. Leads live under Marketing, where they come from.
-  { key: "contacts", label: "Customers", icon: ContactsMark, items: [{ key: "customers", label: "Customers" }] },
+  { key: "contacts", label: "Customers", icon: ContactsMark, items: [{ key: "customers", label: "Customers" }, { key: "bookings", label: "Bookings" }] },
 ] as const
 
 function CompanySidebarLink({ onClick, ...props }: ComponentProps<typeof Link>) {

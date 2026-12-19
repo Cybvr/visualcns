@@ -6,6 +6,7 @@ import { CompanySettingsLayout } from "@/components/company/company-settings-lay
 import BillingsPage from "@/app/dashboard/[clientSlug]/settings/billing/page"
 import { companyAbout, GoogleBusinessCard } from "@/components/company/google-business-card"
 import CustomersPage from "@/app/dashboard/[clientSlug]/contacts/customers/page"
+import BookingsPage from "@/app/dashboard/[clientSlug]/bookings/page"
 import BusinessPage from "@/app/dashboard/[clientSlug]/marketing/business/page"
 import KeywordsPage from "@/app/dashboard/[clientSlug]/marketing/keywords/page"
 import CompetitorsPage from "@/app/dashboard/[clientSlug]/marketing/competitors/page"
@@ -157,6 +158,7 @@ const SECTION_COMPONENTS: Record<CompanySectionKey, ComponentType> = {
   billings: BillingsPage,
   customers: CustomersPage,
   plugins: PluginsPage,
+  bookings: BookingsPage,
   visitors: VisitorsPage,
 }
 

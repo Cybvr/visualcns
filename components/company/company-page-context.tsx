@@ -176,7 +176,7 @@ export function CompanyPageProvider({
       // Domains belong to the company's own websites, and only its staff and VisualCNS manage them.
       .filter((item) => (mode === "routes" && canSeeVisitors) || item.key !== "domains")
       // Social holds private DMs and posting, so it follows the same rule as Visitors.
-      .filter((item) => !["visitors", "security-home", "messages", "social"].includes(item.key) || canSeeVisitors)
+      .filter((item) => !["visitors", "security-home", "messages", "social", "bookings"].includes(item.key) || canSeeVisitors)
       // Customers are the company's private contacts: its own staff and VisualCNS only.
       .filter((item) => item.key !== "customers" || canSeeVisitors)
     if (mode !== "routes") {
@@ -187,7 +187,7 @@ export function CompanyPageProvider({
       return [
         ...(home ? [{ ...home, label: "Home", icon: House }] : []),
         ...visible
-          .filter((item) => !["activity", "about", "assets", "billings", "customers", "visitors", "security-home", "social", "analytics", "marketing-reports", "projects", "tasks", "invoices", "products"].includes(item.key))
+          .filter((item) => !["activity", "about", "assets", "billings", "customers", "visitors", "security-home", "social", "analytics", "marketing-reports", "projects", "tasks", "invoices", "products", "bookings"].includes(item.key))
           .map((item) => item.key === "documents" ? { ...item, label: "Artifacts", icon: FolderOpen } : item),
       ]
     }
@@ -224,6 +224,7 @@ export function CompanyPageProvider({
       find("billings"),
       find("leads"),
       find("customers"),
+      find("bookings"),
       find("plugins"),
       find("security-home"),
       find("visitors"),

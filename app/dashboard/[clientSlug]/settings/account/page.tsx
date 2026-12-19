@@ -4,7 +4,6 @@ import Link from "next/link"
 
 import { ProfileSettings } from "@/components/account/profile-settings"
 import { useAuth } from "@/components/auth-provider"
-import { CompanyBookings } from "@/components/company/company-bookings"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { CompanySettingsLayout } from "@/components/company/company-settings-layout"
 import { Button } from "@/components/ui/button"
@@ -17,10 +16,7 @@ export default function CompanyAccountSettingsPage() {
     <CompanySettingsLayout>
       <div className="min-w-0">
         {user ? (
-          <>
-            <ProfileSettings showBackLink={false} embedded />
-            <CompanyBookings companyId={company.id} canCancel />
-          </>
+          <ProfileSettings showBackLink={false} embedded />
         ) : (
           <div className="mt-5 space-y-4">
             <p className="text-sm text-muted-foreground">Sign in to manage your account.</p>

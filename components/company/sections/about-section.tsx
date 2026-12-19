@@ -5,7 +5,6 @@ import { X } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
-import { CompanyBookings } from "@/components/company/company-bookings"
 import { CompanyLinks } from "@/components/company/company-links"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { CompanyDetails, type CompanyDetailsPatch } from "@/components/company/company-sidebar"
@@ -277,7 +276,6 @@ export function AboutSection({ singleColumn = false, formStyle = false }: { sing
   )
   const tags = <CompanyTagsCard tags={company.tags} onSave={admin?.onUpdateCompany} />
   const links = <CompanyLinks links={company.links} onSave={admin ? (next) => admin.onUpdateCompany({ links: next }) : undefined} />
-  const bookings = user ? <CompanyBookings companyId={company.id} canCancel={!admin} /> : null
 
   if (formStyle) {
     return (
@@ -321,7 +319,6 @@ export function AboutSection({ singleColumn = false, formStyle = false }: { sing
             </SettingsGroup>
           </>
         )}
-        <div id="company-settings-bookings" className="empty:hidden">{bookings}</div>
       </div>
     )
   }
@@ -333,7 +330,6 @@ export function AboutSection({ singleColumn = false, formStyle = false }: { sing
         {details}
       </div>
       <div className="mt-6">{links}</div>
-      <div className="mt-6 empty:hidden">{bookings}</div>
     </div>
   )
 }

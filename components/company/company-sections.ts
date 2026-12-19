@@ -1,6 +1,6 @@
 import { Image as ImageIcon, Activity, Inbox, BadgeDollarSign, Building2, Mail, Contact, CreditCard, FileText, Fingerprint, Globe, Info, Landmark, Link2, ListTodo, Megaphone, Package, Plus, Receipt, Share2, Store, Swords, Tag, TrendingUp, Users, UsersRound, Wallet } from "lucide-react"
 
-import { PluginsMark } from "@/components/brand/product-marks"
+import { BookingsMark, PluginsMark } from "@/components/brand/product-marks"
 
 /** The sections of a company page, in menu order. Plain module so server routes can check a section too. */
 export const COMPANY_SECTIONS = [
@@ -17,6 +17,8 @@ export const COMPANY_SECTIONS = [
   { key: "leads", label: "Leads", icon: Contact },
   { key: "outreach", label: "Outreach", icon: Mail },
   { key: "email", label: "Inbox", icon: Inbox },
+  // Meetings the company books; each goes on its Google Calendar when connected.
+  { key: "bookings", label: "Bookings", icon: BookingsMark },
   { key: "ads", label: "Ads", icon: BadgeDollarSign },
   { key: "documents", label: "Documents", icon: FileText },
   // Images and videos, under Marketing.
@@ -87,6 +89,7 @@ export const COMPANY_SECTION_PATHS: Partial<Record<CompanySectionKey, string>> =
   email: "inbox",
   billings: "settings/billing",
   plugins: "plugins",
+  bookings: "bookings",
 }
 
 /** The reverse lookup: a nested path back to its section key. */

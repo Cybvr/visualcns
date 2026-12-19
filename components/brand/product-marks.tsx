@@ -90,6 +90,18 @@ export function SchedulesMark(props: MarkProps) {
   )
 }
 
+/** Bookings: a calendar page with a marked day. */
+export function BookingsMark(props: MarkProps) {
+  return (
+    <Mark {...props}>
+      <rect x="14" y="20" width="72" height="66" rx="14" fill="#ff7a1a" style={blend} />
+      <rect x="14" y="20" width="72" height="22" rx="11" fill="#ff3d7f" style={blend} />
+      <path d="M34 12v16m32-16v16" fill="none" stroke="#ff3d7f" strokeWidth="8" strokeLinecap="round" />
+      <circle cx="62" cy="64" r="9" fill="#fff" />
+    </Mark>
+  )
+}
+
 /** Contacts: two overlapping people. */
 export function ContactsMark(props: MarkProps) {
   return (
