@@ -572,7 +572,8 @@ export async function POST(request: Request) {
   if (!from) from = gmailAvailableSenders[0]?.display || gmailConnectedEmail
   replyTo = configuredReplyTo || from
   const gmailSenderEmails = new Set(gmailAvailableSenders.map((item) => extractEmailAddress(item.display).toLowerCase()))
-  const resendAvailableSenders = senderOptions(resendFrom || from)
+  // A company may only use its own Gmail or the single default sender, never the platform's other addresses.
+  const resendAvailableSenders = scopedCompanyId ? [resendFrom || from].filter(Boolean) : senderOptions(resendFrom || from)
   const allAvailableSenders = [...new Map([...gmailAvailableSenders.map((item) => item.display), ...resendAvailableSenders].map((value) => [extractEmailAddress(value).toLowerCase(), value])).values()]
   const requestedSender = typeof payload.from === "string" ? normalizeEmailAddress(payload.from) : ""
   let useGmail = gmailConnected && !scheduledAtIso && (!from || gmailSenderEmails.has(extractEmailAddress(from).toLowerCase()))

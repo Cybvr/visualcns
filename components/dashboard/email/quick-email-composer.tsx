@@ -375,14 +375,17 @@ export function QuickEmailComposer({
       .then(async (response) => {
         const result = await response.json() as { configured?: boolean; from?: string | null; senders?: string[] }
         if (!active) return
-        setSenderConfigured(Boolean(result.configured))
-        setSenderAddress(result.from || "")
-        setSenderOptions(Array.isArray(result.senders) ? result.senders : result.from ? [result.from] : [])
+        const from = result.from || ""
+        // Companies never see the platform's own addresses; their Gmail (below) replaces this default.
+        const options = scopedToCompany ? (from ? [from] : []) : Array.isArray(result.senders) ? result.senders : from ? [from] : []
+        setSenderConfigured((current) => current || Boolean(result.configured))
+        setSenderAddress((current) => current || from)
+        setSenderOptions((current) => (scopedToCompany && current.length ? current : options))
       })
-      .catch(() => { if (active) setSenderConfigured(false) })
+      .catch(() => undefined)
 
     return () => { active = false }
-  }, [])
+  }, [scopedToCompany])
 
   useEffect(() => {
     if (!user) return
@@ -396,7 +399,8 @@ export function QuickEmailComposer({
         const senders = (result.senders ?? []).map((sender) => sender.display || sender.email || "").filter(Boolean)
         setSenderConfigured(true)
         setSenderAddress(senders[0] || result.email || "")
-        setSenderOptions((current) => Array.from(new Set([...current, ...senders])))
+        const own = senders.length ? senders : result.email ? [result.email] : []
+        setSenderOptions((current) => (scopedToCompany ? own : Array.from(new Set([...current, ...senders]))))
       })
       .catch(() => undefined)
     return () => { active = false }
