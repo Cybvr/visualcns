@@ -60,6 +60,8 @@ export type AgentMessage = {
   artifacts?: AgentArtifact[]
   /** A change made outside the chat, e.g. in an automation's Settings, shown as a small line. */
   note?: boolean
+  /** A button under the message that opens a page, e.g. Open in Marketing. */
+  link?: { label: string; href: string }
 }
 
 /** A document Gaia made, which opens beside the chat like an artifact. */
@@ -141,7 +143,8 @@ function splitStream(raw: string): { steps: string[]; answer: string } {
 }
 
 /** The document or invoice a chat was started beside. It travels with the chat. */
-export type AgentChatContext = { kind: "document" | "invoice" | "automation"; id: string; title: string }
+/** What a chat is about. "marketing" is a Marketing run: its id is the company's, its title the website. */
+export type AgentChatContext = { kind: "document" | "invoice" | "automation" | "marketing"; id: string; title: string }
 
 /** The automation a chat is open inside: what it can work on, and how it is set up now. */
 export type AgentAutomationContext = {
@@ -155,7 +158,7 @@ export type AgentAutomationContext = {
 function validChatContext(value: unknown): AgentChatContext | undefined {
   if (!value || typeof value !== "object") return undefined
   const { kind, id, title } = value as Record<string, unknown>
-  if ((kind !== "document" && kind !== "invoice" && kind !== "automation") || typeof id !== "string" || !id) return undefined
+  if ((kind !== "document" && kind !== "invoice" && kind !== "automation" && kind !== "marketing") || typeof id !== "string" || !id) return undefined
   return { kind, id, title: typeof title === "string" ? title : "" }
 }
 
@@ -189,6 +192,8 @@ interface AgentContextValue {
   renameConversation: (id: string, title: string) => void
   /** Adds lines to the open chat without asking the model, e.g. a change made in Settings and what it means now. */
   addNotes: (lines: Pick<AgentMessage, "role" | "content" | "note">[]) => void
+  /** Adds messages to a chat by id without asking the model, making the chat if it is new. A Marketing run writes itself down this way. */
+  appendToConversation: (id: string, title: string, lines: Omit<AgentMessage, "id">[], context?: AgentChatContext) => void
 }
 
 const AgentContext = createContext<AgentContextValue | null>(null)
@@ -484,6 +489,31 @@ export function AgentProvider({
     rememberConversation({ id: conversationId, title: existing?.title ?? automationContext?.title ?? NEW_CHAT_TITLE, messages: next, ...(context ? { context } : {}) })
   }, [activeConversationId, conversations, messages, rememberConversation, user?.uid, automationContext])
 
+  // The latest chats and open chat, for writes that land while a step is still running.
+  const conversationsRef = useRef(conversations)
+  conversationsRef.current = conversations
+  const activeIdRef = useRef(activeConversationId)
+  activeIdRef.current = activeConversationId
+  const loadingRef = useRef(conversationsLoading)
+  loadingRef.current = conversationsLoading
+
+  const appendToConversation = useCallback((id: string, title: string, lines: Omit<AgentMessage, "id">[], context?: AgentChatContext) => {
+    if (!id || !lines.length || !user?.uid) return
+    const existing = conversationsRef.current.find((conversation) => conversation.id === id)
+    // An older chat that hasn't loaded yet would be overwritten; only a new chat (with its context) can start before then.
+    if (!existing && loadingRef.current && !context) return
+    const chatContext = context ?? existing?.context
+    const updated: AgentConversation = {
+      id,
+      title: existing?.title ?? title,
+      messages: [...(existing?.messages ?? []), ...lines.map((line) => ({ ...line, id: messageId(nextId) }))],
+      ...(chatContext ? { context: chatContext } : {}),
+    }
+    conversationsRef.current = [updated, ...conversationsRef.current.filter((conversation) => conversation.id !== id)]
+    if (activeIdRef.current === id) setMessages(updated.messages)
+    rememberConversation(updated)
+  }, [rememberConversation, user?.uid])
+
   const rateResponse = useCallback((messageId: string, feedback: AgentMessage["feedback"] | null) => {
     if (!activeConversationId || sending) return
     const conversation = conversations.find((item) => item.id === activeConversationId)
@@ -556,8 +586,8 @@ export function AgentProvider({
   }, [automationContext, documentContext, invoiceContext, conversations, activeConversationId])
 
   const value = useMemo(
-    () => ({ open, setOpen, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, rateResponse, reset, selectConversation, deleteConversations, conversationContext, setItemContext, renameConversation, addNotes }),
-    [open, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, rateResponse, reset, selectConversation, deleteConversations, conversationContext, renameConversation, addNotes],
+    () => ({ open, setOpen, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, rateResponse, reset, selectConversation, deleteConversations, conversationContext, setItemContext, renameConversation, addNotes, appendToConversation }),
+    [open, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, rateResponse, reset, selectConversation, deleteConversations, conversationContext, renameConversation, addNotes, appendToConversation],
   )
 
   return <AgentContext.Provider value={value}>{children}</AgentContext.Provider>

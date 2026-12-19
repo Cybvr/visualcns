@@ -5,6 +5,7 @@ import Link from "next/link"
 import { ArrowUp, Check, ChevronDown, Copy, Ellipsis, FileText, ListChecks, Loader2, Megaphone, MessageSquare, Mic, Plus, Receipt, RotateCcw, SlidersHorizontal, ThumbsDown, ThumbsUp, UploadCloud, X } from "lucide-react"
 import { toast } from "sonner"
 
+import { useOptionalAgent } from "@/components/agent/agent-context"
 import type { AgentArtifact, AgentConversation, AgentFile, AgentForm, AgentMarketingRun, AgentMention, AgentMessage, AgentPlan } from "@/components/agent/agent-context"
 import { useOptionalCompanyPage } from "@/components/company/company-page-context"
 import { FLOW_STEPS } from "@/lib/marketing-flow"
@@ -347,6 +348,8 @@ function AgentPlanCard({ plan, active, disabled, onSubmit }: { plan: AgentPlan; 
  */
 function MarketingRunCard({ run, active }: { run: AgentMarketingRun; active: boolean }) {
   const page = useOptionalCompanyPage()
+  // The run writes its steps into this chat.
+  const chat = useOptionalAgent()?.activeConversationId
   const host = run.website.replace(/^https?:\/\//, "").replace(/\/.*$/, "")
   return (
     <div className="mt-3 w-full rounded-[16px] border border-border bg-card p-4">
@@ -366,7 +369,7 @@ function MarketingRunCard({ run, active }: { run: AgentMarketingRun; active: boo
         <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
           <span className="mr-auto text-xs text-muted-foreground">Uses one Marketing run. Or type a different website.</span>
           <Button asChild size="sm">
-            <Link href={page.sectionHref("marketing", { run: run.website })}>Start</Link>
+            <Link href={page.sectionHref("marketing", chat ? { run: run.website, chat } : { run: run.website })}>Start</Link>
           </Button>
         </div>
       )}
@@ -432,8 +435,8 @@ function timeAgo(ms?: number) {
 /** A recent chat as a card, like a document card: a tinted tile, the title, and what it was about. */
 function RecentChatCard({ conversation, onOpen }: { conversation: AgentConversation; onOpen: () => void }) {
   const kind = conversation.context?.kind
-  const Icon = kind === "invoice" ? Receipt : kind === "document" ? FileText : MessageSquare
-  const label = kind === "invoice" ? "Invoice" : kind === "document" ? "Document" : "Chat"
+  const Icon = kind === "invoice" ? Receipt : kind === "document" ? FileText : kind === "marketing" ? Megaphone : MessageSquare
+  const label = kind === "invoice" ? "Invoice" : kind === "document" ? "Document" : kind === "marketing" ? "Marketing" : "Chat"
   const tile = kind === "invoice" ? "bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400" : kind === "document" ? "bg-blue-100 text-blue-600 dark:bg-blue-950 dark:text-blue-400" : "bg-violet-100 text-violet-600 dark:bg-violet-950 dark:text-violet-400"
   const when = timeAgo(conversation.updatedAt)
   return (
@@ -1091,6 +1094,11 @@ export function AgentChat({
                   )}
                   {message.marketingRun && (
                     <MarketingRunCard run={message.marketingRun} active={messageIndex === messages.length - 1} />
+                  )}
+                  {message.link && (
+                    <Link href={message.link.href} className="mt-2 inline-flex h-8 items-center rounded-full border border-border bg-card px-3 text-sm text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
+                      {message.link.label}
+                    </Link>
                   )}
                   {message.artifacts?.length && onOpenArtifact ? (
                     <div className="mt-3 flex flex-col gap-2">

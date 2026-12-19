@@ -7,6 +7,8 @@ import { ArrowRight, Check, ChevronDown, Loader2, RotateCcw } from "lucide-react
 import { Card, NOTHING_FOUND, StepBody, StepCounts, has, isGated, readGuestRun, saveGuestRun, useFlow } from "@/components/company/sections/marketing-flow"
 import { MarketingResults } from "@/components/company/sections/marketing-results"
 import { MarketingIntro } from "@/components/marketing/marketing-intro"
+import { useOptionalAgent } from "@/components/agent/agent-context"
+import { useOptionalCompanyPage } from "@/components/company/company-page-context"
 import { Button } from "@/components/ui/button"
 import { FLOW_STEPS, hostOf, type FlowState, type FlowStep } from "@/lib/marketing-flow"
 import { cn } from "@/lib/utils"
@@ -23,6 +25,29 @@ export default function MarketingPage() {
 /** Every step has run or been skipped. Emptying a list afterwards doesn't undo that. */
 const isComplete = (flow: FlowState) => FLOW_STEPS.every((step) => Boolean(flow[step.key]))
 
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+const names = (list: string[]) => list.slice(0, 3).join(", ") + (list.length > 3 ? ` and ${list.length - 3} more` : "")
+
+/** What a finished step found or wrote, as one line in the run's Gaia chat. */
+function stepLine(step: FlowStep, flow: FlowState): string {
+  if (flow.skipped?.includes(step)) return `Skipped ${FLOW_STEPS.find((item) => item.key === step)?.title.toLowerCase()}.`
+  switch (step) {
+    case "research": return flow.research ? `Read ${flow.research.name}: ${flow.research.summary}` : "Read your website."
+    case "competitors": {
+      const list = flow.competitors?.competitors ?? []
+      return list.length ? `Found ${count(list.length, "rival", "rivals")}: ${names(list.map((item) => item.name))}.` : "Found no rivals."
+    }
+    case "audiences": {
+      const list = flow.audiences ?? []
+      return list.length ? `Found ${count(list.length, "audience", "audiences")}: ${names(list.map((item) => item.name))}.` : "Found no audiences."
+    }
+    case "customers": return `Found ${count(flow.customers?.length ?? 0, "company", "companies")} and ${count(flow.people?.length ?? 0, "person", "people")} to reach.`
+    case "emails": return `Wrote ${count(flow.emails?.length ?? 0, "email", "emails")}.`
+    case "social": return `Wrote ${count(flow.social?.posts.length ?? 0, "post", "posts")}.`
+    case "ads": return `Wrote ${count(flow.ads?.length ?? 0, "ad", "ads")}.`
+  }
+}
+
 function MarketingFlow() {
   const { flow, error: loadError, signedOut, api, set: setFlow, act, source, website: companyWebsite } = useFlow()
   const [running, setRunning] = useState<FlowStep | null>(null)
@@ -35,6 +60,34 @@ function MarketingFlow() {
   const router = useRouter()
   const pathname = usePathname()
   const startedFromChat = useRef("")
+
+  // Each run is a Gaia chat: the website first, then one line per step. Started from a chat, it writes into that chat.
+  const gaia = useOptionalAgent()
+  const page = useOptionalCompanyPage()
+  const companyId = page?.company.id ?? ""
+  const marketingHref = page ? page.sectionHref("marketing") : ""
+  const chatParam = useSearchParams().get("chat")?.trim() ?? ""
+  const chatId = useRef("")
+  const savedChat = gaia?.conversations.find((chat) => chat.id === chatId.current)
+    ?? gaia?.conversations.find((chat) => chat.context?.kind === "marketing" && chat.context.id === companyId)
+  function newChat(site: string) {
+    if (!gaia || !companyId) return
+    const host = hostOf(site) || site
+    chatId.current = chatParam || (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `marketing-${Date.now()}`)
+    gaia.appendToConversation(chatId.current, `Marketing for ${host}`, [{ role: "user", content: `Run marketing for ${host}` }], chatParam ? undefined : { kind: "marketing", id: companyId, title: host })
+  }
+  function logToChat(content: string) {
+    if (!gaia || !companyId) return
+    if (!chatId.current) chatId.current = savedChat?.id ?? ""
+    if (!chatId.current) return
+    gaia.appendToConversation(chatId.current, "Marketing", [{ role: "assistant", content, ...(marketingHref ? { link: { label: "Open in Marketing", href: marketingHref } } : {}) }])
+  }
+  function viewChat() {
+    const id = chatId.current || savedChat?.id
+    if (!gaia || !id) return
+    gaia.selectConversation(id)
+    gaia.setOpen(true)
+  }
 
   // Once loaded: the saved website, and the step to show open.
   const loaded = Boolean(flow)
@@ -81,6 +134,7 @@ function MarketingFlow() {
     setFailed(null)
     setJustFinished(false)
     const startIndex = FLOW_STEPS.findIndex((step) => step.key === start)
+    if (start === "research" && site) newChat(site)
     for (const { key } of FLOW_STEPS.slice(startIndex)) {
       setRunning(key)
       // Two tries. Plan, setup and input problems (4xx, 503) don't get better with a second try.
@@ -89,6 +143,7 @@ function MarketingFlow() {
           const { flow: next } = await api({ action: "run", step: key, ...(key === "research" && site ? { website: site } : {}) })
           setFlow(next)
           setOpen(key)
+          logToChat(stepLine(key, next))
           break
         } catch (error) {
           if (isGated(error)) {
@@ -99,7 +154,9 @@ function MarketingFlow() {
           const status = (error as { status?: number }).status
           const retry = attempt < 2 && (status === undefined || status === 502)
           if (retry) continue
-          setFailed({ step: key, message: status === undefined ? "Network error." : error instanceof Error ? error.message : "That step didn't finish." })
+          const message = status === undefined ? "Network error." : error instanceof Error ? error.message : "That step didn't finish."
+          setFailed({ step: key, message })
+          logToChat(`Couldn't finish ${FLOW_STEPS.find((item) => item.key === key)?.title.toLowerCase()}: ${message}`)
           setRunning(null)
           return
         }
@@ -113,7 +170,9 @@ function MarketingFlow() {
   async function skip(step: FlowStep) {
     setFailed(null)
     try {
-      setFlow((await api({ action: "skip", step })).flow)
+      const { flow: next } = await api({ action: "skip", step })
+      setFlow(next)
+      logToChat(stepLine(step, next))
     } catch (error) {
       if (isGated(error)) return
       setFailed({ step, message: error instanceof Error ? error.message : "Couldn't skip that step." })
@@ -141,6 +200,8 @@ function MarketingFlow() {
 
   if (isComplete(flow) && !running) {
     return (
+      <>
+      {savedChat && gaia && <ViewChatButton onClick={viewChat} />}
       <MarketingResults
         flow={flow}
         act={act}
@@ -149,6 +210,7 @@ function MarketingFlow() {
         onRunAgain={() => { setOpen(null); void runFrom("research", flow.website) }}
         onRetry={() => { if (failed) void runFrom(failed.step, flow.website) }}
       />
+      </>
     )
   }
 
@@ -173,6 +235,7 @@ function MarketingFlow() {
             {" · "}
             {running ? `Step ${FLOW_STEPS.findIndex((step) => step.key === running) + 1} of ${FLOW_STEPS.length}` : `${done}/${FLOW_STEPS.length}`}
           </p>
+          {(savedChat || chatId.current) && gaia && <ViewChatButton onClick={viewChat} inline />}
         </div>
       )}
 
@@ -244,3 +307,12 @@ function MarketingFlow() {
   )
 }
 
+
+/** Opens the Gaia chat this run was written into. */
+function ViewChatButton({ onClick, inline = false }: { onClick: () => void; inline?: boolean }) {
+  return (
+    <div className={cn(!inline && "mx-auto mt-5 flex w-full max-w-3xl justify-end")}>
+      <Button type="button" variant="outline" size="sm" onClick={onClick}>View conversation</Button>
+    </div>
+  )
+}
