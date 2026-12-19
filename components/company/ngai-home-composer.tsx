@@ -75,7 +75,8 @@ export function NgaiHomeComposer() {
 
   // What needs doing: open tasks (soonest due first) and unpaid invoices (overdue first).
   const openTasks = tasks
-    .filter((task) => task.status !== "done")
+    // Leave out private reminders and the tasks made to track invoices or contracts.
+    .filter((task) => task.status !== "done" && !task.reminder && !task.sourceKind)
     .sort((a, b) => (a.dueDate || "9999").localeCompare(b.dueDate || "9999"))
   const openInvoices = invoices
     .filter(invoiceIsOpen)
@@ -91,7 +92,7 @@ export function NgaiHomeComposer() {
 
       <div className="mt-8 space-y-4">
         {openTasks.length > 0 && (
-          <HomeActionCard verb="Complete" rest={`${openTasks.length} ${openTasks.length === 1 ? "task" : "tasks"}`} action={<HomeViewAll href={sectionHref("tasks")} />}>
+          <HomeActionCard verb="Tasks" action={<HomeViewAll href={sectionHref("tasks")} />}>
             {openTasks.slice(0, 3).map((task) => (
               <HomeActionRow
                 key={task.id}
