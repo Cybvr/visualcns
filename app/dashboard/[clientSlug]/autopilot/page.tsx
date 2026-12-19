@@ -115,7 +115,8 @@ export default function AutopilotPage() {
     if (patch.title) void admin?.reload()
   }
 
-  const [tab, setTab] = useState<(typeof TABS)[number][0]>("automations")
+  // ?tab=templates opens straight on that tab, as Recommended's View all on Home does.
+  const [tab, setTab] = useState<(typeof TABS)[number][0]>(() => TABS.find(([key]) => key === searchParams.get("tab"))?.[0] ?? "automations")
   const [stateFilter, setStateFilter] = useState<AutomationState | "all">("all")
   const shownProjects = stateFilter === "all" ? projects : projects.filter((project) => automationState(project) === stateFilter)
   const tabCounts: Record<(typeof TABS)[number][0], number> = {
