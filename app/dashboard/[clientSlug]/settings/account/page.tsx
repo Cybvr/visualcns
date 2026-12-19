@@ -20,7 +20,7 @@ export default function CompanyAccountSettingsPage() {
         {user ? (
           <>
             <ProfileSettings showBackLink={false} embedded />
-            <h2 className="mt-7 text-lg font-semibold">Notifications</h2>
+            <h2 className="mt-2 px-4 text-base text-foreground">Notifications</h2>
             <MonthlyAnalyticsControl company={company} />
             <CompanyBookings companyId={company.id} canCancel />
           </>
