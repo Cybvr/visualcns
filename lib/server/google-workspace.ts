@@ -3,7 +3,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto"
 import { worksAt } from "@/lib/company-membership"
 import { adminServices } from "@/lib/firebase-admin"
 import { isGoogleWorkspaceService, type GoogleWorkspaceService } from "@/lib/google-workspace"
-import { exchangeCode, googleAuthUrlForScopes, googleMarketingConfig, googleUserEmail } from "@/lib/server/google-marketing"
+import { exchangeCode, googleAccessTokenFromRefreshToken, googleAuthUrlForScopes, googleMarketingConfig, googleUserEmail } from "@/lib/server/google-marketing"
 import { getCompanySecret, setCompanySecret } from "@/lib/server/platform-secrets"
 
 export const WORKSPACE_COOKIE_PATH = "/api/google/callback"
@@ -63,10 +63,19 @@ export function readWorkspaceState(value: string, cookie: string | undefined): S
 
 const secretName = (uid: string, service: GoogleWorkspaceService) => `GOOGLE_WORKSPACE_OAUTH_${service}_${uid}`
 
-export async function workspaceStatus(companyId: string, uid: string, service: GoogleWorkspaceService) {
+async function readWorkspaceConnection(companyId: string, uid: string, service: GoogleWorkspaceService) {
   const stored = await getCompanySecret(companyId, secretName(uid, service))
-  const connection = stored ? JSON.parse(stored) as Connection : null
+  return stored ? JSON.parse(stored) as Connection : null
+}
+
+export async function workspaceStatus(companyId: string, uid: string, service: GoogleWorkspaceService) {
+  const connection = await readWorkspaceConnection(companyId, uid, service)
   return { connected: Boolean(connection), email: connection?.email || "", configured: workspaceConfigured() }
+}
+
+export async function workspaceAccessToken(companyId: string, uid: string, service: GoogleWorkspaceService) {
+  const connection = await readWorkspaceConnection(companyId, uid, service)
+  return connection ? googleAccessTokenFromRefreshToken(connection.refreshToken) : null
 }
 
 export function disconnectWorkspace(companyId: string, uid: string, service: GoogleWorkspaceService) {

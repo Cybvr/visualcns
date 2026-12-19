@@ -112,7 +112,7 @@ export async function exchangeCode(code: string) {
   return { accessToken: tokens.access_token || "", refreshToken: tokens.refresh_token, scope: tokens.scope || "" }
 }
 
-async function accessTokenFrom(refreshToken: string) {
+export async function googleAccessTokenFromRefreshToken(refreshToken: string) {
   const config = googleMarketingConfig()
   const response = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
@@ -200,7 +200,7 @@ async function accessTokenFor(companyId: string, service: GoogleService) {
   const stored = (await readGoogleConnections(companyId))[service]
   const refreshToken = stored?.refreshToken ? decryptSecret(stored.refreshToken) : ""
   if (!refreshToken) throw new GoogleRefused("Not connected to Google yet.", 409)
-  return accessTokenFrom(refreshToken)
+  return googleAccessTokenFromRefreshToken(refreshToken)
 }
 
 // --- Account lists ------------------------------------------------------

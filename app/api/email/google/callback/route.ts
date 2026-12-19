@@ -54,7 +54,7 @@ export async function GET(request: Request) {
       body: new URLSearchParams({ code, client_id: config.clientId, client_secret: config.clientSecret, redirect_uri: config.redirectUri, grant_type: "authorization_code" }),
       cache: "no-store",
     })
-    const tokens = await tokenResponse.json().catch(() => ({})) as { refresh_token?: string; scope?: string; error_description?: string; error?: string }
+    const tokens = await tokenResponse.json().catch(() => ({})) as { refresh_token?: string; scope?: string; id_token?: string; error_description?: string; error?: string }
     if (!tokenResponse.ok || !tokens.refresh_token) throw new Error(tokens.error_description || tokens.error || "Google did not return a refresh token.")
     const companyId = decoded.companyId?.trim() || ""
     const writeSecret = (name: string, value: string) => companyId
@@ -63,8 +63,12 @@ export async function GET(request: Request) {
     await writeSecret("GMAIL_REFRESH_TOKEN", tokens.refresh_token)
     const grantedScopes = (tokens.scope || "").split(/\s+/)
     await writeSecret("GOOGLE_CALENDAR_CONNECTED", String(grantedScopes.includes(GOOGLE_CALENDAR_EVENTS_SCOPE)))
-    const profile = await gmailProfile(companyId || undefined)
-    await writeSecret("GMAIL_CONNECTED_EMAIL", profile?.emailAddress || "info@visualcns.com")
+    // Company connections can't read the Gmail profile; the sign-in token (straight from Google) carries the address.
+    const tokenEmail = (() => {
+      try { return String(JSON.parse(Buffer.from((tokens.id_token || "").split(".")[1] || "", "base64url").toString("utf8")).email || "") } catch { return "" }
+    })()
+    const connectedEmail = companyId ? tokenEmail : (await gmailProfile())?.emailAddress || tokenEmail
+    await writeSecret("GMAIL_CONNECTED_EMAIL", connectedEmail || "info@visualcns.com")
     await writeSecret("GMAIL_CONNECTED_AT", new Date().toISOString())
     return redirect(request, "connected", undefined, returnTo)
   } catch (error) {

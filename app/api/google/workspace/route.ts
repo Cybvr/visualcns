@@ -22,7 +22,11 @@ async function route(request: NextRequest) {
     if (!workspaceConfigured()) {
       return NextResponse.json({ error: "Google Workspace setup is incomplete on our side." }, { status: 503 })
     }
-    const returnTo = `${request.nextUrl.origin}/dashboard/${encodeURIComponent(typeof org.slug === "string" && org.slug ? org.slug : companyId)}/plugins`
+    const companyPath = `/dashboard/${encodeURIComponent(typeof org.slug === "string" && org.slug ? org.slug : companyId)}`
+    const initialPath = typeof input.returnTo === "string" ? input.returnTo : ""
+    const returnPath = service === "drive" && initialPath.endsWith("/finance/documents") ? "/finance/documents"
+      : service === "calendar" && initialPath.endsWith("/plugins/calendar") ? "/plugins/calendar" : "/plugins"
+    const returnTo = `${request.nextUrl.origin}${companyPath}${returnPath}`
     const { url, state } = workspaceAuthorization({ uid, companyId, service, returnTo })
     const response = NextResponse.json({ url })
     response.cookies.set(WORKSPACE_STATE_COOKIE, state, {

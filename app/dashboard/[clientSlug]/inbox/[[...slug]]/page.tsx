@@ -14,12 +14,13 @@ export default function CompanyInboxPage() {
   const { company, mode } = useCompanyPage()
   // On the dashboard the folder is the URL; the admin tabs view keeps it in state.
   const segment = params?.slug
-  const [folder = "inbox", messageId] = Array.isArray(segment) ? segment : []
-  const tab = folder === "sent" ? "messages" : folder
+  // No company inbox (send-only Google connections), so the base and old inbox links open Sent.
+  const [folder = "sent", messageId] = Array.isArray(segment) ? segment : []
+  const tab = folder === "sent" || folder === "inbox" || folder === "updates" ? "messages" : folder
   const companyPath = `/dashboard/${encodeURIComponent(company.slug || company.id)}`
   return (
     <EmailWorkspace
-      initialTab={FOLDERS.includes(tab as EmailTab) ? (tab as EmailTab) : "inbox"}
+      initialTab={FOLDERS.includes(tab as EmailTab) ? (tab as EmailTab) : "messages"}
       initialMessageId={messageId ? decodeURIComponent(messageId) : undefined}
       companyScope={{
         id: company.id,

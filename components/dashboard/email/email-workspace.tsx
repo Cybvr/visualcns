@@ -618,7 +618,8 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
         ? templateFilterBar
         : listFilterBar
   const EMAIL_FOLDERS: { key: EmailTab; label: string; icon: typeof Inbox; count: () => number }[] = [
-    { key: "inbox", label: "Inbox", icon: Inbox, count: () => unreadReceivedCount },
+    // Companies have no inbox: their Google connection is send-only.
+    ...(companyScope ? [] : [{ key: "inbox" as EmailTab, label: "Inbox", icon: Inbox, count: () => unreadReceivedCount }]),
     ...(inboxSource === "gmail" ? [{ key: "updates" as EmailTab, label: "Updates", icon: Mail, count: () => unreadUpdateCount }] : []),
     { key: "drafts", label: "Drafts", icon: FileText, count: () => drafts.length },
     { key: "messages", label: "Sent", icon: Send, count: () => messages.length },

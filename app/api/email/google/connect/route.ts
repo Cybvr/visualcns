@@ -2,7 +2,7 @@ import { createHmac, randomBytes } from "node:crypto"
 import { NextResponse } from "next/server"
 
 import { adminServices } from "@/lib/firebase-admin"
-import { googleOAuthConfig, GOOGLE_GMAIL_SCOPES } from "@/lib/server/google-gmail"
+import { googleOAuthConfig, GOOGLE_COMPANY_GMAIL_SCOPES, GOOGLE_GMAIL_SCOPES } from "@/lib/server/google-gmail"
 import { worksAt } from "@/lib/company-membership"
 
 const STATE_COOKIE = "visualhq-google-oauth-state"
@@ -67,7 +67,7 @@ export async function GET(request: Request) {
     url.searchParams.set("access_type", "offline")
     url.searchParams.set("prompt", "consent")
     url.searchParams.set("include_granted_scopes", "true")
-    url.searchParams.set("scope", GOOGLE_GMAIL_SCOPES.join(" "))
+    url.searchParams.set("scope", (companyId ? GOOGLE_COMPANY_GMAIL_SCOPES : GOOGLE_GMAIL_SCOPES).join(" "))
     url.searchParams.set("state", state)
 
     const response = NextResponse.json({ url: url.toString() })

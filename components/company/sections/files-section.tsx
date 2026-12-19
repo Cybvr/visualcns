@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { useAuth } from "@/components/auth-provider"
 import type { ExtraDocumentEntry } from "@/components/company/company-documents"
 import { useCompanyPage } from "@/components/company/company-page-context"
+import { usePluginConnection } from "@/components/company/use-plugin-connection"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { VideoThumbnail } from "@/components/ui/video-thumbnail"
 import { deleteCampaignCreative, watchCompanyCampaignCreatives, type CampaignCreative } from "@/lib/campaign-creatives"
@@ -27,11 +28,15 @@ function fileKind(file: { type?: string }): keyof typeof KIND_ICON {
 export function useCompanyFiles(
   /** Links already shown elsewhere in the same list, e.g. as campaign media, so they aren't listed twice. */
   hideUrls?: Set<string>,
+  includeGoogleDrive = false,
 ): { entries: ExtraDocumentEntry[]; addItem: ReactNode; dialogs: ReactNode; upload: () => void } {
   const { user } = useAuth()
-  const { company, isAdmin } = useCompanyPage()
+  const { company, isAdmin, canSeeVisitors } = useCompanyPage()
+  const driveEnabled = includeGoogleDrive && canSeeVisitors
+  const { connect, connecting } = usePluginConnection("drive", driveEnabled ? company.id : undefined)
   const [files, setFiles] = useState<SharedDocument[]>([])
   const [uploading, setUploading] = useState(false)
+  const [importing, setImporting] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
   const load = useCallback(async () => {
@@ -82,6 +87,31 @@ export function useCompanyFiles(
     await load()
   }
 
+  async function importFromDrive() {
+    if (!user || importing || uploading || connecting) return
+    setImporting(true)
+    try {
+      const params = new URLSearchParams({ companyId: company.id })
+      const response = await fetch(`/api/google/workspace/drive?${params}`, {
+        headers: { Authorization: `Bearer ${await user.getIdToken()}` },
+        cache: "no-store",
+      })
+      const data = await response.json()
+      if (!response.ok) {
+        if (data.connect || data.reconnect) return await connect()
+        throw new Error(data.error || "Couldn’t open Google Drive. Try again.")
+      }
+      const { pickDriveFile, downloadDriveFile } = await import("@/components/company/google-drive-picker")
+      const id = await pickDriveFile(data)
+      if (!id) return
+      await uploadFiles([await downloadDriveFile(id, data.token, CLIENT_FILE_MAX_BYTES)])
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn’t import the file. Try again.")
+    } finally {
+      setImporting(false)
+    }
+  }
+
   const entries: ExtraDocumentEntry[] = files.filter((file) => !hideUrls?.has(file.url)).map((file) => {
     const Icon = KIND_ICON[fileKind(file)]
     const canDelete = isAdmin || (Boolean(user) && file.uploadedBy === user?.uid)
@@ -113,7 +143,14 @@ export function useCompanyFiles(
     }
   })
 
-  const addItem = user ? <DropdownMenuItem disabled={uploading} onSelect={upload}>Upload files</DropdownMenuItem> : null
+  const addItem = user ? <>
+    <DropdownMenuItem disabled={uploading || importing} onSelect={upload}>Upload files</DropdownMenuItem>
+    {driveEnabled && (
+      <DropdownMenuItem disabled={uploading || importing || connecting} onSelect={() => void importFromDrive()}>
+        {importing ? "Importing…" : "Import from Google Drive"}
+      </DropdownMenuItem>
+    )}
+  </> : null
 
   const dialogs = user ? (
     <input

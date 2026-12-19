@@ -46,7 +46,7 @@ export function DocumentsSection({ view = "documents" }: { view?: "documents" | 
   // Every campaign's media sits in the Drive too.
   const campaignMedia = useCompanyCampaignMedia()
   // Uploaded files sit in the same list too, and open in a new tab.
-  const files = useCompanyFiles(campaignMedia.urls)
+  const files = useCompanyFiles(campaignMedia.urls, !assets && !artifacts)
   // Images and videos open full size in the lightbox, with arrows between them.
   const [lightboxId, setLightboxId] = useState<string | null>(null)
   const withLightbox = (entries: ExtraDocumentEntry[]) => entries.map((entry) => entry.lightbox ? { ...entry, actions: { ...entry.actions, onOpen: () => setLightboxId(entry.key) } } : entry)

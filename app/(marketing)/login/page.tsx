@@ -53,14 +53,18 @@ export default function LoginPage() {
     const needsWorkspaceSelection = Boolean(
       user &&
       appUser &&
-      (!appUser.role || (
-        !visitorLogin &&
-        appUser.role === "admin" &&
-        appUser.companyId === user.uid &&
-        appUser.welcomeEmailPending
-      )),
+      !visitorLogin &&
+      appUser.role === "admin" &&
+      appUser.companyId === user.uid &&
+      appUser.welcomeEmailPending,
     )
     if (loading || action || !user || needsWorkspaceSelection) return
+
+    // No business on this login yet: setup lists any team they were added to, else asks for a company name.
+    if (appUser && !appUser.role && !appUser.companyId) {
+      router.replace("/onboarding")
+      return
+    }
 
     const requested = safeReturnTo(new URLSearchParams(window.location.search).get("next"))
     if (requested === "/admin/visitors" && !appUser) return
@@ -98,7 +102,8 @@ export default function LoginPage() {
       return
     }
     if (!appUser?.companyId) {
-      if (appUser?.role) router.replace("/onboarding?mode=add-company")
+      // No company yet (new, or removed from one): setup checks for teams they were added to first.
+      router.replace(appUser?.role ? "/onboarding?mode=add-company" : "/onboarding")
       return
     }
 

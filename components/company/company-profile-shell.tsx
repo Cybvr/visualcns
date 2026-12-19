@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType, type CSSProperties, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, Inbox as InboxIcon, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
+import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
 
 import { CompanyGaiaProvider } from "@/components/agent/ngai"
 import { SchedulesMark, ContactsMark, EcommerceMark, FinanceMark, InboxMark, MarketingMark, PluginsMark, SitesMark } from "@/components/brand/product-marks"
@@ -157,8 +157,8 @@ function MenuGroup({ icon: Icon, label, items, active }: {
 }
 
 /** The Inbox's folders, each at /dashboard/{company}/inbox/{folder}. */
+// No Inbox folder: company Google connections can send but not read mail (reading needs Google's paid audit).
 const INBOX_FOLDERS = [
-  { key: "inbox", label: "Inbox", icon: InboxIcon },
   { key: "drafts", label: "Drafts", icon: FileText },
   { key: "sent", label: "Sent", icon: Send },
   { key: "templates", label: "Templates", icon: LayoutTemplate },
@@ -334,8 +334,8 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
     }
     if (section === "email") {
       const inboxBase = sectionHref("email")
-      const folder = inboxBase && pathname.startsWith(`${inboxBase}/`) ? pathname.slice(inboxBase.length + 1).split("/")[0] : "inbox"
-      return INBOX_FOLDERS.map((entry) => ({ key: entry.key, label: entry.label, href: entry.key === "inbox" ? inboxBase : `${inboxBase}/${entry.key}`, icon: entry.icon, active: entry.key === folder }))
+      const folder = inboxBase && pathname.startsWith(`${inboxBase}/`) ? pathname.slice(inboxBase.length + 1).split("/")[0] : "sent"
+      return INBOX_FOLDERS.map((entry) => ({ key: entry.key, label: entry.label, href: `${inboxBase}/${entry.key}`, icon: entry.icon, active: entry.key === folder }))
     }
     return (breadcrumbGroup?.items ?? [])
       .filter((entry) => entry.key !== "storefront" && sidebarSections.some((s) => s.key === entry.key))
@@ -403,9 +403,9 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
     // Inbox opens to its folders, like the other groups, rather than taking over the sidebar.
     if (item.key === "email") {
       const inboxBase = sectionHref("email")
-      const folder = inboxBase && pathname.startsWith(`${inboxBase}/`) ? pathname.slice(inboxBase.length + 1).split("/")[0] : "inbox"
-      const folders = INBOX_FOLDERS.map((entry): MenuGroupItem => ({ key: entry.key, label: entry.label, icon: entry.icon, href: entry.key === "inbox" ? inboxBase : `${inboxBase}/${entry.key}` }))
-      return <MenuGroup key="email" icon={InboxMark} label="Inbox" items={folders} active={onPage && section === "email" ? folder : null} />
+      const folder = inboxBase && pathname.startsWith(`${inboxBase}/`) ? pathname.slice(inboxBase.length + 1).split("/")[0] : "sent"
+      const folders = INBOX_FOLDERS.map((entry): MenuGroupItem => ({ key: entry.key, label: entry.label, icon: entry.icon, href: `${inboxBase}/${entry.key}` }))
+      return <MenuGroup key="email" icon={InboxMark} label="Email" items={folders} active={onPage && section === "email" ? folder : null} />
     }
     const group = groupOf(item.key)
     if (group) {

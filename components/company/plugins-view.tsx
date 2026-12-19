@@ -42,7 +42,6 @@ export function PluginsView() {
       ))}
       <PluginSlotsContext.Provider value={targets}>
         <GoogleWebsitePlugin service="ga4" />
-        <GoogleWebsitePlugin service="searchConsole" />
         {/* The mailbox, Google listing and social accounts are for the company's own people and VisualCNS. */}
         {canSeeVisitors && <>
           <GmailPlugin />

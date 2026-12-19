@@ -156,6 +156,8 @@ export async function GET(request: Request) {
   if (!emailId) {
     if (companyId) {
       if (!gmailConnected) return NextResponse.json({ data: [], source: "other", hasMore: false, canConnectGmail: true })
+      // Company Google connections are send-only (no inbox reading), so there's no Gmail inbox to list.
+      if (companyId) return NextResponse.json({ data: [], source: "other", hasMore: false })
       try {
         const gmail = await listGmailInbox(companyId, labelId || undefined)
         return NextResponse.json({ data: gmail.data, source: "gmail", hasMore: gmail.hasMore, partial: gmail.partial, warning: gmail.warning })

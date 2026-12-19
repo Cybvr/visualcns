@@ -18,6 +18,8 @@ export async function GET(request: Request) {
 
   const connected = await hasStoredGmailConnection(companyId || undefined)
   if (!connected) return NextResponse.json({ connected: false, labels: [] })
+  // Company Google connections are send-only, so they have no Gmail labels to read.
+  if (companyId) return NextResponse.json({ connected: true, labels: [] })
 
   try {
     const allLabels = await listGmailLabels(companyId || undefined)

@@ -128,7 +128,7 @@ async function validateStaffBooking(caller: Caller, input: Input, current?: Cale
     timeZone,
     location: input.location === undefined ? current?.location || "" : clean(input.location, 200),
     meetingUrl: input.meetingUrl === undefined ? current?.meetingUrl || "" : meetingUrl,
-    staffNotes: input.staffNotes === undefined ? current?.staffNotes || "" : clean(input.staffNotes, 2000),
+    staffNotes: input.staffNotes === undefined || !isStaff(caller) ? current?.staffNotes || "" : clean(input.staffNotes, 2000),
     status: input.status === "completed" ? "completed" : "scheduled",
     createdBy: current?.createdBy || caller.uid,
     createdAt: current?.createdAt || now,
@@ -163,7 +163,6 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const caller = await getCaller(request)
-    if (!isStaff(caller)) throw new Refused("Only staff can create bookings.")
     const input = (await request.json().catch(() => ({}))) as Input
     const booking = await validateStaffBooking(caller, input)
     const ref = await caller.db.collection("calendarBookings").add(booking)
@@ -181,12 +180,13 @@ export async function POST(request: NextRequest) {
         savedBooking = { ...savedBooking, ...providerFields }
         if (!savedBooking.meetingUrl) warning = "The booking was saved, but Google hasn’t returned its Meet link yet."
       } else if (!savedBooking.meetingUrl) {
-        warning = "The booking was saved. Reconnect Google in Settings → Integrations to add Meet links automatically."
+        warning = "The booking was saved. Connect Google Calendar in Plugins to add Meet links automatically."
       }
     } catch (error) {
       console.error("Google Calendar booking sync failed", error)
-      warning = "The booking was saved, but Google Calendar couldn’t create its event. Check Settings → Integrations."
+      warning = "The booking was saved, but Google Calendar couldn’t create its event. Check the Google Calendar plugin."
     }
+    if (!isStaff(caller)) savedBooking = { ...savedBooking, staffNotes: undefined }
     return json({ booking: savedBooking, ...(warning ? { warning } : {}) })
   } catch (error) {
     return failure(error)
@@ -204,22 +204,6 @@ export async function PATCH(request: NextRequest) {
     const current = snapshot.exists ? await serialize(snapshot, true, true) : null
     if (!current || (!isStaff(caller) && !worksAt(caller.data, current.companyId))) throw new Refused("That booking couldn’t be found.", 404)
 
-    if (!isStaff(caller)) {
-      if (input.status !== "cancelled") throw new Refused("Companies can only cancel bookings.", 403)
-      await companyFor(caller, current.companyId)
-      if (current.status !== "scheduled" || Date.parse(current.startsAt) <= Date.now()) {
-        throw new Refused("Only upcoming bookings can be cancelled.", 409)
-      }
-      const cancelledAt = new Date().toISOString()
-      await ref.update({ status: "cancelled", cancelledAt, updatedAt: cancelledAt })
-      let warning = ""
-      try { await deleteGoogleBookingEvent(current.googleCalendarEventId || "") } catch (error) {
-        console.error("Google Calendar booking cancellation failed", error)
-        warning = "The booking was cancelled here, but its Google Calendar event could not be removed."
-      }
-      return json({ booking: { ...current, status: "cancelled", cancelledAt, updatedAt: cancelledAt, staffNotes: undefined }, ...(warning ? { warning } : {}) })
-    }
-
     const booking = await validateStaffBooking(caller, input, current)
     const status = input.status === "cancelled" ? "cancelled" : booking.status
     const patch = { ...booking, status, ...(status === "cancelled" ? { cancelledAt: new Date().toISOString() } : { cancelledAt: "" }) }
@@ -227,7 +211,7 @@ export async function PATCH(request: NextRequest) {
     let savedBooking: CalendarBooking = { ...current, ...patch, id }
     let warning = ""
     if (status === "cancelled") {
-      try { await deleteGoogleBookingEvent(current.googleCalendarEventId || "") } catch (error) {
+      try { await deleteGoogleBookingEvent(current.googleCalendarEventId || "", current.companyId) } catch (error) {
         console.error("Google Calendar booking cancellation failed", error)
         warning = "The booking was cancelled here, but its Google Calendar event could not be removed."
       }
@@ -244,13 +228,14 @@ export async function PATCH(request: NextRequest) {
           savedBooking = { ...savedBooking, ...providerFields }
           if (!savedBooking.meetingUrl) warning = "The booking was saved, but Google hasn’t returned its Meet link yet."
         } else if (!savedBooking.meetingUrl && !current.googleCalendarEventId) {
-          warning = "The booking was saved. Reconnect Google in Settings → Integrations to add Meet links automatically."
+          warning = "The booking was saved. Connect Google Calendar in Plugins to add Meet links automatically."
         }
       } catch (error) {
         console.error("Google Calendar booking sync failed", error)
-        warning = "The booking was saved, but Google Calendar couldn’t update its event. Check Settings → Integrations."
+        warning = "The booking was saved, but Google Calendar couldn’t update its event. Check the Google Calendar plugin."
       }
     }
+    if (!isStaff(caller)) savedBooking = { ...savedBooking, staffNotes: undefined }
     return json({ booking: savedBooking, ...(warning ? { warning } : {}) })
   } catch (error) {
     return failure(error)

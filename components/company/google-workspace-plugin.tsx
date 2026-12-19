@@ -1,12 +1,14 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
+import Link from "next/link"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { ConnectButton, DisconnectDialog, PluginError, PluginLoading, PluginRow } from "@/components/company/plugin-row"
 import { usePluginConnection } from "@/components/company/use-plugin-connection"
+import { Button } from "@/components/ui/button"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { PLUGINS } from "@/lib/plugins"
 import type { GoogleWorkspaceService } from "@/lib/google-workspace"
@@ -14,7 +16,7 @@ import type { GoogleWorkspaceService } from "@/lib/google-workspace"
 type Status = { connected: boolean; email: string; configured: boolean }
 
 export function GoogleWorkspacePlugin({ service }: { service: GoogleWorkspaceService }) {
-  const { company } = useCompanyPage()
+  const { company, sectionHref } = useCompanyPage()
   const { user } = useAuth()
   const { connect, connecting } = usePluginConnection(service, company.id)
   const plugin = PLUGINS[service]
@@ -61,6 +63,9 @@ export function GoogleWorkspacePlugin({ service }: { service: GoogleWorkspaceSer
   if (error) return <PluginError slot={service} error={error} onRetry={() => void load()} />
   if (!status) return <PluginLoading slot={service} />
 
+  const [pluginsPath, pluginsQuery] = sectionHref("plugins").split("?")
+  const href = service === "drive" ? sectionHref("documents") : `${pluginsPath}/calendar${pluginsQuery ? `?${pluginsQuery}` : ""}`
+
   return <>
     <PluginRow
       slot={service}
@@ -70,9 +75,13 @@ export function GoogleWorkspacePlugin({ service }: { service: GoogleWorkspaceSer
       detail={status.email || plugin.description}
       status={status.connected ? { label: "On", ok: true } : undefined}
       busy={busy || connecting}
-      action={!status.connected && (status.configured
+      action={status.connected ? (
+        <Button asChild variant="outline" size="sm" className="ml-1 rounded-full">
+          <Link href={href}>{service === "drive" ? "Documents" : "Calendar"}</Link>
+        </Button>
+      ) : status.configured
         ? <ConnectButton busy={connecting} onClick={() => void connect()} />
-        : <span className="text-sm text-muted-foreground">Setup pending</span>)}
+        : <span className="text-sm text-muted-foreground">Setup pending</span>}
       menu={status.connected && <>
         <DropdownMenuItem disabled={!status.configured} onSelect={() => void connect()}>Switch account</DropdownMenuItem>
         <DropdownMenuItem variant="destructive" onSelect={() => setConfirming(true)}>Disconnect</DropdownMenuItem>

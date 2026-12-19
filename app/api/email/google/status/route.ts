@@ -35,7 +35,7 @@ export async function GET(request: Request) {
       }
       let senders: Awaited<ReturnType<typeof gmailSenders>> = []
       try { senders = await gmailSenders(companyId) } catch { /* Connected mailbox can still send using its primary address. */ }
-      return NextResponse.json({ configured: true, calendarConfigured: false, email: email || null, senders })
+      return NextResponse.json({ configured: true, calendarConfigured: await hasGoogleCalendarConnection(companyId), email: email || null, senders })
     }
     const configured = await hasGmailConnection()
     const calendarConfigured = configured && await hasGoogleCalendarConnection()

@@ -12,7 +12,7 @@ export function authErrorMessage(error: unknown) {
     case "auth/wrong-password":
       return "The email or password is incorrect."
     case "auth/email-already-in-use":
-      return "An account already exists for this email."
+      return "This email already has an account, or was added to a team. Sign in instead, or use Forgot password to set a password."
     case "auth/weak-password":
       return "Choose a password with at least 8 characters."
     case "auth/user-disabled":

@@ -9,7 +9,13 @@ export const GOOGLE_GMAIL_SEND_SCOPE = "https://www.googleapis.com/auth/gmail.se
 export const GOOGLE_GMAIL_MODIFY_SCOPE = "https://www.googleapis.com/auth/gmail.modify"
 export const GOOGLE_GMAIL_SETTINGS_SCOPE = "https://www.googleapis.com/auth/gmail.settings.basic"
 export const GOOGLE_CALENDAR_EVENTS_SCOPE = "https://www.googleapis.com/auth/calendar.events.owned"
+/** Admin's own mailbox: full inbox access. */
 export const GOOGLE_GMAIL_SCOPES = [GOOGLE_GMAIL_SEND_SCOPE, GOOGLE_GMAIL_MODIFY_SCOPE, GOOGLE_GMAIL_SETTINGS_SCOPE, GOOGLE_CALENDAR_EVENTS_SCOPE]
+/**
+ * Company mailboxes: send and calendar only. Reading an inbox is a Google "restricted" scope that
+ * needs a paid security audit, so clients aren't asked for it. openid + email give the address.
+ */
+export const GOOGLE_COMPANY_GMAIL_SCOPES = ["openid", "email", GOOGLE_GMAIL_SEND_SCOPE, GOOGLE_CALENDAR_EVENTS_SCOPE]
 
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 const GMAIL_API_URL = "https://gmail.googleapis.com/gmail/v1/users/me"
@@ -186,6 +192,11 @@ function senderDisplay(email: string, name?: string) {
 }
 
 export async function gmailSenders(companyId?: string): Promise<GmailSender[]> {
+  // Company connections can't read Gmail settings; they send as the address they connected.
+  if (companyId) {
+    const email = (await getCompanySecret(companyId, "GMAIL_CONNECTED_EMAIL", "")).trim()
+    return email ? [{ email, display: email }] : []
+  }
   const token = await googleAccessToken(companyId)
   if (!token) return []
   const result = await gmailFetch<{

@@ -3,7 +3,7 @@ import { SiGmail, SiGoogleanalytics, SiGooglecalendar, SiGoogledrive, SiGooglese
 export const PLUGINS = {
   gmail: {
     name: "Gmail",
-    description: "Read and reply to email",
+    description: "Send email from your Gmail",
     Icon: SiGmail,
     iconClassName: "size-5 text-[#EA4335]",
   },
@@ -21,13 +21,13 @@ export const PLUGINS = {
   },
   drive: {
     name: "Google Drive",
-    description: "Connect your Google Drive account",
+    description: "Import files into Documents",
     Icon: SiGoogledrive,
     iconClassName: "size-5 text-[#0F9D58]",
   },
   calendar: {
     name: "Google Calendar",
-    description: "Connect your Google Calendar account",
+    description: "View upcoming events",
     Icon: SiGooglecalendar,
     iconClassName: "size-5 text-[#4285F4]",
   },
