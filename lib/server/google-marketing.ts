@@ -54,6 +54,10 @@ export function googleMarketingConfigured() {
 
 /** The sign-in link Google shows. `scopes` is one service's read scope plus the basics for the account email. */
 export function googleAuthUrl(service: GoogleService, state: string) {
+  return googleAuthUrlForScopes(SCOPES[service], state, true)
+}
+
+export function googleAuthUrlForScopes(scopes: string[], state: string, includeGrantedScopes = false) {
   const config = googleMarketingConfig()
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth")
   url.searchParams.set("client_id", config.clientId)
@@ -61,8 +65,8 @@ export function googleAuthUrl(service: GoogleService, state: string) {
   url.searchParams.set("response_type", "code")
   url.searchParams.set("access_type", "offline")
   url.searchParams.set("prompt", "consent")
-  url.searchParams.set("include_granted_scopes", "true")
-  url.searchParams.set("scope", ["openid", "email", ...SCOPES[service]].join(" "))
+  url.searchParams.set("include_granted_scopes", String(includeGrantedScopes))
+  url.searchParams.set("scope", ["openid", "email", ...scopes].join(" "))
   url.searchParams.set("state", state)
   return url.toString()
 }

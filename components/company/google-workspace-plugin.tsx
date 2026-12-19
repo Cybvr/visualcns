@@ -79,7 +79,7 @@ export function GoogleWorkspacePlugin({ service }: { service: GoogleWorkspaceSer
       </>}
     />
     <DisconnectDialog name={plugin.name} open={confirming} busy={busy} onOpenChange={setConfirming} onConfirm={() => void disconnect()}>
-      Gaia will lose access to your {plugin.name} data in this workspace.
+      Disconnect {plugin.name} from this workspace?
     </DisconnectDialog>
   </>
 }

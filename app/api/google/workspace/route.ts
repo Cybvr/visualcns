@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server"
 
 import { isGoogleWorkspaceService } from "@/lib/google-workspace"
 import { authorizeSocial, socialFailure } from "@/lib/server/social-api"
-import { disconnectWorkspace, workspaceAuthorization, workspaceConfigured, workspaceStatus, WORKSPACE_STATE_COOKIE, WORKSPACE_STATE_SECONDS } from "@/lib/server/google-workspace"
+import { disconnectWorkspace, workspaceAuthorization, workspaceConfigured, workspaceCookieDomain, workspaceStatus, WORKSPACE_COOKIE_PATH, WORKSPACE_STATE_COOKIE, WORKSPACE_STATE_SECONDS } from "@/lib/server/google-workspace"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -22,15 +22,16 @@ async function route(request: NextRequest) {
     if (!workspaceConfigured()) {
       return NextResponse.json({ error: "Google Workspace setup is incomplete on our side." }, { status: 503 })
     }
-    const returnTo = `/dashboard/${encodeURIComponent(typeof org.slug === "string" && org.slug ? org.slug : companyId)}/plugins`
-    const { url, state } = workspaceAuthorization({ uid, companyId, service, returnTo }, request.nextUrl.origin)
+    const returnTo = `${request.nextUrl.origin}/dashboard/${encodeURIComponent(typeof org.slug === "string" && org.slug ? org.slug : companyId)}/plugins`
+    const { url, state } = workspaceAuthorization({ uid, companyId, service, returnTo })
     const response = NextResponse.json({ url })
     response.cookies.set(WORKSPACE_STATE_COOKIE, state, {
       httpOnly: true,
       sameSite: "lax",
       secure: request.nextUrl.protocol === "https:",
       maxAge: WORKSPACE_STATE_SECONDS,
-      path: "/api/google/workspace",
+      path: WORKSPACE_COOKIE_PATH,
+      domain: workspaceCookieDomain(request.nextUrl.hostname),
     })
     return response
   } catch (error) {

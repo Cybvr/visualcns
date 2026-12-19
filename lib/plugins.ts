@@ -21,13 +21,13 @@ export const PLUGINS = {
   },
   drive: {
     name: "Google Drive",
-    description: "Ask Gaia to find and read your files",
+    description: "Connect your Google Drive account",
     Icon: SiGoogledrive,
     iconClassName: "size-5 text-[#0F9D58]",
   },
   calendar: {
     name: "Google Calendar",
-    description: "Ask Gaia about your upcoming events",
+    description: "Connect your Google Calendar account",
     Icon: SiGooglecalendar,
     iconClassName: "size-5 text-[#4285F4]",
   },
