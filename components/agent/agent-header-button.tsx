@@ -1,6 +1,6 @@
 "use client"
 
-import Image from "next/image"
+import { GaiaMark } from "@/components/agent/ngai-mark"
 
 import { useAgent } from "@/components/agent/agent-context"
 import { cn } from "@/lib/utils"
@@ -18,7 +18,7 @@ export function GaiaHeaderButton({ className }: { className?: string }) {
       aria-pressed={open}
       className={cn("grid size-9 place-items-center rounded-full outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring", className)}
     >
-      <Image src="/ngai-logo.png" alt="" width={20} height={20} className="rounded-full" />
+      <GaiaMark className="size-5 shrink-0" />
     </button>
   )
 }
