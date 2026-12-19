@@ -21,7 +21,7 @@ const poppins = Poppins({
 })
 const bigShoulders = Big_Shoulders({ subsets: ["latin"], weight: "800", variable: "--font-vs50-display" })
 const spaceMono = Space_Mono({ subsets: ["latin"], weight: "400", variable: "--font-vs50-mono" })
-const interTight = Inter_Tight({ subsets: ["latin"], weight: ["400", "600", "900"], variable: "--vs-font" })
+const interTight = Inter_Tight({ subsets: ["latin"], variable: "--vs-font" })
 
 const FAVICON_URL = "/visualhqlogo.svg"
 
