@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { COMPANY_SIZES } from "@/lib/organizations"
 import { cn } from "@/lib/utils"
 import { uploadToCloudinary } from "@/components/image-dropzone"
+import { OrganisationLinks, OrganisationTags } from "@/components/settings/organisation-extras"
 import { SettingsGroup as SettingsCardGroup, SettingsPicture, SettingsRow, SettingsSaveButton, SettingsValue, settingsInputClass } from "@/components/settings/settings-ui"
 
 /** A titled block on the dashboard Account tab. */
@@ -41,7 +42,7 @@ type FormField = (typeof FORM_FIELDS)[number]
 type FormValues = Record<FormField, string>
 
 /** The Organisation settings page: the logo in the middle, then the details in rounded cards with labels on the left. Read-only without edit rights. */
-function OrganisationSettings({ company, onSave }: { company: Partial<FormValues> & { id: string; name?: string; logoUrl?: string }; onSave?: (patch: CompanyDetailsPatch) => Promise<void> }) {
+function OrganisationSettings({ company, onSave, extras }: { company: Partial<FormValues> & { id: string; name?: string; logoUrl?: string }; onSave?: (patch: CompanyDetailsPatch) => Promise<void>; extras?: ReactNode }) {
   const initial = Object.fromEntries(FORM_FIELDS.map((field) => [field, company[field] ?? ""])) as FormValues
   const [values, setValues] = useState(initial)
   const [logoUrl, setLogoUrl] = useState(company.logoUrl ?? "")
@@ -147,6 +148,8 @@ function OrganisationSettings({ company, onSave }: { company: Partial<FormValues
         {row("source", "Source", "Add source")}
         {row("linkedIn", "LinkedIn", "linkedin.com/company/")}
       </SettingsCardGroup>
+
+      {extras}
 
       {editable && <SettingsSaveButton saving={saving || uploading} disabled={!dirty} />}
     </form>
@@ -279,9 +282,14 @@ export function AboutSection({ singleColumn = false, formStyle = false }: { sing
   if (formStyle) {
     return (
       <div className="mt-5 w-full max-w-xl space-y-6 pb-10">
-        <OrganisationSettings company={{ ...profile, name: company.name, logoUrl: company.logoUrl }} onSave={admin?.onUpdateCompany} />
-        <div id="company-settings-tags">{tags}</div>
-        <div id="company-settings-links">{links}</div>
+        <OrganisationSettings
+          company={{ ...profile, name: company.name, logoUrl: company.logoUrl }}
+          onSave={admin?.onUpdateCompany}
+          extras={<>
+            <div id="company-settings-tags"><OrganisationTags tags={company.tags} onSave={admin ? (next) => admin.onUpdateCompany({ tags: next }) : undefined} /></div>
+            <div id="company-settings-links"><OrganisationLinks links={company.links} onSave={admin ? (next) => admin.onUpdateCompany({ links: next }) : undefined} /></div>
+          </>}
+        />
       </div>
     )
   }
