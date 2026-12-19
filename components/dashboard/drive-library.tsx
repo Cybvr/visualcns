@@ -35,7 +35,7 @@ import {
   getCompanyDocuments, updateCompanyDocument, type CompanyDocument,
 } from "@/lib/company-documents"
 import { createNote, moveLegacyNotes } from "@/lib/notes"
-import { formatTimestamp, tsToMillis } from "@/lib/tasks"
+import { formatTimestamp, tsToMillis } from "@/lib/timestamps"
 
 type DriveItem =
   | { type: "invoice"; record: Invoice }

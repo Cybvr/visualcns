@@ -6,7 +6,7 @@ import {
 } from "firebase/firestore"
 import { db } from "./firebase"
 import type { Project } from "./projects"
-import { tsToMillis } from "./tasks"
+import { tsToMillis } from "./timestamps"
 
 export interface CaseStudyProject extends Project {
   slug: string

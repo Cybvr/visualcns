@@ -26,7 +26,7 @@ import { uploadFileToStorage } from "@/lib/documents"
 import { mediaKindForFile } from "@/lib/media"
 import { platformLabel, PUBLISH_LABELS, type SocialAccount, type SocialAccountsInfo } from "@/lib/social"
 import { useSocialAccounts } from "@/lib/social-client"
-import { tsToMillis } from "@/lib/tasks"
+import { tsToMillis } from "@/lib/timestamps"
 import { cn } from "@/lib/utils"
 
 type AccountNumbers = { id: string; followers?: number | null; posts?: number | null; following?: number | null; followerChange?: number | null; problem?: string }

@@ -11,7 +11,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { buildActivity, getCompanyActivity, type ActivityItem } from "@/lib/activity"
 import { getContracts, getInvoices } from "@/lib/billing"
 import { getProjects } from "@/lib/projects"
-import { getTasks } from "@/lib/tasks"
 
 const SEEN_KEY = "visualcns.notificationsSeenAt"
 
@@ -21,7 +20,6 @@ function notificationHref(item: ActivityItem): string | undefined {
     case "invoice": return `/admin/invoices/${item.refId}`
     case "contract": return `/admin/contracts/${item.refId}`
     case "project": return "/admin/projects"
-    case "task": return "/admin/tasks"
     default: return undefined
   }
 }
@@ -54,8 +52,8 @@ export function NotificationsButton({ activity, hrefFor = notificationHref }: {
     let active = true
     // Admins see the whole platform, as on the home page; everyone else sees their own company.
     const load = isAdmin
-      ? Promise.all([getProjects(), getTasks(), getInvoices(), getContracts()])
-        .then(([projects, tasks, invoices, contracts]) => buildActivity({ projects, tasks, invoices, contracts }, 20))
+      ? Promise.all([getProjects(), getInvoices(), getContracts()])
+        .then(([projects, invoices, contracts]) => buildActivity({ projects, invoices, contracts }, 20))
       : companyId ? getCompanyActivity(companyId, 20) : Promise.resolve([])
     load
       .then((next) => { if (active) setLoaded(next) })

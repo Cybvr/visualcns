@@ -1,7 +1,7 @@
 "use client"
 
 import type { StatusEvent } from "@/lib/status-history"
-import { tsToMillis } from "@/lib/tasks"
+import { tsToMillis } from "@/lib/timestamps"
 
 function formatStatusChangeDate(value: unknown) {
   const millis = tsToMillis(value)

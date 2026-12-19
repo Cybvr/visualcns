@@ -87,10 +87,9 @@ function line(label: string, value: unknown) {
 
 /** Builds a compact, safe description of the client for the model. */
 async function buildContext(db: FirebaseFirestore.Firestore, companyId: string) {
-  const [orgSnap, projectsSnap, tasksSnap, docsSnap] = await Promise.all([
+  const [orgSnap, projectsSnap, docsSnap] = await Promise.all([
     db.collection("organizations").doc(companyId).get(),
     db.collection("projects").where("companyId", "==", companyId).limit(50).get(),
-    db.collection("tasks").where("companyId", "==", companyId).limit(80).get(),
     db.collection("companyDocuments").where("companyId", "==", companyId).limit(30).get(),
   ])
 
@@ -111,9 +110,6 @@ async function buildContext(db: FirebaseFirestore.Firestore, companyId: string) 
     }
   }
 
-  const tasks = tasksSnap.docs.map((doc) => doc.data())
-  const openTasks = tasks.filter((task) => task.status && task.status !== "done").length
-  if (tasks.length) context += `\nTASKS: ${tasks.length} total, ${openTasks} open\n`
 
   const docs = docsSnap.docs.map((doc) => doc.data())
   if (docs.length) {

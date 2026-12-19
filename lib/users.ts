@@ -67,7 +67,6 @@ const RESERVED_SLUGS = new Set([
   "email",
   "seo",
   "projects",
-  "tasks",
   "portfolio",
   "users",
   "clients",

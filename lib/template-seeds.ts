@@ -5,12 +5,10 @@ import {
   updateProject,
   type Project,
 } from "./projects"
-import { createTask, deleteTask, getTasksByProjectId } from "./tasks"
 
 /**
  * The seven growth workflows, published as templates. A template is just a
- * project with isPublic true, so publishing one writes a project and one task
- * per step. They come with the Pro plan, so they carry no price of their own.
+ * project with isPublic true. They come with the Pro plan, so they carry no price of their own.
  *
  * Writing projects is admin-only under firestore.rules, so this runs from the
  * admin dashboard where the browser is already signed in as one, rather than
@@ -149,29 +147,6 @@ export async function publishTemplateSeed(seed: TemplateSeed): Promise<{ created
     await updateProject(projectId, payload)
   } else {
     projectId = await createProject(payload)
-  }
-
-  const previousSteps = await getTasksByProjectId(projectId)
-  for (const step of previousSteps) {
-    await deleteTask(step.id)
-  }
-
-  // Sequential so createdAt increments and the step order is preserved.
-  for (const step of seed.steps) {
-    await createTask({
-      name: step,
-      companyId: TEMPLATE_OWNER_COMPANY_ID,
-      client: TEMPLATE_OWNER_CLIENT_NAME,
-      projectId,
-      project: seed.title,
-      status: "todo",
-      priority: "medium",
-      dueDate: "",
-      content: "",
-      // Steps are read by signed-out visitors on /templates, and the rules
-      // only open a task up when it carries this flag.
-      isPublic: true,
-    })
   }
 
   return { created: !existing, steps: seed.steps.length }

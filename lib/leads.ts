@@ -1,7 +1,7 @@
 import { collection, deleteDoc, doc, onSnapshot, query, setDoc, writeBatch } from "firebase/firestore"
 
 import { db } from "./firebase"
-import { tsToMillis } from "./tasks"
+import { tsToMillis } from "./timestamps"
 import { updateWithStatusEvent } from "./status-history"
 
 const COLLECTION_NAME = "leads"

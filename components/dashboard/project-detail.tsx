@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { ChevronDown, Mail, MoreVertical, Send } from "lucide-react"
-import { MdAssignment, MdBarChart, MdDescription, MdHome, MdPalette, MdPhotoLibrary, MdSettings } from "react-icons/md"
+import { MdBarChart, MdDescription, MdHome, MdPalette, MdPhotoLibrary, MdSettings } from "react-icons/md"
 
 import { AnalyticsSkeleton, AnalyticsView } from "@/components/company/analytics-view"
 import { CampaignBrief } from "@/components/dashboard/campaign-brief"
@@ -18,7 +18,6 @@ import { QuickEmailComposer } from "@/components/dashboard/email/quick-email-com
 import { ShareDialog } from "@/components/dashboard/share-dialog"
 import { ProjectShareButton } from "@/components/dashboard/project-share-button"
 import { ProjectTeamPicker } from "@/components/dashboard/project-team-picker"
-import { TasksView } from "@/components/dashboard/tasks-view"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useOptionalSidebar } from "@/components/ui/sidebar"
@@ -27,14 +26,13 @@ import { watchCampaignCreatives, type CampaignCreative } from "@/lib/campaign-cr
 import type { Invoice } from "@/lib/billing"
 import { formatClock, useCampaignClock } from "@/lib/campaign-clock"
 import { buildEmailComposeHref, siteUrl } from "@/lib/email-composer"
-import { deleteProjectWithTasks, renameProject, slugify, type Project } from "@/lib/projects"
+import { deleteProject, renameProject, slugify, type Project } from "@/lib/projects"
 import { Stats } from "@/components/company/sections/section-stats"
-import { deleteTask, getTasksByCompanyId, tsToMillis, updateTask, type Task } from "@/lib/tasks"
 import { companyPath } from "@/lib/navigation"
 import { useUrlSelection } from "@/hooks/use-url-selection"
 import { cn } from "@/lib/utils"
 
-const VIEW_FROM_TAB: Record<CampaignTab, string> = { home: "", build: "build", analytics: "analytics", about: "brief", creatives: "content", media: "media", tasks: "tasks", settings: "settings" }
+const VIEW_FROM_TAB: Record<CampaignTab, string> = { home: "", build: "build", analytics: "analytics", about: "brief", creatives: "content", media: "media", settings: "settings" }
 const TAB_FROM_VIEW: Record<string, CampaignTab> = Object.fromEntries(Object.entries(VIEW_FROM_TAB).map(([tab, view]) => [view, tab as CampaignTab]))
 
 interface ProjectDetailProps {
@@ -63,8 +61,6 @@ interface ProjectDetailProps {
   canReview?: boolean
   /** Invoices raised for this campaign, and where each one opens. */
   invoices?: Invoice[]
-  /** The job's shared tasks for the public view, which can't edit them. */
-  publicTasks?: ReactNode
 }
 
 function escapeHtml(value: string) {
@@ -98,23 +94,18 @@ export function ProjectDetail({
   onProjectDeleted,
   onBack,
   backLabel = "Autopilot",
-  publicTasks,
   canEditCampaign = isAdmin,
   canReview = false,
   invoices = [],
 }: ProjectDetailProps) {
-  const [tasks, setTasks] = useState<Task[]>([])
-  const [deleting, setDeleting] = useState<string | null>(null)
   // Each tab has its own address (?view=content), so it can be linked, refreshed and gone back to.
   const [view, setView] = useUrlSelection("view")
-  // On the company page campaigns have no Tasks tab, so an old ?view=tasks link opens Home.
-  const showTasks = !embedded && !(publicView && !publicTasks)
   const requestedTab = TAB_FROM_VIEW[view ?? ""] ?? "home"
   // On the company page, campaigns keep to the work itself: media lives in Assets, and
   // Ngai, Analytics and Settings stay on the admin pages.
   // Content lives at company level, and the brief is where a campaign opens, so Home and Content go too.
   const hiddenOnCompany: CampaignTab[] = ["build", "analytics", "media", "settings", "home", "creatives"]
-  const tab = (requestedTab === "tasks" && !showTasks) || (embedded && hiddenOnCompany.includes(requestedTab)) ? (embedded ? "about" : "home") : requestedTab
+  const tab = (embedded && hiddenOnCompany.includes(requestedTab)) ? (embedded ? "about" : "home") : requestedTab
   const setTab = (next: CampaignTab) => setView(next === "home" || (embedded && next === "about") ? null : VIEW_FROM_TAB[next])
   // Where the campaign keeps its own section menu, the app menu folds to its icon rail while it is open.
   // On the company page the sections move into the sidebar instead, so it stays open.
@@ -246,45 +237,9 @@ export function ProjectDetail({
 
   // The title, Share and the ⋮ menu sit at the top of the page itself, not in the window header.
 
-  const fetchTasks = useCallback(async () => {
-    if (publicView) {
-      setTasks([])
-      return
-    }
-    // Tasks are fetched by client and narrowed here, reusing the same query
-    // the rest of the dashboard already runs.
-    const all = await getTasksByCompanyId(project.companyId)
-    const mine = all.filter((task) => task.projectId === project.id)
-    mine.sort((a, b) => tsToMillis(b.createdAt) - tsToMillis(a.createdAt))
-    setTasks(mine)
-  }, [project.companyId, project.id, publicView])
-
-  useEffect(() => {
-    fetchTasks()
-  }, [fetchTasks])
-
-  async function handleDelete(id: string) {
-    setDeleting(id)
-    try {
-      await deleteTask(id)
-      setTasks((current) => current.filter((task) => task.id !== id))
-    } finally {
-      setDeleting(null)
-    }
-  }
-
-  async function handlePatch(id: string, patch: Partial<Task>) {
-    setTasks((current) => current.map((task) => (task.id === id ? { ...task, ...patch } : task)))
-    try {
-      await updateTask(id, patch)
-    } catch {
-      await fetchTasks()
-    }
-  }
-
   async function handleDeleteProject() {
     if (!onProjectDeleted) return
-    await deleteProjectWithTasks(project.id)
+    await deleteProject(project.id)
     await onProjectDeleted()
   }
 
@@ -351,8 +306,8 @@ export function ProjectDetail({
         {!publicView && (
           <ProjectShareButton
             project={project}
-            stepCount={tasks.length}
-            onChanged={fetchTasks}
+            stepCount={0}
+            onChanged={async () => {}}
             open={shareOpen}
             onOpenChange={setShareOpen}
             showTrigger={false}
@@ -360,23 +315,10 @@ export function ProjectDetail({
         )}
       </div>
     )
-  }, [campaignSharePath, clientName, companyId, emailOpen, fetchTasks, isAdmin, project, publicView, shareOpen, tasks.length])
+  }, [campaignSharePath, clientName, companyId, emailOpen, isAdmin, project, publicView, shareOpen])
 
 
 
-  const tasksPanel = (
-    <TasksView
-      tasks={tasks}
-      projects={[project]}
-      companyId={project.companyId || companyId}
-      clientName={project.client || clientName}
-      canDuplicate={isAdmin}
-      deleting={deleting}
-      onDelete={handleDelete}
-      onPatch={handlePatch}
-      onSaved={fetchTasks}
-    />
-  )
 
   const sections = [
     ...(embedded ? [] : [{ key: "home", label: "Home", icon: MdHome }]),
@@ -387,7 +329,6 @@ export function ProjectDetail({
       { key: "media", label: "Drive", count: mediaItems.length, icon: MdPhotoLibrary },
       { key: "analytics", label: "Analytics", icon: MdBarChart },
     ]),
-    ...(showTasks ? [{ key: "tasks", label: "Tasks", icon: MdAssignment }] : []),
     ...(canEditCampaign && !embedded ? [{ key: "settings", label: "Settings", icon: MdSettings }] : []),
   ] as { key: CampaignTab; label: string; count?: number; icon: SidebarIcon }[]
 
@@ -530,15 +471,11 @@ export function ProjectDetail({
                   </div>
                 )}
               </div>
-            ) : (
-              publicView ? publicTasks : tasksPanel
-            )}
+            ) : null}
           </div>
         </div>
         </>
-      ) : (
-        <div className="min-w-0">{tasksPanel}</div>
-      )}
+      ) : null}
     </div>
     </CampaignBrandContext.Provider>
   )

@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { SocialPostDialog } from "@/components/social/social-post-editor"
 import { updateCampaignCreative, type CampaignCreative } from "@/lib/campaign-creatives"
 import { campaignPlanFields, updateProject, type CampaignPlanFields, type Project } from "@/lib/projects"
-import { tsToMillis } from "@/lib/tasks"
+import { tsToMillis } from "@/lib/timestamps"
 
 const actions = ["Posts", "Ads", "Leads", "Outreach"] as const
 type Action = typeof actions[number]

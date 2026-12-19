@@ -2,7 +2,7 @@ import { addDoc, collection, deleteDoc, doc, getDocs, onSnapshot, query, Timesta
 
 import { db } from "./firebase"
 import type { PostPublish } from "./social"
-import { tsToMillis } from "./tasks"
+import { tsToMillis } from "./timestamps"
 
 const COLLECTION_NAME = "campaignCreatives"
 

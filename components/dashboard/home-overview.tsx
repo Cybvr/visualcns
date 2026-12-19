@@ -23,7 +23,7 @@ import { ProjectCover } from "@/components/project-card"
 import { VideoThumbnail } from "@/components/ui/video-thumbnail"
 import { deleteCampaignCreative, getLatestCampaignPosts, updateCampaignCreative, type CampaignCreative } from "@/lib/campaign-creatives"
 import { postMediaType } from "@/components/dashboard/campaign-creatives"
-import { formatTimestamp, tsToMillis } from "@/lib/tasks"
+import { formatTimestamp, tsToMillis } from "@/lib/timestamps"
 
 function Metric({ label, value, href, money = false }: { label: string; value: ReactNode; href: string; money?: boolean }) {
   return (

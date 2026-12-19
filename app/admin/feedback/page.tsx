@@ -5,7 +5,7 @@ import { toast } from "sonner"
 
 import { usePageTitle } from "@/components/dashboard/page-title-context"
 import { getAllFeedback, type Feedback } from "@/lib/feedback"
-import { tsToMillis } from "@/lib/tasks"
+import { tsToMillis } from "@/lib/timestamps"
 
 const ON_TIME_LABEL = { yes: "Yes", mostly: "Mostly", no: "No" }
 

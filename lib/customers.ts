@@ -1,7 +1,7 @@
 import { addDoc, collection, deleteDoc, doc, onSnapshot, query, Timestamp, updateDoc, where } from "firebase/firestore"
 
 import { db } from "./firebase"
-import { tsToMillis } from "./tasks"
+import { tsToMillis } from "./timestamps"
 
 const COLLECTION_NAME = "customers"
 

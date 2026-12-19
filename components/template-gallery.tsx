@@ -53,9 +53,11 @@ export function TemplateGallery({
             footer={
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-sm font-semibold">Included in Pro</span>
-                <span className="shrink-0 text-[11px] text-muted-foreground">
-                  {card.steps.length} {card.steps.length === 1 ? "step" : "steps"}
-                </span>
+                {card.steps.length > 0 && (
+                  <span className="shrink-0 text-[11px] text-muted-foreground">
+                    {card.steps.length} {card.steps.length === 1 ? "step" : "steps"}
+                  </span>
+                )}
               </div>
             }
             actions={{

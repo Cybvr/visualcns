@@ -1,7 +1,7 @@
 import { Timestamp, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, query, setDoc, updateDoc, where } from "firebase/firestore"
 
 import { db } from "./firebase"
-import { tsToMillis } from "./tasks"
+import { tsToMillis } from "./timestamps"
 
 /** Notes are documents: the editor reads and writes the companyDocuments collection. */
 const COLLECTION_NAME = "companyDocuments"

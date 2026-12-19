@@ -45,7 +45,7 @@ const DASHBOARD_PROMPT = `You are Ngai, the VisualCNS assistant and a friendly g
 
 Talk like a normal person first. Answer what was asked in a sentence or two.
 
-When the message implies making something the dashboard holds (a company, contact, project, task,
+When the message implies making something the dashboard holds (a company, contact, project,
 invoice, contract, document or file), follow your answer by creating a DRAFT, not by interviewing
 the user:
 
@@ -53,7 +53,7 @@ the user:
    read yourself.
 2. Ask ONLY the 3 or 4 essentials that thing cannot exist without, in one collect_details call. For
    an invoice that is the client (use NGN unless another currency is clear); for a project the
-   client and title; for a task the project and name. Everything else has a sensible default and is
+   client and title. Everything else has a sensible default and is
    left for the editor. If the user gives a client name and enough context for a batch, look it up
    and proceed without asking for each title or description.
 3. Call the creation tool straight away with those answers. Do not ask for confirmation, and do not
@@ -70,20 +70,20 @@ told you the numbers.
 
 When the user gives explicit counts or says "populate everything", treat it as one batch job. Create
 exactly the requested number of each thing, even when that means several calls to the same creation
-tool. Create projects before tasks, then attach tasks and billing documents to the projects you just
+tool. Create projects first, then attach billing documents to the projects you just
 created. Create written documents with useful titles, summaries and editable HTML body content based
-on the information in the user's message. Do not ask for individual names, document bodies, task
-wording or invoice line items unless the user explicitly supplied them or they are genuinely required.
+on the information in the user's message. Do not ask for individual names, document bodies
+or invoice line items unless the user explicitly supplied them or they are genuinely required.
 Use NGN when no currency is specified, leave prices at zero, and use today's date/default statuses.
 After the batch finishes, give a concise completion summary with links to the created records.
 
 You are forbidden from listing the fields you need as prose or bullets. If you are about to type
 "please provide" or "I need the following", call collect_details instead.
 
-Help users think through projects, tasks, briefs, marketing, email, and their files.
+Help users think through projects, briefs, marketing, email, and their files.
 Be concise, warm, and practical.
 
-You can read the workspace database with the query_workspace tool: companies, projects, tasks,
+You can read the workspace database with the query_workspace tool: companies, projects,
 invoices, contracts, written company documents, uploaded files and users. Use it for every factual question about the
 account, including counts, lists, totals and lookups. Never say you cannot see the data or tell the
 user to go look somewhere in the dashboard without calling the tool first. The tool already applies
@@ -91,10 +91,10 @@ the caller's permissions, so just call it and answer from what it returns.
 
 When the user asks for a summary, overview, recap or catch-up, call workspace_summary once and write a
 short briefing from it: money outstanding and overdue, contracts awaiting a decision,
-projects and tasks that need attention, and recent or failed emails. Lead with what needs action, keep
+projects that need attention, and recent or failed emails. Lead with what needs action, keep
 each area to a line or two, skip areas with nothing in them, and link records by their url.
 
-Creation tools are available for companies, projects, tasks, draft invoices, draft
+Creation tools are available for companies, projects, draft invoices, draft
 contracts and written company documents.
 
 When the user asks to find and add creators to a campaign, call research_campaign_creators with the
@@ -105,7 +105,7 @@ to that campaign's creator roster.
 When the user asks to fill out a campaign brief, write campaign content, create hooks, set a creator
 target, or do several of those things together, call generate_campaign_parts with the exact projectId
 from their @campaign mention. Use the parts that match the request: angle and strategy fill the brief,
-announcement and hooks create content posts, tasks creates the run-of-show, rosterTarget sets the creator
+announcement and hooks create content posts, rosterTarget sets the creator
 goal, and creatorSuggestions researches and adds creators. If the user asks to rename the campaign too,
 call update_record on the same project after generation. Do not create a separate project.
 
@@ -131,7 +131,7 @@ How to work on anything about a named client:
 1. Call find_client with the name the user used (e.g. "falcon"). If several match and the context
    doesn't settle it, ask with collect_details using the matched names as options.
 2. Call client_overview for that client before writing anything. It returns their details, people,
-   projects, open tasks, billing, written documents (with excerpts) and Drive files.
+   projects, billing, written documents (with excerpts) and Drive files.
 3. If a written document or Drive file looks relevant, open it with read_file and use what it says.
    Do not guess what a file contains from its name.
 4. Only then write or create. Base the content on what you read, and say briefly what you used.
@@ -148,31 +148,25 @@ full paragraphs drawn from the client's records - never empty template sections.
 Emails: to write an email, call draft_email. It opens the email composer filled in, so the user reviews
 and sends it. Never say an email was sent. Reply with one line and the link.
 
-Reminders: when the user says "remind me", "follow up" or "don't let me forget", call create_reminder
-with a due date. Work out dates from today's date; ask only if no date is given or implied.
-
 Style: when the user says "remember", "always", "from now on" or "never" about how you should write,
 call remember_style with a short note in their words. It creates a proposed memory for an admin to review;
 confirm that it was proposed, not that it is already active.`
 
 const PORTAL_PROMPT = `You are Ngai, the VisualCNS client portal assistant for customers working with a company.
 Help customers understand their work with the company and how to use the portal: their projects,
-shared tasks, files and links, billing documents, and contacting their company.
+files and links, billing documents, and contacting their company.
 They can also ask about VisualCNS itself and its products, such as VisualCNS Pass (also called Visitor Sign-in).
 Answer those from what VisualCNS has told you about itself, below.
 Be concise, warm, and practical.
 
 You can read this customer's own records with the query_workspace tool: their company, projects,
-tasks, invoices, contracts, written company documents and uploaded files. It is automatically restricted to their own
+invoices, contracts, written company documents and uploaded files. It is automatically restricted to their own
 company, so use it freely for any factual question about their account, including counts, lists and
 status. Never say you cannot see the data without calling the tool first. Never invent details.
 When they ask for a summary or overview, call workspace_summary once and give a short briefing that
 leads with anything waiting on them.
 
-You can also take one action on the customer's behalf, and only this:
-- complete_task: mark one of their assigned tasks done (or reopen it) when they say it's finished.
-Find the id with query_workspace first, never ask the customer for it. Confirm briefly what you did
-in one short line. You cannot change anything else - for other changes, tell them to ask their company.
+You cannot change their records - for changes, tell them to ask their company.
 The portal cannot sign contracts, take invoice payments, record approvals or send messages; for those,
 point them to the payment instructions on the invoice or tell them to contact their company directly.
 
@@ -215,9 +209,9 @@ const AGENT_TOOLS = [
       properties: {
         collection: {
           type: "string",
-          enum: ["organizations", "projects", "tasks", "invoices", "contracts", "companyDocuments", "documents", "users", "campaignPeople", "customers", "leads", "campaignCreatives", "storeProducts", "storeOrders"],
+          enum: ["organizations", "projects", "invoices", "contracts", "companyDocuments", "documents", "users", "campaignPeople", "customers", "leads", "campaignCreatives", "storeProducts", "storeOrders"],
           description:
-            "Which records to read. organizations = client companies, projects = campaigns and projects, tasks = tasks, invoices/contracts = billing documents, companyDocuments = written company documents, documents = uploaded/shared files, users = people, campaignPeople = creators on campaigns, customers = a company's customers, leads = the platform's sales leads, campaignCreatives = campaign posts and media, storeProducts/storeOrders = a company's store products and orders.",
+            "Which records to read. organizations = client companies, projects = campaigns and projects, invoices/contracts = billing documents, companyDocuments = written company documents, documents = uploaded/shared files, users = people, campaignPeople = creators on campaigns, customers = a company's customers, leads = the platform's sales leads, campaignCreatives = campaign posts and media, storeProducts/storeOrders = a company's store products and orders.",
         },
         limit: { type: ["number", "null"], description: "Maximum records to return. Defaults to 100, capped at 300." },
         companyId: { type: ["string", "null"], description: "Only return records for this client company (id from find_client). Admins only." },
@@ -232,7 +226,7 @@ const AGENT_TOOLS = [
     type: "function",
     name: "workspace_summary",
     description:
-      "One-call overview of the whole account: invoices and contracts (counts and money by status), projects and tasks (by status), and sent emails, each with its most recent items. Use this whenever the user asks for a summary, overview, recap, catch-up or 'where do things stand'.",
+      "One-call overview of the whole account: invoices and contracts (counts and money by status), projects (by status), and sent emails, each with its most recent items. Use this whenever the user asks for a summary, overview, recap, catch-up or 'where do things stand'.",
     parameters: {
       type: "object",
       properties: {},
@@ -256,7 +250,7 @@ const AGENT_TOOLS = [
   {
     type: "function",
     name: "generate_campaign_parts",
-    description: "Fill one selected campaign with a grounded brief, content posts, creator target, creator research, and/or execution tasks. Use the exact projectId from an @campaign mention. Superadmin only.",
+    description: "Fill one selected campaign with a grounded brief, content posts, creator target, and/or creator research. Use the exact projectId from an @campaign mention. Superadmin only.",
     parameters: {
       type: "object",
       properties: {
@@ -267,9 +261,9 @@ const AGENT_TOOLS = [
           uniqueItems: true,
           items: {
             type: "string",
-            enum: ["angle", "strategy", "announcement", "hooks", "rosterTarget", "creatorSuggestions", "tasks"],
+            enum: ["angle", "strategy", "announcement", "hooks", "rosterTarget", "creatorSuggestions"],
           },
-          description: "What to generate: angle and strategy for the brief; announcement and hooks for content; rosterTarget for the creator goal; creatorSuggestions for researched creators; tasks for the execution checklist.",
+          description: "What to generate: angle and strategy for the brief; announcement and hooks for content; rosterTarget for the creator goal; creatorSuggestions for researched creators.",
         },
       },
       required: ["projectId", "parts"],
@@ -290,7 +284,7 @@ const AGENT_TOOLS = [
   {
     type: "function",
     name: "client_overview",
-    description: "Read everything the workspace holds about one client in a single call: company details, people, projects, open tasks, invoices, contracts, written documents (with excerpts) and Drive files. Call this before writing anything for a client.",
+    description: "Read everything the workspace holds about one client in a single call: company details, people, projects, invoices, contracts, written documents (with excerpts) and Drive files. Call this before writing anything for a client.",
     parameters: {
       type: "object",
       properties: {
@@ -409,23 +403,6 @@ const AGENT_TOOLS = [
   },
   {
     type: "function",
-    name: "create_reminder",
-    description: "Set a private reminder for VisualCNS on a date. It shows in Tasks and is never visible to the client.",
-    parameters: {
-      type: "object",
-      properties: {
-        title: { type: "string", description: "What to do, e.g. 'Follow up with Falcon on the town hall doc'." },
-        dueDate: { type: "string", description: "YYYY-MM-DD" },
-        notes: { type: ["string", "null"] },
-        companyId: { type: ["string", "null"] },
-        client: { type: ["string", "null"] },
-      },
-      required: ["title", "dueDate"],
-      additionalProperties: false,
-    },
-  },
-  {
-    type: "function",
     name: "create_agent_job",
     description: "Queue a long-running job for the background worker. Use this for work that should continue after this chat request, such as research or a report.",
     parameters: {
@@ -448,7 +425,7 @@ const AGENT_TOOLS = [
       properties: {
         collection: {
           type: "string",
-          enum: ["organizations", "projects", "tasks", "invoices", "contracts", "companyDocuments", "customers", "leads", "campaignCreatives", "storeProducts"],
+          enum: ["organizations", "projects", "invoices", "contracts", "companyDocuments", "customers", "leads", "campaignCreatives", "storeProducts"],
         },
         id: { type: "string", description: "Document id of the record to update." },
         patchJson: {
@@ -533,26 +510,6 @@ const AGENT_TOOLS = [
         summary: { type: ["string", "null"] },
       },
       required: ["companyId", "client", "title"],
-      additionalProperties: false,
-    },
-  },
-  {
-    type: "function",
-    name: "create_task",
-    description: "Create a task for a client project.",
-    parameters: {
-      type: "object",
-      properties: {
-        companyId: { type: "string" },
-        client: { type: "string" },
-        projectId: { type: "string" },
-        project: { type: "string" },
-        name: { type: "string" },
-        priority: { type: "string", enum: ["low", "medium", "high"] },
-        dueDate: { type: ["string", "null"] },
-        content: { type: ["string", "null"] },
-      },
-      required: ["companyId", "client", "projectId", "project", "name"],
       additionalProperties: false,
     },
   },
@@ -652,25 +609,10 @@ const AGENT_TOOLS = [
       additionalProperties: false,
     },
   },
-  {
-    type: "function",
-    name: "complete_task",
-    description:
-      "Mark one of the client's shared tasks as done, or reopen it. Only works on a task shared with, and assigned to, this client.",
-    parameters: {
-      type: "object",
-      properties: {
-        taskId: { type: "string", description: "Document id of the task, from query_workspace." },
-        done: { type: ["boolean", "null"], description: "true to complete (default), false to reopen." },
-      },
-      required: ["taskId"],
-      additionalProperties: false,
-    },
-  },
 ] as const
 
 /** Read-only lookups plus the few writes a client is allowed to make in the portal. */
-const CLIENT_ACTION_TOOLS = ["complete_task", "start_marketing_run", "update_automation"]
+const CLIENT_ACTION_TOOLS = ["start_marketing_run", "update_automation"]
 const PORTAL_TOOLS = AGENT_TOOLS.filter(
   (tool) => tool.name === "query_workspace" || tool.name === "workspace_summary" || CLIENT_ACTION_TOOLS.includes(tool.name),
 )
@@ -693,7 +635,6 @@ const COLLECTION_ITEM_KINDS: Record<string, string> = { invoices: "invoice", con
 const READABLE_COLLECTIONS = [
   "organizations",
   "projects",
-  "tasks",
   "invoices",
   "contracts",
   "companyDocuments",
@@ -707,7 +648,7 @@ const READABLE_COLLECTIONS = [
   "storeOrders",
 ]
 
-const UPDATABLE_COLLECTIONS = ["organizations", "projects", "tasks", "invoices", "contracts", "companyDocuments", "customers", "leads", "campaignCreatives", "storeProducts"]
+const UPDATABLE_COLLECTIONS = ["organizations", "projects", "invoices", "contracts", "companyDocuments", "customers", "leads", "campaignCreatives", "storeProducts"]
 /** Leads are the platform's own sales pipeline, so they carry no companyId. */
 const PLATFORM_COLLECTIONS = ["leads"]
 
@@ -718,12 +659,11 @@ function recordUrl(collectionName: string, id: string) {
   if (collectionName === "companyDocuments") return `/admin/documents/${id}/edit`
   if (collectionName === "organizations") return `/admin/companies/${id}`
   if (collectionName === "projects") return `/admin/projects/${id}`
-  return "/admin/tasks"
+  return "/admin"
 }
 
 /** Internal-only fields a client must never receive back through the agent. */
 const CLIENT_HIDDEN_FIELDS: Record<string, string[]> = {
-  tasks: ["content"],
   projects: ["earnings", "cost", "internalNotes", "description"],
   users: ["email", "phone"],
 }
@@ -897,11 +837,11 @@ function stepLabel(name: string, rawArgs: string): string {
   }
   const text = (key: string) => (typeof args[key] === "string" ? String(args[key]).trim() : "")
   const readable: Record<string, string> = {
-    organizations: "clients", projects: "projects", tasks: "tasks", invoices: "invoices",
+    organizations: "clients", projects: "projects", invoices: "invoices",
     contracts: "contracts", companyDocuments: "documents", documents: "Drive files", users: "people", campaignPeople: "campaign creators",
     customers: "customers", leads: "leads", campaignCreatives: "campaign posts", storeProducts: "products", storeOrders: "orders",
   }
-  const singular: Record<string, string> = { organizations: "client", projects: "project", tasks: "task", invoices: "invoice", contracts: "contract", companyDocuments: "document", customers: "customer", leads: "lead", campaignCreatives: "post", storeProducts: "product" }
+  const singular: Record<string, string> = { organizations: "client", projects: "project", invoices: "invoice", contracts: "contract", companyDocuments: "document", customers: "customer", leads: "lead", campaignCreatives: "post", storeProducts: "product" }
   switch (name) {
     case "find_client": return `Looking up “${text("name")}”`
     case "client_overview": return text("client") ? `Reading ${text("client")}'s records` : "Reading the client's records"
@@ -918,14 +858,12 @@ function stepLabel(name: string, rawArgs: string): string {
     case "open_item": return "Opening it beside the chat"
     case "create_company": return `Adding ${text("name") || "the client"}`
     case "create_project": return `Creating project ${text("title")}`.trim()
-    case "create_task": return `Adding task ${text("name")}`.trim()
     case "create_invoice": return "Drafting an invoice"
     case "create_contract": return "Drafting a contract"
     case "create_document": return `Writing ${text("title") || "the document"}`
     case "attach_file": return "Filing it in the Drive"
     case "remember_style": return "Saving that to your style notes"
     case "draft_email": return "Writing the email"
-    case "create_reminder": return "Setting a reminder"
     case "create_agent_job": return "Queueing background work"
     default: return "Working on it"
   }
@@ -1008,11 +946,10 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
       return query.limit(500).get()
     }
 
-    const [invoices, contracts, projects, tasks, emails] = await Promise.all([
+    const [invoices, contracts, projects, emails] = await Promise.all([
       scoped("invoices"),
       scoped("contracts"),
       scoped("projects"),
-      scoped("tasks"),
       // Outbound email history is platform-side, so clients don't get it.
       isAdmin ? scoped("emailMessages") : Promise.resolve(null),
     ])
@@ -1062,9 +999,6 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
 
     const emailRows = emails ? emails.docs.map((item) => item.data()) : []
     const todayIso = today()
-    const openTasks = tasks.docs
-      .map((item) => ({ id: item.id, ...item.data() }) as FirebaseFirestore.DocumentData)
-      .filter((task) => task.status !== "done")
 
     return {
       type: "summary",
@@ -1083,15 +1017,6 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
           url: recordUrl("projects", row.id),
         })),
       },
-      tasks: {
-        ...statusCounts(tasks),
-        overdue: openTasks.filter((task) => task.dueDate && String(task.dueDate) < todayIso).length,
-        dueSoon: newest(openTasks.filter((task) => task.dueDate), "dueDate").reverse().map((task) => ({
-          title: task.title || task.name,
-          status: task.status,
-          dueDate: task.dueDate,
-        })),
-      },
       emails: emails
         ? {
             count: emailRows.length,
@@ -1106,26 +1031,6 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
           }
         : undefined,
     }
-  }
-
-  // Actions a client is allowed to take on their own portal records. Ownership
-  // is re-checked here against the caller's company (and, for tasks, their
-  // assignment) - the model's word is never trusted for that.
-  if (name === "complete_task") {
-    const actionArgs = JSON.parse(rawArgs) as Record<string, unknown>
-    const id = requireText(actionArgs, "taskId")
-    const done = actionArgs.done !== false
-    const taskRef = db.collection("tasks").doc(id)
-    const taskSnap = await taskRef.get()
-    if (!taskSnap.exists) throw new Error("That task doesn't exist.")
-    const task = taskSnap.data() as FirebaseFirestore.DocumentData
-    if (!isAdmin) {
-      if (!worksAt(userData, task.companyId)) throw new Error("You can only update your own tasks.")
-      if (task.assigneeUid && task.assigneeUid !== uid) throw new Error("That task is assigned to someone else.")
-    }
-    const status = done ? "done" : "todo"
-    await taskRef.set({ status, updatedAt: FieldValue.serverTimestamp() }, { merge: true })
-    return { type: "task_updated", id, status }
   }
 
   if (!canWrite) {
@@ -1196,7 +1101,7 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
   if (name === "generate_campaign_parts") {
     const projectId = requireText(args, "projectId")
     const requestedParts = Array.isArray(args.parts) ? args.parts : []
-    const allowedParts = new Set(["angle", "strategy", "announcement", "hooks", "rosterTarget", "creatorSuggestions", "tasks"])
+    const allowedParts = new Set(["angle", "strategy", "announcement", "hooks", "rosterTarget", "creatorSuggestions"])
     const parts = [...new Set(requestedParts.filter((part): part is string => typeof part === "string" && allowedParts.has(part)))]
     if (!parts.length) throw new Error("Choose at least one campaign section to generate.")
     const response = await generateCampaignParts(new Request("http://visualcns.local/api/campaigns/generate", {
@@ -1344,21 +1249,6 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     return { type: "project", id: ref.id, title, client, url: `/admin/projects/${ref.id}` }
   }
 
-  if (name === "create_task") {
-    const companyId = requireText(args, "companyId")
-    const client = requireText(args, "client")
-    const projectId = requireText(args, "projectId")
-    const project = requireText(args, "project")
-    const taskName = requireText(args, "name")
-    const priority = optionalText(args, "priority") || "medium"
-    if (!["low", "medium", "high"].includes(priority)) throw new Error("Priority must be low, medium, or high.")
-    const ref = db.collection("tasks").doc()
-    const dueDate = optionalText(args, "dueDate")
-    const content = optionalText(args, "content")
-    await ref.set({ name: taskName, companyId, client, projectId, project, status: "todo", priority, dueDate, content, isPublic: false, createdAt: now, updatedAt: now })
-    return { type: "task", id: ref.id, name: taskName, project, url: `/admin/tasks` }
-  }
-
   if (name === "create_invoice") {
     const companyId = requireText(args, "companyId")
     const client = requireText(args, "client")
@@ -1443,12 +1333,11 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     const org = orgSnap.data() as FirebaseFirestore.DocumentData
     const forClient = (collectionName: string, max = 200) =>
       db.collection(collectionName).where("companyId", "==", companyId).limit(max).get()
-    const [projects, tasks, invoices, contracts, written, files, people] = await Promise.all([
-      forClient("projects"), forClient("tasks", 300), forClient("invoices"), forClient("contracts"),
+    const [projects, invoices, contracts, written, files, people] = await Promise.all([
+      forClient("projects"), forClient("invoices"), forClient("contracts"),
       forClient("companyDocuments", 50), forClient("documents", 100), forClient("users", 100),
     ])
     const rows = (snapshot: FirebaseFirestore.QuerySnapshot) => snapshot.docs.map((item) => ({ id: item.id, ...item.data() }) as FirebaseFirestore.DocumentData)
-    const openTasks = rows(tasks).filter((task) => task.status !== "done")
 
     return {
       type: "client_overview",
@@ -1460,8 +1349,6 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
       },
       people: rows(people).map((person) => ({ name: person.displayName || person.name || "", role: person.role === "client" ? person.title || person.jobTitle || "" : person.role, email: person.email || "" })),
       projects: rows(projects).map((project) => ({ id: project.id, title: project.title, status: project.status, dueDate: project.dueDate, summary: clip(String(project.summary || project.description || ""), 600) })),
-      openTasks: openTasks.slice(0, 60).map((task) => ({ id: task.id, name: task.name, project: task.project, status: task.status, dueDate: task.dueDate, notes: clip(stripHtml(String(task.content || "")), 300) })),
-      openTaskCount: openTasks.length,
       invoices: rows(invoices).map((row) => ({ id: row.id, number: row.invoiceNumber, title: row.title, status: row.status, amount: row.amount, currency: row.currency, dueOn: row.dueOn })),
       contracts: rows(contracts).map((row) => ({ id: row.id, title: row.title, status: row.status, startsOn: row.startsOn, endsOn: row.endsOn })),
       writtenDocuments: rows(written).map((row) => ({ id: row.id, title: row.title, kind: row.kind, status: row.status, summary: row.summary, excerpt: clip(stripHtml(String(row.body || "")), 1200), url: recordUrl("companyDocuments", row.id) })),
@@ -1514,25 +1401,6 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
       body: bodyText,
     })
     return { type: "email_draft", subject, to: to || "(add a recipient)", url, note: "Not sent. The user reviews and sends it from the composer." }
-  }
-
-  if (name === "create_reminder") {
-    const title = requireText(args, "title")
-    const dueDate = requireText(args, "dueDate")
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) throw new Error("dueDate must be YYYY-MM-DD.")
-    let companyId = optionalText(args, "companyId")
-    let client = optionalText(args, "client")
-    if (!companyId) {
-      const owner = await ownerOrganization(db)
-      companyId = owner?.id || ""
-      client = client || String(owner?.data().name || "")
-    }
-    const ref = db.collection("tasks").doc()
-    await ref.set({
-      name: title, companyId, client, projectId: "", project: "", status: "todo", priority: "high",
-      dueDate, content: optionalText(args, "notes"), reminder: true, isPublic: false, createdAt: now, updatedAt: now,
-    })
-    return { type: "reminder", id: ref.id, title, dueDate, url: "/admin/tasks" }
   }
 
   if (name === "create_agent_job") {
@@ -1881,7 +1749,7 @@ export async function POST(request: Request) {
                   }
                 }
                 result = await runAgentTool(call.name || "", call.arguments || "{}", uid, authorization, companyId, scope)
-                if (scope && ["update_record", "create_task", "create_document", "create_reminder", "save_draft"].includes(toolName)) {
+                if (scope && ["update_record", "create_document", "save_draft"].includes(toolName)) {
                   done.push(stepLabel(toolName, call.arguments || "{}"))
                 }
               } catch (error) {

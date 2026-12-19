@@ -12,7 +12,6 @@ import { Button } from "@/components/ui/button"
 import { DashboardShell, type NavLink } from "@/components/dashboard-shell"
 import { PageTitleProvider } from "@/components/dashboard/page-title-context"
 import { LegacyClientRedirect } from "@/components/portal/legacy-client-redirect"
-import { TaskSignInGate } from "@/components/dashboard/task-sign-in-gate"
 import { DashboardPageSkeleton } from "@/components/dashboard/dashboard-page-skeleton"
 import { AppEntryLoader } from "@/components/app-entry-loader"
 import { DashboardEntryReadyContext } from "@/components/dashboard/dashboard-entry-context"
@@ -39,7 +38,6 @@ function UnifiedDashboardShell({ children, requireAdmin = false }: { children: R
   // Before any page reads its remembered data: a different account or view-as starts clean.
   if (!loading) setPageCacheScope([user?.uid, impersonatedUser?.uid, role].join(":"))
   const pathname = usePathname()
-  const isTaskDetailRoute = /^\/admin\/tasks\/[^/]+$/.test(pathname ?? "")
   const openingHome = !loading && Boolean(user) && isAdmin && !isImpersonating && pathname === "/admin"
 
   useEffect(() => {
@@ -63,9 +61,9 @@ function UnifiedDashboardShell({ children, requireAdmin = false }: { children: R
 
   useEffect(() => {
     if (loading) return
-    if (!user && !isTaskDetailRoute) router.replace(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`)
+    if (!user) router.replace(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`)
     else if (requireAdmin && !isAdmin) router.replace("/admin")
-  }, [loading, user, isAdmin, role, pathname, requireAdmin, router, isTaskDetailRoute])
+  }, [loading, user, isAdmin, role, pathname, requireAdmin, router])
 
   useEffect(() => {
     if (!loading && isAdmin && isImpersonating) stopViewingAs()
@@ -77,7 +75,7 @@ function UnifiedDashboardShell({ children, requireAdmin = false }: { children: R
       : <AppEntryLoader phase="auth" message="Signing you in" />
   }
 
-  if (!user) return isTaskDetailRoute ? <TaskSignInGate /> : <div className="min-h-screen bg-background p-6"><DashboardPageSkeleton variant="home" rows={4} /></div>
+  if (!user) return <div className="min-h-screen bg-background p-6"><DashboardPageSkeleton variant="home" rows={4} /></div>
 
   if (requireAdmin && !isAdmin) return null
 

@@ -6,7 +6,6 @@ import { getContracts, getInvoices } from "@/lib/billing"
 import { getCompanyDocuments } from "@/lib/company-documents"
 import { getOrganizations, organizationRef } from "@/lib/organizations"
 import { getProjects, projectSlug } from "@/lib/projects"
-import { getTasks } from "@/lib/tasks"
 import { getUsers } from "@/lib/users"
 import { stripHtml, useSearchHotkey, type SearchResult } from "@/components/search/global-search"
 
@@ -62,7 +61,6 @@ export function useDashboardSearch() {
         // search does not block on every document in the workspace.
         return Promise.all([
           getProjects().catch(() => []),
-          getTasks().catch(() => []),
           getCompanyDocuments().catch(() => []),
           getInvoices().catch(() => []),
           getContracts().catch(() => []),
@@ -70,7 +68,7 @@ export function useDashboardSearch() {
       })
       .then((loadedCollections) => {
         if (!active || !loadedCollections) return
-        const [projects, tasks, documents, invoices, contracts] = loadedCollections
+        const [projects, documents, invoices, contracts] = loadedCollections
         setResults((current) => [
           ...current,
           ...projects.map((project) => ({
@@ -80,14 +78,6 @@ export function useDashboardSearch() {
             sublabel: join(project.client, project.service) || undefined,
             href: `/admin/projects/${projectSlug(project)}`,
             keywords: keywords(project.client, project.service, project.summary, (project.category || []).join(" ")),
-          })),
-          ...tasks.map((task) => ({
-            id: `task-${task.id}`,
-            group: "Tasks",
-            label: task.name,
-            sublabel: join(task.project, task.client) || undefined,
-            href: "/admin/tasks",
-            keywords: keywords(task.project, task.client, stripHtml(task.content || "")),
           })),
           ...documents.map((doc) => ({
             id: `document-${doc.id}`,

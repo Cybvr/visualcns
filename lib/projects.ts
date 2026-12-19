@@ -12,16 +12,9 @@ import {
   Timestamp,
 } from "firebase/firestore"
 import { db } from "./firebase"
+import { tsToMillis } from "./timestamps"
 import type { AutomationContentType } from "./automations"
 import type { CampaignBrief } from "./campaign-brief"
-import {
-  createTask,
-  deleteTask,
-  getPublicTasksByProjectId,
-  getTasksByProjectId,
-  tsToMillis,
-  updateTask,
-} from "./tasks"
 
 export type ProjectStatus = "in-progress" | "review" | "done" | "on-hold"
 
@@ -284,7 +277,7 @@ export async function deleteProject(id: string): Promise<void> {
 }
 
 /**
- * Copies a campaign with everything in it: its brief and settings, tasks,
+ * Copies a campaign with everything in it: its brief and settings,
  * posts, media and folders, and its creators. The copy starts over at zero
  * progress, unpublished, with a slug of its own, and its posts go back to Draft
  * so they are reviewed again.
@@ -311,23 +304,6 @@ export async function duplicateProject(project: Project): Promise<string> {
   })
 
   await duplicateCampaignContent(project.id, copyId)
-
-  const tasks = await getTasksByProjectId(project.id)
-  // Sequential so createdAt increments and the original task order survives.
-  for (const task of tasks) {
-    await createTask({
-      name: task.name,
-      companyId: project.companyId,
-      client: project.client,
-      projectId: copyId,
-      project: copyTitle,
-      status: task.status,
-      priority: task.priority,
-      dueDate: task.dueDate,
-      content: task.content,
-      isPublic: false,
-    })
-  }
 
   return copyId
 }
@@ -378,24 +354,9 @@ async function duplicateCampaignContent(fromProjectId: string, toProjectId: stri
   }
 }
 
-/** Deletes a project along with every task filed under it. */
-export async function deleteProjectWithTasks(projectId: string): Promise<void> {
-  const tasks = await getTasksByProjectId(projectId)
-  for (const task of tasks) {
-    await deleteTask(task.id)
-  }
-  await deleteProject(projectId)
-}
-
-/** Renames a project, and keeps the denormalized project name on its tasks in step. */
+/** Renames a project. */
 export async function renameProject(projectId: string, title: string): Promise<void> {
   await updateProject(projectId, { title, slug: slugify(title) })
-
-  const tasks = await getTasksByProjectId(projectId)
-  for (const task of tasks) {
-    if (task.project === title) continue
-    await updateTask(task.id, { project: title })
-  }
 }
 
 /** Every project published as a template, oldest first so the order is stable. */
@@ -405,15 +366,6 @@ export async function getTemplates(): Promise<Project[]> {
   return templates.sort((a, b) => tsToMillis(a.createdAt) - tsToMillis(b.createdAt))
 }
 
-/**
- * The steps of a template, which are just its task names. The bodies are
- * fetched but never rendered publicly - the templates page lists names only.
- */
-export async function getTemplateSteps(templateId: string): Promise<string[]> {
-  const tasks = await getPublicTasksByProjectId(templateId)
-  return tasks.map((task) => task.name)
-}
-
 /** The template listing fields a publisher fills in. */
 export interface TemplateDetails {
   summary: string
@@ -421,35 +373,19 @@ export interface TemplateDetails {
 }
 
 /**
- * Lists a project on /templates. The project and every one of its tasks are
- * marked public together, since the rules open each doc up individually and
- * the steps are useless without the project.
+ * Lists a project on /templates.
  */
 export async function publishTemplate(projectId: string, details: TemplateDetails): Promise<void> {
   await updateProject(projectId, { isPublic: true, ...details })
-
-  const steps = await getTasksByProjectId(projectId)
-  for (const step of steps) {
-    if (step.isPublic) continue
-    await updateTask(step.id, { isPublic: true })
-  }
 }
 
-/** Takes a template off /templates and closes its steps back up. */
+/** Takes a template off /templates. */
 export async function unpublishTemplate(projectId: string): Promise<void> {
   await updateProject(projectId, { isPublic: false })
-
-  const steps = await getTasksByProjectId(projectId)
-  for (const step of steps) {
-    if (!step.isPublic) continue
-    await updateTask(step.id, { isPublic: false })
-  }
 }
 
 /**
- * Copies a template and its tasks into a client's workspace as a fresh
- * project. Tasks come across with their bodies intact but reset to the
- * backlog with no due date, since the client is starting the work now.
+ * Copies a template into a client's workspace as a fresh project.
  */
 export async function createProjectFromTemplate(
   template: Project,
@@ -474,25 +410,6 @@ export async function createProjectFromTemplate(
     icon: template.icon ?? "",
     isPublic: false,
   })
-
-  // The public query, because the template belongs to another workspace and
-  // that is the only way its steps are readable from here.
-  const steps = await getPublicTasksByProjectId(template.id)
-  // Sequential so createdAt increments and the template's step order survives.
-  for (const step of steps) {
-    await createTask({
-      name: step.name,
-      companyId,
-      client: clientName,
-      projectId,
-      project: template.title,
-      status: "todo",
-      priority: step.priority,
-      dueDate: "",
-      content: step.content,
-      isPublic: false,
-    })
-  }
 
   return projectId
 }

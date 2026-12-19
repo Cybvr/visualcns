@@ -82,8 +82,7 @@ export function DashboardShell({
   // navigation remains available as a collapsed icon rail.
   const isDocumentRoute = /^\/admin\/documents\/[^/]+/.test(pathname ?? "")
   const isProjectDetailRoute = /^\/admin\/projects\/[^/]+$/.test(pathname ?? "")
-  const isTaskDetailRoute = /^\/admin\/tasks\/[^/]+$/.test(pathname ?? "")
-  const isBackDetailRoute = isProjectDetailRoute || isTaskDetailRoute
+  const isBackDetailRoute = isProjectDetailRoute
   const isCompanyDetailRoute = /^\/admin\/(?:companies|clients)\/[^/]+(?:\/|$)/.test(pathname ?? "")
   // The dashboard home is Ngai too, so it gets the same full-height chat layout.
   const isChatRoute = /^\/admin\/chat(?:\/[^/]+)?$/.test(pathname ?? "")
@@ -168,11 +167,11 @@ export function DashboardShell({
                     if (window.history.length > 1) {
                       router.back()
                     } else {
-                      router.push(isTaskDetailRoute ? "/admin/tasks" : "/admin/projects")
+                      router.push("/admin/projects")
                     }
                   }}
-                  aria-label={isTaskDetailRoute ? "Back to tasks" : "Back to projects"}
-                  title={isTaskDetailRoute ? "Back to tasks" : "Back to projects"}
+                  aria-label="Back to projects"
+                  title="Back to projects"
                   className="flex size-8 items-center justify-center rounded-md text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <ArrowLeft className="size-5" aria-hidden="true" />

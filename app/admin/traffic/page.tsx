@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton"
 import { usePageTitle } from "@/components/dashboard/page-title-context"
 import { getRecentSiteVisits, type SiteVisit } from "@/lib/site-visits"
-import { tsToMillis } from "@/lib/tasks"
+import { tsToMillis } from "@/lib/timestamps"
 
 type Range = "24h" | "7d" | "30d" | "all"
 

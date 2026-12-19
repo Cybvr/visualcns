@@ -27,7 +27,7 @@ import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb"
 import { invoiceIsOverdue } from "@/lib/invoice-reminders"
-import { tsToMillis } from "@/lib/tasks"
+import { tsToMillis } from "@/lib/timestamps"
 import {
   Sidebar,
   SidebarContent,
@@ -258,7 +258,7 @@ function SidebarAccount({ header = false }: { header?: boolean }) {
  * card on the tinted background and the page header inside the card.
  */
 export function CompanyProfileShell({ children }: { children: ReactNode }) {
-  const { company, sections, section, sectionHref, projects, tasks, invoices, contracts, documents, sectionCount } = useCompanyPage()
+  const { company, sections, section, sectionHref, projects, invoices, contracts, documents, sectionCount } = useCompanyPage()
   const { hidePageTitle, recordTitle } = usePageHeaderOverride()
   const { user } = useAuth()
   const pathname = usePathname()
@@ -297,9 +297,8 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   const reportParent = reportDetail ? pathname.slice(0, pathname.lastIndexOf("/")) + (searchParams.size ? "?" + searchParams.toString() : "") : sectionHref("analytics")
   const reportParentLabel = reportDetail ? "Reports" : "Analytics"
   const pageLabel = inReports ? (reportDetail ? "Report" : "Reports") : isSettingsPage ? settingsPageLabel : isCheckoutPage ? "Checkout" : isPricingPage ? "Pricing" : isCartPage ? "Cart" : isBrandKitPage ? "Brand Kit" : sectionLabel
-  const activity = useMemo(() => buildActivity({ projects, tasks, invoices, contracts, documents }, 20), [projects, tasks, invoices, contracts, documents])
+  const activity = useMemo(() => buildActivity({ projects, invoices, contracts, documents }, 20), [projects, invoices, contracts, documents])
   const activityHref = useCallback((item: ActivityItem) => {
-    if (item.kind === "task") return sectionHref("projects", { task: item.refId })
     if (item.kind === "project") return sectionHref("projects")
     if (item.kind === "file") return undefined
     return sectionHref("documents", { doc: `${item.kind}:${item.refId}` })

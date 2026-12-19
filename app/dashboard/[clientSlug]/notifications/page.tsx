@@ -4,7 +4,6 @@ import { useMemo } from "react"
 import { SectionHeader } from "@/components/dashboard/section-header"
 
 import { useCompanyPage } from "@/components/company/company-page-context"
-import { TaskDetailSheet } from "@/components/company/task-detail-sheet"
 import { ActivityFeed } from "@/components/dashboard/activity-feed"
 import { ListSearch, useListSearch } from "@/components/dashboard/list-search"
 import { buildActivity } from "@/lib/activity"
@@ -20,12 +19,12 @@ interface ActivitySectionProps {
 const PREVIEW_LIMIT = 5
 
 export default function NotificationsPage({ heading, prominent = false, listLayout = "default", preview = false }: ActivitySectionProps = {}) {
-  const { projects, tasks, invoices, contracts, documents, sections, updateParams, sectionHref } = useCompanyPage()
+  const { projects, invoices, contracts, documents, sections, updateParams, sectionHref } = useCompanyPage()
   const title = heading ?? sections.find((item) => item.key === "activity")?.label ?? "Activity"
 
   const activity = useMemo(
-    () => buildActivity({ projects, tasks, invoices, contracts, documents }, prominent ? 24 : 50),
-    [tasks, contracts, documents, invoices, projects, prominent],
+    () => buildActivity({ projects, invoices, contracts, documents }, prominent ? 24 : 50),
+    [contracts, documents, invoices, projects, prominent],
   )
   const { query, setQuery, results } = useListSearch(activity, (item) => [item.title, item.subtitle, item.kind])
   const rows = listLayout === "rows"
@@ -48,14 +47,11 @@ export default function NotificationsPage({ heading, prominent = false, listLayo
       )}
       <ActivityFeed
         items={visibleActivity}
-        onItemClick={(item) => updateParams({ task: item.refId })}
-        isItemClickable={(item) => item.kind === "task"}
         emptyLabel={emptyLabel}
         showHeader={false}
         layout={listLayout}
         className={rows ? (preview ? "mt-2" : "mt-4") : "mt-4 sm:rounded-none sm:bg-transparent sm:p-0"}
       />
-      <TaskDetailSheet />
     </div>
   )
 }

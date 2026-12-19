@@ -4,17 +4,15 @@ import { useCallback, useEffect, useState } from "react"
 import { useAuth } from "@/components/auth-provider"
 import { ActivityFeed } from "@/components/dashboard/activity-feed"
 import { CompactListSkeleton } from "@/components/dashboard/compact-list-row"
-import { HomeTaskList } from "@/components/dashboard/home-task-list"
 import { NewProjectDialog } from "@/components/dashboard/new-project-dialog"
 import { ProjectsView } from "@/components/dashboard/projects-view"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { buildActivity, type ActivityItem } from "@/lib/activity"
 import { getContracts, getInvoices } from "@/lib/billing"
 import { getProjects, type Project } from "@/lib/projects"
-import { getTasks, tsToMillis, type Task } from "@/lib/tasks"
+import { tsToMillis } from "@/lib/timestamps"
 
 const HOME_PROJECT_LIMIT = 4
-const HOME_TASK_LIMIT = 4
 
 /** Where a home-page activity row jumps to in the platform workspace. */
 function activityHref(item: ActivityItem): string | undefined {
@@ -22,7 +20,6 @@ function activityHref(item: ActivityItem): string | undefined {
     case "invoice": return `/admin/invoices/${item.refId}`
     case "contract": return `/admin/contracts/${item.refId}`
     case "project": return "/admin/projects"
-    case "task": return "/admin/tasks"
     default: return undefined
   }
 }
@@ -30,14 +27,13 @@ function activityHref(item: ActivityItem): string | undefined {
 /**
  * Only a signed-in admin ever reaches this route: clients (and anyone being
  * impersonated) are redirected to the portal by UnifiedDashboardShell. So this
- * home page shows the whole platform's projects/tasks/activity, the same scope
- * as the dedicated Projects and Tasks pages, not one company's alone.
+ * home page shows the whole platform's projects and activity, the same scope
+ * as the dedicated Projects page, not one company's alone.
  */
 export default function DashboardPage() {
   const { user } = useAuth()
 
   const [projects, setProjects] = useState<Project[]>([])
-  const [tasks, setTasks] = useState<Task[]>([])
   const [activity, setActivity] = useState<ActivityItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -46,15 +42,13 @@ export default function DashboardPage() {
   const fetchData = useCallback(async () => {
     setError(null)
     try {
-      const [nextProjects, nextTasks, invoices, contracts] = await Promise.all([
+      const [nextProjects, invoices, contracts] = await Promise.all([
         getProjects(),
-        getTasks(),
         getInvoices(),
         getContracts(),
       ])
       setProjects(nextProjects)
-      setActivity(buildActivity({ projects: nextProjects, tasks: nextTasks, invoices, contracts }))
-      setTasks([...nextTasks].sort((a, b) => tsToMillis(b.createdAt) - tsToMillis(a.createdAt)))
+      setActivity(buildActivity({ projects: nextProjects, invoices, contracts }))
     } catch (err) {
       console.error("Error loading dashboard data:", err)
       setError("Couldn't load your projects right now. Please try again shortly.")
@@ -91,7 +85,6 @@ export default function DashboardPage() {
                 minimal
                 loading={loading}
               />
-              {loading ? <div className="mt-4"><CompactListSkeleton rows={4} /></div> : <HomeTaskList tasks={tasks.slice(0, HOME_TASK_LIMIT)} onSaved={fetchData} className="mt-4" />}
             </TabsContent>
             <TabsContent value="activity" className="mt-0">
               {loading ? <CompactListSkeleton rows={4} /> : <ActivityFeed items={activity} hrefFor={activityHref} showHeader={false} className="mt-0" />}

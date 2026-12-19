@@ -1,7 +1,7 @@
 import Firecrawl from "firecrawl"
 import type { Document, SearchResultWeb } from "firecrawl"
 import OpenAI from "openai"
-import { FieldValue, Timestamp } from "firebase-admin/firestore"
+import { FieldValue } from "firebase-admin/firestore"
 
 import { adminServices } from "@/lib/firebase-admin"
 import { worksAt } from "@/lib/company-membership"
@@ -46,7 +46,6 @@ const PARTS = {
     },
     description: "Six to twelve relevant real public creator accounts selected only from the supplied Firecrawl search evidence, when enough verified results are available.",
   },
-  tasks: { type: "array", items: { type: "string" }, description: "Six to ten short steps to run the campaign, in order, from lining up creators to reporting results. Each under ten words." },
 } as const
 type Part = keyof typeof PARTS
 const isPart = (value: unknown): value is Part => typeof value === "string" && value in PARTS
@@ -209,7 +208,7 @@ export async function POST(request: Request) {
   }
 
   const schema = { type: "object", additionalProperties: false, required: parts, properties: Object.fromEntries(parts.map((part) => [part, PARTS[part]])) }
-  let result: Partial<{ angle: string; strategy: string; announcement: string; hooks: string[]; rosterTarget: string; creatorSuggestions: GeneratedCreator[]; tasks: string[] }>
+  let result: Partial<{ angle: string; strategy: string; announcement: string; hooks: string[]; rosterTarget: string; creatorSuggestions: GeneratedCreator[] }>
   try {
     const response = await openai.responses.create({
       model: MODEL,
@@ -321,24 +320,6 @@ export async function POST(request: Request) {
         batch.set(db.collection("campaignCreatives").doc(), { ...scope, title: `Hook ${String.fromCharCode(65 + index)}`, url: "", type: "text", kind: "content", postedBy: "Roster", body: hook, status: "Draft", createdAt: now, updatedAt: now })
       })
     }
-  }
-
-  // Tasks Ngai wrote before and nobody has started are replaced too.
-  if (result.tasks) {
-    const tasks = await db.collection("tasks").where("projectId", "==", projectId).get()
-    for (const doc of tasks.docs) {
-      const data = doc.data()
-      if (data.source === "ngai" && (data.status ?? "todo") === "todo") batch.delete(doc.ref)
-    }
-    const start = Date.now()
-    result.tasks.slice(0, 12).forEach((name, index) => {
-      // A second apart so they keep their order.
-      const at = Timestamp.fromMillis(start + index * 1000)
-      batch.set(db.collection("tasks").doc(), {
-        ...scope, client: String(project.client || ""), project: String(project.title || ""),
-        name, status: "todo", priority: "medium", dueDate: "", content: "", isPublic: false, source: "ngai", createdAt: at, updatedAt: at,
-      })
-    })
   }
 
   await batch.commit()

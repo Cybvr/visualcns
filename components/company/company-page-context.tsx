@@ -3,7 +3,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { Bell, FolderOpen, House } from "lucide-react"
-import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
 import { COMPANY_PATH_SECTIONS, COMPANY_SECTION_PATHS, COMPANY_SECTIONS, type CompanySectionKey } from "@/components/company/company-sections"
@@ -15,7 +14,6 @@ import type { Contract, Invoice } from "@/lib/billing"
 import type { CompanyDocument } from "@/lib/company-documents"
 import type { CompanyLink, PublicTeamMember } from "@/lib/organizations"
 import type { Project } from "@/lib/projects"
-import { deleteTask, getPublicTasksByCompanyId, getTasks, tsToMillis, updateTask, type Task } from "@/lib/tasks"
 import type { AppUser } from "@/lib/users"
 import { worksAt } from "@/lib/company-membership"
 
@@ -113,12 +111,6 @@ interface CompanyPageValue extends CompanyPageData {
   /** "routes" is the public /{slug}/{section} page, which titles each section itself. */
   mode: CompanySectionMode
   absoluteUrl: (path: string) => string
-  tasks: Task[]
-  tasksLoading: boolean
-  deletingTaskId: string | null
-  patchTask: (id: string, patch: Partial<Task>) => void
-  removeTask: (id: string) => void
-  refreshTasks: () => void
   /** True while a section shows one open record (like a campaign) with its own title. */
   recordOpen: boolean
   setRecordOpen: (open: boolean) => void
@@ -267,7 +259,7 @@ export function CompanyPageProvider({
             : requested
   const section: CompanySectionKey = sections.some((s) => s.key === requestedSection)
     ? (requestedSection as CompanySectionKey)
-    : mode === "routes" ? "about" : searchParams.get("task") || searchParams.get("automation") || searchParams.get("campaign") ? "projects" : "activity"
+    : mode === "routes" ? "about" : searchParams.get("automation") || searchParams.get("campaign") ? "projects" : "activity"
 
   function sectionHref(section: CompanySectionKey, query: Record<string, string> = {}) {
     const key = section === "tasks" ? "projects" : section === "security-home" ? "visitors" : section
@@ -301,65 +293,8 @@ export function CompanyPageProvider({
     else router.push(href, { scroll: false })
   }
 
-  const [tasks, setTasks] = useState<Task[]>([])
-  const [tasksLoading, setTasksLoading] = useState(true)
-  const [taskRevision, setTaskRevision] = useState(0)
-  const [deletingTaskId, setDeletingTaskId] = useState<string | null>(null)
   const [recordOpen, setRecordOpen] = useState(false)
   const [sectionCount, setSectionCount] = useState<number | null>(null)
-  // Tasks feed both the Tasks and Activity sections, so they load once here.
-  useEffect(() => {
-    let active = true
-    setTasksLoading(true)
-    async function loadTasks() {
-      try {
-        if (isAdmin) {
-          // Older tasks can carry a stale companyId while the tasks table still
-          // names this client. Keep those visible on the admin company page.
-          const projectIds = new Set(projects.map((project) => project.id))
-          const companyName = company.name.trim().toLowerCase()
-          const found = (await getTasks())
-            .filter((task) =>
-              task.companyId === company.id ||
-              (task.projectId && projectIds.has(task.projectId)) ||
-              (companyName && task.client?.trim().toLowerCase() === companyName),
-            )
-            .sort((a, b) => Math.max(tsToMillis(b.updatedAt), tsToMillis(b.createdAt)) - Math.max(tsToMillis(a.updatedAt), tsToMillis(a.createdAt)))
-          if (active) setTasks(found)
-          return
-        }
-
-        const found = (await getPublicTasksByCompanyId(company.id))
-          .sort((a, b) => Math.max(tsToMillis(b.updatedAt), tsToMillis(b.createdAt)) - Math.max(tsToMillis(a.updatedAt), tsToMillis(a.createdAt)))
-        if (active) setTasks(found)
-      } catch {
-        if (active) setTasks([])
-      } finally {
-        if (active) setTasksLoading(false)
-      }
-    }
-
-    void loadTasks()
-    return () => { active = false }
-  }, [company.id, company.name, isAdmin, projects, taskRevision])
-
-  function patchTask(id: string, patch: Partial<Task>) {
-    setTasks((current) => current.map((task) => task.id === id ? { ...task, ...patch } : task))
-    void updateTask(id, patch)
-      .catch(() => toast.error("Could not update task."))
-      .finally(() => setTaskRevision((current) => current + 1))
-  }
-
-  function removeTask(id: string) {
-    setDeletingTaskId(id)
-    void deleteTask(id)
-      .then(() => setTasks((current) => current.filter((task) => task.id !== id)))
-      .catch(() => toast.error("Could not delete task."))
-      .finally(() => {
-        setDeletingTaskId(null)
-        setTaskRevision((current) => current + 1)
-      })
-  }
 
   const value: CompanyPageValue = {
     ...data,
@@ -376,12 +311,6 @@ export function CompanyPageProvider({
     updateParams,
     mode,
     absoluteUrl: siteUrl,
-    tasks,
-    tasksLoading,
-    deletingTaskId,
-    patchTask,
-    removeTask,
-    refreshTasks: () => setTaskRevision((current) => current + 1),
     recordOpen,
     setRecordOpen,
     sectionCount,

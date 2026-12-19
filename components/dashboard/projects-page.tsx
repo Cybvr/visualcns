@@ -24,7 +24,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { useRowSelection } from "@/hooks/use-row-selection"
 import { cn } from "@/lib/utils"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { tsToMillis } from "@/lib/tasks"
+import { tsToMillis } from "@/lib/timestamps"
 
 const PROJECT_SORTS: SortOption<Project>[] = [
   { value: "title", label: "Campaign", get: (p) => p.title, ascLabel: "A–Z", descLabel: "Z–A" },

@@ -23,7 +23,7 @@ export type AutomationScope = {
 export const MAX_ACTIONS = 25
 
 const READ_TOOLS = ["query_workspace", "workspace_summary", "read_file", "find_client", "client_overview"]
-const WRITE_TOOLS = ["update_record", "create_task", "create_document", "create_reminder", "save_draft"]
+const WRITE_TOOLS = ["update_record", "create_document", "save_draft"]
 /** Tools a run may call. Anything else, such as sending, publishing or deleting, is refused. */
 export const AUTOMATION_TOOL_NAMES = new Set([...READ_TOOLS, ...WRITE_TOOLS])
 
@@ -33,7 +33,7 @@ const WRITABLE: Record<AutomationContentType, string[]> = {
   customers: ["customers"],
   campaigns: ["projects", "campaignCreatives"],
   products: ["storeProducts"],
-  projects: ["projects", "tasks"],
+  projects: ["projects"],
   invoices: [],
   audiences: [],
   everything: [],
@@ -102,7 +102,7 @@ export function checkTool(scope: AutomationScope, name: string, args: Record<str
     return { ok: true }
   }
 
-  // Tasks, documents and reminders are always drafts for a person, inside the company.
+  // Documents are always drafts for a person, inside the company.
   return { ok: true }
 }
 
@@ -114,7 +114,7 @@ export function lawsText(scope: AutomationScope) {
     "Laws for this run:",
     "- Work only on this company's records. Never send, publish, delete, pay or launch anything.",
     `- You may change: ${writable.length ? writable.join(", ") : "nothing that already exists"}${scope.ids ? ", and only the chosen items" : ""}.`,
-    `- You may save drafts of: ${drafts.length ? drafts.join(", ") : "none"}, plus tasks, documents and reminders.`,
+    `- You may save drafts of: ${drafts.length ? drafts.join(", ") : "none"}, plus documents.`,
     `- At most ${MAX_ACTIONS} changes in this run.`,
     "- If something you need is blocked, say so in your reply and carry on with the rest.",
     "- End with one line that starts with \"Result:\" and the number of things you made or changed, e.g. \"Result: 4\".",

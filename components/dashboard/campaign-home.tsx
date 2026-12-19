@@ -6,7 +6,7 @@ import { formatBriefDate, resolveBrief } from "@/lib/campaign-brief"
 import type { Project } from "@/lib/projects"
 import { cn } from "@/lib/utils"
 
-export type CampaignTab = "home" | "build" | "analytics" | "about" | "creatives" | "media" | "tasks" | "settings"
+export type CampaignTab = "home" | "build" | "analytics" | "about" | "creatives" | "media" | "settings"
 export type CampaignQuickAction = "run" | "post" | "media"
 
 type HomeTab = "overview" | "execution" | "audience" | "results"

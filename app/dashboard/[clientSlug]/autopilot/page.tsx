@@ -16,7 +16,6 @@ import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { ItemActionsMenu, useItemActionDialogs } from "@/components/dashboard/item-menu"
 import { useRecordTitle } from "@/components/dashboard/page-title-context"
-import { TaskDetailSheet } from "@/components/company/task-detail-sheet"
 import { campaignGridCardProps, useCampaignShare } from "@/components/dashboard/campaign-grid-card"
 import { AutomationActivity, AutomationAsk, AutomationIcon, automationSentence, AutomationStats, AutomationStatus, AutomationTemplates } from "@/components/dashboard/automation-parts"
 import { AutomationDetail } from "@/components/dashboard/automation-detail"
@@ -24,14 +23,14 @@ import { CollectionView } from "@/components/dashboard/collection-view"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { AUTOMATION_STATES, AUTOMATION_TEMPLATES, automationState, lastRunLabel, type AutomationState } from "@/lib/automations"
 import { scheduleTime } from "@/lib/automation-schedule"
-import { createProject, deleteProjectWithTasks, duplicateProject, getProject, isProjectArchived, renameProject, setProjectArchived, updateProject, type Project, type ProjectStatus } from "@/lib/projects"
-import { tsToMillis } from "@/lib/tasks"
+import { createProject, deleteProject, duplicateProject, getProject, isProjectArchived, renameProject, setProjectArchived, updateProject, type Project, type ProjectStatus } from "@/lib/projects"
+import { tsToMillis } from "@/lib/timestamps"
 import { cn } from "@/lib/utils"
 
 const TABS = [["automations", "My tasks"], ["templates", "Templates"], ["activity", "Activity"]] as const
 
 export default function AutopilotPage() {
-  const { company, projects: loadedProjects, admin, tasks, updateParams, setRecordOpen, goToSection } = useCompanyPage()
+  const { company, projects: loadedProjects, admin, updateParams, setRecordOpen, goToSection } = useCompanyPage()
   const share = useCampaignShare()
   const dialogs = useItemActionDialogs()
   const { user, appUser } = useAuth()
@@ -84,25 +83,16 @@ export default function AutopilotPage() {
     return () => setRecordOpen(false)
   }, [projectOpen, setRecordOpen])
 
-  // A task link opens the job the task belongs to, with the task on top.
-  const linkedTaskId = searchParams.get("task")
-  useEffect(() => {
-    if (!linkedTaskId) return
-    const projectId = tasks.find((task) => task.id === linkedTaskId)?.projectId
-    const project = projectId ? projects.find((item) => item.id === projectId) : undefined
-    if (project) setSelectedProject((current) => current?.id === project.id ? current : project)
-  }, [linkedTaskId, projects, tasks])
-
   // The open automation follows the address, so links, refresh and the back button all work.
   const linkedCampaignId = searchParams.get("automation") ?? searchParams.get("campaign")
   useEffect(() => {
     if (!linkedCampaignId) {
-      if (!linkedTaskId) setSelectedProject(null)
+      setSelectedProject(null)
       return
     }
     const project = projects.find((item) => item.id === linkedCampaignId)
     if (project) setSelectedProject((current) => current?.id === project.id ? current : project)
-  }, [linkedCampaignId, linkedTaskId, projects])
+  }, [linkedCampaignId, projects])
 
   // An open automation lives in the address (?automation=id), with its tab as ?view=.
   function openCampaign(project: Project) {
@@ -263,7 +253,7 @@ export default function AutopilotPage() {
   async function handleDelete(project: Project) {
     if (!canDeleteCampaigns) return
     try {
-      await deleteProjectWithTasks(project.id)
+      await deleteProject(project.id)
       if (admin) await admin.reload()
       else {
         setRemovedProjectIds((current) => [...current, project.id])
@@ -472,7 +462,6 @@ export default function AutopilotPage() {
         </>
       )}
 
-      {!admin && <TaskDetailSheet />}
       {share.dialog}
 
 

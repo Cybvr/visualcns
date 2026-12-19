@@ -16,7 +16,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { SortOption } from "@/components/dashboard/filter-bar"
 import { useCachedState } from "@/lib/page-cache"
 import { deleteOrganization, getOrganizations, type Organization } from "@/lib/organizations"
-import { formatTimestamp, tsToMillis } from "@/lib/tasks"
+import { formatTimestamp, tsToMillis } from "@/lib/timestamps"
 import { getProjects, type Project } from "@/lib/projects"
 import { deleteUser, getUsers, userRef, type AppUser } from "@/lib/users"
 

@@ -10,7 +10,7 @@ import {
 } from "firebase/firestore"
 
 import { db } from "./firebase"
-import { tsToMillis } from "./tasks"
+import { tsToMillis } from "./timestamps"
 
 /**
  * A note left on a task. Anyone with access to the task can add one, so a

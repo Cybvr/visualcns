@@ -14,7 +14,7 @@
 import { collection, deleteDoc, deleteField, doc, getDoc, onSnapshot, query, setDoc, Timestamp, updateDoc, where, writeBatch, type DocumentData } from "firebase/firestore"
 
 import { db } from "../firebase"
-import { tsToMillis } from "../tasks"
+import { tsToMillis } from "../timestamps"
 import { LEGACY_DEMO_IDS, SAMPLE_CUSTOMER, SAMPLE_ORDER, SAMPLE_PAYOUT, SAMPLE_PRODUCT } from "./data"
 import type { StoreBankAccount, StoreCustomer, StoreCustomerType, StoreInfo, StoreOrder, StorePayout, StoreProduct, StoreWallet } from "./types"
 

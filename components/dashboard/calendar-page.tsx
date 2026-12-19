@@ -1,8 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react"
-import Link from "next/link"
-import { CheckSquare, ChevronLeft, ChevronRight, Clock3, MapPin, Pencil, Plus, Video } from "lucide-react"
+import { ChevronLeft, ChevronRight, Clock3, MapPin, Pencil, Plus, Video } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
@@ -17,7 +16,6 @@ import { CompactListSkeleton } from "@/components/dashboard/compact-list-row"
 import { useCachedState } from "@/lib/page-cache"
 import { getOrganizations, type Organization } from "@/lib/organizations"
 import { getProjects, type Project } from "@/lib/projects"
-import { getTasks, type Task } from "@/lib/tasks"
 import { bookingTime, type CalendarBooking } from "@/lib/calendar-bookings"
 
 type BookingDraft = {
@@ -33,7 +31,6 @@ type BookingDraft = {
 
 const EMPTY_DRAFT: BookingDraft = { title: "", companyId: "", projectId: "", startsAt: "", durationMinutes: "60", location: "", meetingUrl: "", staffNotes: "" }
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-type CalendarFilter = "both" | "bookings" | "tasks"
 
 function dateKey(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
@@ -63,22 +60,9 @@ function bookingsForDate(bookings: CalendarBooking[], key: string) {
   return bookings.filter((booking) => dateKey(new Date(booking.startsAt)) === key)
 }
 
-function taskDueDateKey(task: Task) {
-  if (!task.dueDate) return ""
-  if (/^\d{4}-\d{2}-\d{2}$/.test(task.dueDate)) return task.dueDate
-  const date = new Date(task.dueDate)
-  return Number.isNaN(date.getTime()) ? "" : dateKey(date)
-}
-
-function tasksForDate(tasks: Task[], key: string) {
-  return tasks.filter((task) => taskDueDateKey(task) === key)
-}
-
 export function CalendarPage() {
   const { user } = useAuth()
   const [bookings, setBookings, cached] = useCachedState<CalendarBooking[]>("calendar:bookings", [])
-  const [tasks, setTasks] = useCachedState<Task[]>("calendar:tasks", [])
-  const [calendarFilter, setCalendarFilter] = useState<CalendarFilter>("both")
   const [companies, setCompanies] = useCachedState<Organization[]>("organizations", [])
   const [projects, setProjects] = useCachedState<Project[]>("projects", [])
   const [loading, setLoading] = useState(!cached)
@@ -96,18 +80,16 @@ export function CalendarPage() {
     setError("")
     try {
       const token = await user.getIdToken()
-      const [response, nextCompanies, nextProjects, nextTasks] = await Promise.all([
+      const [response, nextCompanies, nextProjects] = await Promise.all([
         fetch("/api/calendar/bookings", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" }),
         getOrganizations(),
         getProjects(),
-        getTasks().catch(() => []),
       ])
       const result = await response.json()
       if (!response.ok) throw new Error(result.error || "Bookings couldn’t be loaded.")
       setBookings(Array.isArray(result.bookings) ? result.bookings : [])
       setCompanies(nextCompanies)
       setProjects(nextProjects)
-      setTasks(nextTasks)
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Bookings couldn’t be loaded.")
     } finally {
@@ -118,8 +100,7 @@ export function CalendarPage() {
   useEffect(() => { void load() }, [load])
 
   const cells = useMemo(() => monthCells(month), [month])
-  const selectedBookings = useMemo(() => calendarFilter === "tasks" ? [] : bookingsForDate(bookings, selectedDate), [bookings, calendarFilter, selectedDate])
-  const selectedTasks = useMemo(() => calendarFilter === "bookings" ? [] : tasksForDate(tasks, selectedDate), [calendarFilter, selectedDate, tasks])
+  const selectedBookings = useMemo(() => bookingsForDate(bookings, selectedDate), [bookings, selectedDate])
   const companyProjects = useMemo(() => projects.filter((project) => project.companyId === draft.companyId), [draft.companyId, projects])
 
   function newBooking(date = selectedDate) {
@@ -207,16 +188,7 @@ export function CalendarPage() {
           <Button variant="outline" size="icon" aria-label="Next month" onClick={() => setMonth((current) => new Date(current.getFullYear(), current.getMonth() + 1, 1))}><ChevronRight className="size-4" /></Button>
           <Button variant="ghost" onClick={() => { const today = new Date(); setMonth(new Date(today.getFullYear(), today.getMonth(), 1)); setSelectedDate(dateKey(today)) }}>Today</Button>
         </div>
-        {calendarFilter !== "tasks" && <Button onClick={() => newBooking()}><Plus className="size-4" />New booking</Button>}
-      </div>
-
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <span className="text-sm text-muted-foreground">Show</span>
-        <div role="group" aria-label="Filter calendar items" className="inline-flex rounded-lg border border-border bg-muted/40 p-1">
-          {([ ["both", "All"], ["bookings", "Bookings"], ["tasks", "Tasks"] ] as const).map(([value, label]) => (
-            <Button key={value} type="button" size="sm" variant={calendarFilter === value ? "secondary" : "ghost"} aria-pressed={calendarFilter === value} onClick={() => setCalendarFilter(value)}>{label}</Button>
-          ))}
-        </div>
+        <Button onClick={() => newBooking()}><Plus className="size-4" />New booking</Button>
       </div>
 
       {error ? (
@@ -230,9 +202,8 @@ export function CalendarPage() {
             <div className="grid grid-cols-7">
               {cells.map((day) => {
                 const key = dateKey(day)
-                const dayBookings = calendarFilter === "tasks" ? [] : bookingsForDate(bookings, key)
-                const dayTasks = calendarFilter === "bookings" ? [] : tasksForDate(tasks, key)
-                const itemCount = dayBookings.length + dayTasks.length
+                const dayBookings = bookingsForDate(bookings, key)
+                const itemCount = dayBookings.length
                 const isCurrentMonth = day.getMonth() === month.getMonth()
                 return (
                   <button
@@ -243,19 +214,15 @@ export function CalendarPage() {
                   >
                     <span className={`inline-flex size-6 items-center justify-center rounded-full text-xs ${key === dateKey(new Date()) ? "bg-primary text-primary-foreground" : ""}`}>{day.getDate()}</span>
                     <span className="mt-1 hidden space-y-1 sm:block">
-                      {loading ? <span className="block h-3 w-3/4 animate-pulse rounded-md bg-accent" /> : dayTasks.slice(0, 2).map((task) => (
-                        <span key={task.id} className={`block truncate rounded px-1.5 py-0.5 text-left text-xs ${task.status === "done" ? "bg-muted text-muted-foreground line-through" : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"}`}>
-                          Task · {task.name}
-                        </span>
-                      ))}
-                      {!loading && dayBookings.slice(0, Math.max(0, 2 - Math.min(dayTasks.length, 2))).map((booking) => (
+                      {loading && <span className="block h-3 w-3/4 animate-pulse rounded-md bg-accent" />}
+                      {!loading && dayBookings.slice(0, 2).map((booking) => (
                         <span key={booking.id} className={`block truncate rounded px-1.5 py-0.5 text-left text-xs ${booking.status === "scheduled" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground line-through"}`}>
                           {bookingTime(booking)} {booking.title}
                         </span>
                       ))}
                       {!loading && itemCount > 2 && <span className="block px-1 text-[11px] text-muted-foreground">+{itemCount - 2} more</span>}
                     </span>
-                    {loading ? <span className="mx-auto mt-1 block size-1.5 animate-pulse rounded-full bg-accent sm:hidden" /> : itemCount > 0 && <span className="mt-1 flex justify-center gap-0.5 sm:hidden">{dayTasks.slice(0, 3).map((task) => <span key={`task-${task.id}`} className={`size-1.5 rounded-full ${task.status === "done" ? "bg-muted-foreground" : "bg-emerald-500"}`} />)}{dayBookings.slice(0, Math.max(0, 3 - dayTasks.length)).map((booking) => <span key={`booking-${booking.id}`} className={`size-1.5 rounded-full ${booking.status === "scheduled" ? "bg-primary" : "bg-muted-foreground"}`} />)}</span>}
+                    {loading ? <span className="mx-auto mt-1 block size-1.5 animate-pulse rounded-full bg-accent sm:hidden" /> : itemCount > 0 && <span className="mt-1 flex justify-center gap-0.5 sm:hidden">{dayBookings.slice(0, 3).map((booking) => <span key={`booking-${booking.id}`} className={`size-1.5 rounded-full ${booking.status === "scheduled" ? "bg-primary" : "bg-muted-foreground"}`} />)}</span>}
                   </button>
                 )
               })}
@@ -265,24 +232,14 @@ export function CalendarPage() {
           <section className="mt-7">
             <div className="mb-3 flex items-center justify-between gap-3">
               <h3 className="text-base font-semibold">{readableDate(new Date(`${selectedDate}T12:00:00`))}</h3>
-              {calendarFilter !== "tasks" && <Button variant="ghost" size="sm" onClick={() => newBooking(selectedDate)}><Plus className="size-4" />Add booking</Button>}
+              <Button variant="ghost" size="sm" onClick={() => newBooking(selectedDate)}><Plus className="size-4" />Add booking</Button>
             </div>
             {loading ? (
               <CompactListSkeleton rows={3} />
-            ) : selectedBookings.length === 0 && selectedTasks.length === 0 ? (
+            ) : selectedBookings.length === 0 ? (
               <div className="rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">No calendar items on this day.</div>
             ) : (
               <div className="divide-y divide-border rounded-lg border border-border">
-                {selectedTasks.map((task) => (
-                  <div key={`task-${task.id}`} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                    <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"><CheckSquare className="size-4" /></div>
-                    <div className="min-w-0 flex-1">
-                      <Link href={`/admin/tasks/${encodeURIComponent(task.id)}`} className={`truncate font-medium hover:underline ${task.status === "done" ? "text-muted-foreground line-through" : "text-foreground"}`}>{task.name}</Link>
-                      <p className="mt-1 truncate text-sm text-muted-foreground">Task · {task.client || "No company"}{task.project ? ` · ${task.project}` : ""}</p>
-                    </div>
-                    <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">{task.status === "done" ? "Done" : task.status === "in-progress" ? "In progress" : task.status === "review" ? "In review" : "Backlog"}</span>
-                  </div>
-                ))}
                 {selectedBookings.map((booking) => (
                   <div key={booking.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                     <div className="min-w-0 flex-1">

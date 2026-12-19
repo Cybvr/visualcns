@@ -1,7 +1,7 @@
 import { collection, getDocs, type Timestamp } from "firebase/firestore"
 
 import { db } from "./firebase"
-import { tsToMillis } from "./tasks"
+import { tsToMillis } from "./timestamps"
 
 /** Feedback about VisualCNS's work, sent from the public form at /feedback. */
 export interface Feedback {

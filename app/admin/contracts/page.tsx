@@ -30,7 +30,7 @@ import { TableBulkBar } from "@/components/dashboard/table-bulk-bar"
 import { Checkbox } from "@/components/ui/checkbox"
 import { useRowSelection } from "@/hooks/use-row-selection"
 import { useCachedState } from "@/lib/page-cache"
-import { formatTimestamp, tsToMillis } from "@/lib/tasks"
+import { formatTimestamp, tsToMillis } from "@/lib/timestamps"
 import { cn } from "@/lib/utils"
 
 const CONTRACT_SORTS: SortOption<Contract>[] = [

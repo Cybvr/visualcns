@@ -6,19 +6,14 @@ import { Check, Loader2, X } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
-import { useOptionalCompanyPage } from "@/components/company/company-page-context"
 import { useSubscription } from "@/components/company/company-plan"
 import { UpgradeModal } from "@/components/company/upgrade-modal"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { watchCampaignCreatives, type CampaignCreative } from "@/lib/campaign-creatives"
 import type { Project } from "@/lib/projects"
-import type { Task } from "@/lib/tasks"
 
-/** Stable, so the memo below doesn't rerun every render when there is no task list. */
-const EMPTY_TASKS: Task[] = []
-
-type PartKey = "angle" | "strategy" | "announcement" | "hooks" | "rosterTarget" | "creatorSuggestions" | "tasks"
+type PartKey = "angle" | "strategy" | "announcement" | "hooks" | "rosterTarget" | "creatorSuggestions"
 type Step = "idle" | "queued" | "working" | "done" | "failed"
 
 const PARTS: { key: PartKey; label: string }[] = [
@@ -26,7 +21,6 @@ const PARTS: { key: PartKey; label: string }[] = [
   { key: "hooks", label: "Hooks" },
   { key: "rosterTarget", label: "Lead target" },
   { key: "creatorSuggestions", label: "Lead research" },
-  { key: "tasks", label: "Tasks" },
 ]
 
 /**
@@ -36,8 +30,6 @@ const PARTS: { key: PartKey; label: string }[] = [
  */
 export function CampaignGenerateButton({ project, companyName, onPatched, open: controlledOpen, onOpenChange, hideTrigger = false }: { project: Project; companyName: string; onPatched?: (patch: Partial<Project>) => void; open?: boolean; onOpenChange?: (open: boolean) => void; hideTrigger?: boolean }) {
   const { user } = useAuth()
-  // Outside a company page (the dashboard campaign page) there is no shared task list, so start from none.
-  const tasks = useOptionalCompanyPage()?.tasks ?? EMPTY_TASKS
   const billing = useSubscription(project.companyId)
   const [internalOpen, setInternalOpen] = useState(false)
   const [posts, setPosts] = useState<CampaignCreative[]>([])
@@ -63,9 +55,8 @@ export function CampaignGenerateButton({ project, companyName, onPatched, open: 
       hooks: textPosts.some((post) => /^hook\b/i.test(post.title)),
       rosterTarget: Boolean(project.rosterTarget?.trim()),
       creatorSuggestions: Boolean(project.creatorSuggestions?.some((handle) => handle.trim().startsWith("@"))),
-      tasks: tasks.some((task) => task.projectId === project.id),
     }
-  }, [posts, project, tasks])
+  }, [posts, project])
 
   function openDialog() {
     setSteps({})

@@ -12,7 +12,7 @@ import { createDocument, getDocuments, getDocumentsForClient, uploadFileToStorag
 import { mediaKindForUrl, uploadedAtFromUrl } from "@/lib/media"
 import { getOrganizations } from "@/lib/organizations"
 import { getProjects } from "@/lib/projects"
-import { tsToMillis } from "@/lib/tasks"
+import { tsToMillis } from "@/lib/timestamps"
 import { cn } from "@/lib/utils"
 
 const ACCEPTED_IMAGE_TYPES = "image/jpeg,image/png,image/webp"

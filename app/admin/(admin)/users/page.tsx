@@ -28,7 +28,7 @@ import { useRecordTitle } from "@/components/dashboard/page-title-context"
 import { useUrlSelection } from "@/hooks/use-url-selection"
 import { TableFilterBar } from "@/components/dashboard/table-filter-bar"
 import { useFilterBar, type SortOption } from "@/components/dashboard/filter-bar"
-import { formatTimestamp, tsToMillis } from "@/lib/tasks"
+import { formatTimestamp, tsToMillis } from "@/lib/timestamps"
 import { buildEmailComposeHref } from "@/lib/email-composer"
 import { useViewMode, ViewToggle } from "@/components/dashboard/view-toggle"
 

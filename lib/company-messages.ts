@@ -1,7 +1,7 @@
 import { addDoc, collection, onSnapshot, query, Timestamp, where } from "firebase/firestore"
 
 import { db } from "./firebase"
-import { tsToMillis } from "./tasks"
+import { tsToMillis } from "./timestamps"
 
 /**
  * One message in the conversation between a company's people and VisualCNS.

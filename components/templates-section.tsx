@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { getTemplates, getTemplateSteps } from "@/lib/projects"
+import { getTemplates } from "@/lib/projects"
 import { TemplateGallery, type TemplateCard } from "@/components/template-gallery"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -15,15 +15,7 @@ export function TemplatesSection() {
     async function fetchTemplates() {
       try {
         const projects = await getTemplates()
-        // Steps are the task names on each template, fetched alongside so the
-        // dialog can list what the workflow actually contains.
-        const withSteps = await Promise.all(
-          projects.map(async (project) => ({
-            project,
-            steps: await getTemplateSteps(project.id),
-          })),
-        )
-        setTemplates(withSteps)
+        setTemplates(projects.map((project) => ({ project, steps: [] })))
       } catch (error) {
         console.error("Error fetching templates:", error)
       } finally {
@@ -54,7 +46,7 @@ export function TemplatesSection() {
         <div>
           <p className="text-lg font-semibold">Want to build your own?</p>
           <p className="text-sm text-muted-foreground">
-            Create a project in your dashboard, add the steps as tasks, and make it public to list it here.
+            Create a project in your dashboard and make it public to list it here.
           </p>
         </div>
         <Button asChild>

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { useAuth } from "@/components/auth-provider"
 import { GridCardsSkeleton } from "@/components/dashboard/collection-skeletons"
-import { createProjectFromTemplate, getTemplates, getTemplateSteps, projectSlug, type Project } from "@/lib/projects"
+import { createProjectFromTemplate, getTemplates, projectSlug, type Project } from "@/lib/projects"
 import { TemplateGallery, type TemplateCard } from "@/components/template-gallery"
 
 /**
@@ -33,13 +33,7 @@ export function TemplatesView({
     async function fetchTemplates() {
       try {
         const published = await getTemplates()
-        const withSteps = await Promise.all(
-          published.map(async (project) => ({
-            project,
-            steps: await getTemplateSteps(project.id),
-          })),
-        )
-        if (!cancelled) setTemplates(withSteps)
+        if (!cancelled) setTemplates(published.map((project) => ({ project, steps: [] })))
       } catch (caughtError) {
         console.error("Error loading templates:", caughtError)
       } finally {

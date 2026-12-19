@@ -195,7 +195,6 @@ async function markContextAsSent(db: ReturnType<typeof adminServices>["db"], con
     document: "companyDocuments",
     companyDocument: "companyDocuments",
     project: "projects",
-    task: "tasks",
   }
   const collectionName = collectionByType[context.documentType]
   if (!collectionName) return

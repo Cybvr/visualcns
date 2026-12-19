@@ -16,7 +16,7 @@ import { watchCampaignCreatives, type CampaignCreative } from "@/lib/campaign-cr
 import { getOrganization, type Organization } from "@/lib/organizations"
 import { campaignSharePath } from "@/lib/campaign-brief"
 import { getProject, type Project } from "@/lib/projects"
-import { tsToMillis } from "@/lib/tasks"
+import { tsToMillis } from "@/lib/timestamps"
 import { cn } from "@/lib/utils"
 
 const LEGAL_LINKS = [

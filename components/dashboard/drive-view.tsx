@@ -61,7 +61,7 @@ import {
 import { FilterBar, MOBILE_CREATE_BUTTON_CLASS, useFilterBar, type SortOption } from "@/components/dashboard/filter-bar"
 import { CompactListSkeleton, MOBILE_LIST_CARD, MobileListRow } from "@/components/dashboard/compact-list-row"
 import { ItemActionsMenu, type ItemActions } from "@/components/dashboard/item-menu"
-import { tsToMillis } from "@/lib/tasks"
+import { tsToMillis } from "@/lib/timestamps"
 
 const DOCUMENT_SORTS: SortOption<SharedDocument>[] = [
   { value: "title", label: "Name", get: (d) => d.title, ascLabel: "A–Z", descLabel: "Z–A" },

@@ -20,7 +20,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useLongPress } from "@/hooks/use-long-press"
 import { useRowSelection } from "@/hooks/use-row-selection"
-import { formatTimestamp } from "@/lib/tasks"
+import { formatTimestamp } from "@/lib/timestamps"
 
 /** What a row shows in list view. The icon, open action and menu come from the card. */
 export type CollectionRow = Pick<MobileDataCardProps, "subtitle" | "description" | "trailing">
