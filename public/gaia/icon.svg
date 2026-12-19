@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1280" viewBox="0 0 1280 1280">
+  <rect width="1280" height="1280" fill="white"/>
+  <defs>
+    <path id="leaf" d="M0 312V207C0 83 90 0 224 0H355V80C355 215 264 312 125 312Z"/>
+  </defs>
+  <g fill="black" transform="translate(281 312)">
+    <use href="#leaf"/>
+    <use href="#leaf" x="363"/>
+    <use href="#leaf" y="344"/>
+    <use href="#leaf" x="363" y="344"/>
+  </g>
+</svg>

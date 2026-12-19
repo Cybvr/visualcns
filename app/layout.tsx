@@ -31,21 +31,24 @@ export const metadata: Metadata = {
   description:
     "VisualCNS builds software systems, product businesses, and AI-enabled tools from Lagos for modern teams.",
   keywords: ["software development", "AI", "VisualHQ", "VisualCNS", "Lagos", "Nigeria", "product company"],
-  applicationName: "VisualCNS",
+  applicationName: "Gaia",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
     // The name under the icon on an iPhone home screen.
-    title: "VisualCNS",
+    title: "Gaia",
   },
   icons: {
     icon: FAVICON_URL,
-    apple: FAVICON_URL,
+    apple: { url: "/gaia/icon-180.png", sizes: "180x180", type: "image/png" },
   },
 }
 
 export const viewport: Viewport = {
-  themeColor: "#110e2c",
+  themeColor: [
+    { media: "(display-mode: standalone)", color: "#ffffff" },
+    { media: "(display-mode: browser)", color: "#110e2c" },
+  ],
 }
 
 export default function RootLayout({
