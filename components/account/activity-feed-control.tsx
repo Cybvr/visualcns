@@ -5,7 +5,7 @@ import { doc, updateDoc } from "firebase/firestore"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
-import { NotificationList, NotificationRow } from "@/components/account/notification-settings-ui"
+import { NotificationChannel, NotificationList, NotificationRow } from "@/components/account/notification-settings-ui"
 import { SettingsGroup } from "@/components/settings/settings-ui"
 import { Switch } from "@/components/ui/switch"
 import { db } from "@/lib/firebase"
@@ -39,13 +39,11 @@ export function ActivityFeedControl() {
             <span className="notification-settings-item-label block">Activity feed</span>
             <span className="notification-settings-description block">Recent activity across your workspace.</span>
           </span>
-          <span className="flex justify-center">
+          <NotificationChannel label="In app">
             <Switch aria-label="Activity feed in-app notifications" checked={checked}
               disabled={saving} onCheckedChange={enabled => void save(enabled)} />
-          </span>
-          <span className="flex justify-center text-muted-foreground">
-            <span aria-hidden="true">—</span><span className="sr-only">Not available</span>
-          </span>
+          </NotificationChannel>
+          <NotificationChannel label="Email" />
         </NotificationRow>
       </NotificationList>
     </SettingsGroup>

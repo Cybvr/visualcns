@@ -5,7 +5,7 @@ import { doc, FieldPath, updateDoc } from "firebase/firestore"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
-import { NotificationList, NotificationRow } from "@/components/account/notification-settings-ui"
+import { NotificationChannel, NotificationList, NotificationRow } from "@/components/account/notification-settings-ui"
 import { SettingsGroup } from "@/components/settings/settings-ui"
 import { Switch } from "@/components/ui/switch"
 import { db } from "@/lib/firebase"
@@ -58,14 +58,14 @@ export function GaiaNotificationsControl() {
                 <span className="notification-settings-item-label block">{row.title}</span>
                 <span className="notification-settings-description block">{row.description}</span>
               </span>
-              <span className="flex justify-center">
+              <NotificationChannel label="In app">
                 <Switch aria-label={`${row.title} in-app notifications`} checked={inAppChecked}
                   disabled={saving || !inAppMaster} onCheckedChange={enabled => void save(row.key, "inApp", enabled)} />
-              </span>
-              <span className="flex justify-center">
+              </NotificationChannel>
+              <NotificationChannel label="Email">
                 <Switch aria-label={`${row.title} emails`} checked={emailChecked}
                   disabled={saving || (!emailChecked && !user.email)} onCheckedChange={enabled => void save(row.key, "email", enabled)} />
-              </span>
+              </NotificationChannel>
             </NotificationRow>
           )
         })}

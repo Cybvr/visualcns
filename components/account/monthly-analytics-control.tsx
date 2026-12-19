@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { arrayRemove, arrayUnion, doc, updateDoc } from "firebase/firestore"
 import { toast } from "sonner"
 import { useAuth } from "@/components/auth-provider"
-import { NotificationList, NotificationRow } from "@/components/account/notification-settings-ui"
+import { NotificationChannel, NotificationList, NotificationRow } from "@/components/account/notification-settings-ui"
 import { Switch } from "@/components/ui/switch"
 import { SettingsGroup } from "@/components/settings/settings-ui"
 import { db } from "@/lib/firebase"
@@ -79,14 +79,14 @@ export function MonthlyAnalyticsControl({ company, card = false }: { company?: C
                 <span className="notification-settings-description block">Your website analytics in one monthly summary.</span>
                 {!company && <span className="block text-muted-foreground">{name}</span>}
               </span>
-              <span className="flex justify-center">
+              <NotificationChannel label="In app">
                   <Switch aria-label={`Monthly analytics report in-app for ${name}`} checked={inAppChecked}
                     disabled={saving || !inAppMaster} onCheckedChange={enabled => void saveInApp(id, enabled)} />
-              </span>
-              <span className="flex justify-center">
+              </NotificationChannel>
+              <NotificationChannel label="Email">
                   <Switch aria-label={`Monthly analytics report for ${name}`} checked={checked}
                     disabled={saving || (!checked && !user.email)} onCheckedChange={enabled => void save(id, enabled)} />
-              </span>
+              </NotificationChannel>
             </NotificationRow>
           })}
         </NotificationList>}
