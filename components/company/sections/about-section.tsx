@@ -140,7 +140,7 @@ function OrganisationSettings({ company, onSave, extras }: { company: Partial<Fo
         <SettingsRow label="Size" htmlFor={editable ? id("companySize") : undefined}>
           {editable ? (
             <Select value={values.companySize} onValueChange={set("companySize")}>
-              <SelectTrigger id={id("companySize")} className="h-10 w-full border-0 px-0 text-sm shadow-none focus-visible:ring-0"><SelectValue placeholder="Choose size" /></SelectTrigger>
+              <SelectTrigger id={id("companySize")} className="h-10 w-full border-0 px-0 text-sm max-md:text-[17px] shadow-none focus-visible:ring-0"><SelectValue placeholder="Choose size" /></SelectTrigger>
               <SelectContent>{COMPANY_SIZES.map((size) => <SelectItem key={size} value={size}>{size} employees</SelectItem>)}</SelectContent>
             </Select>
           ) : <SettingsValue>{values.companySize ? `${values.companySize} employees` : ""}</SettingsValue>}

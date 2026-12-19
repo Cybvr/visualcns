@@ -51,15 +51,15 @@ export function MonthlyAnalyticsControl({ company, card = false }: { company?: C
 
   if (card) return (
     <SettingsGroup title="Email">
-      {failed ? <p role="alert" className="px-4 py-4 text-sm">Could not load companies.</p>
+      {failed ? <p role="alert" className="px-4 py-4 text-sm max-md:text-[17px]">Could not load companies.</p>
         : !options ? <div className="m-4 h-8 animate-pulse rounded-md bg-muted" />
-        : !options.length ? <p className="px-4 py-4 text-sm text-muted-foreground">No companies</p>
+        : !options.length ? <p className="px-4 py-4 text-sm max-md:text-[17px] text-muted-foreground">No companies</p>
         : options.map(({ id, name }) => {
           const checked = appUser.monthlyAnalyticsCompanyIds?.includes(id) ?? false
-          return <label key={id} className="flex min-h-14 items-center justify-between gap-4 px-4 text-sm text-foreground">
+          return <label key={id} className="flex min-h-14 items-center justify-between gap-4 px-4 text-sm max-md:text-[17px] text-foreground">
             <span className="min-w-0">
               <span className="block">Monthly analytics report</span>
-              {!company && <span className="block truncate text-sm text-muted-foreground">{name}</span>}
+              {!company && <span className="block truncate text-sm max-md:text-[17px] text-muted-foreground">{name}</span>}
             </span>
             <Switch aria-label={`Monthly analytics report for ${name}`} checked={checked}
               disabled={saving || (!checked && !user.email)} onCheckedChange={enabled => void save(id, enabled)} />
@@ -69,13 +69,13 @@ export function MonthlyAnalyticsControl({ company, card = false }: { company?: C
   )
 
   return <section className="border-b border-border py-5">
-    <h2 className="text-sm font-medium">Monthly analytics report</h2>
+    <h2 className="text-sm max-md:text-[17px] font-medium">Monthly analytics report</h2>
     {failed ? <p role="alert">Could not load companies.</p>
       : !options ? <div className="mt-3 h-8 animate-pulse rounded-md bg-muted" />
-      : !options.length ? <p className="mt-3 text-sm">No companies</p>
+      : !options.length ? <p className="mt-3 text-sm max-md:text-[17px]">No companies</p>
       : options.map(({ id, name }) => {
         const checked = appUser.monthlyAnalyticsCompanyIds?.includes(id) ?? false
-        return <label key={id} className="flex min-h-11 items-center justify-between gap-4 text-sm">
+        return <label key={id} className="flex min-h-11 items-center justify-between gap-4 text-sm max-md:text-[17px]">
           <span className="truncate">{name}</span>
           <Switch aria-label={`Monthly analytics report for ${name}`} checked={checked}
             disabled={saving || (!checked && !user.email)} onCheckedChange={enabled => void save(id, enabled)} />
