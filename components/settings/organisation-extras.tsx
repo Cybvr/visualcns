@@ -7,7 +7,7 @@ import { toast } from "sonner"
 import type { CompanyLink } from "@/lib/organizations"
 import { SettingsGroup, settingsInputClass } from "@/components/settings/settings-ui"
 
-const addRowClass = "flex min-h-14 w-full items-center gap-3 px-4 text-left settings-text text-foreground outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-60"
+const addRowClass = "flex min-h-14 w-full items-center gap-3 px-4 text-left text-foreground outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-60"
 
 /** The company's tags as chips in one card, with a field to add another. Each change saves at once. */
 export function OrganisationTags({ tags = [], onSave }: { tags?: string[]; onSave?: (tags: string[]) => Promise<void> }) {
@@ -37,7 +37,7 @@ export function OrganisationTags({ tags = [], onSave }: { tags?: string[]; onSav
       {tags.length > 0 && (
         <div className="flex flex-wrap gap-2 border-b border-border px-4 py-3 last:border-b-0">
           {tags.map((tag) => (
-            <span key={tag} className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 settings-text text-foreground">
+            <span key={tag} className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-foreground">
               {tag}
               {onSave && (
                 <button type="button" disabled={saving} onClick={() => void save(tags.filter((item) => item !== tag))} aria-label={`Remove ${tag} tag`} className="text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
@@ -65,7 +65,7 @@ export function OrganisationTags({ tags = [], onSave }: { tags?: string[]; onSav
             className={settingsInputClass}
           />
         </div>
-      ) : tags.length === 0 && <p className="flex min-h-14 items-center px-4 settings-text text-muted-foreground">No tags</p>}
+      ) : tags.length === 0 && <p className="flex min-h-14 items-center px-4 text-muted-foreground">No tags</p>}
     </SettingsGroup>
   )
 }
@@ -105,7 +105,7 @@ export function OrganisationLinks({ links = [], onSave }: { links?: CompanyLink[
   return (
     <SettingsGroup title="Links">
       {links.map((link) => (
-        <div key={link.id} className="flex min-h-14 items-center gap-3 border-b border-border px-4 settings-text last:border-b-0">
+        <div key={link.id} className="flex min-h-14 items-center gap-3 border-b border-border px-4 last:border-b-0">
           <span className="w-28 shrink-0 truncate text-muted-foreground">{link.label}</span>
           <a href={href(link.url)} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate text-foreground underline-offset-2 hover:underline">{link.url}</a>
           {onSave && (
@@ -117,11 +117,11 @@ export function OrganisationLinks({ links = [], onSave }: { links?: CompanyLink[
       ))}
       {onSave && adding && (
         <>
-          <div className="flex min-h-14 items-center gap-3 border-b border-border px-4 settings-text">
+          <div className="flex min-h-14 items-center gap-3 border-b border-border px-4">
             <span className="w-28 shrink-0 text-muted-foreground">Name</span>
             <input autoFocus value={label} onChange={(event) => setLabel(event.target.value)} placeholder="Instagram" className={settingsInputClass} />
           </div>
-          <div className="flex min-h-14 items-center gap-3 border-b border-border px-4 settings-text">
+          <div className="flex min-h-14 items-center gap-3 border-b border-border px-4">
             <span className="w-28 shrink-0 text-muted-foreground">Address</span>
             <input
               value={url}
@@ -136,8 +136,8 @@ export function OrganisationLinks({ links = [], onSave }: { links?: CompanyLink[
             />
           </div>
           <div className="flex min-h-14 items-center justify-end gap-2 px-4">
-            <button type="button" onClick={() => setAdding(false)} disabled={saving} className="h-9 rounded-full px-4 settings-text text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">Cancel</button>
-            <button type="button" onClick={() => void add()} disabled={saving || !label.trim() || !url.trim()} className="h-9 rounded-full bg-muted px-4 settings-text text-foreground outline-none hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">Add</button>
+            <button type="button" onClick={() => setAdding(false)} disabled={saving} className="h-9 rounded-full px-4 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">Cancel</button>
+            <button type="button" onClick={() => void add()} disabled={saving || !label.trim() || !url.trim()} className="h-9 rounded-full bg-muted px-4 text-foreground outline-none hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">Add</button>
           </div>
         </>
       )}
@@ -147,7 +147,7 @@ export function OrganisationLinks({ links = [], onSave }: { links?: CompanyLink[
           Add link
         </button>
       )}
-      {!onSave && links.length === 0 && <p className="flex min-h-14 items-center px-4 settings-text text-muted-foreground">No links</p>}
+      {!onSave && links.length === 0 && <p className="flex min-h-14 items-center px-4 text-muted-foreground">No links</p>}
     </SettingsGroup>
   )
 }

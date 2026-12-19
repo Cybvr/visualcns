@@ -1,60 +1,54 @@
 "use client"
 
-import { useState, type CSSProperties, type ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 import { ArrowRight, Loader2, LogOut, Search } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 /** Company greeting beside the visitor form. */
 export function KioskHero({ companyName, logoUrl }: { companyName: string; logoUrl?: string }) {
   return (
-    <header className="kiosk-hero">
-      <div className="kiosk-hero-text py-4 sm:py-6">
+    <header className="py-4">
         {logoUrl && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={logoUrl} alt="" className="mb-4 size-12 rounded-xl object-cover" />
         )}
-        <p className="kiosk-welcome">Welcome to</p>
-        <h1 className="kiosk-company-name" style={{ "--chars": Math.max(companyName.trim().length, 8) } as CSSProperties}>{companyName}</h1>
-        <p className="kiosk-subtitle">Please sign in as a visitor</p>
-      </div>
+        <p className="text-sm text-muted-foreground">Welcome to</p>
+        <h1 className="text-3xl tracking-tight">{companyName}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">Please sign in as a visitor</p>
     </header>
   )
 }
 
-/** One white input card: icon on the left, small label over the value. */
 export function KioskField({ icon, label, htmlFor, children }: { icon: ReactNode; label: string; htmlFor: string; children: ReactNode }) {
   return (
-    <div className="kiosk-field-card">
-      <span className="kiosk-field-icon" aria-hidden="true">{icon}</span>
-      <div className="min-w-0 flex-1">
-        <label htmlFor={htmlFor} className="kiosk-field-label">{label}</label>
-        {children}
-      </div>
+    <div className="space-y-2">
+      <Label htmlFor={htmlFor}><span className="text-muted-foreground [&_svg]:size-4" aria-hidden="true">{icon}</span>{label}</Label>
+      {children}
     </div>
   )
 }
 
 export function KioskSubmit({ busy = false, disabled = false }: { busy?: boolean; disabled?: boolean }) {
   return (
-    <button type="submit" disabled={busy || disabled} className="kiosk-submit">
+    <Button type="submit" size="lg" disabled={busy || disabled} className="mt-4 w-full">
       <span>Sign In</span>
-      {busy ? <Loader2 className="kiosk-submit-arrow animate-spin" aria-hidden="true" /> : <ArrowRight className="kiosk-submit-arrow" aria-hidden="true" />}
-    </button>
+      {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <ArrowRight aria-hidden="true" />}
+    </Button>
   )
 }
 
 export type KioskTab = "sign-in" | "sign-out"
 
 /** Sign In / Sign Out switch under the welcome block. The count is who's in now. */
-export function KioskTabs({ value, onChange, count }: { value: KioskTab; onChange: (tab: KioskTab) => void; count: number }) {
+export function KioskTabs({ count }: { count: number }) {
   return (
-    <div role="tablist" aria-label="Sign in or sign out" className="kiosk-tabs">
-      <button type="button" role="tab" aria-selected={value === "sign-in"} onClick={() => onChange("sign-in")} className="kiosk-tab">
-        Sign In
-      </button>
-      <button type="button" role="tab" aria-selected={value === "sign-out"} onClick={() => onChange("sign-out")} className="kiosk-tab">
-        Sign Out{count > 0 && <span className="kiosk-tab-count">{count}</span>}
-      </button>
-    </div>
+    <TabsList aria-label="Sign in or sign out">
+      <TabsTrigger value="sign-in">Sign In</TabsTrigger>
+      <TabsTrigger value="sign-out">Sign Out{count > 0 && <span className="text-xs text-muted-foreground">{count}</span>}</TabsTrigger>
+    </TabsList>
   )
 }
 
@@ -75,45 +69,45 @@ export function KioskNameList({ visitors, onSignOut, busy = false }: { visitors:
   const shown = words ? visitors.filter((visitor) => visitor.name.toLowerCase().includes(words)) : visitors
 
   if (!visitors.length) {
-    return <p className="kiosk-empty">Nobody is signed in right now.</p>
+    return <p className="py-4 text-sm text-muted-foreground">Nobody is signed in right now.</p>
   }
 
   return (
     <div>
-      <p className="kiosk-list-hint">Find your name and tap it to sign out.</p>
+      <p className="text-sm text-muted-foreground">Find your name and tap it to sign out.</p>
       {visitors.length > 6 && (
-        <div className="kiosk-field-card mt-3">
-          <span className="kiosk-field-icon" aria-hidden="true"><Search /></span>
-          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search your name" aria-label="Search your name" className="kiosk-input" />
+        <div className="relative mt-3">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search your name" aria-label="Search your name" className="pl-9" />
         </div>
       )}
       <ul className="mt-3 space-y-2.5">
         {shown.map((visitor) => (
           <li key={visitor.id}>
             {picked === visitor.id ? (
-              <div className="kiosk-name-row kiosk-name-row-picked">
+              <div className="flex items-center gap-3 rounded-lg border border-border bg-card p-3">
                 <div className="min-w-0 flex-1">
-                  <p className="kiosk-name">Sign out {visitor.name}?</p>
-                  <p className="kiosk-name-time">{timeIn(visitor.at)}</p>
+                  <p className="text-sm font-medium">Sign out {visitor.name}?</p>
+                  <p className="text-xs text-muted-foreground">{timeIn(visitor.at)}</p>
                 </div>
-                <button type="button" onClick={() => setPicked(null)} className="kiosk-mini kiosk-mini-quiet">Cancel</button>
-                <button type="button" onClick={() => onSignOut(visitor.id)} disabled={busy} className="kiosk-mini">
+                <Button type="button" variant="ghost" onClick={() => setPicked(null)}>Cancel</Button>
+                <Button type="button" onClick={() => onSignOut(visitor.id)} disabled={busy}>
                   {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : "Yes"}
-                </button>
+                </Button>
               </div>
             ) : (
-              <button type="button" onClick={() => setPicked(visitor.id)} className="kiosk-name-row">
-                <span className="kiosk-avatar" aria-hidden="true">{visitor.name.slice(0, 1).toUpperCase()}</span>
+              <Button type="button" variant="outline" onClick={() => setPicked(visitor.id)} className="h-auto w-full gap-3 rounded-lg px-3 py-2">
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-background" aria-hidden="true">{visitor.name.slice(0, 1).toUpperCase()}</span>
                 <span className="min-w-0 flex-1 text-left">
-                  <span className="kiosk-name block truncate">{visitor.name}</span>
-                  <span className="kiosk-name-time block">{timeIn(visitor.at)}</span>
+                  <span className="block truncate">{visitor.name}</span>
+                  <span className="block text-xs text-muted-foreground">{timeIn(visitor.at)}</span>
                 </span>
-                <LogOut className="kiosk-name-icon" aria-hidden="true" />
-              </button>
+                <LogOut className="text-muted-foreground" aria-hidden="true" />
+              </Button>
             )}
           </li>
         ))}
-        {!shown.length && <li className="kiosk-empty">No one by that name. Check the spelling.</li>}
+        {!shown.length && <li className="py-4 text-sm text-muted-foreground">No one by that name. Check the spelling.</li>}
       </ul>
     </div>
   )

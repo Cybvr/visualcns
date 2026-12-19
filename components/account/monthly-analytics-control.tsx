@@ -4,8 +4,8 @@ import { useEffect, useState } from "react"
 import { arrayRemove, arrayUnion, doc, updateDoc } from "firebase/firestore"
 import { toast } from "sonner"
 import { useAuth } from "@/components/auth-provider"
+import { NotificationList, NotificationRow } from "@/components/account/notification-settings-ui"
 import { Switch } from "@/components/ui/switch"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { SettingsGroup } from "@/components/settings/settings-ui"
 import { db } from "@/lib/firebase"
 
@@ -49,50 +49,58 @@ export function MonthlyAnalyticsControl({ company, card = false }: { company?: C
       setSaving(false)
     }
   }
+  async function saveInApp(id: string, enabled: boolean) {
+    setSaving(true)
+    try {
+      await updateDoc(doc(db, "users", uid), {
+        monthlyAnalyticsInAppOffCompanyIds: enabled ? arrayRemove(id) : arrayUnion(id),
+      })
+    } catch {
+      toast.error("Could not save notification settings.")
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const inAppMaster = appUser.activityFeedEnabled !== false
 
   if (card) return (
-    <SettingsGroup title="Analytics">
-      {failed ? <p role="alert" className="px-4 py-4 settings-text">Could not load companies.</p>
+    <SettingsGroup title="Analytics" titleClassName="notification-settings-group-label" card={false}>
+      {failed ? <p role="alert" className="px-4 py-4">Could not load companies.</p>
         : !options ? <div className="m-4 h-8 animate-pulse rounded-md bg-muted" />
-        : !options.length ? <p className="px-4 py-4 settings-text text-muted-foreground">No companies</p>
-        : <Table aria-label="Notification preferences">
-          <TableHeader>
-            <TableRow>
-              <TableHead scope="col" className="px-4">Notification</TableHead>
-              <TableHead scope="col" className="w-24 px-4 text-center">In App</TableHead>
-              <TableHead scope="col" className="w-24 px-4 text-center">Email</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {options.map(({ id, name }) => {
-              const checked = appUser.monthlyAnalyticsCompanyIds?.includes(id) ?? false
-              return <TableRow key={id}>
-                <th scope="row" className="px-4 py-3 text-left settings-text font-medium">
-                  Monthly analytics report
-                  {!company && <span className="block text-muted-foreground">{name}</span>}
-                </th>
-                <TableCell className="px-4 text-center text-muted-foreground">
-                  <span aria-hidden="true">—</span><span className="sr-only">Not available</span>
-                </TableCell>
-                <TableCell className="px-4 text-center">
+        : !options.length ? <p className="px-4 py-4 text-muted-foreground">No companies</p>
+        : <NotificationList>
+          {options.map(({ id, name }) => {
+            const checked = appUser.monthlyAnalyticsCompanyIds?.includes(id) ?? false
+            const inAppChecked = inAppMaster && !(appUser.monthlyAnalyticsInAppOffCompanyIds?.includes(id) ?? false)
+            return <NotificationRow key={id}>
+              <span className="min-w-0">
+                <span className="notification-settings-item-label block">Monthly analytics report</span>
+                <span className="notification-settings-description block">Your website analytics in one monthly summary.</span>
+                {!company && <span className="block text-muted-foreground">{name}</span>}
+              </span>
+              <span className="flex justify-center">
+                  <Switch aria-label={`Monthly analytics report in-app for ${name}`} checked={inAppChecked}
+                    disabled={saving || !inAppMaster} onCheckedChange={enabled => void saveInApp(id, enabled)} />
+              </span>
+              <span className="flex justify-center">
                   <Switch aria-label={`Monthly analytics report for ${name}`} checked={checked}
                     disabled={saving || (!checked && !user.email)} onCheckedChange={enabled => void save(id, enabled)} />
-                </TableCell>
-              </TableRow>
-            })}
-          </TableBody>
-        </Table>}
+              </span>
+            </NotificationRow>
+          })}
+        </NotificationList>}
     </SettingsGroup>
   )
 
   return <section className="border-b border-border py-5">
-    <h2 className="settings-text font-medium">Monthly analytics report</h2>
+    <h2 className="font-medium">Monthly analytics report</h2>
     {failed ? <p role="alert">Could not load companies.</p>
       : !options ? <div className="mt-3 h-8 animate-pulse rounded-md bg-muted" />
-      : !options.length ? <p className="mt-3 settings-text">No companies</p>
+      : !options.length ? <p className="mt-3">No companies</p>
       : options.map(({ id, name }) => {
         const checked = appUser.monthlyAnalyticsCompanyIds?.includes(id) ?? false
-        return <label key={id} className="flex min-h-11 items-center justify-between gap-4 settings-text">
+        return <label key={id} className="flex min-h-11 items-center justify-between gap-4">
           <span className="truncate">{name}</span>
           <Switch aria-label={`Monthly analytics report for ${name}`} checked={checked}
             disabled={saving || (!checked && !user.email)} onCheckedChange={enabled => void save(id, enabled)} />

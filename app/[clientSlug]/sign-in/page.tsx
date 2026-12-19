@@ -4,11 +4,13 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { Building2, Check, CloudOff, FileText, Loader2, LogOut, Phone, Printer, User, Users } from "lucide-react"
 
+import { Input } from "@/components/ui/input"
 import { KioskField, KioskHero, KioskNameList, KioskSubmit, KioskTabs } from "@/components/visitors/kiosk-parts"
 import { PoweredBy } from "@/components/visitors/powered-by"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { enqueue, newClientId, OfflineError, queued, savedInfo, saveInfo, savedPhoneVisit, savePhoneVisit, saveQueue, withQueued, type KioskInfo, type PhoneVisit, type QueuedAction } from "@/lib/kiosk-offline"
 
 type Badge = { name: string; hostName: string; company: string; logoUrl: string; signedInAt: number }
@@ -294,37 +296,38 @@ export default function VisitorSignInPage() {
 
   return (
     <>
-    <main className="kiosk kiosk-page flex min-h-svh flex-col bg-card text-foreground print:hidden">
+    <main className="flex min-h-svh flex-col bg-background text-foreground print:hidden">
       {loadError ? (
         <div className="m-auto max-w-sm text-center">
-          <p className="kiosk-title">Sign-in unavailable</p>
+          <p className="text-2xl tracking-tight">Sign-in unavailable</p>
           <p className="mt-2 text-muted-foreground">{loadError}</p>
         </div>
       ) : !info ? (
         <Loader2 className="m-auto size-8 animate-spin text-muted-foreground" aria-label="Loading" />
       ) : (
-        <div className="kiosk-shell">
+        <div className="mx-auto flex w-full max-w-xl flex-1 flex-col px-4 py-6 sm:px-6">
           {header}
 
           {(screen === "sign-in" || screen === "sign-out") && (
-            <div className="kiosk-workspace">
-              <div className="kiosk-intro">
+            <div className="space-y-4">
+              <div className="min-w-0">
                 <KioskHero companyName={info.company.name} logoUrl={info.company.logoUrl} />
               </div>
-              <div className="kiosk-panel">
-                {!onPhone && <KioskTabs value={screen} onChange={(tab) => { setError(""); setScreen(tab) }} count={onSiteNow.length} />}
+              <Tabs className="min-w-0" value={screen} onValueChange={(tab) => { setError(""); setScreen(tab === "sign-out" ? "sign-out" : "sign-in") }}>
+                {!onPhone && <KioskTabs count={onSiteNow.length} />}
 
+                <TabsContent value="sign-in">
                 {screen === "sign-in" && onPhone && phoneVisit && (
                   <div className="pb-4 pt-6">
-                    <p className="kiosk-title">You&apos;re signed in</p>
+                    <p className="text-2xl tracking-tight">You&apos;re signed in</p>
                     <p className="mt-2 text-muted-foreground">
                       {phoneVisit.name.split(" ")[0]}, you&apos;ve been in since {new Date(phoneVisit.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}. Tap below when you leave.
                     </p>
                     {error && <p className="mt-3 text-destructive">{error}</p>}
-                    <button type="button" onClick={() => void signOut(phoneVisit.id)} disabled={busy} className="kiosk-submit">
+                    <Button type="button" onClick={() => void signOut(phoneVisit.id)} disabled={busy} className="mt-4 w-full">
                       <span>Sign Out</span>
-                      {busy ? <Loader2 className="kiosk-submit-arrow animate-spin" aria-hidden="true" /> : <LogOut className="kiosk-submit-arrow" aria-hidden="true" />}
-                    </button>
+                      {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <LogOut aria-hidden="true" />}
+                    </Button>
                   </div>
                 )}
 
@@ -332,40 +335,40 @@ export default function VisitorSignInPage() {
                   <form onSubmit={signIn} className="flex flex-col pb-2">
                     <div className="mt-4 space-y-2.5 sm:mt-5 sm:space-y-3.5">
                       <KioskField icon={<User />} label="Full Name" htmlFor="visitor-name">
-                        <input id="visitor-name" value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" placeholder="Enter your full name" className="kiosk-input" />
+                        <Input id="visitor-name" value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" placeholder="Enter your full name" />
                       </KioskField>
                       <KioskField icon={<Building2 />} label="Company (Optional)" htmlFor="visitor-company">
-                        <input id="visitor-company" value={visitorCompany} onChange={(event) => setVisitorCompany(event.target.value)} autoComplete="organization" placeholder="Enter your company name" className="kiosk-input" />
+                        <Input id="visitor-company" value={visitorCompany} onChange={(event) => setVisitorCompany(event.target.value)} autoComplete="organization" placeholder="Enter your company name" />
                       </KioskField>
                       <KioskField icon={<Phone />} label="Phone (Optional)" htmlFor="visitor-phone">
-                        <input id="visitor-phone" type="tel" inputMode="tel" value={phone} onChange={(event) => setPhone(event.target.value)} autoComplete="tel" placeholder="Enter your phone number" className="kiosk-input" />
+                        <Input id="visitor-phone" type="tel" inputMode="tel" value={phone} onChange={(event) => setPhone(event.target.value)} autoComplete="tel" placeholder="Enter your phone number" />
                       </KioskField>
                       <KioskField icon={<Users />} label="Person You Are Visiting" htmlFor="visitor-host">
                         <Select value={hostId} onValueChange={setHostId}>
-                          <SelectTrigger id="visitor-host" className="kiosk-select"><SelectValue placeholder="Select a person" /></SelectTrigger>
+                          <SelectTrigger id="visitor-host" className="w-full"><SelectValue placeholder="Select a person" /></SelectTrigger>
                           <SelectContent>
                             {info.hosts.map((host) => <SelectItem key={host.id} value={host.id}>{host.name}</SelectItem>)}
                             <SelectItem value={SOMEONE_ELSE}>Someone else</SelectItem>
                           </SelectContent>
                         </Select>
                         {hostId === SOMEONE_ELSE && (
-                          <input value={hostName} onChange={(event) => setHostName(event.target.value)} placeholder="Their name" aria-label="Who you're visiting" className="kiosk-input mt-1 border-t border-border pt-2" />
+                          <Input value={hostName} onChange={(event) => setHostName(event.target.value)} placeholder="Their name" aria-label="Who you're visiting" className="mt-2" />
                         )}
                       </KioskField>
                       <KioskField icon={<FileText />} label="Purpose of Visit" htmlFor="visitor-reason">
                         <Select value={reason} onValueChange={setReason}>
-                          <SelectTrigger id="visitor-reason" className="kiosk-select"><SelectValue placeholder="Select purpose" /></SelectTrigger>
+                          <SelectTrigger id="visitor-reason" className="w-full"><SelectValue placeholder="Select purpose" /></SelectTrigger>
                           <SelectContent>
                             {PURPOSES.map((purpose) => <SelectItem key={purpose} value={purpose}>{purpose}</SelectItem>)}
                           </SelectContent>
                         </Select>
                       </KioskField>
                       {agreement && (
-                        <div className="kiosk-agree">
+                        <div className="flex items-center gap-1.5 text-sm [&_input]:mr-1 [&_input]:size-4 [&_input]:accent-primary">
                           <input id="visitor-agree" type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
                           <label htmlFor="visitor-agree">I agree to the</label>
                           <Dialog>
-                            <DialogTrigger className="kiosk-agree-link">terms</DialogTrigger>
+                            <DialogTrigger className="underline underline-offset-2">terms</DialogTrigger>
                             <DialogContent className="max-h-[85svh] overflow-y-auto">
                               <DialogHeader><DialogTitle>{agreement.title}</DialogTitle></DialogHeader>
                               <p className="whitespace-pre-wrap text-sm text-muted-foreground">{agreement.text}</p>
@@ -379,49 +382,50 @@ export default function VisitorSignInPage() {
                   </form>
                 )}
 
-                {screen === "sign-out" && (
+                </TabsContent>
+                <TabsContent value="sign-out">
                   <div className="flex-1 pb-4 pt-4">
                     <KioskNameList visitors={onSiteNow} onSignOut={(id) => void signOut(id)} busy={busy} />
                     {error && <p className="mt-3 text-destructive">{error}</p>}
                   </div>
-                )}
-              </div>
+                </TabsContent>
+              </Tabs>
             </div>
           )}
 
           {screen === "signed-in" && badge && (
-            <div className="kiosk-confirmation my-auto py-10 text-center">
+            <div className="mx-auto my-auto w-full max-w-md py-10 text-center">
               <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
                 <Check className="size-8" aria-hidden="true" />
               </span>
-              <h1 className="kiosk-title mt-5">Welcome, {badge.name.split(" ")[0]}</h1>
+              <h1 className="text-2xl tracking-tight mt-5">Welcome, {badge.name.split(" ")[0]}</h1>
               <p className="mt-2 text-muted-foreground">
                 {badge.hostName ? (hostNotified ? `We've told ${badge.hostName} you're here.` : `Please let reception know you're here for ${badge.hostName}.`) : "Please take a seat. Someone will be with you shortly."}
               </p>
               <div className={`mt-8 grid gap-3 ${onPhone ? "" : "sm:grid-cols-2"}`}>
                 {!onPhone && (
-                  <Button type="button" variant="outline" onClick={() => window.print()} className="kiosk-big h-14 rounded-2xl">
+                  <Button type="button" variant="outline" onClick={() => window.print()} className="h-10">
                     <Printer className="mr-2 size-5" aria-hidden="true" /> Print badge
                   </Button>
                 )}
-                <Button type="button" onClick={goHome} className="kiosk-big h-14 rounded-2xl bg-primary text-primary-foreground hover:bg-primary/90">Done</Button>
+                <Button type="button" onClick={goHome} className="h-10">Done</Button>
               </div>
             </div>
           )}
 
           {screen === "signed-out" && (
-            <div className="kiosk-confirmation my-auto py-10 text-center">
+            <div className="mx-auto my-auto w-full max-w-md py-10 text-center">
               <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
                 <Check className="size-8" aria-hidden="true" />
               </span>
-              <h1 className="kiosk-title mt-5">Thanks for visiting{signedOutName ? `, ${signedOutName.split(" ")[0]}` : ""}</h1>
+              <h1 className="text-2xl tracking-tight mt-5">Thanks for visiting{signedOutName ? `, ${signedOutName.split(" ")[0]}` : ""}</h1>
               <p className="mt-2 text-muted-foreground">You&apos;re signed out. Have a good day.</p>
-              <Button type="button" onClick={goHome} className="kiosk-big mt-8 h-14 w-full rounded-2xl bg-primary text-primary-foreground hover:bg-primary/90">Done</Button>
+              <Button type="button" onClick={goHome} className="mt-8 h-10 w-full">Done</Button>
             </div>
           )}
         </div>
       )}
-      <footer className="kiosk-footer">
+      <footer className="mt-auto px-4 py-4 text-center">
         {info && (offline || pending.length > 0) && (
           <p className="mx-auto mt-6 flex items-center gap-2 text-sm text-muted-foreground" role="status">
             <CloudOff className="size-4" aria-hidden="true" />
@@ -433,16 +437,16 @@ export default function VisitorSignInPage() {
       </footer>
     </main>
     {badge && (
-      <div className="kiosk-badge hidden">
+      <div className="hidden print:flex print:w-[3.5in] print:flex-col print:items-start print:gap-1 print:border print:border-black print:p-[0.25in] print:text-black">
         {badge.logoUrl && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={badge.logoUrl} alt="" className="kiosk-badge-logo" />
+          <img src={badge.logoUrl} alt="" className="size-[0.6in] object-contain" />
         )}
-        <p className="kiosk-badge-label">VISITOR</p>
-        <p className="kiosk-badge-name">{badge.name}</p>
-        {badge.hostName && <p className="kiosk-badge-line">Visiting {badge.hostName}</p>}
-        <p className="kiosk-badge-line">{badge.company}</p>
-        <p className="kiosk-badge-line">{new Date(badge.signedInAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</p>
+        <p className="text-[10pt] font-bold tracking-[0.2em]">VISITOR</p>
+        <p className="text-[22pt] leading-tight font-bold">{badge.name}</p>
+        {badge.hostName && <p className="text-[11pt]">Visiting {badge.hostName}</p>}
+        <p className="text-[11pt]">{badge.company}</p>
+        <p className="text-[11pt]">{new Date(badge.signedInAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</p>
       </div>
     )}
     </>

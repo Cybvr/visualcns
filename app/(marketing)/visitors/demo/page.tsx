@@ -5,6 +5,8 @@ import Link from "next/link"
 import Image from "next/image"
 import { ArrowLeft, Building2, Check, FileText, LogIn, LogOut, Phone, User, Users } from "lucide-react"
 
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { KioskField, KioskNameList, KioskSubmit, type KioskTab } from "@/components/visitors/kiosk-parts"
 import { PoweredBy } from "@/components/visitors/powered-by"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -68,7 +70,7 @@ export default function VisitorsDemoPage() {
   }
 
   return (
-    <main className="kiosk kiosk-page flex min-h-svh flex-col bg-card text-foreground">
+    <main className="flex min-h-svh flex-col bg-background text-foreground">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-background px-4 py-3 text-sm">
         <p className="text-muted-foreground"><span className="font-medium text-foreground">This is a demo.</span> Get your own: free for {TRIAL_DAYS} days, no card needed.</p>
         <Link href={SIGNUP_HREF} className="inline-flex h-9 shrink-0 items-center rounded-full bg-foreground px-4 font-medium text-background outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring">Get started</Link>
@@ -89,16 +91,16 @@ export default function VisitorsDemoPage() {
             <div className="flex flex-col justify-center gap-8 sm:px-10 lg:px-16">
               <div>
                 <p className="text-lg text-muted-foreground">Welcome to</p>
-                <h1 className="kiosk-title mt-1 text-[2.25rem] leading-tight sm:text-[3rem]">ABC Company</h1>
+                <h1 className="mt-1 text-[2.25rem] leading-tight sm:text-[3rem]">ABC Company</h1>
               </div>
               <div className="flex flex-col gap-3">
-                <button type="button" onClick={() => setScreen("sign-in")} className="flex h-20 items-center justify-center gap-3 rounded-2xl bg-foreground text-xl font-semibold text-background outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring">
-                  <LogIn className="size-6" aria-hidden="true" /> Sign in
-                </button>
-                <button type="button" onClick={() => setScreen("sign-out")} className="flex h-20 items-center justify-center gap-3 rounded-2xl border border-border bg-background text-xl font-semibold text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
-                  <LogOut className="size-6" aria-hidden="true" /> Sign out
-                  {onSite.length > 0 && <span className="rounded-full bg-muted px-2.5 py-0.5 text-base font-medium text-muted-foreground">{onSite.length}</span>}
-                </button>
+                <Button type="button" size="lg" onClick={() => setScreen("sign-in")}>
+                  <LogIn aria-hidden="true" /> Sign in
+                </Button>
+                <Button type="button" size="lg" variant="outline" onClick={() => setScreen("sign-out")}>
+                  <LogOut aria-hidden="true" /> Sign out
+                  {onSite.length > 0 && <span className="text-xs text-muted-foreground">{onSite.length}</span>}
+                </Button>
               </div>
             </div>
           </div>
@@ -112,23 +114,23 @@ export default function VisitorsDemoPage() {
               </button>
               <span className="truncate text-sm text-muted-foreground">ABC Company</span>
             </div>
-            <h1 className="kiosk-title mt-6">{screen === "sign-in" ? "Sign in" : "Sign out"}</h1>
+            <h1 className="text-2xl tracking-tight mt-6">{screen === "sign-in" ? "Sign in" : "Sign out"}</h1>
 
             {screen === "sign-in" && (
                 <form onSubmit={signIn} className="flex flex-col">
                   <div className="mt-4 space-y-2.5 sm:mt-5 sm:space-y-3.5">
                     <KioskField icon={<User />} label="Full Name" htmlFor="demo-visitor-name">
-                      <input id="demo-visitor-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={100} autoComplete="name" placeholder="Enter your full name" className="kiosk-input" />
+                      <Input id="demo-visitor-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={100} autoComplete="name" placeholder="Enter your full name" />
                     </KioskField>
                     <KioskField icon={<Building2 />} label="Company (Optional)" htmlFor="demo-visitor-company">
-                      <input id="demo-visitor-company" value={visitorCompany} onChange={(event) => setVisitorCompany(event.target.value)} maxLength={120} autoComplete="organization" placeholder="Enter your company name" className="kiosk-input" />
+                      <Input id="demo-visitor-company" value={visitorCompany} onChange={(event) => setVisitorCompany(event.target.value)} maxLength={120} autoComplete="organization" placeholder="Enter your company name" />
                     </KioskField>
                     <KioskField icon={<Phone />} label="Phone (Optional)" htmlFor="demo-visitor-phone">
-                      <input id="demo-visitor-phone" type="tel" inputMode="tel" value={phone} onChange={(event) => setPhone(event.target.value)} maxLength={40} autoComplete="tel" placeholder="Enter your phone number" className="kiosk-input" />
+                      <Input id="demo-visitor-phone" type="tel" inputMode="tel" value={phone} onChange={(event) => setPhone(event.target.value)} maxLength={40} autoComplete="tel" placeholder="Enter your phone number" />
                     </KioskField>
                     <KioskField icon={<Users />} label="Person You Are Visiting" htmlFor="demo-visitor-host">
                       <Select value={host} onValueChange={setHost}>
-                        <SelectTrigger id="demo-visitor-host" className="kiosk-select"><SelectValue placeholder="Select a person" /></SelectTrigger>
+                        <SelectTrigger id="demo-visitor-host" className="w-full"><SelectValue placeholder="Select a person" /></SelectTrigger>
                         <SelectContent>
                           {HOSTS.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}
                         </SelectContent>
@@ -136,7 +138,7 @@ export default function VisitorsDemoPage() {
                     </KioskField>
                     <KioskField icon={<FileText />} label="Purpose of Visit" htmlFor="demo-visitor-purpose">
                       <Select value={purpose} onValueChange={setPurpose}>
-                        <SelectTrigger id="demo-visitor-purpose" className="kiosk-select"><SelectValue placeholder="Select purpose" /></SelectTrigger>
+                        <SelectTrigger id="demo-visitor-purpose" className="w-full"><SelectValue placeholder="Select purpose" /></SelectTrigger>
                         <SelectContent>
                           {PURPOSES.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}
                         </SelectContent>
@@ -177,11 +179,11 @@ export default function VisitorsDemoPage() {
 
 function Confirmation({ title, text, onDone }: { title: string; text: string; onDone: () => void }) {
   return (
-    <div className="kiosk-confirmation my-auto flex flex-col items-center py-12 text-center">
+    <div className="mx-auto my-auto w-full max-w-md flex flex-col items-center py-12 text-center">
       <span className="flex size-16 items-center justify-center rounded-full bg-secondary text-primary"><Check className="size-8" aria-hidden="true" /></span>
-      <h2 className="kiosk-title mt-5">{title}</h2>
+      <h2 className="text-2xl tracking-tight mt-5">{title}</h2>
       <p className="mt-2 max-w-sm text-muted-foreground">{text}</p>
-      <button type="button" onClick={onDone} className="kiosk-submit">Done</button>
+      <Button type="button" onClick={onDone} className="mt-4">Done</Button>
     </div>
   )
 }
