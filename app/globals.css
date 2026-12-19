@@ -921,6 +921,21 @@
     }
   }
 
+  /* Settings pages use the sidebar menu's text size: 14px, and 17px on phones. Covers the links, buttons and inputs inside too. */
+  .dashboard-body .settings-text,
+  .dashboard-body .settings-text *,
+  .dashboard-body .settings-text textarea {
+    font-size: 0.875rem !important;
+    line-height: 1.5rem !important;
+  }
+  @media (max-width: 767px) {
+    .dashboard-body .settings-text,
+    .dashboard-body .settings-text *,
+    .dashboard-body .settings-text textarea {
+      font-size: 1.0625rem !important;
+    }
+  }
+
   .dashboard-sidebar .sidebar-chat-label {
     font-size: 0.8125rem !important;
     line-height: 1.25rem !important;
