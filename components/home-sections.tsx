@@ -8,11 +8,11 @@ import { EmailStartForm } from "@/components/email-start-form"
 import { HomeCaseStudies } from "@/components/home-case-studies"
 import { HomeHelpBanner } from "@/components/home-help-banner"
 import { EditorialNewsSection } from "@/components/news-section"
-import { ConsultingScene, EcommerceScene, GaiaScene, VisitorScene } from "@/components/home-feature-illustrations"
+import { ConsultingScene, EcommerceScene, GaiaScene } from "@/components/home-feature-illustrations"
 import type { Capability } from "@/lib/capabilities"
 import type { BlogPost } from "@/lib/blog"
 
-// Gaia, our capybara, fills the picture side of the Marketing and Sites rows.
+// Gaia, our capybara, fills the picture side of the Sites row.
 function GaiaArt({ src, alt }: { src: string; alt: string }) {
   return (
     <Image
@@ -35,13 +35,29 @@ export function HomeSections({
 }) {
   const container = "mx-auto max-w-7xl px-4 sm:px-8 md:px-20"
 
-  const features: { title: string; description: string; points: string[]; href: string; illustration: ReactNode }[] = [
+  const features: { title: string; description: string; points: string[]; href: string; linkLabel?: string; illustration: ReactNode }[] = [
     {
       title: "Marketing",
-      description: "AI runs your marketing for you while you run your business.",
-      points: ["Writes and schedules your social posts", "Drafts a reply to every review", "Shows what keeps you off Google and how to fix it", "Free for 30 days, no card needed"],
-      href: "/products/marketing",
-      illustration: <GaiaArt src="/images/ngai/ngai-reviews.webp" alt="Gaia, the VisualCNS capybara, relaxes in a hot spring while a five-star review gets a reply" />,
+      description: "Paste your website. Marketing researches your business and gives you a first batch of drafts to review.",
+      points: [
+        "See which keywords describe what you sell and who you compete with",
+        "Find audiences and leads to reach",
+        "Get outreach email drafts, social posts and ads written for your business",
+      ],
+      href: "/products/marketing#start",
+      linkLabel: "Try Marketing",
+      illustration: (
+        <div className="flex size-full items-center justify-center bg-primary/10 p-6">
+          <Image
+            src="/email/marketing-home/ngai-home.png"
+            alt="Gaia holding a website link"
+            width={431}
+            height={440}
+            sizes="(min-width: 768px) 30vw, 70vw"
+            className="size-full object-contain"
+          />
+        </div>
+      ),
     },
     {
       title: "Sites",
@@ -49,13 +65,6 @@ export function HomeSections({
       points: ["Pages and words written for you", "Change anything by asking in plain words", "Use your own domain", "Included in every Enterprise plan"],
       href: "/products/sites",
       illustration: <GaiaArt src="/images/ngai/ngai-sites.webp" alt="Gaia, the VisualCNS capybara, types on a laptop while a bakery website builds itself" />,
-    },
-    {
-      title: "Visitor Sign-in",
-      description: "Replace the paper visitor book with a quick sign-in at the front desk.",
-      points: ["Guests check in on a tablet or their phone", "Hosts get an email straight away", "A clear record of who came and when", "Free for 30 days, no card needed"],
-      href: "/pass",
-      illustration: <VisitorScene className="size-full" />,
     },
     {
       title: "Gaia",
@@ -104,7 +113,7 @@ export function HomeSections({
                   ))}
                 </ul>
                 <Button asChild variant="outline" className="mt-6 rounded-full">
-                  <Link href={feature.href}>Learn more</Link>
+                  <Link href={feature.href}>{feature.linkLabel ?? "Learn more"}</Link>
                 </Button>
               </div>
             </div>
