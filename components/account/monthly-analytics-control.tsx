@@ -73,12 +73,8 @@ export function MonthlyAnalyticsControl({ company, card = false }: { company?: C
           {options.map(({ id, name }) => {
             const checked = appUser.monthlyAnalyticsCompanyIds?.includes(id) ?? false
             const inAppChecked = inAppMaster && !(appUser.monthlyAnalyticsInAppOffCompanyIds?.includes(id) ?? false)
-            return <NotificationRow key={id}>
-              <span className="min-w-0">
-                <span className="notification-settings-item-label block">Monthly analytics report</span>
-                <span className="notification-settings-description block">Your website analytics in one monthly summary.</span>
-                {!company && <span className="block text-muted-foreground">{name}</span>}
-              </span>
+            return <NotificationRow key={id} title="Monthly analytics report" description="Your website analytics in one monthly summary."
+              meta={company ? undefined : name} on={checked || inAppChecked}>
               <NotificationChannel label="In app">
                   <Switch aria-label={`Monthly analytics report in-app for ${name}`} checked={inAppChecked}
                     disabled={saving || !inAppMaster} onCheckedChange={enabled => void saveInApp(id, enabled)} />

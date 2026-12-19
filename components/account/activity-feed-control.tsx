@@ -34,11 +34,7 @@ export function ActivityFeedControl() {
   return (
     <SettingsGroup title="General" titleClassName="notification-settings-group-label" card={false}>
       <NotificationList>
-        <NotificationRow>
-          <span className="min-w-0">
-            <span className="notification-settings-item-label block">Activity feed</span>
-            <span className="notification-settings-description block">Recent activity across your workspace.</span>
-          </span>
+        <NotificationRow title="Activity feed" description="Recent activity across your workspace." on={checked}>
           <NotificationChannel label="In app">
             <Switch aria-label="Activity feed in-app notifications" checked={checked}
               disabled={saving} onCheckedChange={enabled => void save(enabled)} />

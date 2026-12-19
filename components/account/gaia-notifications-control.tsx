@@ -53,11 +53,7 @@ export function GaiaNotificationsControl() {
           const inAppChecked = inAppMaster && preference.inApp !== false
           const emailChecked = preference.email !== false
           return (
-            <NotificationRow key={row.key}>
-              <span className="min-w-0">
-                <span className="notification-settings-item-label block">{row.title}</span>
-                <span className="notification-settings-description block">{row.description}</span>
-              </span>
+            <NotificationRow key={row.key} title={row.title} description={row.description} on={inAppChecked || emailChecked}>
               <NotificationChannel label="In app">
                 <Switch aria-label={`${row.title} in-app notifications`} checked={inAppChecked}
                   disabled={saving || !inAppMaster} onCheckedChange={enabled => void save(row.key, "inApp", enabled)} />
