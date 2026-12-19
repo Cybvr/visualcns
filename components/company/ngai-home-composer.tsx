@@ -7,7 +7,6 @@ import { useRef, useState, type FocusEvent, type FormEvent, type KeyboardEvent, 
 import { ArrowRight, ArrowUp, History, PanelRight } from "lucide-react"
 
 import { useGaiaHistory } from "@/components/agent/ngai"
-import { GaiaMark } from "@/components/agent/ngai-mark"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { useCompanyGaia } from "@/components/company/ngai-panel"
 import { formatMoney } from "@/lib/billing"
@@ -154,9 +153,8 @@ export function GaiaHomeComposer() {
           <form
             onClick={focusBox}
             onSubmit={submit}
-            className="flex items-center gap-1 rounded-full border border-border bg-card py-1.5 pl-4 pr-1.5 shadow-[0_10px_30px_rgba(15,23,42,0.14)]"
+            className="flex items-center gap-1 rounded-full border border-border bg-card py-1.5 pl-2 pr-1.5 shadow-[0_10px_30px_rgba(15,23,42,0.14)]"
           >
-            <GaiaMark className="size-6 shrink-0" />
             <label htmlFor="gaia-home-input" className="sr-only">Work with Gaia</label>
             <textarea
               ref={inputRef}
