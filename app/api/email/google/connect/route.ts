@@ -52,7 +52,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const config = googleOAuthConfig()
+    const config = googleOAuthConfig(companyId ? "shared" : "admin")
     const state = encodeState({
       uid: caller.uid,
       ...(companyId ? { companyId } : {}),

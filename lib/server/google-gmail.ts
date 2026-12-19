@@ -81,11 +81,22 @@ function requiredEnv(name: string) {
   return value
 }
 
-export function googleOAuthConfig() {
+/**
+ * The admin's own inbox uses a separate Google project (GOOGLE_ADMIN_GMAIL_CLIENT_ID/SECRET) so its
+ * restricted inbox scopes stay off the client-facing project Google verifies.
+ * Until that project is set up, the admin falls back to the shared client.
+ */
+export function adminGmailClientConfigured() {
+  return Boolean(process.env.GOOGLE_ADMIN_GMAIL_CLIENT_ID?.trim() && process.env.GOOGLE_ADMIN_GMAIL_CLIENT_SECRET?.trim())
+}
+
+export function googleOAuthConfig(client: "shared" | "admin" = "shared") {
   const origin = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.visualcns.com").replace(/\/$/, "")
+  const admin = client === "admin" && adminGmailClientConfigured()
   return {
-    clientId: requiredEnv("GOOGLE_GMAIL_CLIENT_ID"),
-    clientSecret: requiredEnv("GOOGLE_GMAIL_CLIENT_SECRET"),
+    client: admin ? "admin" as const : "shared" as const,
+    clientId: requiredEnv(admin ? "GOOGLE_ADMIN_GMAIL_CLIENT_ID" : "GOOGLE_GMAIL_CLIENT_ID"),
+    clientSecret: requiredEnv(admin ? "GOOGLE_ADMIN_GMAIL_CLIENT_SECRET" : "GOOGLE_GMAIL_CLIENT_SECRET"),
     redirectUri: process.env.GOOGLE_GMAIL_REDIRECT_URI?.trim() || `${origin}/api/email/google/callback`,
   }
 }
@@ -155,7 +166,9 @@ export async function googleAccessToken(companyId?: string) {
     ? await getCompanySecret(companyId, "GMAIL_REFRESH_TOKEN", "")
     : await getPlatformSecret("GMAIL_REFRESH_TOKEN", "")
   if (!refreshToken) return null
-  const { clientId, clientSecret } = googleOAuthConfig()
+  // A token only refreshes with the client that issued it; older admin tokens came from the shared one.
+  const issuedBy = companyId ? "shared" : await getPlatformSecret("GMAIL_OAUTH_CLIENT", "shared")
+  const { clientId, clientSecret } = googleOAuthConfig(issuedBy === "admin" ? "admin" : "shared")
   const response = await fetch(GOOGLE_TOKEN_URL, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },

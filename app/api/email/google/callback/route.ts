@@ -47,7 +47,7 @@ export async function GET(request: Request) {
   if (!code) return redirect(request, "error", "Google did not return an authorization code.", returnTo)
 
   try {
-    const config = googleOAuthConfig()
+    const config = googleOAuthConfig(decoded.companyId?.trim() ? "shared" : "admin")
     const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -61,6 +61,7 @@ export async function GET(request: Request) {
       ? setCompanySecret(companyId, name, value)
       : setPlatformSecret(name, value)
     await writeSecret("GMAIL_REFRESH_TOKEN", tokens.refresh_token)
+    if (!companyId) await setPlatformSecret("GMAIL_OAUTH_CLIENT", config.client)
     const grantedScopes = (tokens.scope || "").split(/\s+/)
     await writeSecret("GOOGLE_CALENDAR_CONNECTED", String(grantedScopes.includes(GOOGLE_CALENDAR_EVENTS_SCOPE)))
     // Company connections can't read the Gmail profile; the sign-in token (straight from Google) carries the address.
