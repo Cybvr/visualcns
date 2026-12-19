@@ -592,7 +592,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                       )
                     })()}
                     {/* An open automation is titled by its own name, cut short if it's long. */}
-                    <span className="surface-record-title min-w-0 truncate">{isSettingsPage && !settingsSubpage ? "Settings" : section === "projects" && openCampaignId && recordTitle ? recordTitle : pageLabel}</span>
+                    <span className="min-w-0 truncate text-lg! leading-6! font-normal! text-foreground">{isSettingsPage && !settingsSubpage ? "Settings" : section === "projects" && openCampaignId && recordTitle ? recordTitle : pageLabel}</span>
                     {siblingPages.length > 1 && (
                       <DropdownMenu>
                         <DropdownMenuTrigger className="ml-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Pages in ${breadcrumbGroup?.label}`}>

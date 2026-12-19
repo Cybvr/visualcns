@@ -63,13 +63,13 @@ export default function WebsiteAnalyticsPage() {
       {connection?.ready && canManage && <Button type="button" disabled={creating || loading} onClick={() => void createReport(range)}><FilePlus aria-hidden />Create report</Button>}
     </PageActions>
     <Tabs defaultValue="websites" className="gap-4">
-      <section aria-labelledby="analytics-email-heading" className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-primary/10 px-4 py-3 text-foreground">
+      <section aria-labelledby="analytics-email-heading" className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-xl bg-primary/10 px-4 py-3 text-foreground sm:grid-cols-[auto_minmax(0,1fr)_auto]">
         <Star className="size-5 shrink-0 fill-current text-primary" aria-hidden="true" />
-        <div className="min-w-0 flex-1 basis-48">
+        <div className="min-w-0">
           <h2 id="analytics-email-heading" className="text-sm font-semibold">Get monthly analytics by email</h2>
           <p className="mt-0.5 text-sm">See key trends and performance in one summary.</p>
         </div>
-        <Button asChild className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90">
+        <Button asChild className="col-start-2 justify-self-start rounded-full bg-primary text-primary-foreground hover:bg-primary/90 sm:col-start-3">
           <Link href={`${companySettingsPath(company)}/notifications`}>Set up email reports</Link>
         </Button>
       </section>
