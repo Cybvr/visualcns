@@ -28,7 +28,7 @@ export const SETTINGS_PAGES = [
   ["payments", "Payments", CreditCard, "billings"],
 ] as const
 
-/** Phones: the settings home, as plain rows in rounded groups. */
+/** Phones: the settings home, as plain rows in rounded groups. Rows match the phone sidebar menu: 17px labels, 40px tall. */
 function MobileSettingsList({ settingsPath, pages }: { settingsPath: string; pages: readonly (typeof SETTINGS_PAGES)[number][] }) {
   const { company } = useCompanyPage()
   const { user, appUser, signOut } = useAuth()
@@ -59,7 +59,7 @@ function MobileSettingsList({ settingsPath, pages }: { settingsPath: string; pag
             ) : name.trim().charAt(0).toUpperCase()}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-base text-foreground">{name}</span>
+            <span className="block truncate text-[17px] leading-6 text-foreground">{name}</span>
             {email && <span className="block truncate text-sm text-muted-foreground">{email}</span>}
           </span>
           <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -71,7 +71,7 @@ function MobileSettingsList({ settingsPath, pages }: { settingsPath: string; pag
             <li key={path} className="border-b border-border last:border-b-0">
               <Link
                 href={`${settingsPath}/${path || "general"}`}
-                className="flex h-10 items-center gap-3 px-3 text-sm text-foreground outline-none transition-colors active:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                className="flex h-10 items-center gap-3 px-3 text-[17px] leading-6 text-foreground outline-none transition-colors active:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               >
                 <Icon className="size-[22px] shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate">{label}</span>
@@ -85,7 +85,7 @@ function MobileSettingsList({ settingsPath, pages }: { settingsPath: string; pag
         <button
           type="button"
           onClick={() => void signOut()}
-          className="flex h-10 w-full items-center gap-3 rounded-xl border border-border bg-card px-3 text-left text-sm text-foreground outline-none transition-colors active:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex h-10 w-full items-center gap-3 rounded-xl border border-border bg-card px-3 text-left text-[17px] leading-6 text-foreground outline-none transition-colors active:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
         >
           <LogOut className="size-[22px] shrink-0" aria-hidden="true" />
           Sign out
