@@ -291,7 +291,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   // The sidebar's own open state; settings force it to the icon rail without changing it.
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const sectionLabel = sections.find((item) => item.key === section)?.label
-  const settingsPageLabel = settingsSubpage === "account" ? "Account" : settingsSubpage === "team" ? "Team" : settingsSubpage === "social" ? "Social" : settingsSubpage === "analytics" ? "Analytics" : settingsSubpage === "plan" ? "Plan" : settingsSubpage === "billing" ? "Billing" : settingsSubpage === "payments" ? "Payments" : "General"
+  const settingsPageLabel = !settingsSubpage ? "Settings" : settingsSubpage === "account" ? "Your profile" : settingsSubpage === "team" ? "Team" : settingsSubpage === "social" ? "Social" : settingsSubpage === "analytics" ? "Analytics" : settingsSubpage === "plan" ? "Plan" : settingsSubpage === "billing" ? "Billing" : settingsSubpage === "payments" ? "Payments" : "Organisation"
   const inReports = section === "analytics" && segments[baseIndex + 2] === "reports"
   const reportDetail = inReports && Boolean(segments[baseIndex + 3])
   const reportParent = reportDetail ? pathname.slice(0, pathname.lastIndexOf("/")) + (searchParams.size ? "?" + searchParams.toString() : "") : sectionHref("analytics")

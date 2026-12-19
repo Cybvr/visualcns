@@ -3,9 +3,12 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useState, type ReactNode } from "react"
-import { ChevronRight, CreditCard, Gem, Receipt, Search, Settings2, TrendingUp, User, Users } from "lucide-react"
+import { Building2, ChevronRight, CreditCard, Gem, Receipt, TrendingUp, User, Users } from "lucide-react"
 
+import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
+import { useSubscription } from "@/components/company/company-plan"
+import { PLANS } from "@/lib/subscription"
 import { cn } from "@/lib/utils"
 
 const SETTINGS_ITEMS = [
@@ -15,8 +18,8 @@ const SETTINGS_ITEMS = [
 
 /** Company settings pages, each at /{slug}/settings/{path}. The last field is the section that must be open for the page to show. */
 export const SETTINGS_PAGES = [
-  ["", "General", Settings2, "about"],
-  ["account", "Account", User, "about"],
+  ["", "Organisation", Building2, "about"],
+  ["account", "Your profile", User, "about"],
   ["team", "Team", Users, "about"],
   ["analytics", "Analytics", TrendingUp, "analytics"],
   ["plan", "Plan", Gem, "billings"],
@@ -24,52 +27,79 @@ export const SETTINGS_PAGES = [
   ["payments", "Payments", CreditCard, "billings"],
 ] as const
 
-/** Headings for the phone settings list, by the section each page needs. */
-const GROUP_LABELS: Record<string, string> = { about: "Company", analytics: "Insights", billings: "Billing" }
-
-/** Phones: the settings home is a plain list of pages, as in Shopify. */
+/** Phones: the settings home. Your profile and the company at the top, then the other pages in rounded groups. */
 function MobileSettingsList({ settingsPath, pages }: { settingsPath: string; pages: readonly (typeof SETTINGS_PAGES)[number][] }) {
-  const [query, setQuery] = useState("")
-  const term = query.trim().toLowerCase()
-  const shown = pages.filter(([, label]) => label.toLowerCase().includes(term))
-  const groups = Object.keys(GROUP_LABELS)
-    .map((key) => ({ key, label: GROUP_LABELS[key], items: shown.filter((page) => page[3] === key) }))
-    .filter((group) => group.items.length > 0)
+  const { company } = useCompanyPage()
+  const { user, appUser } = useAuth()
+  const billing = useSubscription(company.id)
+  const has = (path: string) => pages.some(([page]) => page === path)
+  const href = (path: string) => `${settingsPath}/${path || "general"}`
+  const name = appUser?.displayName || user?.displayName || user?.email?.split("@")[0] || "You"
+  const email = appUser?.email || user?.email || ""
+  const photo = appUser?.photoURL || user?.photoURL || ""
+  const planName = billing?.plan ? PLANS[billing.plan]?.name : undefined
+
+  const rest = pages.filter(([path]) => path !== "" && path !== "account")
+  const groups = [
+    rest.filter(([path]) => path === "team"),
+    rest.filter(([path]) => path === "analytics"),
+    rest.filter(([, , , key]) => key === "billings"),
+  ].filter((group) => group.length > 0)
 
   return (
-    <div className="flex flex-col gap-6 md:hidden">
-      <label className="relative block">
-        <span className="sr-only">Search settings</span>
-        <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search settings"
-          className="h-12 w-full rounded-full border border-border bg-background pl-12 pr-4 text-base text-foreground shadow-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
-        />
-      </label>
+    <div className="flex flex-col gap-4 md:hidden">
+      {(has("account") || has("")) && (
+        <div className="overflow-hidden rounded-3xl border border-border bg-card">
+          {has("account") && (
+            <ProfileRow href={href("account")} title={name} subtitle={[email, planName].filter(Boolean).join(" · ")} image={photo} fallback={name} label="Your profile" />
+          )}
+          {has("") && (
+            <ProfileRow href={href("")} title={company.name || "Your company"} subtitle={company.categoryLabel || "Company details"} image={company.logoUrl} fallback={company.name || "C"} label="Organisation" square />
+          )}
+        </div>
+      )}
+
       {groups.map((group) => (
-        <section key={group.key} aria-labelledby={`settings-group-${group.key}`}>
-          <h2 id={`settings-group-${group.key}`} className="px-1 pb-1 text-lg font-semibold text-foreground">{group.label}</h2>
-          <ul>
-            {group.items.map(([path, label, Icon]) => (
-              <li key={path}>
-                <Link
-                  href={`${settingsPath}/${path || "general"}`}
-                  className="flex h-14 items-center gap-4 rounded-lg px-1 text-base text-foreground outline-none transition-colors active:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                  <span className="min-w-0 flex-1 truncate">{label}</span>
-                  <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <ul key={group[0][0]} className="overflow-hidden rounded-3xl border border-border bg-card">
+          {group.map(([path, label, Icon]) => (
+            <li key={path} className="border-b border-border last:border-b-0">
+              <Link
+                href={href(path)}
+                className="flex h-16 items-center gap-4 px-5 text-base text-foreground outline-none transition-colors active:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              >
+                <Icon className="size-5 shrink-0" aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate">{label}</span>
+                {path === "plan" && planName && <span className="shrink-0 text-muted-foreground">{planName}</span>}
+              </Link>
+            </li>
+          ))}
+        </ul>
       ))}
-      {groups.length === 0 && <p className="px-1 text-sm text-muted-foreground">No settings match.</p>}
     </div>
+  )
+}
+
+/** A top row on the phone settings home: a picture or initial, a name and one line under it. */
+function ProfileRow({ href, title, subtitle, image, fallback, label, square = false }: { href: string; title: string; subtitle?: string; image?: string; fallback: string; label: string; square?: boolean }) {
+  return (
+    <Link
+      href={href}
+      aria-label={`${label}: ${title}`}
+      className="flex items-center gap-4 border-b border-border px-4 py-4 outline-none transition-colors last:border-b-0 active:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+    >
+      <span className={cn("flex size-14 shrink-0 items-center justify-center overflow-hidden bg-muted text-lg font-medium text-foreground", square ? "rounded-2xl" : "rounded-full")}>
+        {image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={image} alt="" referrerPolicy="no-referrer" className={square ? "size-full object-contain p-1.5" : "size-full object-cover"} />
+        ) : fallback.trim().charAt(0).toUpperCase()}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-xs text-muted-foreground">{label}</span>
+        <span className="block truncate text-lg text-foreground">{title}</span>
+        {subtitle && <span className="block truncate text-sm text-muted-foreground">{subtitle}</span>}
+      </span>
+      <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+    </Link>
   )
 }
 
