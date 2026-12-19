@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { BottomSheet } from "@/components/ui/bottom-sheet"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { PLUGINS, type GoogleWebsitePluginKey } from "@/lib/plugins"
 import { cn } from "@/lib/utils"
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 
@@ -58,11 +59,11 @@ export const gaDate = (v: string) => v.length === 8 ? new Date(Number(v.slice(0,
 const shortDate = (v: string) => gaDate(v)?.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) ?? v
 export const number = (n?: number) => new Intl.NumberFormat("en-US").format(n || 0)
 
-export type AnalyticsConnection = { connected: boolean; ready: boolean; canManage: boolean }
+export type AnalyticsConnection = { connected: boolean; ready: boolean; canManage: boolean; website?: string }
 
-export function AnalyticsSetupCard({ connection, request, onReady }: { connection: AnalyticsConnection; request: ReturnType<typeof useAnalytics>["request"]; onReady: () => void }) {
+export function AnalyticsSetupCard({ connection, request, onReady, service = "ga4" }: { connection: AnalyticsConnection; request: ReturnType<typeof useAnalytics>["request"]; onReady: () => void; service?: GoogleWebsitePluginKey }) {
   const { company } = useCompanyPage()
-  const { connect, connecting, justConnected } = usePluginConnection("ga4", company.id)
+  const { connect, connecting, justConnected } = usePluginConnection(service, company.id)
   const [open, setOpen] = useState(false)
   const [options, setOptions] = useState<{ id: string; label: string }[] | null>(null)
   const [saving, setSaving] = useState(false)
@@ -77,11 +78,11 @@ export function AnalyticsSetupCard({ connection, request, onReady }: { connectio
     let active = true
     setOptions(null)
     setError("")
-    request(`/api/google/resources?companyId=${encodeURIComponent(company.id)}&service=ga4&list=1`)
+    request(`/api/google/resources?companyId=${encodeURIComponent(company.id)}&service=${service}&list=1`)
       .then((data) => { if (active) setOptions(data.options) })
-      .catch(() => { if (active) setError("Couldn’t load your websites.") })
+      .catch((error) => { if (active) setError(error instanceof Error ? error.message : "Couldn’t load your websites. Try again.") })
     return () => { active = false }
-  }, [open, request, company.id])
+  }, [open, request, company.id, service])
 
   async function saveWebsite(id: string) {
     const website = options?.find((option) => option.id === id)
@@ -91,7 +92,7 @@ export function AnalyticsSetupCard({ connection, request, onReady }: { connectio
     try {
       await request("/api/google/resources", {
         method: "POST",
-        body: JSON.stringify({ companyId: company.id, service: "ga4", resourceId: website.id, resourceLabel: website.label }),
+        body: JSON.stringify({ companyId: company.id, service, resourceId: website.id, resourceLabel: website.label }),
       })
       setOpen(false)
       onReady()
@@ -104,9 +105,9 @@ export function AnalyticsSetupCard({ connection, request, onReady }: { connectio
 
   return <>
     <PluginSetupCard
-      plugin="ga4"
+      plugin={service}
       title={connection.connected ? "Choose a website to track" : undefined}
-      description={connection.canManage ? undefined : "Ask a company admin to finish setting up website analytics."}
+      description={connection.canManage ? undefined : `Ask a company admin to finish setting up ${PLUGINS[service].name}.`}
       onClick={connection.canManage ? (connection.connected ? () => setOpen(true) : connect) : undefined}
       busy={connecting}
     />
@@ -114,7 +115,7 @@ export function AnalyticsSetupCard({ connection, request, onReady }: { connectio
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Choose a website</DialogTitle>
-          <DialogDescription>Pick the website you want to track with Google Analytics.</DialogDescription>
+          <DialogDescription>Pick the website you want to track with {PLUGINS[service].name}.</DialogDescription>
         </DialogHeader>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {options?.length ? (
@@ -150,13 +151,18 @@ export function useAnalytics() {
     return data
   }, [user])
 
-  const loadConnection = useCallback(async (): Promise<AnalyticsConnection> => {
+  const loadConnection = useCallback(async (service: GoogleWebsitePluginKey = "ga4"): Promise<AnalyticsConnection> => {
     const data = await request(`/api/google/resources?companyId=${encodeURIComponent(company.id)}`) as {
       canManage: boolean
-      connections: { service: string; connected: boolean; resourceId?: string }[]
+      connections: { service: string; connected: boolean; resourceId?: string; resourceLabel?: string }[]
     }
-    const ga = data.connections.find((item) => item.service === "ga4")
-    return { connected: ga?.connected === true, ready: Boolean(ga?.connected && ga.resourceId), canManage: data.canManage === true }
+    const connection = data.connections.find((item) => item.service === service)
+    return {
+      connected: connection?.connected === true,
+      ready: Boolean(connection?.connected && connection.resourceId),
+      canManage: data.canManage === true,
+      website: connection?.resourceLabel || connection?.resourceId,
+    }
   }, [company.id, request])
 
   async function createReport(range: Range) {

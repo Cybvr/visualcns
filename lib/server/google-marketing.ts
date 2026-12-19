@@ -229,8 +229,24 @@ export async function ga4Properties(companyId: string): Promise<ResourceOption[]
 export async function searchConsoleSites(companyId: string): Promise<ResourceOption[]> {
   const token = await accessTokenFor(companyId, "searchConsole")
   const response = await fetch("https://www.googleapis.com/webmasters/v3/sites", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" })
-  const data = (await response.json().catch(() => ({}))) as { siteEntry?: Array<{ siteUrl?: string; permissionLevel?: string }> }
-  if (!response.ok) throw new GoogleRefused("Couldn't list your Search Console sites.", 502)
+  const data = (await response.json().catch(() => ({}))) as {
+    siteEntry?: Array<{ siteUrl?: string; permissionLevel?: string }>
+    error?: { errors?: { reason?: string }[]; details?: { reason?: string }[] }
+  }
+  if (!response.ok) {
+    const reasons = [...(data.error?.errors ?? []), ...(data.error?.details ?? [])].map((item) => item.reason)
+    console.warn("Search Console website lookup failed", { status: response.status, reasons })
+    if (reasons.includes("SERVICE_DISABLED") || reasons.includes("accessNotConfigured")) {
+      throw new GoogleRefused("Google Search Console setup is incomplete on our side.", 503)
+    }
+    if (response.status === 429 || reasons.includes("rateLimitExceeded") || reasons.includes("userRateLimitExceeded")) {
+      throw new GoogleRefused("Google is receiving too many requests. Try again in a few minutes.", 429)
+    }
+    if (response.status === 401 || response.status === 403) {
+      throw new GoogleRefused("Google didn’t give us access to your websites. Reconnect with the account you use for Search Console.", 409)
+    }
+    throw new GoogleRefused("Google didn’t send us your website list. Try again in a moment.", 502)
+  }
   return (data.siteEntry ?? [])
     .filter((entry) => entry.siteUrl && entry.permissionLevel !== "siteUnverifiedUser")
     .map((entry) => ({ id: entry.siteUrl as string, label: (entry.siteUrl as string).replace(/^sc-domain:/, "") }))
@@ -335,33 +351,46 @@ export async function ga4Summary(companyId: string, propertyId: string): Promise
   ]
 }
 
-/** Clicks, impressions and average position over the last 28 days for the chosen site. */
-export async function searchConsoleSummary(companyId: string, siteUrl: string): Promise<GoogleSummary> {
+type SearchConsoleRow = { keys?: string[]; clicks?: number; impressions?: number; position?: number }
+
+/** Search performance and top results over the last 28 days. */
+async function searchConsoleReport(companyId: string, siteUrl: string) {
   const token = await accessTokenFor(companyId, "searchConsole")
-  const end = new Date()
-  const start = new Date(Date.now() - 28 * 24 * 60 * 60 * 1000)
-  const day = (date: Date) => date.toISOString().slice(0, 10)
-  const response = await fetch(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ startDate: day(start), endDate: day(end), dimensions: [] }),
-    cache: "no-store",
+  const now = Date.now()
+  const daysAgo = (days: number) => new Date(now - days * 86_400_000).toISOString().slice(0, 10)
+  const dates = { startDate: daysAgo(28), endDate: daysAgo(1) }
+  async function read(dimensions: ("query" | "page")[], rowLimit: number): Promise<SearchConsoleRow[]> {
+    const response = await fetch(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ ...dates, dimensions, rowLimit }),
+      cache: "no-store",
+    })
+    if (!response.ok) throw new GoogleRefused("Couldn't load your Google Search performance.", 502)
+    const data = await response.json() as { rows?: SearchConsoleRow[] }
+    return data.rows ?? []
+  }
+  const [[totals = {}], queries, pages] = await Promise.all([read([], 1), read(["query"], 10), read(["page"], 10)])
+  const results = (rows: SearchConsoleRow[]) => rows.flatMap((row) => {
+    const label = row.keys?.[0]
+    return label ? [{ label, clicks: row.clicks ?? 0, impressions: row.impressions ?? 0 }] : []
   })
-  const data = (await response.json().catch(() => ({}))) as { rows?: Array<{ clicks?: number; impressions?: number; position?: number }> }
-  if (!response.ok) throw new GoogleRefused("Couldn't read Search Console numbers.", 502)
-  const row = data.rows?.[0] ?? {}
-  return [
-    { label: "Clicks (28d)", value: Math.round(row.clicks ?? 0).toLocaleString("en-US") },
-    { label: "Impressions (28d)", value: Math.round(row.impressions ?? 0).toLocaleString("en-US") },
-    { label: "Avg position", value: row.position ? row.position.toFixed(1) : "—" },
-  ]
+  return {
+    summary: [
+      { label: "Clicks", value: (totals.clicks ?? 0).toLocaleString("en-US") },
+      { label: "Impressions", value: (totals.impressions ?? 0).toLocaleString("en-US") },
+      { label: "Average position", value: totals.position?.toFixed(1) ?? "—" },
+    ],
+    queries: results(queries),
+    pages: results(pages),
+  }
 }
 
-export async function serviceSummary(companyId: string, service: GoogleService): Promise<{ summary: GoogleSummary; note?: string }> {
+export async function serviceSummary(companyId: string, service: GoogleService) {
   const stored = (await readGoogleConnections(companyId))[service]
   if (!stored?.resourceId) return { summary: [] }
   if (service === "ga4") return { summary: await ga4Summary(companyId, stored.resourceId) }
-  if (service === "searchConsole") return { summary: await searchConsoleSummary(companyId, stored.resourceId) }
+  if (service === "searchConsole") return searchConsoleReport(companyId, stored.resourceId)
   return { summary: [], note: "Ads spend turns on once a Google Ads developer token is added." }
 }
 

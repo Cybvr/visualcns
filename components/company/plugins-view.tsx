@@ -4,22 +4,23 @@ import { useEffect, useRef, useState } from "react"
 
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { GmailPlugin } from "@/components/company/gmail-plugin"
-import { GoogleAnalyticsPlugin } from "@/components/company/google-analytics-plugin"
+import { GoogleWebsitePlugin } from "@/components/company/google-website-plugin"
+import { GoogleWorkspacePlugin } from "@/components/company/google-workspace-plugin"
 import { PLUGIN_SLOTS, PluginSlotsContext } from "@/components/company/plugin-row"
 import { SocialPlugins } from "@/components/company/social-plugins"
 
 const SECTIONS = [
   { key: "connected", title: "Connected" },
-  { key: "available", title: "Add more" },
+  { key: "available", title: "Available plugins" },
 ]
 
 /**
  * The services a company has connected, or can. Each plugin loads on its own and
- * puts its row in a fixed slot of the "Connected" or "Add more" card, so the order
+ * puts its row in a fixed slot of the "Connected" or "Available plugins" card, so the order
  * stays the same whichever loads first. A card with no rows is hidden.
  */
 export function PluginsView() {
-  const { canSeeVisitors } = useCompanyPage()
+  const { canSeeVisitors, company } = useCompanyPage()
   const root = useRef<HTMLDivElement>(null)
   const [targets, setTargets] = useState<Record<string, HTMLElement>>({})
 
@@ -40,9 +41,15 @@ export function PluginsView() {
         </section>
       ))}
       <PluginSlotsContext.Provider value={targets}>
-        <GoogleAnalyticsPlugin />
+        <GoogleWebsitePlugin service="ga4" />
+        <GoogleWebsitePlugin service="searchConsole" />
         {/* The mailbox, Google listing and social accounts are for the company's own people and VisualCNS. */}
-        {canSeeVisitors && <><GmailPlugin /><SocialPlugins /></>}
+        {canSeeVisitors && <>
+          <GmailPlugin />
+          <GoogleWorkspacePlugin key={`${company.id}:drive`} service="drive" />
+          <GoogleWorkspacePlugin key={`${company.id}:calendar`} service="calendar" />
+          <SocialPlugins />
+        </>}
       </PluginSlotsContext.Provider>
     </div>
   )

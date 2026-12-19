@@ -11,12 +11,12 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 
 /** Where each plugin's row sits, in page order. Rows with no slot of their own go last. */
-export const PLUGIN_SLOTS = ["ga", "google", "gmail", "instagram", "facebook", "linkedin", "twitter", "other"]
+export const PLUGIN_SLOTS = ["ga", "searchConsole", "google", "gmail", "drive", "calendar", "instagram", "facebook", "linkedin", "twitter", "other"]
 
-/** The Plugins page's "Connected" and "Add more" cards, keyed `connected:<slot>` and `available:<slot>`. */
+/** The Plugins page's "Connected" and "Available plugins" cards, keyed `connected:<slot>` and `available:<slot>`. */
 export const PluginSlotsContext = createContext<Record<string, HTMLElement>>({})
 
-/** Puts a row in its plugin's place, in "Connected" or "Add more". */
+/** Puts a row in its plugin's place, in "Connected" or "Available plugins". */
 function PluginSlot({ slot, connected, children }: { slot: string; connected: boolean; children: ReactNode }) {
   const targets = useContext(PluginSlotsContext)
   const key = PLUGIN_SLOTS.includes(slot) ? slot : "other"
@@ -80,7 +80,7 @@ export function ConnectButton({ busy, onClick, children = "Connect" }: { busy?: 
   return <Button type="button" variant="outline" disabled={busy} onClick={onClick} className="h-10 rounded-full px-5 text-sm font-semibold">{children}</Button>
 }
 
-/** Holds a plugin's place in "Add more" while it loads. */
+/** Holds a plugin's place in "Available plugins" while it loads. */
 export function PluginLoading({ slot }: { slot: string }) {
   return (
     <PluginSlot slot={slot} connected={false}>

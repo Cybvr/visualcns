@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
     const service = String(body.service || "") as GoogleService
     if (!GOOGLE_SERVICES.includes(service)) return NextResponse.json({ error: "Pick a Google service to connect." }, { status: 400 })
 
-    const { uid } = await authorizeSocial(request, companyId, { managerOnly: service === "ga4" })
+    const { uid } = await authorizeSocial(request, companyId, { managerOnly: service !== "googleAds" })
     const origin = request.nextUrl.origin
     const path = typeof body.returnTo === "string" && body.returnTo.startsWith("/") && !body.returnTo.startsWith("//") ? body.returnTo.split(/[?#]/)[0].slice(0, 160) : "/"
     const state = signGoogleState({ companyId, uid, service, returnTo: `${origin}${path}` })

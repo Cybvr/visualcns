@@ -5,6 +5,7 @@ import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
 import { PLUGINS, type PluginKey } from "@/lib/plugins"
+import { isGoogleWorkspaceService } from "@/lib/google-workspace"
 
 export function usePluginConnection(plugin: PluginKey, companyId?: string) {
   const { user } = useAuth()
@@ -41,7 +42,7 @@ export function usePluginConnection(plugin: PluginKey, companyId?: string) {
         const query = new URLSearchParams({ companyId, returnTo: current.pathname + current.search })
         response = await fetch(`/api/email/google/connect?${query}`, { headers, cache: "no-store" })
       } else {
-        response = await fetch("/api/google/connect", {
+        response = await fetch(isGoogleWorkspaceService(plugin) ? "/api/google/workspace" : "/api/google/connect", {
           method: "POST", headers,
           body: JSON.stringify({ companyId, service: plugin, returnTo: current.pathname }),
         })
