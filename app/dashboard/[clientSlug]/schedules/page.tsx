@@ -29,7 +29,7 @@ import { cn } from "@/lib/utils"
 
 const TABS = [["automations", "My tasks"], ["templates", "Templates"], ["activity", "Activity"]] as const
 
-export default function AutopilotPage() {
+export default function SchedulesPage() {
   const { company, projects: loadedProjects, admin, updateParams, setRecordOpen, goToSection } = useCompanyPage()
   const share = useCampaignShare()
   const dialogs = useItemActionDialogs()
@@ -383,7 +383,7 @@ export default function AutopilotPage() {
               <Button type="button" disabled={busy} onClick={() => void createAutomation()}><Plus className="size-4" aria-hidden="true" /> New</Button>
             </PageActions>
           )}
-          <h2 className="sr-only">Autopilot</h2>
+          <h2 className="sr-only">Schedules</h2>
           {canCreate && AUTOMATION_TEMPLATES.filter((item) => item.key === searchParams.get("template")).map((template) => (
             <section key={template.key} className="mb-5 rounded-3xl border border-border bg-card p-5">
               <h3 className="font-semibold">{template.title}</h3>
@@ -392,7 +392,7 @@ export default function AutopilotPage() {
             </section>
           ))}
           <div className="space-y-5">
-            <div role="tablist" aria-label="Autopilot" className="flex flex-wrap gap-x-3 sm:gap-x-5 border-b border-border">
+            <div role="tablist" aria-label="Schedules" className="flex flex-wrap gap-x-3 sm:gap-x-5 border-b border-border">
               {TABS.map(([key, label]) => (
                 <button
                   key={key}

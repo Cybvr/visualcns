@@ -21,7 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { CLIENT_FILE_MAX_BYTES, uploadFileToStorage } from "@/lib/documents"
-import { FLOW_STEPS, hostOf, type Ad, type Audience, type Customer, type Email, type FlowState, type FlowStep, type Person } from "@/lib/marketing-flow"
+import { FLOW_STEPS, hostOf, type Ad, type AdVideo, type Audience, type Customer, type Email, type FlowState, type FlowStep, type Person } from "@/lib/marketing-flow"
 import { cn } from "@/lib/utils"
 
 /*
@@ -34,7 +34,7 @@ function useFlowApi(companyId: string) {
   const { user } = useAuth()
   const userRef = useRef(user)
   userRef.current = user
-  return useCallback(async (body?: Record<string, unknown>): Promise<{ flow: FlowState }> => {
+  return useCallback(async <T = { flow: FlowState },>(body?: Record<string, unknown>): Promise<T> => {
     const current = userRef.current
     if (!current) throw new Error("Please sign in to use Marketing.")
     const token = await current.getIdToken()
@@ -49,6 +49,77 @@ function useFlowApi(companyId: string) {
     if (!response.ok) throw Object.assign(new Error(problem || "Something went wrong. Please try again."), { status: response.status })
     return data
   }, [companyId])
+}
+
+export function AdVideoDraft({ adId, visible = true }: { adId: string; visible?: boolean }) {
+  const companyId = useContext(CompanyPageContext)?.company.id ?? ""
+  const api = useFlowApi(companyId)
+  const [video, setVideo] = useState<AdVideo>({ status: "queued" })
+  const [retrying, setRetrying] = useState(false)
+  const [problem, setProblem] = useState("")
+  const pending = video.status === "queued" || video.status === "rendering"
+
+  useEffect(() => {
+    if (!companyId || !pending) return
+    let stopped = false
+    let timer: ReturnType<typeof setTimeout>
+    async function check() {
+      try {
+        const result = await api<{ video: AdVideo }>({ action: "ad-video-status", id: adId })
+        if (stopped) return
+        setVideo(result.video)
+        setProblem("")
+        if (result.video.status === "ready" || result.video.status === "failed") return
+      } catch (error) {
+        if (stopped) return
+        if ((error as { status?: number }).status === 404) {
+          setVideo({ status: "failed", message: "This video draft is no longer available.", retryable: false })
+          return
+        }
+        setProblem("Couldn't check video status. Checking again shortly.")
+      }
+      timer = setTimeout(check, 15_000)
+    }
+    void check()
+    return () => { stopped = true; clearTimeout(timer) }
+  }, [adId, api, companyId, pending])
+
+  async function retry() {
+    setRetrying(true)
+    try {
+      const result = await api<{ video: AdVideo }>({ action: "ad-video-retry", id: adId })
+      setVideo(result.video)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't retry the video.")
+    } finally {
+      setRetrying(false)
+    }
+  }
+
+  if (!companyId || !visible) return null
+  return (
+    <section aria-label="Video ad draft" className="mt-2 rounded-xl border border-border bg-card p-4">
+      <h5 className="font-semibold">Video ad draft</h5>
+      {video.status === "ready" ? (
+        <>
+          <video controls playsInline preload="metadata" src={video.url} aria-label="Video ad preview" className="mt-3 max-h-80 w-full max-w-56 rounded-lg bg-black" />
+          <Button asChild variant="outline" size="sm" className="mt-3">
+            <a href={video.url} download="marketing-ad.mp4"><Download className="size-4" aria-hidden="true" />Download MP4</a>
+          </Button>
+        </>
+      ) : video.status === "failed" ? (
+        <div role="status" className="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+          <span>{video.message}</span>
+          {video.retryable && <Button type="button" variant="outline" size="sm" disabled={retrying} onClick={() => void retry()}>{retrying ? "Retrying…" : "Retry video"}</Button>}
+        </div>
+      ) : (
+        <div role="status" className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden="true" />
+          <span>{problem || (video.status === "queued" ? "Video queued" : "Rendering video…")}</span>
+        </div>
+      )}
+    </section>
+  )
 }
 
 type FlowApi = (body?: Record<string, unknown>) => Promise<{ flow: FlowState }>

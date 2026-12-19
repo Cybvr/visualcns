@@ -54,5 +54,5 @@ export function formatBriefDate(value: string) {
 
 /** The campaign's public page. */
 export function campaignSharePath(projectId: string) {
-  return `/share/autopilot/${encodeURIComponent(projectId)}`
+  return `/share/schedules/${encodeURIComponent(projectId)}`
 }

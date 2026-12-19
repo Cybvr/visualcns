@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, Inbox as InboxIcon, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
 
 import { CompanyGaiaProvider } from "@/components/agent/ngai"
-import { AutopilotMark, ContactsMark, EcommerceMark, FinanceMark, InboxMark, MarketingMark, PluginsMark, SitesMark } from "@/components/brand/product-marks"
+import { SchedulesMark, ContactsMark, EcommerceMark, FinanceMark, InboxMark, MarketingMark, PluginsMark, SitesMark } from "@/components/brand/product-marks"
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { CompanySearch } from "@/components/company/company-search"
@@ -55,6 +55,7 @@ const SUBMENU_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   domains: Link2,
   marketing: House,
   analytics: BarChart3,
+  "marketing-reports": FileText,
   keywords: Tag,
   business: Building2,
   competitors: Swords,
@@ -64,7 +65,7 @@ const SUBMENU_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   outreach: Mail,
   email: Mail,
   ads: BadgeDollarSign,
-  projects: AutopilotMark,
+  projects: SchedulesMark,
   social: Share2,
   assets: ImageIcon,
   "finance-home": House,
@@ -170,6 +171,7 @@ const MENU_GROUPS = [
   { key: "marketing", label: "Marketing", icon: MarketingMark, items: [
     { key: "marketing", label: "Home" },
     { key: "analytics", label: "Analytics" },
+    { key: "marketing-reports", label: "Reports" },
     { key: "business", label: "Business" },
     { key: "keywords", label: "Keywords" },
     { key: "competitors", label: "Competitors" },
@@ -292,7 +294,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const sectionLabel = sections.find((item) => item.key === section)?.label
   const settingsPageLabel = !settingsSubpage ? "Settings" : settingsSubpage === "account" ? "Your profile" : settingsSubpage === "team" ? "Team" : settingsSubpage === "notifications" ? "Notifications" : settingsSubpage === "social" ? "Social" : settingsSubpage === "analytics" ? "Analytics" : settingsSubpage === "plan" ? "Plan" : settingsSubpage === "billing" ? "Billing" : settingsSubpage === "payments" ? "Payments" : "Organisation"
-  const inReports = section === "analytics" && segments[baseIndex + 2] === "reports"
+  const inReports = section === "marketing-reports"
   const reportDetail = inReports && Boolean(segments[baseIndex + 3])
   const reportParent = reportDetail ? pathname.slice(0, pathname.lastIndexOf("/")) + (searchParams.size ? "?" + searchParams.toString() : "") : sectionHref("analytics")
   const reportParentLabel = reportDetail ? "Reports" : "Analytics"
@@ -324,7 +326,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
     if (section === "projects") {
       const recent = [...projects].sort((a, b) => (tsToMillis(b.updatedAt) || tsToMillis(b.createdAt)) - (tsToMillis(a.updatedAt) || tsToMillis(a.createdAt))).slice(0, 8)
       return [
-        { key: "all", label: "All automations", href: sectionHref("projects"), icon: AutopilotMark, active: !openCampaignId },
+        { key: "all", label: "All automations", href: sectionHref("projects"), icon: SchedulesMark, active: !openCampaignId },
         ...recent.map((project) => ({ key: project.id, label: project.title || "Untitled automation", href: sectionHref("projects", { automation: project.id }), active: openCampaignId === project.id })),
       ]
     }
@@ -394,7 +396,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
         { key: "all", label: "All", href: sectionHref("projects"), count: projects.length },
         ...recent.map((project): MenuGroupItem => ({ key: project.id, label: project.title || "Untitled automation", href: sectionHref("projects", { automation: project.id }), running: automationState(project) === "active" })),
       ]
-      return <MenuGroup key="projects" icon={AutopilotMark} label="Autopilot" items={campaigns} active={onPage && section === "projects" ? openCampaignId || "all" : null} />
+      return <MenuGroup key="projects" icon={SchedulesMark} label="Schedules" items={campaigns} active={onPage && section === "projects" ? openCampaignId || "all" : null} />
     }
     // Inbox opens to its folders, like the other groups, rather than taking over the sidebar.
     if (item.key === "email") {

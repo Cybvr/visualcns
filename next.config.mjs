@@ -6,6 +6,8 @@ const nextConfig = {
     return [
       { source: "/admin/clients", destination: "/admin/companies", permanent: true },
       { source: "/admin/clients/:path*", destination: "/admin/companies/:path*", permanent: true },
+      { source: "/dashboard/:clientSlug/autopilot", destination: "/dashboard/:clientSlug/schedules", permanent: true },
+      { source: "/share/autopilot/:id", destination: "/share/schedules/:id", permanent: true },
       // Services became Pricing; old links still land in the right place.
       { source: "/services", destination: "/pricing", permanent: true },
       { source: "/marketing", destination: "/products/marketing", permanent: true },

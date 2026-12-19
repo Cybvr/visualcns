@@ -170,10 +170,10 @@ export async function publicProjectsMetadata(
   return fallback()
 }
 
-/** The campaign's public page (/share/autopilot/…): the campaign's name, its angle and its cover. */
+/** The campaign's public page (/share/schedules/…): the campaign's name, its angle and its cover. */
 export async function sharedCampaignMetadata(id: string): Promise<Metadata> {
-  const path = `/share/autopilot/${encodeURIComponent(id)}`
-  const fallback: Metadata = { title: fullTitle("Autopilot"), robots: { index: false, follow: false } }
+  const path = `/share/schedules/${encodeURIComponent(id)}`
+  const fallback: Metadata = { title: fullTitle("Schedules"), robots: { index: false, follow: false } }
   if (!isRecordId(id)) return fallback
   try {
     const { db } = adminServices()

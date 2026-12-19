@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
-import { SiGmail } from "react-icons/si"
+import { PLUGINS } from "@/lib/plugins"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { ConnectButton, DisconnectDialog, PluginError, PluginLoading, PluginRow } from "@/components/company/plugin-row"
+import { usePluginConnection } from "@/components/company/use-plugin-connection"
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
 
 type Status = { configured: boolean; needsReconnect?: boolean; email: string | null }
@@ -17,7 +17,7 @@ type Status = { configured: boolean; needsReconnect?: boolean; email: string | n
 export function GmailPlugin() {
   const { company } = useCompanyPage()
   const { user } = useAuth()
-  const pathname = usePathname() ?? "/"
+  const { connect, connecting } = usePluginConnection("gmail", company.id)
   const [status, setStatus] = useState<Status | null>(null)
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
@@ -42,28 +42,6 @@ export function GmailPlugin() {
 
   useEffect(() => { void load() }, [load])
 
-  // Google Analytics comes back with ?google= too, so ours is marked service=gmail.
-  useEffect(() => {
-    const url = new URL(window.location.href)
-    const result = url.searchParams.get("google")
-    if (!result || url.searchParams.get("service") !== "gmail") return
-    if (result === "connected") toast.success("Gmail connected.")
-    else toast.error(url.searchParams.get("message") || "Couldn't connect Gmail. Try again.")
-    for (const key of ["google", "service", "message"]) url.searchParams.delete(key)
-    window.history.replaceState(window.history.state, "", url)
-  }, [])
-
-  async function connect() {
-    setBusy(true)
-    try {
-      const { url } = await request(`connect?companyId=${encodeURIComponent(company.id)}&returnTo=${encodeURIComponent(`${pathname}?service=gmail`)}`)
-      window.location.assign(url)
-    } catch (reason) {
-      toast.error(reason instanceof Error ? reason.message : "Couldn't connect Gmail.")
-      setBusy(false)
-    }
-  }
-
   async function disconnect() {
     setBusy(true)
     try {
@@ -87,13 +65,13 @@ export function GmailPlugin() {
     <>
       <PluginRow
         slot="gmail"
-        icon={<SiGmail className="size-5 text-[#EA4335]" />}
+        icon={<PLUGINS.gmail.Icon className={PLUGINS.gmail.iconClassName} />}
         iconClassName="bg-muted"
-        name="Gmail"
-        detail={saved ? status.email || "Your Gmail mailbox" : "Read and reply to email"}
+        name={PLUGINS.gmail.name}
+        detail={saved ? status.email || "Your Gmail mailbox" : PLUGINS.gmail.description}
         status={saved ? { label: status.configured ? "On" : "Needs reconnecting", ok: status.configured } : undefined}
-        busy={busy}
-        action={!status.configured && <ConnectButton busy={busy} onClick={() => void connect()}>{saved ? "Reconnect" : "Connect"}</ConnectButton>}
+        busy={busy || connecting}
+        action={!status.configured && <ConnectButton busy={busy || connecting} onClick={() => void connect()}>{saved ? "Reconnect" : "Connect"}</ConnectButton>}
         menu={saved && <>
           <DropdownMenuItem asChild><Link href={`${companyPath}/inbox`}>Open Inbox</Link></DropdownMenuItem>
           {status.configured && <DropdownMenuItem onSelect={() => void connect()}>Switch account</DropdownMenuItem>}

@@ -6,19 +6,21 @@ import { useRouter } from "next/navigation"
 import { FileText, Plus } from "lucide-react"
 import { CollectionView } from "@/components/dashboard/collection-view"
 import { Button } from "@/components/ui/button"
-import { number, presetRange, rangeText, RangeSheet, useAnalytics, type Report } from "../report-ui"
+import { AnalyticsSetupCard, number, presetRange, rangeText, RangeSheet, useAnalytics, type AnalyticsConnection, type Report } from "../report-ui"
 
 type Summary = Pick<Report, "name" | "startDate" | "endDate" | "current"> & { id: string; site: string; createdAt: number }
 const period = (item: Summary) => rangeText(item.startDate, item.endDate)
 const created = (item: Summary) => new Date(item.createdAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })
 
 export default function ReportsPage() {
-  const { api, request, reportsHref, createReport, creating, updateReport } = useAnalytics()
+  const { api, request, reportsHref, createReport, creating, updateReport, loadConnection } = useAnalytics()
   const router = useRouter()
   const [items, setItems] = useState<Summary[]>([])
   const [canManage, setCanManage] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+  const [connection, setConnection] = useState<AnalyticsConnection | null>(null)
+  const [connectionError, setConnectionError] = useState(false)
   const [open, setOpen] = useState(false)
   const [range, setRange] = useState(() => presetRange("30"))
 
@@ -37,7 +39,18 @@ export default function ReportsPage() {
     return () => { active = false }
   }, [api, request])
 
+  useEffect(() => {
+    let active = true
+    setConnection(null)
+    setConnectionError(false)
+    loadConnection().then(status => { if (active) setConnection(status) })
+      .catch(() => { if (active) setConnectionError(true) })
+    return () => { active = false }
+  }, [loadConnection])
+
   return <div className="space-y-4">
+    {connection && !connection.ready && <AnalyticsSetupCard connection={connection} request={request} onReady={() => setConnection({ ...connection, ready: true })} />}
+    {connectionError && !error && <p role="status" className="text-sm text-muted-foreground">Couldn’t check the Google Analytics connection.</p>}
     {error ? <p role="alert">{error}</p> : <CollectionView
       items={items}
       loading={loading}
@@ -51,7 +64,7 @@ export default function ReportsPage() {
         { value: "period", label: "Start date", get: item => item.startDate, ascLabel: "Oldest", descLabel: "Newest" },
       ]}
       defaultSort="created"
-      actions={canManage && <Button className="max-sm:size-11" aria-label="Create report" disabled={creating} onClick={() => setOpen(true)}>
+      actions={canManage && connection?.ready && <Button className="max-sm:size-11" aria-label="Create report" disabled={creating} onClick={() => setOpen(true)}>
         <Plus /><span className="max-sm:hidden">Create report</span>
       </Button>}
       empty={{ icon: FileText, title: "No reports" }}
@@ -84,7 +97,7 @@ export default function ReportsPage() {
         },
       }) : undefined}
     />}
-    <RangeSheet open={open} onOpenChange={setOpen} value={range} submitLabel="Create report" onApply={next => {
+    <RangeSheet open={open && connection?.ready === true} onOpenChange={setOpen} value={range} submitLabel="Create report" onApply={next => {
       setRange(next)
       setOpen(false)
       void createReport(next)

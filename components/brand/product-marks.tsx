@@ -80,12 +80,12 @@ export function CampaignsMark(props: MarkProps) {
   )
 }
 
-/** Autopilot: a lightning bolt over a disc. */
-export function AutopilotMark(props: MarkProps) {
+/** Schedules: a checklist. */
+export function SchedulesMark(props: MarkProps) {
   return (
     <Mark {...props}>
-      <circle cx="50" cy="50" r="38" fill="#ffb21a" style={blend} />
-      <path d="M56 8 L22 56 H48 L42 92 L78 40 H52 Z" fill="#8a5cff" stroke="#8a5cff" {...round} style={blend} />
+      <rect x="14" y="12" width="72" height="76" rx="14" fill="#19c8ff" style={blend} />
+      <path d="m28 35 6 6 10-12m-16 34 6 6 10-12M55 35h16M55 63h16" fill="none" stroke="#1830ff" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" style={blend} />
     </Mark>
   )
 }
@@ -100,12 +100,13 @@ export function ContactsMark(props: MarkProps) {
   )
 }
 
-/** Plugins: two overlapping rounded blocks. */
+/** Plugins: a plug and its prongs. */
 export function PluginsMark(props: MarkProps) {
   return (
     <Mark {...props}>
-      <rect x="12" y="14" width="46" height="46" rx="12" fill="#8a5cff" style={blend} />
-      <rect x="40" y="40" width="48" height="46" rx="12" fill="#19c8ff" style={blend} />
+      <path d="M36 13v24m28-24v24M50 74v13" fill="none" stroke="#8a5cff" strokeWidth="11" strokeLinecap="round" />
+      <path d="M24 34h52v17a26 26 0 0 1-52 0Z" fill="#19c8ff" style={blend} />
+      <rect x="19" y="32" width="62" height="11" rx="5.5" fill="#8a5cff" style={blend} />
     </Mark>
   )
 }

@@ -5,8 +5,12 @@ import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
+import { PluginSetupCard } from "@/components/company/plugin-setup-card"
+import { usePluginConnection } from "@/components/company/use-plugin-connection"
 import { Button } from "@/components/ui/button"
 import { BottomSheet } from "@/components/ui/bottom-sheet"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 
@@ -54,6 +58,79 @@ export const gaDate = (v: string) => v.length === 8 ? new Date(Number(v.slice(0,
 const shortDate = (v: string) => gaDate(v)?.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) ?? v
 export const number = (n?: number) => new Intl.NumberFormat("en-US").format(n || 0)
 
+export type AnalyticsConnection = { connected: boolean; ready: boolean; canManage: boolean }
+
+export function AnalyticsSetupCard({ connection, request, onReady }: { connection: AnalyticsConnection; request: ReturnType<typeof useAnalytics>["request"]; onReady: () => void }) {
+  const { company } = useCompanyPage()
+  const { connect, connecting, justConnected } = usePluginConnection("ga4", company.id)
+  const [open, setOpen] = useState(false)
+  const [options, setOptions] = useState<{ id: string; label: string }[] | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState("")
+
+  useEffect(() => {
+    if (justConnected && connection.canManage && connection.connected) setOpen(true)
+  }, [justConnected, connection.canManage, connection.connected])
+
+  useEffect(() => {
+    if (!open) return
+    let active = true
+    setOptions(null)
+    setError("")
+    request(`/api/google/resources?companyId=${encodeURIComponent(company.id)}&service=ga4&list=1`)
+      .then((data) => { if (active) setOptions(data.options) })
+      .catch(() => { if (active) setError("Couldn’t load your websites.") })
+    return () => { active = false }
+  }, [open, request, company.id])
+
+  async function saveWebsite(id: string) {
+    const website = options?.find((option) => option.id === id)
+    if (!website) return
+    setSaving(true)
+    setError("")
+    try {
+      await request("/api/google/resources", {
+        method: "POST",
+        body: JSON.stringify({ companyId: company.id, service: "ga4", resourceId: website.id, resourceLabel: website.label }),
+      })
+      setOpen(false)
+      onReady()
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Couldn’t save the website.")
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return <>
+    <PluginSetupCard
+      plugin="ga4"
+      title={connection.connected ? "Choose a website to track" : undefined}
+      description={connection.canManage ? undefined : "Ask a company admin to finish setting up website analytics."}
+      onClick={connection.canManage ? (connection.connected ? () => setOpen(true) : connect) : undefined}
+      busy={connecting}
+    />
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Choose a website</DialogTitle>
+          <DialogDescription>Pick the website you want to track with Google Analytics.</DialogDescription>
+        </DialogHeader>
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {options?.length ? (
+          <Select value="" disabled={saving || connecting} onValueChange={(id) => void saveWebsite(id)}>
+            <SelectTrigger aria-label="Website" className="w-full"><SelectValue placeholder="Select a website" /></SelectTrigger>
+            <SelectContent>{options.map((option) => <SelectItem key={option.id} value={option.id}>{option.label}</SelectItem>)}</SelectContent>
+          </Select>
+        ) : !error && <p role="status" className="text-sm text-muted-foreground">{options ? "No websites found in this Google account." : "Loading websites…"}</p>}
+        <DialogFooter>
+          <Button type="button" variant="outline" disabled={saving || connecting} onClick={connect}>Switch Google account</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  </>
+}
+
 export function useAnalytics() {
   const { company, sectionHref } = useCompanyPage()
   const { user } = useAuth()
@@ -72,6 +149,15 @@ export function useAnalytics() {
     if (!response.ok) throw new Error(data.error || "Couldn't load analytics.")
     return data
   }, [user])
+
+  const loadConnection = useCallback(async (): Promise<AnalyticsConnection> => {
+    const data = await request(`/api/google/resources?companyId=${encodeURIComponent(company.id)}`) as {
+      canManage: boolean
+      connections: { service: string; connected: boolean; resourceId?: string }[]
+    }
+    const ga = data.connections.find((item) => item.service === "ga4")
+    return { connected: ga?.connected === true, ready: Boolean(ga?.connected && ga.resourceId), canManage: data.canManage === true }
+  }, [company.id, request])
 
   async function createReport(range: Range) {
     setCreating(true)
@@ -96,7 +182,7 @@ export function useAnalytics() {
     }
   }
 
-  return { request, api, reportsHref, createReport, creating, updateReport }
+  return { request, api, reportsHref, createReport, creating, updateReport, loadConnection }
 }
 
 export function ReportMetrics({ report }: { report: Report }) {

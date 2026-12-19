@@ -104,7 +104,6 @@ export type EmailMessageSurfacesProps = {
   /** A routed email detail page shows the reader without its inbox list. */
   detailOnly?: boolean
   /** Offered on company Email when Gmail isn't connected yet (or needs reconnecting). */
-  canConnectGmail?: boolean
   /** Where a company connects Gmail. Without it, the platform mailbox's own page is used. */
   connectGmailHref?: string
 }
@@ -182,7 +181,6 @@ export function EmailMessageSurfaces({
   cleanSenderDisplay,
   isScheduledPastDue,
   detailOnly = false,
-  canConnectGmail = false,
   connectGmailHref,
 }: EmailMessageSurfacesProps) {
   if (tab === "inbox" || tab === "updates") {
@@ -268,10 +266,8 @@ export function EmailMessageSurfaces({
             <div className="px-4 py-10 text-center">
               <Inbox className="mx-auto size-5 text-muted-foreground" aria-hidden="true" />
               <p className="mt-3 text-sm font-medium">{tab === "updates" ? "No updates" : selectedLabel ? `No emails labeled "${selectedLabel.name}"` : "No received messages"}</p>
-              <p className="mt-1 text-xs leading-5 text-muted-foreground">{tab === "updates" ? "Visitor sign-ups and help requests appear here." : selectedLabel ? "Messages with this label in your Gmail mailbox appear here." : "Email sent to your connected inbox appears here."}</p>
-              {tab === "inbox" && canConnectGmail && connectGmailHref && (
-                <Button asChild size="sm" className="mt-4"><Link href={connectGmailHref}>Connect Gmail in Plugins</Link></Button>
-              )}
+              {tab === "updates" && <p className="mt-1 text-xs leading-5 text-muted-foreground">Visitor sign-ups and help requests appear here.</p>}
+              {tab === "inbox" && selectedLabel && <p className="mt-1 text-xs leading-5 text-muted-foreground">Messages with this label in your Gmail mailbox appear here.</p>}
             </div>
           ) : visibleReceivedMessages.length === 0 ? (
             <div className="px-4 py-10 text-center text-sm text-muted-foreground">No messages match your search.</div>

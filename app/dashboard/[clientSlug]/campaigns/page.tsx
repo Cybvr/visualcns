@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation"
 
-/** The old Campaigns address now opens Autopilot. */
+/** The old Campaigns address now opens Schedules. */
 export default async function CampaignsRedirect({
   params,
   searchParams,
@@ -16,5 +16,5 @@ export default async function CampaignsRedirect({
     else if (typeof value === "string") query.set(key, value)
   }
   const suffix = query.toString()
-  redirect(`/dashboard/${encodeURIComponent(clientSlug)}/autopilot${suffix ? `?${suffix}` : ""}`)
+  redirect(`/dashboard/${encodeURIComponent(clientSlug)}/schedules${suffix ? `?${suffix}` : ""}`)
 }

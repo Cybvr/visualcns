@@ -33,6 +33,8 @@ import {
 } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
+import { PluginSetupCard } from "@/components/company/plugin-setup-card"
+import { usePluginConnection } from "@/components/company/use-plugin-connection"
 import { RichTextEditor } from "@/components/dashboard/rich-text-editor"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
@@ -236,6 +238,7 @@ export type CompanyEmailScope = {
 }
 
 export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: { initialTab: EmailTab; initialMessageId?: string; companyScope?: CompanyEmailScope }) {
+  const gmailConnection = usePluginConnection("gmail", companyScope?.id)
   // The URL names the open item in every folder, so the phone's Back button returns to the folder's list.
   const receivedRouteId = initialTab === "inbox" || initialTab === "updates" ? initialMessageId : undefined
   const sentRouteId = initialTab === "messages" ? initialMessageId : undefined
@@ -1793,6 +1796,11 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
       </nav>
 
       <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col">
+        {tab === "inbox" && !receivedRouteId && !mobileReaderOpen && canConnectGmail && companyScope && (
+          <div className="mb-4 shrink-0">
+            <PluginSetupCard plugin="gmail" onClick={gmailConnection.connect} busy={gmailConnection.connecting} />
+          </div>
+        )}
         {/* Mobile search is hidden while reading a message. */}
         {!mobileReaderOpen && (
           <div className="sm:hidden">
@@ -1849,7 +1857,6 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
             receivedLoading={receivedLoading}
             receivedError={receivedError}
             receivedReconnectRequired={receivedReconnectRequired}
-            canConnectGmail={canConnectGmail}
             connectGmailHref={companyScope?.pluginsHref}
             onRetryReceived={() => void loadReceivedMessages()}
             selectedReceived={selectedReceived}

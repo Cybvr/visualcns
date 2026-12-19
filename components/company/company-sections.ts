@@ -1,10 +1,10 @@
-import { Image as ImageIcon, Activity, Inbox, BadgeDollarSign, Building2, Mail, Contact, CreditCard, FileText, Fingerprint, Globe, Info, Landmark, Link2, ListTodo, Megaphone, Package, Plus, Receipt, Share2, Store, Swords, Tag, TrendingUp, Users, UsersRound, Wallet, Zap } from "lucide-react"
+import { Image as ImageIcon, Activity, Inbox, BadgeDollarSign, Building2, Mail, Contact, CreditCard, FileText, Fingerprint, Globe, Info, Landmark, Link2, ListTodo, Megaphone, Package, Plus, Receipt, Share2, Store, Swords, Tag, TrendingUp, Users, UsersRound, Wallet } from "lucide-react"
 
 import { PluginsMark } from "@/components/brand/product-marks"
 
 /** The sections of a company page, in menu order. Plain module so server routes can check a section too. */
 export const COMPANY_SECTIONS = [
-  { key: "projects", label: "Autopilot", icon: Zap },
+  { key: "projects", label: "Schedules", icon: ListTodo },
   // Old address of Leads: every campaign's people, at company level.
   { key: "creators", label: "Leads", icon: Contact },
   { key: "social", label: "Posts", icon: Share2 },
@@ -41,6 +41,7 @@ export const COMPANY_SECTIONS = [
   { key: "team", label: "Team", icon: Users },
   { key: "activity", label: "Activity", icon: Activity },
   { key: "analytics", label: "Analytics", icon: TrendingUp },
+  { key: "marketing-reports", label: "Reports", icon: FileText },
   { key: "billings", label: "Billing", icon: CreditCard },
   { key: "customers", label: "Customers", icon: Contact },
   // Connectors and skills the company installs into its dashboard. Prototype page for now.
@@ -61,7 +62,7 @@ export const COMPANY_SECTION_PATHS: Partial<Record<CompanySectionKey, string>> =
   competitors: "marketing/competitors",
   audiences: "marketing/audiences",
   social: "marketing/social",
-  projects: "autopilot",
+  projects: "schedules",
   leads: "marketing/leads",
   sites: "websites",
   domains: "websites/domains",
@@ -80,6 +81,7 @@ export const COMPANY_SECTION_PATHS: Partial<Record<CompanySectionKey, string>> =
   payouts: "ecommerce/payouts",
   bank: "ecommerce/bank",
   analytics: "marketing/analytics",
+  "marketing-reports": "marketing/analytics/reports",
   documents: "finance/documents",
   assets: "marketing/assets",
   email: "inbox",

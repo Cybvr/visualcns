@@ -73,7 +73,7 @@ export function useDashboardSearch() {
           ...current,
           ...projects.map((project) => ({
             id: `project-${project.id}`,
-            group: "Autopilot",
+            group: "Schedules",
             label: project.title,
             sublabel: join(project.client, project.service) || undefined,
             href: `/admin/projects/${projectSlug(project)}`,

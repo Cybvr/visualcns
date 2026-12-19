@@ -152,10 +152,10 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
             ) : nothing("social", "No posts yet.")}
           </Panel>
 
-          <Panel value="ads">
+          <Panel value="ads" keepMounted>
             {ads.length ? (
               <div className={CARD_LIST}>
-                {ads.map((ad, index) => <AdPostCard key={ad.id} ad={ad} index={index} flow={flow} act={act} />)}
+                {ads.map((ad, index) => <AdPostCard key={ad.id} ad={ad} index={index} flow={flow} act={act} videoVisible={tab === "ads"} />)}
               </div>
             ) : nothing("ads", "No ads yet.")}
           </Panel>
@@ -245,8 +245,8 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
   )
 }
 
-function Panel({ value, children }: { value: ResultTab; children: ReactNode }) {
-  return <Tabs.Content value={value} className="mt-3 rounded-lg outline-none duration-300 focus-visible:ring-2 focus-visible:ring-ring motion-safe:animate-in motion-safe:fade-in">{children}</Tabs.Content>
+function Panel({ value, children, keepMounted }: { value: ResultTab; children: ReactNode; keepMounted?: true }) {
+  return <Tabs.Content value={value} forceMount={keepMounted} className="mt-3 rounded-lg outline-none duration-300 focus-visible:ring-2 focus-visible:ring-ring motion-safe:animate-in motion-safe:fade-in data-[state=inactive]:hidden">{children}</Tabs.Content>
 }
 
 function Nothing({ children }: { children: ReactNode }) {

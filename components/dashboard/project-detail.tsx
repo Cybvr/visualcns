@@ -93,7 +93,7 @@ export function ProjectDetail({
   onProjectPatched,
   onProjectDeleted,
   onBack,
-  backLabel = "Autopilot",
+  backLabel = "Schedules",
   canEditCampaign = isAdmin,
   canReview = false,
   invoices = [],
@@ -153,7 +153,7 @@ export function ProjectDetail({
     ...contentItems.filter((item) => item.mediaType !== "video").map((item) => item.mediaUrl),
   ].find((url): url is string => Boolean(url))
   const publicCompanyRef = companySlug || project.companyId || companyId
-  const campaignSharePath = `/dashboard/${encodeURIComponent(publicCompanyRef)}/autopilot?automation=${encodeURIComponent(project.id)}`
+  const campaignSharePath = `/dashboard/${encodeURIComponent(publicCompanyRef)}/schedules?automation=${encodeURIComponent(project.id)}`
   const postSharePath = (post: CampaignCreative) => `${campaignSharePath}&view=content&post=${encodeURIComponent(post.id)}`
   const [shareOpen, setShareOpen] = useState(false)
   const [emailOpen, setEmailOpen] = useState(false)
@@ -258,11 +258,11 @@ export function ProjectDetail({
             companyName={project.client || clientName}
             context={{ companyId: project.companyId || companyId, companyName: project.client || clientName, projectId: project.id, projectName: project.title }}
             initialSubject={`The ${project.title} automation`}
-            initialBody={campaignInviteHtml(project.title, siteUrl(`/share/autopilot/${encodeURIComponent(project.id)}`))}
+            initialBody={campaignInviteHtml(project.title, siteUrl(`/share/schedules/${encodeURIComponent(project.id)}`))}
           />
         )}
         <ShareDialog
-          path={`/share/autopilot/${encodeURIComponent(project.id)}`}
+          path={`/share/schedules/${encodeURIComponent(project.id)}`}
           title={`Share ${project.title}`}
         />
         <DropdownMenu>

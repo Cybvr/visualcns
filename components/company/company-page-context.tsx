@@ -187,7 +187,7 @@ export function CompanyPageProvider({
       return [
         ...(home ? [{ ...home, label: "Home", icon: House }] : []),
         ...visible
-          .filter((item) => !["activity", "about", "assets", "billings", "customers", "visitors", "security-home", "social", "analytics", "projects", "tasks", "invoices", "products"].includes(item.key))
+          .filter((item) => !["activity", "about", "assets", "billings", "customers", "visitors", "security-home", "social", "analytics", "marketing-reports", "projects", "tasks", "invoices", "products"].includes(item.key))
           .map((item) => item.key === "documents" ? { ...item, label: "Artifacts", icon: FolderOpen } : item),
       ]
     }
@@ -228,6 +228,7 @@ export function CompanyPageProvider({
       find("security-home"),
       find("visitors"),
       find("analytics"),
+      find("marketing-reports"),
       activity && { ...activity, label: "Notifications", icon: Bell },
     ]
     return order.filter((item): item is NonNullable<typeof item> => Boolean(item))

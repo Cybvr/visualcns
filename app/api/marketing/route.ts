@@ -1,4 +1,5 @@
 import { FieldValue } from "firebase-admin/firestore"
+import { after } from "next/server"
 
 import { adminServices } from "@/lib/firebase-admin"
 import { EMPTY_STEP, FLOW_STEPS, hostOf, isFlowStep, stepsAfter, type FlowState, type FlowStep } from "@/lib/marketing-flow"
@@ -6,6 +7,7 @@ import { getPlatformSecret, recordPlatformUsage } from "@/lib/server/platform-se
 import { findEmails } from "@/lib/server/email-finder"
 import { runDecisionMakers, runFlowStep } from "@/lib/server/marketing-flow"
 import { generateMarketingImage } from "@/lib/server/marketing-image"
+import { AD_VIDEO_JOBS, adVideoJob, processAdVideo, retryAdVideo } from "@/lib/server/marketing-video"
 import { GUEST_COLLECTION, GUEST_FRESH_FOR_MS, guestDocId, type GuestRun } from "@/lib/server/marketing-guest"
 import { ensureSubscription } from "@/lib/server/paystack"
 import { currentPlan, PLANS, planAccess } from "@/lib/subscription"
@@ -47,7 +49,7 @@ async function resolveCaller(request: Request, companyId: string) {
   const org = organizationSnapshot.data()
   if (!org) return { error: json({ error: "Company not found." }, 404) }
   if (!isAdmin && !worksAt(user, companyId)) return { error: json({ error: "You can only view your own company." }, 403) }
-  return { db, companyId, isAdmin, website: typeof org.website === "string" ? org.website : "" }
+  return { db, companyId, isAdmin, uid, website: typeof org.website === "string" ? org.website : "" }
 }
 
 /** Firestore refuses undefined fields. */
@@ -120,6 +122,21 @@ export async function POST(request: Request) {
   const ref = db.collection(COLLECTION).doc(companyId)
   const stored = ((await ref.get()).data() as Stored | undefined) ?? {}
   const flow: FlowState = stored.flow ?? { website: caller.website }
+
+  if (body.action === "ad-video-status" || body.action === "ad-video-retry") {
+    const ad = flow.ads?.find((item) => item.id === body.id)
+    if (!ad?.videoId) return json({ error: "Video draft not found." }, 404)
+    const videoRef = db.collection(AD_VIDEO_JOBS).doc(ad.videoId)
+    if (body.action === "ad-video-retry") {
+      const billing = isAdmin ? null : await ensureSubscription(db, companyId)
+      if (billing && !planAccess(billing as Parameters<typeof planAccess>[0]).allowed) {
+        return json({ error: "Your plan is paused. Choose a plan to use Marketing again." }, 402)
+      }
+      await retryAdVideo(videoRef, caller.uid)
+    }
+    const video = await processAdVideo(videoRef)
+    return video ? json({ video }) : json({ error: "Video draft not found." }, 404)
+  }
 
   // The run a visitor started before signing up: its first steps move into the company,
   // and the company's page carries on from there. A company that already ran keeps its own.
@@ -555,8 +572,20 @@ export async function POST(request: Request) {
     for (const later of stepsAfter(step)) delete next[later]
     // People live with customers: clear them whenever the customers they belong to go.
     if (!next.customers) delete next.people
+    // Queue one video as part of the new ad drafts. Save the job and its ad together.
+    const videoAd = step === "ads" ? next.ads?.[0] : undefined
+    const videoRef = videoAd ? db.collection(AD_VIDEO_JOBS).doc() : null
+    const batch = db.batch()
+    if (videoAd && videoRef) {
+      videoAd.videoId = videoRef.id
+      batch.create(videoRef, adVideoJob(videoAd, next, ref.path, caller.uid))
+    }
     // set without merge, so cleared steps are really gone.
-    await ref.set({ companyId, flow: next, runMonth: thisMonth(), runsThisMonth: runs, updatedAt: FieldValue.serverTimestamp() })
+    batch.set(ref, { companyId, flow: next, runMonth: thisMonth(), runsThisMonth: runs, updatedAt: FieldValue.serverTimestamp() })
+    await batch.commit()
+    if (videoRef) after(async () => {
+      await processAdVideo(videoRef).catch((error) => console.error("Starting Marketing video failed", error))
+    })
     if (step === "research" && !caller.website) {
       await db.collection("organizations").doc(companyId).set({ website: flow.website }, { merge: true })
     }

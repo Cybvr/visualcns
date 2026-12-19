@@ -8,6 +8,6 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return sharedCampaignMetadata(id)
 }
 
-export default function SharedCampaignLayout({ children }: { children: ReactNode }) {
+export default function SharedScheduleLayout({ children }: { children: ReactNode }) {
   return children
 }

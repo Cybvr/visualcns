@@ -15,9 +15,10 @@ import { AboutSection, SettingsGroup } from "@/components/company/sections/about
 import { SectionCards } from "@/components/dashboard/section-header"
 import NotificationsPage from "@/app/dashboard/[clientSlug]/notifications/page"
 import CompanyAnalyticsPage from "@/app/dashboard/[clientSlug]/settings/analytics/page"
+import MarketingReportsPage from "@/app/dashboard/[clientSlug]/marketing/analytics/reports/page"
 import { DocumentsSection } from "@/components/company/sections/documents-section"
 import LeadsPage from "@/app/dashboard/[clientSlug]/marketing/leads/page"
-import CampaignsPage from "@/app/dashboard/[clientSlug]/autopilot/page"
+import SchedulesPage from "@/app/dashboard/[clientSlug]/schedules/page"
 import SocialPage from "@/app/dashboard/[clientSlug]/marketing/social/page"
 import OutreachPage from "@/app/dashboard/[clientSlug]/marketing/outreach/page"
 import AdsPage from "@/app/dashboard/[clientSlug]/marketing/ads/page"
@@ -106,10 +107,10 @@ function SettingsSection() {
  */
 function MarketingTabSection() {
   const { mode, canSeeVisitors, recordOpen } = useCompanyPage()
-  if (mode === "routes") return <CampaignsPage />
+  if (mode === "routes") return <SchedulesPage />
   return (
     <>
-      <CampaignsPage />
+      <SchedulesPage />
       {canSeeVisitors && !recordOpen && (
         <section aria-labelledby="marketing-social-heading" className="mt-10">
           <h2 id="marketing-social-heading" className="text-base font-semibold">Social media</h2>
@@ -145,7 +146,8 @@ const SECTION_COMPONENTS: Record<CompanySectionKey, ComponentType> = {
   sites: WebsitesPage,
   domains: DomainsPage,
   analytics: CompanyAnalyticsPage,
-  tasks: CampaignsPage,
+  "marketing-reports": MarketingReportsPage,
+  tasks: SchedulesPage,
   about: SettingsSection,
   business: BusinessPage,
   team: TeamSection,

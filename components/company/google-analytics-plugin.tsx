@@ -2,25 +2,18 @@
 
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
-import { SiGoogleanalytics } from "react-icons/si"
+import { PLUGINS } from "@/lib/plugins"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { ConnectButton, DisconnectDialog, PluginError, PluginLoading, PluginRow } from "@/components/company/plugin-row"
+import { usePluginConnection } from "@/components/company/use-plugin-connection"
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 type Connection = { service: string; connected: boolean; email?: string; resourceId?: string; resourceLabel?: string }
 type Option = { id: string; label: string }
-
-/** What Google's sign-in sent back, in ?google= on the return address. */
-const RETURN_MESSAGES: Record<string, string> = {
-  cancelled: "Google sign-in was cancelled.",
-  expired: "The Google sign-in took too long. Try again.",
-  error: "Couldn't connect Google. Try again.",
-}
 
 const message = (error: unknown, fallback: string) => error instanceof Error ? error.message : fallback
 
@@ -28,7 +21,7 @@ const message = (error: unknown, fallback: string) => error instanceof Error ? e
 export function GoogleAnalyticsPlugin() {
   const { company, sectionHref } = useCompanyPage()
   const { user } = useAuth()
-  const pathname = usePathname()
+  const { connect, connecting } = usePluginConnection("ga4", company.id)
   const [connection, setConnection] = useState<Connection | null>(null)
   const [canManage, setCanManage] = useState(false)
   const [options, setOptions] = useState<Option[] | null>(null)
@@ -73,27 +66,10 @@ export function GoogleAnalyticsPlugin() {
 
   useEffect(() => { void load() }, [load])
 
-  useEffect(() => {
-    const url = new URL(window.location.href)
-    const result = url.searchParams.get("google")
-    // Gmail's sign-in also returns ?google=; its own row reports that one.
-    if (!result || url.searchParams.get("service") === "gmail") return
-    if (result === "connected") toast.success("Google connected.")
-    else toast.error(RETURN_MESSAGES[result] ?? RETURN_MESSAGES.error)
-    url.searchParams.delete("google")
-    url.searchParams.delete("service")
-    window.history.replaceState(window.history.state, "", url)
-  }, [])
-
   async function run(action: () => Promise<void>, fallback: string) {
     setBusy(true)
     try { await action() } catch (reason) { toast.error(message(reason, fallback)) } finally { setBusy(false) }
   }
-
-  const connect = () => run(async () => {
-    const data = await request("/api/google/connect", { method: "POST", body: JSON.stringify({ companyId: company.id, service: "ga4", returnTo: pathname }) })
-    window.location.assign(data.url)
-  }, "Couldn't connect Google.")
 
   const changeWebsite = () => run(async () => {
     setOptions((await request(`${resources}&service=ga4&list=1`)).options)
@@ -124,14 +100,14 @@ export function GoogleAnalyticsPlugin() {
     <>
       <PluginRow
         slot="ga"
-        icon={<SiGoogleanalytics className="size-5 text-[#E37400]" />}
+        icon={<PLUGINS.ga4.Icon className={PLUGINS.ga4.iconClassName} />}
         iconClassName="bg-muted"
-        name="Google Analytics"
-        detail={connected ? connection?.email || connection?.resourceLabel || "Signed in with Google" : "See who visits your website"}
+        name={PLUGINS.ga4.name}
+        detail={connected ? connection?.email || connection?.resourceLabel || "Signed in with Google" : PLUGINS.ga4.description}
         status={connected ? { label: ready ? "On" : "Choose a website", ok: ready } : undefined}
-        busy={busy}
+        busy={busy || connecting}
         action={!connected && (canManage
-          ? <ConnectButton busy={busy} onClick={() => void connect()} />
+          ? <ConnectButton busy={busy || connecting} onClick={() => void connect()} />
           : <span className="text-xs text-muted-foreground">Ask a company admin to connect this.</span>)}
         menu={connected && (ready || canManage) && <>
           {ready && <DropdownMenuItem asChild><Link href={sectionHref("analytics")}>View analytics</Link></DropdownMenuItem>}

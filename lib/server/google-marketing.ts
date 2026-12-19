@@ -281,7 +281,7 @@ function reportRanges(period: ReportPeriod) {
 
 export async function ga4WebsiteReport(companyId: string, period: ReportPeriod) {
   const stored = (await readGoogleConnections(companyId)).ga4
-  if (!stored?.refreshToken || !stored.resourceId) throw new GoogleRefused("Google Analytics isn't connected to a property yet.", 409)
+  if (!stored?.refreshToken || !stored.resourceId) throw new GoogleRefused("Connect Google Analytics to see your website traffic.", 409)
   if (!/^properties\/\d+$/.test(stored.resourceId)) throw new GoogleRefused("The selected Analytics property is invalid.", 409)
   const token = await accessTokenFor(companyId, "ga4")
   const { days, range, previous: previousRange } = reportRanges(period)

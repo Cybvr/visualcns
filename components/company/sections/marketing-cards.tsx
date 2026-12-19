@@ -6,7 +6,7 @@ import { toast } from "sonner"
 
 import { CompanyPageContext } from "@/components/company/company-page-context"
 import { PublishPostDialog } from "@/components/company/publish-post-dialog"
-import { EditAdDialog, EMAIL_FIELDS, FieldsDialog, brandOf, copy, type Act } from "@/components/company/sections/marketing-flow"
+import { AdVideoDraft, EditAdDialog, EMAIL_FIELDS, FieldsDialog, brandOf, copy, type Act } from "@/components/company/sections/marketing-flow"
 import { QuickEmailComposer } from "@/components/dashboard/email/quick-email-composer"
 import { PostCard } from "@/components/dashboard/post-card"
 import { SocialPostDialog } from "@/components/social/social-post-editor"
@@ -133,7 +133,7 @@ export function SocialPostCard({ post, copied, index, flow, act }: { post: Socia
   )
 }
 
-export function AdPostCard({ ad, index, flow, act }: { ad: Ad; index: number; flow: FlowState; act: Act }) {
+export function AdPostCard({ ad, index, flow, act, videoVisible = true }: { ad: Ad; index: number; flow: FlowState; act: Act; videoVisible?: boolean }) {
   const [launching, setLaunching] = useState(false)
   const [editing, setEditing] = useState(false)
   const [drawing, setDrawing] = useState(false)
@@ -179,6 +179,7 @@ export function AdPostCard({ ad, index, flow, act }: { ad: Ad; index: number; fl
           note: audience ? `Audience: ${audience}` : "Ad",
         }}
       />
+      {ad.videoId && <AdVideoDraft key={ad.videoId} adId={ad.id} visible={videoVisible} />}
       <EditAdDialog ad={ad} flow={flow} act={act} open={editing} onOpenChange={setEditing} />
       <Dialog open={launching} onOpenChange={setLaunching}>
         <DialogContent className="sm:max-w-md">

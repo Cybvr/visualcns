@@ -12,7 +12,7 @@ import { isProjectArchived, type Project } from "@/lib/projects"
 
 /** The campaign's own public page for creators: the brief, approved posts and media, nothing else from the client. */
 export function campaignSharePath(project: Pick<Project, "id">) {
-  return `/share/autopilot/${encodeURIComponent(project.id)}`
+  return `/share/schedules/${encodeURIComponent(project.id)}`
 }
 
 /**
