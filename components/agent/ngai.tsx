@@ -1,7 +1,7 @@
 "use client"
 
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import Image from "next/image"
+import { GaiaMark } from "@/components/agent/ngai-mark"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { ChevronLeft, History, LogIn, Plus, SquarePen, Trash2, X } from "lucide-react"
 import { toast } from "sonner"
@@ -73,7 +73,7 @@ export function GaiaHeader({ layout, onClose, heading, actions, onShowHistory }:
     <div className={cn("flex shrink-0 items-center justify-between gap-2", layout === "panel" ? "h-14 border-b border-border px-4" : "h-10 justify-end")}>
       {layout === "panel" && (heading ? <div className="flex min-w-0 flex-1 items-center gap-1">{heading}</div> : (
         <div className="flex min-w-0 items-center gap-2 text-sm font-semibold">
-          <Image src="/ngai-logo.png" alt="" width={20} height={20} className="rounded-full" />
+          <GaiaMark className="size-5 shrink-0" />
           Gaia
         </div>
       ))}
@@ -369,7 +369,7 @@ function GaiaSignIn({ companyName }: { companyName: string }) {
   const [loginOpen, setLoginOpen] = useState(false)
   return (
     <div className="m-auto max-w-xs px-6 py-10 text-center">
-      <Image src="/ngai-logo.png" alt="" width={40} height={40} className="mx-auto rounded-full" />
+      <GaiaMark className="mx-auto size-10" />
       {loading ? null : user && appUser ? (
         <>
           <p className="mt-4 font-medium">Gaia is for members of {companyName}</p>
@@ -550,7 +550,7 @@ function GaiaHeaderStatic({ onClose }: { onClose: () => void }) {
   return (
     <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border px-4">
       <div className="flex items-center gap-2 text-sm font-semibold">
-        <Image src="/ngai-logo.png" alt="" width={20} height={20} className="rounded-full" />
+        <GaiaMark className="size-5 shrink-0" />
         Gaia
       </div>
       <button type="button" onClick={onClose} aria-label="Close Gaia" title="Close Gaia" className={iconButton}>

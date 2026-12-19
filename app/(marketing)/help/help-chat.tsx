@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState, type FormEvent } from "react"
-import Image from "next/image"
+import { GaiaMark } from "@/components/agent/ngai-mark"
 import { Loader2 } from "lucide-react"
 
 import { AgentChat } from "@/components/agent/agent-chat"
@@ -97,7 +97,7 @@ export function HelpChat() {
     return (
       <form onSubmit={start} className="m-auto w-full max-w-sm space-y-4 px-4 py-10">
         <div className="text-center">
-          <Image src="/ngai-logo.png" alt="" width={44} height={44} className="mx-auto rounded-full" />
+          <GaiaMark className="mx-auto size-11" />
           <h2 className="mt-4 text-2xl tracking-[-0.02em]">Ask Gaia anything about VisualCNS</h2>
           <p className="mt-2 text-sm text-muted-foreground">Tell us who you are to start the chat.</p>
         </div>

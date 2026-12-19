@@ -99,7 +99,7 @@ export function MobileNav() {
             title="New chat with Gaia"
             className={CIRCLE}
           >
-            <GaiaMark className="size-7" />
+            <GaiaMark className="size-6" />
           </button>
         )}
       </nav>
