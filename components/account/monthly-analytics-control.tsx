@@ -56,7 +56,7 @@ export function MonthlyAnalyticsControl({ company, card = false }: { company?: C
         : !options.length ? <p className="px-4 py-4 text-sm text-muted-foreground">No companies</p>
         : options.map(({ id, name }) => {
           const checked = appUser.monthlyAnalyticsCompanyIds?.includes(id) ?? false
-          return <label key={id} className="flex min-h-12 items-center justify-between gap-4 px-4 text-sm text-foreground">
+          return <label key={id} className="flex min-h-14 items-center justify-between gap-4 px-4 text-sm text-foreground">
             <span className="min-w-0">
               <span className="block">Monthly analytics report</span>
               {!company && <span className="block truncate text-sm text-muted-foreground">{name}</span>}

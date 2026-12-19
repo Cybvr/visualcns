@@ -28,11 +28,11 @@ export function SettingsGroup({ title, note, children, id }: { title?: string; n
 /** One line in a card: label on the left, the value or input on the right. */
 export function SettingsRow({ label, htmlFor, children, align = "center" }: { label: ReactNode; htmlFor?: string; children: ReactNode; align?: "center" | "start" }) {
   return (
-    <div className={cn("flex min-h-12 gap-3 border-b border-border px-4 text-sm last:border-b-0", align === "start" ? "items-start py-3" : "items-center")}>
+    <div className={cn("flex min-h-14 gap-3 border-b border-border px-4 text-sm last:border-b-0", align === "start" ? "items-start py-3" : "items-center")}>
       {htmlFor ? (
-        <label htmlFor={htmlFor} className={cn("w-24 shrink-0 text-muted-foreground", align === "start" && "pt-2")}>{label}</label>
+        <label htmlFor={htmlFor} className={cn("w-28 shrink-0 text-muted-foreground", align === "start" && "pt-2")}>{label}</label>
       ) : (
-        <span className={cn("w-24 shrink-0 text-muted-foreground", align === "start" && "pt-2")}>{label}</span>
+        <span className={cn("w-28 shrink-0 text-muted-foreground", align === "start" && "pt-2")}>{label}</span>
       )}
       <div className="flex min-w-0 flex-1 items-center">{children}</div>
     </div>
@@ -51,7 +51,7 @@ export function SettingsAction({ icon, children, tone = "default", className, ..
       type="button"
       {...props}
       className={cn(
-        "flex h-12 w-full items-center gap-4 border-b border-border px-4 text-left text-sm outline-none transition-colors last:border-b-0 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-60",
+        "flex h-14 w-full items-center gap-4 border-b border-border px-4 text-left text-sm outline-none transition-colors last:border-b-0 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-60",
         tone === "danger" ? "text-destructive" : "text-foreground",
         className,
       )}
@@ -68,7 +68,7 @@ export function SettingsSaveButton({ saving, disabled, children = "Save changes"
     <button
       type="submit"
       disabled={disabled || saving}
-      className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+      className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
     >
       {saving && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
       {children}
@@ -100,7 +100,7 @@ export function SettingsPicture({ image, fallback, caption, buttonLabel, onPick,
           type="button"
           disabled={busy}
           onClick={onPick}
-          className="mt-3 inline-flex h-9 items-center gap-2 rounded-full bg-muted px-5 text-sm font-medium text-foreground outline-none transition-colors hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+          className="mt-3 inline-flex h-11 items-center gap-2 rounded-full bg-muted px-5 text-sm font-medium text-foreground outline-none transition-colors hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
         >
           {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
           {buttonLabel}

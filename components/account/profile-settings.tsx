@@ -27,8 +27,8 @@ const cardClass = "overflow-hidden rounded-3xl border border-border bg-card"
 export function Row({ id, label, children }: { id: string; label: string; children: ReactNode }) {
   return (
     // Size set on the row: the dashboard-body rule makes label and input inherit theirs.
-    <div className="flex min-h-12 items-center gap-3 border-b border-border px-4 text-sm last:border-b-0">
-      <label htmlFor={id} className="w-24 shrink-0 text-muted-foreground">
+    <div className="flex min-h-14 items-center gap-3 border-b border-border px-4 text-sm last:border-b-0">
+      <label htmlFor={id} className="w-28 shrink-0 text-muted-foreground">
         {label}
       </label>
       <div className="flex min-w-0 flex-1 items-center">{children}</div>
@@ -126,7 +126,7 @@ export function ProfileSettings({ showBackLink = true, embedded = false }: { sho
           type="button"
           disabled={uploading}
           onClick={() => photoInput.current?.click()}
-          className="mt-3 inline-flex h-9 items-center gap-2 rounded-full bg-muted px-5 text-sm font-medium text-foreground outline-none transition-colors hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+          className="mt-3 inline-flex h-11 items-center gap-2 rounded-full bg-muted px-5 text-sm font-medium text-foreground outline-none transition-colors hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
         >
           {uploading && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
           {photoURL ? "Edit photo" : "Add photo"}
@@ -159,7 +159,7 @@ export function ProfileSettings({ showBackLink = true, embedded = false }: { sho
         </section>
 
         <div className="flex flex-col gap-2">
-          <Button type="submit" disabled={saving || uploading} className="h-11 w-full rounded-full text-sm">
+          <Button type="submit" disabled={saving || uploading} className="h-12 w-full rounded-full text-sm">
             {saving && <Loader2 className="mr-2 size-4 animate-spin" />}
             Save changes
           </Button>
