@@ -2,13 +2,12 @@
 
 import { Suspense, useEffect, useRef, useState, type FormEvent } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { ArrowRight, ArrowUp, Check, ChevronDown, Loader2, RotateCcw } from "lucide-react"
+import { ArrowRight, Check, ChevronDown, Loader2, RotateCcw } from "lucide-react"
 
-import { GaiaMark } from "@/components/agent/ngai-mark"
-import { Card, HowItWorks, NOTHING_FOUND, StepBody, StepCounts, has, isGated, readGuestRun, saveGuestRun, useFlow } from "@/components/company/sections/marketing-flow"
+import { Card, NOTHING_FOUND, StepBody, StepCounts, has, isGated, readGuestRun, saveGuestRun, useFlow } from "@/components/company/sections/marketing-flow"
 import { MarketingResults } from "@/components/company/sections/marketing-results"
+import { MarketingIntro } from "@/components/marketing/marketing-intro"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { FLOW_STEPS, hostOf, type FlowState, type FlowStep } from "@/lib/marketing-flow"
 import { cn } from "@/lib/utils"
 
@@ -156,40 +155,18 @@ function MarketingFlow() {
   const started = has(flow, "research") || running !== null
   const done = FLOW_STEPS.filter((step) => has(flow, step.key)).length
 
+  // Before a run: the walk-through, with the website box at the top and the foot.
+  if (!started) {
+    return (
+      <div className="mx-auto mt-5 w-full max-w-5xl min-w-0">
+        <MarketingIntro website={website} onWebsite={setWebsite} onStart={start} busy={Boolean(running)} />
+      </div>
+    )
+  }
+
   return (
     <div className="mx-auto mt-5 w-full max-w-3xl min-w-0">
-      {!started ? (
-        <form onSubmit={start} className="mx-auto flex w-full max-w-xl flex-col items-center py-6 text-center sm:py-8">
-          <h2 className="text-xl font-medium leading-snug tracking-[-0.02em] sm:text-2xl">
-            Turn your website into customers
-          </h2>
-          <p className="mt-1 text-lg text-muted-foreground">Learns what you sell, finds who buys it, and writes your emails, posts and ads.</p>
-          {/* The same card as the dashboard's "Work with Gaia" box: a quiet field with a round send button. */}
-          <div className="mt-8 flex w-full flex-col rounded-3xl border border-border bg-card p-4 text-left shadow-[0_6px_24px_rgba(15,23,42,0.06)]">
-            <Input
-              value={website}
-              onChange={(event) => setWebsite(event.target.value)}
-              placeholder="Paste your website, e.g. yourcompany.com"
-              aria-label="Your website"
-              inputMode="url"
-              autoComplete="url"
-              className="h-10 border-0 bg-transparent px-1 text-base shadow-none focus-visible:ring-0 md:text-base"
-            />
-            <div className="mt-2 flex items-center gap-1">
-              <GaiaMark className="size-6 shrink-0" />
-              <button
-                type="submit"
-                disabled={!website.trim() || Boolean(running)}
-                aria-label="Start"
-                className="ml-auto flex size-8 items-center justify-center rounded-full bg-foreground text-background outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30"
-              >
-                <ArrowUp className="size-4" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-          <HowItWorks />
-        </form>
-      ) : (
+      {!started ? null : (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="min-w-0 text-sm text-muted-foreground">
             <span className="font-medium text-foreground">{hostOf(flow.website)}</span>
