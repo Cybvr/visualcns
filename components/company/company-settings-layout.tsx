@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useState, type ReactNode } from "react"
-import { Building2, ChevronRight, CreditCard, Gem, Receipt, User, Users } from "lucide-react"
+import { Building2, CreditCard, Gem, Receipt, User, Users } from "lucide-react"
 
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { useSubscription } from "@/components/company/company-plan"
