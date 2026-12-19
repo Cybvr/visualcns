@@ -1,3 +1,4 @@
+import { GET as marketingRead, POST as marketingRoute } from "@/app/api/marketing/route"
 import { platformKnowledge, KNOWLEDGE_RULES } from "@/lib/server/platform-knowledge"
 import OpenAI from "openai"
 import mammoth from "mammoth"
@@ -362,13 +363,37 @@ const AGENT_TOOLS = [
   {
     type: "function",
     name: "start_marketing_run",
-    description: "Start the company's Marketing run: research their business from their website, then competitors, audiences, leads, emails, social posts and ads. Use when they want any of that done or say they want to grow, get customers or market their business. You need their website: take it from the chat, or ask for it first. This shows them a card to confirm; once they press Start, the run happens on their Marketing page, where they watch each step. This ends your turn.",
+    description: "Start the company's Marketing run: research their business from their website, then competitors, audiences, leads, emails, social posts and ads. Use when they want any of that done or say they want to grow, get customers or market their business. You need their website: take it from the chat, or ask for it first. This shows them a card to confirm; once they press Start, the run happens on their Marketing page and each step is written into this chat as it finishes. This ends your turn.",
     parameters: {
       type: "object",
       properties: {
         website: { type: "string", description: "The company's website address, e.g. falcon.com." },
       },
       required: ["website"],
+      additionalProperties: false,
+    },
+  },
+  {
+    type: "function",
+    name: "edit_marketing_run",
+    description: "Read or change the company's finished Marketing run (the results on their Marketing page). Use it in a chat about a Marketing run, e.g. 'write 2 more emails for hotels', 'drop that rival', 'redo the audiences'. action 'read' returns the run with ids. 'add' adds one competitor (name, url), audience (name), email (subject, body, to) or ad (headline, text, cta, audienceId). 'remove' drops one competitor (id is its url), company, person, email or ad by id. 'redo' runs one step again: it also clears every step after it, so say that and get a yes first. Write the emails and ads yourself in the company's voice before adding them.",
+    parameters: {
+      type: "object",
+      properties: {
+        action: { type: "string", enum: ["read", "add", "remove", "redo"] },
+        step: { type: ["string", "null"], enum: ["research", "competitors", "audiences", "customers", "people", "emails", "social", "ads", null], description: "Which part of the run. Null for read." },
+        id: { type: ["string", "null"], description: "For remove: the item's id (a competitor's url)." },
+        name: { type: ["string", "null"], description: "For add: a competitor's or audience's name." },
+        url: { type: ["string", "null"], description: "For add: a competitor's website." },
+        subject: { type: ["string", "null"] },
+        body: { type: ["string", "null"], description: "For add: the email's text." },
+        to: { type: ["string", "null"], description: "For add: who the email is to, if known." },
+        headline: { type: ["string", "null"] },
+        text: { type: ["string", "null"], description: "For add: the ad's text." },
+        cta: { type: ["string", "null"] },
+        audienceId: { type: ["string", "null"] },
+      },
+      required: ["action", "step", "id", "name", "url", "subject", "body", "to", "headline", "text", "cta", "audienceId"],
       additionalProperties: false,
     },
   },
@@ -1033,6 +1058,48 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     }
   }
 
+  if (name === "edit_marketing_run") {
+    if (!ownCompanyId || scope) throw new Error("Marketing runs are changed from a company's own chat.")
+    const args = JSON.parse(rawArgs) as Record<string, unknown>
+    const action = String(args.action || "")
+    const fields = Object.fromEntries(Object.entries(args).filter(([key, value]) => key !== "action" && value !== null && value !== undefined && value !== ""))
+    const response = action === "read"
+      ? await marketingRead(new Request(`http://visualcns.local/api/marketing?companyId=${encodeURIComponent(ownCompanyId)}`, { headers: { authorization } }))
+      : await marketingRoute(new Request("http://visualcns.local/api/marketing", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization },
+        body: JSON.stringify({ ...fields, companyId: ownCompanyId, action: action === "redo" ? "run" : action }),
+      }))
+    const data = (await response?.json().catch(() => ({})) ?? {}) as { error?: string; flow?: Record<string, unknown> }
+    if (!response?.ok) throw new Error(data.error || "That change didn't go through.")
+    const flow = (data.flow ?? {}) as {
+      website?: string
+      research?: { name?: string; summary?: string }
+      competitors?: { competitors?: { name: string; url: string }[] }
+      audiences?: { id: string; name: string }[]
+      customers?: { id: string; name: string; audienceId?: string }[]
+      people?: { id: string; name: string; title?: string; customerId: string }[]
+      emails?: { id: string; subject: string; to?: string }[]
+      social?: { posts?: { id: string; title: string }[] }
+      ads?: { id: string; headline: string; audienceId: string }[]
+      skipped?: string[]
+    }
+    // Ids and names only: enough to talk about the run and point at one item.
+    return {
+      website: flow.website,
+      business: flow.research ? { name: flow.research.name, summary: flow.research.summary } : null,
+      competitors: flow.competitors?.competitors ?? [],
+      audiences: flow.audiences?.map(({ id, name }) => ({ id, name })) ?? [],
+      companies: flow.customers?.slice(0, 50).map(({ id, name, audienceId }) => ({ id, name, audienceId })) ?? [],
+      people: flow.people?.slice(0, 50).map(({ id, name, title, customerId }) => ({ id, name, title, customerId })) ?? [],
+      emails: flow.emails?.map(({ id, subject, to }) => ({ id, subject, to })) ?? [],
+      posts: flow.social?.posts?.map(({ id, title }) => ({ id, title })) ?? [],
+      ads: flow.ads?.map(({ id, headline, audienceId }) => ({ id, headline, audienceId })) ?? [],
+      skipped: flow.skipped ?? [],
+      note: action === "read" ? undefined : "Saved. The Marketing page shows it.",
+    }
+  }
+
   if (!canWrite) {
     throw new Error("Only the superadmin can change platform records.")
   }
@@ -1605,7 +1672,7 @@ export async function POST(request: Request) {
     const baseTools = scope
       ? [...AGENT_TOOLS.filter((tool) => AUTOMATION_TOOL_NAMES.has(tool.name)), SAVE_DRAFT_TOOL]
       : (portal ? PORTAL_TOOLS : AGENT_TOOLS)
-        .filter((tool) => tool.name !== "start_marketing_run" || Boolean(companyId))
+        .filter((tool) => (tool.name !== "start_marketing_run" && tool.name !== "edit_marketing_run") || Boolean(companyId))
         .filter((tool) => tool.name !== "update_automation" || Boolean(automationId))
     const tools = [...baseTools, { type: "web_search" }] as any
     const [style, knowledge, memories] = await Promise.all([
