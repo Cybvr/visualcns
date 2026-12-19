@@ -1,8 +1,8 @@
 // VisualCNS service worker. Bump CACHE when the offline shell changes so old
 // caches are cleared on the next activation.
-const CACHE = "visualcns-v3"
+const CACHE = "visualcns-v4"
 const OFFLINE_URL = "/offline"
-const PRECACHE = [OFFLINE_URL, "/icon.svg", "/apple-icon.png"]
+const PRECACHE = [OFFLINE_URL, "/gaia/icon-180.png", "/gaia/icon-192.png", "/gaia/icon-512.png"]
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

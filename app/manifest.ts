@@ -3,22 +3,19 @@ import type { MetadataRoute } from "next"
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "VisualCNS",
-    short_name: "VisualCNS",
-    description: "VisualCNS workspace for campaigns, clients and email.",
+    name: "Gaia",
+    short_name: "Gaia",
+    description: "Gaia by VisualCNS",
     start_url: "/",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
     background_color: "#ffffff",
-    theme_color: "#110e2c",
+    theme_color: "#ffffff",
     icons: [
-      {
-        src: "/visualhqlogo.svg",
-        sizes: "any",
-        type: "image/svg+xml",
-        purpose: "any",
-      },
+      { src: "/gaia/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/gaia/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/gaia/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   }
 }

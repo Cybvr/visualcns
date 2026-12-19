@@ -77,7 +77,7 @@ export function PwaRedirect({ children, to = "/login" }: { children: ReactNode; 
   }, [to])
 
   if (!ready) {
-    return <div className="min-h-svh bg-background" role="status" aria-label="Opening VisualCNS" />
+    return <div className="min-h-svh bg-background [@media(display-mode:standalone)]:bg-white [@media(display-mode:standalone)]:bg-[url(/gaia/icon-192.png)] bg-center bg-no-repeat bg-size-[128px]" role="status" aria-label="Opening app" />
   }
   return children
 }
