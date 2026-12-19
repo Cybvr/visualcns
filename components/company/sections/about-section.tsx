@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, type FormEvent, type ReactNode } from "react"
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { X } from "lucide-react"
 import { toast } from "sonner"
 
@@ -9,13 +9,13 @@ import { CompanyBookings } from "@/components/company/company-bookings"
 import { CompanyLinks } from "@/components/company/company-links"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { CompanyDetails, type CompanyDetailsPatch } from "@/components/company/company-sidebar"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { SectionBody, SectionCards, SectionHeader } from "@/components/dashboard/section-header"
-import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { COMPANY_SIZES } from "@/lib/organizations"
+import { cn } from "@/lib/utils"
+import { uploadToCloudinary } from "@/components/image-dropzone"
+import { SettingsGroup as SettingsCardGroup, SettingsPicture, SettingsRow, SettingsSaveButton, SettingsValue, settingsInputClass } from "@/components/settings/settings-ui"
 
 /** A titled block on the dashboard Account tab. */
 export function SettingsGroup({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -36,67 +36,62 @@ function ProfileCard({ title, children }: { title: string; children: ReactNode }
   )
 }
 
-function ReadOnlyFormField({ id, label, value, multiline = false }: { id: string; label: string; value?: string; multiline?: boolean }) {
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={id} className="text-muted-foreground">{label}</Label>
-      {multiline ? (
-        <Textarea
-          id={id}
-          value={value ?? ""}
-          placeholder="Not set"
-          readOnly
-          rows={4}
-          className="min-h-28 resize-none bg-background"
-        />
-      ) : (
-        <Input
-          id={id}
-          value={value ?? ""}
-          placeholder="Not set"
-          readOnly
-          className="h-10 rounded-md border border-input bg-background px-3"
-        />
-      )}
-    </div>
-  )
-}
-
 const FORM_FIELDS = ["description", "website", "industry", "location", "address", "companySize", "source", "linkedIn"] as const
 type FormField = (typeof FORM_FIELDS)[number]
 type FormValues = Record<FormField, string>
 
-/** The settings page's About and Details as one form, saved with its Save button. */
-function CompanySettingsForm({ company, onSave }: { company: Partial<FormValues> & { id: string }; onSave: (patch: CompanyDetailsPatch) => Promise<void> }) {
+/** The Organisation settings page: the logo in the middle, then the details in rounded cards with labels on the left. Read-only without edit rights. */
+function OrganisationSettings({ company, onSave }: { company: Partial<FormValues> & { id: string; name?: string; logoUrl?: string }; onSave?: (patch: CompanyDetailsPatch) => Promise<void> }) {
   const initial = Object.fromEntries(FORM_FIELDS.map((field) => [field, company[field] ?? ""])) as FormValues
   const [values, setValues] = useState(initial)
+  const [logoUrl, setLogoUrl] = useState(company.logoUrl ?? "")
   const [saving, setSaving] = useState(false)
-  const initialKey = JSON.stringify(initial)
-  const dirty = FORM_FIELDS.some((field) => values[field].trim() !== initial[field])
+  const [uploading, setUploading] = useState(false)
+  const logoInput = useRef<HTMLInputElement>(null)
+  const initialKey = JSON.stringify({ initial, logo: company.logoUrl ?? "" })
+  const dirty = FORM_FIELDS.some((field) => values[field].trim() !== initial[field]) || logoUrl !== (company.logoUrl ?? "")
+  const editable = Boolean(onSave)
 
   // Takes in changes saved elsewhere, as long as nothing is being typed here.
+  useEffect(() => {
+    if (dirty) return
+    setValues(initial)
+    setLogoUrl(company.logoUrl ?? "")
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (!dirty) setValues(initial) }, [initialKey])
+  }, [initialKey])
 
   const set = (field: FormField) => (value: string) => setValues((current) => ({ ...current, [field]: value }))
-  const field = (name: FormField, label: string, placeholder: string, multiline = false) => (
-    <div className="space-y-2">
-      <Label htmlFor={`company-${name}-${company.id}`}>{label}</Label>
-      {multiline ? (
-        <Textarea id={`company-${name}-${company.id}`} value={values[name]} onChange={(event) => set(name)(event.target.value)} placeholder={placeholder} rows={4} className="min-h-28 resize-y" />
-      ) : (
-        <Input id={`company-${name}-${company.id}`} value={values[name]} onChange={(event) => set(name)(event.target.value)} placeholder={placeholder} />
-      )}
-    </div>
+  const id = (name: string) => `company-${name}-${company.id}`
+  const row = (name: FormField, label: string, placeholder: string) => (
+    <SettingsRow label={label} htmlFor={editable ? id(name) : undefined}>
+      {editable
+        ? <input id={id(name)} value={values[name]} onChange={(event) => set(name)(event.target.value)} placeholder={placeholder} className={settingsInputClass} />
+        : <SettingsValue>{values[name]}</SettingsValue>}
+    </SettingsRow>
   )
+
+  async function chooseLogo(file: File | undefined) {
+    if (!file) return
+    setUploading(true)
+    try {
+      setLogoUrl(await uploadToCloudinary(file))
+    } catch {
+      toast.error("Couldn't upload that logo. Try another.")
+    } finally {
+      setUploading(false)
+      if (logoInput.current) logoInput.current.value = ""
+    }
+  }
 
   async function save(event: FormEvent) {
     event.preventDefault()
+    if (!onSave) return
     const patch: CompanyDetailsPatch = {}
     for (const name of FORM_FIELDS) {
       const next = values[name].trim()
       if (next !== initial[name]) patch[name] = next
     }
+    if (logoUrl !== (company.logoUrl ?? "")) patch.logoUrl = logoUrl
     setSaving(true)
     try {
       await onSave(patch)
@@ -109,29 +104,44 @@ function CompanySettingsForm({ company, onSave }: { company: Partial<FormValues>
   }
 
   return (
-    <form onSubmit={save} className="space-y-8">
-      <div id="company-settings-about"><ProfileCard title="About">{field("description", "Description", "Add a description", true)}</ProfileCard></div>
-      <div id="company-settings-details"><ProfileCard title="Details">
-        <div className="space-y-5">
-          {field("website", "Domain", "Add domain")}
-          {field("industry", "Industry", "Add industry")}
-          {field("location", "Location", "Add location")}
-          {field("address", "Address", "Add the billing address", true)}
-          <div className="space-y-2">
-            <Label htmlFor={`company-companySize-${company.id}`}>Company size</Label>
+    <form onSubmit={save} className="space-y-6">
+      <input ref={logoInput} type="file" accept="image/*" className="hidden" onChange={(event) => void chooseLogo(event.target.files?.[0])} />
+      <SettingsPicture
+        square
+        image={logoUrl}
+        fallback={company.name || "C"}
+        caption={company.name}
+        buttonLabel={editable ? (logoUrl ? "Edit logo" : "Add logo") : undefined}
+        onPick={editable ? () => logoInput.current?.click() : undefined}
+        busy={uploading}
+      />
+
+      <SettingsCardGroup id="company-settings-about" title="About">
+        <SettingsRow label="Description" htmlFor={editable ? id("description") : undefined} align="start">
+          {editable
+            ? <textarea id={id("description")} value={values.description} onChange={(event) => set("description")(event.target.value)} placeholder="What the company does" rows={3} className={cn(settingsInputClass, "h-auto resize-none py-2 leading-6")} />
+            : <p className="whitespace-pre-wrap py-2 leading-6 text-foreground">{values.description || <span className="text-muted-foreground">Not set</span>}</p>}
+        </SettingsRow>
+      </SettingsCardGroup>
+
+      <SettingsCardGroup id="company-settings-details" title="Details">
+        {row("website", "Domain", "example.com")}
+        {row("industry", "Industry", "Add industry")}
+        {row("location", "Location", "City, country")}
+        {row("address", "Address", "Billing address")}
+        <SettingsRow label="Size" htmlFor={editable ? id("companySize") : undefined}>
+          {editable ? (
             <Select value={values.companySize} onValueChange={set("companySize")}>
-              <SelectTrigger id={`company-companySize-${company.id}`} className="w-full"><SelectValue placeholder="Select company size" /></SelectTrigger>
+              <SelectTrigger id={id("companySize")} className="h-10 w-full border-0 px-0 text-base shadow-none focus-visible:ring-0"><SelectValue placeholder="Choose size" /></SelectTrigger>
               <SelectContent>{COMPANY_SIZES.map((size) => <SelectItem key={size} value={size}>{size} employees</SelectItem>)}</SelectContent>
             </Select>
-          </div>
-          {field("source", "Source", "Add source")}
-          {field("linkedIn", "LinkedIn", "Add LinkedIn")}
-        </div>
-      </ProfileCard></div>
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={() => setValues(initial)} disabled={!dirty || saving}>Cancel</Button>
-        <Button type="submit" disabled={!dirty || saving}>{saving ? "Saving…" : "Save"}</Button>
-      </div>
+          ) : <SettingsValue>{values.companySize ? `${values.companySize} employees` : ""}</SettingsValue>}
+        </SettingsRow>
+        {row("source", "Source", "Add source")}
+        {row("linkedIn", "LinkedIn", "linkedin.com/company/")}
+      </SettingsCardGroup>
+
+      {editable && <SettingsSaveButton saving={saving || uploading} disabled={!dirty} />}
     </form>
   )
 }
@@ -261,31 +271,8 @@ export function AboutSection({ singleColumn = false, formStyle = false }: { sing
 
   if (formStyle) {
     return (
-      <div className="mt-5 w-full max-w-2xl space-y-8">
-        {admin ? (
-          <CompanySettingsForm company={profile} onSave={admin.onUpdateCompany} />
-        ) : (
-        <>
-        <div id="company-settings-about">
-          <ProfileCard title="About">
-            <ReadOnlyFormField id={`company-about-${company.id}`} label="Description" value={company.description} multiline />
-          </ProfileCard>
-        </div>
-        <div id="company-settings-details">
-          <ProfileCard title="Details">
-            <div className="space-y-5">
-              <ReadOnlyFormField id={`company-domain-${company.id}`} label="Domain" value={company.website} />
-              <ReadOnlyFormField id={`company-industry-${company.id}`} label="Industry" value={company.industry} />
-              <ReadOnlyFormField id={`company-location-${company.id}`} label="Location" value={company.location} />
-              <ReadOnlyFormField id={`company-address-${company.id}`} label="Address" value={company.address} multiline />
-              <ReadOnlyFormField id={`company-size-${company.id}`} label="Company size" value={company.companySize ? `${company.companySize} employees` : undefined} />
-              <ReadOnlyFormField id={`company-source-${company.id}`} label="Source" value={company.source} />
-              <ReadOnlyFormField id={`company-linkedin-${company.id}`} label="LinkedIn" value={company.linkedIn} />
-            </div>
-          </ProfileCard>
-        </div>
-        </>
-        )}
+      <div className="mt-5 w-full max-w-xl space-y-6 pb-10">
+        <OrganisationSettings company={{ ...profile, name: company.name, logoUrl: company.logoUrl }} onSave={admin?.onUpdateCompany} />
         <div id="company-settings-tags">{tags}</div>
         <div id="company-settings-links">{links}</div>
       </div>

@@ -5,11 +5,13 @@ import { arrayRemove, arrayUnion, doc, updateDoc } from "firebase/firestore"
 import { toast } from "sonner"
 import { useAuth } from "@/components/auth-provider"
 import { Switch } from "@/components/ui/switch"
+import { SettingsGroup } from "@/components/settings/settings-ui"
 import { db } from "@/lib/firebase"
 
 type Company = { id: string; name: string }
 
-export function MonthlyAnalyticsControl({ company }: { company?: Company }) {
+/** `card` shows it as a settings card: one row per company with its switch. */
+export function MonthlyAnalyticsControl({ company, card = false }: { company?: Company; card?: boolean }) {
   const { user, appUser, isViewingAs } = useAuth()
   const [companies, setCompanies] = useState<Company[] | null>(null)
   const [failed, setFailed] = useState(false)
@@ -46,6 +48,25 @@ export function MonthlyAnalyticsControl({ company }: { company?: Company }) {
       setSaving(false)
     }
   }
+
+  if (card) return (
+    <SettingsGroup title="Email">
+      {failed ? <p role="alert" className="px-4 py-4 text-base">Could not load companies.</p>
+        : !options ? <div className="m-4 h-8 animate-pulse rounded-md bg-muted" />
+        : !options.length ? <p className="px-4 py-4 text-base text-muted-foreground">No companies</p>
+        : options.map(({ id, name }) => {
+          const checked = appUser.monthlyAnalyticsCompanyIds?.includes(id) ?? false
+          return <label key={id} className="flex min-h-14 items-center justify-between gap-4 px-4 text-base text-foreground">
+            <span className="min-w-0">
+              <span className="block">Monthly analytics report</span>
+              {!company && <span className="block truncate text-sm text-muted-foreground">{name}</span>}
+            </span>
+            <Switch aria-label={`Monthly analytics report for ${name}`} checked={checked}
+              disabled={saving || (!checked && !user.email)} onCheckedChange={enabled => void save(id, enabled)} />
+          </label>
+        })}
+    </SettingsGroup>
+  )
 
   return <section className="border-b border-border py-5">
     <h2 className="text-sm font-medium">Monthly analytics report</h2>

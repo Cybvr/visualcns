@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
-import { Loader2, LogOut } from "lucide-react"
+import { Loader2 } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
 import { AccountNav } from "@/components/account/account-nav"
@@ -9,7 +9,6 @@ import { uploadToCloudinary } from "@/components/image-dropzone"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { updateUser } from "@/lib/users"
-import { cn } from "@/lib/utils"
 
 const CONTACT_FIELDS = [
   { key: "phone", label: "Phone", type: "tel", placeholder: "+234 800 000 0000" },
@@ -40,7 +39,7 @@ export function Row({ id, label, children }: { id: string; label: string; childr
 export const inlineInput = "h-9 border-0 bg-transparent px-0 shadow-none focus-visible:border-transparent focus-visible:ring-0 dark:bg-transparent"
 
 export function ProfileSettings({ showBackLink = true, embedded = false }: { showBackLink?: boolean; embedded?: boolean }) {
-  const { user, appUser, signOut } = useAuth()
+  const { user, appUser } = useAuth()
   const photoInput = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
 
@@ -157,7 +156,6 @@ export function ProfileSettings({ showBackLink = true, embedded = false }: { sho
               </Row>
             ))}
           </div>
-          <p className="px-4 pt-2 text-sm text-muted-foreground">Shown to the people you work with.</p>
         </section>
 
         <div className="flex flex-col gap-2">
@@ -172,14 +170,6 @@ export function ProfileSettings({ showBackLink = true, embedded = false }: { sho
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => void signOut()}
-          className={cn(cardClass, "flex h-16 w-full items-center gap-4 px-5 text-left text-base text-foreground outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring")}
-        >
-          <LogOut className="size-5 shrink-0" aria-hidden="true" />
-          Sign out
-        </button>
       </form>
     </main>
   )

@@ -3,7 +3,9 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useState, type ReactNode } from "react"
-import { Building2, CreditCard, Gem, Receipt, User, Users } from "lucide-react"
+import { Bell, Building2, CreditCard, Gem, LogOut, Receipt, User, Users } from "lucide-react"
+
+import { useAuth } from "@/components/auth-provider"
 
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { useSubscription } from "@/components/company/company-plan"
@@ -20,6 +22,7 @@ export const SETTINGS_PAGES = [
   ["", "Organisation", Building2, "about"],
   ["account", "Your profile", User, "about"],
   ["team", "Team", Users, "about"],
+  ["notifications", "Notifications", Bell, "about"],
   ["plan", "Plan", Gem, "billings"],
   ["billing", "Billing", Receipt, "billings"],
   ["payments", "Payments", CreditCard, "billings"],
@@ -28,10 +31,11 @@ export const SETTINGS_PAGES = [
 /** Phones: the settings home, as plain rows in rounded groups. */
 function MobileSettingsList({ settingsPath, pages }: { settingsPath: string; pages: readonly (typeof SETTINGS_PAGES)[number][] }) {
   const { company } = useCompanyPage()
+  const { user, signOut } = useAuth()
   const billing = useSubscription(company.id)
   const planName = billing?.plan ? PLANS[billing.plan]?.name : undefined
   const groups = [
-    pages.filter(([path]) => path === "" || path === "team"),
+    pages.filter(([path]) => path === "" || path === "team" || path === "notifications"),
     pages.filter(([, , , key]) => key === "billings"),
   ].filter((group) => group.length > 0)
 
@@ -53,6 +57,16 @@ function MobileSettingsList({ settingsPath, pages }: { settingsPath: string; pag
           ))}
         </ul>
       ))}
+      {user && (
+        <button
+          type="button"
+          onClick={() => void signOut()}
+          className="flex h-12 w-full items-center gap-3 rounded-xl border border-border bg-card px-4 text-left text-sm text-foreground outline-none transition-colors active:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <LogOut className="size-6 shrink-0" aria-hidden="true" />
+          Sign out
+        </button>
+      )}
     </div>
   )
 }
