@@ -38,6 +38,8 @@ export interface AppUser {
   /** Additional company teams this person belongs to; does not change their own workspace. */
   companyIds?: string[]
   monthlyAnalyticsCompanyIds?: string[]
+  /** Whether the in-app activity feed notifications are shown. Defaults to on. */
+  activityFeedEnabled?: boolean
   phone?: string
   website?: string
   linkedIn?: string

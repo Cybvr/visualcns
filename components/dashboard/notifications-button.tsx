@@ -71,6 +71,8 @@ export function NotificationsButton({ activity, hrefFor = notificationHref }: {
     try { window.localStorage.setItem(SEEN_KEY, String(now)) } catch { /* Storage blocked; the dot just comes back next visit. */ }
   }
 
+  if (appUser?.activityFeedEnabled === false) return null
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>

@@ -59,6 +59,7 @@ export function MonthlyAnalyticsControl({ company, card = false }: { company?: C
           <TableHeader>
             <TableRow>
               <TableHead scope="col" className="px-4">Notification</TableHead>
+              <TableHead scope="col" className="w-24 px-4 text-center">In App</TableHead>
               <TableHead scope="col" className="w-24 px-4 text-center">Email</TableHead>
             </TableRow>
           </TableHeader>
@@ -70,6 +71,9 @@ export function MonthlyAnalyticsControl({ company, card = false }: { company?: C
                   Monthly analytics report
                   {!company && <span className="block text-muted-foreground">{name}</span>}
                 </th>
+                <TableCell className="px-4 text-center text-muted-foreground">
+                  <span aria-hidden="true">—</span><span className="sr-only">Not available</span>
+                </TableCell>
                 <TableCell className="px-4 text-center">
                   <Switch aria-label={`Monthly analytics report for ${name}`} checked={checked}
                     disabled={saving || (!checked && !user.email)} onCheckedChange={enabled => void save(id, enabled)} />
