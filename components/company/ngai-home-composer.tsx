@@ -13,6 +13,7 @@ import { useCompanyNgai } from "@/components/company/ngai-panel"
 import { formatMoney } from "@/lib/billing"
 import { invoiceIsOpen, invoiceIsOverdue } from "@/lib/invoice-reminders"
 import { invoiceBalance } from "@/lib/portal-model"
+import { tsToMillis } from "@/lib/tasks"
 import { cn } from "@/lib/utils"
 
 const toolButton = "flex h-8 items-center justify-center gap-1.5 rounded-full px-2 text-sm text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
@@ -30,7 +31,7 @@ const HOME_PROMPTS = [
  * sent, so Ngai answers straight away. Recents opens the panel on its Conversations.
  */
 export function NgaiHomeComposer() {
-  const { tasks, invoices, sections, sectionHref } = useCompanyPage()
+  const { projects, invoices, sections, sectionHref } = useCompanyPage()
   const ngai = useCompanyNgai()
   const history = useNgaiHistory()
   const [text, setText] = useState("")
@@ -68,16 +69,12 @@ export function NgaiHomeComposer() {
   }
 
   const today = new Date()
-  const todayIso = today.toISOString().slice(0, 10)
   const hour = today.getHours()
   const part = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"
   const dateLabel = new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day: "numeric" }).format(today)
 
-  // What needs doing: open tasks (soonest due first) and unpaid invoices (overdue first).
-  const openTasks = tasks
-    // Leave out private reminders and the tasks made to track invoices or contracts.
-    .filter((task) => task.status !== "done" && !task.reminder && !task.sourceKind)
-    .sort((a, b) => (a.dueDate || "9999").localeCompare(b.dueDate || "9999"))
+  // What needs doing: the automations on the Autopilot page, newest first, and unpaid invoices (overdue first).
+  const automations = [...projects].sort((a, b) => (tsToMillis(b.updatedAt) || tsToMillis(b.createdAt)) - (tsToMillis(a.updatedAt) || tsToMillis(a.createdAt)))
   const openInvoices = invoices
     .filter(invoiceIsOpen)
     .sort((a, b) => Number(invoiceIsOverdue(b)) - Number(invoiceIsOverdue(a)))
@@ -91,15 +88,14 @@ export function NgaiHomeComposer() {
       </h1>
 
       <div className="mt-8 space-y-4">
-        {openTasks.length > 0 && (
-          <HomeActionCard verb="Tasks" action={<HomeViewAll href={sectionHref("tasks")} />}>
-            {openTasks.slice(0, 3).map((task) => (
+        {automations.length > 0 && (
+          <HomeActionCard verb="Tasks" action={<HomeViewAll href={sectionHref("projects")} />}>
+            {automations.slice(0, 3).map((project) => (
               <HomeActionRow
-                key={task.id}
-                href={sectionHref("projects", { task: task.id })}
-                title={task.name || "Untitled task"}
-                detail={[task.project, dueLabel(task.dueDate)].filter(Boolean).join(" · ") || undefined}
-                alert={Boolean(task.dueDate) && task.dueDate < todayIso}
+                key={project.id}
+                href={sectionHref("projects", { automation: project.id })}
+                title={project.title || "Untitled automation"}
+                detail={project.description || undefined}
               />
             ))}
           </HomeActionCard>
@@ -117,7 +113,7 @@ export function NgaiHomeComposer() {
             ))}
           </HomeActionCard>
         )}
-        {openTasks.length === 0 && !(openInvoices.length > 0 && hasInvoices) && (
+        {automations.length === 0 && !(openInvoices.length > 0 && hasInvoices) && (
           <p className="rounded-3xl border border-border bg-card px-5 py-8 text-center text-sm text-muted-foreground">Nothing needs you right now.</p>
         )}
         <HomeTaskTemplates />
@@ -187,11 +183,4 @@ export function NgaiHomeComposer() {
       )}
     </section>
   )
-}
-
-function dueLabel(value: string) {
-  if (!value) return ""
-  const date = new Date(`${value}T00:00:00`)
-  if (Number.isNaN(date.getTime())) return value
-  return `Due ${new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(date)}`
 }
