@@ -8,14 +8,14 @@ import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { SectionAddButton } from "@/components/company/section-add-button"
 import { CollectionView } from "@/components/dashboard/collection-view"
-import { useNgaiChats } from "@/components/ngai/use-ngai-chats"
+import { useGaiaChats } from "@/components/ngai/use-ngai-chats"
 import { SiteThumbnail } from "@/components/ngai/site-thumbnail"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { dnsRecordsFor, isValidDomain, normalizeDomain, type ConnectedDomain } from "@/lib/domains"
-import { ngaiPublishedUrl } from "@/lib/ngai"
+import { gaiaPublishedUrl } from "@/lib/ngai"
 import { cn } from "@/lib/utils"
 
 const NO_SITE = "none"
@@ -41,7 +41,7 @@ function StatusBadge({ status, label }: { status: ConnectedDomain["status"]; lab
 export default function DomainsPage() {
   const { company } = useCompanyPage()
   const { user } = useAuth()
-  const { chats } = useNgaiChats(50)
+  const { chats } = useGaiaChats(50)
   const [domains, setDomains] = useState<ConnectedDomain[] | null>(null)
   const [adding, setAdding] = useState(false)
   const [openName, setOpenName] = useState<string | null>(null)
@@ -94,7 +94,7 @@ export default function DomainsPage() {
         items={[
           // Every published site is live at its free address, with no setup.
           ...sites.map((site): DomainItem => {
-            const url = ngaiPublishedUrl(site.slug!)
+            const url = gaiaPublishedUrl(site.slug!)
             return { kind: "free", name: url.replace("https://", ""), title: site.title, url, code: site.code, date: site.updatedAt }
           }),
           ...(domains ?? []).map((domain): DomainItem => ({ kind: "custom", name: domain.name, domain, date: domain.createdAt })),
@@ -306,7 +306,7 @@ function DomainDialog({ domain, sites, onOpenChange, onCheck, onSite }: {
                     <SelectItem key={site.slug} value={site.slug}>{site.title}</SelectItem>
                   ))}
                   {domain.siteSlug && !sites.some((site) => site.slug === domain.siteSlug) && (
-                    <SelectItem value={domain.siteSlug}>{ngaiPublishedUrl(domain.siteSlug).replace("https://", "")}</SelectItem>
+                    <SelectItem value={domain.siteSlug}>{gaiaPublishedUrl(domain.siteSlug).replace("https://", "")}</SelectItem>
                   )}
                 </SelectContent>
               </Select>

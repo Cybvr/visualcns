@@ -2,10 +2,10 @@
 
 import { useEffect } from "react"
 
-import { NgaiPage } from "@/components/agent/ngai-page"
+import { GaiaPage } from "@/components/agent/ngai-page"
 import { useDashboardEntryReady } from "@/components/dashboard/dashboard-entry-context"
 
-/** Home is Ngai: a new chat, and anything it brings up opens beside it. Past chats are in the sidebar. */
+/** Home is Gaia: a new chat, and anything it brings up opens beside it. Past chats are in the sidebar. */
 export default function DashboardPage() {
   const markDashboardEntryReady = useDashboardEntryReady()
 
@@ -13,5 +13,5 @@ export default function DashboardPage() {
     markDashboardEntryReady?.()
   }, [markDashboardEntryReady])
 
-  return <NgaiPage />
+  return <GaiaPage />
 }

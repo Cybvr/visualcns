@@ -162,7 +162,7 @@ export async function setNoteShared(id: string, shareEnabled: boolean): Promise<
   await updateDoc(doc(db, COLLECTION_NAME, id), { shareEnabled, updatedAt: Timestamp.now() })
 }
 
-/** Follows one document live, so Ngai's changes show at once. `local` is a write from this device. */
+/** Follows one document live, so Gaia's changes show at once. `local` is a write from this device. */
 export function watchNote(id: string, onChange: (note: Note | null, info: { local: boolean }) => void, onError?: (error: Error) => void) {
   return onSnapshot(
     doc(db, COLLECTION_NAME, id),

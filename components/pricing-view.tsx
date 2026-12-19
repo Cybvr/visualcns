@@ -36,7 +36,7 @@ const TRIGGER = "h-9 shrink-0 flex-none rounded-full px-4 text-muted-foreground 
 
 /**
  * Everything VisualCNS sells, as cards that go in the cart: the plans (Marketing, Sites and eCommerce in one),
- * Enterprise plans (which include Pass, Pulse, Ngai and support), and development work.
+ * Enterprise plans (which include Pass, Pulse, Gaia and support), and development work.
  */
 export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTab, showCompare = true, compact = false, only, tabs }: {
   cartHref: string

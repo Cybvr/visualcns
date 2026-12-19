@@ -84,7 +84,7 @@ export default function EnterprisePage() {
         <section id="plans" className="mx-auto max-w-7xl scroll-mt-24 px-4 pb-16 pt-4 sm:px-8 md:px-20 md:pb-24">
           <h2 className="tracking-[-0.03em] text-foreground">Plans and development</h2>
           <p className="mt-4 max-w-2xl text-muted-foreground">
-            Every Enterprise plan carries Pass, Ngai and our team&apos;s work on your marketing. When you need a site, an app or a platform built, that sits here too.
+            Every Enterprise plan carries Pass, Gaia and our team&apos;s work on your marketing. When you need a site, an app or a platform built, that sits here too.
           </p>
           <div className="mt-8">
             <PricingView cartHref="/cart" freeHref="/signup" tabs={[ENTERPRISE_GROUP, "Development"]} />

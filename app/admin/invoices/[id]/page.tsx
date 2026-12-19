@@ -7,7 +7,7 @@ import { ArrowLeft } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
 import { worksAt } from "@/lib/company-membership"
-import { NgaiWorkspace } from "@/components/agent/ngai-workspace"
+import { GaiaWorkspace } from "@/components/agent/ngai-workspace"
 import { DashboardPageSkeleton } from "@/components/dashboard/dashboard-page-skeleton"
 import { DocumentActions } from "@/components/dashboard/document-actions"
 import { InvoiceOverview } from "@/components/dashboard/invoice-overview"
@@ -72,7 +72,7 @@ function ClientInvoice({ id }: { id: string }) {
   )
 }
 
-/** VisualCNS gets the invoice open in the one Ngai UI; a client gets the read-only invoice. */
+/** VisualCNS gets the invoice open in the one Gaia UI; a client gets the read-only invoice. */
 export default function InvoiceDetailPage() {
   const params = useParams<{ id: string }>()
   // The workspace updates the address as items open and close; the page keeps what it started with.
@@ -80,6 +80,6 @@ export default function InvoiceDetailPage() {
   const { user, isAdmin, isImpersonating } = useAuth()
 
   if (!user || !id) return null
-  if (isAdmin && !isImpersonating) return <NgaiWorkspace initial={{ kind: "invoice", id }} />
+  if (isAdmin && !isImpersonating) return <GaiaWorkspace initial={{ kind: "invoice", id }} />
   return <ClientInvoice id={id} />
 }

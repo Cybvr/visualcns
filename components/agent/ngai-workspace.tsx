@@ -6,7 +6,7 @@ import { useAgent } from "@/components/agent/agent-context"
 import { ArtifactTitleMenu } from "@/components/agent/artifact-title-menu"
 import { DocumentPane, InvoicePane, type ArtifactInfo } from "@/components/agent/artifact-panes"
 import { ArtifactWindowControls } from "@/components/agent/artifact-window-controls"
-import { NgaiConversation, NgaiHeader, NgaiOpenItemContext } from "@/components/agent/ngai"
+import { GaiaConversation, GaiaHeader, GaiaOpenItemContext } from "@/components/agent/ngai"
 import { DocumentArtifact, type ArtifactRef } from "@/components/dashboard/document-artifact"
 import { useHideHeader, useHideMobileFooter } from "@/components/dashboard/page-title-context"
 import { ShareDialog } from "@/components/dashboard/share-dialog"
@@ -29,13 +29,13 @@ export function parseOpenParam(value: string | null): ArtifactRef | undefined {
 }
 
 /**
- * Ngai, the one UI. The chat is always the same panel: its title and menu on top, the
+ * Gaia, the one UI. The chat is always the same panel: its title and menu on top, the
  * messages, the composer. With nothing open it spans the page. When the conversation brings
  * up a document, an invoice or another item, the panel narrows to the left and the item
  * fills the right. Expand hides the chat; close puts the item away. Nothing navigates;
  * only the address updates, so a refresh comes back to the same place.
  */
-export function NgaiWorkspace({ initial }: { initial?: ArtifactRef }) {
+export function GaiaWorkspace({ initial }: { initial?: ArtifactRef }) {
   const { setItemContext, activeConversationId, conversations, renameConversation, deleteConversations, reset } = useAgent()
   const [item, setItem] = useState<ArtifactRef | null>(initial ?? null)
   const [info, setInfo] = useState<ArtifactInfo>({ title: initial?.title ?? "", shareEnabled: false })
@@ -122,7 +122,7 @@ export function NgaiWorkspace({ initial }: { initial?: ArtifactRef }) {
   const controls = <ArtifactWindowControls expanded={expanded} onToggleExpand={() => setExpanded((current) => !current)} onClose={close} />
 
   return (
-    <NgaiOpenItemContext.Provider value={open}>
+    <GaiaOpenItemContext.Provider value={open}>
       <main
         className={cn(
           // From under the header to the bottom of the screen; the panes scroll inside.
@@ -134,7 +134,7 @@ export function NgaiWorkspace({ initial }: { initial?: ArtifactRef }) {
         {/* Phones and tablets: one at a time, switched here, so the chat is never out of sight. */}
         {item && (
           <div className="flex gap-1 border-b border-border p-2 lg:hidden" role="tablist" aria-label="Chat or item">
-            {([["chat", "Ngai"], ["item", item.kind.charAt(0).toUpperCase() + item.kind.slice(1)]] as const).map(([key, label]) => {
+            {([["chat", "Gaia"], ["item", item.kind.charAt(0).toUpperCase() + item.kind.slice(1)]] as const).map(([key, label]) => {
               const active = key === "chat" ? mobileChat : !mobileChat
               return (
                 <button
@@ -156,8 +156,8 @@ export function NgaiWorkspace({ initial }: { initial?: ArtifactRef }) {
           "relative min-h-0 flex-col overflow-hidden",
           item ? cn("border-r border-border lg:flex", mobileChat ? "flex" : "hidden", expanded && "lg:hidden") : "flex",
         )}>
-          <NgaiHeader layout="panel" heading={heading} />
-          <NgaiConversation
+          <GaiaHeader layout="panel" heading={heading} />
+          <GaiaConversation
             layout={item ? "panel" : "page"}
             onOpenArtifact={() => {}}
             activeArtifactId={item?.id}
@@ -190,6 +190,6 @@ export function NgaiWorkspace({ initial }: { initial?: ArtifactRef }) {
           access={{ enabled: info.shareEnabled, onEnabledChange: (enabled) => { void changeSharing(enabled) } }}
         />
       )}
-    </NgaiOpenItemContext.Provider>
+    </GaiaOpenItemContext.Provider>
   )
 }

@@ -5,15 +5,15 @@ import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, Inbox as InboxIcon, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
 
-import { CompanyNgaiProvider } from "@/components/agent/ngai"
+import { CompanyGaiaProvider } from "@/components/agent/ngai"
 import { AutopilotMark, ContactsMark, EcommerceMark, FinanceMark, InboxMark, MarketingMark, PluginsMark, SitesMark } from "@/components/brand/product-marks"
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { CompanySearch } from "@/components/company/company-search"
 import { MobileNav } from "@/components/company/mobile-nav"
-import { NgaiWorkBar } from "@/components/company/ngai-work-bar"
+import { GaiaWorkBar } from "@/components/company/ngai-work-bar"
 import { OrganizationSwitcher } from "@/components/company/organization-switcher"
-import { CompanyNgaiPanel } from "@/components/company/ngai-panel"
+import { CompanyGaiaPanel } from "@/components/company/ngai-panel"
 import { ItemActionsProvider } from "@/components/dashboard/item-menu"
 import { SidebarTakeoverMenu, SidebarTakeoverProvider } from "@/components/company/sidebar-takeover"
 import { companySettingsPath, SettingsPanel } from "@/components/company/settings-sidebar"
@@ -462,7 +462,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <CompanyNgaiProvider>
+    <CompanyGaiaProvider>
     <SidebarTakeoverProvider>
     <ItemActionsProvider>
     {/* On desktop the window is the sidebar's dark, and the page is a white rounded panel set into it. */}
@@ -568,7 +568,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               !showPageHeader && "max-md:rounded-t-[1.75rem]",
               // With no bar above it, the page header clears the phone status bar.
               showPageHeader && "max-md:pt-[env(safe-area-inset-top)]",
-              "pb-28 md:pb-24 has-[[data-ngai-page]]:pb-1 md:has-[[data-ngai-page]]:pb-1",
+              "pb-28 md:pb-24 has-[[data-gaia-page]]:pb-1 md:has-[[data-gaia-page]]:pb-1",
               // One top padding for every page, record or not, so pages line up under the breadcrumb.
               "pt-4 sm:pt-6",
             )}>
@@ -715,16 +715,16 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
           </div>
           {/* Phones get the floating bar instead of the sidebar rail, except on an open automation, whose chat sits at the bottom. */}
           {!(section === "projects" && openCampaignId) && <MobileNav />}
-          {/* Web gets the "Work with Ngai" bar along the bottom. */}
-          <NgaiWorkBar />
+          {/* Web gets the "Work with Gaia" bar along the bottom. */}
+          <GaiaWorkBar />
         </SidebarInset>
 
-        {/* Ngai docks beside the page, its own panel in the frame; full screen on phones. */}
-        <CompanyNgaiPanel />
+        {/* Gaia docks beside the page, its own panel in the frame; full screen on phones. */}
+        <CompanyGaiaPanel />
       </SidebarProvider>
     </div>
     </ItemActionsProvider>
     </SidebarTakeoverProvider>
-    </CompanyNgaiProvider>
+    </CompanyGaiaProvider>
   )
 }

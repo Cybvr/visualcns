@@ -3,11 +3,11 @@
 import { useEffect, useRef } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 
-import { NgaiHomeComposer } from "@/components/company/ngai-home-composer"
+import { GaiaHomeComposer } from "@/components/company/ngai-home-composer"
 import { isCompanySection, useCompanyPage } from "@/components/company/company-page-context"
 
 /**
- * The dashboard home: a greeting and a box to ask Ngai, which answers in the
+ * The dashboard home: a greeting and a box to ask Gaia, which answers in the
  * docked panel beside it. The company's own details live on Business.
  */
 export default function CompanyHomePage() {
@@ -44,10 +44,10 @@ export default function CompanyHomePage() {
 
   if (legacySection || legacySettings) return null
 
-  // Home shares the greeting, templates and Ngai composer across screen sizes.
+  // Home shares the greeting, templates and Gaia composer across screen sizes.
   return (
     <>
-      <NgaiHomeComposer />
+      <GaiaHomeComposer />
     </>
   )
 }

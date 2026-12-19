@@ -2,26 +2,26 @@
 
 import { useState } from "react"
 import { Check } from "lucide-react"
-import { NGAI_APP_URL } from "@/lib/ngai"
+import { GAIA_APP_URL } from "@/lib/ngai"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 
-// TODO(pricing): placeholder prices and limits — replace with real Ngai plans before launch.
+// TODO(pricing): placeholder prices and limits — replace with real Gaia plans before launch.
 const PLANS = [
   {
     name: "Free",
     monthly: 0,
     annual: 0,
-    blurb: "Try Ngai and build your first project.",
-    features: ["1 published app", "Daily build credits", "Ngai subdomain"],
+    blurb: "Try Gaia and build your first project.",
+    features: ["1 published app", "Daily build credits", "Gaia subdomain"],
   },
   {
     name: "Starter",
     monthly: 10, // TODO(pricing)
     annual: 8, // TODO(pricing)
     blurb: "For a single site or side project.",
-    features: ["5 published apps", "More monthly credits", "Custom domain", "Remove Ngai badge"],
+    features: ["5 published apps", "More monthly credits", "Custom domain", "Remove Gaia badge"],
   },
   {
     name: "Professional",
@@ -40,15 +40,15 @@ const PLANS = [
   },
 ]
 
-export function NgaiPricing() {
+export function GaiaPricing() {
   const [annual, setAnnual] = useState(true)
 
   return (
     <>
       <div className="mt-8 flex items-center justify-center gap-3">
-        <Label htmlFor="ngai-billing">Monthly</Label>
-        <Switch id="ngai-billing" checked={annual} onCheckedChange={setAnnual} />
-        <Label htmlFor="ngai-billing">Annual</Label>
+        <Label htmlFor="gaia-billing">Monthly</Label>
+        <Switch id="gaia-billing" checked={annual} onCheckedChange={setAnnual} />
+        <Label htmlFor="gaia-billing">Annual</Label>
       </div>
       <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {PLANS.map((plan) => {
@@ -76,7 +76,7 @@ export function NgaiPricing() {
                 ))}
               </ul>
               <Button className="mt-6" variant={plan.featured ? "default" : "outline"} asChild>
-                <a href={NGAI_APP_URL}>{price === 0 ? "Start for Free" : `Choose ${plan.name}`}</a>
+                <a href={GAIA_APP_URL}>{price === 0 ? "Start for Free" : `Choose ${plan.name}`}</a>
               </Button>
             </div>
           )

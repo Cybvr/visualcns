@@ -4,7 +4,7 @@ import { Suspense, useEffect, useRef, useState, type FormEvent } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { ArrowRight, ArrowUp, Check, ChevronDown, Loader2, RotateCcw } from "lucide-react"
 
-import { NgaiMark } from "@/components/agent/ngai-mark"
+import { GaiaMark } from "@/components/agent/ngai-mark"
 import { Card, HowItWorks, NOTHING_FOUND, StepBody, StepCounts, has, isGated, readGuestRun, saveGuestRun, useFlow } from "@/components/company/sections/marketing-flow"
 import { MarketingResults } from "@/components/company/sections/marketing-results"
 import { Button } from "@/components/ui/button"
@@ -31,7 +31,7 @@ function MarketingFlow() {
   const [justFinished, setJustFinished] = useState(false)
   const [open, setOpen] = useState<FlowStep | null>(null)
   const [website, setWebsite] = useState(companyWebsite)
-  // Ngai's Start button opens this page with ?run=<website>: the run starts here, where its steps show.
+  // Gaia's Start button opens this page with ?run=<website>: the run starts here, where its steps show.
   const runParam = useSearchParams().get("run")?.trim() ?? ""
   const router = useRouter()
   const pathname = usePathname()
@@ -164,7 +164,7 @@ function MarketingFlow() {
             Turn your website into customers
           </h2>
           <p className="mt-1 text-lg text-muted-foreground">Learns what you sell, finds who buys it, and writes your emails, posts and ads.</p>
-          {/* The same card as the dashboard's "Work with Ngai" box: a quiet field with a round send button. */}
+          {/* The same card as the dashboard's "Work with Gaia" box: a quiet field with a round send button. */}
           <div className="mt-8 flex w-full flex-col rounded-3xl border border-border bg-card p-4 text-left shadow-[0_6px_24px_rgba(15,23,42,0.06)]">
             <Input
               value={website}
@@ -176,7 +176,7 @@ function MarketingFlow() {
               className="h-10 border-0 bg-transparent px-1 text-base shadow-none focus-visible:ring-0 md:text-base"
             />
             <div className="mt-2 flex items-center gap-1">
-              <NgaiMark className="size-6 shrink-0" />
+              <GaiaMark className="size-6 shrink-0" />
               <button
                 type="submit"
                 disabled={!website.trim() || Boolean(running)}

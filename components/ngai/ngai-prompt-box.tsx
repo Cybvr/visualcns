@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { Sparkles } from "lucide-react"
-import { NGAI_APP_URL } from "@/lib/ngai"
+import { GAIA_APP_URL } from "@/lib/ngai"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 
@@ -13,17 +13,17 @@ const EXAMPLES = [
 ]
 
 /** Plain GET form: the browser encodes the prompt as ?prompt=… on the builder URL. */
-export function NgaiPromptBox() {
+export function GaiaPromptBox() {
   const [prompt, setPrompt] = useState("")
 
   return (
     <div className="mx-auto w-full max-w-2xl">
-      <form action={NGAI_APP_URL} method="get" className="rounded-2xl border border-border bg-background p-3 text-left shadow-sm">
-        <label htmlFor="ngai-prompt" className="sr-only">
+      <form action={GAIA_APP_URL} method="get" className="rounded-2xl border border-border bg-background p-3 text-left shadow-sm">
+        <label htmlFor="gaia-prompt" className="sr-only">
           Describe what you want to build
         </label>
         <Textarea
-          id="ngai-prompt"
+          id="gaia-prompt"
           name="prompt"
           required
           rows={3}

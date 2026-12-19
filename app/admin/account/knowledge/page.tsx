@@ -9,10 +9,10 @@ import { DashboardPageSkeleton } from "@/components/dashboard/dashboard-page-ske
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { MAX_KNOWLEDGE_LENGTH } from "@/lib/ngai-knowledge"
-import { getNgaiKnowledge, saveNgaiKnowledge } from "@/lib/ngai-knowledge-store"
+import { getGaiaKnowledge, saveGaiaKnowledge } from "@/lib/ngai-knowledge-store"
 
-/** What Ngai knows about VisualCNS. Clients' answers come from here. */
-export default function NgaiKnowledgePage() {
+/** What Gaia knows about VisualCNS. Clients' answers come from here. */
+export default function GaiaKnowledgePage() {
   const { isAdmin, loading: authLoading } = useAuth()
   const [content, setContent] = useState("")
   const [loading, setLoading] = useState(true)
@@ -22,10 +22,10 @@ export default function NgaiKnowledgePage() {
   useEffect(() => {
     if (authLoading || !isAdmin) return
     let active = true
-    getNgaiKnowledge()
+    getGaiaKnowledge()
       .then((knowledge) => { if (active) setContent(knowledge) })
       .catch((error) => {
-        console.error("Could not load Ngai knowledge:", error)
+        console.error("Could not load Gaia knowledge:", error)
         if (active) setMessage("Could not load the knowledge.")
       })
       .finally(() => { if (active) setLoading(false) })
@@ -38,10 +38,10 @@ export default function NgaiKnowledgePage() {
     setSaving(true)
     setMessage("")
     try {
-      await saveNgaiKnowledge(content)
+      await saveGaiaKnowledge(content)
       setMessage("Knowledge saved.")
     } catch (error) {
-      console.error("Could not save Ngai knowledge:", error)
+      console.error("Could not save Gaia knowledge:", error)
       setMessage("Could not save the knowledge.")
     } finally {
       setSaving(false)
@@ -54,12 +54,12 @@ export default function NgaiKnowledgePage() {
     <main className="mx-auto w-full max-w-3xl px-4 py-9 sm:px-6">
       <AccountNav />
       <header className="mt-7">
-        <h1 className="text-lg font-semibold">Ngai knowledge</h1>
+        <h1 className="text-lg font-semibold">Gaia knowledge</h1>
         <p className="mt-1 text-sm text-muted-foreground">Clients can see this. Leave out anything private.</p>
       </header>
       {loading ? <DashboardPageSkeleton variant="form" rows={6} /> : (
         <div className="mt-6 space-y-6">
-          <Textarea aria-label="Ngai knowledge" rows={24} maxLength={MAX_KNOWLEDGE_LENGTH} value={content} onChange={(event) => { setContent(event.target.value); setMessage("") }} placeholder="Paste everything clients may ask about: services, pricing, how you work, policies, contact details, FAQs." />
+          <Textarea aria-label="Gaia knowledge" rows={24} maxLength={MAX_KNOWLEDGE_LENGTH} value={content} onChange={(event) => { setContent(event.target.value); setMessage("") }} placeholder="Paste everything clients may ask about: services, pricing, how you work, policies, contact details, FAQs." />
           <div className="flex items-center gap-3"><Button onClick={() => void save()} disabled={saving}>{saving && <Loader2 className="mr-2 size-4 animate-spin" />}Save</Button>{message && <span className="text-sm text-muted-foreground" role="status">{message}</span>}</div>
         </div>
       )}

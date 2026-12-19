@@ -4,7 +4,7 @@ import { adminServices } from "@/lib/firebase-admin"
 import { isDue, processAgentJobs, queueAutomationRun } from "@/lib/server/automation-runs"
 
 // Every hour (.github/workflows/automations.yml, with a daily fallback in vercel.json):
-// each automation that is on and whose start time has come gets a run, which Ngai carries out.
+// each automation that is on and whose start time has come gets a run, which Gaia carries out.
 // Sends "Authorization: Bearer $CRON_SECRET".
 
 export const runtime = "nodejs"

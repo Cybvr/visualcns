@@ -2,20 +2,20 @@ import { ArrowRight, Check } from "lucide-react"
 
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
-import { NgaiProductHeader } from "@/components/ngai/ngai-product-header"
-import { NgaiPromptBox } from "@/components/ngai/ngai-prompt-box"
-import { NgaiPricing } from "@/components/ngai/ngai-pricing"
+import { GaiaProductHeader } from "@/components/ngai/ngai-product-header"
+import { GaiaPromptBox } from "@/components/ngai/ngai-prompt-box"
+import { GaiaPricing } from "@/components/ngai/ngai-pricing"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
-import { NGAI_APP_URL, ngaiStartUrl } from "@/lib/ngai"
+import { GAIA_APP_URL, gaiaStartUrl } from "@/lib/ngai"
 
 const USE_CASES = [
   {
     id: "web-apps",
     label: "Web apps",
     title: "Tools your business actually uses",
-    body: "Booking systems, client portals, internal trackers. Describe the workflow and Ngai builds the screens, forms and logic.",
+    body: "Booking systems, client portals, internal trackers. Describe the workflow and Gaia builds the screens, forms and logic.",
     points: ["Forms and records", "Logins for your team or customers", "Works on any device"],
     prompt: "A booking app for my clinic where patients pick a time and get a reminder",
   },
@@ -23,7 +23,7 @@ const USE_CASES = [
     id: "websites",
     label: "Websites",
     title: "A site that looks like you paid for it",
-    body: "Tell Ngai about your business and get a full site with pages, copy and images you can change by chatting.",
+    body: "Tell Gaia about your business and get a full site with pages, copy and images you can change by chatting.",
     points: ["Pages written for you", "Contact and lead forms", "Your own domain"],
     prompt: "A website for my catering business with a menu, gallery and quote form",
   },
@@ -55,7 +55,7 @@ const USE_CASES = [
 
 const STEPS = [
   { title: "Describe it", body: "Say what you want in plain words, like you'd tell a designer." },
-  { title: "Watch it build", body: "Ngai writes the app and shows a live preview as it goes." },
+  { title: "Watch it build", body: "Gaia writes the app and shows a live preview as it goes." },
   { title: "Refine and publish", body: "Ask for changes, then publish to your own link in one click." },
 ]
 
@@ -72,10 +72,10 @@ const TEMPLATES = [
 const FAQS = [
   {
     q: "Do I need to know how to code?",
-    a: "No. You describe what you want and Ngai builds it. You can change anything by asking in the chat.",
+    a: "No. You describe what you want and Gaia builds it. You can change anything by asking in the chat.",
   },
   {
-    q: "What can I build with Ngai?",
+    q: "What can I build with Gaia?",
     a: "Websites, web apps, online stores, dashboards and portfolios. If it runs in a browser, you can probably build it.",
   },
   {
@@ -84,7 +84,7 @@ const FAQS = [
   },
   {
     q: "Can I use my own domain?",
-    a: "Every app gets a free Ngai link. Paid plans let you connect your own domain.",
+    a: "Every app gets a free Gaia link. Paid plans let you connect your own domain.",
   },
   {
     q: "Who owns what I build?",
@@ -92,28 +92,28 @@ const FAQS = [
   },
   {
     q: "Can VisualHQ help if I get stuck?",
-    a: "Yes. Our team can pick up any Ngai project and take it further for you.",
+    a: "Yes. Our team can pick up any Gaia project and take it further for you.",
   },
 ]
 
-export default function NgaiPage() {
+export default function GaiaPage() {
   return (
     <div className="min-h-screen overflow-x-clip bg-background text-foreground">
       <Header pinned={false} />
-      <NgaiProductHeader />
+      <GaiaProductHeader />
 
       <main>
         {/* Hero */}
         <section id="overview" className="scroll-mt-16 px-4 pb-16 pt-16 text-center md:px-8 md:pb-24 md:pt-24">
-          <p className="mb-4 text-sm font-medium text-muted-foreground">Ngai AI builder</p>
+          <p className="mb-4 text-sm font-medium text-muted-foreground">Gaia AI builder</p>
           <h1 className="mx-auto max-w-3xl text-5xl font-semibold leading-[1.05] tracking-tight md:text-7xl">
             No code. No limits.
           </h1>
           <p className="mx-auto mt-6 max-w-xl text-lg text-muted-foreground">
-            Tell Ngai what you need and watch it build a working app or website, ready to share in minutes.
+            Tell Gaia what you need and watch it build a working app or website, ready to share in minutes.
           </p>
           <div className="mt-10">
-            <NgaiPromptBox />
+            <GaiaPromptBox />
           </div>
         </section>
 
@@ -148,7 +148,7 @@ export default function NgaiPage() {
                       <p className="text-sm text-muted-foreground">Try this prompt</p>
                       <p className="text-lg font-medium">&ldquo;{useCase.prompt}&rdquo;</p>
                       <Button className="self-start" asChild>
-                        <a href={ngaiStartUrl(useCase.prompt)}>
+                        <a href={gaiaStartUrl(useCase.prompt)}>
                           Build this <ArrowRight />
                         </a>
                       </Button>
@@ -185,7 +185,7 @@ export default function NgaiPage() {
                 <p className="mt-4 max-w-2xl text-muted-foreground">Pick a starting point and make it yours by chatting.</p>
               </div>
               <Button variant="outline" asChild>
-                <a href={NGAI_APP_URL}>
+                <a href={GAIA_APP_URL}>
                   Browse all templates <ArrowRight />
                 </a>
               </Button>
@@ -194,7 +194,7 @@ export default function NgaiPage() {
               {TEMPLATES.map((template) => (
                 <a
                   key={template.name}
-                  href={ngaiStartUrl(template.prompt)}
+                  href={gaiaStartUrl(template.prompt)}
                   className="group rounded-2xl border border-border bg-background p-6 transition-colors hover:border-foreground"
                 >
                   <div className="aspect-[16/10] rounded-xl bg-muted" aria-hidden />
@@ -210,7 +210,7 @@ export default function NgaiPage() {
         <section id="pricing" className="scroll-mt-16 mx-auto max-w-6xl px-4 py-16 md:px-8 md:py-24">
           <h2 className="text-center text-3xl font-semibold tracking-tight md:text-4xl">Simple pricing</h2>
           <p className="mx-auto mt-4 max-w-xl text-center text-muted-foreground">Start free. Upgrade when you&apos;re ready.</p>
-          <NgaiPricing />
+          <GaiaPricing />
         </section>
 
         {/* FAQ */}
@@ -235,7 +235,7 @@ export default function NgaiPage() {
             <p className="mx-auto mt-4 max-w-xl opacity-80">Describe it, watch it come together, and share it in minutes.</p>
             <div className="mt-8 flex justify-center">
               <Button size="lg" variant="secondary" asChild>
-                <a href={NGAI_APP_URL}>
+                <a href={GAIA_APP_URL}>
                   Start for Free <ArrowRight />
                 </a>
               </Button>

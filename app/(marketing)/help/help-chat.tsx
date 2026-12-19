@@ -86,7 +86,7 @@ export function HelpChat() {
       if (response.status === 403) setVisitor(null)
       answer = body.answer || body.error || "Sorry, I couldn't answer just now. Please try again."
     } catch {
-      answer = "Sorry, I couldn't reach Ngai. Please check your connection and try again."
+      answer = "Sorry, I couldn't reach Gaia. Please check your connection and try again."
     } finally {
       setMessages([...history, { id: answerId, role: "assistant", content: answer }])
       setSending(false)
@@ -98,7 +98,7 @@ export function HelpChat() {
       <form onSubmit={start} className="m-auto w-full max-w-sm space-y-4 px-4 py-10">
         <div className="text-center">
           <Image src="/ngai-logo.png" alt="" width={44} height={44} className="mx-auto rounded-full" />
-          <h2 className="mt-4 text-2xl tracking-[-0.02em]">Ask Ngai anything about VisualCNS</h2>
+          <h2 className="mt-4 text-2xl tracking-[-0.02em]">Ask Gaia anything about VisualCNS</h2>
           <p className="mt-2 text-sm text-muted-foreground">Tell us who you are to start the chat.</p>
         </div>
         <div className="space-y-1.5">

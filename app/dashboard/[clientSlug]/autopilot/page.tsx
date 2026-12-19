@@ -285,7 +285,7 @@ export default function AutopilotPage() {
 
   const [running, setRunning] = useState(false)
 
-  /** Runs it once, straight away. Ngai does the work, which can take a minute or two. */
+  /** Runs it once, straight away. Gaia does the work, which can take a minute or two. */
   async function runNow(project: Project) {
     if (!user || running) return
     if (!project.description?.trim()) {

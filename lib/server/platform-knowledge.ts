@@ -6,7 +6,7 @@ VisualCNS: its services, pricing, process, policies and contacts. Answer from it
 If it doesn't cover a question about VisualCNS, say you're not sure and suggest asking VisualCNS directly.
 Don't guess or use web_search for facts about VisualCNS.`
 
-/** VisualCNS's knowledge from Settings > Ngai Knowledge, for Ngai's instructions. */
+/** VisualCNS's knowledge from Settings > Gaia Knowledge, for Gaia's instructions. */
 export async function platformKnowledge(): Promise<string> {
   try {
     const { db } = adminServices()

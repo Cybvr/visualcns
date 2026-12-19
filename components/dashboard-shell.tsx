@@ -33,7 +33,7 @@ import { cn } from "@/lib/utils"
 import { AppSwitcher } from "@/components/dashboard/app-switcher"
 import { NotificationsButton } from "@/components/dashboard/notifications-button"
 
-const NgaiSidePanel = dynamic(() => import("@/components/agent/ngai-side-panel").then((module) => module.NgaiSidePanel), { ssr: false })
+const GaiaSidePanel = dynamic(() => import("@/components/agent/ngai-side-panel").then((module) => module.GaiaSidePanel), { ssr: false })
 
 export type { NavLink }
 
@@ -84,7 +84,7 @@ export function DashboardShell({
   const isProjectDetailRoute = /^\/admin\/projects\/[^/]+$/.test(pathname ?? "")
   const isBackDetailRoute = isProjectDetailRoute
   const isCompanyDetailRoute = /^\/admin\/(?:companies|clients)\/[^/]+(?:\/|$)/.test(pathname ?? "")
-  // The dashboard home is Ngai too, so it gets the same full-height chat layout.
+  // The dashboard home is Gaia too, so it gets the same full-height chat layout.
   const isChatRoute = /^\/admin\/chat(?:\/[^/]+)?$/.test(pathname ?? "")
   const isEmailRoute = pathname?.startsWith("/admin/email") ?? false
   // An open email, sent message, draft or template (/admin/email/<folder>/<id>).
@@ -247,7 +247,7 @@ export function DashboardShell({
             {children}
           </div>
         </SidebarInset>
-        <NgaiSidePanel />
+        <GaiaSidePanel />
         {!hideMobileFooter && <DashboardMobileFooterNav unreadEmailCount={unreadEmailCount} />}
       </SidebarProvider>
       </ItemActionsProvider>

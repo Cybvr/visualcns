@@ -7,12 +7,12 @@ import { ChevronLeft, History, LogIn, Plus, SquarePen, Trash2, X } from "lucide-
 import { toast } from "sonner"
 
 import { AgentChat } from "@/components/agent/agent-chat"
-import { NgaiOpenItemContext } from "@/components/agent/open-item-context"
+import { GaiaOpenItemContext } from "@/components/agent/open-item-context"
 import { AgentProvider, useAgent } from "@/components/agent/agent-context"
 import { useAuth } from "@/components/auth-provider"
 import { useOptionalCompanyPage } from "@/components/company/company-page-context"
 import { ArtifactCard, artifactPageHref, type ArtifactRef } from "@/components/dashboard/document-artifact"
-import { NgaiLoginDialog } from "@/components/company/ngai-login-dialog"
+import { GaiaLoginDialog } from "@/components/company/ngai-login-dialog"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -20,11 +20,11 @@ import { cn } from "@/lib/utils"
 import { worksAt } from "@/lib/company-membership"
 
 /**
- * What Ngai is looking at. "app" uses the dashboard's shared conversation, so
+ * What Gaia is looking at. "app" uses the dashboard's shared conversation, so
  * the side panel, the phone sheet and the pages all show the same chat.
  * "company" and "campaign" keep a chat of their own, focused on that record.
  */
-export type NgaiScope =
+export type GaiaScope =
   | { kind: "app" }
   | { kind: "company" }
   | { kind: "campaign"; campaign: { id: string; title: string } }
@@ -32,9 +32,9 @@ export type NgaiScope =
   | { kind: "invoice"; invoice: { id: string; title: string } }
 
 /** "page" fills a page or tab; "panel" is a narrow box with a close button. */
-export type NgaiLayout = "page" | "panel"
+export type GaiaLayout = "page" | "panel"
 
-const STARTING_OPTIONS: Record<Exclude<NgaiScope["kind"], "app">, string[]> = {
+const STARTING_OPTIONS: Record<Exclude<GaiaScope["kind"], "app">, string[]> = {
   company: [
     "What's waiting on me?",
     "How are my campaigns going?",
@@ -63,18 +63,18 @@ const STARTING_OPTIONS: Record<Exclude<NgaiScope["kind"], "app">, string[]> = {
 
 const iconButton = "flex size-8 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
 
-/** New chat, past chats and (in a panel) close. The same buttons on every Ngai. */
-export function NgaiHeader({ layout, onClose, heading, actions, onShowHistory }: { layout: NgaiLayout; onClose?: () => void; heading?: ReactNode; actions?: ReactNode; /** Opens the Conversations screen in place of the history menu. */ onShowHistory?: () => void }) {
+/** New chat, past chats and (in a panel) close. The same buttons on every Gaia. */
+export function GaiaHeader({ layout, onClose, heading, actions, onShowHistory }: { layout: GaiaLayout; onClose?: () => void; heading?: ReactNode; actions?: ReactNode; /** Opens the Conversations screen in place of the history menu. */ onShowHistory?: () => void }) {
   const { conversations, activeConversationId, sending, reset, selectConversation } = useAgent()
   const chatted = conversations.filter((conversation) => conversation.messages.length > 0)
-  const [deleting, setDeleting] = useState<NgaiChatRef | null>(null)
+  const [deleting, setDeleting] = useState<GaiaChatRef | null>(null)
   return (
     // A page already has its title, so the page header is just the buttons.
     <div className={cn("flex shrink-0 items-center justify-between gap-2", layout === "panel" ? "h-14 border-b border-border px-4" : "h-10 justify-end")}>
       {layout === "panel" && (heading ? <div className="flex min-w-0 flex-1 items-center gap-1">{heading}</div> : (
         <div className="flex min-w-0 items-center gap-2 text-sm font-semibold">
           <Image src="/ngai-logo.png" alt="" width={20} height={20} className="rounded-full" />
-          Ngai
+          Gaia
         </div>
       ))}
       <div className="flex shrink-0 items-center gap-1">
@@ -123,7 +123,7 @@ export function NgaiHeader({ layout, onClose, heading, actions, onShowHistory }:
         )}
         </>}
         {onClose && (
-          <button type="button" onClick={onClose} aria-label="Close Ngai" title="Close Ngai" className={iconButton}>
+          <button type="button" onClick={onClose} aria-label="Close Gaia" title="Close Gaia" className={iconButton}>
             <X className="size-4" aria-hidden="true" />
           </button>
         )}
@@ -159,9 +159,9 @@ function dayGroup(time: number | undefined, now: number) {
  * Past chats as a screen of their own, in place of the chat: a back arrow, a
  * new chat button, then the chats by day, newest first, with how long ago.
  */
-export function NgaiConversations({ layout, onBack }: { layout: NgaiLayout; onBack: () => void }) {
+export function GaiaConversations({ layout, onBack }: { layout: GaiaLayout; onBack: () => void }) {
   const { conversations, activeConversationId, reset, selectConversation } = useAgent()
-  const [deleting, setDeleting] = useState<NgaiChatRef | null>(null)
+  const [deleting, setDeleting] = useState<GaiaChatRef | null>(null)
   const [now] = useState(() => Date.now())
   const chats = conversations
     .filter((conversation) => conversation.messages.length > 0)
@@ -224,12 +224,12 @@ export function NgaiConversations({ layout, onBack }: { layout: NgaiLayout; onBa
   )
 }
 
-export { NgaiOpenItemContext } from "@/components/agent/open-item-context"
+export { GaiaOpenItemContext } from "@/components/agent/open-item-context"
 
-export type NgaiChatRef = { id: string; title: string }
+export type GaiaChatRef = { id: string; title: string }
 
 /** Asks before deleting a past chat, from the history menu or the sidebar. */
-export function DeleteChatDialog({ chat, onClose }: { chat: NgaiChatRef | null; onClose: () => void }) {
+export function DeleteChatDialog({ chat, onClose }: { chat: GaiaChatRef | null; onClose: () => void }) {
   const { deleteConversations } = useAgent()
   const [busy, setBusy] = useState(false)
 
@@ -264,7 +264,7 @@ export function DeleteChatDialog({ chat, onClose }: { chat: NgaiChatRef | null; 
   )
 }
 
-export function NgaiConversation({ layout, startingOptions, onOpenArtifact, activeArtifactId, minimalWelcome }: { layout: NgaiLayout; startingOptions?: string[]; onOpenArtifact: (artifact: ArtifactRef) => void; activeArtifactId?: string; minimalWelcome?: boolean }) {
+export function GaiaConversation({ layout, startingOptions, onOpenArtifact, activeArtifactId, minimalWelcome }: { layout: GaiaLayout; startingOptions?: string[]; onOpenArtifact: (artifact: ArtifactRef) => void; activeArtifactId?: string; minimalWelcome?: boolean }) {
   const { messages, conversations, activeConversationId, sending, send, rateResponse, reset, selectConversation, conversationContext, firstName } = useAgent()
   const pathname = usePathname()
   const router = useRouter()
@@ -275,17 +275,17 @@ export function NgaiConversation({ layout, startingOptions, onOpenArtifact, acti
     if (/^\/admin\/chat\/[^/]+$/.test(pathname ?? "")) router.push("/admin")
   }
 
-  // Items Ngai made, or the one a chat started beside, show as cards in the conversation.
-  // A card opens the item in the standard layout, with this chat carried into its Ngai panel.
-  // Inside the Ngai workspace the item opens right there; elsewhere it opens the workspace with this chat.
-  const openInPlace = useContext(NgaiOpenItemContext)
+  // Items Gaia made, or the one a chat started beside, show as cards in the conversation.
+  // A card opens the item in the standard layout, with this chat carried into its Gaia panel.
+  // Inside the Gaia workspace the item opens right there; elsewhere it opens the workspace with this chat.
+  const openInPlace = useContext(GaiaOpenItemContext)
   const openItem = useCallback((artifact: ArtifactRef) => {
     onOpenArtifact(artifact)
     if (openInPlace) openInPlace(artifact)
     else router.push(artifactPageHref(artifact, activeConversationId || undefined))
   }, [activeConversationId, onOpenArtifact, openInPlace, router])
 
-  // In the workspace, an item Ngai just made, opened or changed opens beside the chat by itself.
+  // In the workspace, an item Gaia just made, opened or changed opens beside the chat by itself.
   // Only the reply being written now counts; items in older messages wait to be clicked.
   const streaming = useRef<string | null>(null)
   useEffect(() => {
@@ -364,7 +364,7 @@ function useCompanyAccess() {
   }
 }
 
-function NgaiSignIn({ companyName }: { companyName: string }) {
+function GaiaSignIn({ companyName }: { companyName: string }) {
   const { user, appUser, loading } = useAuth()
   const [loginOpen, setLoginOpen] = useState(false)
   return (
@@ -372,80 +372,80 @@ function NgaiSignIn({ companyName }: { companyName: string }) {
       <Image src="/ngai-logo.png" alt="" width={40} height={40} className="mx-auto rounded-full" />
       {loading ? null : user && appUser ? (
         <>
-          <p className="mt-4 font-medium">Ngai is for members of {companyName}</p>
+          <p className="mt-4 font-medium">Gaia is for members of {companyName}</p>
           <p className="mt-2 text-sm text-muted-foreground">You&apos;re signed in with an account that isn&apos;t part of this company.</p>
         </>
       ) : (
         <>
-          <p className="mt-4 font-medium">Sign in to use Ngai</p>
+          <p className="mt-4 font-medium">Sign in to use Gaia</p>
           <Button type="button" className="mt-5" onClick={() => setLoginOpen(true)}>
             <LogIn className="size-4" aria-hidden="true" />
             Sign in
           </Button>
         </>
       )}
-      <NgaiLoginDialog open={loginOpen} onOpenChange={setLoginOpen} onSignedIn={() => setLoginOpen(false)} companyName={companyName} />
+      <GaiaLoginDialog open={loginOpen} onOpenChange={setLoginOpen} onSignedIn={() => setLoginOpen(false)} companyName={companyName} />
     </div>
   )
 }
 
 /**
- * Ngai, wherever it appears. It brings its own conversation (or uses the
+ * Gaia, wherever it appears. It brings its own conversation (or uses the
  * dashboard's), the New and History buttons, the @ campaign picker, the sign-in
  * gate on company pages and its own sizing. The parent only gives it room:
  * a page or tab of fixed height, or a panel.
  */
-/** True inside CompanyNgaiProvider: the company chat is already provided, so a company Ngai joins it. */
-const CompanyNgaiContext = createContext(false)
+/** True inside CompanyGaiaProvider: the company chat is already provided, so a company Gaia joins it. */
+const CompanyGaiaContext = createContext(false)
 /** Whether the company chat is showing its Conversations screen, shared so Home's Recents can open it in the panel. */
-const NgaiHistoryContext = createContext<[boolean, (show: boolean) => void] | null>(null)
+const GaiaHistoryContext = createContext<[boolean, (show: boolean) => void] | null>(null)
 
 /** Show or hide the company chat's Conversations screen from outside it. */
-export function useNgaiHistory() {
-  return useContext(NgaiHistoryContext)
+export function useGaiaHistory() {
+  return useContext(GaiaHistoryContext)
 }
 
-/** Whether the company dashboard's shared Ngai chat is available here (the viewer may chat on this company). */
-export function useHasCompanyNgai() {
-  return useContext(CompanyNgaiContext)
+/** Whether the company dashboard's shared Gaia chat is available here (the viewer may chat on this company). */
+export function useHasCompanyGaia() {
+  return useContext(CompanyGaiaContext)
 }
 
 /**
- * The company dashboard's one Ngai chat, shared by the docked panel, the Home
- * composer and the full Ngai page, so a chat carries on wherever it is opened.
+ * The company dashboard's one Gaia chat, shared by the docked panel, the Home
+ * composer and the full Gaia page, so a chat carries on wherever it is opened.
  * Lives in the shell, which stays mounted from page to page.
  */
-export function CompanyNgaiProvider({ children }: { children: ReactNode }) {
+export function CompanyGaiaProvider({ children }: { children: ReactNode }) {
   const access = useCompanyAccess()
   const history = useState(false)
   if (!access.page || !access.allowed) return <>{children}</>
   const { company } = access.page
   return (
     <AgentProvider key={`company-${company.id}`} surface={access.surface} companyContext={{ id: company.id, name: company.name }}>
-      <CompanyNgaiContext.Provider value={true}>
-        <NgaiHistoryContext.Provider value={history}>{children}</NgaiHistoryContext.Provider>
-      </CompanyNgaiContext.Provider>
+      <CompanyGaiaContext.Provider value={true}>
+        <GaiaHistoryContext.Provider value={history}>{children}</GaiaHistoryContext.Provider>
+      </CompanyGaiaContext.Provider>
     </AgentProvider>
   )
 }
 
-export function Ngai({ scope, layout = "page", onClose, menuInSidebar = false, className, heading, headerActions }: {
-  scope: NgaiScope
-  layout?: NgaiLayout
+export function Gaia({ scope, layout = "page", onClose, menuInSidebar = false, className, heading, headerActions }: {
+  scope: GaiaScope
+  layout?: GaiaLayout
   onClose?: () => void
   /** New chat and past chats are in the sidebar, so the page drops its own buttons for them. */
   menuInSidebar?: boolean
   className?: string
-  /** Replaces the Ngai name in a panel's header, e.g. the open document's title. */
+  /** Replaces the Gaia name in a panel's header, e.g. the open document's title. */
   heading?: ReactNode
   /** Extra buttons before New chat and history. */
   headerActions?: ReactNode
 }) {
   const access = useCompanyAccess()
-  const sharedCompanyChat = useContext(CompanyNgaiContext)
-  const sharedHistory = useContext(NgaiHistoryContext)
+  const sharedCompanyChat = useContext(CompanyGaiaContext)
+  const sharedHistory = useContext(GaiaHistoryContext)
   const localHistory = useState(false)
-  // The company chat's screen is shared (Home can open it); every other Ngai keeps its own.
+  // The company chat's screen is shared (Home can open it); every other Gaia keeps its own.
   const [showHistory, setShowHistory] = scope.kind === "company" && sharedCompanyChat && sharedHistory ? sharedHistory : localHistory
   const pageRef = useRef<HTMLDivElement>(null)
 
@@ -477,31 +477,31 @@ export function Ngai({ scope, layout = "page", onClose, menuInSidebar = false, c
     }
   }, [layout, access.allowed])
 
-  // A chat opened from a card elsewhere (?chat=) carries on in this item's Ngai panel.
+  // A chat opened from a card elsewhere (?chat=) carries on in this item's Gaia panel.
   const chatParam = useSearchParams().get("chat") ?? undefined
-  // Items open in the standard layout (Ngai beside the item), so the chat only remembers which one it last opened.
+  // Items open in the standard layout (Gaia beside the item), so the chat only remembers which one it last opened.
   const [artifactId, setArtifactId] = useState<string>()
 
   const frame = (body: ReactNode) => (
     // A page takes the colour of the page it sits on; a panel is its own card.
-    <div ref={pageRef} data-ngai-page={layout === "page" ? "" : undefined} className={cn("flex min-h-0 flex-col overflow-hidden", layout === "panel" && "h-full bg-card", className)}>
+    <div ref={pageRef} data-gaia-page={layout === "page" ? "" : undefined} className={cn("flex min-h-0 flex-col overflow-hidden", layout === "panel" && "h-full bg-card", className)}>
       {body}
     </div>
   )
 
   // The chat on its own. Items it makes show as cards that open them in the standard layout.
   const chat = (startingOptions?: string[], chatsInSidebar = menuInSidebar) => showHistory ? (
-    <NgaiConversations layout={layout} onBack={() => setShowHistory(false)} />
+    <GaiaConversations layout={layout} onBack={() => setShowHistory(false)} />
   ) : (
     <div className="flex min-h-0 flex-1 flex-col">
-      {!chatsInSidebar && <NgaiHeader layout={layout} onClose={onClose} heading={heading} actions={headerActions} onShowHistory={heading ? undefined : () => setShowHistory(true)} />}
-      <NgaiConversation layout={layout} startingOptions={startingOptions} onOpenArtifact={(item) => setArtifactId(item.id)} activeArtifactId={artifactId} minimalWelcome={scope.kind === "document" || scope.kind === "invoice" || (scope.kind === "company" && layout === "panel")} />
+      {!chatsInSidebar && <GaiaHeader layout={layout} onClose={onClose} heading={heading} actions={headerActions} onShowHistory={heading ? undefined : () => setShowHistory(true)} />}
+      <GaiaConversation layout={layout} startingOptions={startingOptions} onOpenArtifact={(item) => setArtifactId(item.id)} activeArtifactId={artifactId} minimalWelcome={scope.kind === "document" || scope.kind === "invoice" || (scope.kind === "company" && layout === "panel")} />
     </div>
   )
 
   if (scope.kind === "app") return frame(chat())
 
-  // Beside an open document: Ngai knows which one it is and can edit it in place.
+  // Beside an open document: Gaia knows which one it is and can edit it in place.
   if (scope.kind === "document") {
     return (
       <AgentProvider key={`document-${scope.document.id}`} documentContext={scope.document} initialConversationId={chatParam}>
@@ -510,7 +510,7 @@ export function Ngai({ scope, layout = "page", onClose, menuInSidebar = false, c
     )
   }
 
-  // Beside an open invoice: Ngai knows which one it is and can edit it in place.
+  // Beside an open invoice: Gaia knows which one it is and can edit it in place.
   if (scope.kind === "invoice") {
     return (
       <AgentProvider key={`invoice-${scope.invoice.id}`} invoiceContext={scope.invoice} initialConversationId={chatParam}>
@@ -519,13 +519,13 @@ export function Ngai({ scope, layout = "page", onClose, menuInSidebar = false, c
     )
   }
 
-  if (!access.page) throw new Error("A company or campaign Ngai needs a company page around it.")
+  if (!access.page) throw new Error("A company or campaign Gaia needs a company page around it.")
   const { company } = access.page
   if (!access.allowed) {
     return frame(
       <>
-        {onClose && <NgaiHeaderStatic onClose={onClose} />}
-        <NgaiSignIn companyName={company.name} />
+        {onClose && <GaiaHeaderStatic onClose={onClose} />}
+        <GaiaSignIn companyName={company.name} />
       </>,
     )
   }
@@ -546,14 +546,14 @@ export function Ngai({ scope, layout = "page", onClose, menuInSidebar = false, c
 }
 
 /** The header for a signed-out panel, which has no chats to list. */
-function NgaiHeaderStatic({ onClose }: { onClose: () => void }) {
+function GaiaHeaderStatic({ onClose }: { onClose: () => void }) {
   return (
     <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border px-4">
       <div className="flex items-center gap-2 text-sm font-semibold">
         <Image src="/ngai-logo.png" alt="" width={20} height={20} className="rounded-full" />
-        Ngai
+        Gaia
       </div>
-      <button type="button" onClick={onClose} aria-label="Close Ngai" title="Close Ngai" className={iconButton}>
+      <button type="button" onClick={onClose} aria-label="Close Gaia" title="Close Gaia" className={iconButton}>
         <X className="size-4" aria-hidden="true" />
       </button>
     </div>

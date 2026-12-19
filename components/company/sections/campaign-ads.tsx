@@ -31,7 +31,7 @@ export function CampaignAds() {
           <p className="text-sm font-medium text-foreground">No ads yet</p>
           <p className="mt-1 text-sm text-muted-foreground">Ads written for this automation will show here.</p>
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <Button type="button" size="sm" onClick={() => agent?.setOpen(true)}>Write ads with Ngai</Button>
+            <Button type="button" size="sm" onClick={() => agent?.setOpen(true)}>Write ads with Gaia</Button>
             {companyPage && (
               <Button asChild type="button" size="sm" variant="outline">
                 <Link href={companyPage.sectionHref("ads")}>Open Ads</Link>

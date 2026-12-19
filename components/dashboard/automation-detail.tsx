@@ -29,7 +29,7 @@ type DetailTab = "chat" | "details" | "activity"
 type Change = { event?: string; reply?: boolean }
 
 /**
- * An open automation, as two views of the same thing: in Chat, Ngai sets it up
+ * An open automation, as two views of the same thing: in Chat, Gaia sets it up
  * by asking what to do, what to work on and when, and Settings shows those
  * answers as fields. A change in either shows up in the other. The run counts
  * sit beside the tabs and open the run history.
@@ -51,7 +51,7 @@ export function AutomationDetail(props: {
   const type = contentType(automation)
   const { items } = useContentItems(companyId, type)
 
-  // Ngai saves to the automation itself, so its changes arrive here.
+  // Gaia saves to the automation itself, so its changes arrive here.
   const latest = useRef({ project, onPatched })
   latest.current = { project, onPatched }
   useEffect(() => onSnapshot(doc(db, "projects", project.id), (snapshot) => {
@@ -63,7 +63,7 @@ export function AutomationDetail(props: {
     }
   }, (error) => console.error("Error watching the automation:", error)), [project.id])
 
-  // What Ngai is told about this automation with every message.
+  // What Gaia is told about this automation with every message.
   const automationContext = useMemo<AgentAutomationContext>(() => ({
     id: project.id,
     title: project.title,
@@ -193,7 +193,7 @@ function DetailBody({ project, companyId, canEdit, tab: requestedTab, onTab, onP
   )
 }
 
-/** Ngai, open inside this automation. A new chat starts with Ngai's first question, or with how it is set up. */
+/** Gaia, open inside this automation. A new chat starts with Gaia's first question, or with how it is set up. */
 function AutomationChat({ projectId, instruction, automation, items }: { projectId: string; instruction: string; automation: Automation; items: NamedItem[] | null }) {
   const agent = useAgent()
   const started = useRef(false)
@@ -230,7 +230,7 @@ function AutomationChat({ projectId, instruction, automation, items }: { project
     // Resume older chats that contain only the generated setup summary.
     const summaryOnly = agent.messages.length === 1 && agent.messages[0].role === "assistant" && agent.messages[0].content === setupSummary
     if (agent.messages.length && !summaryOnly) return
-    // Wait while Ngai reopens this automation's last chat.
+    // Wait while Gaia reopens this automation's last chat.
     if (!summaryOnly && agent.conversations.some((chat) => chat.context?.kind === "automation" && chat.context.id === projectId && chat.messages.length)) return
     started.current = true
     if (instruction.trim()) {
@@ -241,8 +241,8 @@ function AutomationChat({ projectId, instruction, automation, items }: { project
   }, [agent, projectId, instruction, automation, items])
 
   return (
-    // data-ngai-page drops the page's bottom padding, which is there for the phone's bottom bar.
-    <div ref={frame} data-ngai-page="" className="-mx-4 flex flex-col overflow-hidden border-border sm:mx-0 sm:rounded-xl sm:border">
+    // data-gaia-page drops the page's bottom padding, which is there for the phone's bottom bar.
+    <div ref={frame} data-gaia-page="" className="-mx-4 flex flex-col overflow-hidden border-border sm:mx-0 sm:rounded-xl sm:border">
       <AgentChat
         className="min-h-0 flex-1"
         messages={agent.messages}

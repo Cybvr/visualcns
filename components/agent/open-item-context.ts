@@ -4,8 +4,8 @@ import { createContext } from "react"
 
 import type { ArtifactRef } from "@/components/dashboard/document-artifact"
 
-/** Set by the Ngai workspace: opening an item from the chat (a card or a link) shows it beside the chat, in place. */
-export const NgaiOpenItemContext = createContext<((artifact: ArtifactRef) => void) | null>(null)
+/** Set by the Gaia workspace: opening an item from the chat (a card or a link) shows it beside the chat, in place. */
+export const GaiaOpenItemContext = createContext<((artifact: ArtifactRef) => void) | null>(null)
 
 /** The item a dashboard link points at, if it is one the workspace can open. */
 export function itemFromHref(href: string): ArtifactRef | null {

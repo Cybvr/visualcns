@@ -21,7 +21,7 @@ export const COMPANY_SECTIONS = [
   { key: "documents", label: "Documents", icon: FileText },
   // Images and videos, under Marketing.
   { key: "assets", label: "Assets", icon: ImageIcon },
-  // The viewer's own Ngai builder chats (apps and websites), opened in the builder.
+  // The viewer's own Gaia builder chats (apps and websites), opened in the builder.
   { key: "domains", label: "Domains", icon: Link2 },
   // Home pages for the Websites, Finance and Security groups.
   { key: "business", label: "Business", icon: Building2 },

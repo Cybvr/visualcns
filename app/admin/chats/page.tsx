@@ -116,7 +116,7 @@ export default function AllChatsPage() {
         <FirstRunState
           label="Chat"
           title="Your chats will appear here"
-          description="Start a chat with Ngai and you can find it here later."
+          description="Start a chat with Gaia and you can find it here later."
           action={<Button onClick={startChat}>New Chat</Button>}
         />
       ) : visibleChats.length === 0 ? (

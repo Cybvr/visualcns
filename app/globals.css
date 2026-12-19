@@ -232,7 +232,7 @@
   .company-shell [data-slot="button"] {
     border-radius: var(--radius) !important;
   }
-  /* Ngai's send, attach and voice buttons stay circles. */
+  /* Gaia's send, attach and voice buttons stay circles. */
   .company-shell .agent-chat-root [data-slot="button"].rounded-full {
     border-radius: 9999px !important;
   }
@@ -843,13 +843,13 @@
       --portal-content-left: 3rem;
     }
 
-    .portal-content-area[data-ngai-open="true"] {
+    .portal-content-area[data-gaia-open="true"] {
       --portal-content-right: 20rem;
     }
   }
 
   @media (min-width: 1024px) {
-    .portal-content-area[data-ngai-open="true"] {
+    .portal-content-area[data-gaia-open="true"] {
       --portal-content-right: 26rem;
     }
   }
@@ -906,7 +906,7 @@
     line-height: 1.25rem !important;
   }
 
-  /* Keep dashboard nav labels identical to Ngai chat message copy. */
+  /* Keep dashboard nav labels identical to Gaia chat message copy. */
   .dashboard-sidebar .sidebar-nav-label {
     font-size: 0.875rem !important;
     line-height: 1.5rem !important;

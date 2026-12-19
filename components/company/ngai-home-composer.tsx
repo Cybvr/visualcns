@@ -6,10 +6,10 @@ import { HomeActionCard, HomeActionRow, HomeViewAll } from "@/components/company
 import { useRef, useState, type FocusEvent, type FormEvent, type KeyboardEvent, type MouseEvent } from "react"
 import { ArrowRight, ArrowUp, History, PanelRight } from "lucide-react"
 
-import { useNgaiHistory } from "@/components/agent/ngai"
-import { NgaiMark } from "@/components/agent/ngai-mark"
+import { useGaiaHistory } from "@/components/agent/ngai"
+import { GaiaMark } from "@/components/agent/ngai-mark"
 import { useCompanyPage } from "@/components/company/company-page-context"
-import { useCompanyNgai } from "@/components/company/ngai-panel"
+import { useCompanyGaia } from "@/components/company/ngai-panel"
 import { formatMoney } from "@/lib/billing"
 import { invoiceIsOpen, invoiceIsOverdue } from "@/lib/invoice-reminders"
 import { invoiceBalance } from "@/lib/portal-model"
@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils"
 
 const toolButton = "flex h-8 items-center justify-center gap-1.5 rounded-full px-2 text-sm text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
 
-/** What the box suggests first: three jobs Ngai can start on straight away. */
+/** What the box suggests first: three jobs Gaia can start on straight away. */
 const HOME_PROMPTS = [
   "Build me a quick landing page",
   "Turn my existing website into customers",
@@ -27,24 +27,24 @@ const HOME_PROMPTS = [
 
 /**
  * The dashboard home: today's date, a greeting, cards for what needs doing, and a
- * box to ask Ngai floating at the bottom. Focusing the box offers a few starting prompts; picking one opens the docked Ngai panel with it already
- * sent, so Ngai answers straight away. Recents opens the panel on its Conversations.
+ * box to ask Gaia floating at the bottom. Focusing the box offers a few starting prompts; picking one opens the docked Gaia panel with it already
+ * sent, so Gaia answers straight away. Recents opens the panel on its Conversations.
  */
-export function NgaiHomeComposer() {
+export function GaiaHomeComposer() {
   const { projects, invoices, sections, sectionHref } = useCompanyPage()
-  const ngai = useCompanyNgai()
-  const history = useNgaiHistory()
+  const gaia = useCompanyGaia()
+  const history = useGaiaHistory()
   const [text, setText] = useState("")
   const [promptsOpen, setPromptsOpen] = useState(false)
   const inputRef = useRef<HTMLTextAreaElement>(null)
-  const name = ngai?.firstName
+  const name = gaia?.firstName
 
   function ask(message: string) {
-    if (!ngai || !message || ngai.sending) return
-    // Open first, then send: the chat is on screen while Ngai starts answering.
+    if (!gaia || !message || gaia.sending) return
+    // Open first, then send: the chat is on screen while Gaia starts answering.
     history?.[1](false)
-    ngai.setOpen(true)
-    ngai.send(message)
+    gaia.setOpen(true)
+    gaia.send(message)
     setText("")
     setPromptsOpen(false)
   }
@@ -119,7 +119,7 @@ export function NgaiHomeComposer() {
         <HomeTaskTemplates />
       </div>
 
-      {ngai && (
+      {gaia && (
         // The message box floats at the bottom of the page, above the phone bar.
         <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 mt-10 pb-4 md:bottom-0" onBlur={onBlur}>
           <div
@@ -156,11 +156,11 @@ export function NgaiHomeComposer() {
             onSubmit={submit}
             className="flex items-center gap-1 rounded-full border border-border bg-card py-1.5 pl-4 pr-1.5 shadow-[0_10px_30px_rgba(15,23,42,0.14)]"
           >
-            <NgaiMark className="size-6 shrink-0" />
-            <label htmlFor="ngai-home-input" className="sr-only">Work with Ngai</label>
+            <GaiaMark className="size-6 shrink-0" />
+            <label htmlFor="gaia-home-input" className="sr-only">Work with Gaia</label>
             <textarea
               ref={inputRef}
-              id="ngai-home-input"
+              id="gaia-home-input"
               value={text}
               onChange={(event) => setText(event.target.value)}
               onFocus={() => setPromptsOpen(true)}
@@ -169,13 +169,13 @@ export function NgaiHomeComposer() {
               placeholder="Ask, search, create…"
               className="max-h-32 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-base outline-none placeholder:text-muted-foreground"
             />
-            <button type="button" onClick={() => { history?.[1](true); ngai.setOpen(true) }} aria-label="Recent chats" className={toolButton}>
+            <button type="button" onClick={() => { history?.[1](true); gaia.setOpen(true) }} aria-label="Recent chats" className={toolButton}>
               <History className="size-4" aria-hidden="true" />
             </button>
-            <button type="button" onClick={() => { if (!ngai.open) history?.[1](false); ngai.setOpen(!ngai.open) }} aria-label={ngai.open ? "Close Ngai panel" : "Open Ngai panel"} aria-pressed={ngai.open} className={cn(toolButton, "max-sm:hidden")}>
+            <button type="button" onClick={() => { if (!gaia.open) history?.[1](false); gaia.setOpen(!gaia.open) }} aria-label={gaia.open ? "Close Gaia panel" : "Open Gaia panel"} aria-pressed={gaia.open} className={cn(toolButton, "max-sm:hidden")}>
               <PanelRight className="size-4" aria-hidden="true" />
             </button>
-            <button type="submit" disabled={!text.trim() || ngai.sending} aria-label="Send" className="ml-1 flex size-10 shrink-0 items-center justify-center rounded-full bg-foreground text-background outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30">
+            <button type="submit" disabled={!text.trim() || gaia.sending} aria-label="Send" className="ml-1 flex size-10 shrink-0 items-center justify-center rounded-full bg-foreground text-background outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30">
               <ArrowUp className="size-5" aria-hidden="true" />
             </button>
           </form>

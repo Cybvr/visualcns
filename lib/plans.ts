@@ -168,7 +168,7 @@ export const PLANS_COMPARISON: { title: string; rows: { label: string; cells: [C
     title: "Free for good",
     rows: [
       { label: "Pass visitor sign-in for 5 staff", cells: [true, true, true, true] },
-      { label: "Ngai assistant", cells: [true, true, true, true] },
+      { label: "Gaia assistant", cells: [true, true, true, true] },
     ],
   },
   {
@@ -201,7 +201,7 @@ export const planRows: ServiceRow[] = [
       "A store with up to 25 products",
       "0% transaction fees",
       "2 social accounts, AI posts and SEO",
-      "Pass for 5 staff and Ngai, free for good",
+      "Pass for 5 staff and Gaia, free for good",
     ],
   },
   {
@@ -217,7 +217,7 @@ export const planRows: ServiceRow[] = [
       "3 websites and your own domain",
       "Unlimited products, courses and memberships",
       "3 social accounts and reviews in one place",
-      "Pass for 5 staff and Ngai, free for good",
+      "Pass for 5 staff and Gaia, free for good",
     ],
   },
   {
@@ -234,7 +234,7 @@ export const planRows: ServiceRow[] = [
       "Weekly automatic payouts",
       "5 social accounts",
       "Google Ads tracking and priority support",
-      "Pass for 5 staff and Ngai, free for good",
+      "Pass for 5 staff and Gaia, free for good",
     ],
   },
 ]
@@ -247,7 +247,7 @@ export const freePlan = {
     "Everything in Grow for 30 days",
     "No card needed",
     "Pass visitor sign-in for 5 staff, free for good",
-    "Ngai assistant, free for good",
+    "Gaia assistant, free for good",
   ],
 }
 
@@ -384,8 +384,8 @@ export const growthPlanRows: GrowthPlan[] = [
     scope: "For Design",
     price: "free",
     timeline: "One-off",
-    included: "Brand health check, Pass for 5 staff, Ngai",
-    features: ["Brand health check across search, social and reviews", "Pass visitor sign-in for up to 5 staff", "Ngai assistant", "30-day free trial of Marketing", "1 newsletter a month, written for you", "1 brand campaign a month, built for you", "100 emails a month"],
+    included: "Brand health check, Pass for 5 staff, Gaia",
+    features: ["Brand health check across search, social and reviews", "Pass visitor sign-in for up to 5 staff", "Gaia assistant", "30-day free trial of Marketing", "1 newsletter a month, written for you", "1 brand campaign a month, built for you", "100 emails a month"],
   },
   {
     service: "Pro",
@@ -394,7 +394,7 @@ export const growthPlanRows: GrowthPlan[] = [
     price: { amount: 200000, suffix: "/mo", usd: 500 },
     timeline: "Monthly",
     included: "Social",
-    features: ["2 hrs consulting a month, in 1 meeting", "5 social media posts and replies a month", "2 newsletters a month, written for you", "2 brand campaigns a month, built for you", "2 content edits a month", "Monthly site, social and ads audits", "2 Google Business updates a month", "A report every month", "Replies within 48 hours", "Pass visitor sign-in for up to 25 staff", "Marketing: 4 updates a month", "Ngai assistant", "1,000 emails a month", "Client portal for your team", "Slack, Teams and webhook alerts"],
+    features: ["2 hrs consulting a month, in 1 meeting", "5 social media posts and replies a month", "2 newsletters a month, written for you", "2 brand campaigns a month, built for you", "2 content edits a month", "Monthly site, social and ads audits", "2 Google Business updates a month", "A report every month", "Replies within 48 hours", "Pass visitor sign-in for up to 25 staff", "Marketing: 4 updates a month", "Gaia assistant", "1,000 emails a month", "Client portal for your team", "Slack, Teams and webhook alerts"],
   },
   {
     service: "Max",
@@ -403,7 +403,7 @@ export const growthPlanRows: GrowthPlan[] = [
     price: { amount: 500000, suffix: "/mo", usd: 800 },
     timeline: "Monthly",
     included: "Social, ads, SEO",
-    features: ["Everything in Pro", "Dedicated manager", "5 hrs consulting a month, in 2 meetings", "15 social media posts and replies a month", "5 content edits a month", "4 Google Business updates a month", "Replies within 24 hours", "Community management", "Influencer (creator) recommendations", "4 newsletters a month", "5 brand campaigns a month", "Paid ads management", "SEO", "Pass for up to 50 staff", "Marketing: unlimited updates", "5x Ngai usage", "5,000 emails a month", "10% off extra hours"],
+    features: ["Everything in Pro", "Dedicated manager", "5 hrs consulting a month, in 2 meetings", "15 social media posts and replies a month", "5 content edits a month", "4 Google Business updates a month", "Replies within 24 hours", "Community management", "Influencer (creator) recommendations", "4 newsletters a month", "5 brand campaigns a month", "Paid ads management", "SEO", "Pass for up to 50 staff", "Marketing: unlimited updates", "5x Gaia usage", "5,000 emails a month", "10% off extra hours"],
   },
   {
     service: "Ultra",
@@ -412,7 +412,7 @@ export const growthPlanRows: GrowthPlan[] = [
     price: { amount: 850000, suffix: "/mo", usd: 1000 },
     timeline: "Monthly",
     included: "SEO, social, ads, brand health, monitoring",
-    features: ["Everything in Max", "10 hrs consulting a month, in 3 meetings", "30 social media posts and replies a month", "10 content edits a month", "Site, social and ads audits twice a month", "8 Google Business updates a month", "Same-day replies", "Influencer (creator) management", "8 newsletters a month", "10 brand campaigns a month", "Pass for unlimited staff", "Ongoing brand health", "Monitoring and alerts", "10x Ngai usage", "20,000 emails a month", "20% off extra hours", "Priority support"],
+    features: ["Everything in Max", "10 hrs consulting a month, in 3 meetings", "30 social media posts and replies a month", "10 content edits a month", "Site, social and ads audits twice a month", "8 Google Business updates a month", "Same-day replies", "Influencer (creator) management", "8 newsletters a month", "10 brand campaigns a month", "Pass for unlimited staff", "Ongoing brand health", "Monitoring and alerts", "10x Gaia usage", "20,000 emails a month", "20% off extra hours", "Priority support"],
   },
 ]
 

@@ -32,8 +32,8 @@ function PaneLoading() {
 }
 
 /**
- * A document in the Ngai workspace: the writing editor, saving as you type.
- * Changes Ngai makes show at once, unless you have typing waiting to save.
+ * A document in the Gaia workspace: the writing editor, saving as you type.
+ * Changes Gaia makes show at once, unless you have typing waiting to save.
  */
 export function DocumentPane({ id, controls, onInfo, onShare, onDelete }: {
   id: string
@@ -101,7 +101,7 @@ export function DocumentPane({ id, controls, onInfo, onShare, onDelete }: {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-3 lg:px-4">
-        {/* On desktop the title is in Ngai's header; here it is for phones and tablets. */}
+        {/* On desktop the title is in Gaia's header; here it is for phones and tablets. */}
         <input
           value={title}
           onChange={(event) => edit({ title: event.target.value })}
@@ -140,8 +140,8 @@ function invoiceTitle(invoice: Invoice) {
 }
 
 /**
- * An invoice in the Ngai workspace: the invoice editor, saving by itself.
- * The editor keeps its own draft, so it reloads only when someone else (like Ngai)
+ * An invoice in the Gaia workspace: the invoice editor, saving by itself.
+ * The editor keeps its own draft, so it reloads only when someone else (like Gaia)
  * changes the invoice, or when `revision` moves (a rename or share from the title menu).
  */
 export function InvoicePane({ id, revision, controls, onInfo, onDeleted }: {

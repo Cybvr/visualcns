@@ -23,7 +23,7 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } })
 }
 
-/** What Ngai can write, each one only when it's asked for. */
+/** What Gaia can write, each one only when it's asked for. */
 const PARTS = {
   angle: { type: "string", description: "One sentence: the single claim the campaign is built on, that people will want to talk about." },
   strategy: { type: "string", description: "One plain paragraph: who posts, roughly how many creators, when, where people are sent, and how success is judged." },
@@ -189,14 +189,14 @@ export async function POST(request: Request) {
   const isClient = worksAt(user, project.companyId)
   if (!isAdmin && !isClient) return json({ error: "You can't change this campaign." }, 403)
 
-  // Ngai is on every plan, the free one included. A client's first use starts their trial.
+  // Gaia is on every plan, the free one included. A client's first use starts their trial.
   if (!isAdmin) await ensureSubscription(db, project.companyId)
 
   const about = String(project.about || "").trim()
   if (!about) return json({ error: "Write the About first." }, 400)
 
   const apiKey = await getPlatformSecret("OPENAI_API_KEY", process.env.OPENAI_API_KEY || "")
-  if (!apiKey) return json({ error: "Ngai isn't set up yet." }, 503)
+  if (!apiKey) return json({ error: "Gaia isn't set up yet." }, 503)
 
   const openai = new OpenAI({ apiKey })
   let creatorEvidence: CreatorEvidence[] = []
@@ -226,7 +226,7 @@ export async function POST(request: Request) {
     result = JSON.parse(response.output_text || "{}")
   } catch (error) {
     console.error("Campaign generation failed", error)
-    return json({ error: "Ngai couldn't write it this time. Try again." }, 502)
+    return json({ error: "Gaia couldn't write it this time. Try again." }, 502)
   }
 
   if (result.creatorSuggestions) {
@@ -257,7 +257,7 @@ export async function POST(request: Request) {
   const batch = db.batch()
   const scope = { companyId: project.companyId, projectId }
 
-  // Fresh Firecrawl results replace only untouched Ngai suggestions. Creators already added to the roster are preserved.
+  // Fresh Firecrawl results replace only untouched Gaia suggestions. Creators already added to the roster are preserved.
   if (result.creatorSuggestions) {
     const people = await db.collection("campaignPeople").where("projectId", "==", projectId).get()
     const replaceable = people.docs.filter((doc) => {

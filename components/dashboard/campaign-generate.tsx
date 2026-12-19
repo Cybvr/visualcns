@@ -24,7 +24,7 @@ const PARTS: { key: PartKey; label: string }[] = [
 ]
 
 /**
- * Ngai fills in the campaign from its About. Parts already written start
+ * Gaia fills in the campaign from its About. Parts already written start
  * unticked, and it works down the list one part at a time. Clients without an
  * active plan get the upgrade window instead.
  */
@@ -63,7 +63,7 @@ export function CampaignGenerateButton({ project, companyName, onPatched, open: 
     setOpen(true)
   }
 
-  // Ngai writes whatever is still missing, or everything again once it's all written.
+  // Gaia writes whatever is still missing, or everything again once it's all written.
   const missing = PARTS.filter((part) => !written[part.key]).map((part) => part.key)
   const queueKeys = missing.length ? missing : PARTS.map((part) => part.key)
 
@@ -92,7 +92,7 @@ export function CampaignGenerateButton({ project, companyName, onPatched, open: 
         setSteps((current) => ({ ...current, [key]: "done" }))
       } catch (error) {
         setSteps((current) => ({ ...current, [key]: "failed" }))
-        toast.error(error instanceof Error && error.message ? error.message : "Ngai couldn't finish this part.")
+        toast.error(error instanceof Error && error.message ? error.message : "Gaia couldn't finish this part.")
       }
     }
     setRunning(false)
@@ -105,15 +105,15 @@ export function CampaignGenerateButton({ project, companyName, onPatched, open: 
       {!hideTrigger && (
         <Button type="button" variant="ghost" onClick={openDialog}>
           <Image src="/ngai-logo.png" alt="" width={16} height={16} className="rounded-full" />
-          <span className="underline underline-offset-4">Build with Ngai</span>
+          <span className="underline underline-offset-4">Build with Gaia</span>
         </Button>
       )}
 
       <Dialog open={open} onOpenChange={(next) => { if (!running) setOpen(next) }}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Build with Ngai</DialogTitle>
-            <DialogDescription className="sr-only">Ngai writes what the automation is missing.</DialogDescription>
+            <DialogTitle>Build with Gaia</DialogTitle>
+            <DialogDescription className="sr-only">Gaia writes what the automation is missing.</DialogDescription>
           </DialogHeader>
           {!hasAbout && <p className="text-sm text-muted-foreground">Write About the event in Brief first.</p>}
           <div className="space-y-2.5">

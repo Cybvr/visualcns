@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { cn } from "@/lib/utils"
 
 const TABS = [
-  { id: "chat", label: "Ask Ngai" },
+  { id: "chat", label: "Ask Gaia" },
   { id: "faqs", label: "FAQs" },
   { id: "resources", label: "Resources" },
   { id: "workflows", label: "Growth" },

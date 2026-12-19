@@ -1,4 +1,4 @@
-// Words for an automation's setup: Ngai's first question, and the one-line
+// Words for an automation's setup: Gaia's first question, and the one-line
 // summaries the chat shows after a change in Settings.
 
 import { hourLabel, WEEKDAYS } from "@/lib/automation-schedule"

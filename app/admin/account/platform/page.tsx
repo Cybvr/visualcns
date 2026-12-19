@@ -137,8 +137,8 @@ export default function PlatformSettingsPage() {
             <div className="space-y-1.5"><Label htmlFor="platform-invoice-notes">Invoice note</Label><Textarea id="platform-invoice-notes" rows={3} value={form.invoiceNotes} onChange={(event) => set("invoiceNotes", event.target.value)} /></div>
             <div className="space-y-1.5"><Label htmlFor="platform-invoice-payment">Invoice payment instructions</Label><Textarea id="platform-invoice-payment" rows={3} value={form.invoicePaymentInstructions} onChange={(event) => set("invoicePaymentInstructions", event.target.value)} /></div>
             <div className="space-y-1.5">
-              <Label htmlFor="platform-ngai-style">How Ngai should write</Label>
-              <Textarea id="platform-ngai-style" rows={5} value={form.ngaiStyle} onChange={(event) => set("ngaiStyle", event.target.value)} placeholder={"Warm but direct. British spelling.\nSign off emails with \"Best, the VisualCNS team\".\nKeep documents short, with clear headings."} />
+              <Label htmlFor="platform-gaia-style">How Gaia should write</Label>
+              <Textarea id="platform-gaia-style" rows={5} value={form.ngaiStyle} onChange={(event) => set("ngaiStyle", event.target.value)} placeholder={"Warm but direct. British spelling.\nSign off emails with \"Best, the VisualCNS team\".\nKeep documents short, with clear headings."} />
             </div>
           </section>
 

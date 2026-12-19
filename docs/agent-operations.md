@@ -1,6 +1,6 @@
-# Ngai operations
+# Gaia operations
 
-Ngai now records a versioned run for every request in `agentRuns`, with model and tool events stored below the run. Raw prompts and tool arguments are deliberately not stored by the telemetry layer. The admin-only **Ngai Operations** screen reads the aggregated API at `/api/admin/agent-insights` and provides review controls for proposed `agentMemories`.
+Gaia now records a versioned run for every request in `agentRuns`, with model and tool events stored below the run. Raw prompts and tool arguments are deliberately not stored by the telemetry layer. The admin-only **Gaia Operations** screen reads the aggregated API at `/api/admin/agent-insights` and provides review controls for proposed `agentMemories`.
 
 ## Environment
 
@@ -17,7 +17,7 @@ The cost fields remain zero until the OpenAI rates are configured. This avoids s
 
 ## Durable jobs
 
-Admins can enqueue an agent job with `POST /api/agent/jobs`. Vercel calls `/api/cron/agent-jobs` every minute. Jobs use leases, retry up to `maxAttempts`, and keep the final streamed result in `agentJobs`. The worker invokes the same `/api/agent` route through a server-only secret, so permissions and tool behavior stay aligned with interactive Ngai runs.
+Admins can enqueue an agent job with `POST /api/agent/jobs`. Vercel calls `/api/cron/agent-jobs` every minute. Jobs use leases, retry up to `maxAttempts`, and keep the final streamed result in `agentJobs`. The worker invokes the same `/api/agent` route through a server-only secret, so permissions and tool behavior stay aligned with interactive Gaia runs.
 
 ## Evaluation
 
@@ -31,4 +31,4 @@ For live checks, set `AGENT_EVAL_URL` to a deployed test environment and `AGENT_
 
 ## Skills and memory
 
-`lib/agent/registry.ts` contains the versioned tool and skill manifest. Approved memories are scoped and sourced; only approved memories are injected into dashboard runs. Ngai's `remember_style` action now proposes a memory for review instead of silently changing shared behavior.
+`lib/agent/registry.ts` contains the versioned tool and skill manifest. Approved memories are scoped and sourced; only approved memories are injected into dashboard runs. Gaia's `remember_style` action now proposes a memory for review instead of silently changing shared behavior.

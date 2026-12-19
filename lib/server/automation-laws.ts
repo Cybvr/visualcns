@@ -1,7 +1,7 @@
 import type { AutomationContentType } from "@/lib/automations"
 
 /*
- * The laws every Autopilot run works within. Ngai can only use the tools here,
+ * The laws every Autopilot run works within. Gaia can only use the tools here,
  * only inside the automation's company, only change the content the automation
  * works on (and only the chosen items, when some were chosen), never send,
  * publish or delete, and only so many times per run. Everything it makes is a
@@ -106,7 +106,7 @@ export function checkTool(scope: AutomationScope, name: string, args: Record<str
   return { ok: true }
 }
 
-/** The laws, as Ngai is told them at the start of every run. */
+/** The laws, as Gaia is told them at the start of every run. */
 export function lawsText(scope: AutomationScope) {
   const writable = WRITABLE[scope.contentType]
   const drafts = DRAFTS[scope.contentType]

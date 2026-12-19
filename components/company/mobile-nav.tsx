@@ -4,9 +4,9 @@ import { useCallback } from "react"
 import Link from "next/link"
 import { House, Inbox, Menu, Search, Zap } from "lucide-react"
 
-import { NgaiMark } from "@/components/agent/ngai-mark"
+import { GaiaMark } from "@/components/agent/ngai-mark"
 import { useCompanyPage } from "@/components/company/company-page-context"
-import { useCompanyNgai } from "@/components/company/ngai-panel"
+import { useCompanyGaia } from "@/components/company/ngai-panel"
 import { useCompanySearch } from "@/components/company/company-search"
 import { MobileSearch } from "@/components/company/mobile-search"
 import { usePageHeaderOverride } from "@/components/dashboard/page-title-context"
@@ -18,7 +18,7 @@ const ITEM = "flex size-11 items-center justify-center rounded-full outline-none
 
 /**
  * The dashboard on a phone: Home in its own circle, a pill with search and the
- * pages people reach for, and Ngai on the right. Search opens a full screen of its own,
+ * pages people reach for, and Gaia on the right. Search opens a full screen of its own,
  * and the menu button opens the full-screen menu.
  */
 export function MobileNav() {
@@ -26,7 +26,7 @@ export function MobileNav() {
   const { setOpenMobile } = useSidebar()
   const { hideMobileFooter } = usePageHeaderOverride()
   const search = useCompanySearch({ hotkey: false })
-  const ngai = useCompanyNgai()
+  const gaia = useCompanyGaia()
   const setSearchOpen = search.setOpen
   const closeSearch = useCallback(() => setSearchOpen(false), [setSearchOpen])
 
@@ -90,16 +90,16 @@ export function MobileNav() {
           </button>
         </div>
 
-        {ngai && (
+        {gaia && (
           <button
             type="button"
-            // A fresh session every time, as the admin's Ngai entry does, rather than resuming the last chat.
-            onClick={() => { closeSearch(); ngai.reset(); ngai.setOpen(true) }}
-            aria-label="New chat with Ngai"
-            title="New chat with Ngai"
+            // A fresh session every time, as the admin's Gaia entry does, rather than resuming the last chat.
+            onClick={() => { closeSearch(); gaia.reset(); gaia.setOpen(true) }}
+            aria-label="New chat with Gaia"
+            title="New chat with Gaia"
             className={CIRCLE}
           >
-            <NgaiMark className="size-7" />
+            <GaiaMark className="size-7" />
           </button>
         )}
       </nav>

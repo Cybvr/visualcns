@@ -8,22 +8,22 @@ import { useCompanyPage } from "@/components/company/company-page-context"
 import { NextStep, Stats } from "@/components/company/sections/section-stats"
 import { SectionAddButton } from "@/components/company/section-add-button"
 import { CollectionView } from "@/components/dashboard/collection-view"
-import { useNgaiChats } from "@/components/ngai/use-ngai-chats"
+import { useGaiaChats } from "@/components/ngai/use-ngai-chats"
 import { SiteThumbnail } from "@/components/ngai/site-thumbnail"
 import { Button } from "@/components/ui/button"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
-import { ngaiPublishedUrl, openInBuilder } from "@/lib/ngai"
+import { gaiaPublishedUrl, openInBuilder } from "@/lib/ngai"
 
 type Domain = { status?: string }
 
 /**
- * The viewer's Ngai builder chats, in the same list as Campaigns. Published sites
+ * The viewer's Gaia builder chats, in the same list as Campaigns. Published sites
  * open live; drafts open in the builder. This is the Websites group's landing
  * page, so it also carries the "what next" step and the headline numbers.
  */
 export default function WebsitesPage() {
   const { company } = useCompanyPage()
-  const { user, authReady, chats, failed } = useNgaiChats(50)
+  const { user, authReady, chats, failed } = useGaiaChats(50)
   const [domains, setDomains] = useState<Domain[] | null>(null)
 
   useEffect(() => {
@@ -100,7 +100,7 @@ export default function WebsitesPage() {
           ) : undefined,
         })}
         card={(chat) => {
-          const liveUrl = chat.slug ? ngaiPublishedUrl(chat.slug) : null
+          const liveUrl = chat.slug ? gaiaPublishedUrl(chat.slug) : null
           return {
             title: chat.title,
             icon: <Globe className="size-4 text-muted-foreground" aria-hidden="true" />,
@@ -113,7 +113,7 @@ export default function WebsitesPage() {
             ariaLabel: `Open ${chat.title}`,
           }
         }}
-        row={(chat) => ({ subtitle: chat.slug ? ngaiPublishedUrl(chat.slug).replace("https://", "") : "Draft" })}
+        row={(chat) => ({ subtitle: chat.slug ? gaiaPublishedUrl(chat.slug).replace("https://", "") : "Draft" })}
       />
       {chats && chats.length >= 50 && (
         <p className="mt-4 text-center text-sm">

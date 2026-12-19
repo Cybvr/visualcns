@@ -7,7 +7,7 @@ import { auth, db } from "@/lib/firebase"
 
 /** `slug` is the published subdomain, or null when the chat isn't published. */
 /** `code` is the generated page, used to draw its thumbnail. */
-export type NgaiChat = { id: string; title: string; updatedAt: number; slug: string | null; code: string }
+export type GaiaChat = { id: string; title: string; updatedAt: number; slug: string | null; code: string }
 
 function toMillis(value: unknown): number {
   if (!value) return 0
@@ -23,9 +23,9 @@ function toMillis(value: unknown): number {
 // and two identical concurrent queries on the same target trip a Firestore watch-stream
 // assertion ("INTERNAL ASSERTION FAILED: Unexpected state (ID: ca9)").
 const CACHE_MS = 30_000
-const requests = new Map<string, { at: number; promise: Promise<NgaiChat[]> }>()
+const requests = new Map<string, { at: number; promise: Promise<GaiaChat[]> }>()
 
-function loadChats(uid: string): Promise<NgaiChat[]> {
+function loadChats(uid: string): Promise<GaiaChat[]> {
   const cached = requests.get(uid)
   if (cached && Date.now() - cached.at < CACHE_MS) return cached.promise
   // Equality filter only, sorted here, so no composite index is needed.
@@ -51,13 +51,13 @@ function loadChats(uid: string): Promise<NgaiChat[]> {
 }
 
 /**
- * The signed-in user's most recent Ngai builder chats (the `jujuChats` collection),
+ * The signed-in user's most recent Gaia builder chats (the `jujuChats` collection),
  * newest first, templates left out. `chats` is null while loading or when signed out.
  */
-export function useNgaiChats(count = 8) {
+export function useGaiaChats(count = 8) {
   const [user, setUser] = useState<User | null>(null)
   const [authReady, setAuthReady] = useState(false)
-  const [chats, setChats] = useState<NgaiChat[] | null>(null)
+  const [chats, setChats] = useState<GaiaChat[] | null>(null)
   const [failed, setFailed] = useState(false)
 
   useEffect(

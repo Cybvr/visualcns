@@ -48,7 +48,7 @@ export type NavLink = {
   /** Admin destinations remain visible to admins while previewing another account. */
   adminOnly?: boolean
   superAdminOnly?: boolean
-  /** Opens the shared Ngai panel instead of navigating to a duplicate page. */
+  /** Opens the shared Gaia panel instead of navigating to a duplicate page. */
   opensAgent?: boolean
   /** Clears the current conversation before opening the full Agent page. */
   startsNewChat?: boolean

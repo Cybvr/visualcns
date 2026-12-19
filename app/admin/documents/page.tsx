@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 
-import { NgaiWorkspace } from "@/components/agent/ngai-workspace"
+import { GaiaWorkspace } from "@/components/agent/ngai-workspace"
 
 /**
- * A document, open in the one Ngai UI: the chat on the left, the document on the right.
+ * A document, open in the one Gaia UI: the chat on the left, the document on the right.
  * The list of documents lives in Artifacts, so with none chosen this goes there.
  */
 export default function DocumentsPage() {
@@ -20,5 +20,5 @@ export default function DocumentsPage() {
   }, [id, router])
 
   if (!id) return null
-  return <NgaiWorkspace initial={{ kind: "document", id }} />
+  return <GaiaWorkspace initial={{ kind: "document", id }} />
 }

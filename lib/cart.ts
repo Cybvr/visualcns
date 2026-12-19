@@ -140,7 +140,7 @@ export function serviceFor(service: CartService, interval: BillingInterval) {
   return interval === "yearly" ? BY_ID.get(yearlyId(service.id)) ?? service : service
 }
 
-/** The app plan (Pass, Pulse and Ngai allowances) a paid plan unlocks, cheapest first. */
+/** The app plan (Pass, Pulse and Gaia allowances) a paid plan unlocks, cheapest first. */
 export const GROWTH_APP_PLAN: Record<string, PlanKey> = {
   // The plans sold now. Each one opens Marketing, Sites and eCommerce.
   "plan-basic": "starter",

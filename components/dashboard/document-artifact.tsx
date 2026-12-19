@@ -31,8 +31,8 @@ const KIND_META: Record<ArtifactKind, { label: string; icon: typeof FileText; co
 }
 
 /**
- * Where each kind opens in the standard layout: Ngai on the left, the item on the right.
- * `chat` carries the conversation along, so it continues in that Ngai panel.
+ * Where each kind opens in the standard layout: Gaia on the left, the item on the right.
+ * `chat` carries the conversation along, so it continues in that Gaia panel.
  */
 export function artifactPageHref(artifact: Pick<ArtifactRef, "kind" | "id">, chat?: string) {
   const id = encodeURIComponent(artifact.id)
@@ -58,7 +58,7 @@ function recordTitle(loaded: ArtifactRecord) {
   return loaded.record.title || KIND_META[loaded.kind].label
 }
 
-/** The small card Ngai shows for a document it made; clicking it opens the artifact pane. */
+/** The small card Gaia shows for a document it made; clicking it opens the artifact pane. */
 export function ArtifactCard({ artifact, active = false, onOpen }: { artifact: ArtifactRef; active?: boolean; onOpen: () => void }) {
   const meta = KIND_META[artifact.kind]
   const Icon = meta.icon

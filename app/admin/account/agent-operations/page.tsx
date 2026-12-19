@@ -33,12 +33,12 @@ export default function AgentOperationsPage() {
     ])
     const insightsBody = await insightsResponse.json().catch(() => ({}))
     const memoriesBody = await memoriesResponse.json().catch(() => ({}))
-    if (!insightsResponse.ok) throw new Error(insightsBody.error || "Could not load Ngai operations.")
+    if (!insightsResponse.ok) throw new Error(insightsBody.error || "Could not load Gaia operations.")
     setInsights(insightsBody)
     setMemories(Array.isArray(memoriesBody.memories) ? memoriesBody.memories : [])
   }, [user])
 
-  useEffect(() => { void load().catch((loadError) => setError(loadError instanceof Error ? loadError.message : "Could not load Ngai operations.")) }, [load])
+  useEffect(() => { void load().catch((loadError) => setError(loadError instanceof Error ? loadError.message : "Could not load Gaia operations.")) }, [load])
 
   async function updateMemory(id: string, status: "approved" | "archived") {
     if (!user) return
@@ -56,7 +56,7 @@ export default function AgentOperationsPage() {
   const runStats = insights?.runs
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-9 sm:px-6">
-      <AccountHeader title="Ngai operations" />
+      <AccountHeader title="Gaia operations" />
       {error && <p className="mt-5 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive" role="alert">{error}</p>}
       <section className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Agent metrics">
         <Metric label="Runs" value={String(runStats?.total ?? "—")} help={`${runStats?.succeeded ?? 0} succeeded`} />

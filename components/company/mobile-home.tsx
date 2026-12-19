@@ -6,10 +6,10 @@ import Link from "next/link"
 import { ArrowRight, Check, Snowflake } from "lucide-react"
 
 import { useCompanyPage } from "@/components/company/company-page-context"
-import { useCompanyNgai } from "@/components/company/ngai-panel"
+import { useCompanyGaia } from "@/components/company/ngai-panel"
 import { has, useFlow } from "@/components/company/sections/marketing-flow"
 import { useStoreScope } from "@/components/company/sections/ecommerce-sections"
-import { useNgaiChats } from "@/components/ngai/use-ngai-chats"
+import { useGaiaChats } from "@/components/ngai/use-ngai-chats"
 import { FLOW_STEPS } from "@/lib/marketing-flow"
 import { useStoreData } from "@/lib/store"
 import { cn } from "@/lib/utils"
@@ -29,19 +29,19 @@ const SNOWFLAKES = [
 type Step ={ key: string; label: string; done: boolean; href: string }
 
 /**
- * Home on a phone: a greeting, a card that opens Ngai, and the setup checklist.
+ * Home on a phone: a greeting, a card that opens Gaia, and the setup checklist.
  * The checklist reads the company's own progress: the Marketing run's steps and
  * the store (a product, its name, the bank for payouts, the first sale).
  */
 export function MobileHome() {
   const { company, sections, sectionHref } = useCompanyPage()
-  const ngai = useCompanyNgai()
+  const gaia = useCompanyGaia()
   const { flow } = useFlow()
   const scope = useStoreScope()
   const { products, bank, loading } = useStoreData(scope)
   const can = (key: string) => sections.some((item) => item.key === key)
-  const { chats } = useNgaiChats(8)
-  const firstName = ngai?.firstName
+  const { chats } = useGaiaChats(8)
+  const firstName = gaia?.firstName
 
   const steps: Step[] = [
     can("sites") && { key: "website", label: "Create your website", done: Boolean(chats?.length), href: sectionHref("sites") },

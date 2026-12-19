@@ -1,9 +1,9 @@
 import { useId, type SVGProps } from "react"
 
-/** Ngai's flower mark, drawn in the current text colour so it sits with the other sidebar icons. public/ngai-mark.svg is the same drawing. */
-export function NgaiMark({ className, ...props }: SVGProps<SVGSVGElement>) {
+/** Gaia's flower mark, drawn in the current text colour so it sits with the other sidebar icons. public/ngai-mark.svg is the same drawing. */
+export function GaiaMark({ className, ...props }: SVGProps<SVGSVGElement>) {
   // Each mark needs its own mask id, or two on one page would share the first one's eyes.
-  const maskId = `ngai-eyes-${useId()}`
+  const maskId = `gaia-eyes-${useId()}`
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className} {...props}>
       <mask id={maskId}>

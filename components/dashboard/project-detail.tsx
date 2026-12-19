@@ -13,7 +13,7 @@ import { CampaignHome, type CampaignQuickAction, type CampaignTab } from "@/comp
 import { CampaignGenerateButton } from "@/components/dashboard/campaign-generate"
 import { CampaignSettings } from "@/components/dashboard/campaign-settings"
 import { CaseStudyForm } from "@/components/dashboard/case-study-form"
-import { Ngai } from "@/components/agent/ngai"
+import { Gaia } from "@/components/agent/ngai"
 import { QuickEmailComposer } from "@/components/dashboard/email/quick-email-composer"
 import { ShareDialog } from "@/components/dashboard/share-dialog"
 import { ProjectShareButton } from "@/components/dashboard/project-share-button"
@@ -102,7 +102,7 @@ export function ProjectDetail({
   const [view, setView] = useUrlSelection("view")
   const requestedTab = TAB_FROM_VIEW[view ?? ""] ?? "home"
   // On the company page, campaigns keep to the work itself: media lives in Assets, and
-  // Ngai, Analytics and Settings stay on the admin pages.
+  // Gaia, Analytics and Settings stay on the admin pages.
   // Content lives at company level, and the brief is where a campaign opens, so Home and Content go too.
   const hiddenOnCompany: CampaignTab[] = ["build", "analytics", "media", "settings", "home", "creatives"]
   const tab = (embedded && hiddenOnCompany.includes(requestedTab)) ? (embedded ? "about" : "home") : requestedTab
@@ -446,7 +446,7 @@ export function ProjectDetail({
                 content={contentItems}
               />
             ) : tab === "build" && embedded && canEditCampaign ? (
-              <Ngai scope={{ kind: "campaign", campaign: { id: project.id, title: project.title } }} />
+              <Gaia scope={{ kind: "campaign", campaign: { id: project.id, title: project.title } }} />
             ) : tab === "creatives" || tab === "media" ? (
               <CampaignCreatives
                 key={tab}

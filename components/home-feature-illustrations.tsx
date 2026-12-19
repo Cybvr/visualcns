@@ -109,14 +109,14 @@ export function VisitorScene(props: Props) {
   )
 }
 
-export function NgaiScene(props: Props) {
+export function GaiaScene(props: Props) {
   return (
     <Scene {...props}>
       {/* Chat */}
       <rect className={card} x="20" y="12" width="180" height="196" rx="12" />
       <circle className={blue} cx="38" cy="32" r="10" />
       <Sparkle x={38} y={32} r={5.5} className={paper} />
-      <T x={54} y={30} size={9.5} bold>Ngai</T>
+      <T x={54} y={30} size={9.5} bold>Gaia</T>
       <T x={54} y={41} size={7} className={muted}>AI assistant</T>
       <rect className={soft} x="32" y="50" width="156" height="1" />
       <rect className={soft} x="82" y="60" width="106" height="22" rx="11" />

@@ -16,7 +16,7 @@ import {
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 
 /**
- * The title of whatever sits beside Ngai (a document, an invoice, a company), with a
+ * The title of whatever sits beside Gaia (a document, an invoice, a company), with a
  * chevron that opens Rename, Share and Delete. It replaces the chat buttons there.
  * Rename edits the title in place and saves on Enter or when you click away.
  */

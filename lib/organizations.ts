@@ -58,7 +58,7 @@ export interface Organization {
   invoicePaymentTermsDays?: number
   invoiceNotes?: string
   invoicePaymentInstructions?: string
-  /** Platform owner only: how Ngai should write (tone, sign-off, layout habits). */
+  /** Platform owner only: how Gaia should write (tone, sign-off, layout habits). */
   ngaiStyle?: string
   brandKit?: BrandKit
   /** The public page's URL segment, e.g. visualcns.com/pan-atlantic-university */

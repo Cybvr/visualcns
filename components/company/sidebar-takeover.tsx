@@ -20,7 +20,7 @@ export type SidebarTakeover = {
   backLabel: string
   /** Leaves the page. Without it, Back just shows the main menu and the page stays open. */
   onBack?: () => void
-  /** onDelete adds a bin button that shows on hover, such as for a past Ngai chat. */
+  /** onDelete adds a bin button that shows on hover, such as for a past Gaia chat. */
   items: { key: string; label: string; icon?: SidebarIcon; dotColor?: string; count?: number; onDelete?: () => void; deleteLabel?: string }[]
   /** A button above the items, such as New chat. */
   action?: { label: string; icon: SidebarIcon; onClick: () => void; /** Shows it as a filled pill, like Email's Compose. */ prominent?: boolean }

@@ -60,7 +60,7 @@ export function EditorToolbar({
   autosaveStatus,
   trailing,
 }: {
-  /** Edge to edge across its pane, at the height of the Ngai panel's header. */
+  /** Edge to edge across its pane, at the height of the Gaia panel's header. */
   flush?: boolean
   /** Set when it saves by itself: the Save button goes, with nothing in its place. */
   autosaveStatus?: string

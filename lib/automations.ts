@@ -2,9 +2,9 @@
 import type { Project } from "./projects"
 
 /*
- * Autopilot: an automation is a piece of routine work handed to Ngai. It has an
+ * Autopilot: an automation is a piece of routine work handed to Gaia. It has an
  * instruction (the project's description), the content it works on, and a
- * schedule. At its time, or on Run now, Ngai carries out the instruction within
+ * schedule. At its time, or on Run now, Gaia carries out the instruction within
  * the laws in lib/server/automation-laws, and the run is written to the log.
  * A template is a ready-made instruction, content and schedule.
  */
@@ -12,7 +12,7 @@ import type { Project } from "./projects"
 export const AUTOMATION_GROUPS = ["Sales", "Customers", "Marketing", "Ecommerce", "Operations"] as const
 export type AutomationGroup = (typeof AUTOMATION_GROUPS)[number]
 
-/** What an automation can work on. Each maps to the records Ngai reads and may change. */
+/** What an automation can work on. Each maps to the records Gaia reads and may change. */
 export const AUTOMATION_CONTENT = {
   leads: { label: "Leads", plural: "leads", singular: "lead" },
   customers: { label: "Customers", plural: "customers", singular: "customer" },
@@ -38,7 +38,7 @@ export type AutomationTemplate = {
   title: string
   /** One line for the template list. */
   description: string
-  /** What Ngai is told to do, in plain words. */
+  /** What Gaia is told to do, in plain words. */
   instruction: string
   content: AutomationContentType
   /** Weekdays, 0 for Sunday. */
@@ -145,7 +145,7 @@ export interface AutomationRun {
   /** How many things it made or changed, and what they are, e.g. "leads added". */
   count?: number
   result?: string
-  /** What Ngai did, one line each. */
+  /** What Gaia did, one line each. */
   actions?: string[]
   /** What the laws stopped, one line each. */
   blocked?: string[]

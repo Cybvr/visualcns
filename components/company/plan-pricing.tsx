@@ -37,7 +37,7 @@ export type FreePlanCard = {
 }
 
 /**
- * The plans (Plans, and Enterprise with Pass, Pulse and Ngai) as cards that go in the
+ * The plans (Plans, and Enterprise with Pass, Pulse and Gaia) as cards that go in the
  * company's cart. `free` adds a button above them; `onBeforeSubscribe` runs
  * before going to the cart.
  */

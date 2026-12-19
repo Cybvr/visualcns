@@ -9,7 +9,7 @@ import type { AgentArtifact, AgentConversation, AgentFile, AgentForm, AgentMarke
 import { useOptionalCompanyPage } from "@/components/company/company-page-context"
 import { FLOW_STEPS } from "@/lib/marketing-flow"
 import { ArtifactCard } from "@/components/dashboard/document-artifact"
-import { NgaiOpenItemContext, itemFromHref } from "@/components/agent/open-item-context"
+import { GaiaOpenItemContext, itemFromHref } from "@/components/agent/open-item-context"
 import { uploadFileToStorage } from "@/lib/documents"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -36,7 +36,7 @@ import "./agent-chat.css"
  * the chat, in place, like its card; anything else is an ordinary link.
  */
 function ChatLink({ href, children }: { href: string; children: ReactNode }) {
-  const openInPlace = useContext(NgaiOpenItemContext)
+  const openInPlace = useContext(GaiaOpenItemContext)
   const item = openInPlace ? itemFromHref(href) : null
   return (
     <a
@@ -264,7 +264,7 @@ function AgentFormCard({ form, disabled, onSubmit }: { form: AgentForm; disabled
 }
 
 /**
- * What Ngai did while working. Live, the last line spins; afterwards the list
+ * What Gaia did while working. Live, the last line spins; afterwards the list
  * folds into one line the user can open.
  */
 function AgentSteps({ steps, live }: { steps: string[]; live: boolean }) {
@@ -313,7 +313,7 @@ function AgentSteps({ steps, live }: { steps: string[]; live: boolean }) {
   )
 }
 
-/** A checklist Ngai wants approved before a big job. Go sends the approval back. */
+/** A checklist Gaia wants approved before a big job. Go sends the approval back. */
 function AgentPlanCard({ plan, active, disabled, onSubmit }: { plan: AgentPlan; active: boolean; disabled: boolean; onSubmit: (text: string) => void }) {
   return (
     <div className="mt-3 w-full rounded-[16px] border border-border bg-card p-4">
@@ -574,7 +574,7 @@ export function AgentChat({
   firstName?: string
   /** Campaigns available to the @ mention picker. Omit to disable campaign mentions. */
   campaignMentions?: AgentMention[]
-  /** Opens a document Ngai made, beside the chat. Omit to hide the cards. */
+  /** Opens a document Gaia made, beside the chat. Omit to hide the cards. */
   onOpenArtifact?: (artifact: AgentArtifact) => void
   /** The document open now, so its card shows as open. */
   activeArtifactId?: string
@@ -875,7 +875,7 @@ export function AgentChat({
             <input ref={fileInput} type="file" accept={ACCEPT_ATTR} multiple onChange={handleFiles} className="hidden" />
             {mentionTrigger && campaignMentions && (
               <div
-                id="ngai-campaign-mentions"
+                id="gaia-campaign-mentions"
                 role="listbox"
                 aria-label="Campaigns"
                 className="absolute inset-x-0 bottom-full z-20 mb-2 max-h-64 overflow-y-auto rounded-[14px] bg-popover p-1.5 text-popover-foreground shadow-[0_12px_32px_rgba(15,23,42,0.16)]"
@@ -883,7 +883,7 @@ export function AgentChat({
                 {matchingCampaigns.length > 0 ? matchingCampaigns.map((campaign, index) => (
                   <button
                     key={campaign.id}
-                    id={`ngai-campaign-${campaign.id}`}
+                    id={`gaia-campaign-${campaign.id}`}
                     type="button"
                     role="option"
                     aria-selected={index === activeMentionIndex}
@@ -929,11 +929,11 @@ export function AgentChat({
               onPaste={allowAttachments ? handlePaste : undefined}
               rows={1}
               placeholder="Message"
-              aria-label="Message Ngai"
+              aria-label="Message Gaia"
               aria-autocomplete={campaignMentions ? "list" : undefined}
               aria-expanded={campaignMentions ? Boolean(mentionTrigger) : undefined}
-              aria-controls={mentionTrigger ? "ngai-campaign-mentions" : undefined}
-              aria-activedescendant={mentionTrigger && matchingCampaigns[activeMentionIndex] ? `ngai-campaign-${matchingCampaigns[activeMentionIndex].id}` : undefined}
+              aria-controls={mentionTrigger ? "gaia-campaign-mentions" : undefined}
+              aria-activedescendant={mentionTrigger && matchingCampaigns[activeMentionIndex] ? `gaia-campaign-${matchingCampaigns[activeMentionIndex].id}` : undefined}
               className="agent-composer-input h-auto min-h-0 max-h-40 min-w-0 flex-1 resize-none overflow-y-auto rounded-none border-0 bg-transparent! px-2 py-1.5 text-base md:text-sm !text-foreground placeholder:!text-muted-foreground font-medium shadow-none outline-none focus:border-transparent focus-visible:border-transparent focus:ring-0 focus-visible:ring-0"
             />
             {voiceSupported && (
@@ -1077,7 +1077,7 @@ export function AgentChat({
                   ) : (
                     <>
                       {message.steps && message.steps.length > 0 && <AgentSteps steps={message.steps} live={false} />}
-                      {/* Ngai's reply sits in a white bubble on the grey transcript. */}
+                      {/* Gaia's reply sits in a white bubble on the grey transcript. */}
                       <div className="rounded-[1.5rem] border border-border bg-card px-5 py-3 text-base md:text-sm">
                         <AgentMarkdown content={message.content} />
                       </div>

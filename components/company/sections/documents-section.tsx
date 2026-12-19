@@ -22,7 +22,7 @@ function editHref(kind: CompanyDocumentKind, id: string) {
   return `/admin/${kind}s/${encodeURIComponent(id)}/edit`
 }
 
-/** Where the main Artifacts page opens each kind: documents and invoices beside Ngai. */
+/** Where the main Artifacts page opens each kind: documents and invoices beside Gaia. */
 function artifactHref(kind: CompanyDocumentKind, id: string) {
   const ref = encodeURIComponent(id)
   if (kind === "document") return `/admin/documents?document=${ref}`

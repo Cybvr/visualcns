@@ -21,7 +21,7 @@ export type MobileFooterNavItem = {
   render?: (props: { className: string }) => ReactNode
 }
 
-/** Floating pill tab bar shown on mobile only, replacing the floating Ngai composer. */
+/** Floating pill tab bar shown on mobile only, replacing the floating Gaia composer. */
 export function MobileFooterNav({ items, className }: { items: MobileFooterNavItem[]; className?: string }) {
   const pathname = usePathname()
 

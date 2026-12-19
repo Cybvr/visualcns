@@ -32,7 +32,7 @@ const footerGroups = [
     number: "04",
     title: "Resources",
     links: [
-      { name: "Ask Ngai", href: "/help" },
+      { name: "Ask Gaia", href: "/help" },
       { name: "FAQs", href: "/help?tab=faqs" },
       { name: "Guides", href: "/help?tab=resources" },
       { name: "Growth", href: "/help?tab=workflows" },

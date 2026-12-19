@@ -1,11 +1,11 @@
 "use client"
 
-import { Ngai } from "@/components/agent/ngai"
+import { Gaia } from "@/components/agent/ngai"
 import { useAgent } from "@/components/agent/agent-context"
 import { cn } from "@/lib/utils"
 
 /**
- * Right-docked Ngai side panel — shared between the portal and dashboard shells.
+ * Right-docked Gaia side panel — shared between the portal and dashboard shells.
  *
  * Mirrors the left Sidebar's fixed+gap pattern exactly:
  *  - A gap div (inside the SidebarProvider flex row) animates its width to
@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils"
  *  - hidden  — when true the panel collapses to w-0 (e.g. portal hides it on
  *              the dedicated /ngai full-page route).
  */
-export function NgaiSidePanel({ hidden = false }: { hidden?: boolean }) {
+export function GaiaSidePanel({ hidden = false }: { hidden?: boolean }) {
   const { open, setOpen } = useAgent()
   const visible = open && !hidden
 
@@ -33,10 +33,10 @@ export function NgaiSidePanel({ hidden = false }: { hidden?: boolean }) {
         )}
       />
 
-      {/* Docked inside the shell frame, matching the company dashboard's Ngai panel. */}
+      {/* Docked inside the shell frame, matching the company dashboard's Gaia panel. */}
       <div
-        data-slot="ngai-panel"
-        aria-label="Ngai Assistant"
+        data-slot="gaia-panel"
+        aria-label="Gaia Assistant"
         className={cn(
           "light-surface fixed bottom-2 right-2 top-2 z-10 hidden overflow-hidden rounded-xl bg-card md:flex",
           "transition-[width] duration-200 ease-linear",
@@ -45,7 +45,7 @@ export function NgaiSidePanel({ hidden = false }: { hidden?: boolean }) {
       >
         {/* Inner wrapper is fixed-width so content never reflows during the animation */}
         <div className="flex h-full w-80 lg:w-[26rem] min-w-0 flex-col overflow-hidden">
-          <Ngai scope={{ kind: "app" }} layout="panel" onClose={() => setOpen(false)} />
+          <Gaia scope={{ kind: "app" }} layout="panel" onClose={() => setOpen(false)} />
         </div>
       </div>
     </>

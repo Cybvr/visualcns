@@ -14,7 +14,7 @@ export type Faq = { question: string; answer: ReactNode }
 export const PRODUCT_FAQS: Faq[] = [
   {
     question: "What plans do you have?",
-    answer: `Growth comes in four plans: Free, Pro (${naira(GROWTH_NGN.pro)} a month), Max (${naira(GROWTH_NGN.max)} a month) and Ultra (${naira(GROWTH_NGN.ultra)} a month). Every paid plan includes Pass, Pulse and Ngai, and Free starts with a ${TRIAL_DAYS}-day trial.`,
+    answer: `Growth comes in four plans: Free, Pro (${naira(GROWTH_NGN.pro)} a month), Max (${naira(GROWTH_NGN.max)} a month) and Ultra (${naira(GROWTH_NGN.ultra)} a month). Every paid plan includes Pass, Pulse and Gaia, and Free starts with a ${TRIAL_DAYS}-day trial.`,
   },
   {
     question: "What is Pass?",
@@ -25,8 +25,8 @@ export const PRODUCT_FAQS: Faq[] = [
     answer: "A check-up on how your business shows up online. One scan looks at your website, search presence, competitors and market, then gives you a score and a list of what to fix first.",
   },
   {
-    question: "What is Ngai?",
-    answer: "Ngai is our assistant. Here it answers questions about VisualCNS. Signed in on your company page, it can also tell you about your own projects and invoices.",
+    question: "What is Gaia?",
+    answer: "Gaia is our assistant. Here it answers questions about VisualCNS. Signed in on your company page, it can also tell you about your own projects and invoices.",
   },
   {
     question: "How do I get started?",

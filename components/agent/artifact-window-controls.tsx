@@ -4,7 +4,7 @@ import { Maximize2, Minimize2, X } from "lucide-react"
 
 const BUTTON = "inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 
-/** Expand (the item takes the whole width, Ngai steps aside) and close (the item goes, the chat stays). */
+/** Expand (the item takes the whole width, Gaia steps aside) and close (the item goes, the chat stays). */
 export function ArtifactWindowControls({ expanded, onToggleExpand, onClose }: { expanded: boolean; onToggleExpand: () => void; onClose: () => void }) {
   return (
     <div className="flex shrink-0 items-center gap-0.5 max-lg:hidden">

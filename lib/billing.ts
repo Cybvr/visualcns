@@ -279,7 +279,7 @@ export async function getInvoice(id: string): Promise<Invoice | null> {
   return toInvoice(snapshot.id, snapshot.data() as object)
 }
 
-/** Follows one invoice live, so edits made elsewhere (like by Ngai) show at once. Returns the unsubscribe. */
+/** Follows one invoice live, so edits made elsewhere (like by Gaia) show at once. Returns the unsubscribe. */
 export function watchInvoice(id: string, onChange: (invoice: Invoice | null, info: { local: boolean }) => void, onError?: (error: Error) => void) {
   return onSnapshot(
     doc(db, INVOICES, id),

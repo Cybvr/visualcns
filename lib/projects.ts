@@ -70,7 +70,7 @@ export interface Project {
   about?: string
   /** How many creators the campaign aims for, e.g. "80–100". */
   rosterTarget?: string
-  /** Kinds of creators to look for, suggested by Ngai. */
+  /** Kinds of creators to look for, suggested by Gaia. */
   creatorSuggestions?: string[]
   /** Campaign categories, picked from its plan. */
   category?: string[]

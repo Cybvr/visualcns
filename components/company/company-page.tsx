@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { ArrowLeft, ExternalLink, Mail, MoreHorizontal, Trash2 } from "lucide-react"
 
-import { Ngai } from "@/components/agent/ngai"
+import { Gaia } from "@/components/agent/ngai"
 import { ArtifactTitleMenu } from "@/components/agent/artifact-title-menu"
 import { ShareDialog } from "@/components/dashboard/share-dialog"
 import { deleteOrganization } from "@/lib/organizations"
@@ -74,9 +74,9 @@ function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean
   // The dashboard sidebar stays as it is; the company's sections are tabs above its content.
   const router = useRouter()
   const goBack = () => (latest.current.onBack ? latest.current.onBack() : router.push("/admin/companies"))
-  // VisualCNS gets Ngai beside the company, like an open document or invoice, so the dashboard header steps aside.
-  const withNgai = !embedded && Boolean(admin)
-  useHideHeader(withNgai)
+  // VisualCNS gets Gaia beside the company, like an open document or invoice, so the dashboard header steps aside.
+  const withGaia = !embedded && Boolean(admin)
+  useHideHeader(withGaia)
   const [sharing, setSharing] = useState(false)
 
   const primaryContact = people.find((person) => person.adminUser?.uid === company.primaryContactId)
@@ -158,13 +158,13 @@ function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean
   }, [sharePath, company.id, company.name, recipientEmail, recipientName, canDelete])
 
   // With the tabs row on the page, the menu lives there only, and the top bar drops its search on phones.
-  usePageHeaderActions(withNgai ? null : headerActions)
+  usePageHeaderActions(withGaia ? null : headerActions)
   const { setReplacesMobileDefaults } = usePageHeaderOverride()
   useEffect(() => {
-    if (!withNgai) return
+    if (!withGaia) return
     setReplacesMobileDefaults(true)
     return () => setReplacesMobileDefaults(false)
-  }, [withNgai, setReplacesMobileDefaults])
+  }, [withGaia, setReplacesMobileDefaults])
   useClientOpen(Boolean(sharePath))
 
   const deleteDialog = canDelete ? (
@@ -196,12 +196,12 @@ function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean
   ) : null
 
   const publicHref = `/dashboard/${encodeURIComponent(company.slug || company.id)}`
-  if (withNgai) {
+  if (withGaia) {
     return (
-      // Ngai first, the company beside it, filling the dashboard card; each side scrolls on its own.
+      // Gaia first, the company beside it, filling the dashboard card; each side scrolls on its own.
       <main className="w-full lg:grid lg:h-full lg:min-h-0 lg:flex-1 lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
         <aside className="hidden min-h-0 overflow-hidden border-r border-border lg:flex lg:flex-col">
-          <Ngai
+          <Gaia
             scope={{ kind: "company" }}
             layout="panel"
             className="bg-transparent"

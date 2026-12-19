@@ -53,7 +53,7 @@ export async function applyOrderCharge(db: Firestore, charge: Charge) {
 const MONTH_MS = 30 * 24 * 60 * 60 * 1000
 
 /**
- * A paid Growth plan includes Pass, Pulse and Ngai: give the buyer's company a
+ * A paid Growth plan includes Pass, Pulse and Gaia: give the buyer's company a
  * month (or a year) of the matching app plan, added on to any time it already has.
  */
 export async function grantGrowthAccess(db: Firestore, order: Record<string, any>) {

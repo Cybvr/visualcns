@@ -3,7 +3,7 @@
 import { useEffect } from "react"
 import { useParams } from "next/navigation"
 
-import { NgaiPage } from "@/components/agent/ngai-page"
+import { GaiaPage } from "@/components/agent/ngai-page"
 import { useAgent } from "@/components/agent/agent-context"
 
 export default function ChatConversationPage() {
@@ -15,5 +15,5 @@ export default function ChatConversationPage() {
     if (chatId) selectConversation(chatId)
   }, [chatId, selectConversation])
 
-  return <NgaiPage />
+  return <GaiaPage />
 }

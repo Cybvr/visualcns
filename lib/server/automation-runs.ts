@@ -11,8 +11,8 @@ import { CONTENT_COLLECTION, type AutomationScope } from "@/lib/server/automatio
 import { loadSender, postEmail } from "@/lib/server/reminder-runs"
 
 /*
- * Runs Autopilot automations. A run is one Ngai background job: queueAutomationRun
- * writes the run and the job, processAgentJob carries the job out through Ngai,
+ * Runs Autopilot automations. A run is one Gaia background job: queueAutomationRun
+ * writes the run and the job, processAgentJob carries the job out through Gaia,
  * and finishAutomationRun writes what happened back to the run and the automation.
  * Used by the hourly check and by Run now, so both run and record the same way.
  */
@@ -31,7 +31,7 @@ export function isDue(automation: DocumentSnapshot, now: Date) {
   return start >= activeFrom && lastRun < start
 }
 
-/** The items Ngai is handed as context: the chosen ones, or the first of all of them. */
+/** The items Gaia is handed as context: the chosen ones, or the first of all of them. */
 async function contextItems(db: Firestore, scope: AutomationScope) {
   const name = (data: FirebaseFirestore.DocumentData) => String(data.title || data.name || data.invoiceNumber || data.email || "Untitled")
   if (scope.contentType === "audiences") {
@@ -55,7 +55,7 @@ async function contextItems(db: Firestore, scope: AutomationScope) {
 }
 
 /**
- * Starts a run: records it and queues Ngai to do the work. A scheduled run that
+ * Starts a run: records it and queues Gaia to do the work. A scheduled run that
  * needs approval only waits; running it by hand is the approval. Returns the job
  * to process, or null when the run is waiting.
  */
@@ -126,7 +126,7 @@ export async function queueAutomationRun(db: Firestore, automation: DocumentSnap
   return jobId
 }
 
-/** Carries out one claimed background job through Ngai, then records how it went. */
+/** Carries out one claimed background job through Gaia, then records how it went. */
 export async function processAgentJob(job: AgentJob, origin: string, secret: string) {
   try {
     const response = await fetch(`${origin}/api/agent`, {
@@ -194,7 +194,7 @@ export async function finishAutomationRun(scope: AutomationScope, outcome: { ok:
   const count = Number.isFinite(stated) ? stated : actions.length
   const result = automationTemplate(project)?.result ?? "changes made"
   const report = answer.replace(/\n?Result:\s*\d+[\s\S]*$/i, "").trim()
-  const summary = failed ? outcome.error || "Ngai couldn't finish this run." : `${count} ${result}.${report ? ` ${report}` : ""}`
+  const summary = failed ? outcome.error || "Gaia couldn't finish this run." : `${count} ${result}.${report ? ` ${report}` : ""}`
   const status: AutomationRun["status"] = failed ? "failed" : "successful"
 
   await db.runTransaction(async (transaction) => {

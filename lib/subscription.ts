@@ -3,7 +3,7 @@ import type { Timestamp } from "firebase/firestore"
 /**
  * The one VisualCNS subscription: three tiers, paid monthly or yearly, per
  * company. It covers everything sold in the app: Pass (visitor sign-in),
- * Pulse, Ngai and the growth workflows. A free trial comes first, then a
+ * Pulse, Gaia and the growth workflows. A free trial comes first, then a
  * Paystack subscription. The record lives in visitorBilling/{companyId}; only
  * the server writes it, so nobody can mark their own company as paid from the browser.
  */
@@ -49,7 +49,7 @@ export const PLANS: Record<PlanKey, Plan> = {
     staff: 5,
     pulseScans: 1,
     summary: "For a small office getting set up.",
-    features: ["VisualCNS Pass visitor sign-in for up to 5 staff", "Marketing: 1 update a month", "Ngai assistant", "Client portal for your team"],
+    features: ["VisualCNS Pass visitor sign-in for up to 5 staff", "Marketing: 1 update a month", "Gaia assistant", "Client portal for your team"],
   },
   business: {
     name: "Business",
@@ -60,7 +60,7 @@ export const PLANS: Record<PlanKey, Plan> = {
     staff: 25,
     pulseScans: 4,
     summary: "For a growing team with a busy front desk.",
-    features: ["VisualCNS Pass visitor sign-in for up to 25 staff", "Marketing: 4 updates a month", "Ngai assistant", "Client portal for your team", "Slack, Teams and webhook alerts"],
+    features: ["VisualCNS Pass visitor sign-in for up to 25 staff", "Marketing: 4 updates a month", "Gaia assistant", "Client portal for your team", "Slack, Teams and webhook alerts"],
   },
   pro: {
     name: "Pro",
@@ -71,7 +71,7 @@ export const PLANS: Record<PlanKey, Plan> = {
     staff: Infinity,
     pulseScans: Infinity,
     summary: "For larger companies that want everything.",
-    features: ["VisualCNS Pass visitor sign-in for unlimited staff", "Marketing: unlimited updates", "Ngai assistant", "Client portal for your team", "Slack, Teams and webhook alerts", "Priority support"],
+    features: ["VisualCNS Pass visitor sign-in for unlimited staff", "Marketing: unlimited updates", "Gaia assistant", "Client portal for your team", "Slack, Teams and webhook alerts", "Priority support"],
   },
 }
 export const PLAN_KEYS: PlanKey[] = ["starter", "business", "pro"]
@@ -110,7 +110,7 @@ export function planForStaff(count: number): PlanKey {
 export const TRIAL_DAYS = 30
 /** During the free trial a company gets the Business allowances. */
 export const TRIAL_PLAN: PlanKey = "business"
-/** Pass staff on the free plan, once the trial is over. Pass and Ngai keep working; Pulse needs a plan. */
+/** Pass staff on the free plan, once the trial is over. Pass and Gaia keep working; Pulse needs a plan. */
 export const FREE_STAFF = 5
 /** Pass staff on the Growth Max plan. Its app plan is Pro, which otherwise has no limit. */
 export const GROWTH_MAX_STAFF = 50

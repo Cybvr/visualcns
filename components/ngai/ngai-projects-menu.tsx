@@ -2,7 +2,7 @@
 
 import { ChevronDown } from "lucide-react"
 import { openInBuilder } from "@/lib/ngai"
-import { useNgaiChats } from "./use-ngai-chats"
+import { useGaiaChats } from "./use-ngai-chats"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -13,8 +13,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
-export function NgaiProjectsMenu({ className }: { className?: string }) {
-  const { user, authReady, chats, failed } = useNgaiChats()
+export function GaiaProjectsMenu({ className }: { className?: string }) {
+  const { user, authReady, chats, failed } = useGaiaChats()
   // Opens the builder already signed in as this user.
   const openBuilder = (path: string) => void openInBuilder(path, async () => user ? user.getIdToken() : null)
 

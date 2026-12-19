@@ -20,7 +20,7 @@ export interface BusinessProfile extends InvoiceParty {
   invoicePaymentTermsDays?: number
   invoiceNotes?: string
   invoicePaymentInstructions?: string
-  /** How Ngai should write for this platform: tone, sign-off, layout habits. */
+  /** How Gaia should write for this platform: tone, sign-off, layout habits. */
   ngaiStyle?: string
 }
 

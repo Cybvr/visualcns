@@ -8,12 +8,12 @@ import { EmailStartForm } from "@/components/email-start-form"
 import { HomeCaseStudies } from "@/components/home-case-studies"
 import { HomeHelpBanner } from "@/components/home-help-banner"
 import { EditorialNewsSection } from "@/components/news-section"
-import { ConsultingScene, EcommerceScene, NgaiScene, VisitorScene } from "@/components/home-feature-illustrations"
+import { ConsultingScene, EcommerceScene, GaiaScene, VisitorScene } from "@/components/home-feature-illustrations"
 import type { Capability } from "@/lib/capabilities"
 import type { BlogPost } from "@/lib/blog"
 
-// Ngai, our capybara, fills the picture side of the Marketing and Sites rows.
-function NgaiArt({ src, alt }: { src: string; alt: string }) {
+// Gaia, our capybara, fills the picture side of the Marketing and Sites rows.
+function GaiaArt({ src, alt }: { src: string; alt: string }) {
   return (
     <Image
       src={src}
@@ -41,14 +41,14 @@ export function HomeSections({
       description: "AI runs your marketing for you while you run your business.",
       points: ["Writes and schedules your social posts", "Drafts a reply to every review", "Shows what keeps you off Google and how to fix it", "Free for 30 days, no card needed"],
       href: "/products/marketing",
-      illustration: <NgaiArt src="/images/ngai/ngai-reviews.webp" alt="Ngai, the VisualCNS capybara, relaxes in a hot spring while a five-star review gets a reply" />,
+      illustration: <GaiaArt src="/images/ngai/ngai-reviews.webp" alt="Gaia, the VisualCNS capybara, relaxes in a hot spring while a five-star review gets a reply" />,
     },
     {
       title: "Sites",
       description: "Describe your business and AI builds you a website you can edit yourself.",
       points: ["Pages and words written for you", "Change anything by asking in plain words", "Use your own domain", "Included in every Enterprise plan"],
       href: "/products/sites",
-      illustration: <NgaiArt src="/images/ngai/ngai-sites.webp" alt="Ngai, the VisualCNS capybara, types on a laptop while a bakery website builds itself" />,
+      illustration: <GaiaArt src="/images/ngai/ngai-sites.webp" alt="Gaia, the VisualCNS capybara, types on a laptop while a bakery website builds itself" />,
     },
     {
       title: "Visitor Sign-in",
@@ -58,11 +58,11 @@ export function HomeSections({
       illustration: <VisitorScene className="size-full" />,
     },
     {
-      title: "Ngai",
+      title: "Gaia",
       description: "An AI assistant that knows your business and does the writing for you.",
       points: ["Answers questions from your business info", "Writes newsletters, campaigns and emails", "Plans tasks you approve before it acts", "Included on every plan"],
       href: "/help",
-      illustration: <NgaiScene className="size-full" />,
+      illustration: <GaiaScene className="size-full" />,
     },
     {
       title: "eCommerce",

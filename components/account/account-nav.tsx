@@ -10,8 +10,8 @@ import { useAuth } from "@/components/auth-provider"
 const LINKS: { label: string; href: string; icon: ComponentType<{ className?: string }>; adminOnly?: boolean; superAdminOnly?: boolean }[] = [
   { label: "Profile Settings", href: "/admin/account/profile", icon: UserRound },
   { label: "Platform Settings", href: "/admin/account/platform", icon: Sparkles, adminOnly: true },
-  { label: "Ngai Knowledge", href: "/admin/account/knowledge", icon: BookOpen, adminOnly: true },
-  { label: "Ngai Operations", href: "/admin/account/agent-operations", icon: Activity, adminOnly: true },
+  { label: "Gaia Knowledge", href: "/admin/account/knowledge", icon: BookOpen, adminOnly: true },
+  { label: "Gaia Operations", href: "/admin/account/agent-operations", icon: Activity, adminOnly: true },
   { label: "Integrations", href: "/admin/account/integrations", icon: Link2, adminOnly: true },
   { label: "Discount Codes", href: "/admin/discount-codes", icon: TicketPercent, superAdminOnly: true },
   { label: "Companies", href: "/admin/companies", icon: Users, adminOnly: true },

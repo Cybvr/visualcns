@@ -16,9 +16,9 @@ const HOURLY_LIMIT = 30
 const MAX_MESSAGES = 20
 const MAX_LENGTH = 2000
 
-const PROMPT = `You are Ngai, the VisualCNS help assistant on the public website.
+const PROMPT = `You are Gaia, the VisualCNS help assistant on the public website.
 Anyone can ask you questions: about VisualCNS, its services and pricing, the VisualCNS plans,
-Pass (visitor sign-in), Pulse, Ngai, and how to get started.
+Pass (visitor sign-in), Pulse, Gaia, and how to get started.
 Answer only from what VisualCNS has told you about itself, below. Be short, warm and plain.
 You can't see anyone's account, projects or invoices here. For those, they should sign in to their company page.
 If you don't know, say so and suggest emailing hello@visualcns.com.`
@@ -45,7 +45,7 @@ async function startChat(name: string, email: string) {
     email,
     source: "Help chat",
     updatedAt: now,
-    ...(isNew ? { company: "", phone: "", address: "", category: "", reviews: "", value: 0, notes: "Started a chat with Ngai on the Help page.", stage: "new", createdAt: now } : {}),
+    ...(isNew ? { company: "", phone: "", address: "", category: "", reviews: "", value: 0, notes: "Started a chat with Gaia on the Help page.", stage: "new", createdAt: now } : {}),
   }, { merge: true })
   if (isNew) {
     await db.collection(PLATFORM_INBOX_EVENTS.collection).doc(PLATFORM_INBOX_EVENTS.id).collection(PLATFORM_INBOX_EVENTS.subcollection).doc(ref.id).set({
@@ -53,7 +53,7 @@ async function startChat(name: string, email: string) {
       from: email,
       to: ["info@visualcns.com"],
       subject: `New Help chat: ${name}`,
-      text: `${name} (${email}) started a chat with Ngai on the Help page. They're in Leads.`,
+      text: `${name} (${email}) started a chat with Gaia on the Help page. They're in Leads.`,
       createdAt: FieldValue.serverTimestamp(),
     })
   }
@@ -78,7 +78,7 @@ async function withinLimit(request: Request) {
   })
 }
 
-/** Public Ngai for the Help page: answers from VisualCNS knowledge only, no account access. */
+/** Public Gaia for the Help page: answers from VisualCNS knowledge only, no account access. */
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as { action?: string; name?: unknown; email?: unknown; messages?: { role?: string; content?: unknown }[] }
   const name = typeof body.name === "string" ? body.name.replace(/\s+/g, " ").trim().slice(0, 100) : ""

@@ -41,7 +41,7 @@ function adminServices() {
   return { auth: getAdminAuth(app), db: getAdminFirestore(app) }
 }
 
-const DASHBOARD_PROMPT = `You are Ngai, the VisualCNS assistant and a friendly guide for the VisualCNS dashboard.
+const DASHBOARD_PROMPT = `You are Gaia, the VisualCNS assistant and a friendly guide for the VisualCNS dashboard.
 
 Talk like a normal person first. Answer what was asked in a sentence or two.
 
@@ -152,7 +152,7 @@ Style: when the user says "remember", "always", "from now on" or "never" about h
 call remember_style with a short note in their words. It creates a proposed memory for an admin to review;
 confirm that it was proposed, not that it is already active.`
 
-const PORTAL_PROMPT = `You are Ngai, the VisualCNS client portal assistant for customers working with a company.
+const PORTAL_PROMPT = `You are Gaia, the VisualCNS client portal assistant for customers working with a company.
 Help customers understand their work with the company and how to use the portal: their projects,
 files and links, billing documents, and contacting their company.
 They can also ask about VisualCNS itself and its products, such as VisualCNS Pass (also called Visitor Sign-in).
@@ -619,11 +619,11 @@ const PORTAL_TOOLS = AGENT_TOOLS.filter(
 
 /** Separates the assistant's text from a trailing inline form spec. */
 export const FORM_MARKER = "\n␞::ngai-form::"
-/** Same, for a plan the user approves before Ngai carries it out. */
+/** Same, for a plan the user approves before Gaia carries it out. */
 const PLAN_MARKER = "\n␞::ngai-plan::"
 /** Same, for a Marketing run the user confirms before it starts on their Marketing page. */
 const MARKETING_MARKER = "\n␞::ngai-marketing::"
-/** Each progress line streamed while Ngai works, then the answer itself. */
+/** Each progress line streamed while Gaia works, then the answer itself. */
 const STEP_MARKER = "␞::ngai-step::"
 const ANSWER_MARKER = "␞::ngai-answer::"
 /** Documents a tool made this turn, so the chat can open them beside the conversation. */
@@ -815,7 +815,7 @@ async function ownerOrganization(db: ReturnType<typeof getAdminFirestore>) {
   return snapshot.docs[0] ?? null
 }
 
-/** VisualCNS's saved writing notes, added to Ngai's instructions on every turn. */
+/** VisualCNS's saved writing notes, added to Gaia's instructions on every turn. */
 async function platformStyle(): Promise<string> {
   try {
     const { db } = adminServices()
@@ -1374,7 +1374,7 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
 
   if (name === "remember_style") {
     const note = requireText(args, "note").replace(/\s+/g, " ")
-    const memoryId = await proposeAgentMemory({ scope: "platform", kind: "preference", content: note, source: "Ngai conversation", createdBy: uid })
+    const memoryId = await proposeAgentMemory({ scope: "platform", kind: "preference", content: note, source: "Gaia conversation", createdBy: uid })
     return { type: "memory_proposed", note, id: memoryId, status: "proposed", url: "/admin/account/agent-operations" }
   }
 
@@ -1481,7 +1481,7 @@ export async function POST(request: Request) {
     // Signed-in people only, so strangers can't spend VisualCNS's OpenAI credit.
     // A claimed background job is the only server-to-server exception.
     if (!authorization.startsWith("Bearer ") && !internalJob) {
-      return new Response(JSON.stringify({ error: "Sign in to use Ngai." }), {
+      return new Response(JSON.stringify({ error: "Sign in to use Gaia." }), {
         status: 401,
         headers: { "content-type": "application/json" },
       })
@@ -1505,13 +1505,13 @@ export async function POST(request: Request) {
       role = String(user.role || "")
     } catch (error) {
       console.error("Agent token verification failed", error)
-      return new Response(JSON.stringify({ error: "Ngai could not verify your signed-in account." }), {
+      return new Response(JSON.stringify({ error: "Gaia could not verify your signed-in account." }), {
         status: 401,
         headers: { "content-type": "application/json" },
       })
     }
 
-    // Only the superadmin gets the dashboard Ngai. Everyone else gets the client one,
+    // Only the superadmin gets the dashboard Gaia. Everyone else gets the client one,
     // whatever surface the browser asked for.
     const portal = body.surface === "client_portal" || (role !== "superadmin")
     const basePrompt = portal ? PORTAL_PROMPT : DASHBOARD_PROMPT
@@ -1544,12 +1544,12 @@ export async function POST(request: Request) {
     const automation = body.automationContext
     const automationId = typeof automation?.id === "string" ? automation.id.trim().slice(0, 200) : ""
     const clean = (value: unknown, max: number) => typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : ""
-    // Open inside an automation: Ngai sets it up by asking, and saves each answer.
+    // Open inside an automation: Gaia sets it up by asking, and saves each answer.
     const automationInstruction = automationId
       ? `${invoiceInstruction}\n\nThis chat is open inside the automation "${clean(automation?.title, 200) || "Untitled automation"}" (projectId ${automationId}). An automation is routine work you carry out on your own, on a schedule or when the person presses Run. It has three settings: what to do (an instruction in plain words), what it works on (a content type, all items or selected ones) and when it runs. Set it up by asking one question at a time, in this order, skipping any that are already answered: "What should this automation do?", "What content should it use?", "How often should it run?". Keep every message to one or two short sentences. Save each answer with update_automation as soon as you have it. Content types: leads, customers, campaigns, products, projects, invoices, audiences, everything. The current setup includes the saved status. Saving settings does not enable a task. When the person requests a scheduled task, enable it with update_automation enabled=true once its settings are complete. Only claim it is enabled after the tool confirms enabled=true. If paused, stopped or not started, say so plainly. Never say it is running unless an actual run is in progress. Once all three are set, reply "Set up." and then one sentence saying when it runs, what it does and what it works on. Afterwards, change whatever the person asks with update_automation and reply "Updated." and one sentence saying what it now does. When a run will need something the app can't do, such as sending, paying, publishing or anything outside the app, say so plainly: runs only make drafts and changes inside the app. A user message that starts with "Settings change:" is a change they already made and saved in Settings; don't save it again.\n\nCurrent setup: ${clean(automation?.setup, 600) || "nothing set yet"}\n\n${clean(automation?.contentLabel, 60) || "Items"} it can work with (id: name):\n${(automation?.items ?? []).slice(0, 300).map((item) => `- ${clean(item.id, 200)}: ${clean(item.title, 120)}`).join("\n") || "none yet"}`
       : invoiceInstruction
     const scope = internalJob?.automation ?? null
-    // An Autopilot run: nobody is watching, so Ngai works to the end within the laws.
+    // An Autopilot run: nobody is watching, so Gaia works to the end within the laws.
     const runInstruction = scope
       ? `${automationInstruction}\n\nThis is an Autopilot run. Nobody is watching, so never ask questions or wait for answers: do the work, then reply with a short report of what you did. Use companyId ${scope.companyId} for everything.\n\n${lawsText(scope)}`
       : automationInstruction

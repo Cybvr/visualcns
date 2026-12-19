@@ -28,8 +28,8 @@ export interface BlogPost {
 export const blogPosts: BlogPost[] = [
   {
     slug: "stop-switching-apps-ask-ngai",
-    title: "You Switch Apps 1,200 Times a Day. Ngai Cuts That Down",
-    excerpt: "Most small business owners don't need more apps. They need more hands. Ngai is the helper inside VisualCNS that does the work for you.",
+    title: "You Switch Apps 1,200 Times a Day. Gaia Cuts That Down",
+    excerpt: "Most small business owners don't need more apps. They need more hands. Gaia is the helper inside VisualCNS that does the work for you.",
     categories: ["Product"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
@@ -37,7 +37,7 @@ export const blogPosts: BlogPost[] = [
     readTime: "2 min read",
     url: "/blog/stop-switching-apps-ask-ngai",
     image: "/blog/stop-switching-apps-ask-ngai.webp",
-    imageAlt: "Ngai drafting an invoice in chat",
+    imageAlt: "Gaia drafting an invoice in chat",
     body: [
       {
         paragraphs: [
@@ -47,7 +47,7 @@ export const blogPosts: BlogPost[] = [
       },
       {
         heading: "One place to ask",
-        paragraphs: ["Ngai is the helper built into VisualCNS. You ask in plain words and it does the work inside your account."],
+        paragraphs: ["Gaia is the helper built into VisualCNS. You ask in plain words and it does the work inside your account."],
         list: [
           "Draft an invoice for a client",
           "Find leads that fit your business",
@@ -56,14 +56,14 @@ export const blogPosts: BlogPost[] = [
         ],
       },
       {
-        paragraphs: ["No copy and paste between tools. You ask and it gets done. Meet Ngai on VisualCNS."],
+        paragraphs: ["No copy and paste between tools. You ask and it gets done. Meet Gaia on VisualCNS."],
       },
     ],
   },
   {
     slug: "hand-your-routine-work-to-autopilot",
     title: "Autopilot: Your Routine Work Done on Time",
-    excerpt: "The work that eats your week is the work you repeat every week. Autopilot hands it to Ngai and runs it on a schedule.",
+    excerpt: "The work that eats your week is the work you repeat every week. Autopilot hands it to Gaia and runs it on a schedule.",
     categories: ["Product"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
@@ -90,7 +90,7 @@ export const blogPosts: BlogPost[] = [
       },
       {
         paragraphs: [
-          "Pick a ready made task like welcome notes or a weekly summary or write your own. Ngai does the work on schedule and every run shows what it did. It drafts and suggests. You stay in charge of what gets sent.",
+          "Pick a ready made task like welcome notes or a weekly summary or write your own. Gaia does the work on schedule and every run shows what it did. It drafts and suggests. You stay in charge of what gets sent.",
           "Your routine work done on time. Now on VisualCNS.",
         ],
       },
@@ -273,7 +273,7 @@ export const blogPosts: BlogPost[] = [
     readTime: "2 min read",
     url: "/blog/email-outreach-still-works",
     image: "/blog/email-outreach-still-works.webp",
-    imageAlt: "An intro email drafted by Ngai",
+    imageAlt: "An intro email drafted by Gaia",
     body: [
       {
         paragraphs: [
@@ -285,7 +285,7 @@ export const blogPosts: BlogPost[] = [
         heading: "Outreach where your leads live",
         list: [
           "Write intro emails from the same place you found the lead",
-          "Let Ngai draft the first one in your voice",
+          "Let Gaia draft the first one in your voice",
           "See who you have contacted and who you have not",
         ],
         paragraphs: [],
@@ -349,7 +349,7 @@ export const blogPosts: BlogPost[] = [
         list: [
           "Plan your social posts for the week ahead",
           "Write your ads next to your posts",
-          "Let Ngai draft them so you only need to check and post",
+          "Let Gaia draft them so you only need to check and post",
         ],
         paragraphs: [],
       },
@@ -499,7 +499,7 @@ export const blogPosts: BlogPost[] = [
     readTime: "2 min read",
     url: "/blog/why-most-businesses-still-look-invisible-online",
     image: "/blog/why-most-businesses-still-look-invisible-online.webp",
-    imageAlt: "Ngai the capybara looking at a faded map pin through a magnifying glass",
+    imageAlt: "Gaia the capybara looking at a faded map pin through a magnifying glass",
     body: [
       {
         paragraphs: [
@@ -599,7 +599,7 @@ export const blogPosts: BlogPost[] = [
     readTime: "2 min read",
     url: "/blog/stop-letting-social-media-steal-your-week",
     image: "/blog/stop-letting-social-media-steal-your-week.webp",
-    imageAlt: "Ngai the capybara relaxing with a cup of tea beside a desk calendar",
+    imageAlt: "Gaia the capybara relaxing with a cup of tea beside a desk calendar",
     body: [
       {
         paragraphs: [
@@ -647,7 +647,7 @@ export const blogPosts: BlogPost[] = [
     readTime: "2 min read",
     url: "/blog/from-idea-to-live-website-without-a-designer",
     image: "/blog/from-idea-to-live-website-without-a-designer.webp",
-    imageAlt: "Ngai the capybara holding a laptop showing a simple web page",
+    imageAlt: "Gaia the capybara holding a laptop showing a simple web page",
     body: [
       {
         paragraphs: [

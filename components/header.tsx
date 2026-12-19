@@ -44,7 +44,7 @@ const trailingNavItems = [
 ]
 
 const helpNavItems = [
-  { name: "Ask Ngai", href: "/help", description: "Ask a question and get an answer." },
+  { name: "Ask Gaia", href: "/help", description: "Ask a question and get an answer." },
   { name: "FAQs", href: "/help?tab=faqs", description: "The questions we get most." },
   { name: "Guides", href: "/help?tab=resources", description: "Guides and templates to get started." },
   { name: "Growth", href: "/help?tab=workflows", description: "Workflows for growing your business." },

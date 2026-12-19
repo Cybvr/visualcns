@@ -118,7 +118,7 @@ export function InvoiceBuilder({ invoice, initialCompanyId, onSaved, onDeleted, 
   onDeleted?: (id: string) => void
   /** More buttons beside Share and Download, e.g. payment settings. */
   headerExtra?: ReactNode
-  /** The page already has a way back, e.g. Ngai's panel. */
+  /** The page already has a way back, e.g. Gaia's panel. */
   hideBack?: boolean
 }) {
   const router = useRouter()
@@ -617,7 +617,7 @@ export function InvoiceBuilder({ invoice, initialCompanyId, onSaved, onDeleted, 
           />
         }
         deleteAction={isEdit && invoice ? (
-          // Beside Ngai on desktop, Delete is in the title menu instead.
+          // Beside Gaia on desktop, Delete is in the title menu instead.
           <span className={cn("contents", flush && "lg:hidden")}>
             <EditorDeleteCard
               label="invoice"

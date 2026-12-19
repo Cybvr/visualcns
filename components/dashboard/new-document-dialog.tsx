@@ -141,7 +141,7 @@ export function NewDocumentDialog({
         shareEnabled: false,
       })
       onOpenChange(false)
-      // Opens beside Ngai, like every other document.
+      // Opens beside Gaia, like every other document.
       router.push(`/admin/documents?document=${encodeURIComponent(id)}`)
     } catch (createError) {
       console.error("Error creating document:", createError)

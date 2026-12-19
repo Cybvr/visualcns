@@ -1,4 +1,4 @@
-/** Versioned metadata for Ngai's operational surface.
+/** Versioned metadata for Gaia's operational surface.
  *
  * The executable tool handlers still live beside the domain code for now, but
  * every run records this manifest so prompt/tool changes can be evaluated and

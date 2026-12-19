@@ -62,7 +62,7 @@ export type AgentMessage = {
   note?: boolean
 }
 
-/** A document Ngai made, which opens beside the chat like an artifact. */
+/** A document Gaia made, which opens beside the chat like an artifact. */
 export type AgentArtifact = { kind: "document" | "invoice" | "contract"; id: string; title: string }
 
 export type AgentPlan = {
@@ -218,7 +218,7 @@ function validMentions(value: unknown): AgentMention[] {
     }))
 }
 
-/** `surface` picks which Ngai the server runs; context keeps a company-page chat focused on that company. */
+/** `surface` picks which Gaia the server runs; context keeps a company-page chat focused on that company. */
 export function AgentProvider({
   children,
   surface = "platform_dashboard",
@@ -229,7 +229,7 @@ export function AgentProvider({
   automationContext,
   initialConversationId,
 }: {
-  /** Open inside an automation, so Ngai sets that automation up. */
+  /** Open inside an automation, so Gaia sets that automation up. */
   automationContext?: AgentAutomationContext
   /** Opens this chat once the chats load, e.g. one carried over from the main chat. */
   initialConversationId?: string
@@ -250,7 +250,7 @@ export function AgentProvider({
   const [conversationsLoading, setConversationsLoading] = useState(true)
   const [activeConversationId, setActiveConversationId] = useState("")
   const [sending, setSending] = useState(false)
-  // The item open beside the shared chat (in the Ngai workspace). A provider made for one item passes it as a prop instead.
+  // The item open beside the shared chat (in the Gaia workspace). A provider made for one item passes it as a prop instead.
   const [itemContext, setItemContext] = useState<AgentChatContext | null>(null)
   const documentContext = useMemo(() => documentContextProp ?? (itemContext?.kind === "document" ? { id: itemContext.id, title: itemContext.title } : undefined), [documentContextProp, itemContext])
   const invoiceContext = useMemo(() => invoiceContextProp ?? (itemContext?.kind === "invoice" ? { id: itemContext.id, title: itemContext.title } : undefined), [invoiceContextProp, itemContext])
@@ -431,7 +431,7 @@ export function AgentProvider({
           if (!response.ok || !response.body) {
             const message =
               response.status === 503
-                ? "Ngai is not set up yet. Add an OpenAI API key to enable it."
+                ? "Gaia is not set up yet. Add an OpenAI API key to enable it."
                 : "Sorry, I could not respond just now. Please try again."
             const failed = [...history, { id: assistantId, role: "assistant" as const, content: message }]
             setMessages(failed)
