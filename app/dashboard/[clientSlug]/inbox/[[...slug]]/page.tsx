@@ -3,6 +3,7 @@
 import { useParams } from "next/navigation"
 
 import { useCompanyPage } from "@/components/company/company-page-context"
+import { CompanyComposePage } from "@/components/dashboard/email/company-compose-page"
 import { EmailWorkspace } from "@/components/dashboard/email/email-workspace"
 import type { EmailTab } from "@/components/dashboard/email/types"
 
@@ -18,6 +19,9 @@ export default function CompanyInboxPage() {
   const [folder = "sent", messageId] = Array.isArray(segment) ? segment : []
   const tab = folder === "sent" || folder === "inbox" || folder === "updates" ? "messages" : folder
   const companyPath = `/dashboard/${encodeURIComponent(company.slug || company.id)}`
+  const scope = { id: company.id, name: company.name, logoUrl: company.logoUrl, website: company.website, address: company.address, phone: company.phone }
+  if (folder === "compose") return <CompanyComposePage scope={scope} sentHref={`${companyPath}/inbox/sent`} />
+
   return (
     <EmailWorkspace
       initialTab={FOLDERS.includes(tab as EmailTab) ? (tab as EmailTab) : "messages"}

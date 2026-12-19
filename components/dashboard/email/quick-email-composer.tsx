@@ -75,7 +75,10 @@ export function QuickEmailComposer({
   onSent,
   onDraftSaved,
   onDraftTrashed,
+  inline = false,
 }: {
+  /** Shown in the page (the Compose page) instead of as a docked popup. */
+  inline?: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
   /** Who it goes to. Empty lets the sender type the addresses. */
@@ -604,6 +607,7 @@ export function QuickEmailComposer({
     <EmailComposer
       composeOpen={open}
       fullPage={false}
+      inline={inline}
       composeMinimized={composeMinimized}
       setComposeMinimized={setComposeMinimized}
       closeCompose={close}

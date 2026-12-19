@@ -63,6 +63,8 @@ export type EmailComposerProps = {
   composeOpen: boolean
   /** Drafts open as a full page; new-mail compose stays a docked popup. */
   fullPage: boolean
+  /** The Compose page: sits in the page itself, with no popup header. */
+  inline?: boolean
   composeMinimized: boolean
   setComposeMinimized: (value: boolean | ((current: boolean) => boolean)) => void
   closeCompose: () => void
@@ -121,6 +123,7 @@ export type EmailComposerProps = {
 export function EmailComposer({
   composeOpen,
   fullPage,
+  inline = false,
   composeMinimized,
   setComposeMinimized,
   closeCompose,
@@ -260,11 +263,13 @@ export function EmailComposer({
 
   return (
     <>
-      <div className={fullPage ? "fixed inset-0 z-40 flex" : "fixed inset-x-0 bottom-0 z-40 flex justify-center sm:inset-x-auto sm:right-6 sm:justify-end"}>
-        <div className={fullPage
+      <div className={inline ? "flex w-full" : fullPage ? "fixed inset-0 z-40 flex" : "fixed inset-x-0 bottom-0 z-40 flex justify-center sm:inset-x-auto sm:right-6 sm:justify-end"}>
+        <div className={inline
+          ? "flex h-[calc(100svh-9rem)] min-h-[28rem] w-full flex-col overflow-hidden rounded-md border border-border bg-card"
+          : fullPage
           ? "flex h-full w-full flex-col overflow-hidden bg-background"
           : cn("flex w-full flex-col overflow-hidden border border-border bg-card shadow-2xl sm:w-[512px] sm:max-w-[calc(100vw-3rem)] sm:rounded-t-xl", composeMinimized ? "h-auto" : "h-[100svh] sm:h-[560px] sm:max-h-[calc(100svh-2rem)]")}>
-          {fullPage ? (
+          {inline ? null : fullPage ? (
             /* Drafts: a full-page surface with a back arrow — not a popup. */
             <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-3 py-2.5 text-foreground">
               <button type="button" onClick={closeCompose} aria-label="Back" className="-ml-1 flex size-8 shrink-0 items-center justify-center rounded outline-none transition-colors hover:bg-muted"><ArrowLeft className="size-5" aria-hidden="true" /></button>
@@ -298,7 +303,7 @@ export function EmailComposer({
             </div>
           )}
 
-          {(fullPage || !composeMinimized) && (
+          {(fullPage || inline || !composeMinimized) && (
             <form
               id="email-compose-form"
               autoComplete="off"
