@@ -262,7 +262,7 @@ function MarketingFlow() {
                   <span
                     className={cn(
                       "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-                      isDone ? "bg-foreground text-background" : isFailed ? "bg-destructive/15 text-destructive" : "bg-muted text-muted-foreground",
+                      isDone || isRunning ? "bg-primary text-primary-foreground" : isFailed ? "bg-destructive/15 text-destructive" : "bg-muted text-muted-foreground",
                     )}
                     aria-hidden="true"
                   >

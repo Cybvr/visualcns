@@ -97,8 +97,8 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
 
   const tabs: { key: ResultTab; label: string; count: number }[] = [
     { key: "emails", label: "Emails", count: emails.length },
-    { key: "social", label: "Social", count: posts.length },
-    { key: "ads", label: "Ads", count: ads.length },
+    { key: "social", label: "Post drafts", count: posts.length },
+    { key: "ads", label: "Ad drafts", count: ads.length },
     { key: "customers", label: "Leads", count: leads.length },
     { key: "audiences", label: "Audiences", count: audiences.length },
     { key: "competitors", label: "Competitors", count: competitors.length },
