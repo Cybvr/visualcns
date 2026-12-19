@@ -45,11 +45,12 @@ function OrganisationSettings({ company, onSave }: { company: Partial<FormValues
   const initial = Object.fromEntries(FORM_FIELDS.map((field) => [field, company[field] ?? ""])) as FormValues
   const [values, setValues] = useState(initial)
   const [logoUrl, setLogoUrl] = useState(company.logoUrl ?? "")
+  const [name, setName] = useState(company.name ?? "")
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
   const logoInput = useRef<HTMLInputElement>(null)
-  const initialKey = JSON.stringify({ initial, logo: company.logoUrl ?? "" })
-  const dirty = FORM_FIELDS.some((field) => values[field].trim() !== initial[field]) || logoUrl !== (company.logoUrl ?? "")
+  const initialKey = JSON.stringify({ initial, logo: company.logoUrl ?? "", name: company.name ?? "" })
+  const dirty = FORM_FIELDS.some((field) => values[field].trim() !== initial[field]) || logoUrl !== (company.logoUrl ?? "") || name.trim() !== (company.name ?? "")
   const editable = Boolean(onSave)
 
   // Takes in changes saved elsewhere, as long as nothing is being typed here.
@@ -57,6 +58,7 @@ function OrganisationSettings({ company, onSave }: { company: Partial<FormValues
     if (dirty) return
     setValues(initial)
     setLogoUrl(company.logoUrl ?? "")
+    setName(company.name ?? "")
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialKey])
 
@@ -92,6 +94,7 @@ function OrganisationSettings({ company, onSave }: { company: Partial<FormValues
       if (next !== initial[name]) patch[name] = next
     }
     if (logoUrl !== (company.logoUrl ?? "")) patch.logoUrl = logoUrl
+    if (name.trim() && name.trim() !== (company.name ?? "")) patch.name = name.trim()
     setSaving(true)
     try {
       await onSave(patch)
@@ -110,13 +113,17 @@ function OrganisationSettings({ company, onSave }: { company: Partial<FormValues
         square
         image={logoUrl}
         fallback={company.name || "C"}
-        caption={company.name}
         buttonLabel={editable ? (logoUrl ? "Edit logo" : "Add logo") : undefined}
         onPick={editable ? () => logoInput.current?.click() : undefined}
         busy={uploading}
       />
 
       <SettingsCardGroup id="company-settings-about" title="About">
+        <SettingsRow label="Name" htmlFor={editable ? id("name") : undefined}>
+          {editable
+            ? <input id={id("name")} value={name} onChange={(event) => setName(event.target.value)} placeholder="Company name" className={settingsInputClass} />
+            : <SettingsValue>{name}</SettingsValue>}
+        </SettingsRow>
         <SettingsRow label="Description" htmlFor={editable ? id("description") : undefined} align="start">
           {editable
             ? <textarea id={id("description")} value={values.description} onChange={(event) => set("description")(event.target.value)} placeholder="What the company does" rows={3} className={cn(settingsInputClass, "h-auto resize-none py-2 leading-6")} />
@@ -132,7 +139,7 @@ function OrganisationSettings({ company, onSave }: { company: Partial<FormValues
         <SettingsRow label="Size" htmlFor={editable ? id("companySize") : undefined}>
           {editable ? (
             <Select value={values.companySize} onValueChange={set("companySize")}>
-              <SelectTrigger id={id("companySize")} className="h-10 w-full border-0 px-0 text-base shadow-none focus-visible:ring-0"><SelectValue placeholder="Choose size" /></SelectTrigger>
+              <SelectTrigger id={id("companySize")} className="h-10 w-full border-0 px-0 text-sm shadow-none focus-visible:ring-0"><SelectValue placeholder="Choose size" /></SelectTrigger>
               <SelectContent>{COMPANY_SIZES.map((size) => <SelectItem key={size} value={size}>{size} employees</SelectItem>)}</SelectContent>
             </Select>
           ) : <SettingsValue>{values.companySize ? `${values.companySize} employees` : ""}</SettingsValue>}

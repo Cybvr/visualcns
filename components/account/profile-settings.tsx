@@ -27,7 +27,7 @@ const cardClass = "overflow-hidden rounded-3xl border border-border bg-card"
 export function Row({ id, label, children }: { id: string; label: string; children: ReactNode }) {
   return (
     // Size set on the row: the dashboard-body rule makes label and input inherit theirs.
-    <div className="flex min-h-14 items-center gap-3 border-b border-border px-4 text-base last:border-b-0">
+    <div className="flex min-h-12 items-center gap-3 border-b border-border px-4 text-sm last:border-b-0">
       <label htmlFor={id} className="w-24 shrink-0 text-muted-foreground">
         {label}
       </label>
@@ -120,13 +120,13 @@ export function ProfileSettings({ showBackLink = true, embedded = false }: { sho
             <img src={photoURL} alt="" referrerPolicy="no-referrer" className="size-full object-cover" />
           ) : initial}
         </span>
-        {email && <p className="mt-4 text-base text-muted-foreground">{email}</p>}
+        {email && <p className="mt-4 text-sm text-muted-foreground">{email}</p>}
         <input ref={photoInput} type="file" accept="image/*" className="hidden" onChange={(event) => void choosePhoto(event.target.files?.[0])} />
         <button
           type="button"
           disabled={uploading}
           onClick={() => photoInput.current?.click()}
-          className="mt-3 inline-flex h-11 items-center gap-2 rounded-full bg-muted px-5 text-base font-medium text-foreground outline-none transition-colors hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+          className="mt-3 inline-flex h-9 items-center gap-2 rounded-full bg-muted px-5 text-sm font-medium text-foreground outline-none transition-colors hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
         >
           {uploading && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
           {photoURL ? "Edit photo" : "Add photo"}
@@ -141,7 +141,7 @@ export function ProfileSettings({ showBackLink = true, embedded = false }: { sho
         </div>
 
         <section aria-labelledby="profile-contact-heading">
-          <h2 id="profile-contact-heading" className="px-4 pb-2 text-base text-foreground">Contact</h2>
+          <h2 id="profile-contact-heading" className="px-4 pb-2 text-sm text-foreground">Contact</h2>
           <div className={cardClass}>
             {CONTACT_FIELDS.map((field) => (
               <Row key={field.key} id={`contact-${field.key}`} label={field.label}>
@@ -159,7 +159,7 @@ export function ProfileSettings({ showBackLink = true, embedded = false }: { sho
         </section>
 
         <div className="flex flex-col gap-2">
-          <Button type="submit" disabled={saving || uploading} className="h-12 w-full rounded-full text-base">
+          <Button type="submit" disabled={saving || uploading} className="h-11 w-full rounded-full text-sm">
             {saving && <Loader2 className="mr-2 size-4 animate-spin" />}
             Save changes
           </Button>
