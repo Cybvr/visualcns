@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react"
 import Link from "next/link"
-import { ChartNoAxesColumn, FileText, Gauge, Layers, PanelTop, Star } from "lucide-react"
+import { ChartNoAxesColumn, ChevronRight, FileText, Gauge, Layers, PanelTop, Star } from "lucide-react"
 import { toast } from "sonner"
 
 import { BrandLockup } from "@/components/brand-lockup"
@@ -14,6 +14,26 @@ import { rangeText, ReportMetrics, type Report } from "./report-ui"
 
 export const DEFAULT_REPORT_TITLE = "Marketing Report"
 
+function ReportDashboardLink() {
+  const { sectionHref } = useCompanyPage()
+  return (
+    <Link href={sectionHref("analytics")} data-report-link className="surface-title inline-flex items-center gap-1 hover:underline">
+      View dashboard in Gaia <ChevronRight className="size-4" aria-hidden="true" />
+    </Link>
+  )
+}
+
+function ReportFooterLinks() {
+  const { sectionHref } = useCompanyPage()
+  return (
+    <nav aria-label="Report links" className="surface-body flex flex-wrap justify-center gap-x-8 gap-y-2 border-t border-border py-4">
+      <Link href={sectionHref("analytics")} data-report-link className="hover:underline">View dashboard</Link>
+      <Link href="https://visualcns.com" data-report-link className="hover:underline">visualcns.com</Link>
+      <Link href="https://visualcns.com/privacy" data-report-link className="hover:underline">Privacy Policy</Link>
+    </nav>
+  )
+}
+
 function EmailReportsFooter({ href }: { href: string }) {
   return (
     <aside className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-xl bg-primary/10 px-4 py-3 text-foreground">
@@ -23,7 +43,7 @@ function EmailReportsFooter({ href }: { href: string }) {
         <p className="surface-body">See key trends and performance in one summary.</p>
       </div>
       <Button asChild className="justify-self-start rounded-full bg-primary text-primary-foreground hover:bg-primary/90">
-        <Link href={href} data-report-email-link>Set up email reports</Link>
+        <Link href={href} data-report-link>Set up email reports</Link>
       </Button>
     </aside>
   )
@@ -80,12 +100,11 @@ export function useReportExport({ report, site, title }: { report: Report | null
         const pdf = new jsPDF({ unit: "pt", format: [width, height], orientation: height > width ? "portrait" : "landscape" })
         pdf.setProperties({ title, author: "VisualCNS" })
         pdf.addImage(dataUrl, "JPEG", 0, 0, width, height)
-        const link = node.querySelector<HTMLAnchorElement>("[data-report-email-link]")
-        if (link) {
-          const frame = node.getBoundingClientRect()
+        const frame = node.getBoundingClientRect()
+        const scaleX = width / frame.width
+        const scaleY = height / frame.height
+        for (const link of node.querySelectorAll<HTMLAnchorElement>("[data-report-link]")) {
           const bounds = link.getBoundingClientRect()
-          const scaleX = width / frame.width
-          const scaleY = height / frame.height
           pdf.link((bounds.left - frame.left) * scaleX, (bounds.top - frame.top) * scaleY, bounds.width * scaleX, bounds.height * scaleY, { url: link.href })
         }
         pdf.save(`${fileName}.pdf`)
@@ -115,9 +134,11 @@ export function useReportExport({ report, site, title }: { report: Report | null
         <div ref={exportRef} className="light-surface w-[800px] space-y-4 bg-muted/40 p-8">
           <div className="border-b border-border pb-4">
             <ReportMasthead title={title} period={rangeText(report.startDate, report.endDate)} site={site} />
+            <div className="mt-3 flex justify-end"><ReportDashboardLink /></div>
           </div>
           <ReportMetrics report={report} />
           <EmailReportsFooter href={emailReportsHref} />
+          <ReportFooterLinks />
         </div>
       </div>,
   }
@@ -181,10 +202,14 @@ export function ReportExportPreview({ open, onOpenChange, report, title, site, e
           <div ref={setSheet} className="absolute inset-x-0 top-0 w-[800px] origin-top-left space-y-4 p-8" style={{ transform: `scale(${size.scale})` }}>
           <header className="space-y-3 border-b border-border pb-3">
             <ReportMasthead title={title} period={period} site={site} />
-            <ReportSectionLinks sectionId={sectionId} />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <ReportSectionLinks sectionId={sectionId} />
+              <ReportDashboardLink />
+            </div>
           </header>
           <ReportMetrics report={report} sectionId={sectionId} />
           <EmailReportsFooter href={emailReportsHref} />
+          <ReportFooterLinks />
           </div>
           </div>
         </div>
