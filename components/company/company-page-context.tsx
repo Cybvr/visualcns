@@ -259,7 +259,9 @@ export function CompanyPageProvider({
         : mode === "routes" && requested === "notifications"
             ? "activity"
             : requested
-  const section: CompanySectionKey = sections.some((s) => s.key === requestedSection)
+  const section: CompanySectionKey = mode === "tabs" && isAdmin && requested === "settings"
+    ? "about"
+    : sections.some((s) => s.key === requestedSection)
     ? (requestedSection as CompanySectionKey)
     : mode === "routes" ? "about" : searchParams.get("automation") || searchParams.get("campaign") ? "projects" : "activity"
 

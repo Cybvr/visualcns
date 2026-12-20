@@ -47,7 +47,7 @@ function CompanyTrial({ companyId }: { companyId: string }) {
   }
 
   return (
-    <section className="space-y-3 rounded-2xl border border-border p-4">
+    <section id="company-trial-access" className="scroll-mt-6 space-y-3 rounded-2xl border border-border p-4">
       <h2 className="font-medium">Trial access</h2>
       {trialEnd && <p className="text-muted-foreground">Trial end date {new Date(trialEnd).toLocaleDateString()}</p>}
       <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); void addDays() }}>
@@ -260,8 +260,8 @@ export function CompanyProfileSettings({ extra }: { extra?: ReactNode } = {}) {
             />
           </label>
         </div>
-        {extra}
         {isAdmin && organization && <CompanyTrial key={workspaceId} companyId={workspaceId} />}
+        {extra}
       </section>
 
       {/* Pinned to the bottom of the screen for the whole page, not just this section. */}

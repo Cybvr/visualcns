@@ -84,6 +84,7 @@ function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean
   // `admin` is rebuilt on every render, so the header actions depend on its
   // share path instead. Depending on the object caused a render loop.
   const sharePath = admin?.sharePath
+  const trialAccessHref = admin ? `${sectionHref("about")}#company-trial-access` : ""
   const onDeleteClient = admin?.onDeleteClient
   const [pendingDelete, setPendingDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -123,6 +124,11 @@ function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
+            {trialAccessHref && (
+              <DropdownMenuItem asChild>
+                <Link href={trialAccessHref}>Trial access</Link>
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem asChild>
               <Link href={buildEmailComposeHref({
                 companyId: company.id,
@@ -155,7 +161,7 @@ function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean
         </DropdownMenu>
       </div>
     )
-  }, [sharePath, company.id, company.name, recipientEmail, recipientName, canDelete])
+  }, [sharePath, trialAccessHref, company.id, company.name, recipientEmail, recipientName, canDelete])
 
   // With the tabs row on the page, the menu lives there only, and the top bar drops its search on phones.
   usePageHeaderActions(withGaia ? null : headerActions)
