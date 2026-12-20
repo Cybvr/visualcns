@@ -2,10 +2,8 @@ import { FieldValue, Timestamp } from "firebase-admin/firestore"
 import { NextResponse } from "next/server"
 
 import { adminServices } from "@/lib/firebase-admin"
-import { GRACE_DAYS } from "@/lib/subscription"
 
 export const runtime = "nodejs"
-const DAY_MS = 24 * 60 * 60 * 1000
 
 export async function POST(request: Request) {
   try {
@@ -18,31 +16,27 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Admin access required." }, { status: 403 })
     }
 
-    const { companyId, days } = (await request.json().catch(() => null)) ?? {}
-    if (typeof companyId !== "string" || !companyId.trim() || companyId.includes("/") || !Number.isInteger(days) || days < 1 || days > 365) {
-      return NextResponse.json({ error: "Choose a company and enter 1–365 whole days." }, { status: 400 })
+    const { companyId, endDate } = (await request.json().catch(() => null)) ?? {}
+    if (typeof companyId !== "string" || !companyId.trim() || companyId.includes("/") || !Number.isSafeInteger(endDate) || endDate <= Date.now() || endDate > 253402300799999) {
+      return NextResponse.json({ error: "Choose a company and a future trial end date." }, { status: 400 })
     }
     const company = db.collection("organizations").doc(companyId)
     const billing = db.collection("visitorBilling").doc(companyId)
     const trialEndsAt = await db.runTransaction(async (tx) => {
       if (!(await tx.get(company)).exists) return null
       const current = (await tx.get(billing)).data()
-      const now = Date.now()
-      const paidUntil = current?.paidUntil?.toMillis() ?? 0
-      const paidAccessEndsAt = paidUntil ? paidUntil + GRACE_DAYS * DAY_MS : 0
-      const endsAt = Math.max(now, paidAccessEndsAt, current?.trialEndsAt?.toMillis() ?? 0) + days * DAY_MS
       tx.set(billing, {
         companyId,
-        trialEndsAt: Timestamp.fromMillis(endsAt),
+        trialEndsAt: Timestamp.fromMillis(endDate),
         updatedAt: FieldValue.serverTimestamp(),
         ...(!current ? { status: "trialing", paidUntil: null, createdAt: FieldValue.serverTimestamp() } : {}),
       }, { merge: true })
-      return endsAt
+      return endDate
     })
     if (trialEndsAt === null) return NextResponse.json({ error: "Company not found." }, { status: 404 })
     return NextResponse.json({ trialEndsAt })
   } catch (error) {
-    console.error("Could not extend company trial", error)
-    return NextResponse.json({ error: "Could not add trial days. Please try again." }, { status: 500 })
+    console.error("Could not update company trial", error)
+    return NextResponse.json({ error: "Could not save the trial end date. Please try again." }, { status: 500 })
   }
 }

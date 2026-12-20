@@ -188,6 +188,7 @@ export function CompanyPageProvider({
         ...(home ? [{ ...home, label: "Home", icon: House }] : []),
         ...visible
           .filter((item) => !["activity", "about", "assets", "billings", "customers", "visitors", "security-home", "social", "analytics", "marketing-reports", "projects", "tasks", "invoices", "products", "bookings"].includes(item.key))
+          .filter((item) => !isAdmin || !["creators", "email", "business", "documents"].includes(item.key))
           .map((item) => item.key === "documents" ? { ...item, label: "Artifacts", icon: FolderOpen } : item),
       ]
     }
@@ -233,7 +234,7 @@ export function CompanyPageProvider({
       activity && { ...activity, label: "Notifications", icon: Bell },
     ]
     return order.filter((item): item is NonNullable<typeof item> => Boolean(item))
-  }, [canSeeVisitors, mode])
+  }, [canSeeVisitors, isAdmin, mode])
 
   // Company pages live at /dashboard/{company}/{section}; the admin tab view keeps the bare path.
   const segments = pathname.split("/").filter(Boolean)

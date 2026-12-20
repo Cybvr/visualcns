@@ -4,64 +4,14 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Camera, Copy, Eye, ImageIcon, Loader2, Share } from "lucide-react"
 import { toast } from "sonner"
 
-import { useAuth } from "@/components/auth-provider"
-import { useSubscription } from "@/components/company/company-plan"
 import { useCompany } from "@/components/dashboard/company-context"
 import { ShareDialog } from "@/components/dashboard/share-dialog"
 import { uploadToCloudinary } from "@/components/image-dropzone"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { updateOrganization, uniqueOrganizationSlug } from "@/lib/organizations"
 import { updateUser } from "@/lib/users"
 import { cn } from "@/lib/utils"
 
 const DOMAIN = "visualcns.com/"
-
-function CompanyTrial({ companyId }: { companyId: string }) {
-  const { user } = useAuth()
-  const billing = useSubscription(companyId)
-  const [days, setDays] = useState("")
-  const [saving, setSaving] = useState(false)
-  const trialEnd = billing?.trialEndsAt?.toMillis()
-  const dayCount = Number(days)
-
-  async function addDays() {
-    if (!user || saving || !Number.isInteger(dayCount) || dayCount < 1 || dayCount > 365) return
-    setSaving(true)
-    try {
-      const token = await user.getIdToken()
-      const response = await fetch("/api/admin/company-trial", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ companyId, days: dayCount }),
-      })
-      const result = await response.json()
-      if (!response.ok) throw new Error(result.error || "Could not add trial days.")
-      toast.success(`Trial access ends ${new Date(result.trialEndsAt).toLocaleDateString()}.`)
-      setDays("")
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not add trial days.")
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  return (
-    <section id="company-trial-access" className="scroll-mt-6 space-y-3 rounded-2xl border border-border p-4">
-      <h2 className="font-medium">Trial access</h2>
-      {trialEnd && <p className="text-muted-foreground">Trial end date {new Date(trialEnd).toLocaleDateString()}</p>}
-      <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); void addDays() }}>
-        <label className="space-y-1">
-          <span>Days to add</span>
-          <Input type="number" min={1} max={365} step={1} value={days} onChange={(event) => setDays(event.target.value)} required />
-        </label>
-        <Button type="submit" disabled={saving || !user || !Number.isInteger(dayCount) || dayCount < 1 || dayCount > 365}>
-          {saving ? "Adding…" : "Add trial days"}
-        </Button>
-      </form>
-    </section>
-  )
-}
 
 function GroupLabel({ children }: { children: ReactNode }) {
   return <h2 className="px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{children}</h2>
@@ -87,7 +37,6 @@ function ActionButton({ label, icon, onClick, primary = false }: { label: string
  */
 export function CompanyProfileSettings({ extra }: { extra?: ReactNode } = {}) {
   const { client, organization, workspaceId, reload } = useCompany()
-  const { isAdmin } = useAuth()
   const savedName = organization?.name || client.company || ""
   const savedSlug = organization?.slug ?? ""
   const savedDescription = organization?.description ?? ""
@@ -260,7 +209,6 @@ export function CompanyProfileSettings({ extra }: { extra?: ReactNode } = {}) {
             />
           </label>
         </div>
-        {isAdmin && organization && <CompanyTrial key={workspaceId} companyId={workspaceId} />}
         {extra}
       </section>
 

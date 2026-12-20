@@ -62,17 +62,18 @@ function HomeActivitySection() {
     about={companyAbout(company)}
     pluginsHref={`/dashboard/${encodeURIComponent(company.slug || company.id)}/plugins`}
     onSaveAbout={admin?.onUpdateCompany}
+    showListingActivity={!admin}
   /> : null
   // On the routed company dashboard the card sits on Home itself (app/dashboard/[clientSlug]/page.tsx).
   if (mode !== "tabs") return <NotificationsPage />
   return (
     <SectionCards>
-      <div className="mx-auto mt-2 min-w-0 max-w-xl pb-28">
+      <div className={admin ? "mx-auto mt-2 min-w-0 max-w-xl" : "mx-auto mt-2 min-w-0 max-w-xl pb-28"}>
         {/* The company's details are edited from the listing's About; the full forms stay in Account. */}
-        {google ? <div className="mb-10">{google}</div> : <AboutSection singleColumn />}
-        <div className="mt-10">
+        {google ? <div className={admin ? undefined : "mb-10"}>{google}</div> : <AboutSection singleColumn />}
+        {!admin && <div className="mt-10">
           <TeamSection />
-        </div>
+        </div>}
       </div>
     </SectionCards>
   )
@@ -80,17 +81,17 @@ function HomeActivitySection() {
 
 /** About, called Account on the dashboard, with the team under it. The plan lives on Billings. */
 function SettingsSection() {
-  const { mode } = useCompanyPage()
+  const { mode, admin } = useCompanyPage()
   if (mode === "tabs") {
     return (
-      <CompanySettingsLayout includeTeam>
+      <CompanySettingsLayout includeTeam={!admin}>
         <div className="min-w-0 max-w-xl">
           <AboutSection singleColumn />
-          <div className="relative mt-10">
+          {!admin && <div className="relative mt-10">
             <SettingsGroup id="company-settings-team" title="Team">
               <TeamSection />
             </SettingsGroup>
-          </div>
+          </div>}
         </div>
       </CompanySettingsLayout>
     )
@@ -167,8 +168,9 @@ const SECTION_COMPONENTS: Record<CompanySectionKey, ComponentType> = {
  * for someone outside the company) shows Projects instead.
  */
 export function CompanySection({ section }: { section: CompanySectionKey }) {
-  const { sections } = useCompanyPage()
-  const key = sections.some((s) => s.key === section) ? section : (sections[0]?.key ?? "projects")
+  const { sections, mode, admin } = useCompanyPage()
+  const canOpenSettings = mode === "tabs" && Boolean(admin) && section === "about"
+  const key = canOpenSettings || sections.some((s) => s.key === section) ? section : (sections[0]?.key ?? "projects")
   const Section = SECTION_COMPONENTS[key]
   return <Section />
 }

@@ -3,11 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { ArrowLeft, ExternalLink, Mail, MoreHorizontal, Trash2 } from "lucide-react"
+import { ArrowLeft, Mail, MoreHorizontal, Trash2 } from "lucide-react"
 
-import { Gaia } from "@/components/agent/ngai"
 import { ArtifactTitleMenu } from "@/components/agent/artifact-title-menu"
 import { ShareDialog } from "@/components/dashboard/share-dialog"
+import { CompanyTrial } from "@/components/dashboard/company-trial"
 import { deleteOrganization } from "@/lib/organizations"
 import { Button } from "@/components/ui/button"
 import {
@@ -74,9 +74,8 @@ function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean
   // The dashboard sidebar stays as it is; the company's sections are tabs above its content.
   const router = useRouter()
   const goBack = () => (latest.current.onBack ? latest.current.onBack() : router.push("/admin/companies"))
-  // VisualCNS gets Gaia beside the company, like an open document or invoice, so the dashboard header steps aside.
-  const withGaia = !embedded && Boolean(admin)
-  useHideHeader(withGaia)
+  const standaloneAdmin = !embedded && Boolean(admin)
+  useHideHeader(standaloneAdmin)
   const [sharing, setSharing] = useState(false)
 
   const primaryContact = people.find((person) => person.adminUser?.uid === company.primaryContactId)
@@ -84,7 +83,6 @@ function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean
   // `admin` is rebuilt on every render, so the header actions depend on its
   // share path instead. Depending on the object caused a render loop.
   const sharePath = admin?.sharePath
-  const trialAccessHref = admin ? `${sectionHref("about")}#company-trial-access` : ""
   const onDeleteClient = admin?.onDeleteClient
   const [pendingDelete, setPendingDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -112,23 +110,21 @@ function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean
     if (!sharePath) return null
     return (
       <div className="flex items-center gap-2">
+        <Button asChild variant="outline" size="sm" className="whitespace-nowrap">
+          <Link href={sharePath} target="_blank" rel="noreferrer">View Page</Link>
+        </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
               type="button"
               aria-label="More actions"
               title="More actions"
-              className="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-muted text-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             >
               <MoreHorizontal className="size-5" aria-hidden="true" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
-            {trialAccessHref && (
-              <DropdownMenuItem asChild>
-                <Link href={trialAccessHref}>Trial access</Link>
-              </DropdownMenuItem>
-            )}
             <DropdownMenuItem asChild>
               <Link href={buildEmailComposeHref({
                 companyId: company.id,
@@ -139,13 +135,7 @@ function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean
                 ctaUrl: sharePath,
               })}>
                 <Mail className="size-4" aria-hidden="true" />
-                Email
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link href={sharePath} target="_blank" rel="noreferrer">
-                <ExternalLink className="size-4" aria-hidden="true" />
-                Open page
+                Send Email
               </Link>
             </DropdownMenuItem>
             {canDelete && (
@@ -161,17 +151,24 @@ function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean
         </DropdownMenu>
       </div>
     )
-  }, [sharePath, trialAccessHref, company.id, company.name, recipientEmail, recipientName, canDelete])
+  }, [sharePath, company.id, company.name, recipientEmail, recipientName, canDelete])
 
   // With the tabs row on the page, the menu lives there only, and the top bar drops its search on phones.
-  usePageHeaderActions(withGaia ? null : headerActions)
+  usePageHeaderActions(standaloneAdmin ? null : headerActions)
   const { setReplacesMobileDefaults } = usePageHeaderOverride()
   useEffect(() => {
-    if (!withGaia) return
+    if (!standaloneAdmin) return
     setReplacesMobileDefaults(true)
     return () => setReplacesMobileDefaults(false)
-  }, [withGaia, setReplacesMobileDefaults])
+  }, [standaloneAdmin, setReplacesMobileDefaults])
   useClientOpen(Boolean(sharePath))
+
+  const trialAccess = sharePath && (
+    <section className="mx-auto mt-6 max-w-xl space-y-3">
+      <h2 className="font-medium">Plan and trial</h2>
+      <CompanyTrial key={company.id} companyId={company.id} />
+    </section>
+  )
 
   const deleteDialog = canDelete ? (
     <AlertDialog open={pendingDelete} onOpenChange={(open) => { if (!open && !deleting) { setPendingDelete(false); setDeleteError(null) } }}>
@@ -202,39 +199,30 @@ function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean
   ) : null
 
   const publicHref = `/dashboard/${encodeURIComponent(company.slug || company.id)}`
-  if (withGaia) {
+  if (standaloneAdmin) {
     return (
-      // Gaia first, the company beside it, filling the dashboard card; each side scrolls on its own.
-      <main className="w-full lg:grid lg:h-full lg:min-h-0 lg:flex-1 lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
-        <aside className="hidden min-h-0 overflow-hidden border-r border-border lg:flex lg:flex-col">
-          <Gaia
-            scope={{ kind: "company" }}
-            layout="panel"
-            className="bg-transparent"
-            heading={<>
-              <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0" onClick={goBack} aria-label="Back to Companies"><ArrowLeft className="size-4" aria-hidden="true" /></Button>
-              <ArtifactTitleMenu
-                title={company.name}
-                noun="company"
-                onRename={admin ? (name) => admin.onUpdateCompany({ name }) : undefined}
-                onShare={() => setSharing(true)}
-                onDelete={async () => { await deleteOrganization(company.id); goBack() }}
-                deleteDescription={`${company.name} and its page will be removed for good. Its automations, invoices and documents are not deleted. This cannot be undone.`}
-              />
-              <Link href={publicHref} target="_blank" rel="noreferrer" aria-label={`Open ${company.name}'s page`} title="Open company page" className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"><ExternalLink className="size-4" aria-hidden="true" /></Link>
-            </>}
+      <main className="flex w-full min-w-0 flex-col lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
+        <header className="hidden shrink-0 items-center gap-2 border-b border-border px-6 py-2 lg:flex">
+          <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0" onClick={goBack} aria-label="Back to Companies"><ArrowLeft className="size-4" aria-hidden="true" /></Button>
+          <ArtifactTitleMenu
+            title={company.name}
+            noun="company"
+            onRename={admin ? (name) => admin.onUpdateCompany({ name }) : undefined}
+            onShare={() => setSharing(true)}
+            onDelete={async () => { await deleteOrganization(company.id); goBack() }}
+            deleteDescription={`${company.name} and its page will be removed for good. Its automations, invoices and documents are not deleted. This cannot be undone.`}
           />
+          <div className="ml-auto">{headerActions}</div>
           <ShareDialog showTrigger={false} open={sharing} onOpenChange={setSharing} path={publicHref} title={company.name} />
-        </aside>
-        <section className="flex min-w-0 flex-col lg:min-h-0">
-          {/* The company's tabs as rounded pills with the menu beside them. */}
-          <div className={cn("sticky top-0 z-30 flex shrink-0 items-center gap-2 bg-background px-4 py-3 print:hidden sm:px-6", campaignOpen && "max-sm:hidden")}>
+        </header>
+        <section className="flex min-w-0 flex-1 flex-col lg:min-h-0">
+          <div className={cn("sticky top-0 z-30 flex shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-4 py-2 print:hidden sm:px-6 lg:hidden", campaignOpen && "max-sm:hidden")}>
             <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0 max-md:hidden lg:hidden" onClick={goBack} aria-label="Back to Companies"><ArrowLeft className="size-4" aria-hidden="true" /></Button>
-            <SectionNav pill sections={sections} active={section} href={sectionHref} phoneVisible={3} className="min-w-0 flex-1" />
-            {headerActions}
+            <div className="ml-auto">{headerActions}</div>
           </div>
           <div className="min-w-0 flex-1 px-4 pb-16 sm:px-6 lg:overflow-y-auto">
             <CompanySection section={section} />
+            {trialAccess}
           </div>
         </section>
         {deleteDialog}
@@ -264,6 +252,7 @@ function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean
 
       {admin && !embedded && <div className="h-[calc(4.5rem+env(safe-area-inset-bottom))] md:hidden" aria-hidden="true" />}
       {deleteDialog}
+      {trialAccess}
     </main>
   )
 }

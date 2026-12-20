@@ -45,7 +45,7 @@ function DashboardMobileFooterNav({ unreadEmailCount }: { unreadEmailCount: numb
     { key: "new", label: "New", icon: Plus, href: "/admin", isActive: pathname === "/admin" },
     { key: "email", label: "Emails", icon: FiMail, href: "/admin/email/inbox", isActive: pathname.startsWith("/admin/email"), badge: unreadEmailCount },
     { key: "artifacts", label: "Artifacts", icon: FolderOpen, href: "/admin/artifacts", isActive: ["artifacts", "drive", "documents", "notes", "invoices"].some((section) => pathname.startsWith(`/admin/${section}`)) },
-    { key: "crm", label: "Databases", icon: Building2, href: "/admin/crm", isActive: ["/admin/crm", "/admin/leads", "/admin/companies", "/admin/users", "/admin/projects"].some((path) => pathname.startsWith(path)) },
+    { key: "crm", label: "Companies", icon: Building2, href: "/admin/companies", isActive: ["/admin/crm", "/admin/leads", "/admin/companies", "/admin/users", "/admin/projects"].some((path) => pathname.startsWith(path)) },
     { key: "profile", label: "Profile", icon: FiUser, href: "/admin/account" },
   ]
 

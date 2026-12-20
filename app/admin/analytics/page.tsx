@@ -1,9 +1,12 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
+import { useSearchParams } from "next/navigation"
 
 import { HomeOverview } from "@/components/dashboard/home-overview"
+import { TrafficAnalytics } from "@/components/dashboard/traffic-analytics"
+import { SectionNav } from "@/components/company/section-nav"
 import { ArrowRight, RefreshCw } from "lucide-react"
 import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts"
 
@@ -112,7 +115,26 @@ function AnalyticsLoading() {
   )
 }
 
+const ANALYTICS_TABS = [
+  { key: "finance", label: "Finance" },
+  { key: "traffic", label: "Traffic" },
+] as const
+
 export default function PlatformAnalyticsPage() {
+  return <Suspense fallback={<AnalyticsLoading />}><AnalyticsTabs /></Suspense>
+}
+
+function AnalyticsTabs() {
+  const tab = useSearchParams().get("tab") === "traffic" ? "traffic" : "finance"
+  return (
+    <main className="mx-auto w-full max-w-7xl px-4 pb-12 pt-5 sm:px-6 sm:pt-7">
+      <SectionNav sections={ANALYTICS_TABS} active={tab} href={(key) => key === "traffic" ? "/admin/analytics?tab=traffic" : "/admin/analytics"} className="mb-6 border-b border-border px-0 md:px-0" />
+      {tab === "traffic" ? <TrafficAnalytics /> : <FinanceAnalytics />}
+    </main>
+  )
+}
+
+function FinanceAnalytics() {
   const [invoices, setInvoices] = useState<Invoice[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
@@ -247,7 +269,7 @@ export default function PlatformAnalyticsPage() {
     .slice(0, 6), [scopedInvoices])
 
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 pb-12 pt-5 sm:px-6 sm:pt-7">
+    <section aria-label="Finance analytics">
       <HomeOverview />
       {invoices === null ? (error ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 px-4 py-3 text-sm text-destructive"><span>{error}</span><Button type="button" variant="outline" size="sm" onClick={() => void load()}>Retry</Button></div>
@@ -405,6 +427,6 @@ export default function PlatformAnalyticsPage() {
           )}
         </div>
       )}
-    </main>
+    </section>
   )
 }

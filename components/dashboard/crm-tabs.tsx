@@ -12,9 +12,9 @@ import { cn } from "@/lib/utils"
 
 /** The three lists that make up the CRM, each on its own address so old links keep working. */
 export const CRM_TABS = [
+  { label: "Contacts", href: "/admin/users", collection: "users" },
   { label: "Leads", href: "/admin/leads", collection: "leads" },
   { label: "Companies", href: "/admin/companies", collection: "organizations" },
-  { label: "Contacts", href: "/admin/users", collection: "users" },
 ] as const
 
 /** Last known counts, kept between tab switches. */
@@ -50,7 +50,7 @@ export function CrmTabs() {
   if (!isAdmin || isImpersonating) return null
   if (!CRM_PATHS.includes(pathname as (typeof CRM_PATHS)[number])) return null
   return (
-    <nav aria-label="Databases" className={cn("w-full px-4 pt-4 sm:px-6", pathname !== "/admin/companies" && "mx-auto max-w-6xl")}>
+    <nav aria-label="Contacts and Leads" className={cn("w-full px-4 pt-4 sm:px-6", pathname === "/admin/companies" ? "md:hidden" : "mx-auto max-w-6xl")}>
       <div className="inline-flex rounded-lg bg-muted p-0.5 text-sm font-medium">
         {CRM_TABS.map((tab) => {
           const active = pathname === tab.href
@@ -59,7 +59,7 @@ export function CrmTabs() {
               key={tab.href}
               href={tab.href}
               aria-current={active ? "page" : undefined}
-              className={cn("rounded-md px-3 py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring", active ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
+              className={cn("rounded-md px-3 py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring", tab.href === "/admin/companies" && "md:hidden", active ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
             >
               {tab.label}
               {counts[tab.href] !== undefined && <span className="ml-1.5 tabular-nums text-muted-foreground">{counts[tab.href].toLocaleString()}</span>}

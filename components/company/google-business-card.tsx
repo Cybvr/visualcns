@@ -97,7 +97,7 @@ const href = (url: string) => (/^(https?:|mailto:|tel:)/i.test(url) ? url : `htt
  * `pluginsHref` is where the listing gets connected.
  * `promo` sits at the end of the Overview tab.
  */
-export function GoogleBusinessCard({ companyId, about, pluginsHref, links = [], onSaveAbout, promo }: { companyId: string; about: CompanyAbout; pluginsHref: string; links?: ListingLink[]; onSaveAbout?: (patch: AboutPatch) => Promise<void>; promo?: ReactNode }) {
+export function GoogleBusinessCard({ companyId, about, pluginsHref, links = [], onSaveAbout, promo, showListingActivity = true }: { companyId: string; about: CompanyAbout; pluginsHref: string; links?: ListingLink[]; onSaveAbout?: (patch: AboutPatch) => Promise<void>; promo?: ReactNode; showListingActivity?: boolean }) {
   const companyName = about.name
   const request = useSocialRequest()
   const [info, setInfo] = useState<GoogleBusinessInfo | null>(null)
@@ -146,9 +146,9 @@ export function GoogleBusinessCard({ companyId, about, pluginsHref, links = [], 
               <a href={profile.mapsUri} target="_blank" rel="noreferrer"><ExternalLink /> View on Google</a>
             </Button>
           )}
-          {profile.reviewUri && <Button size="lg" variant="outline" className="shrink-0" onClick={copyReviewLink}><Link2 /> Review link</Button>}
+          {showListingActivity && profile.reviewUri && <Button size="lg" variant="outline" className="shrink-0" onClick={copyReviewLink}><Link2 /> Review link</Button>}
         </>
-      ) : loading ? (
+      ) : !showListingActivity ? null : loading ? (
         [28, 32].map((width) => <Skeleton key={width} className="h-10 shrink-0 rounded-full" style={{ width: `${width * 4}px` }} aria-hidden="true" />)
       ) : configured ? (
         // Nothing to connect until the integration is set up, so the button stays off the row until then.
@@ -167,7 +167,7 @@ export function GoogleBusinessCard({ companyId, about, pluginsHref, links = [], 
   return (
     <section aria-label="Google Business" aria-busy={loading} className="flex flex-col gap-4">
       {/* The listing's name and status sit on the page, as on Google Maps; the rest is in the card. */}
-      <div className="flex flex-col gap-1">
+      {showListingActivity && <div className="flex flex-col gap-1">
         {profile ? (
           <>
             <h2 className="text-2xl font-semibold leading-tight">{profile.name}</h2>
@@ -202,12 +202,12 @@ export function GoogleBusinessCard({ companyId, about, pluginsHref, links = [], 
             {notice && <p className="text-sm text-muted-foreground">{notice}</p>}
           </>
         )}
-      </div>
+      </div>}
 
       {/* Action pills, as on Google Maps: swipe sideways on a phone. */}
       <div className="scrollbar-none -mx-3 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:px-0">{pills}</div>
 
-          {profile ? (
+          {showListingActivity && (profile ? (
             profile.photos.length > 0 && (
               <div className="scrollbar-none -mx-3 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:px-0">
                 {profile.photos.slice(0, 6).map((photo, index) => (
@@ -219,8 +219,9 @@ export function GoogleBusinessCard({ companyId, about, pluginsHref, links = [], 
             <div className="flex gap-2 overflow-hidden" aria-hidden="true">
               {["w-64", "w-36", "w-36"].map((width, index) => <Skeleton key={index} className={`h-48 ${width} shrink-0 rounded-xl`} />)}
             </div>
-          )}
+          ))}
 
+          {showListingActivity ? (
           <Tabs defaultValue="overview" className="gap-0">
             <TabsList className={TAB_LIST}>
               <TabsTrigger value="overview" className={TAB}>Overview</TabsTrigger>
@@ -235,6 +236,9 @@ export function GoogleBusinessCard({ companyId, about, pluginsHref, links = [], 
             <TabsContent value="photos" className="pt-4">{profile ? <Photos profile={profile} /> : tabEmpty("photos")}</TabsContent>
             <TabsContent value="updates" className="pt-4">{profile ? <Updates profile={profile} /> : tabEmpty("posts")}</TabsContent>
           </Tabs>
+          ) : (
+            <Overview about={about} profile={profile} loading={loading} onEdit={canEdit ? () => setEditing(true) : undefined} promo={promo} includeServices />
+          )}
 
       {editing && <EditListing companyId={companyId} about={about} profile={canEditGoogle ? profile : null} onSaveAbout={onSaveAbout} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); void load() }} />}
     </section>
@@ -275,7 +279,7 @@ function Empty({ children }: { children: string }) {
 const plainUrl = (url: string) => url.replace(/^https?:\/\//, "").replace(/\/$/, "")
 
 /** The company's details first, Google's where the app has none, laid out like the About block on Google Maps. */
-function Overview({ about, profile, loading, onEdit, promo }: { about: CompanyAbout; profile: GoogleBusinessProfile | null; loading: boolean; onEdit?: () => void; promo?: ReactNode }) {
+function Overview({ about, profile, loading, onEdit, promo, includeServices = false }: { about: CompanyAbout; profile: GoogleBusinessProfile | null; loading: boolean; onEdit?: () => void; promo?: ReactNode; includeServices?: boolean }) {
   const description = about.description || profile?.description || ""
   const website = about.website || profile?.website || ""
   const phone = about.phone || profile?.phone || ""
@@ -288,8 +292,9 @@ function Overview({ about, profile, loading, onEdit, promo }: { about: CompanyAb
     { key: "website", icon: Globe, value: plainUrl(website), href: website ? href(website) : "" },
     ...links.map((link) => ({ key: link.id, icon: isWhatsApp(link) ? MessageCircle : Link2, value: isWhatsApp(link) ? "WhatsApp" : link.label || plainUrl(link.url), href: href(link.url) })),
     { key: "linkedin", icon: Linkedin, value: about.linkedIn ? "LinkedIn" : "", href: about.linkedIn ? href(about.linkedIn) : "" },
-    { key: "industry", icon: Building2, value: about.industry || "", href: "" },
+    { key: "industry", icon: Building2, value: about.industry || (includeServices ? profile?.category : "") || "", href: "" },
     { key: "size", icon: Users, value: about.companySize ? `${about.companySize} employees` : "", href: "" },
+    { key: "services", icon: Tags, value: includeServices ? (about.tags ?? []).join(", ") : "", href: "" },
   ].filter((row) => row.value)
   return (
     <div className="flex flex-col gap-6 text-sm">
