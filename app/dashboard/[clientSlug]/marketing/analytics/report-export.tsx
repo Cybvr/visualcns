@@ -64,6 +64,22 @@ function ReportMasthead({ title, period, site }: { title: string; period: string
   )
 }
 
+/** True when the snapshot has something drawn on it, not just the white background. */
+function hasContent(canvas: HTMLCanvasElement) {
+  if (!canvas.width || !canvas.height) return false
+  const small = document.createElement("canvas")
+  small.width = 100
+  small.height = Math.max(1, Math.round(100 * canvas.height / canvas.width))
+  const ctx = small.getContext("2d", { willReadFrequently: true })
+  if (!ctx) return true
+  ctx.drawImage(canvas, 0, 0, small.width, small.height)
+  const { data } = ctx.getImageData(0, 0, small.width, small.height)
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i] < 240 || data[i + 1] < 240 || data[i + 2] < 240) return true
+  }
+  return false
+}
+
 export function useReportExport({ report, site, title }: { report: Report | null; site: string; title: string }) {
   const { company } = useCompanyPage()
   const emailReportsHref = `${companySettingsPath(company)}/notifications`
@@ -88,9 +104,19 @@ export function useReportExport({ report, site, title }: { report: Report | null
       try {
         const node = exportRef.current
         if (!node || cancelled) return
-        await node.querySelector("img")?.decode()
-        const { toJpeg } = await import("html-to-image")
-        const dataUrl = await toJpeg(node, { quality: 0.95, pixelRatio: 2, backgroundColor: "#ffffff" })
+        // Wait for every font and picture, or the snapshot can come out empty.
+        await document.fonts.ready
+        await Promise.all(Array.from(node.querySelectorAll("img"), img => img.decode().catch(() => undefined)))
+        const { toCanvas } = await import("html-to-image")
+        // Some browsers (Safari above all) draw an empty first snapshot, so try again until it has content.
+        let canvas: HTMLCanvasElement | null = null
+        for (let attempt = 0; attempt < 3 && !cancelled; attempt++) {
+          const next = await toCanvas(node, { pixelRatio: 2, backgroundColor: "#ffffff" })
+          if (hasContent(next)) { canvas = next; break }
+        }
+        if (cancelled) return
+        if (!canvas) throw new Error("Report snapshot came out blank")
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.95)
         const fileName = `${site || "website"}-marketing-report-${start}-to-${end}`
         if (cancelled) return
         const { jsPDF } = await import("jspdf")
