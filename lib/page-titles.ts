@@ -13,15 +13,15 @@ const DASHBOARD_SECTION_TITLES: Record<string, string> = {
   drive: "Artifacts",
   email: "Email",
   invoices: "Invoices",
-  crm: "Databases",
-  leads: "Databases",
+  crm: "Contacts",
+  leads: "Contacts",
   media: "Media",
   notes: "Notes",
   overview: "Overview",
   projects: "Schedules",
   settings: "Settings",
   tasks: "Tasks",
-  users: "Databases",
+  users: "Contacts",
   visitors: "Visitors",
 }
 
@@ -117,7 +117,7 @@ export function dashboardPageTitle(pathname: string, searchParams?: SearchParams
   if (section === "settings") return record === "business" ? "Organization Profile" : "Settings"
   if (section === "clients" || section === "companies") {
     const clientRef = record || searchParams?.get("client")
-    if (!clientRef) return "Databases"
+    if (!clientRef) return "Companies"
     if (action === "edit") return "Edit Company"
     const tab = searchParams?.get("tab") || (searchParams?.get("automation") || searchParams?.get("campaign") || searchParams?.get("task") ? "projects" : null)
     return tab === "activity" ? "Home" : tab === "about" ? "Settings" : companySectionTitle(tab, "Home")

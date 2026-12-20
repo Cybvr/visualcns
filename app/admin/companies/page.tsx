@@ -12,7 +12,6 @@ import type { ItemActions } from "@/components/dashboard/item-menu"
 import { CompanyCreateSheet } from "@/components/dashboard/company-create-sheet"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { SortOption } from "@/components/dashboard/filter-bar"
 import { useCachedState } from "@/lib/page-cache"
 import { deleteOrganization, getOrganizations, type Organization } from "@/lib/organizations"
@@ -68,7 +67,6 @@ export default function CompaniesPage() {
   const [loading, setLoading] = useState(!cached)
   const [error, setError] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
-  const [clientTab, setClientTab] = useState<"active" | "archived">("active")
 
   async function fetchCompanies() {
     setError(null)
@@ -160,12 +158,6 @@ export default function CompaniesPage() {
 
   const search = useMemo(() => (row: CompanyRow) => [row.name, row.label, row.slug, row.id], [])
 
-  const activeCutoff = Date.now() - 30 * 24 * 60 * 60 * 1000
-  const isActive = (row: CompanyRow) => row.projectCount > 0 && Math.max(tsToMillis(row.updatedAt), tsToMillis(row.createdAt)) >= activeCutoff
-  const activeCompanies = companies.filter(isActive)
-  const archivedCompanies = companies.filter((company) => !isActive(company))
-  const tabCompanies = clientTab === "active" ? activeCompanies : archivedCompanies
-
   async function handleDelete(row: CompanyRow) {
     setError(null)
     try {
@@ -204,20 +196,9 @@ export default function CompaniesPage() {
         </div>
       )}
 
-      <Tabs
-        value={clientTab}
-        onValueChange={(value) => setClientTab(value as "active" | "archived")}
-        className="mb-4"
-      >
-        <TabsList>
-          <TabsTrigger value="active">Active <span className="ml-1 text-xs text-muted-foreground">{activeCompanies.length}</span></TabsTrigger>
-          <TabsTrigger value="archived">Archived <span className="ml-1 text-xs text-muted-foreground">{archivedCompanies.length}</span></TabsTrigger>
-        </TabsList>
-      </Tabs>
-
       <CollectionView
         className="min-w-0"
-        items={tabCompanies}
+        items={companies}
         getKey={companyRefOf}
         searchFields={search}
         searchPlaceholder="Search companies"
@@ -228,12 +209,12 @@ export default function CompaniesPage() {
         defaultSort="updatedAt"
         defaultDirection="desc"
         loading={loading}
-        empty={companies.length === 0 ? {
+        empty={{
           icon: Building2,
           title: "Let's add your first company",
           description: "Add a company to organize its projects, tasks, and documents.",
           action: <Button onClick={() => setCreating(true)}>Add company</Button>,
-        } : { icon: Building2, title: `No ${clientTab} companies.` }}
+        }}
         itemActions={clientActions}
         card={(row) => ({
           title: row.name,
