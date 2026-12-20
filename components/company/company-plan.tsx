@@ -134,13 +134,11 @@ export function CompanyPlan({ companyId, billing, seats = null, className, expan
   const paid = access && (access.state === "active" || access.state === "grace")
   const expandedPlanName = access?.state === "trial" ? "Free trial" : paid && paidName ? paidName : "Free"
   const expandedPrice = paid && paidPrice ? paidPrice : "Free"
-  const expandedCycle = paid ? (paidInterval === "yearly" ? "Yearly" : "Monthly") : access?.state === "trial" ? "Trial" : "Free"
-  const expandedDateLabel = access?.state === "trial" ? `Ends ${shortDate(access.endsAt)}` : paid && access ? (growth && !subscribed ? `Runs until ${shortDate(access.endsAt)}` : `Next charge ${shortDate(billing?.nextPaymentAt?.toMillis?.() ?? access.endsAt)}`) : "No end date"
   const showManage = subscribed && !(cancelled && access?.state === "paused")
 
   return (
     <div className={cn(!expanded && "border-t border-border pt-4", className)}>
-      {showSummary && (
+      {showSummary && (!expanded || paid || showManage) && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="surface-caption uppercase">Current plan</p>
@@ -171,23 +169,9 @@ export function CompanyPlan({ companyId, billing, seats = null, className, expan
           </div>
         </div>
       )}
-      {showSummary && expanded && (
-        <>
-          <div className="mt-6 grid grid-cols-2 gap-4 border-t border-border pt-4">
-            <div>
-              <p className="surface-caption uppercase">Status date</p>
-              <p className="surface-body mt-1 font-medium text-foreground">{expandedDateLabel}</p>
-            </div>
-            <div>
-              <p className="surface-caption uppercase">Billing cycle</p>
-              <p className="surface-body mt-1 font-medium text-foreground">{expandedCycle}</p>
-            </div>
-          </div>
-        </>
-      )}
       {showPlans && (plansOpen || expanded) && (
         <div className="mt-5">
-          <PlanPricing companyId={companyId} billing={billing} seats={seats} />
+          <PlanPricing companyId={companyId} billing={billing} seats={seats} showFreeTier={expanded} />
         </div>
       )}
     </div>

@@ -13,7 +13,7 @@ import { OfferCard } from "@/components/offer-card"
 import { Button } from "@/components/ui/button"
 import { useLocalCurrency } from "@/components/use-local-currency"
 import { ENTERPRISE_GROUP, GROWTH_APP_PLAN, GROWTH_TIERS, LEGACY_PLAN_TIERS, PLAN_TIERS, serviceFor, type BillingInterval } from "@/lib/cart"
-import { formatPrice } from "@/lib/plans"
+import { formatPrice, freePlan } from "@/lib/plans"
 import { PLANS, planAccess, type Subscription } from "@/lib/subscription"
 import { cn } from "@/lib/utils"
 
@@ -41,11 +41,12 @@ export type FreePlanCard = {
  * company's cart. `free` adds a button above them; `onBeforeSubscribe` runs
  * before going to the cart.
  */
-export function PlanPricing({ billing, seats = null, free, onBeforeSubscribe, header }: {
+export function PlanPricing({ billing, seats = null, free, showFreeTier = false, onBeforeSubscribe, header }: {
   companyId?: string
   billing: Subscription | null | undefined
   seats?: number | null
   free?: FreePlanCard
+  showFreeTier?: boolean
   onBeforeSubscribe?: () => Promise<void>
   /** Shown above the plans. */
   header?: ReactNode
@@ -64,6 +65,10 @@ export function PlanPricing({ billing, seats = null, free, onBeforeSubscribe, he
   // The plans (do it yourself: Marketing, Sites and eCommerce) or Growth (our team does it); opens on Growth for a Growth customer.
   const [family, setFamily] = useState<PlanFamily>(() => (current?.group === ENTERPRISE_GROUP ? "Enterprise" : "Plans"))
   const tiers = FAMILY_TIERS[family]
+  const showFreeCard = showFreeTier && family === "Plans"
+  const access = billing ? planAccess(billing) : null
+  const freeIsCurrent = billing !== undefined && access?.state !== "active" && access?.state !== "grace"
+  const trialEnded = access?.state === "paused" && (billing?.trialEndsAt?.toMillis() ?? Infinity) <= Date.now()
 
   async function choose(id: string) {
     setBusy(id)
@@ -127,7 +132,19 @@ export function PlanPricing({ billing, seats = null, free, onBeforeSubscribe, he
       )}
 
       {/* Phones: a swipeable row with the next plan peeking in. Wider screens: three across. */}
-      <div className="scrollbar-none -mx-3 flex snap-x snap-mandatory scroll-px-3 gap-3 overflow-x-auto px-3 pt-2 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 [&>*]:w-[82%] [&>*]:shrink-0 [&>*]:snap-start md:[&>*]:w-auto">
+      <div className={cn("scrollbar-none -mx-3 flex snap-x snap-mandatory scroll-px-3 gap-3 overflow-x-auto px-3 pt-2 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:overflow-visible md:px-0 [&>*]:w-[82%] [&>*]:shrink-0 [&>*]:snap-start md:[&>*]:w-auto", showFreeCard ? "md:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3")}>
+        {showFreeCard && (
+          <OfferCard
+            title={freePlan.title}
+            description={freePlan.description}
+            features={trialEnded || !freeIsCurrent ? freePlan.features.slice(2) : freePlan.features}
+            price="Free"
+            badge={freeIsCurrent ? "Current" : undefined}
+            highlighted={freeIsCurrent}
+            ctaLabel={trialEnded ? "Trial Ended" : "Free"}
+            ctaDisabled
+          />
+        )}
         {tiers.map((listed) => {
           const tier = serviceFor(listed, interval)
           const staff = PLANS[GROWTH_APP_PLAN[listed.id] ?? "business"].staff
