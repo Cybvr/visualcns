@@ -100,7 +100,7 @@ export function GaiaHomeComposer() {
           </HomeActionCard>
         )}
         {openInvoices.length > 0 && hasInvoices && (
-          <HomeActionCard verb="Review" rest={`${openInvoices.length} unpaid ${openInvoices.length === 1 ? "invoice" : "invoices"}`} action={<HomeViewAll href={sectionHref("invoices")} />}>
+          <HomeActionCard verb="Review" action={<HomeViewAll href={sectionHref("invoices")} />}>
             {openInvoices.slice(0, 3).map((invoice) => (
               <HomeActionRow
                 key={invoice.id}
