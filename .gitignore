@@ -12,3 +12,4 @@ build
 
 # pnpm content-addressable store
 .pnpm-store/
+*.tsbuildinfo
