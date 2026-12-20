@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
-import { useSearchParams } from "next/navigation"
 import { CalendarDays, ChevronDown, ChevronRight, Ellipsis, FilePlus, Link2, RefreshCw, Star } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
@@ -14,13 +13,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { cn } from "@/lib/utils"
 
 import { AnalyticsSetupCard, PRESETS, presetRange, rangeText, RangeSheet, ReportMetrics, useAnalytics, type AnalyticsConnection, type Range, type Report } from "./report-ui"
-import { SeoAnalytics } from "./seo-analytics"
 
 export default function WebsiteAnalyticsPage() {
   const { company, sectionHref } = useCompanyPage()
   const { user } = useAuth()
-  const searchParams = useSearchParams()
-  const initialTab = searchParams.get("tab") === "seo" || searchParams.get("service") === "searchConsole" ? "seo" : "websites"
   const [connection, setConnection] = useState<AnalyticsConnection | null>(null)
   const canManage = connection?.canManage === true
   const [report, setReport] = useState<Report | null>(null)
@@ -66,7 +62,7 @@ export default function WebsiteAnalyticsPage() {
       <Button asChild variant="outline"><Link href={reportsHref()}>Reports</Link></Button>
       {connection?.ready && canManage && <Button type="button" disabled={creating || loading} onClick={() => void createReport(range)}><FilePlus aria-hidden />Create report</Button>}
     </PageActions>
-    <Tabs defaultValue={initialTab} className="gap-4">
+    <Tabs defaultValue="websites" className="gap-4">
       <section aria-labelledby="analytics-email-heading" className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-xl bg-primary/10 px-4 py-3 text-foreground sm:grid-cols-[auto_minmax(0,1fr)_auto]">
         <Star className="size-5 shrink-0 fill-current text-primary" aria-hidden="true" />
         <div className="min-w-0">
@@ -80,7 +76,6 @@ export default function WebsiteAnalyticsPage() {
       <TabsList variant="line" aria-label="Analytics sections">
         <TabsTrigger value="websites">Websites</TabsTrigger>
         <TabsTrigger value="social">Social</TabsTrigger>
-        <TabsTrigger value="seo">SEO</TabsTrigger>
         <TabsTrigger value="email">Email</TabsTrigger>
       </TabsList>
       <TabsContent value="websites" className="space-y-4">
@@ -110,9 +105,6 @@ export default function WebsiteAnalyticsPage() {
       </TabsContent>
       <TabsContent value="social" className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
         Coming soon
-      </TabsContent>
-      <TabsContent value="seo">
-        <SeoAnalytics />
       </TabsContent>
       <TabsContent value="email" className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
         Coming soon

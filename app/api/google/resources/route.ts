@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
     const resourceId = typeof body.resourceId === "string" ? body.resourceId.slice(0, 300) : ""
     if (!resourceId) return NextResponse.json({ error: "Pick an account first." }, { status: 400 })
     const resourceLabel = typeof body.resourceLabel === "string" ? body.resourceLabel.slice(0, 200) : resourceId
-    if (service === "ga4" || service === "searchConsole") {
+    if (service === "ga4") {
       const { options } = await resourceOptions(companyId, service)
       if (!options.some((option) => option.id === resourceId)) return NextResponse.json({ error: "Choose a website available to the connected Google account." }, { status: 400 })
     }

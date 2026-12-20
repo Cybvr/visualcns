@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic"
 
 /**
  * POST { companyId, service, returnTo } starts a Google sign-in for one
- * service (ga4, searchConsole or googleAds). Returns Google's consent page;
+ * service (ga4 or googleAds). Returns Google's consent page;
  * the person approves there and comes back through /api/google/callback.
  */
 export async function POST(request: NextRequest) {

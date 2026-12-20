@@ -1,4 +1,4 @@
-import { SiGmail, SiGoogleanalytics, SiGooglecalendar, SiGoogledrive, SiGooglesearchconsole } from "react-icons/si"
+import { SiGmail, SiGoogleanalytics, SiGooglecalendar, SiGoogledrive } from "react-icons/si"
 
 export const PLUGINS = {
   gmail: {
@@ -12,12 +12,6 @@ export const PLUGINS = {
     description: "See who visits your website",
     Icon: SiGoogleanalytics,
     iconClassName: "size-5 text-[#E37400]",
-  },
-  searchConsole: {
-    name: "Google Search Console",
-    description: "See how people find your website on Google",
-    Icon: SiGooglesearchconsole,
-    iconClassName: "size-5 text-[#458CF5]",
   },
   drive: {
     name: "Google Drive",
@@ -34,4 +28,4 @@ export const PLUGINS = {
 } as const
 
 export type PluginKey = keyof typeof PLUGINS
-export type GoogleWebsitePluginKey = "ga4" | "searchConsole"
+export type GoogleWebsitePluginKey = "ga4"

@@ -6,10 +6,10 @@ import { decryptSecret, encryptSecret } from "@/lib/server/platform-secrets"
 import { SITE_ORIGIN } from "@/lib/server/email-branding"
 
 /*
- * Google connections for Marketing: Analytics (GA4), Search Console and Ads.
+ * Google connections for Marketing: Analytics (GA4) and Ads.
  * Each company signs in with Google once; we keep the refresh token (encrypted)
- * and the one property, site or account they picked. GA4 and Search Console
- * read live numbers from here. Ads lists the accounts the sign-in can see; live
+ * and the one property or account they picked. GA4 reads live numbers from
+ * here. Ads lists the accounts the sign-in can see; live
  * spend needs a Google Ads developer token, added later.
  *
  * One OAuth client is shared with the mailbox flow (GOOGLE_GMAIL_CLIENT_ID/
@@ -17,13 +17,12 @@ import { SITE_ORIGIN } from "@/lib/server/email-branding"
  * must be allowed in the Google Cloud console.
  */
 
-export type GoogleService = "ga4" | "searchConsole" | "googleAds"
+export type GoogleService = "ga4" | "googleAds"
 
-export const GOOGLE_SERVICES: GoogleService[] = ["ga4", "searchConsole", "googleAds"]
+export const GOOGLE_SERVICES: GoogleService[] = ["ga4", "googleAds"]
 
 const SCOPES: Record<GoogleService, string[]> = {
   ga4: ["https://www.googleapis.com/auth/analytics.readonly"],
-  searchConsole: ["https://www.googleapis.com/auth/webmasters.readonly"],
   googleAds: ["https://www.googleapis.com/auth/adwords"],
 }
 
@@ -229,33 +228,6 @@ export async function ga4Properties(companyId: string): Promise<ResourceOption[]
   return options
 }
 
-/** Search Console sites the sign-in can see, as { id: siteUrl, label: siteUrl }. */
-export async function searchConsoleSites(companyId: string): Promise<ResourceOption[]> {
-  const token = await accessTokenFor(companyId, "searchConsole")
-  const response = await fetch("https://www.googleapis.com/webmasters/v3/sites", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" })
-  const data = (await response.json().catch(() => ({}))) as {
-    siteEntry?: Array<{ siteUrl?: string; permissionLevel?: string }>
-    error?: { errors?: { reason?: string }[]; details?: { reason?: string }[] }
-  }
-  if (!response.ok) {
-    const reasons = [...(data.error?.errors ?? []), ...(data.error?.details ?? [])].map((item) => item.reason)
-    console.warn("Search Console website lookup failed", { status: response.status, reasons })
-    if (reasons.includes("SERVICE_DISABLED") || reasons.includes("accessNotConfigured")) {
-      throw new GoogleRefused("Google Search Console setup is incomplete on our side.", 503)
-    }
-    if (response.status === 429 || reasons.includes("rateLimitExceeded") || reasons.includes("userRateLimitExceeded")) {
-      throw new GoogleRefused("Google is receiving too many requests. Try again in a few minutes.", 429)
-    }
-    if (response.status === 401 || response.status === 403) {
-      throw new GoogleRefused("Google didn’t give us access to your websites. Reconnect with the account you use for Search Console.", 409)
-    }
-    throw new GoogleRefused("Google didn’t send us your website list. Try again in a moment.", 502)
-  }
-  return (data.siteEntry ?? [])
-    .filter((entry) => entry.siteUrl && entry.permissionLevel !== "siteUnverifiedUser")
-    .map((entry) => ({ id: entry.siteUrl as string, label: (entry.siteUrl as string).replace(/^sc-domain:/, "") }))
-}
-
 /** Google Ads accounts the sign-in can see. Needs a developer token; returns [] with a reason when it's missing. */
 export async function adsAccounts(companyId: string): Promise<{ options: ResourceOption[]; note?: string }> {
   const developerToken = process.env.GOOGLE_ADS_DEVELOPER_TOKEN?.trim()
@@ -277,7 +249,6 @@ export async function adsAccounts(companyId: string): Promise<{ options: Resourc
 
 export async function resourceOptions(companyId: string, service: GoogleService): Promise<{ options: ResourceOption[]; note?: string }> {
   if (service === "ga4") return { options: await ga4Properties(companyId) }
-  if (service === "searchConsole") return { options: await searchConsoleSites(companyId) }
   return adsAccounts(companyId)
 }
 
@@ -355,46 +326,10 @@ export async function ga4Summary(companyId: string, propertyId: string): Promise
   ]
 }
 
-type SearchConsoleRow = { keys?: string[]; clicks?: number; impressions?: number; position?: number }
-
-/** Search performance and top results over the last 28 days. */
-async function searchConsoleReport(companyId: string, siteUrl: string) {
-  const token = await accessTokenFor(companyId, "searchConsole")
-  const now = Date.now()
-  const daysAgo = (days: number) => new Date(now - days * 86_400_000).toISOString().slice(0, 10)
-  const dates = { startDate: daysAgo(28), endDate: daysAgo(1) }
-  async function read(dimensions: ("query" | "page")[], rowLimit: number): Promise<SearchConsoleRow[]> {
-    const response = await fetch(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ ...dates, dimensions, rowLimit }),
-      cache: "no-store",
-    })
-    if (!response.ok) throw new GoogleRefused("Couldn't load your Google Search performance.", 502)
-    const data = await response.json() as { rows?: SearchConsoleRow[] }
-    return data.rows ?? []
-  }
-  const [[totals = {}], queries, pages] = await Promise.all([read([], 1), read(["query"], 10), read(["page"], 10)])
-  const results = (rows: SearchConsoleRow[]) => rows.flatMap((row) => {
-    const label = row.keys?.[0]
-    return label ? [{ label, clicks: row.clicks ?? 0, impressions: row.impressions ?? 0 }] : []
-  })
-  return {
-    summary: [
-      { label: "Clicks", value: (totals.clicks ?? 0).toLocaleString("en-US") },
-      { label: "Impressions", value: (totals.impressions ?? 0).toLocaleString("en-US") },
-      { label: "Average position", value: totals.position?.toFixed(1) ?? "—" },
-    ],
-    queries: results(queries),
-    pages: results(pages),
-  }
-}
-
 export async function serviceSummary(companyId: string, service: GoogleService) {
   const stored = (await readGoogleConnections(companyId))[service]
   if (!stored?.resourceId) return { summary: [] }
   if (service === "ga4") return { summary: await ga4Summary(companyId, stored.resourceId) }
-  if (service === "searchConsole") return searchConsoleReport(companyId, stored.resourceId)
   return { summary: [], note: "Ads spend turns on once a Google Ads developer token is added." }
 }
 

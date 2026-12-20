@@ -118,7 +118,7 @@ export function GoogleWebsitePlugin({ service }: { service: GoogleWebsitePluginK
           ? <ConnectButton busy={busy || connecting} onClick={() => void connect()} />
           : <span className="text-xs text-muted-foreground">Ask a company admin to connect this.</span>)}
         menu={connected && (ready || canManage) && <>
-          {ready && <DropdownMenuItem asChild><Link href={sectionHref("analytics", service === "searchConsole" ? { tab: "seo" } : undefined)}>{service === "searchConsole" ? "View SEO" : "View analytics"}</Link></DropdownMenuItem>}
+          {ready && <DropdownMenuItem asChild><Link href={sectionHref("analytics")}>View analytics</Link></DropdownMenuItem>}
           {canManage && <>
             <DropdownMenuItem onSelect={() => void changeWebsite()}>{ready ? "Change website" : "Choose a website"}</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => void connect()}>Switch account</DropdownMenuItem>
