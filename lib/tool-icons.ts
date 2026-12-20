@@ -7,7 +7,6 @@ import {
   SiGoogleads,
   SiGoogleanalytics,
   SiGoogledrive,
-  SiGooglesearchconsole,
   SiGooglesheets,
   SiInstagram,
   SiLooker,
@@ -61,7 +60,6 @@ const toolIconMap: Record<string, ToolIconSpec[]> = {
   Firebase: [{ icon: SiFirebase, color: "#FFCA28", label: "Firebase" }],
   Framer: [{ icon: SiFramer, color: "#0055FF", label: "Framer" }],
   React: [{ icon: SiReact, color: "#61DAFB", label: "React" }],
-  "Search Console": [{ icon: SiGooglesearchconsole, color: "#458CF5", label: "Search Console" }],
   "Shopify / WooCommerce": [
     { icon: SiShopify, color: "#95BF47", label: "Shopify" },
     { icon: SiWoocommerce, color: "#96588A", label: "WooCommerce" },

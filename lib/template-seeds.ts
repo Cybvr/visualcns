@@ -91,7 +91,7 @@ export const TEMPLATE_SEEDS: TemplateSeed[] = [
     title: "Signal",
     icon: "chart",
     summary: "For businesses who need help understanding what is bringing leads, sales, and customer interest.",
-    tools: ["AI agents", "Google Analytics", "Meta Ads", "Search Console", "CRM", "Sheets", "Looker Studio"],
+    tools: ["AI agents", "Google Analytics", "Meta Ads", "CRM", "Sheets", "Looker Studio"],
     timeline: "Setup + monthly",
     steps: [
       "Data source map",
