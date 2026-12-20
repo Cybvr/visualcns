@@ -18,7 +18,6 @@ import { NavUser } from "@/components/nav-user"
 import { GlobalSearchDialog } from "@/components/search/global-search"
 import { useUnreadEmailCount } from "@/components/dashboard/email/use-unread-email-count"
 import { useIsMobile } from "@/hooks/use-mobile"
-import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { dashboardPageTitle } from "@/lib/page-titles"
 import { usePageHeaderOverride } from "@/components/dashboard/page-title-context"
@@ -94,7 +93,7 @@ export function DashboardShell({
   const isMobile = useIsMobile()
   const unreadEmailCount = useUnreadEmailCount()
   const navCounts = useNavCounts()
-  const { override: titleOverride, titleNode, headerSearch, actions: headerActions, replacesMobileDefaults, setHeaderSlot, hideMobileFooter: pageHidesMobileFooter, backAction, hideHeader: pageHidesHeader } = usePageHeaderOverride()
+  const { override: titleOverride, titleNode, headerSearch, actions: headerActions, setHeaderSlot, hideMobileFooter: pageHidesMobileFooter, backAction, hideHeader: pageHidesHeader } = usePageHeaderOverride()
   // Detail pages (anything with a back arrow) give the phone screen to the record, without the tab bar.
   const hideMobileFooter = pageHidesMobileFooter || isBackDetailRoute || isRecordDetailRoute || isEmailDetailRoute || Boolean(backAction)
   const { open: searchOpen, setOpen: setSearchOpen, openSearch, results: searchResults, loading: searchLoading } = useDashboardSearch()
@@ -220,16 +219,10 @@ export function DashboardShell({
               </h1>
             </div>
             <div className="ml-auto flex shrink-0 items-center gap-2">
-              {!isBackDetailRoute && <Button type="button" variant="ghost" size="icon" aria-label="Search workspace" onClick={openSearch} className={cn("size-10 md:hidden [&_svg]:size-5", replacesMobileDefaults && "max-sm:hidden")}><Search className="size-4" aria-hidden="true" /></Button>}
               <div ref={setHeaderSlot} className="contents" />
               {headerActions}
               {/* Desktop puts the account and bell at the foot of the sidebar. */}
-              {isMobile && (
-                <>
-                  <NotificationsButton />
-                  <NavUser variant="header" />
-                </>
-              )}
+              {isMobile && <NavUser variant="header" />}
             </div>
           </header>
           <div className={cn(
