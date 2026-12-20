@@ -1,12 +1,11 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useId, useState } from "react"
 import Link from "next/link"
-import { CalendarDays, ChevronDown, ChevronRight, Ellipsis, FilePlus, Link2, RefreshCw, Star } from "lucide-react"
+import { CalendarDays, ChevronDown, ChevronRight, Ellipsis, Download, Link2, RefreshCw } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { PageActions, PageActionsHeading } from "@/components/company/page-actions"
-import { companySettingsPath } from "@/components/company/settings-sidebar"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -14,8 +13,35 @@ import { cn } from "@/lib/utils"
 
 import { AnalyticsSetupCard, PRESETS, presetRange, rangeText, RangeSheet, ReportMetrics, useAnalytics, type AnalyticsConnection, type Range, type Report } from "./report-ui"
 
+import { DEFAULT_REPORT_TITLE, ReportExportPreview, ReportSectionLinks, useReportExport } from "./report-export"
+
+function WebsiteReportExport({ report, site }: { report: Report; site: string }) {
+  const [open, setOpen] = useState(false)
+  const title = DEFAULT_REPORT_TITLE
+  const { exporting, downloadReport, emailReportsHref, exportFrame } = useReportExport({ report, site, title })
+
+  return (
+    <>
+      <Button type="button" onClick={() => setOpen(true)}><Download aria-hidden />Export</Button>
+      <ReportExportPreview
+        open={open}
+        onOpenChange={setOpen}
+        report={report}
+        title={title}
+        site={site}
+        emailReportsHref={emailReportsHref}
+        busy={Boolean(exporting)}
+        onDownload={downloadReport}
+      />
+      {exportFrame}
+    </>
+  )
+}
+
 export default function WebsiteAnalyticsPage() {
   const { company, sectionHref } = useCompanyPage()
+  const reportId = useId()
+  const sectionId = (key: string) => `${reportId}-${key}`
   const { user } = useAuth()
   const [connection, setConnection] = useState<AnalyticsConnection | null>(null)
   const canManage = connection?.canManage === true
@@ -25,7 +51,7 @@ export default function WebsiteAnalyticsPage() {
   const [loading, setLoading] = useState(true)
   const [rangeOpen, setRangeOpen] = useState(false)
 
-  const { request, reportsHref, createReport, creating, loadConnection } = useAnalytics()
+  const { request, reportsHref, loadConnection } = useAnalytics()
 
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return }
@@ -60,33 +86,20 @@ export default function WebsiteAnalyticsPage() {
         </DropdownMenu>
       </>}
       <Button asChild variant="outline"><Link href={reportsHref()}>Reports</Link></Button>
-      {connection?.ready && canManage && <Button type="button" disabled={creating || loading} onClick={() => void createReport(range)}><FilePlus aria-hidden />Create report</Button>}
+      {connection?.ready && canManage && report && !loading && <WebsiteReportExport report={report} site={site} />}
     </PageActions>
     <Tabs defaultValue="websites" className="gap-4">
-      <section aria-labelledby="analytics-email-heading" className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-xl bg-primary/10 px-4 py-3 text-foreground sm:grid-cols-[auto_minmax(0,1fr)_auto]">
-        <Star className="size-5 shrink-0 fill-current text-primary" aria-hidden="true" />
-        <div className="min-w-0">
-          <h2 id="analytics-email-heading" className="text-sm font-semibold">Get monthly analytics by email</h2>
-          <p className="mt-0.5 text-sm">See key trends and performance in one summary.</p>
-        </div>
-        <Button asChild className="col-start-2 justify-self-start rounded-full bg-primary text-primary-foreground hover:bg-primary/90 sm:col-start-3">
-          <Link href={`${companySettingsPath(company)}/notifications`}>Set up email reports</Link>
-        </Button>
-      </section>
       <TabsList variant="line" aria-label="Analytics sections">
         <TabsTrigger value="websites">Websites</TabsTrigger>
         <TabsTrigger value="social">Social</TabsTrigger>
         <TabsTrigger value="email">Email</TabsTrigger>
       </TabsList>
       <TabsContent value="websites" className="space-y-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Website analytics</h1>
-          {site && <p className="mt-1 truncate text-base! text-muted-foreground">{site}</p>}
-        </div>
+        {site && <p className="surface-body truncate">{site}</p>}
 
         {error && <div role="alert" className="rounded-lg border border-destructive/30 bg-card p-4 text-sm text-destructive">{error} <button className="ml-2 underline" onClick={() => void load()}>Try again</button></div>}
 
-        {(report || connection?.ready) && <button type="button" disabled={loading || creating} onClick={() => setRangeOpen(true)} className="flex w-full items-center gap-4 rounded-lg border bg-card px-5 py-3.5 text-left transition-colors hover:bg-muted/50">
+        {(report || connection?.ready) && <button type="button" disabled={loading} onClick={() => setRangeOpen(true)} className="flex w-full items-center gap-4 rounded-lg border bg-card px-5 py-3.5 text-left transition-colors hover:bg-muted/50">
           <CalendarDays className="size-6 shrink-0 text-foreground/70" />
           <span className="min-w-0 flex-1">
             <span className="block text-base font-semibold text-foreground">{rangeLabel}</span>
@@ -98,7 +111,8 @@ export default function WebsiteAnalyticsPage() {
         {loading && !report ? <div aria-busy="true" className="h-72 animate-pulse rounded-xl bg-muted/60" />
           : !error && connection && !connection.ready ? <AnalyticsSetupCard connection={connection} request={request} onReady={() => void load()} />
           : report && <div className={cn("space-y-4 transition-opacity", loading && "pointer-events-none opacity-60")} aria-busy={loading}>
-            <ReportMetrics report={report} />
+            <ReportSectionLinks sectionId={sectionId} />
+            <ReportMetrics report={report} sectionId={sectionId} />
           </div>}
 
         <RangeSheet open={rangeOpen} onOpenChange={setRangeOpen} value={range} onApply={(r) => { setRange(r); setRangeOpen(false) }} />

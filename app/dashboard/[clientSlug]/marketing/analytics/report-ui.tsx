@@ -191,10 +191,10 @@ export function useAnalytics() {
   return { request, api, reportsHref, createReport, creating, updateReport, loadConnection }
 }
 
-export function ReportMetrics({ report }: { report: Report }) {
+export function ReportMetrics({ report, sectionId }: { report: Report; sectionId?: (section: "metrics" | "traffic" | "sources" | "pages") => string }) {
   return <>
-    <VisitorsCard report={report} />
-    <div className="grid grid-cols-2 gap-3">
+    <VisitorsCard report={report} id={sectionId?.("traffic")} />
+    <div id={sectionId?.("metrics")} className="grid grid-cols-2 gap-3">
       <div className="rounded-xl bg-card p-5 shadow-sm">
         <p className="text-base! text-muted-foreground">Page views</p>
         <div className="mt-2 text-4xl leading-none font-bold text-foreground tabular-nums">{number(report.current[1])}</div>
@@ -207,8 +207,8 @@ export function ReportMetrics({ report }: { report: Report }) {
           : <a href="https://support.google.com/analytics/answer/13128484" target="_blank" rel="noreferrer" className="mt-2 inline-block text-sm! font-medium" style={{ color: BLUE }}>Configure key events</a>}
       </div>
     </div>
-    <ListCard title="Sources" unit="Sessions" rows={report.sources} bars />
-    <ListCard title="Pages" unit="Views" rows={report.pages} mono />
+    <ListCard id={sectionId?.("sources")} title="Sources" unit="Sessions" rows={report.sources} bars />
+    <ListCard id={sectionId?.("pages")} title="Pages" unit="Views" rows={report.pages} mono />
   </>
 }
 
@@ -218,11 +218,11 @@ function Change({ now, before }: { now: number; before?: number }) {
   return <>{pct >= 0 ? "+" : ""}{pct.toFixed(0)}% vs previous period</>
 }
 
-function VisitorsCard({ report }: { report: Report }) {
+function VisitorsCard({ report, id }: { report: Report; id?: string }) {
   const data = report.daily
   const last = data.length - 1
   const before = report.previous[0]
-  return <section className="rounded-xl bg-card p-5 shadow-sm sm:p-6">
+  return <section id={id} className="rounded-xl bg-card p-5 shadow-sm sm:p-6">
     <div className="flex items-start justify-between gap-3">
       <div>
         <p className="text-base! text-muted-foreground">Visitors</p>
@@ -259,9 +259,9 @@ function VisitorsCard({ report }: { report: Report }) {
   </section>
 }
 
-function ListCard({ title, unit, rows, bars, mono }: { title: string; unit: string; rows: Row[]; bars?: boolean; mono?: boolean }) {
+function ListCard({ id, title, unit, rows, bars, mono }: { id?: string; title: string; unit: string; rows: Row[]; bars?: boolean; mono?: boolean }) {
   const max = Math.max(1, ...rows.map((r) => r.value))
-  return <section className="rounded-xl bg-card p-5 shadow-sm sm:p-6">
+  return <section id={id} className="rounded-xl bg-card p-5 shadow-sm sm:p-6">
     <div className="flex items-baseline justify-between gap-3">
       <h2 className="text-xl font-semibold text-foreground">{title}</h2>
       <span className="text-sm text-muted-foreground">{unit}</span>
