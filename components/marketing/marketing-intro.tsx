@@ -48,10 +48,10 @@ const EXAMPLE = {
 const ink = "text-foreground"
 const heading = `text-2xl font-bold leading-tight tracking-tight sm:text-3xl ${ink}`
 
-type FormProps = { id: string; website: string; onWebsite: (value: string) => void; onStart: (event: FormEvent) => void; busy: boolean }
+type FormProps = { id: string; website: string; onWebsite: (value: string) => void; onStart: (event: FormEvent) => void; busy: boolean; problem?: string }
 
 /** The website box: a label, the field and a Start button. */
-function WebsiteForm({ id, website, onWebsite, onStart, busy }: FormProps) {
+function WebsiteForm({ id, website, onWebsite, onStart, busy, problem }: FormProps) {
   return (
     <form onSubmit={onStart} className="mt-6 w-full max-w-md">
       <label htmlFor={id} className="text-sm font-medium text-foreground">Your website</label>
@@ -73,6 +73,7 @@ function WebsiteForm({ id, website, onWebsite, onStart, busy }: FormProps) {
           Start
         </button>
       </div>
+      {problem && <p role="alert" className="mt-2 text-destructive">{problem}</p>}
     </form>
   )
 }
@@ -88,7 +89,7 @@ function HeroArt() {
     <div aria-hidden="true" className="mx-auto w-full max-w-sm">
       <div className="flex justify-center gap-3 px-8">
         {cards.map(({ mark: Mark, tilt }, index) => (
-          <div key={index} className={`flex h-24 w-20 items-start justify-center rounded-md border border-primary/25 bg-card pt-3 ${tilt}`}>
+          <div key={index} className={`flex h-16 w-16 items-start justify-center rounded-md border border-primary/25 bg-card pt-2 ${tilt}`}>
             <Mark className="size-10 grayscale" />
           </div>
         ))}
@@ -99,7 +100,7 @@ function HeroArt() {
           <span className="size-2.5 rounded-full bg-muted-foreground/40" />
           <span className="size-2.5 rounded-full bg-muted-foreground/40" />
         </div>
-        <div className="rounded-md bg-primary/10 px-5 py-6 text-center text-xl font-bold tracking-tight text-foreground">{EXAMPLE.site}</div>
+        <div className="rounded-md bg-primary/10 px-5 py-3 text-center text-xl font-bold tracking-tight text-foreground">{EXAMPLE.site}</div>
       </div>
     </div>
   )
@@ -152,19 +153,36 @@ function FlowerPicture({ scene, className }: { scene: "vase" | "bouquet"; classN
  * Marketing Home before a run: paste a website, then one made-up business
  * walked through what a run finds and writes, then the box again.
  */
-export function MarketingIntro(props: Omit<FormProps, "id">) {
+export function FeatureHero({ title, description, action, illustration }: { title: string; description: string; action: React.ReactNode; illustration?: React.ReactNode }) {
+  return (
+    <section className={`grid items-center gap-4 rounded-lg bg-primary/10 px-5 py-4 sm:px-8 sm:py-5 ${illustration ? "md:grid-cols-2" : ""}`}>
+      <div>
+        <h2 className={`text-2xl font-bold tracking-tight sm:text-3xl ${ink}`}>{title}</h2>
+        <p className="mt-2 max-w-md text-muted-foreground">{description}</p>
+        {action}
+      </div>
+      {illustration && <div className="hidden md:block">{illustration}</div>}
+    </section>
+  )
+}
+
+export function MarketingHero({ action }: { action: React.ReactNode }) {
+  return (
+    <FeatureHero
+      title="Paste your website and let the marketing build itself."
+      description="Drop a link in, and we read what you sell, size up who you’re up against, find the people to talk to and write your first emails, posts and ads."
+      action={action}
+      illustration={<HeroArt />}
+    />
+  )
+}
+
+export function MarketingIntro({ heroAction, ...props }: Omit<FormProps, "id"> & { heroAction?: React.ReactNode }) {
   const band = "rounded-lg px-5 py-10 sm:px-10 sm:py-14"
   return (
     <div className="flex w-full flex-col gap-4">
       {/* Paste a website */}
-      <section className={`${band} grid items-center gap-10 bg-primary/10 md:grid-cols-2`}>
-        <div>
-          <h2 className={`text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl ${ink}`}>Paste your website and let the marketing build itself.</h2>
-          <p className="mt-4 max-w-md text-muted-foreground">Drop a link in, and we read what you sell, size up who you&rsquo;re up against, find the people to talk to and write your first emails, posts and ads.</p>
-          <WebsiteForm id="marketing-website" {...props} />
-        </div>
-        <HeroArt />
-      </section>
+      <MarketingHero action={heroAction ?? <WebsiteForm id="marketing-website" {...props} />} />
 
       {/* The business and its rivals */}
       <section className={`${band} grid gap-8 border border-border bg-card md:grid-cols-2`}>

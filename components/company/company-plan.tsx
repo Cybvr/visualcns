@@ -37,7 +37,10 @@ export function usePlanBilling(companyId: string) {
 /** The company's subscription, live. undefined while loading, null before the trial starts. */
 export function useSubscription(companyId: string) {
   const [billing, setBilling] = useState<Subscription | null | undefined>(undefined)
-  useEffect(() => watchSubscription(companyId, setBilling, () => setBilling(null)), [companyId])
+  useEffect(() => {
+    if (!companyId) return
+    return watchSubscription(companyId, setBilling, () => setBilling(null))
+  }, [companyId])
   return billing
 }
 

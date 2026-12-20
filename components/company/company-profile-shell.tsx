@@ -9,6 +9,7 @@ import { CompanyGaiaProvider } from "@/components/agent/ngai"
 import { BookingsMark, SchedulesMark, ContactsMark, EcommerceMark, FinanceMark, InboxMark, MarketingMark, PluginsMark, SitesMark } from "@/components/brand/product-marks"
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
+import { useSubscription } from "@/components/company/company-plan"
 import { CompanySearch } from "@/components/company/company-search"
 import { SETTINGS_PAGES } from "@/components/company/company-settings-layout"
 import { MobileNav } from "@/components/company/mobile-nav"
@@ -28,6 +29,7 @@ import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb"
 import { invoiceIsOverdue } from "@/lib/invoice-reminders"
+import { planAccess } from "@/lib/subscription"
 import { tsToMillis } from "@/lib/timestamps"
 import {
   Sidebar,
@@ -292,6 +294,10 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   const isCartPage = pageSegment === "cart"
   const isBrandKitPage = pageSegment === "brand-kit"
   const settingsBase = companySettingsPath(company)
+  const billing = useSubscription(company.id)
+  const planState = billing ? planAccess(billing).state : undefined
+  const planStatus = planState === "active" ? "Plan active" : planState === "trial" ? "Free trial" : planState === "grace" ? "Grace period" : planState === "paused" ? (billing?.paidUntil ? "Plan expired" : "Trial ended") : "View plans"
+  const pricingHref = `/dashboard/${encodeURIComponent(company.slug || company.id)}/pricing`
   const inSettings = pathname === settingsBase || pathname.startsWith(`${settingsBase}/`)
   // The sidebar's own open state; settings force it to the icon rail without changing it.
   const [sidebarOpen, setSidebarOpen] = useState(true)
@@ -514,15 +520,16 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               </div>
             )}
             {!inSettings && (
-              <nav aria-label="Company settings" className="mt-auto px-4 pt-3 group-data-[collapsible=icon]:px-2">
-                <CompanySidebarLink href={settingsBase} aria-label="Settings" className="flex items-center gap-2 py-1.5 text-sm text-muted-foreground hover:text-foreground">
-                  <Settings className="size-4 shrink-0" aria-hidden="true" />
-                  <span className="group-data-[collapsible=icon]:hidden">Settings</span>
+              <nav aria-label="Company plan" className="mt-auto px-4 pt-3 group-data-[collapsible=icon]:px-2">
+                <CompanySidebarLink href={pricingHref} aria-label={`${planStatus} · Upgrade`} title="Upgrade" className="flex items-center justify-between gap-2 pt-1.5 text-muted-foreground hover:text-foreground">
+                  <span className="text-[length:var(--surface-section-label-size)] group-data-[collapsible=icon]:hidden">{planStatus}</span>
+                  <span className="text-[length:var(--surface-section-label-size)] text-muted-foreground group-data-[collapsible=icon]:hidden">Upgrade</span>
+                  <ArrowUpRight className="mx-auto hidden size-4 group-data-[collapsible=icon]:block" aria-hidden="true" />
                 </CompanySidebarLink>
               </nav>
             )}
             {/* The account and the bell live at the foot of the sidebar, not in the page header. */}
-            <div className={cn("flex items-center gap-1 px-2 pb-2 pt-2 max-md:hidden", inSettings && "md:hidden")}>
+            <div className={cn("flex items-center gap-1 px-2 pb-2 pt-0.5 max-md:hidden", inSettings && "md:hidden")}>
               <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
                 <SidebarAccount />
               </div>

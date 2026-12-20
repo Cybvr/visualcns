@@ -1,16 +1,20 @@
 "use client"
 
 import { Suspense, useEffect, useRef, useState, type FormEvent } from "react"
+import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { ArrowRight, Check, ChevronDown, Loader2, RotateCcw } from "lucide-react"
 
 import { Card, NOTHING_FOUND, StepBody, StepCounts, has, isGated, readGuestRun, saveGuestRun, useFlow } from "@/components/company/sections/marketing-flow"
 import { MarketingResults } from "@/components/company/sections/marketing-results"
 import { MarketingIntro } from "@/components/marketing/marketing-intro"
+import { useAuth } from "@/components/auth-provider"
 import { useOptionalAgent } from "@/components/agent/agent-context"
 import { useOptionalCompanyPage } from "@/components/company/company-page-context"
+import { useSubscription } from "@/components/company/company-plan"
 import { Button } from "@/components/ui/button"
 import { FLOW_STEPS, hostOf, type FlowState, type FlowStep } from "@/lib/marketing-flow"
+import { planAccess } from "@/lib/subscription"
 import { cn } from "@/lib/utils"
 
 /** The Marketing run screen. The Suspense boundary keeps its `?run=` read out of a static prerender. */
@@ -65,6 +69,11 @@ function MarketingFlow() {
   const gaia = useOptionalAgent()
   const page = useOptionalCompanyPage()
   const companyId = page?.company.id ?? ""
+  const { appUser } = useAuth()
+  const needsBilling = Boolean(companyId && !source && appUser?.role !== "superadmin")
+  const billing = useSubscription(needsBilling ? companyId : "")
+  const billingPending = needsBilling && billing === undefined
+  const paused = needsBilling && Boolean(billing && !planAccess(billing).allowed)
   const marketingHref = page ? page.sectionHref("marketing") : ""
   const chatParam = useSearchParams().get("chat")?.trim() ?? ""
   const chatId = useRef("")
@@ -92,7 +101,7 @@ function MarketingFlow() {
   // Once loaded: the saved website, and the step to show open.
   const loaded = Boolean(flow)
   useEffect(() => {
-    if (!flow || runParam) return
+    if (!flow || runParam || billingPending || paused) return
     // A company that hasn't run yet picks up the run its owner started before signing up.
     const guestRun = source ? null : readGuestRun()
     if (guestRun?.research && !flow.research) {
@@ -116,10 +125,10 @@ function MarketingFlow() {
     if (flow[next.key]) setFailed({ step: next.key, message: NOTHING_FOUND[next.key] ?? "Nothing found." })
     else void runFrom(next.key)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded])
+  }, [loaded, billingPending, paused])
 
   useEffect(() => {
-    if (!flow || !runParam || running || startedFromChat.current === runParam) return
+    if (!flow || !runParam || running || billingPending || paused || startedFromChat.current === runParam) return
     startedFromChat.current = runParam
     // Drop ?run= so a reload doesn't start it again.
     router.replace(pathname, { scroll: false })
@@ -127,7 +136,7 @@ function MarketingFlow() {
     setOpen(null)
     void runFrom("research", runParam)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, runParam])
+  }, [loaded, runParam, billingPending, paused])
 
   /** Runs from one step to the end, saving and ticking off each one. */
   async function runFrom(start: FlowStep, site?: string) {
@@ -190,7 +199,26 @@ function MarketingFlow() {
 
   if (signedOut) return <p className="mt-6 text-sm text-muted-foreground">Please sign in to use Marketing.</p>
   if (loadError) return <p className="mt-6 text-sm text-destructive">{loadError}</p>
-  if (!flow) {
+  if (paused && page) {
+    return (
+      <div className="mx-auto mt-5 w-full max-w-5xl min-w-0">
+        <MarketingIntro
+          website={website}
+          onWebsite={setWebsite}
+          onStart={start}
+          busy={false}
+          heroAction={
+            <Button asChild className="mt-4">
+              <Link href={`/dashboard/${encodeURIComponent(page.company.slug || companyId)}/pricing`}>
+                Upgrade to Pro <ArrowRight aria-hidden="true" />
+              </Link>
+            </Button>
+          }
+        />
+      </div>
+    )
+  }
+  if (!flow || billingPending) {
     return (
       <div className="mt-6 space-y-3" aria-busy="true">
         {FLOW_STEPS.map((step) => <div key={step.key} className="h-14 animate-pulse rounded-lg bg-muted/50" />)}
@@ -221,7 +249,7 @@ function MarketingFlow() {
   if (!started) {
     return (
       <div className="mx-auto mt-5 w-full max-w-5xl min-w-0">
-        <MarketingIntro website={website} onWebsite={setWebsite} onStart={start} busy={Boolean(running)} />
+        <MarketingIntro website={website} onWebsite={setWebsite} onStart={start} busy={Boolean(running)} problem={failed?.message} />
       </div>
     )
   }
