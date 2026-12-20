@@ -217,8 +217,8 @@ export async function ga4Properties(companyId: string): Promise<ResourceOption[]
     url.searchParams.set("pageSize", "200")
     if (pageToken) url.searchParams.set("pageToken", pageToken)
     const response = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" })
-    const data = (await response.json().catch(() => ({}))) as { nextPageToken?: string; accountSummaries?: Array<{ displayName?: string; propertySummaries?: Array<{ property?: string; displayName?: string }> }> }
-    if (!response.ok) throw new GoogleRefused("Couldn't list your Analytics properties.", 502)
+    const data = (await response.json().catch(() => ({}))) as { error?: { message?: string }; nextPageToken?: string; accountSummaries?: Array<{ displayName?: string; propertySummaries?: Array<{ property?: string; displayName?: string }> }> }
+    if (!response.ok) throw new GoogleRefused(`Couldn't list your Analytics properties. ${data.error?.message || ""}`.trim(), 502)
     for (const account of data.accountSummaries ?? []) {
       for (const property of account.propertySummaries ?? []) {
         if (property.property) options.push({ id: property.property, label: [account.displayName, property.displayName].filter(Boolean).join(" · ") || property.property })
