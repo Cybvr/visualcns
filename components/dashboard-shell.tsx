@@ -7,7 +7,7 @@ import dynamic from "next/dynamic"
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { ArrowLeft, Building2, FolderOpen, Home, Plus, Search, X } from "lucide-react"
+import { ArrowLeft, Building2, Contact, FolderOpen, Home, Search, X } from "lucide-react"
 import { FiMail, FiUser } from "react-icons/fi"
 
 import { useAgent } from "@/components/agent/agent-context"
@@ -41,12 +41,11 @@ export type { NavLink }
 function DashboardMobileFooterNav({ unreadEmailCount }: { unreadEmailCount: number }) {
   const pathname = usePathname()
   const items: MobileFooterNavItem[] = [
-    // Home only lights up on the home page itself, not on every page under /admin.
-    { key: "new", label: "New", icon: Plus, href: "/admin", isActive: pathname === "/admin" },
-    { key: "email", label: "Emails", icon: FiMail, href: "/admin/email/inbox", isActive: pathname.startsWith("/admin/email"), badge: unreadEmailCount },
-    { key: "artifacts", label: "Artifacts", icon: FolderOpen, href: "/admin/artifacts", isActive: ["artifacts", "drive", "documents", "notes", "invoices"].some((section) => pathname.startsWith(`/admin/${section}`)) },
-    { key: "crm", label: "Companies", icon: Building2, href: "/admin/companies", isActive: ["/admin/crm", "/admin/leads", "/admin/companies", "/admin/users", "/admin/projects"].some((path) => pathname.startsWith(path)) },
-    { key: "profile", label: "Profile", icon: FiUser, href: "/admin/account" },
+    { key: "email", ariaLabel: "Emails", icon: FiMail, href: "/admin/email/inbox", isActive: pathname.startsWith("/admin/email"), badge: unreadEmailCount },
+    { key: "artifacts", ariaLabel: "Library", icon: FolderOpen, href: "/admin/artifacts", isActive: ["artifacts", "drive", "documents", "notes", "invoices"].some((section) => pathname.startsWith(`/admin/${section}`)) },
+    { key: "companies", ariaLabel: "Companies", icon: Building2, href: "/admin/companies", isActive: ["/admin/companies", "/admin/projects"].some((path) => pathname.startsWith(path)) },
+    { key: "contacts", ariaLabel: "Contacts", icon: Contact, href: "/admin/users", isActive: ["/admin/users", "/admin/leads"].some((path) => pathname.startsWith(path)) },
+    { key: "profile", ariaLabel: "Profile", icon: FiUser, href: "/admin/account" },
   ]
 
   return <MobileFooterNav items={items} className="light-surface" />
@@ -83,7 +82,6 @@ export function DashboardShell({
   const isDocumentRoute = /^\/admin\/documents\/[^/]+/.test(pathname ?? "")
   const isProjectDetailRoute = /^\/admin\/projects\/[^/]+$/.test(pathname ?? "")
   const isBackDetailRoute = isProjectDetailRoute
-  const isCompanyDetailRoute = /^\/admin\/(?:companies|clients)\/[^/]+(?:\/|$)/.test(pathname ?? "")
   // The dashboard home is Gaia too, so it gets the same full-height chat layout.
   const isChatRoute = /^\/admin\/chat(?:\/[^/]+)?$/.test(pathname ?? "")
   const isEmailRoute = pathname?.startsWith("/admin/email") ?? false
@@ -96,7 +94,7 @@ export function DashboardShell({
   const isMobile = useIsMobile()
   const unreadEmailCount = useUnreadEmailCount()
   const navCounts = useNavCounts()
-  const { override: titleOverride, titleNode, headerSearch, actions: headerActions, replacesMobileDefaults, setHeaderSlot, hideMobileFooter: pageHidesMobileFooter, backAction, clientOpen, hideHeader: pageHidesHeader } = usePageHeaderOverride()
+  const { override: titleOverride, titleNode, headerSearch, actions: headerActions, replacesMobileDefaults, setHeaderSlot, hideMobileFooter: pageHidesMobileFooter, backAction, hideHeader: pageHidesHeader } = usePageHeaderOverride()
   // Detail pages (anything with a back arrow) give the phone screen to the record, without the tab bar.
   const hideMobileFooter = pageHidesMobileFooter || isBackDetailRoute || isRecordDetailRoute || isEmailDetailRoute || Boolean(backAction)
   const { open: searchOpen, setOpen: setSearchOpen, openSearch, results: searchResults, loading: searchLoading } = useDashboardSearch()
@@ -148,7 +146,7 @@ export function DashboardShell({
             // a white sheet inset into the dark rail on desktop.
             "light-surface min-h-0 overflow-y-auto bg-card [scrollbar-gutter:stable_both-edges] [--shell-header-h:3.5rem] md:!m-2 md:!ml-0 md:!rounded-xl md:[clip-path:inset(0_round_0.75rem)] md:!shadow-none md:[--shell-gap:16px] md:[--shell-header-h:0px]",
             isChatRoute && "md:overflow-hidden",
-            !hideMobileFooter && "max-md:pb-[calc(4.5rem+env(safe-area-inset-bottom))]",
+            !hideMobileFooter && "max-md:pb-[calc(4rem+env(safe-area-inset-bottom))]",
             isEmailRoute && "lg:overflow-hidden",
           )}
         >
@@ -225,7 +223,6 @@ export function DashboardShell({
               {!isBackDetailRoute && <Button type="button" variant="ghost" size="icon" aria-label="Search workspace" onClick={openSearch} className={cn("size-10 md:hidden [&_svg]:size-5", replacesMobileDefaults && "max-sm:hidden")}><Search className="size-4" aria-hidden="true" /></Button>}
               <div ref={setHeaderSlot} className="contents" />
               {headerActions}
-              {!isCompanyDetailRoute && !clientOpen && <AppSwitcher />}
               {/* Desktop puts the account and bell at the foot of the sidebar. */}
               {isMobile && (
                 <>

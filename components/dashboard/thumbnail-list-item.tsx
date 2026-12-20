@@ -25,6 +25,7 @@ export type ThumbnailListItemProps = {
   ariaLabel?: string
   /** "sm" is a smaller thumbnail, for narrow columns. */
   size?: "default" | "sm"
+  flat?: boolean
 }
 
 /** A media-first list item: large thumbnail, content column, then actions. */
@@ -43,13 +44,19 @@ export function ThumbnailListItem({
   onClick,
   ariaLabel,
   size = "default",
+  flat = false,
 }: ThumbnailListItemProps) {
-  const overlayClass = "absolute inset-0 z-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+  const overlayClass = cn("absolute inset-0 z-0 outline-none focus-visible:ring-2 focus-visible:ring-ring", !flat && "rounded-xl")
 
   return (
-    <div className={cn("relative flex min-w-0 items-center rounded-xl bg-muted/50 transition-colors hover:bg-muted", size === "sm" ? "gap-3 p-2 pr-1" : "gap-3 p-3", (href || onClick) && "cursor-pointer")}>
+    <div className={cn(
+      "relative flex min-w-0 items-center gap-3 transition-colors",
+      flat ? "py-2 hover:bg-muted/30" : "rounded-xl bg-muted/50 hover:bg-muted",
+      !flat && (size === "sm" ? "p-2 pr-1" : "p-3"),
+      (href || onClick) && "cursor-pointer",
+    )}>
       {href ? <Link href={href} aria-label={ariaLabel} className={overlayClass} /> : onClick ? <button type="button" onClick={onClick} aria-label={ariaLabel} className={overlayClass} /> : null}
-      <div className={cn("pointer-events-none relative flex aspect-[4/3] shrink-0 items-center justify-center overflow-hidden rounded-lg bg-border", size === "sm" ? "w-16 [&_svg]:size-6" : "w-28 sm:w-32")}>
+      <div className={cn("pointer-events-none relative flex aspect-[4/3] shrink-0 items-center justify-center overflow-hidden", !flat && "rounded-lg bg-border", size === "sm" ? "w-16 [&_svg]:size-6" : "w-28 sm:w-32")}>
         {preview ?? (imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={imageUrl} alt={imageAlt} loading="lazy" referrerPolicy="no-referrer" className="size-full object-cover" />
@@ -57,9 +64,9 @@ export function ThumbnailListItem({
       </div>
       <div className="pointer-events-none relative min-w-0 flex-1">
         {/* div, not p: the dashboard-body rule forces p to inherit its font size. */}
-        <div className={cn("text-sm font-medium text-foreground", size === "sm" ? "truncate" : "line-clamp-2")}>{title}</div>
+        <div className={cn(flat ? "surface-title" : "text-sm font-medium text-foreground", size === "sm" ? "truncate" : "line-clamp-2")}>{title}</div>
         {subtitle !== undefined && <div className={size === "sm" ? "surface-caption mt-0.5 truncate" : "mt-1 line-clamp-2 text-sm text-muted-foreground"}>{subtitle}</div>}
-        {description !== undefined && <div className="mt-1 line-clamp-1 text-xs text-muted-foreground">{description}</div>}
+        {description !== undefined && <div className={cn("mt-1 line-clamp-1", flat ? "surface-caption" : "text-xs text-muted-foreground")}>{description}</div>}
       </div>
       {trailing !== undefined && <div className="relative shrink-0">{trailing}</div>}
       {hasItemActions(actions) && (

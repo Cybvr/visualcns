@@ -66,7 +66,7 @@ export default function DocumentDetailPage() {
   if (failed || !record) {
     return (
       <main className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6">
-        <Link href="/admin/artifacts" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden="true" />Back to Artifacts</Link>
+        <Link href="/admin/artifacts" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden="true" />Back to Library</Link>
         <p className="mt-12 text-sm text-muted-foreground">This document couldn&rsquo;t be found or you don&rsquo;t have access to it.</p>
       </main>
     )
@@ -75,7 +75,7 @@ export default function DocumentDetailPage() {
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link href="/admin/artifacts" className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"><ArrowLeft className="size-4" aria-hidden="true" />Back to Artifacts</Link>
+        <Link href="/admin/artifacts" className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"><ArrowLeft className="size-4" aria-hidden="true" />Back to Library</Link>
         <div className="flex items-center gap-2">
           {adminView && (
             <Link

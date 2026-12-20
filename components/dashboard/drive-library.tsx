@@ -181,7 +181,7 @@ export function DriveLibrary({ mode = "artifacts" }: { mode?: "artifacts" | "inv
   const { user, isAdmin, isImpersonating } = useAuth()
   const adminView = isAdmin && !isImpersonating
   const invoicesOnly = mode === "invoices"
-  const label = invoicesOnly ? "Invoices" : "Artifacts"
+  const label = invoicesOnly ? "Invoices" : "Library"
   usePageTitle(label)
 
   const [invoices, setInvoices, invoicesCached] = useCachedState<Invoice[]>("invoices", [])
@@ -342,7 +342,7 @@ export function DriveLibrary({ mode = "artifacts" }: { mode?: "artifacts" | "inv
   ) : (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button className="max-sm:size-11" type="button" aria-label="New in Artifacts">
+        <Button className="max-sm:size-11" type="button" aria-label="New in Library">
           <Plus className="size-4 max-sm:size-5" aria-hidden="true" /><span className="max-sm:hidden">New</span>
         </Button>
       </DropdownMenuTrigger>
@@ -369,7 +369,7 @@ export function DriveLibrary({ mode = "artifacts" }: { mode?: "artifacts" | "inv
           {invoicesOnly ? (
             <FirstRunState label="Invoices" title="No invoices yet" description="Invoices you send will appear here, with what is still owed." action={<Button asChild><Link href="/admin/invoices/new">New invoice</Link></Button>} />
           ) : (
-            <FirstRunState label="Artifacts" title="No documents yet" description="Your documents will appear here." action={<Button onClick={() => void createNewNote()} disabled={creatingNote}>New document</Button>} />
+            <FirstRunState label="Library" title="No documents yet" description="Your documents will appear here." action={<Button onClick={() => void createNewNote()} disabled={creatingNote}>New document</Button>} />
           )}
         </>
       ) : (

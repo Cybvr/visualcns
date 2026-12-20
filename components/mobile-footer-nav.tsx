@@ -29,8 +29,8 @@ export function MobileFooterNav({ items, className }: { items: MobileFooterNavIt
     <nav
       aria-label="Primary"
       className={cn(
-        // 4rem tall plus a 0.5rem gap below: 4.5rem total, the space the dashboard reserves for it, so sticky footers sit flush on top.
-        "fixed inset-x-4 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 mx-auto flex h-16 max-w-md gap-1 rounded-full border border-border bg-background p-1.5 shadow-lg md:hidden",
+        // The 3.5rem bar and 0.5rem bottom gap match the space reserved by the dashboard.
+        "fixed inset-x-4 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 mx-auto flex h-14 max-w-md gap-1 rounded-full border border-border bg-background p-1 shadow-lg md:hidden",
         className,
       )}
     >

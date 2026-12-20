@@ -22,7 +22,7 @@ const AgentDock = dynamic(() => import("@/components/agent/agent-dock").then((mo
 const DASHBOARD_NAV: NavLink[] = [
   { label: "New", href: "/admin", icon: Plus, startsNewChat: true },
   { label: "Email", href: "/admin/email/inbox", icon: FiMail, alsoActive: ["/admin/email"] },
-  { label: "Artifacts", href: "/admin/artifacts", icon: FolderOpen, adminOnly: true, alsoActive: ["/admin/drive", "/admin/documents", "/admin/notes", "/admin/invoices"] },
+  { label: "Library", href: "/admin/artifacts", icon: FolderOpen, adminOnly: true, alsoActive: ["/admin/drive", "/admin/documents", "/admin/notes", "/admin/invoices"] },
   { label: "Companies", href: "/admin/companies", icon: Building2, adminOnly: true },
   { label: "Contacts", href: "/admin/users", icon: Contact, adminOnly: true, alsoActive: ["/admin/leads"] },
   { label: "Analytics", href: "/admin/analytics", icon: BarChart3, adminOnly: true },

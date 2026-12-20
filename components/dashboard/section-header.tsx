@@ -25,11 +25,12 @@ export function SectionBody({ className, children }: { className?: string; child
  * this so headings look the same everywhere; style them in globals.css
  * (.surface-section-label), not per page.
  */
-export function SectionHeader({ title, id, href, linkLabel = "View all", as: Heading = "h2", className, children }: {
+export function SectionHeader({ title, id, href, linkLabel = "View all", linkClassName, as: Heading = "h2", className, children }: {
   title: ReactNode
   id?: string
   href?: string
   linkLabel?: string
+  linkClassName?: string
   as?: "h2" | "h3"
   className?: string
   /** Actions on the right, after the link. */
@@ -41,7 +42,7 @@ export function SectionHeader({ title, id, href, linkLabel = "View all", as: Hea
       <Heading id={id} className={cn("min-w-0 truncate", cards === "inner" ? "text-sm font-normal text-muted-foreground" : cards ? "text-xs font-semibold uppercase tracking-wider text-muted-foreground" : "surface-section-label")}>{title}</Heading>
       {(href || children) && (
         <div className="flex shrink-0 items-center gap-2">
-          {href && <Link href={href} className="text-sm font-medium text-foreground underline-offset-4 hover:underline">{linkLabel}</Link>}
+          {href && <Link href={href} className={cn(linkClassName ?? "text-sm font-medium text-foreground", "underline-offset-4 hover:underline")}>{linkLabel}</Link>}
           {children}
         </div>
       )}
