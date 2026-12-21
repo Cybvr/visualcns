@@ -18,7 +18,7 @@ import { DEFAULT_REPORT_TITLE, ReportExportPreview, ReportSectionLinks, useRepor
 function WebsiteReportExport({ report, site }: { report: Report; site: string }) {
   const [open, setOpen] = useState(false)
   const title = DEFAULT_REPORT_TITLE
-  const { exporting, downloadReport, emailReportsHref, exportFrame } = useReportExport({ report, site, title })
+  const { exporting, downloadReport, emailReportsHref } = useReportExport({ report, site, title })
 
   return (
     <>
@@ -33,7 +33,6 @@ function WebsiteReportExport({ report, site }: { report: Report; site: string })
         busy={Boolean(exporting)}
         onDownload={downloadReport}
       />
-      {exportFrame}
     </>
   )
 }

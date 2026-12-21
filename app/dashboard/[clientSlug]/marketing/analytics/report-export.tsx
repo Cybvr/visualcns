@@ -1,10 +1,11 @@
 "use client"
 
-import { useEffect, useId, useRef, useState } from "react"
+import { useEffect, useId, useState } from "react"
 import Link from "next/link"
 import { ChartNoAxesColumn, ChevronRight, FileText, Gauge, Layers, PanelTop, Star } from "lucide-react"
 import { toast } from "sonner"
 
+import { useAuth } from "@/components/auth-provider"
 import { BrandLockup } from "@/components/brand-lockup"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { companySettingsPath } from "@/components/company/settings-sidebar"
@@ -64,110 +65,47 @@ function ReportMasthead({ title, period, site }: { title: string; period: string
   )
 }
 
-/** True when the snapshot has something drawn on it, not just the white background. */
-function hasContent(canvas: HTMLCanvasElement) {
-  if (!canvas.width || !canvas.height) return false
-  const small = document.createElement("canvas")
-  small.width = 100
-  small.height = Math.max(1, Math.round(100 * canvas.height / canvas.width))
-  const ctx = small.getContext("2d", { willReadFrequently: true })
-  if (!ctx) return true
-  ctx.drawImage(canvas, 0, 0, small.width, small.height)
-  const { data } = ctx.getImageData(0, 0, small.width, small.height)
-  for (let i = 0; i < data.length; i += 4) {
-    if (data[i] < 240 || data[i + 1] < 240 || data[i + 2] < 240) return true
-  }
-  return false
-}
-
 export function useReportExport({ report, site, title }: { report: Report | null; site: string; title: string }) {
-  const { company } = useCompanyPage()
+  const { company, sectionHref } = useCompanyPage()
+  const { user } = useAuth()
   const emailReportsHref = `${companySettingsPath(company)}/notifications`
-  const exportRef = useRef<HTMLDivElement>(null)
   const [exporting, setExporting] = useState(false)
 
-  const start = report?.startDate
-  const end = report?.endDate
-
-  /** Draws the report off screen at a fixed width, then saves it as a picture or a PDF. */
-  function downloadReport() {
+  /** Asks the server to build the PDF, then saves the finished file. */
+  async function downloadReport() {
+    if (!report || exporting) return
     setExporting(true)
-  }
-
-  useEffect(() => {
-    if (!exporting || !start || !end) return
-    let cancelled = false
-    let completed = false
     const toastId = toast.loading("Making PDF…")
-    // Give the charts a moment to measure and draw before taking the picture.
-    const timer = window.setTimeout(async () => {
-      try {
-        const node = exportRef.current
-        if (!node || cancelled) return
-        // Wait for every font and picture, or the snapshot can come out empty.
-        await document.fonts.ready
-        await Promise.all(Array.from(node.querySelectorAll("img"), img => img.decode().catch(() => undefined)))
-        const { toCanvas } = await import("html-to-image")
-        // Some browsers (Safari above all) draw an empty first snapshot, so try again until it has content.
-        let canvas: HTMLCanvasElement | null = null
-        for (let attempt = 0; attempt < 3 && !cancelled; attempt++) {
-          const next = await toCanvas(node, { pixelRatio: 2, backgroundColor: "#ffffff" })
-          if (hasContent(next)) { canvas = next; break }
-        }
-        if (cancelled) return
-        if (!canvas) throw new Error("Report snapshot came out blank")
-        const dataUrl = canvas.toDataURL("image/jpeg", 0.95)
-        const fileName = `${site || "website"}-marketing-report-${start}-to-${end}`
-        if (cancelled) return
-        const { jsPDF } = await import("jspdf")
-        if (cancelled) return
-        // One page sized to the report, A4 wide, so nothing is cut or split.
-        const width = 595, height = Math.round(node.offsetHeight * width / node.offsetWidth)
-        const pdf = new jsPDF({ unit: "pt", format: [width, height], orientation: height > width ? "portrait" : "landscape" })
-        pdf.setProperties({ title, author: "VisualCNS" })
-        pdf.addImage(dataUrl, "JPEG", 0, 0, width, height)
-        const frame = node.getBoundingClientRect()
-        const scaleX = width / frame.width
-        const scaleY = height / frame.height
-        for (const link of node.querySelectorAll<HTMLAnchorElement>("[data-report-link]")) {
-          const bounds = link.getBoundingClientRect()
-          pdf.link((bounds.left - frame.left) * scaleX, (bounds.top - frame.top) * scaleY, bounds.width * scaleX, bounds.height * scaleY, { url: link.href })
-        }
-        pdf.save(`${fileName}.pdf`)
-        toast.success("Report downloaded.", { id: toastId })
-      } catch (err) {
-        console.error("Report export failed", err)
-        if (!cancelled) toast.error("Couldn't download the report.", { id: toastId })
-      } finally {
-        if (!cancelled) {
-          completed = true
-          setExporting(false)
-        }
+    try {
+      if (!user) throw new Error("Please sign in again.")
+      const token = await user.getIdToken()
+      const response = await fetch(`/api/google/website-analytics/reports/pdf?companyId=${encodeURIComponent(company.id)}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ report, site, title, dashboardPath: sectionHref("analytics"), emailReportsPath: emailReportsHref }),
+      })
+      if (!response.ok) {
+        const data = await response.json().catch(() => null)
+        throw new Error(data?.error || "Couldn't download the report.")
       }
-    }, 600)
-    return () => {
-      cancelled = true
-      window.clearTimeout(timer)
-      if (!completed) toast.dismiss(toastId)
+      const url = URL.createObjectURL(await response.blob())
+      const link = document.createElement("a")
+      link.href = url
+      link.download = `${site || "website"}-marketing-report-${report.startDate}-to-${report.endDate}.pdf`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+      toast.success("Report downloaded.", { id: toastId })
+    } catch (err) {
+      console.error("Report export failed", err)
+      toast.error(err instanceof Error ? err.message : "Couldn't download the report.", { id: toastId })
+    } finally {
+      setExporting(false)
     }
-  }, [exporting, site, start, end, title])
-
-  return {
-    exporting,
-    downloadReport,
-    emailReportsHref,
-    exportFrame: exporting && report && <div aria-hidden className="pointer-events-none fixed top-0 -left-[10000px]">
-        <div ref={exportRef} className="light-surface w-[800px] space-y-4 bg-muted/40 p-8">
-          <div className="border-b border-border pb-4">
-            <ReportMasthead title={title} period={rangeText(report.startDate, report.endDate)} site={site} />
-            <div className="mt-3 flex justify-end"><ReportDashboardLink /></div>
-          </div>
-          <ReportMetrics report={report} />
-          <EmailReportsFooter href={emailReportsHref} />
-          <ReportFooterLinks />
-        </div>
-      </div>,
   }
+
+  return { exporting, downloadReport, emailReportsHref }
 }
 
 const REPORT_SECTIONS = [

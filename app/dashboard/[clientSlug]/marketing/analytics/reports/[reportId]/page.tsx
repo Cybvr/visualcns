@@ -37,7 +37,7 @@ export default function ReportPage() {
 
   const period = report ? rangeText(range.start, range.end) : ""
   const reportTitle = report?.name || DEFAULT_REPORT_TITLE
-  const { exporting, downloadReport: exportReport, emailReportsHref, exportFrame } = useReportExport({
+  const { exporting, downloadReport: exportReport, emailReportsHref } = useReportExport({
     report,
     site,
     title: reportTitle,
@@ -122,7 +122,6 @@ export default function ReportPage() {
         onDownload={downloadReport}
       />
       {panel !== "preview" && <ReportMetrics report={report} />}
-      {exportFrame}
     </>}
   </div>
 }
