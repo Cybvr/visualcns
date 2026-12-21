@@ -85,64 +85,52 @@ export function HomeStages() {
 
   return (
     <section aria-label="Explore, measure, act, advertise" className="mx-auto max-w-7xl px-4 py-8 sm:px-8 md:px-20 md:py-10">
-      <div role="tablist" aria-label="Stages" className="flex flex-wrap justify-center gap-1">
-        {STAGES.map((stage) => {
-          const selected = stage.key === active
-          return (
-            <button
-              key={stage.key}
-              type="button"
-              role="tab"
-              id={`stage-${stage.key}`}
-              aria-selected={selected}
-              aria-controls={`stage-panel-${stage.key}`}
-              onClick={() => setActive(stage.key)}
-              className={`rounded-md border px-4 py-2 text-base transition-colors ${
-                selected ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {stage.title}
-            </button>
-          )
-        })}
-      </div>
-
-      <div className="mt-8 flex gap-2 md:h-[30rem]">
+      <div className="flex flex-col gap-2 md:h-[30rem] md:flex-row">
+        {/*
+          Every stage stays mounted so the row can animate: the open one grows to
+          fill the space while the others shrink to a narrow tab, and the open
+          one's content fades in once it has room. Phones stack every stage, open.
+        */}
         {STAGES.map((stage) => {
           const open = stage.key === active
-          if (!open) {
-            // Folded stage: a narrow tab with its name running down it. Desktop only; phones use the tabs above.
-            return (
+          return (
+            <div
+              key={stage.key}
+              className={`relative min-w-0 overflow-hidden rounded-md transition-[flex-grow,flex-basis,background-color] duration-500 ease-out motion-reduce:transition-none ${
+                open ? "bg-primary/10 md:flex-[1_1_0%]" : "bg-primary/10 md:flex-[0_0_4rem] md:bg-muted md:hover:bg-primary/10"
+              }`}
+            >
+              {/* Folded: the stage name running down a narrow tab. */}
               <button
-                key={stage.key}
                 type="button"
+                tabIndex={open ? -1 : 0}
                 onClick={() => setActive(stage.key)}
                 aria-label={`Show ${stage.title}`}
-                className="hidden w-16 shrink-0 flex-col items-center gap-4 rounded-md bg-muted pt-6 text-sm uppercase tracking-[0.2em] text-primary transition-colors hover:bg-primary/10 md:flex"
+                className={`absolute inset-y-0 left-0 hidden w-16 md:flex flex-col items-center gap-4 pt-6 text-sm uppercase tracking-[0.2em] text-primary transition-opacity duration-300 ${
+                  open ? "pointer-events-none opacity-0" : "opacity-100 delay-200"
+                }`}
               >
                 <span className="size-2.5 rounded-full bg-primary" aria-hidden="true" />
                 <span style={{ writingMode: "vertical-rl" }}>{stage.title}</span>
               </button>
-            )
-          }
-          return (
-            <div
-              key={stage.key}
-              id={`stage-panel-${stage.key}`}
-              role="tabpanel"
-              aria-labelledby={`stage-${stage.key}`}
-              className="grid min-w-0 flex-1 grid-cols-1 gap-8 rounded-md bg-primary/10 p-6 md:grid-cols-2 md:p-10"
-            >
-              <div>
-                <p className="flex items-center gap-2 text-sm uppercase tracking-[0.2em] text-primary">
-                  <span className="size-2.5 rounded-full bg-primary" aria-hidden="true" />
-                  {stage.title}
-                </p>
-                <h2 className="mt-6 tracking-[-0.03em] text-foreground">{stage.headline}</h2>
-                <p className="mt-4 max-w-md text-base leading-7 text-muted-foreground">{stage.body}</p>
-              </div>
-              <div className="self-center rounded-md bg-card p-5" aria-hidden="true">
-                <HomeDemo demo={stage.demo} />
+
+              {/* Open: the stage in full. */}
+              <div
+                className={`grid h-full grid-cols-1 gap-8 p-6 transition-opacity duration-300 md:grid-cols-2 md:p-10 ${
+                  open ? "opacity-100 delay-300" : "md:pointer-events-none md:invisible md:opacity-0"
+                }`}
+              >
+                <div>
+                  <p className="flex items-center gap-2 text-sm uppercase tracking-[0.2em] text-primary">
+                    <span className="size-2.5 rounded-full bg-primary" aria-hidden="true" />
+                    {stage.title}
+                  </p>
+                  <h2 className="mt-6 tracking-[-0.03em] text-foreground">{stage.headline}</h2>
+                  <p className="mt-4 max-w-md text-base leading-7 text-muted-foreground">{stage.body}</p>
+                </div>
+                <div className="self-center rounded-md bg-card p-5" aria-hidden="true">
+                  <HomeDemo demo={stage.demo} />
+                </div>
               </div>
             </div>
           )
