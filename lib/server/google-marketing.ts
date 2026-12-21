@@ -270,7 +270,41 @@ function reportRanges(period: ReportPeriod) {
   return { days, range: { startDate: period.start, endDate: period.end }, previous: { startDate: isoDay(prevStart), endDate: isoDay(prevEnd) } }
 }
 
-export async function ga4WebsiteReport(companyId: string, period: ReportPeriod) {
+type AnalyticsRow = { dimensionValues?: { value?: string }[]; metricValues?: { value?: string }[] }
+
+async function ga4AiReferrals(url: string, token: string, range: { startDate: string; endDate: string }) {
+  const dimensionFilter = {
+    orGroup: { expressions: [
+      { filter: { fieldName: "sessionMedium", stringFilter: { matchType: "EXACT", value: "ai-assistant" } } },
+      { filter: { fieldName: "sessionSource", inListFilter: { values: [
+        "chatgpt.com", "chat.openai.com", "chatgpt", "perplexity.ai", "www.perplexity.ai", "perplexity",
+        "claude.ai", "claude", "gemini.google.com", "gemini", "copilot.microsoft.com", "copilot",
+        "grok.com", "grok", "meta.ai", "www.meta.ai", "chat.deepseek.com", "deepseek",
+      ] } } },
+    ] },
+  }
+  const report = { dateRanges: [range], dimensionFilter, metrics: [{ name: "sessions" }, { name: "keyEvents" }] }
+  const breakdown = (name: string) => ({
+    ...report, dimensions: [{ name }], limit: "5",
+    orderBys: [{ metric: { metricName: "sessions" }, desc: true }, { dimension: { dimensionName: name } }],
+  })
+  const response = await fetch(url, {
+    method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, cache: "no-store",
+    body: JSON.stringify({ requests: [report, breakdown("sessionSource"), breakdown("landingPage")] }),
+  })
+  const data = await response.json() as { reports?: { rows?: AnalyticsRow[] }[] }
+  if (!response.ok || data.reports?.length !== 3) throw new Error(`GA4 AI referrals request failed (${response.status})`)
+  const counts = (row?: AnalyticsRow) => ({
+    sessions: Number(row?.metricValues?.[0]?.value ?? 0),
+    keyEvents: Number(row?.metricValues?.[1]?.value ?? 0),
+  })
+  const rows = (index: number) => (data.reports?.[index]?.rows ?? []).map((row) => ({
+    label: row.dimensionValues?.[0]?.value || "Unknown", ...counts(row),
+  }))
+  return { ...counts(data.reports[0].rows?.[0]), sources: rows(1), landingPages: rows(2) }
+}
+
+export async function ga4WebsiteReport(companyId: string, period: ReportPeriod, includeAiReferrals = false) {
   const stored = (await readGoogleConnections(companyId)).ga4
   if (!stored?.refreshToken || !stored.resourceId) throw new GoogleRefused("Connect Google Analytics to see your website traffic.", 409)
   if (!/^properties\/\d+$/.test(stored.resourceId)) throw new GoogleRefused("The selected Analytics property is invalid.", 409)
@@ -278,7 +312,12 @@ export async function ga4WebsiteReport(companyId: string, period: ReportPeriod) 
   const { days, range, previous: previousRange } = reportRanges(period)
   const metrics = [{ name: "totalUsers" }, { name: "screenPageViews" }, { name: "keyEvents" }]
   const report = (dimensions: string[], requestedMetrics = metrics) => ({ dateRanges: [range], dimensions: dimensions.map((name) => ({ name })), metrics: requestedMetrics, limit: "10" })
-  const response = await fetch(`https://analyticsdata.googleapis.com/v1beta/${stored.resourceId}:batchRunReports`, {
+  const url = `https://analyticsdata.googleapis.com/v1beta/${stored.resourceId}:batchRunReports`
+  const aiReferrals = includeAiReferrals ? ga4AiReferrals(url, token, range).catch((error) => {
+    console.error("Couldn't load GA4 AI referrals", error)
+    return null
+  }) : undefined
+  const response = await fetch(url, {
     method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, cache: "no-store",
     body: JSON.stringify({ requests: [
       { dateRanges: [range, previousRange], metrics },
@@ -287,8 +326,7 @@ export async function ga4WebsiteReport(companyId: string, period: ReportPeriod) 
       { ...report(["pagePath"], [{ name: "screenPageViews" }]), orderBys: [{ metric: { metricName: "screenPageViews" }, desc: true }], limit: "5" },
     ] }),
   })
-  type Row = { dimensionValues?: { value?: string }[]; metricValues?: { value?: string }[] }
-  const data = await response.json().catch(() => ({})) as { reports?: { rows?: Row[] }[]; error?: { status?: string; message?: string } }
+  const data = await response.json().catch(() => ({})) as { reports?: { rows?: AnalyticsRow[] }[]; error?: { status?: string; message?: string } }
   if (!response.ok || !data.reports) {
     console.error("Google Analytics Data API report failed", { status: response.status, googleStatus: data.error?.status, message: data.error?.message })
     if (data.error?.message?.includes("SERVICE_DISABLED") || /API has not been used|API is disabled/i.test(data.error?.message || "")) {
@@ -299,11 +337,11 @@ export async function ga4WebsiteReport(companyId: string, period: ReportPeriod) 
   }
   const rows = (index: number) => data.reports?.[index]?.rows ?? []
   const totals = rows(0)
-  const values = (row?: Row) => (row?.metricValues ?? []).map((v) => Number(v.value || 0))
+  const values = (row?: AnalyticsRow) => (row?.metricValues ?? []).map((v) => Number(v.value || 0))
   const current = totals.find((row) => row.dimensionValues?.[0]?.value === "date_range_0") ?? totals[0]
   const previous = totals.find((row) => row.dimensionValues?.[0]?.value === "date_range_1") ?? totals[1]
   const list = (index: number) => rows(index).map((row) => ({ label: row.dimensionValues?.[0]?.value || "Unknown", value: Number(row.metricValues?.[0]?.value || 0) }))
-  return { property: stored.resourceLabel || stored.resourceId, days, startDate: range.startDate, endDate: range.endDate, current: values(current), previous: values(previous), daily: list(1), sources: list(2), pages: list(3) }
+  return { property: stored.resourceLabel || stored.resourceId, days, startDate: range.startDate, endDate: range.endDate, current: values(current), previous: values(previous), daily: list(1), sources: list(2), pages: list(3), aiReferrals: await aiReferrals }
 }
 
 /** Sessions, users and conversions over the last 28 days for the chosen GA4 property. */

@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useId, useState } from "react"
+import { useCallback, useEffect, useId, useRef, useState } from "react"
 import Link from "next/link"
 import { CalendarDays, ChevronDown, ChevronRight, Ellipsis, Download, Link2, RefreshCw } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
@@ -14,6 +14,9 @@ import { cn } from "@/lib/utils"
 import { AnalyticsSetupCard, PRESETS, presetRange, rangeText, RangeSheet, ReportMetrics, useAnalytics, type AnalyticsConnection, type Range, type Report } from "./report-ui"
 
 import { DEFAULT_REPORT_TITLE, ReportExportPreview, ReportSectionLinks, useReportExport } from "./report-export"
+import { AiReferrals, type AiReferralData } from "./ai-referrals"
+
+type WebsiteReport = Report & { aiReferrals: AiReferralData | null }
 
 function WebsiteReportExport({ report, site }: { report: Report; site: string }) {
   const [open, setOpen] = useState(false)
@@ -44,23 +47,32 @@ export default function WebsiteAnalyticsPage() {
   const { user } = useAuth()
   const [connection, setConnection] = useState<AnalyticsConnection | null>(null)
   const canManage = connection?.canManage === true
-  const [report, setReport] = useState<Report | null>(null)
+  const [report, setReport] = useState<WebsiteReport | null>(null)
   const [range, setRange] = useState<Range>(() => presetRange("30"))
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(true)
   const [rangeOpen, setRangeOpen] = useState(false)
 
   const { request, reportsHref, loadConnection } = useAnalytics()
+  const requestVersion = useRef(0)
 
   const load = useCallback(async () => {
+    const version = ++requestVersion.current
     if (!user) { setLoading(false); return }
     setLoading(true); setError(""); setReport(null)
     try {
       const ga = await loadConnection()
+      if (version !== requestVersion.current) return
       setConnection(ga)
-      if (ga.ready) setReport(await request(`/api/google/website-analytics?companyId=${encodeURIComponent(company.id)}&start=${range.start}&end=${range.end}`))
-    } catch (err) { setError(err instanceof Error ? err.message : "Couldn't load analytics.") }
-    finally { setLoading(false) }
+      if (ga.ready) {
+        const result = await request(`/api/google/website-analytics?companyId=${encodeURIComponent(company.id)}&start=${range.start}&end=${range.end}&aiReferrals=1`)
+        if (version === requestVersion.current) setReport(result)
+      }
+    } catch (err) {
+      if (version === requestVersion.current) setError(err instanceof Error ? err.message : "Couldn't load analytics.")
+    } finally {
+      if (version === requestVersion.current) setLoading(false)
+    }
   }, [user, request, loadConnection, company.id, range.start, range.end])
   useEffect(() => { void load() }, [load])
 
@@ -112,6 +124,7 @@ export default function WebsiteAnalyticsPage() {
           : report && <div className={cn("space-y-4 transition-opacity", loading && "pointer-events-none opacity-60")} aria-busy={loading}>
             <ReportSectionLinks sectionId={sectionId} />
             <ReportMetrics report={report} sectionId={sectionId} />
+            <AiReferrals data={report.aiReferrals} />
           </div>}
 
         <RangeSheet open={rangeOpen} onOpenChange={setRangeOpen} value={range} onApply={(r) => { setRange(r); setRangeOpen(false) }} />

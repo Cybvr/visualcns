@@ -11,17 +11,18 @@ export async function GET(request: NextRequest) {
     await authorizeSocial(request, companyId)
     const start = request.nextUrl.searchParams.get("start")
     const end = request.nextUrl.searchParams.get("end")
+    const includeAiReferrals = request.nextUrl.searchParams.get("aiReferrals") === "1"
     if (start || end) {
       const valid = (v: string | null) => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`))
       if (!valid(start) || !valid(end)) return NextResponse.json({ error: "Invalid dates." }, { status: 400 })
       const span = (Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000
       if (span < 0) return NextResponse.json({ error: "The start date must be before the end date." }, { status: 400 })
       if (span > 365) return NextResponse.json({ error: "Pick a range of one year or less." }, { status: 400 })
-      return NextResponse.json(await ga4WebsiteReport(companyId, { start: start!, end: end! }))
+      return NextResponse.json(await ga4WebsiteReport(companyId, { start: start!, end: end! }, includeAiReferrals))
     }
     const raw = Number(request.nextUrl.searchParams.get("days") || 30)
     if (raw !== 7 && raw !== 30 && raw !== 90) return NextResponse.json({ error: "Invalid reporting period." }, { status: 400 })
-    return NextResponse.json(await ga4WebsiteReport(companyId, raw))
+    return NextResponse.json(await ga4WebsiteReport(companyId, raw, includeAiReferrals))
   } catch (error) {
     const social = socialFailure(error)
     if (social.status !== 500) return NextResponse.json(social.body, { status: social.status })

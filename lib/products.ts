@@ -487,8 +487,11 @@ export function getProduct(slug: string): Product | undefined {
   return products.find((product) => product.slug === slug) ?? stageProducts.find((product) => product.slug === slug)
 }
 
-/** The other products, same group first. */
+/** The other products, same group first (or the other Platform stages for stage pages). */
 export function otherProducts(slug: string, limit = 4): Product[] {
+  if (stageProducts.some((product) => product.slug === slug)) {
+    return stageProducts.filter((product) => product.slug !== slug).slice(0, limit)
+  }
   const current = getProduct(slug)
   return products
     .filter((product) => product.slug !== slug)

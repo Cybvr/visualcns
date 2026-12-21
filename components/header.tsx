@@ -35,9 +35,8 @@ const consultingNavItems = [
 ]
 
 // Rendered after the Resources dropdown so the order reads:
-// Products, Solutions, Resources, VS50, Enterprise, Pricing.
+// Platform, Solutions, Resources, Enterprise, Pricing.
 const trailingNavItems = [
-  { name: "VS50", href: "/vs50" },
   { name: "Enterprise", href: "/enterprise" },
   { name: "Pricing", href: "/pricing" },
 ]
@@ -78,7 +77,6 @@ const mobileGroups: MenuGroup[] = [
   ...solutionGroups.map((group) => ({ title: group.title, items: group.links.map((link) => ({ name: link.title, href: link.href })) })),
   { title: "Resources", items: helpNavItems },
   { title: "Consulting", items: consultingNavItems },
-  { title: "VS50", items: [{ name: "VS50 2026", href: "/vs50/2026" }] },
 ]
 
 type MenuKind = "more" | "products" | "solutions" | "help"
