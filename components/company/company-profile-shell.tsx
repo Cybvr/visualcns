@@ -391,6 +391,8 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   const menuSections = sidebarSections.filter((item) => {
     if (item.key === "billings") return false
     if (item.key === "security-home") return false
+    // Finance is off the menu; its pages stay addressable.
+    if (["finance-home", "invoices", "documents"].includes(item.key)) return false
     const group = groupOf(item.key)
     if (!group) return true
     return group.items.find((entry) => sidebarSections.some((s) => s.key === entry.key))?.key === item.key
