@@ -9,7 +9,6 @@ import { BrandLockup } from "@/components/brand-lockup"
 import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { auth } from "@/lib/firebase"
-import { capabilities } from "@/lib/capabilities"
 import { industries } from "@/lib/industries"
 import { stageProducts } from "@/lib/products"
 
@@ -57,15 +56,8 @@ type MenuGroup = { title: string; items: Array<{ name: string; href: string }> }
 const customerLinks: MenuLink[] = customerNavItems.map((item) => ({ title: item.name, href: item.href, description: item.description }))
 const helpLinks: MenuLink[] = helpNavItems.map((item) => ({ title: item.name, href: item.href, description: item.description }))
 
-/** Solutions opens on three stacks: what we build, who we build it for, and who we have built it for. */
+/** Solutions opens on two stacks: who we build it for, and who we have built it for. */
 const solutionGroups: Array<{ title: string; links: MenuLink[] }> = [
-  {
-    title: "By Type",
-    links: [
-      { title: "All Solutions", href: "/capabilities" },
-      ...capabilities.map((service) => ({ title: service.title, href: `/capabilities/${service.slug}` })),
-    ],
-  },
   {
     title: "By Industry",
     links: [
@@ -387,7 +379,7 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
                     </ul>
                   </>
                 ) : activeMenu === "solutions" ? (
-                  <div className="grid gap-10 sm:grid-cols-2 xl:grid-cols-3">
+                  <div className="grid gap-10 sm:grid-cols-2">
                     {solutionGroups.map((group) => (
                       <section key={group.title}>
                         <h2 className={`${MONO_LABEL} text-muted-foreground`}>{group.title}</h2>
