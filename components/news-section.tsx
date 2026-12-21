@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { ArrowUpRight } from "lucide-react"
 
+import { NewsCaseStudiesGrid } from "@/components/news-case-studies-grid"
 import type { BlogPost } from "@/lib/blog"
 
 /** The news cards, reusable inside any section frame. */
@@ -43,9 +44,21 @@ export function NewsGrid({
   )
 }
 
-export function EditorialNewsSection({ posts, productLabel }: { posts: BlogPost[]; productLabel?: string }) {
+/**
+ * News & Insights with the editorial heading. With `caseStudies`, case studies
+ * are mixed in among the posts in one carousel (the home page).
+ */
+export function EditorialNewsSection({
+  posts,
+  productLabel,
+  caseStudies = false,
+}: {
+  posts: BlogPost[]
+  productLabel?: string
+  caseStudies?: boolean
+}) {
   return (
-    <section aria-labelledby="home-news" className="py-14 md:py-20">
+    <section aria-labelledby="home-news" className="py-8 md:py-10">
       <div className="mb-10 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 md:mb-14">
         <h2 id="home-news" className="tracking-[-0.03em] text-foreground">News &amp; Insights</h2>
         <Link
@@ -56,7 +69,11 @@ export function EditorialNewsSection({ posts, productLabel }: { posts: BlogPost[
           <ArrowUpRight className="size-4 transition-transform duration-500 ease-out group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transition-none" />
         </Link>
       </div>
-      <NewsGrid posts={posts} productLabel={productLabel} />
+      {caseStudies ? (
+        <NewsCaseStudiesGrid posts={posts} productLabel={productLabel} />
+      ) : (
+        <NewsGrid posts={posts} productLabel={productLabel} />
+      )}
     </section>
   )
 }

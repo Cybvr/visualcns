@@ -1,3 +1,5 @@
+import { Compass, Gauge, Megaphone, Zap, type LucideIcon } from "lucide-react"
+
 import { publicPageMetadata } from "@/lib/public-page-metadata"
 
 import { EmailStartForm } from "@/components/email-start-form"
@@ -8,19 +10,27 @@ import { HomePricing } from "@/components/home-pricing"
 import { HomeSections } from "@/components/home-sections"
 import { HomeLogoCarousel } from "@/components/home-logo-carousel"
 import { HomeHeroRotator } from "@/components/home-hero-rotator"
-import { getCapabilities } from "@/lib/capabilities"
+import { HomeStages } from "@/components/home-stages"
+import { HomeDashboardPreview } from "@/components/home-dashboard-preview"
+import { HomeTools } from "@/components/home-tools"
 import { getBlogPosts } from "@/lib/blog"
 
 import "./home.css"
 
 export const metadata = publicPageMetadata({
   title: "VisualCNS - Dream. Execute.",
-  description: "VisualCNS builds software systems, product businesses, and AI-enabled tools from Lagos for modern teams.",
+  description:
+    "AEO/SEO, content, social, growth, PR, product marketing and brand tools that explore your market, measure where you stand, act on it and advertise what works.",
   path: "/",
 })
 
-const capabilities = getCapabilities()
-const news = getBlogPosts()
+/** The four tenets, in order, shown under the premise. */
+const TENETS: { name: string; icon: LucideIcon }[] = [
+  { name: "Explore", icon: Compass },
+  { name: "Measure", icon: Gauge },
+  { name: "Act", icon: Zap },
+  { name: "Advertise", icon: Megaphone },
+]
 
 /** Rotating end of the hero headline: "Be the next …". */
 const HERO_WORDS = [
@@ -33,10 +43,16 @@ const HERO_WORDS = [
   "big thing",
 ]
 
+/*
+ * The home page tells one story, top to bottom: the ambition (hero), the tools
+ * and what each does, the four stages they move you through (explore, measure,
+ * act, advertise), proof it works, the plans, one ask.
+ */
 export default function HomePage() {
   return (
     <PwaRedirect>
-      <div className="min-h-screen bg-background text-foreground">
+      {/* The home page is always dark, whatever the visitor's theme. */}
+      <div className="dark min-h-screen bg-background text-foreground">
         <Header />
         <main>
         {/* Hero: the video fills the section behind a dark overlay, with the headline and calls to action on top. */}
@@ -63,7 +79,7 @@ export default function HomePage() {
             </h1>
             <div className="home-rise home-rise-3 mt-4 max-w-lg">
               <p className="text-base text-white/80 md:text-lg">
-                Smart marketing, instant sites, and zero-fee commerce built to turn ambitious brands into the ones everyone talks about.
+                Here&apos;s how. Give us your website. We explore your market, measure where you stand, act on it and advertise what works.
               </p>
               <EmailStartForm
                 id="hero-email"
@@ -78,9 +94,35 @@ export default function HomePage() {
           <HomeLogoCarousel />
         </div>
 
-        <HomePricing />
+        <HomeDashboardPreview />
 
-        <HomeSections capabilities={capabilities} news={news} />
+        {/* The premise, then the tenets it rests on. */}
+        <section aria-labelledby="home-intro" className="mx-auto max-w-7xl px-4 py-24 text-center sm:px-8 md:px-20 md:py-36">
+          <h2 id="home-intro" className="mx-auto max-w-4xl tracking-[-0.03em] text-foreground">
+            Be the brand
+            <br />
+            <span className="text-primary">customers find first.</span>
+          </h2>
+          <p className="mx-auto mt-4 max-w-2xl text-muted-foreground">
+            VisualCNS learns what your customers are looking for, measures where your brand shows up, creates the content that brings them to you, and advertises where you can&apos;t win yet.
+          </p>
+          <ul className="mt-10 flex flex-wrap justify-center gap-x-10 gap-y-6">
+            {TENETS.map(({ name, icon: Icon }) => (
+              <li key={name} className="flex w-20 flex-col items-center gap-2">
+                <span className="flex size-14 items-center justify-center rounded-full border border-border bg-card shadow-sm">
+                  <Icon className="size-6 text-primary" aria-hidden="true" />
+                </span>
+                <span className="text-sm text-muted-foreground">{name}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <HomeTools />
+
+        <HomeStages />
+
+        <HomeSections pricing={<HomePricing />} news={getBlogPosts()} />
         </main>
         <Footer />
       </div>
