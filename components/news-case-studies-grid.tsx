@@ -70,7 +70,7 @@ export function NewsCaseStudiesGrid({ posts, productLabel = "Product", limit = 1
       {cards.map((card) => (
         <li key={card.key} className="w-[80%] shrink-0 snap-start sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-4.5rem)/4)]">
           <Link href={card.href} className="group block">
-            <div className="aspect-[16/10] overflow-hidden rounded-[0.75rem] bg-muted">
+            <div className="aspect-[16/10] overflow-hidden rounded-md bg-muted">
               {card.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img

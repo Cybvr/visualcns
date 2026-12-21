@@ -97,7 +97,7 @@ export function HomeStages() {
               aria-selected={selected}
               aria-controls={`stage-panel-${stage.key}`}
               onClick={() => setActive(stage.key)}
-              className={`rounded-[0.375rem] border px-4 py-2 text-base transition-colors ${
+              className={`rounded-md border px-4 py-2 text-base transition-colors ${
                 selected ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -118,7 +118,7 @@ export function HomeStages() {
                 type="button"
                 onClick={() => setActive(stage.key)}
                 aria-label={`Show ${stage.title}`}
-                className="hidden w-16 shrink-0 flex-col items-center gap-4 rounded-[0.5rem] bg-muted pt-6 text-sm uppercase tracking-[0.2em] text-primary transition-colors hover:bg-primary/10 md:flex"
+                className="hidden w-16 shrink-0 flex-col items-center gap-4 rounded-md bg-muted pt-6 text-sm uppercase tracking-[0.2em] text-primary transition-colors hover:bg-primary/10 md:flex"
               >
                 <span className="size-2.5 rounded-full bg-primary" aria-hidden="true" />
                 <span style={{ writingMode: "vertical-rl" }}>{stage.title}</span>
@@ -131,7 +131,7 @@ export function HomeStages() {
               id={`stage-panel-${stage.key}`}
               role="tabpanel"
               aria-labelledby={`stage-${stage.key}`}
-              className="grid min-w-0 flex-1 grid-cols-1 gap-8 rounded-[0.5rem] bg-primary/10 p-6 md:grid-cols-2 md:p-10"
+              className="grid min-w-0 flex-1 grid-cols-1 gap-8 rounded-md bg-primary/10 p-6 md:grid-cols-2 md:p-10"
             >
               <div>
                 <p className="flex items-center gap-2 text-sm uppercase tracking-[0.2em] text-primary">
@@ -141,7 +141,7 @@ export function HomeStages() {
                 <h2 className="mt-6 tracking-[-0.03em] text-foreground">{stage.headline}</h2>
                 <p className="mt-4 max-w-md text-base leading-7 text-muted-foreground">{stage.body}</p>
               </div>
-              <div className="self-center rounded-[0.5rem] bg-card p-5" aria-hidden="true">
+              <div className="self-center rounded-md bg-card p-5" aria-hidden="true">
                 <HomeDemo demo={stage.demo} />
               </div>
             </div>

@@ -17,7 +17,7 @@ export function HomeDemo({ demo }: { demo: Demo }) {
   return (
     <div className="flex flex-col gap-5">
       {demo.ask && (
-        <p className="ml-auto max-w-sm rounded-[0.75rem] bg-muted px-4 py-3 text-sm leading-6 text-foreground">{demo.ask}</p>
+        <p className="ml-auto max-w-sm rounded-md bg-foreground/10 px-4 py-3 text-sm leading-6 text-foreground">{demo.ask}</p>
       )}
       <div>
         <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -26,7 +26,7 @@ export function HomeDemo({ demo }: { demo: Demo }) {
         </p>
         <p className="mt-1.5 text-sm leading-6 text-foreground">{demo.reply}</p>
       </div>
-      <div className="overflow-hidden rounded-[0.5rem] border border-border bg-background">
+      <div className="overflow-hidden rounded-md border border-border bg-background">
         <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5">
           <span className="text-sm text-muted-foreground">{demo.card.title}</span>
           <span className="rounded-full bg-foreground px-3 py-1 text-xs text-background">{demo.card.action}</span>

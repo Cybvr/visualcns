@@ -57,7 +57,7 @@ export function HomeDashboardPreview() {
   return (
     <section aria-label="Dashboard preview" className="mx-auto max-w-7xl px-4 pt-8 sm:px-8 md:px-20 md:pt-10">
       {/* A laptop screen: 16:10 from tablet up, content height on phones. */}
-      <div aria-hidden="true" className="flex flex-col overflow-hidden rounded-[0.5rem] border border-border bg-background text-sm shadow-sm md:aspect-[16/10]">
+      <div aria-hidden="true" className="flex flex-col overflow-hidden rounded-md border border-border bg-background text-sm shadow-sm md:aspect-[16/10]">
         <div className="flex h-9 items-center gap-1.5 border-b border-border px-3">
           <span className="size-2.5 rounded-full bg-border" />
           <span className="size-2.5 rounded-full bg-border" />
@@ -70,7 +70,7 @@ export function HomeDashboardPreview() {
               <div key={group.section}>
                 <p className="px-2 pb-0.5 pt-3 text-xs uppercase tracking-wide text-muted-foreground/70">{group.section}</p>
                 {group.items.map(({ label, icon: Icon, active }) => (
-                  <p key={label} className={`flex items-center gap-2 rounded-[0.375rem] px-2 py-1.5 ${active ? "bg-muted text-foreground" : ""}`}>
+                  <p key={label} className={`flex items-center gap-2 rounded-md px-2 py-1.5 ${active ? "bg-muted text-foreground" : ""}`}>
                     <Icon className="size-4" />
                     {label}
                   </p>
@@ -81,18 +81,18 @@ export function HomeDashboardPreview() {
           <div className="min-w-0 flex-1 p-4">
             <div className="flex items-center justify-between gap-3">
               <p className="text-base text-foreground">Keywords</p>
-              <span className="rounded-[0.375rem] bg-foreground px-2.5 py-1 text-xs text-background">Find more</span>
+              <span className="rounded-md bg-foreground px-2.5 py-1 text-xs text-background">Find more</span>
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
               {STATS.map((stat) => (
-                <div key={stat.label} className="rounded-[0.375rem] border border-border p-3">
+                <div key={stat.label} className="rounded-md border border-border p-3">
                   <p className="text-xs text-muted-foreground">{stat.label}</p>
                   <p className="mt-1 text-xl text-foreground">{stat.value}</p>
                   <p className="text-xs text-primary">{stat.note}</p>
                 </div>
               ))}
             </div>
-            <div className="mt-3 overflow-hidden rounded-[0.375rem] border border-border">
+            <div className="mt-3 overflow-hidden rounded-md border border-border">
               <div className="grid grid-cols-[1fr_3rem_3rem] gap-2 border-b border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground sm:grid-cols-[1fr_4rem_5rem_7rem_1rem]">
                 <span>Search</span>
                 <span>You</span>

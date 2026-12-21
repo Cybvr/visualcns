@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState, type KeyboardEvent } from "react"
 import { FileText, Globe, LayoutTemplate, MessageCircle, Mic, Shapes, ShoppingBag, Tag, TrendingUp, type LucideIcon } from "lucide-react"
 
 import { HomeDemo, type Demo } from "@/components/home-demo"
@@ -191,43 +191,79 @@ const TOOLS: { key: string; title: string; icon: LucideIcon; headline: string; b
 
 export function HomeTools() {
   const [active, setActive] = useState(TOOLS[0].key)
-  const tool = TOOLS.find((item) => item.key === active) ?? TOOLS[0]
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const index = Math.max(0, TOOLS.findIndex((item) => item.key === active))
+  const tool = TOOLS[index]
+  const ToolIcon = tool.icon
+
+  // Arrow keys, Home and End move between tabs.
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const last = TOOLS.length - 1
+    let next = -1
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") next = index === last ? 0 : index + 1
+    if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = index === 0 ? last : index - 1
+    if (event.key === "Home") next = 0
+    if (event.key === "End") next = last
+    if (next < 0) return
+    event.preventDefault()
+    setActive(TOOLS[next].key)
+    tabRefs.current[next]?.focus()
+  }
 
   return (
     <section aria-label="Tools" className="mx-auto max-w-7xl px-4 py-8 sm:px-8 md:px-20 md:py-10">
-      <div className="grid grid-cols-1 overflow-hidden rounded-[0.5rem] border border-border bg-card md:min-h-[32.5rem] md:grid-cols-2">
-        <div className="border-b border-border p-6 md:border-b-0 md:border-r md:p-8">
-          <div role="tablist" aria-label="Tools" className="flex flex-wrap gap-2">
-            {TOOLS.map((item) => {
-              const Icon = item.icon
-              const selected = item.key === active
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  role="tab"
-                  id={`tool-${item.key}`}
-                  aria-selected={selected}
-                  aria-controls="tool-panel"
-                  onClick={() => setActive(item.key)}
-                  className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm transition-colors ${
-                    selected
-                      ? "border-foreground bg-foreground text-background"
-                      : "border-border text-foreground hover:border-foreground/40"
-                  }`}
-                >
-                  <Icon className="size-4" aria-hidden="true" />
-                  {item.title}
-                </button>
-              )
-            })}
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div
+          role="tablist"
+          aria-label="Tools"
+          onKeyDown={onKeyDown}
+          className="flex snap-x snap-mandatory gap-2 overflow-x-auto rounded-md border border-border bg-card p-2 [scrollbar-width:none] md:col-span-2 md:grid md:grid-cols-5 md:overflow-visible lg:grid-cols-9"
+        >
+          {TOOLS.map((item, i) => {
+            const Icon = item.icon
+            const selected = item.key === active
+            return (
+              <button
+                key={item.key}
+                ref={(el) => {
+                  tabRefs.current[i] = el
+                }}
+                type="button"
+                role="tab"
+                id={`tool-${item.key}`}
+                aria-selected={selected}
+                aria-controls="tool-panel"
+                tabIndex={selected ? 0 : -1}
+                onClick={() => setActive(item.key)}
+                className={`flex w-28 shrink-0 snap-start flex-col items-start gap-2.5 rounded-md p-3.5 text-left md:w-auto text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+                  selected
+                    ? "bg-foreground text-background"
+                    : "bg-foreground/[0.06] text-foreground hover:-translate-y-0.5 hover:bg-foreground/[0.12]"
+                }`}
+              >
+                <Icon className={`size-4 ${selected ? "text-primary" : ""}`} aria-hidden="true" />
+                {item.title}
+              </button>
+            )
+          })}
+        </div>
+
+        <div
+          id="tool-panel"
+          role="tabpanel"
+          aria-labelledby={`tool-${tool.key}`}
+          className="flex flex-col justify-between gap-8 rounded-md bg-primary p-6 text-primary-foreground md:min-h-[28rem] md:p-8"
+        >
+          <div className="grid size-14 place-items-center rounded-md bg-primary-foreground text-primary">
+            <ToolIcon className="size-6" aria-hidden="true" />
           </div>
-          <div id="tool-panel" role="tabpanel" aria-labelledby={`tool-${tool.key}`} className="mt-8">
-            <h2 className="tracking-[-0.03em] text-foreground">{tool.headline}</h2>
-            <p className="mt-3 text-base leading-7 text-muted-foreground">{tool.body}</p>
+          <div>
+            <h2 className="text-balance text-4xl font-bold leading-none tracking-tighter md:text-5xl">{tool.headline}</h2>
+            <p className="mt-4 max-w-md text-base leading-7 opacity-85">{tool.body}</p>
           </div>
         </div>
-        <div className="flex flex-col justify-center p-6 md:p-10" aria-hidden="true">
+
+        <div className="flex flex-col justify-center rounded-md bg-muted p-6 md:p-8" aria-hidden="true">
           <HomeDemo key={tool.key} demo={tool.demo} />
         </div>
       </div>
