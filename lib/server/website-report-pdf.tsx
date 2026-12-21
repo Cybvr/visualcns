@@ -1,4 +1,5 @@
-import { Circle, Document, Link, Page, Path, StyleSheet, Svg, Text, View, renderToBuffer } from "@react-pdf/renderer"
+import path from "node:path"
+import { Circle, Document, Font, Line, Link, Page, Path, Rect, StyleSheet, Svg, Text, View, renderToBuffer } from "@react-pdf/renderer"
 
 type Row = { label: string; value: number }
 export type WebsiteReportPdfData = {
@@ -14,27 +15,35 @@ export type WebsiteReportPdfData = {
   links: { dashboard: string; emailReports: string }
 }
 
+// The preview sheet is 800px wide; the PDF uses the same layout scaled to fit A4.
+const K = 595.28 / 800
+const px = (n: number) => n * K
+
+// Same colours as the app's light theme.
 const BLUE = "#3f51f5"
-const TEXT = "#17202a"
-const MUTED = "#667085"
-const BORDER = "#e4e7ec"
-const TILE = "#f5f6f8"
+const PRIMARY = "#3d61ff"
+const PRIMARY_TINT = "#e6ebfe"
+const PAGE_BG = "#f9fafe"
+const TEXT = "#0a0a0a"
+const MUTED = "#737373"
+const BORDER = "#e5e5e5"
+const MUTED_BG = "#f5f5f5"
+
+const fontDir = path.join(process.cwd(), "lib/server/report-fonts")
+Font.register({
+  family: "DM Sans",
+  fonts: [400, 500, 600, 700].map(fontWeight => ({ src: path.join(fontDir, `dm-sans-latin-${fontWeight}-normal.woff`), fontWeight })),
+})
+Font.register({ family: "Poppins", fonts: [{ src: path.join(fontDir, "poppins-latin-600-normal.woff"), fontWeight: 600 }] })
+Font.registerHyphenationCallback(word => [word])
 
 const styles = StyleSheet.create({
-  page: { backgroundColor: "#ffffff", color: TEXT, fontFamily: "Helvetica", fontSize: 10, padding: 36 },
-  header: { borderBottomColor: BORDER, borderBottomWidth: 1, flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", paddingBottom: 14, marginBottom: 14 },
-  brand: { fontSize: 9, color: MUTED, marginBottom: 4 },
-  title: { fontSize: 18, fontFamily: "Helvetica-Bold" },
-  muted: { color: MUTED },
-  link: { color: BLUE, textDecoration: "none" },
-  card: { borderColor: BORDER, borderWidth: 1, borderRadius: 8, padding: 14, marginBottom: 10 },
-  cardTitle: { fontSize: 13, fontFamily: "Helvetica-Bold" },
-  big: { fontSize: 30, fontFamily: "Helvetica-Bold", marginTop: 4 },
-  medium: { fontSize: 22, fontFamily: "Helvetica-Bold", marginTop: 4 },
-  pill: { backgroundColor: TILE, borderRadius: 4, color: MUTED, fontSize: 9, paddingHorizontal: 8, paddingVertical: 4 },
+  page: { backgroundColor: PAGE_BG, color: TEXT, fontFamily: "DM Sans", fontSize: px(14), fontWeight: 500, paddingVertical: px(32), paddingHorizontal: px(32) },
+  card: { backgroundColor: "#ffffff", borderRadius: px(12), borderWidth: 0.6, borderColor: "#eceef3", marginBottom: px(16) },
+  body: { color: MUTED, fontSize: px(14), lineHeight: 1.6, fontWeight: 500, textDecoration: "none" },
+  label: { color: MUTED, fontSize: px(16) },
   row: { flexDirection: "row", justifyContent: "space-between" },
-  listRow: { paddingVertical: 6, borderBottomColor: BORDER, borderBottomWidth: 1 },
-  footer: { borderTopColor: BORDER, borderTopWidth: 1, flexDirection: "row", justifyContent: "center", gap: 24, paddingTop: 10, marginTop: 4 },
+  link: { color: MUTED, textDecoration: "none" },
 })
 
 const parse = (v: string) => { const [y, m, d] = v.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)) }
@@ -52,45 +61,163 @@ function change(now: number, before?: number) {
   return `${pct >= 0 ? "+" : ""}${pct.toFixed(0)}% vs previous period`
 }
 
-function TrafficChart({ data }: { data: Row[] }) {
-  const width = 490, height = 120, pad = 8
-  const max = Math.max(4, Math.ceil(Math.max(...data.map(r => r.value)) * 1.15))
-  const x = (i: number) => data.length > 1 ? pad + i * (width - pad * 2) / (data.length - 1) : width / 2
-  const y = (v: number) => height - v / max * (height - pad)
-  const line = data.map((r, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(r.value).toFixed(1)}`).join(" ")
-  const area = `${line} L${x(data.length - 1).toFixed(1)},${height} L${x(0).toFixed(1)},${height} Z`
-  const last = data.length - 1
-  return <View>
-    <Svg width={width} height={height}>
-      {[0.25, 0.5, 0.75].map(f => <Path key={f} d={`M0,${(height * f).toFixed(1)} L${width},${(height * f).toFixed(1)}`} stroke={BORDER} strokeWidth={1} strokeDasharray="4 4" />)}
-      <Path d={area} fill={BLUE} fillOpacity={0.08} />
-      <Path d={line} stroke={BLUE} strokeWidth={2} fill="none" />
-      <Circle cx={x(0)} cy={y(data[0].value)} r={4} fill="#ffffff" stroke={BLUE} strokeWidth={2} />
-      {last > 0 && <Circle cx={x(last)} cy={y(data[last].value)} r={4} fill={BLUE} />}
-    </Svg>
-    <View style={[styles.row, { marginTop: 6 }]}>
-      <Text style={styles.muted}>{shortDate(data[0].label)} · {number(data[0].value)}</Text>
-      {last > 0 && <Text style={styles.muted}>{shortDate(data[last].label)} · {number(data[last].value)}</Text>}
+/** Lucide icons, drawn the same way as on screen. */
+function Icon({ name, size = 16, color = TEXT, fill }: { name: string; size?: number; color?: string; fill?: string }) {
+  const stroke = { stroke: color, strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, fill: "none" }
+  const shapes: Record<string, React.ReactNode> = {
+    traffic: <>{[[18, 10], [12, 4], [6, 14]].map(([x, y]) => <Line key={x} x1={x} x2={x} y1={20} y2={y} {...stroke} />)}</>,
+    metrics: <><Path d="m12 14 4-4" {...stroke} /><Path d="M3.34 19a10 10 0 1 1 17.32 0" {...stroke} /></>,
+    sources: <>{["m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z", "m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65", "m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"].map(d => <Path key={d} d={d} {...stroke} />)}</>,
+    pages: <><Rect width={18} height={18} x={3} y={3} rx={2} {...stroke} /><Path d="M3 9h18" {...stroke} /></>,
+    chevron: <Path d="m9 18 6-6-6-6" {...stroke} />,
+    star: <Path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" {...stroke} fill={fill || "none"} />,
+  }
+  return <Svg width={px(size)} height={px(size)} viewBox="0 0 24 24">{shapes[name]}</Svg>
+}
+
+/** The VisualCNS mark from public/visualhqlogo.svg. */
+const LOGO_PATHS = [
+  "M425.631 207.066L351.265 250.002L425.631 292.938L500 250.002L425.631 207.066Z",
+  "M380.634 125L337.7 199.372H423.563L466.507 125H380.634Z",
+  "M423.563 300.629H337.7L380.634 375H466.507L423.563 300.629Z",
+  "M375 380.635L300.629 337.7V423.564L375 466.507V380.635Z",
+  "M300.629 162.302L375 119.366V33.4941L300.629 76.4371V162.302Z",
+  "M292.938 74.3717L250.002 0L207.066 74.3717L250.002 148.736L292.938 74.3717Z",
+  "M207.066 425.628L250.002 500L292.938 425.628L250.002 351.265L207.066 425.628Z",
+  "M199.376 337.7L125.004 380.635V466.507L199.376 423.564V337.7Z",
+  "M125.004 119.366L199.376 162.302V76.4371L125.004 33.4941V119.366Z",
+  "M76.4334 199.372H162.298L119.362 125H33.4902L76.4334 199.372Z",
+  "M119.362 375L162.298 300.629H76.4334L33.4902 375H119.362Z",
+  "M74.3717 292.938L148.736 250.002L74.3717 207.066L0 250.002L74.3717 292.938Z",
+]
+function Brand() {
+  return <View style={{ flexDirection: "row", alignItems: "center", gap: px(6) }}>
+    <Svg width={px(28)} height={px(28)} viewBox="0 0 500 500">{LOGO_PATHS.map(d => <Path key={d} d={d} fill="#0E32FC" />)}</Svg>
+    <Text style={{ fontFamily: "Poppins", fontWeight: 600, fontSize: px(23), letterSpacing: px(-0.8), color: TEXT }}>VisualCNS</Text>
+  </View>
+}
+
+const SECTIONS = [
+  { key: "traffic", label: "Traffic" },
+  { key: "metrics", label: "Key metrics" },
+  { key: "sources", label: "Sources" },
+  { key: "pages", label: "Pages" },
+]
+
+function Header({ report }: { report: WebsiteReportPdfData }) {
+  return <View style={{ borderBottomWidth: 1, borderBottomColor: BORDER, paddingBottom: px(12), marginBottom: px(16) }}>
+    <View style={[styles.row, { alignItems: "center" }]}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: px(16), flexShrink: 1 }}>
+        <Brand />
+        <View style={{ borderLeftWidth: 1, borderLeftColor: BORDER, paddingLeft: px(16), flexShrink: 1 }}>
+          <Text style={{ fontSize: px(18), lineHeight: 1.33, fontWeight: 700 }}>{report.title}</Text>
+          <Text style={styles.body}>{rangeText(report.startDate, report.endDate)}</Text>
+        </View>
+      </View>
+      {report.site ? <Text style={[styles.body, { marginLeft: px(24) }]}>{report.site}</Text> : null}
+    </View>
+    <View style={[styles.row, { alignItems: "center", marginTop: px(12) }]}>
+      <View style={{ flexDirection: "row", gap: px(8) }}>
+        {SECTIONS.map(s => <Link key={s.key} src={`#${s.key}`} style={{ flexDirection: "row", alignItems: "center", gap: px(6), height: px(32), paddingHorizontal: px(8), textDecoration: "none", color: TEXT }}>
+          <Icon name={s.key} />
+          <Text style={{ fontSize: px(14), fontWeight: 500, color: TEXT }}>{s.label}</Text>
+        </Link>)}
+      </View>
+      <Link src={report.links.dashboard} style={{ flexDirection: "row", alignItems: "center", gap: px(4), textDecoration: "none" }}>
+        <Text style={{ fontSize: px(13), fontWeight: 600, color: TEXT }}>View dashboard in Gaia</Text>
+        <Icon name="chevron" />
+      </Link>
     </View>
   </View>
 }
 
-function ListCard({ title, unit, rows, bars }: { title: string; unit: string; rows: Row[]; bars?: boolean }) {
-  const max = Math.max(1, ...rows.map(r => r.value))
-  return <View style={styles.card}>
-    <View style={[styles.row, { marginBottom: 8 }]}>
-      <Text style={styles.cardTitle}>{title}</Text>
-      <Text style={styles.muted}>{unit}</Text>
-    </View>
-    {!rows.length ? <Text style={styles.muted}>No data for this period.</Text> : rows.map((row, i) => <View key={i} wrap={false} style={bars ? { paddingVertical: 5 } : styles.listRow}>
-      <View style={styles.row}>
-        <Text style={{ maxWidth: "80%" }}>{row.label}</Text>
-        <Text style={{ fontFamily: "Helvetica-Bold" }}>{number(row.value)}</Text>
+function TrafficChart({ data }: { data: Row[] }) {
+  // Matches the on-screen chart: 688px wide, 224px tall, same margins and scale.
+  const width = 688, height = 224, top = 24, side = 16, axis = 194
+  const max = Math.max(4, Math.ceil(Math.max(...data.map(r => r.value)) * 1.15))
+  const last = data.length - 1
+  const x = (i: number) => last > 0 ? side + i * (width - side * 2) / last : side
+  const y = (v: number) => top + (axis - top) * (1 - v / max)
+  const line = data.map((r, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(r.value).toFixed(1)}`).join(" ")
+  const area = `${line} L${x(last).toFixed(1)},${axis} L${x(0).toFixed(1)},${axis} Z`
+  const label = (left: number, baseline: number, text: string, end: boolean, style: { fontSize: number; fontWeight: 400 | 600; color: string }) => {
+    const w = 140
+    return <Text style={[{ position: "absolute", width: px(w), left: px(end ? left - w : left), top: px(baseline - 13), textAlign: end ? "right" : "left" }, style]}>{text}</Text>
+  }
+  const value = { fontSize: px(14), fontWeight: 600 as const, color: TEXT }
+  const tick = { fontSize: px(13), fontWeight: 400 as const, color: MUTED }
+  return <View style={{ marginTop: px(24), width: px(width), height: px(height), position: "relative" }}>
+    <Svg width={px(width)} height={px(height)} viewBox={`0 0 ${width} ${height}`}>
+      {[0, 0.25, 0.5, 0.75].map(f => { const gy = top + (axis - top) * f; return <Line key={f} x1={side} x2={width - side} y1={gy} y2={gy} stroke={BORDER} strokeWidth={1} strokeDasharray="4 4" /> })}
+      <Line x1={side} x2={width - side} y1={axis} y2={axis} stroke={BORDER} strokeWidth={1} />
+      <Path d={area} fill={BLUE} fillOpacity={0.08} />
+      <Path d={line} stroke={BLUE} strokeWidth={2.5} fill="none" strokeLinejoin="round" />
+      <Circle cx={x(0)} cy={y(data[0].value)} r={6} fill={last > 0 ? "#ffffff" : BLUE} stroke={BLUE} strokeWidth={2.5} />
+      {last > 0 && <Circle cx={x(last)} cy={y(data[last].value)} r={6} fill={BLUE} stroke={BLUE} strokeWidth={2.5} />}
+    </Svg>
+    {last > 0
+      ? <>
+        {label(x(0) + 12, y(data[0].value) + 24, number(data[0].value), false, value)}
+        {label(x(last) - 6, y(data[last].value) - 14, number(data[last].value), true, value)}
+      </>
+      : label(x(0) - 6, y(data[0].value) - 14, number(data[0].value), false, value)}
+    {label(x(0), axis + 22, shortDate(data[0].label), false, tick)}
+    {last > 0 && label(x(last), axis + 22, shortDate(data[last].label), true, tick)}
+  </View>
+}
+
+function VisitorsCard({ report }: { report: WebsiteReportPdfData }) {
+  const visitors = report.current[0] || 0
+  return <View id="traffic" style={[styles.card, { padding: px(24) }]} wrap={false}>
+    <View style={[styles.row, { alignItems: "flex-start" }]}>
+      <View>
+        <Text style={styles.label}>Visitors</Text>
+        <Text style={{ marginTop: px(4), fontSize: px(48), lineHeight: 1, fontWeight: 700, letterSpacing: px(-1.2) }}>{number(visitors)}</Text>
       </View>
-      {bars && <View style={{ backgroundColor: TILE, borderRadius: 3, height: 5, marginTop: 4 }}>
-        <View style={{ backgroundColor: BLUE, borderRadius: 3, height: 5, width: `${Math.max(2, row.value / max * 100)}%` }} />
-      </View>}
-    </View>)}
+      <Text style={{ backgroundColor: MUTED_BG, borderRadius: px(6), paddingHorizontal: px(12), paddingVertical: px(6), fontSize: px(14), color: MUTED }}>{change(visitors, report.previous[0])}</Text>
+    </View>
+    {report.daily.length ? <TrafficChart data={report.daily} />
+      : <Text style={{ paddingVertical: px(48), textAlign: "center", fontSize: px(14), color: MUTED }}>No visitor data for this period.</Text>}
+  </View>
+}
+
+function StatCard({ title, value, note, noteLink }: { title: string; value: number; note: string; noteLink?: string }) {
+  return <View style={[styles.card, { flex: 1, padding: px(20), marginBottom: 0 }]}>
+    <Text style={styles.label}>{title}</Text>
+    <Text style={{ marginTop: px(8), fontSize: px(36), lineHeight: 1, fontWeight: 700 }}>{number(value)}</Text>
+    {noteLink
+      ? <Link src={noteLink} style={{ marginTop: px(8), fontSize: px(14), fontWeight: 500, color: BLUE, textDecoration: "none" }}>{note}</Link>
+      : <Text style={{ marginTop: px(8), fontSize: px(14), color: MUTED }}>{note}</Text>}
+  </View>
+}
+
+function ListCard({ id, title, unit, rows, bars, mono }: { id: string; title: string; unit: string; rows: Row[]; bars?: boolean; mono?: boolean }) {
+  const max = Math.max(1, ...rows.map(r => r.value))
+  const value = { fontSize: px(16), fontWeight: 600 as const, color: TEXT }
+  const item = (row: Row, i: number) => bars
+    ? <View key={i} wrap={false} style={{ marginTop: px(16) }}>
+      <View style={[styles.row, { gap: px(16) }]}>
+        <Text style={{ fontSize: px(16), color: TEXT, flexShrink: 1 }}>{row.label}</Text>
+        <Text style={value}>{number(row.value)}</Text>
+      </View>
+      <View style={{ marginTop: px(8), height: px(8), borderRadius: px(4), backgroundColor: MUTED_BG }}>
+        <View style={{ height: px(8), borderRadius: px(4), backgroundColor: BLUE, width: `${Math.max(1.2, row.value / max * 100)}%` }} />
+      </View>
+    </View>
+    : <View key={i} wrap={false} style={[styles.row, { gap: px(16), marginTop: i ? 0 : px(8), paddingVertical: px(16), borderTopWidth: i ? 1 : 0, borderTopColor: BORDER, alignItems: "center" }]}>
+      <Text style={mono ? { fontFamily: "Courier", fontSize: px(14), color: TEXT, flexShrink: 1 } : { fontSize: px(16), color: TEXT, flexShrink: 1 }}>{row.label}</Text>
+      <Text style={value}>{number(row.value)}</Text>
+    </View>
+  return <View id={id} style={[styles.card, { padding: px(24) }]}>
+    {/* The title stays on the same page as the first row. */}
+    <View wrap={false}>
+      <View style={[styles.row, { alignItems: "flex-end" }]}>
+        <Text style={{ fontSize: px(20), fontWeight: 600 }}>{title}</Text>
+        <Text style={{ fontSize: px(14), color: MUTED }}>{unit}</Text>
+      </View>
+      {rows.length ? item(rows[0], 0) : <Text style={{ paddingVertical: px(16), fontSize: px(14), color: MUTED }}>No data for this period.</Text>}
+    </View>
+    {rows.slice(1).map((row, i) => item(row, i + 1))}
   </View>
 }
 
@@ -98,56 +225,30 @@ function WebsiteReportPdf({ report }: { report: WebsiteReportPdfData }) {
   const [visitors = 0, views = 0, events = 0] = report.current
   return <Document title={report.title} author="VisualCNS">
     <Page size="A4" style={styles.page}>
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.brand}>VisualCNS</Text>
-          <Text style={styles.title}>{report.title}</Text>
-          <Text style={[styles.muted, { marginTop: 3 }]}>{rangeText(report.startDate, report.endDate)}</Text>
+      <Header report={report} />
+      <VisitorsCard report={report} />
+      <View id="metrics" style={{ flexDirection: "row", gap: px(12), marginBottom: px(16) }} wrap={false}>
+        <StatCard title="Page views" value={views} note={visitors ? `${(views / visitors).toFixed(1)} per visitor` : "No visitors"} />
+        {events
+          ? <StatCard title="Key events" value={events} note={change(events, report.previous[2])} />
+          : <StatCard title="Key events" value={events} note="Configure key events" noteLink="https://support.google.com/analytics/answer/13128484" />}
+      </View>
+      <ListCard id="sources" title="Sources" unit="Sessions" rows={report.sources} bars />
+      <ListCard id="pages" title="Pages" unit="Views" rows={report.pages} mono />
+
+      <View wrap={false} style={{ flexDirection: "row", alignItems: "center", gap: px(16), backgroundColor: PRIMARY_TINT, borderRadius: px(12), paddingHorizontal: px(16), paddingVertical: px(12), marginBottom: px(16) }}>
+        <Icon name="star" size={20} color={PRIMARY} fill={PRIMARY} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: px(12), lineHeight: 1.33, fontWeight: 600, color: TEXT }}>Get monthly analytics by email</Text>
+          <Text style={styles.body}>See key trends and performance in one summary.</Text>
         </View>
-        <View style={{ alignItems: "flex-end" }}>
-          {report.site ? <Text style={styles.muted}>{report.site}</Text> : null}
-          <Link src={report.links.dashboard} style={[styles.link, { marginTop: 4 }]}>View dashboard in Gaia ›</Link>
-        </View>
+        <Link src={report.links.emailReports} style={{ backgroundColor: PRIMARY, borderRadius: px(18), paddingHorizontal: px(16), paddingVertical: px(9), fontSize: px(14), fontWeight: 500, color: "#ffffff", textDecoration: "none" }}>Set up email reports</Link>
       </View>
 
-      <View style={styles.card} wrap={false}>
-        <View style={styles.row}>
-          <View>
-            <Text style={styles.muted}>Visitors</Text>
-            <Text style={styles.big}>{number(visitors)}</Text>
-          </View>
-          <View><Text style={styles.pill}>{change(visitors, report.previous[0])}</Text></View>
-        </View>
-        {report.daily.length ? <View style={{ marginTop: 14 }}><TrafficChart data={report.daily} /></View>
-          : <Text style={[styles.muted, { marginTop: 14 }]}>No visitor data for this period.</Text>}
-      </View>
-
-      <View style={{ flexDirection: "row", gap: 12 }} wrap={false}>
-        <View style={[styles.card, { flex: 1 }]}>
-          <Text style={styles.muted}>Page views</Text>
-          <Text style={styles.medium}>{number(views)}</Text>
-          <Text style={[styles.muted, { marginTop: 4 }]}>{visitors ? `${(views / visitors).toFixed(1)} per visitor` : "No visitors"}</Text>
-        </View>
-        <View style={[styles.card, { flex: 1 }]}>
-          <Text style={styles.muted}>Key events</Text>
-          <Text style={styles.medium}>{number(events)}</Text>
-          <Text style={[styles.muted, { marginTop: 4 }]}>{events ? change(events, report.previous[2]) : "No key events set up"}</Text>
-        </View>
-      </View>
-
-      <ListCard title="Sources" unit="Sessions" rows={report.sources} bars />
-      <ListCard title="Pages" unit="Views" rows={report.pages} />
-
-      <View style={[styles.card, { backgroundColor: "#eef0fe", borderColor: "#eef0fe" }]} wrap={false}>
-        <Text style={{ fontFamily: "Helvetica-Bold" }}>Get monthly analytics by email</Text>
-        <Text style={[styles.muted, { marginTop: 3 }]}>See key trends and performance in one summary.</Text>
-        <Link src={report.links.emailReports} style={[styles.link, { marginTop: 6 }]}>Set up email reports</Link>
-      </View>
-
-      <View style={styles.footer} wrap={false}>
-        <Link src={report.links.dashboard} style={styles.link}>View dashboard</Link>
-        <Link src="https://visualcns.com" style={styles.link}>visualcns.com</Link>
-        <Link src="https://visualcns.com/privacy" style={styles.link}>Privacy Policy</Link>
+      <View wrap={false} style={{ flexDirection: "row", justifyContent: "center", gap: px(32), borderTopWidth: 1, borderTopColor: BORDER, paddingVertical: px(16) }}>
+        <Link src={report.links.dashboard} style={styles.body}>View dashboard</Link>
+        <Link src="https://visualcns.com" style={styles.body}>visualcns.com</Link>
+        <Link src="https://visualcns.com/privacy" style={styles.body}>Privacy Policy</Link>
       </View>
     </Page>
   </Document>
