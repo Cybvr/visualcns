@@ -17,8 +17,10 @@ export const metadata: Metadata = publicPageMetadata({
   path: "/enterprise",
 })
 
+const ENTERPRISE_SLUGS = new Set(["pass", "compliance-search", "market-research", "sentinel", "thesis-audit"])
+
 /** What Enterprise actually runs for a customer: the Security and Intelligence products. */
-const ENTERPRISE_PRODUCTS = products.filter((product) => product.group === "Security" || product.group === "Intelligence")
+const ENTERPRISE_PRODUCTS = products.filter((product) => ENTERPRISE_SLUGS.has(product.slug))
 
 /**
  * The done-for-you side of VisualCNS, in its own dark room: the products we run

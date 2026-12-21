@@ -11,17 +11,17 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { auth } from "@/lib/firebase"
 import { capabilities } from "@/lib/capabilities"
 import { industries } from "@/lib/industries"
-import { PRODUCT_GROUPS, products } from "@/lib/products"
+import { stageProducts } from "@/lib/products"
 
 import "./header.css"
 
 const LOGO = "size-6 shrink-0 md:size-8"
 
-const productGroups = PRODUCT_GROUPS.map((group) => ({
-  title: group,
-  links: products
-    .filter((product) => product.group === group)
-    .map((product) => ({ title: product.name, href: product.href, description: product.blurb, logo: product.logo })),
+const platformLinks: MenuLink[] = stageProducts.map((product) => ({
+  title: product.name,
+  href: product.href,
+  description: product.blurb,
+  logo: product.logo,
 }))
 
 const customerNavItems = [
@@ -82,7 +82,7 @@ const solutionGroups: Array<{ title: string; links: MenuLink[] }> = [
 // On mobile there's no separate Products/Resources/Pricing button (they're hidden
 // below lg), so the "More" overlay folds them in as sections.
 const mobileGroups: MenuGroup[] = [
-  { title: "Products", items: products.map((product) => ({ name: product.name, href: product.href })) },
+  { title: "Platform", items: stageProducts.map((product) => ({ name: product.name, href: product.href })) },
   ...solutionGroups.map((group) => ({ title: group.title, items: group.links.map((link) => ({ name: link.title, href: link.href })) })),
   { title: "Resources", items: helpNavItems },
   { title: "Consulting", items: consultingNavItems },
@@ -92,7 +92,7 @@ const mobileGroups: MenuGroup[] = [
 type MenuKind = "more" | "products" | "solutions" | "help"
 const MENU_TITLES: Record<MenuKind, string> = {
   more: "More",
-  products: "Products",
+  products: "Platform",
   solutions: "Solutions",
   help: "Resources",
 }
@@ -237,10 +237,10 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
                 aria-expanded={activeMenu === "products"}
                 aria-controls="site-menu"
                 className={`inline-flex items-center gap-1 outline-none transition-colors hover:text-primary focus-visible:text-primary ${NAV_LABEL} ${
-                  activeMenu === "products" || productGroups.some((group) => group.links.some((link) => isCurrent(link.href))) ? "text-primary" : ""
+                  activeMenu === "products" || platformLinks.some((link) => isCurrent(link.href)) ? "text-primary" : ""
                 }`}
               >
-                Products
+                Platform
                 <ChevronDown className={`size-3.5 transition-transform ${activeMenu === "products" ? "rotate-180" : ""}`} aria-hidden="true" />
               </button>
 
@@ -380,14 +380,12 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
                     </section>
                   </div>
                 ) : activeMenu === "products" ? (
-                  <div className="grid gap-10 sm:grid-cols-2 xl:grid-cols-4">
-                    {productGroups.map((group) => (
-                      <section key={group.title}>
-                        <h2 className={`${MONO_LABEL} text-muted-foreground`}>{group.title}</h2>
-                        <ul className="mt-4 space-y-2">{renderMenuLinks(group.links)}</ul>
-                      </section>
-                    ))}
-                  </div>
+                  <>
+                    <h2 className={`${MONO_LABEL} text-muted-foreground`}>{MENU_TITLES[activeMenu]}</h2>
+                    <ul className="mt-4 grid gap-x-10 gap-y-4 sm:grid-cols-2 xl:grid-cols-4">
+                      {renderMenuLinks(platformLinks)}
+                    </ul>
+                  </>
                 ) : activeMenu === "solutions" ? (
                   <div className="grid gap-10 sm:grid-cols-2 xl:grid-cols-3">
                     {solutionGroups.map((group) => (

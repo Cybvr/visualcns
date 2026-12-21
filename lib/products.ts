@@ -1,11 +1,13 @@
 import type { ComponentType } from "react"
 
 import {
+  CampaignsMark,
   ComplianceSearchMark,
   EcommerceMark,
   MarketResearchMark,
   MarketingMark,
   PasiveMark,
+  SchedulesMark,
   SecurityMark,
   SentinelMark,
   SitesMark,
@@ -357,8 +359,132 @@ export const products: Product[] = [
   },
 ]
 
+/** Stage product pages served by /products/[id] alongside the catalogue products. */
+export const stageProducts: Product[] = [
+  {
+    slug: "explore",
+    name: "Explore",
+    group: "Marketing",
+    blurb: "Know your market before you spend.",
+    logo: MarketResearchMark,
+    href: "/products/explore",
+    industries: ["startups", "commerce", "professional-services", "creative-teams"],
+    page: {
+      headline: "Know your market before you spend.",
+      description: "Paste your website. Gaia researches your business, finds your competitors and defines the audiences most likely to buy from you.",
+      heroCtas: [
+        { label: "Start free", href: "/signup" },
+        { label: "Book a call", href: "/contact", style: "link" },
+      ],
+      sections: [
+        { icon: "globe", title: "Competitor discovery", body: "See who else is competing for your buyers and how they position themselves." },
+        { icon: "customers", title: "Audience profiles", body: "Define the exact buyers most likely to purchase from you, ready for approval." },
+        { icon: "search", title: "Market signals", body: "Spot shifts in demand, pricing and regulation before they affect your margin." },
+      ],
+      closing: {
+        title: "Start with what the market is telling you",
+        body: "Paste your website and let Gaia map your competitors and audiences in minutes.",
+        ctaLabel: "Get started",
+        ctaHref: "/signup",
+        secondaryLabel: "Talk to us",
+        secondaryHref: "/contact",
+      },
+    },
+  },
+  {
+    slug: "measure",
+    name: "Measure",
+    group: "Intelligence",
+    blurb: "See exactly where you stand.",
+    logo: SentinelMark,
+    href: "/products/measure",
+    industries: ["startups", "commerce", "professional-services", "finance"],
+    page: {
+      headline: "See exactly where you stand.",
+      description: "How strong your site is in Google next to each competitor, the searches they win that you don't, and the ads they are running right now.",
+      heroCtas: [
+        { label: "Start free", href: "/signup" },
+        { label: "Book a call", href: "/contact", style: "link" },
+      ],
+      sections: [
+        { icon: "chart", title: "Site strength benchmark", body: "Compare your search visibility directly against your closest competitors." },
+        { icon: "search", title: "Search gap analysis", body: "Find the high-intent searches your competitors win that your site is missing." },
+        { icon: "radar", title: "Live ad monitoring", body: "Track the active ads and messaging your competitors are running right now." },
+      ],
+      closing: {
+        title: "Measure what actually moves the needle",
+        body: "Benchmark your site and spot the gaps you can win.",
+        ctaLabel: "Get started",
+        ctaHref: "/signup",
+        secondaryLabel: "Talk to us",
+        secondaryHref: "/contact",
+      },
+    },
+  },
+  {
+    slug: "act",
+    name: "Act",
+    group: "Marketing",
+    blurb: "Get the work done, not a to-do list.",
+    logo: SchedulesMark,
+    href: "/products/act",
+    industries: ["startups", "commerce", "professional-services", "creative-teams"],
+    page: {
+      headline: "Get the work done, not a to-do list.",
+      description: "Leads with the right person to contact, outreach emails, pages, articles and posts, all drafted and waiting for you to check.",
+      heroCtas: [
+        { label: "Start free", href: "/signup" },
+        { label: "Book a call", href: "/contact", style: "link" },
+      ],
+      sections: [
+        { icon: "inbox", title: "Outreach & leads", body: "Qualified leads with the right contact person and tailored outreach emails ready to send." },
+        { icon: "template", title: "Pages & articles", body: "New landing pages and articles drafted for your site, waiting for your approval." },
+        { icon: "chat", title: "Scheduled posts", body: "Consistent social posts prepared for your channels so nothing slips." },
+      ],
+      closing: {
+        title: "Move from insight to execution",
+        body: "Review drafted emails, pages and posts in one place and approve what goes out.",
+        ctaLabel: "Get started",
+        ctaHref: "/signup",
+        secondaryLabel: "Talk to us",
+        secondaryHref: "/contact",
+      },
+    },
+  },
+  {
+    slug: "advertise",
+    name: "Advertise",
+    group: "Marketing",
+    blurb: "Reach buyers where they already are.",
+    logo: CampaignsMark,
+    href: "/products/advertise",
+    industries: ["startups", "commerce", "professional-services", "creative-teams"],
+    page: {
+      headline: "Reach buyers where they already are.",
+      description: "Ads with copy, images and video for each audience, aimed by job title and sending people to your site or store.",
+      heroCtas: [
+        { label: "Start free", href: "/signup" },
+        { label: "Book a call", href: "/contact", style: "link" },
+      ],
+      sections: [
+        { icon: "badge", title: "Audience-targeted creative", body: "Ad copy, images and video tailored for each buyer group you want to reach." },
+        { icon: "customers", title: "Job-title precision", body: "Aim campaigns by role and intent so your budget reaches decision-makers." },
+        { icon: "store", title: "Built to convert", body: "Send clicks straight to your site, store or landing page to capture enquiries and sales." },
+      ],
+      closing: {
+        title: "Launch campaigns backed by your market data",
+        body: "Turn what Explore and Measure found into ads ready to launch.",
+        ctaLabel: "Get started",
+        ctaHref: "/signup",
+        secondaryLabel: "Talk to us",
+        secondaryHref: "/contact",
+      },
+    },
+  },
+]
+
 export function getProduct(slug: string): Product | undefined {
-  return products.find((product) => product.slug === slug)
+  return products.find((product) => product.slug === slug) ?? stageProducts.find((product) => product.slug === slug)
 }
 
 /** The other products, same group first. */
