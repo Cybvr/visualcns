@@ -1,7 +1,6 @@
 "use client"
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
-import { useRouter } from "next/navigation"
 import {
   createUserWithEmailAndPassword,
   browserLocalPersistence,
@@ -15,7 +14,7 @@ import {
   updateProfile,
   type User,
 } from "firebase/auth"
-import { doc, onSnapshot } from "firebase/firestore"
+import { clearIndexedDbPersistence, doc, getDocFromCache, onSnapshot, terminate } from "firebase/firestore"
 import { auth, db, googleProvider } from "@/lib/firebase"
 import { ensureAdminBusinessOrganization } from "@/lib/business-profile"
 import { getUser, upsertUserOnLogin, type AppUser, type UserRole } from "@/lib/users"
@@ -94,10 +93,21 @@ type AuthContextValue = {
   signInWithEmail: (email: string, password: string, keepSignedIn?: boolean) => Promise<void>
   signInWithGoogle: (keepSignedIn?: boolean) => Promise<void>
   createCompany: (companyName: string, details?: { website?: string; additionalCompany?: boolean }) => Promise<{ slug: string; existing: boolean; leadEventId?: string }>
-  signOut: () => Promise<void>
+  /** Signs out and opens `to` (the site's home by default) with a fresh start. */
+  signOut: (to?: string) => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
+
+/** The user's own record as saved on this device from an earlier visit, if any. */
+async function savedUser(uid: string): Promise<AppUser | null> {
+  try {
+    const snapshot = await getDocFromCache(doc(db, "users", uid))
+    return snapshot.exists() ? { ...snapshot.data(), uid } as AppUser : null
+  } catch {
+    return null
+  }
+}
 
 /** Tells VisualCNS someone just signed in. Runs in the background; sign-in never waits on it or fails for it. */
 function sendLoginAlert(user: User) {
@@ -107,7 +117,6 @@ function sendLoginAlert(user: User) {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const router = useRouter()
   const [user, setUser] = useState<User | null>(null)
   // The signed-in user's own doc. Auth/role checks always use this.
   const [realAppUser, setRealAppUser] = useState<AppUser | null>(null)
@@ -116,66 +125,89 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    let run = 0
     const unsubscribe = onAuthStateChanged(auth, async (u) => {
+      const current = ++run
+      const stillCurrent = () => current === run
       setLoading(true)
       setUser(u)
       // Refresh (or clear) the server cookie as soon as auth resolves, so a
       // reload lands straight on the dashboard instead of flashing login.
       void syncSessionCookie(u)
-      if (u) {
-        try {
-          const doc = await upsertUserOnLogin({
-            uid: u.uid,
-            email: u.email,
-            displayName: u.displayName,
-            photoURL: u.photoURL,
-          })
-          setRealAppUser(doc)
-          void sendWelcomeEmailIfPending(u, doc)
+      if (!u) {
+        setRealAppUser(null)
+        setImpersonated(null)
+        setLoading(false)
+        return
+      }
 
-          // Restore a "view as" selection made before navigating here. Only
-          // admins can impersonate, and never themselves.
-          const viewAsUid = typeof window !== "undefined" ? sessionStorage.getItem(VIEW_AS_KEY) : null
-          if ((doc?.role === "superadmin") && viewAsUid && viewAsUid !== u.uid) {
-            try {
-              const target = await getUser(viewAsUid)
-              const canViewTarget = (
-                ((target?.role === "client" || target?.role === "admin") && Boolean(target.companyId)) ||
-                target?.role === "superadmin"
-              )
-              if (canViewTarget) setImpersonated(target)
-              else {
-                sessionStorage.removeItem(VIEW_AS_KEY)
-                setImpersonated(null)
-              }
-            } catch {
+      // Like most apps: when this device already has the user's record, show the
+      // page from it at once and do the sign-in bookkeeping in the background.
+      // "View as" still waits, so an admin never sees their own data first.
+      const viewAsUid = typeof window !== "undefined" ? sessionStorage.getItem(VIEW_AS_KEY) : null
+      const saved = await savedUser(u.uid)
+      if (!stillCurrent()) return
+      const showSaved = Boolean(saved?.role) && !(saved?.role === "superadmin" && viewAsUid && viewAsUid !== u.uid)
+      if (showSaved) {
+        setRealAppUser(saved)
+        setImpersonated(null)
+        setLoading(false)
+      }
+
+      try {
+        const doc = await upsertUserOnLogin({
+          uid: u.uid,
+          email: u.email,
+          displayName: u.displayName,
+          photoURL: u.photoURL,
+        })
+        if (!stillCurrent()) return
+        setRealAppUser(doc)
+        void sendWelcomeEmailIfPending(u, doc)
+
+        // Restore a "view as" selection made before navigating here. Only
+        // admins can impersonate, and never themselves.
+        if ((doc?.role === "superadmin") && viewAsUid && viewAsUid !== u.uid) {
+          try {
+            const target = await getUser(viewAsUid)
+            if (!stillCurrent()) return
+            const canViewTarget = (
+              ((target?.role === "client" || target?.role === "admin") && Boolean(target.companyId)) ||
+              target?.role === "superadmin"
+            )
+            if (canViewTarget) setImpersonated(target)
+            else {
               sessionStorage.removeItem(VIEW_AS_KEY)
               setImpersonated(null)
             }
-          } else {
+          } catch {
+            sessionStorage.removeItem(VIEW_AS_KEY)
             setImpersonated(null)
           }
+        } else {
+          setImpersonated(null)
+        }
 
-          if (doc?.role === "superadmin") {
-            void ensureAdminBusinessOrganization({
-              id: doc.companyId || doc.uid,
-              name: doc.company || doc.displayName || undefined,
-              email: doc.email || undefined,
-              logoUrl: doc.photoURL || undefined,
-            }).catch((organizationError) => {
-              console.error("Error provisioning admin organization:", organizationError)
-            })
-          }
-        } catch (error) {
-          console.error("Error provisioning user:", error)
+        if (doc?.role === "superadmin") {
+          void ensureAdminBusinessOrganization({
+            id: doc.companyId || doc.uid,
+            name: doc.company || doc.displayName || undefined,
+            email: doc.email || undefined,
+            logoUrl: doc.photoURL || undefined,
+          }).catch((organizationError) => {
+            console.error("Error provisioning admin organization:", organizationError)
+          })
+        }
+      } catch (error) {
+        console.error("Error provisioning user:", error)
+        // A saved record keeps the page usable; the live listener corrects it once the server answers.
+        if (!stillCurrent()) return
+        if (!showSaved) {
           setRealAppUser(null)
           setImpersonated(null)
         }
-      } else {
-        setRealAppUser(null)
-        setImpersonated(null)
       }
-      setLoading(false)
+      if (stillCurrent()) setLoading(false)
     })
     return unsubscribe
   }, [])
@@ -236,16 +268,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { slug: data.slug, existing: data.existing === true, leadEventId: data.leadEventId }
   }
 
-  async function signOut() {
+  async function signOut(to = "/") {
     sessionStorage.removeItem(VIEW_AS_KEY)
     setImpersonated(null)
     await firebaseSignOut(auth)
     // Drop the server cookie before leaving, so middleware doesn't treat the
     // next visit as signed in.
     await syncSessionCookie(null)
-    // Signing out leaves whatever page is open behind: land on the site's home instead,
-    // so a company page (or the dashboard) is never left showing after the session ends.
-    router.replace("/")
+    // Remove the data saved on this device, so the next person can't see it.
+    // This can fail while other tabs of the app are open; it is cleared on a later sign-out.
+    try {
+      await terminate(db)
+      await clearIndexedDbPersistence(db)
+    } catch (error) {
+      console.warn("Could not clear saved data", error)
+    }
+    // Land on the site's home with a fresh start, so a company page (or the
+    // dashboard) is never left showing after the session ends.
+    window.location.replace(to)
   }
 
   const role = realAppUser?.role ?? null

@@ -71,7 +71,7 @@ export function AccountMenu() {
         ))}
         <button
           type="button"
-          onClick={signOut}
+          onClick={() => void signOut()}
           className="flex h-12 items-center gap-3 text-left text-destructive outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <LogOut className="size-4" aria-hidden="true" />

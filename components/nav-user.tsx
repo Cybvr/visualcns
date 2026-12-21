@@ -94,7 +94,7 @@ export function NavUser({ variant = "sidebar", accountLabel = "Account", account
       </DropdownMenuItem>
       {onHelp && <DropdownMenuItem onSelect={onHelp}><LifeBuoy />Help</DropdownMenuItem>}
       <DropdownMenuSeparator />
-      <DropdownMenuItem onClick={signOut}>
+      <DropdownMenuItem onClick={() => void signOut()}>
         <LogOut />
         Log out
       </DropdownMenuItem>

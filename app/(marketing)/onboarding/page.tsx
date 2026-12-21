@@ -142,7 +142,7 @@ export default function OnboardingPage() {
         </Link>
         <div className="flex min-w-0 items-center gap-3">
           {user.email && <span className="hidden truncate text-sm text-muted-foreground sm:block">{user.email}</span>}
-          <Button type="button" variant="outline" size="sm" onClick={() => void signOut().then(() => router.replace("/login"))}>
+          <Button type="button" variant="outline" size="sm" onClick={() => void signOut("/login")}>
             Sign out
           </Button>
         </div>

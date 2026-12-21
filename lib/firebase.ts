@@ -1,5 +1,5 @@
 import { initializeApp, getApps } from "firebase/app"
-import { getFirestore, connectFirestoreEmulator } from "firebase/firestore"
+import { getFirestore, initializeFirestore, connectFirestoreEmulator, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore"
 import { getAuth, GoogleAuthProvider, connectAuthEmulator } from "firebase/auth"
 import { getStorage } from "firebase/storage"
 
@@ -15,7 +15,11 @@ const firebaseConfig = {
 // Initialize Firebase (singleton pattern)
 const firstInitialization = getApps().length === 0
 const app = firstInitialization ? initializeApp(firebaseConfig) : getApps()[0]
-const db = getFirestore(app)
+// In the browser, keep a copy of read data on the device so a new window can
+// show it straight away and then update from the server. Shared by all open tabs.
+const db = firstInitialization && typeof window !== "undefined"
+  ? initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) })
+  : getFirestore(app)
 const auth = getAuth(app)
 const storage = getStorage(app)
 const googleProvider = new GoogleAuthProvider()

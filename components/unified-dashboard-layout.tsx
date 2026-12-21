@@ -90,7 +90,7 @@ function UnifiedDashboardShell({ children, requireAdmin = false }: { children: R
           <h1 className="text-lg font-semibold">No dashboard for this account</h1>
           <p className="mt-1 max-w-sm text-sm text-muted-foreground">{user.email} has no company membership yet.</p>
         </div>
-        <Button variant="outline" onClick={signOut}><LogOut className="mr-2 h-4 w-4" />Sign out</Button>
+        <Button variant="outline" onClick={() => void signOut()}><LogOut className="mr-2 h-4 w-4" />Sign out</Button>
       </div>
     )
   }
