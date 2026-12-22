@@ -26,6 +26,7 @@ import AdsPage from "@/app/dashboard/[clientSlug]/marketing/ads/page"
 import WebsitesPage from "@/app/dashboard/[clientSlug]/websites/page"
 import DomainsPage from "@/app/dashboard/[clientSlug]/websites/domains/page"
 import LibraryPage from "@/app/dashboard/[clientSlug]/marketing/library/page"
+import ProjectsPage from "@/app/dashboard/[clientSlug]/marketing/projects/page"
 import { TeamSection } from "@/components/company/sections/team-section"
 import MarketingPage from "@/components/company/sections/marketing-home"
 import CompanyEmailPage from "@/app/dashboard/[clientSlug]/inbox/[[...slug]]/page"
@@ -157,6 +158,7 @@ const SECTION_COMPONENTS: Record<CompanySectionKey, ComponentType> = {
   activity: HomeActivitySection,
   documents: DriveSection,
   library: LibraryPage,
+  "marketing-projects": ProjectsPage,
   assets: AssetsSection,
   billings: BillingsPage,
   customers: CustomersPage,

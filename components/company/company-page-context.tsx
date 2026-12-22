@@ -22,7 +22,7 @@ export { COMPANY_SECTIONS, isCompanySection, type CompanySectionKey } from "@/co
 
 /** Marketing pages after Social Media, in menu order. Overview comes first, before Campaigns. */
 const OLD_MARKETING_KEYS = ["brand-health", "pulse", "reports", "insights", "seo", "reviews", "google-ads", "business-profile", "marketing-settings"]
-const MARKETING_KEYS: CompanySectionKey[] = ["marketing", "keywords", "competitors", "audiences", "leads", "outreach", "ads", "library", "finance-home", "storefront", "products", "create-product", "orders", "store-customers", "payouts", "bank", "invoices", "security-home"]
+const MARKETING_KEYS: CompanySectionKey[] = ["marketing", "marketing-projects", "keywords", "competitors", "audiences", "leads", "outreach", "ads", "library", "finance-home", "storefront", "products", "create-product", "orders", "store-customers", "payouts", "bank", "invoices", "security-home"]
 
 export interface CompanyPagePerson {
   id: string
@@ -57,6 +57,7 @@ export interface CompanyPageCompany {
   primaryContactId?: string
   media?: string[]
   publicTeam?: PublicTeamMember[]
+  projectsEnabled?: boolean
 }
 
 export interface CompanyPageAdmin {
@@ -183,6 +184,8 @@ export function CompanyPageProvider({
       .filter((item) => !["visitors", "security-home", "messages", "social", "bookings"].includes(item.key) || canSeeVisitors)
       // Customers are the company's private contacts: its own staff and VisualCNS only.
       .filter((item) => item.key !== "customers" || canSeeVisitors)
+      // Projects are new: switched on per company, and always visible to VisualCNS.
+      .filter((item) => item.key !== "marketing-projects" || company.projectsEnabled === true || appUser?.role === "superadmin")
     if (mode !== "routes") {
       // Dashboard tabs open on Home: the company's activity, with its name and logo on top.
       // The account details sit on Home, so there is no Account or Content tab.
@@ -203,6 +206,7 @@ export function CompanyPageProvider({
       { ...about, label: "Home", icon: House },
       // Tasks sit right under Home, above Email.
       find("projects"),
+      find("marketing-projects"),
       // The company's mailbox, on its own rather than under Marketing.
       find("email"),
       find("sites"),
@@ -239,7 +243,7 @@ export function CompanyPageProvider({
       activity && { ...activity, label: "Notifications", icon: Bell },
     ]
     return order.filter((item): item is NonNullable<typeof item> => Boolean(item))
-  }, [canSeeVisitors, isAdmin, mode])
+  }, [canSeeVisitors, isAdmin, mode, company.projectsEnabled, appUser?.role])
 
   // Company pages live at /dashboard/{company}/{section}; the admin tab view keeps the bare path.
   const segments = pathname.split("/").filter(Boolean)

@@ -70,6 +70,8 @@ export interface Organization {
    * leaves the (admin-only) users collection.
    */
   publicTeam?: PublicTeamMember[]
+  /** Shows the new Projects pages. Switched on per company while they are new. */
+  projectsEnabled?: boolean
   createdAt?: Timestamp
   updatedAt?: Timestamp
 }

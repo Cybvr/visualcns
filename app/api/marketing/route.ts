@@ -6,6 +6,8 @@ import { getPlatformSecret, recordPlatformUsage } from "@/lib/server/platform-se
 import { findEmails } from "@/lib/server/email-finder"
 import { addArticles, listArticles } from "@/lib/server/marketing-articles"
 import { resolveCaller } from "@/lib/server/marketing-caller"
+import { loadProject } from "@/lib/server/marketing-projects"
+import type { MarketingProject } from "@/lib/marketing-projects"
 import { runDecisionMakers, runFlowStep, writeArticles } from "@/lib/server/marketing-flow"
 import { generateMarketingImage } from "@/lib/server/marketing-image"
 import { AD_VIDEO_JOBS, adVideoJob, processAdVideo, retryAdVideo } from "@/lib/server/marketing-video"
@@ -31,6 +33,19 @@ const thisMonth = () => new Date().toISOString().slice(0, 7)
 
 type Stored = { flow?: FlowState; runMonth?: string; runsThisMonth?: number; socialCopied?: string[] }
 
+/**
+ * Where the run lives: the company's own run, or one project's. A project's run counts
+ * towards the company's monthly runs, which stay on the company's own doc.
+ */
+async function runRef(db: FirebaseFirestore.Firestore, companyId: string, projectId: string, projectsEnabled: boolean) {
+  const own = db.collection(COLLECTION).doc(companyId)
+  if (!projectId) return { ref: own, counter: own, project: null as MarketingProject | null }
+  if (!projectsEnabled) return { error: json({ error: "Projects aren't switched on for this company yet." }, 403) }
+  const project = await loadProject(db, companyId, projectId)
+  if (!project) return { error: json({ error: "Project not found." }, 404) }
+  return { ref: db.collection(COLLECTION).doc(project.flowId), counter: own, project }
+}
+
 /** Marketing's social posts go into the company's Posts as drafts, once each. */
 async function copySocialPosts(db: FirebaseFirestore.Firestore, ref: FirebaseFirestore.DocumentReference, companyId: string, flow: FlowState, copied: string[]) {
   const fresh = (flow.social?.posts ?? []).filter((post) => !copied.includes(post.id))
@@ -51,13 +66,15 @@ async function copySocialPosts(db: FirebaseFirestore.Firestore, ref: FirebaseFir
 export async function GET(request: Request) {
   const caller = await resolveCaller(request, new URL(request.url).searchParams.get("companyId") || "")
   if ("error" in caller) return caller.error
-  const ref = caller.db.collection(COLLECTION).doc(caller.companyId)
+  const target = await runRef(caller.db, caller.companyId, new URL(request.url).searchParams.get("projectId") || "", caller.projectsEnabled)
+  if ("error" in target) return target.error
+  const { ref } = target
   const stored = (await ref.get()).data() as Stored | undefined
   if (stored?.flow?.social) await copySocialPosts(caller.db, ref, caller.companyId, stored.flow, stored.socialCopied ?? []).catch((error) => console.error("Copying social posts failed", error))
-  return json({ flow: stored?.flow ?? { website: caller.website } })
+  return json({ flow: stored?.flow ?? { website: target.project ? target.project.website ?? "" : caller.website } })
 }
 
-type Body = { companyId?: string; action?: string; step?: string; website?: string; id?: string; ids?: unknown[]; url?: string; subject?: string; body?: string; to?: string; keywords?: unknown[]; name?: string; audienceId?: string; headline?: string; text?: string; cta?: string; sent?: boolean; done?: boolean; scheduledAt?: string; description?: string; country?: string; industry?: string; contactName?: string; contactTitle?: string; contactEmail?: string; contactLinkedin?: string }
+type Body = { companyId?: string; projectId?: string; action?: string; step?: string; website?: string; id?: string; ids?: unknown[]; url?: string; subject?: string; body?: string; to?: string; keywords?: unknown[]; name?: string; audienceId?: string; headline?: string; text?: string; cta?: string; sent?: boolean; done?: boolean; scheduledAt?: string; description?: string; country?: string; industry?: string; contactName?: string; contactTitle?: string; contactEmail?: string; contactLinkedin?: string }
 
 const REMOVABLE = ["customers", "people", "emails", "competitors", "ads"] as const
 const adFields = (body: Body, flow: FlowState) => ({
@@ -91,9 +108,14 @@ export async function POST(request: Request) {
   const caller = await resolveCaller(request, String(body.companyId || ""))
   if ("error" in caller) return caller.error
   const { db, companyId, isAdmin } = caller
-  const ref = db.collection(COLLECTION).doc(companyId)
+  const target = await runRef(db, companyId, String(body.projectId || ""), caller.projectsEnabled)
+  if ("error" in target) return target.error
+  const { ref, counter, project } = target
+  const separate = counter.path !== ref.path
   const stored = ((await ref.get()).data() as Stored | undefined) ?? {}
-  const flow: FlowState = stored.flow ?? { website: caller.website }
+  const flow: FlowState = stored.flow ?? { website: project ? project.website ?? "" : caller.website }
+  // The monthly count is the company's, wherever this run lives.
+  const counted = separate ? (((await counter.get()).data() as Stored | undefined) ?? {}) : stored
 
   if (body.action === "ad-video-status" || body.action === "ad-video-retry") {
     const ad = flow.ads?.find((item) => item.id === body.id)
@@ -125,8 +147,9 @@ export async function POST(request: Request) {
       ...(guest.competitors ? { competitors: guest.competitors } : {}),
       updatedAt: new Date().toISOString(),
     })
-    const runs = (stored.runMonth === thisMonth() ? stored.runsThisMonth ?? 0 : 0) + 1
-    await ref.set({ companyId, flow: next, runMonth: thisMonth(), runsThisMonth: runs, updatedAt: FieldValue.serverTimestamp() })
+    const runs = (counted.runMonth === thisMonth() ? counted.runsThisMonth ?? 0 : 0) + 1
+    await ref.set({ companyId, ...(project ? { projectId: project.id } : {}), flow: next, runMonth: thisMonth(), runsThisMonth: runs, updatedAt: FieldValue.serverTimestamp() })
+    if (separate) await counter.set({ runMonth: thisMonth(), runsThisMonth: runs }, { merge: true })
     if (!caller.website) await db.collection("organizations").doc(companyId).set({ website: next.website }, { merge: true })
     return json({ flow: next })
   }
@@ -495,8 +518,13 @@ export async function POST(request: Request) {
   }
 
   // A run starts at research. That's what the plan's monthly runs count.
-  let runs = stored.runMonth === thisMonth() ? stored.runsThisMonth ?? 0 : 0
+  let runs = counted.runMonth === thisMonth() ? counted.runsThisMonth ?? 0 : 0
   // A company without a website is described in the chat instead, and that becomes its profile.
+  // A project started from a description runs research from that description when nothing else is given.
+  if (step === "research" && !body.website && !String(body.description || "").trim() && project?.description && !project.website) {
+    body.name = body.name || project.title
+    body.description = project.description
+  }
   const described = step === "research" && !body.website && Boolean(String(body.name || "").trim() && String(body.description || "").trim())
   if (step === "research") {
     const website = String(body.website || (described ? "" : flow.website) || "").trim().slice(0, 300)
@@ -566,7 +594,8 @@ export async function POST(request: Request) {
       batch.create(videoRef, adVideoJob(videoAd, next, ref.path, caller.uid))
     }
     // set without merge, so cleared steps are really gone.
-    batch.set(ref, { companyId, flow: next, runMonth: thisMonth(), runsThisMonth: runs, updatedAt: FieldValue.serverTimestamp() })
+    batch.set(ref, { companyId, ...(project ? { projectId: project.id } : {}), flow: next, runMonth: thisMonth(), runsThisMonth: runs, updatedAt: FieldValue.serverTimestamp() })
+    if (separate) batch.set(counter, { runMonth: thisMonth(), runsThisMonth: runs }, { merge: true })
     await batch.commit()
     if (videoRef) after(async () => {
       await processAdVideo(videoRef).catch((error) => console.error("Starting Marketing video failed", error))

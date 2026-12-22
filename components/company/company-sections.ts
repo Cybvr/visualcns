@@ -1,10 +1,12 @@
-import { Image as ImageIcon, Activity, Inbox, BadgeDollarSign, Building2, Mail, Contact, CreditCard, FileText, Fingerprint, Globe, Info, Landmark, LibraryBig, Link2, ListTodo, Megaphone, Package, Plus, Receipt, Share2, Store, Swords, Tag, TrendingUp, Users, UsersRound, Wallet } from "lucide-react"
+import { Image as ImageIcon, Activity, FolderKanban, Inbox, BadgeDollarSign, Building2, Mail, Contact, CreditCard, FileText, Fingerprint, Globe, Info, Landmark, LibraryBig, Link2, ListTodo, Megaphone, Package, Plus, Receipt, Share2, Store, Swords, Tag, TrendingUp, Users, UsersRound, Wallet } from "lucide-react"
 
 import { BookingsMark, PluginsMark } from "@/components/brand/product-marks"
 
 /** The sections of a company page, in menu order. Plain module so server routes can check a section too. */
 export const COMPANY_SECTIONS = [
   { key: "projects", label: "Tasks", icon: ListTodo },
+  // Projects: one goal each, with its own Marketing run. Called marketing-projects because "projects" is Tasks.
+  { key: "marketing-projects", label: "Projects", icon: FolderKanban },
   // Old address of Leads: every campaign's people, at company level.
   { key: "creators", label: "Leads", icon: Contact },
   { key: "social", label: "Posts", icon: Share2 },
@@ -88,6 +90,7 @@ export const COMPANY_SECTION_PATHS: Partial<Record<CompanySectionKey, string>> =
   "marketing-reports": "marketing/analytics/reports",
   documents: "finance/documents",
   library: "marketing/library",
+  "marketing-projects": "marketing/projects",
   assets: "marketing/assets",
   email: "inbox",
   billings: "settings/billing",

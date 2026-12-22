@@ -32,7 +32,11 @@ import { cn } from "@/lib/utils"
  * later steps find lives on its own page: Leads, Outreach, Social Media and Ads.
  */
 
+/** Set on a project's page: the Marketing pages inside it read and run that project's run. */
+export const FlowProjectContext = createContext<{ id: string; title: string } | null>(null)
+
 function useFlowApi(companyId: string) {
+  const projectId = useContext(FlowProjectContext)?.id ?? ""
   const { user } = useAuth()
   const userRef = useRef(user)
   userRef.current = user
@@ -40,17 +44,18 @@ function useFlowApi(companyId: string) {
     const current = userRef.current
     if (!current) throw new Error("Please sign in to use Marketing.")
     const token = await current.getIdToken()
-    const response = await fetch(body ? "/api/marketing" : `/api/marketing?companyId=${encodeURIComponent(companyId)}`, {
+    const project = projectId ? `&projectId=${encodeURIComponent(projectId)}` : ""
+    const response = await fetch(body ? "/api/marketing" : `/api/marketing?companyId=${encodeURIComponent(companyId)}${project}`, {
       method: body ? "POST" : "GET",
       headers: { Authorization: `Bearer ${token}`, ...(body ? { "content-type": "application/json" } : {}) },
-      ...(body ? { body: JSON.stringify({ companyId, ...body }) } : {}),
+      ...(body ? { body: JSON.stringify({ companyId, ...(projectId ? { projectId } : {}), ...body }) } : {}),
     })
     const data = await response.json().catch(() => ({}))
     // `detail` is sent only outside production, so the raw cause surfaces while debugging.
     const problem = data?.detail ? `${data.error || "That step didn't finish."} — ${data.detail}` : data?.error
     if (!response.ok) throw Object.assign(new Error(problem || "Something went wrong. Please try again."), { status: response.status })
     return data
-  }, [companyId])
+  }, [companyId, projectId])
 }
 
 export function AdVideoDraft({ adId, visible = true }: { adId: string; visible?: boolean }) {
@@ -188,9 +193,10 @@ export function useFlow() {
   const source = useContext(FlowSourceContext)
   const company = useContext(CompanyPageContext)?.company
   const { user, loading: authLoading } = useAuth()
+  const projectId = useContext(FlowProjectContext)?.id ?? ""
   const companyApi = useFlowApi(company?.id ?? "")
   const api = source?.api ?? companyApi
-  const key = source?.key ?? company?.id ?? ""
+  const key = source?.key ?? (company?.id ? (projectId ? `${company.id}:${projectId}` : company.id) : "")
   const flow = useSyncExternalStore(subscribe, () => flows.get(key) ?? null, () => null)
   const [error, setError] = useState("")
   const ready = Boolean(source) || Boolean(user)

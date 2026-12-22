@@ -1,5 +1,7 @@
 import { GET as articlesRead, POST as articlesRoute } from "@/app/api/marketing/articles/route"
 import { GET as marketingRead, POST as marketingRoute } from "@/app/api/marketing/route"
+import { GET as projectsRead, POST as projectsRoute } from "@/app/api/marketing/projects/route"
+import type { ProjectListItem } from "@/lib/marketing-projects"
 import { platformKnowledge, KNOWLEDGE_RULES } from "@/lib/server/platform-knowledge"
 import OpenAI from "openai"
 import mammoth from "mammoth"
@@ -390,8 +392,9 @@ const AGENT_TOOLS = [
         businessName: { type: ["string", "null"], description: "For research without a website: the business name." },
         businessSummary: { type: ["string", "null"], description: "For research without a website: two plain sentences on what they do and who for, from what they told you." },
         businessKeywords: { type: ["array", "null"], items: { type: "string" }, description: "For research without a website: six to eight short keywords for what they offer." },
+        projectId: { type: ["string", "null"], description: "The project this run belongs to, from the chat or marketing_projects list. Null for the company's own run." },
       },
-      required: ["step", "skip", "website", "businessName", "businessSummary", "businessKeywords"],
+      required: ["step", "skip", "website", "businessName", "businessSummary", "businessKeywords", "projectId"],
       additionalProperties: false,
     },
   },
@@ -414,8 +417,30 @@ const AGENT_TOOLS = [
         text: { type: ["string", "null"], description: "For add: the ad's text." },
         cta: { type: ["string", "null"] },
         audienceId: { type: ["string", "null"] },
+        projectId: { type: ["string", "null"], description: "The project this run belongs to, from the chat or marketing_projects list. Null for the company's own run." },
       },
-      required: ["action", "step", "id", "name", "url", "subject", "body", "to", "headline", "text", "cta", "audienceId"],
+      required: ["action", "step", "id", "name", "url", "subject", "body", "to", "headline", "text", "cta", "audienceId", "projectId"],
+      additionalProperties: false,
+    },
+  },
+  {
+    type: "function",
+    name: "marketing_projects",
+    description: "The company's Projects. Each holds one goal and its own Marketing run, started from a website or a description. 'list' returns each project's id, title, goal, context, status, priority and steps done. 'create' starts a project the person asked for (title, goal, and website or description). 'suggest' adds a project for them to accept or dismiss on their Projects page (title, goal, reason, and website or description); suggest one only when what you found points to a clear next goal. 'update' changes a project's title, goal, website, description, status (active, paused, done) or priority (high, normal, low).",
+    parameters: {
+      type: "object",
+      properties: {
+        action: { type: "string", enum: ["list", "create", "suggest", "update"] },
+        id: { type: ["string", "null"], description: "For update: the project's id." },
+        title: { type: ["string", "null"], description: "A short name, e.g. Launch the sunscreen." },
+        goal: { type: ["string", "null"], description: "The outcome they want, in their words." },
+        website: { type: ["string", "null"] },
+        description: { type: ["string", "null"], description: "What they told you about the brand or product." },
+        reason: { type: ["string", "null"], description: "For suggest: one sentence on why, from what you found." },
+        status: { type: ["string", "null"], enum: ["active", "paused", "done", null] },
+        priority: { type: ["string", "null"], enum: ["high", "normal", "low", null] },
+      },
+      required: ["action", "id", "title", "goal", "website", "description", "reason", "status", "priority"],
       additionalProperties: false,
     },
   },
@@ -690,7 +715,7 @@ const AGENT_TOOLS = [
 ] as const
 
 /** Read-only lookups plus the few writes a client is allowed to make in the portal. */
-const CLIENT_ACTION_TOOLS = ["run_marketing_step", "marketing_library", "update_automation", "offer_choices"]
+const CLIENT_ACTION_TOOLS = ["run_marketing_step", "marketing_projects", "marketing_library", "update_automation", "offer_choices"]
 const PORTAL_TOOLS = AGENT_TOOLS.filter(
   (tool) => tool.name === "query_workspace" || tool.name === "workspace_summary" || CLIENT_ACTION_TOOLS.includes(tool.name),
 )
@@ -703,6 +728,8 @@ const PLAN_MARKER = "\n␞::ngai-plan::"
 const CHOICES_MARKER = "\n␞::ngai-choices::"
 /** How Gaia runs Marketing in the chat, on a company's own page. */
 const MARKETING_RUN_INSTRUCTION = `Marketing run: when the person wants marketing done, wants to grow or find customers, or says "Go" or "Run marketing", run it here with run_marketing_step, one step per turn, in order: research, competitors, audiences, customers, emails, social, ads, articles. A step that is already done is skipped over: check what is saved with edit_marketing_run read first when you don't know. Before research you need their website. Use the one in the chat or saved on the run; otherwise ask "What's your website?" and call offer_choices with ["I don't have one"]. If they have none, ask "In a sentence or two, what do you do, and who for?", then run research with businessName, businessSummary and businessKeywords written from their answer. After each step, say in one or two short sentences what it found, naming things and counting them. Stop for the person only here: after research, show what you saved and ask "Does this look right?" with offer_choices ["Looks right", "Change it"]; after audiences, list them and ask "Use these to find leads?" with ["Use these", "Change them"]; when a step fails or finds nothing, say so and ask "Try again or skip?" with ["Try again", "Skip"]. Otherwise ask nothing: the chat carries the run on by itself. "Continue the Marketing run" means run the next step not done yet. After articles, say in one sentence what the run made and that the emails, posts, ads and articles are in their Library.`
+/** How Gaia works when the company has Projects: one goal per project, one suggested step at a time. */
+const PROJECTS_INSTRUCTION = `Projects: the company's marketing is organised in Projects, each with one goal and its own run. Pass the project's projectId to run_marketing_step and edit_marketing_run. Projects are not tasks: a task's projectId is never a project's. A message that ends with "Project: <title> (marketing project <id>)" is about that project. When the person describes a new goal or product, create a project for it with marketing_projects, naming it in a few words, then work in it. When you don't know which project, call marketing_projects list. Their first project is about their brand: when it has no steps done, it starts with "Paste your website, or tell me about your brand in a few words." unless the project already has a website or description. Before research, ask only what you still need to know (what they sell and for how much, who buys, what matters most), one short question per turn, then show what you have as a short list and ask "Is that right?" with offer_choices ["Looks right", "Change it"]. Run research with the website, or with businessName, businessSummary and businessKeywords written from what they told you. Then suggest one step at a time, in a sentence that says what you would do, e.g. "Want me to find 3 competitors and see what they advertise?", with offer_choices ["Do it", "Skip"]. Pick the next step from the goal and from what the last step found, in this order: competitors, audiences, customers (finds leads), emails, social, ads, articles. Each step needs the one before it, so when they skip one that a later step needs, run it with skip true. Skip a step with run_marketing_step skip true and say "Skipped. It's in Tasks if you want it later." After each step, say in one or two short sentences what it found, naming things and counting them, and mention anything useful you noticed, such as a gap the competitors leave open. When they ask for a change ("make them shorter", "remove number 2"), make it with edit_marketing_run and say what changed. Never send, publish or spend money without its own separate yes. When every step is done or skipped, say in one sentence what the project made and that nothing has gone out yet. If what you found points to a clear next goal, suggest it with marketing_projects suggest and say it is on their Projects page to accept or dismiss.`
 /** Same, for the Marketing step this turn ran, so the chat labels it and carries the run on. */
 const RUN_MARKER = "\n␞::ngai-run::"
 /** Same, for a Marketing run the user confirms before it starts on their Marketing page. */
@@ -1160,16 +1187,17 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     const request = args.skip === true
       ? { action: "skip", step }
       : { action: "run", step, ...(website ? { website } : {}), ...(profile ? { name: args.businessName, description: args.businessSummary, keywords: Array.isArray(args.businessKeywords) ? args.businessKeywords : [] } : {}) }
+    const projectId = typeof args.projectId === "string" ? args.projectId.trim() : ""
     const response = await marketingRoute(new Request("http://visualcns.local/api/marketing", {
       method: "POST",
       headers: { "content-type": "application/json", authorization },
-      body: JSON.stringify({ ...request, companyId: ownCompanyId }),
+      body: JSON.stringify({ ...request, companyId: ownCompanyId, ...(projectId ? { projectId } : {}) }),
     }))
     const data = ((await response?.json().catch(() => ({}))) ?? {}) as { error?: string; flow?: Record<string, unknown> }
     if (!response?.ok) throw new Error(data.error || "That step didn't finish.")
     const flow = (data.flow ?? {}) as Record<string, unknown>
     const next = FLOW_STEPS.find((item) => !flow[item.key])
-    return { step, skipped: args.skip === true, run: marketingSummary(flow), next: next?.key ?? null, note: "Saved. The Marketing page shows it." }
+    return { step, skipped: args.skip === true, run: marketingSummary(flow), next: next?.key ?? null, note: projectId ? "Saved in the project." : "Saved. The Marketing page shows it." }
   }
 
   if (name === "edit_marketing_run") {
@@ -1177,8 +1205,9 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     const args = JSON.parse(rawArgs) as Record<string, unknown>
     const action = String(args.action || "")
     const fields = Object.fromEntries(Object.entries(args).filter(([key, value]) => key !== "action" && value !== null && value !== undefined && value !== ""))
+    const projectQuery = typeof args.projectId === "string" && args.projectId.trim() ? `&projectId=${encodeURIComponent(args.projectId.trim())}` : ""
     const response = action === "read"
-      ? await marketingRead(new Request(`http://visualcns.local/api/marketing?companyId=${encodeURIComponent(ownCompanyId)}`, { headers: { authorization } }))
+      ? await marketingRead(new Request(`http://visualcns.local/api/marketing?companyId=${encodeURIComponent(ownCompanyId)}${projectQuery}`, { headers: { authorization } }))
       : await marketingRoute(new Request("http://visualcns.local/api/marketing", {
         method: "POST",
         headers: { "content-type": "application/json", authorization },
@@ -1187,6 +1216,27 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     const data = (await response?.json().catch(() => ({})) ?? {}) as { error?: string; flow?: Record<string, unknown> }
     if (!response?.ok) throw new Error(data.error || "That change didn't go through.")
     return { ...marketingSummary(data.flow ?? {}), note: action === "read" ? undefined : "Saved. The Marketing page shows it." }
+  }
+
+  if (name === "marketing_projects") {
+    if (!ownCompanyId || scope) throw new Error("Projects open from a company's own chat.")
+    const args = JSON.parse(rawArgs) as Record<string, unknown>
+    const action = String(args.action || "")
+    if (action === "list") {
+      const response = await projectsRead(new Request(`http://visualcns.local/api/marketing/projects?companyId=${encodeURIComponent(ownCompanyId)}`, { headers: { authorization } }))
+      const data = ((await response?.json().catch(() => ({}))) ?? {}) as { error?: string; projects?: ProjectListItem[] }
+      if (!response?.ok) throw new Error(data.error || "Projects couldn't be opened.")
+      return { projects: (data.projects ?? []).map((item) => ({ id: item.id, title: item.title, goal: item.goal, context: item.website || clip(item.description ?? "", 300), status: item.status, priority: item.priority, stepsDone: item.done, skipped: item.skipped })) }
+    }
+    const fields = Object.fromEntries(Object.entries(args).filter(([key, value]) => key !== "action" && value !== null && value !== undefined && value !== ""))
+    const response = await projectsRoute(new Request("http://visualcns.local/api/marketing/projects", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization },
+      body: JSON.stringify({ ...fields, companyId: ownCompanyId, action: action === "update" ? "update" : "create", ...(action === "suggest" ? { status: "suggested" } : {}) }),
+    }))
+    const data = ((await response?.json().catch(() => ({}))) ?? {}) as { error?: string; project?: { id: string; title: string } }
+    if (!response?.ok) throw new Error(data.error || "The project wasn't saved.")
+    return { id: data.project?.id, title: data.project?.title, note: action === "suggest" ? "On their Projects page to accept or dismiss." : "Saved." }
   }
 
   if (name === "marketing_library") {
@@ -1725,8 +1775,13 @@ export async function POST(request: Request) {
       : basePrompt
     const companyId = typeof body.companyContext?.id === "string" ? body.companyContext.id.trim().slice(0, 200) : ""
     const companyName = typeof body.companyContext?.name === "string" ? body.companyContext.name.trim().slice(0, 200) : ""
+    // Projects are switched on per company. VisualCNS also gets them in chats started from a project.
+    const projectsOn = Boolean(companyId) && (
+      (await adminServices().db.collection("organizations").doc(companyId).get()).data()?.projectsEnabled === true
+      || (role === "superadmin" && messages.some((m) => typeof m.content === "string" && m.content.includes("(marketing project ")))
+    )
     const pageInstruction = companyId
-      ? `${personInstruction}\n\nThis chat is open from ${companyName || "a company"}'s page. Treat that company as the active context and use companyId ${companyId} for company-scoped tools unless the person explicitly asks about another company.\n\n${MARKETING_RUN_INSTRUCTION}`
+      ? `${personInstruction}\n\nThis chat is open from ${companyName || "a company"}'s page. Treat that company as the active context and use companyId ${companyId} for company-scoped tools unless the person explicitly asks about another company.\n\n${projectsOn ? PROJECTS_INSTRUCTION : MARKETING_RUN_INSTRUCTION}`
       : personInstruction
     const campaignId = typeof body.campaignContext?.id === "string" ? body.campaignContext.id.trim().slice(0, 200) : ""
     const campaignTitle = typeof body.campaignContext?.title === "string" ? body.campaignContext.title.trim().slice(0, 200) : ""
@@ -1813,7 +1868,8 @@ export async function POST(request: Request) {
         // Marketing runs here in the chat now, a step at a time, so the old Start card is gone.
         .filter((tool) => tool.name !== "start_marketing_run")
         .filter((tool) => (tool.name !== "run_marketing_step" && tool.name !== "edit_marketing_run" && tool.name !== "marketing_library") || Boolean(companyId))
-        .filter((tool) => (tool.name !== "update_automation" && tool.name !== "offer_choices") || Boolean(automationId))
+        .filter((tool) => tool.name !== "marketing_projects" || projectsOn)
+        .filter((tool) => (tool.name !== "update_automation" && tool.name !== "offer_choices") || Boolean(automationId) || (tool.name === "offer_choices" && projectsOn))
         // Other companies and the platform's own settings stay with VisualCNS.
         .filter((tool) => role === "superadmin" || !MEMBER_HIDDEN_TOOLS.includes(tool.name))
     let tools = [...baseTools, { type: "web_search" }] as any[]

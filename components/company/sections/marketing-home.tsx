@@ -1,11 +1,11 @@
 "use client"
 
-import { Suspense, useEffect, useRef, useState, type FormEvent } from "react"
+import { Suspense, useContext, useEffect, useRef, useState, type FormEvent } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { ArrowRight, Check, ChevronDown, Loader2, RotateCcw } from "lucide-react"
 
-import { Card, NOTHING_FOUND, StepBody, StepCounts, has, isGated, readGuestRun, saveGuestRun, useFlow } from "@/components/company/sections/marketing-flow"
+import { Card, FlowProjectContext, NOTHING_FOUND, StepBody, StepCounts, has, isGated, readGuestRun, saveGuestRun, useFlow } from "@/components/company/sections/marketing-flow"
 import { MarketingResults } from "@/components/company/sections/marketing-results"
 import { MarketingIntro } from "@/components/marketing/marketing-intro"
 import { useAuth } from "@/components/auth-provider"
@@ -95,10 +95,12 @@ function MarketingFlow({ embedded }: { embedded: boolean }) {
   // On a company's dashboard the run is Gaia's: the page starts it there and shows what it saves.
   // Before sign-up there is no Gaia, so the page runs the steps itself.
   const viaGaia = Boolean(gaia && companyId && !source)
+  const project = useContext(FlowProjectContext)
   function handOff(text: string) {
     if (!gaia) return
     setFailed(null)
-    gaia.startChat(text)
+    // Inside a project, Gaia works on that project's run.
+    gaia.startChat(project ? `${text}\n\nProject: ${project.title} (marketing project ${project.id})` : text)
   }
   // While Gaia works, the page picks up each step it saves.
   const gaiaSending = Boolean(viaGaia && gaia?.sending)
@@ -126,7 +128,7 @@ function MarketingFlow({ embedded }: { embedded: boolean }) {
   useEffect(() => {
     if (!flow || runParam || billingPending) return
     // A company that hasn't run yet picks up the run its owner started before signing up.
-    const guestRun = source ? null : readGuestRun()
+    const guestRun = source || project ? null : readGuestRun()
     if (!paused && guestRun?.research && !flow.research) {
       saveGuestRun(null)
       setWebsite(guestRun.website)

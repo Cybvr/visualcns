@@ -4,8 +4,8 @@
  * every run records this manifest so prompt/tool changes can be evaluated and
  * compared instead of disappearing into an unversioned route edit.
  */
-export const AGENT_PROMPT_VERSION = "2026-12-22.1"
-export const AGENT_TOOLSET_VERSION = "2026-12-22.1"
+export const AGENT_PROMPT_VERSION = "2026-12-22.2"
+export const AGENT_TOOLSET_VERSION = "2026-12-22.2"
 
 export type AgentToolRisk = "read" | "draft" | "write"
 
@@ -28,6 +28,7 @@ export const AGENT_TOOL_MANIFEST: Record<string, { risk: AgentToolRisk; idempote
   propose_plan: { risk: "read", idempotent: true, skill: "guided-creation" },
   remember_style: { risk: "write", idempotent: false, skill: "platform-memory" },
   marketing_library: { risk: "write", idempotent: false, skill: "marketing-library" },
+  marketing_projects: { risk: "write", idempotent: false, skill: "marketing-projects" },
   draft_email: { risk: "draft", idempotent: true, skill: "client-communication" },
   create_reminder: { risk: "write", idempotent: false, skill: "follow-up" },
   create_agent_job: { risk: "write", idempotent: false, skill: "durable-work" },
@@ -52,6 +53,7 @@ export const AGENT_SKILLS: AgentSkillManifest[] = [
   { id: "document-grounding", version: "1.0.0", description: "Read and file documents without inventing their contents.", tools: ["read_file", "open_item", "attach_file"] },
   { id: "platform-memory", version: "1.0.0", description: "Propose or update platform writing and operating knowledge.", tools: ["remember_style"] },
   { id: "client-communication", version: "1.0.0", description: "Prepare reviewable client email drafts.", tools: ["draft_email"] },
+  { id: "marketing-projects", version: "1.0.0", description: "List, create and suggest the company's Projects.", tools: ["marketing_projects"] },
   { id: "marketing-library", version: "1.0.0", description: "Read the company's marketing work and save article drafts.", tools: ["marketing_library"] },
   { id: "follow-up", version: "1.0.0", description: "Create private follow-up reminders.", tools: ["create_reminder"] },
   { id: "durable-work", version: "1.0.0", description: "Queue resumable background agent work with retries.", tools: ["create_agent_job"] },
