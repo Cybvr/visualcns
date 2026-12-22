@@ -27,6 +27,61 @@ export interface BlogPost {
 
 export const blogPosts: BlogPost[] = [
   {
+    slug: "buyers-ask-ai-first",
+    title: "Buyers Ask AI First: How to Make the Shortlist",
+    excerpt: "Before people buy, they ask AI which option is best, what it costs and whether it fits. Here's how to make sure you're on the list it gives them.",
+    categories: ["Digital marketing"],
+    source: "VisualCNS",
+    author: "VisualCNS Editorial",
+    date: "December 22, 2026",
+    readTime: "3 min read",
+    url: "/blog/buyers-ask-ai-first",
+    image: "/blog/buyers-ask-ai-first.webp",
+    imageAlt: "Buyers ask AI first",
+    body: [
+      {
+        paragraphs: [
+          "Before people buy, they ask AI. Which tool is best for me? How much does it cost? Does it work with what I already use?",
+          "A recent study of 27,374 AI prompts looked at how people shop for software, from website builders and CRMs to AI customer support. The way they use AI doesn't look like the old sales funnel.",
+        ],
+      },
+      {
+        heading: "What the study found",
+        paragraphs: [],
+        list: [
+          "It's a diamond, not a funnel. 57% of prompts came in the middle, when buyers compare a shortlist. Only 15% came at the start, and about 8% right before buying.",
+          "Price comes up early. Pricing was the top buying topic, at 5.5% of prompts. For AI coding tools and website builders, 10% of early questions already asked about price. For CRM and ERP software it was 2%.",
+          "Buyers check fit before they book a demo. They ask whether a tool does the job they need (4.4%) and works with their other tools (3.5%).",
+          "Being named first matters. Nearly 15% of buying prompts asked for the \"best\" option or a recommendation. Coming fourth can feel like landing on page two of Google.",
+          "Picks get tested. Buyers check the AI's picks against price and features before they ever visit a website.",
+        ],
+      },
+      {
+        paragraphs: [
+          "If the facts about you are missing or out of date, an AI tool can drop you from the list, even after it named you once.",
+        ],
+      },
+      {
+        heading: "What to do",
+        paragraphs: [],
+        list: [
+          "Build demand outside AI. Communities, useful posts and word of mouth still bring people to you first.",
+          "Check where you rank. Each month, ask AI tools for the best option in your field and note your place on the list, not just whether you're named.",
+          "Put your prices on your website, in plain words AI tools can read.",
+          "Make a page for each type of customer, use and industry you serve. HubSpot has 141 of them.",
+          "Turn the questions customers ask on sales calls into an FAQ.",
+          "Say the same thing about yourself everywhere: your website, profiles and listings.",
+        ],
+      },
+      {
+        paragraphs: [
+          "People make up their minds in AI chats now. Make sure the answer about you is clear, current and easy to find.",
+          "VisualCNS helps you write the posts and pages that answer your customers' questions, and find what they search for. Start on VisualCNS.",
+        ],
+      },
+    ],
+  },
+  {
     slug: "video-is-not-enough",
     title: "Video Is Not Enough: How to Get Found in AI Search",
     excerpt: "Your customers ask AI tools what to buy. A good YouTube video helps, but on its own it often isn't enough. Here's how to make sure AI tools find you.",
