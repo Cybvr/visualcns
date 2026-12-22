@@ -27,6 +27,45 @@ export interface BlogPost {
 
 export const blogPosts: BlogPost[] = [
   {
+    slug: "marketing-in-2027",
+    title: "Marketing in 2027: Win Over People and AI",
+    excerpt: "In 2027 your marketing has two audiences: people, and the AI tools that help them decide what to see.",
+    categories: ["Digital marketing"],
+    source: "VisualCNS",
+    author: "VisualCNS Editorial",
+    date: "December 22, 2026",
+    readTime: "2 min read",
+    url: "/blog/marketing-in-2027",
+    image: "/blog/marketing-in-2027.webp",
+    imageAlt: "Marketing in 2027: people want a human touch, AI tools shape what people see",
+    body: [
+      {
+        paragraphs: [
+          "In 2027 your marketing has two audiences: people, who want a human touch, and the AI tools that help them decide what to see.",
+        ],
+      },
+      {
+        heading: "What the forecasts agree on",
+        paragraphs: [],
+        list: [
+          "Human-made content returns. Forrester thinks half of brands will put it back at the top of their list, and 71% of marketers in Brandwatch's survey ranked it first.",
+          "Showing up in AI answers matters more. Kantar found far more marketers raising spending here than cutting it.",
+          "Proof beats big claims. Forrester expects unproven claims to cost two-thirds of B2B sellers some deals.",
+          "Value for money counts. Rising prices are changing how people spend.",
+          "Creators and small communities grow. Gartner sees half of influencer budgets going toward credibility and authentic content.",
+          "Real-life events come back. Pinterest calls its 2027 forecast The Great Offline.",
+        ],
+      },
+      {
+        paragraphs: [
+          "These are forecasts, and several come from companies that sell marketing services. Trust the points they share more than any single number.",
+          "Be human, show proof, be worth the price and be easy to find. VisualCNS helps you post often in your own voice and get found on Google.",
+          "Get ready for 2027. Start on VisualCNS.",
+        ],
+      },
+    ],
+  },
+  {
     slug: "stop-switching-apps-ask-ngai",
     title: "You Switch Apps 1,200 Times a Day. Gaia Cuts That Down",
     excerpt: "Most small business owners don't need more apps. They need more hands. Gaia is the helper inside VisualCNS that does the work for you.",
