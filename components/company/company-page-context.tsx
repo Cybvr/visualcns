@@ -205,14 +205,16 @@ export function CompanyPageProvider({
       find("projects"),
       // The company's mailbox, on its own rather than under Marketing.
       find("email"),
-      // Websites, Marketing, Finance, Contacts, then Security, as the menu shows them.
       find("sites"),
       find("domains"),
       find("marketing"),
+      find("analytics"),
+      find("marketing-reports"),
       find("business"),
       find("keywords"),
       find("competitors"),
       find("audiences"),
+      find("leads"),
       find("outreach"),
       find("social"),
       find("ads"),
@@ -228,14 +230,11 @@ export function CompanyPageProvider({
       find("payouts"),
       find("bank"),
       find("billings"),
-      find("leads"),
       find("customers"),
       find("bookings"),
       find("plugins"),
       find("security-home"),
       find("visitors"),
-      find("analytics"),
-      find("marketing-reports"),
       activity && { ...activity, label: "Notifications", icon: Bell },
     ]
     return order.filter((item): item is NonNullable<typeof item> => Boolean(item))

@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, Package, PenSquare, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
+import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, Package, PenSquare, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Users, UsersRound, Wallet } from "lucide-react"
 
 import { CompanyGaiaProvider } from "@/components/agent/ngai"
-import { BookingsMark, SchedulesMark, ContactsMark, EcommerceMark, InboxMark, MarketingMark, PluginsMark, SitesMark } from "@/components/brand/product-marks"
+import { BookingsMark, CampaignsMark, SchedulesMark, ContactsMark, EcommerceMark, InboxMark, InsightsMark, MarketingMark, MarketResearchMark, PluginsMark, SitesMark } from "@/components/brand/product-marks"
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { useSubscription } from "@/components/company/company-plan"
@@ -171,20 +171,26 @@ const MENU_GROUPS = [
   { key: "websites", label: "Websites", icon: SitesMark, items: [{ key: "sites", label: "Sites" }, { key: "domains", label: "Domains" }] },
   { key: "marketing", label: "Marketing", icon: MarketingMark, items: [
     { key: "marketing", label: "Home" },
+    { key: "ads", label: "Ads" },
+    { key: "assets", label: "Assets" },
+  ] },
+  { key: "insights", label: "Insights", icon: InsightsMark, items: [
     { key: "analytics", label: "Analytics" },
     { key: "marketing-reports", label: "Reports" },
+  ] },
+  { key: "research", label: "Research", icon: MarketResearchMark, items: [
     { key: "business", label: "Business" },
     { key: "keywords", label: "Keywords" },
     { key: "competitors", label: "Competitors" },
     { key: "audiences", label: "Audiences" },
+  ] },
+  { key: "campaigns", label: "Campaigns", icon: CampaignsMark, items: [
     { key: "leads", label: "Leads" },
     { key: "outreach", label: "Outreach" },
     { key: "social", label: "Social" },
-    { key: "ads", label: "Ads" },
-    { key: "assets", label: "Assets" },
   ] },
   { key: "ecommerce", label: "eCommerce", icon: EcommerceMark, items: [{ key: "orders", label: "Orders" }, { key: "products", label: "All Products" }, { key: "create-product", label: "New Product" }, { key: "store-customers", label: "Customers" }, { key: "payouts", label: "Payouts" }, { key: "bank", label: "Bank" }, { key: "storefront", label: "Storefront" }] },
-  // Customers the company already serves. Leads live under Marketing, where they come from.
+  // Customers the company already serves.
   { key: "contacts", label: "Customers", icon: ContactsMark, items: [{ key: "customers", label: "Customers" }, { key: "bookings", label: "Bookings" }] },
 ] as const
 
