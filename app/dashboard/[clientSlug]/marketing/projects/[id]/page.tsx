@@ -1,10 +1,10 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type FormEvent } from "react"
 import Link from "next/link"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { toast } from "sonner"
-import { MessageCircle } from "lucide-react"
+import { Activity, CircleCheck, Clock, Flag, Link2, Play, Plus, SquareCheck, Tag, Target, UsersRound, X, type LucideIcon } from "lucide-react"
 
 import AdsPage from "@/app/dashboard/[clientSlug]/marketing/ads/page"
 import AudiencesPage from "@/app/dashboard/[clientSlug]/marketing/audiences/page"
@@ -15,10 +15,11 @@ import OutreachPage from "@/app/dashboard/[clientSlug]/marketing/outreach/page"
 import SocialPage from "@/app/dashboard/[clientSlug]/marketing/social/page"
 import { useOptionalAgent } from "@/components/agent/agent-context"
 import { useCompanyPage } from "@/components/company/company-page-context"
-import { FlowProjectContext, useFlow } from "@/components/company/sections/marketing-flow"
+import { FlowProjectContext, keywordsOf, useFlow } from "@/components/company/sections/marketing-flow"
 import { useProjects } from "@/components/company/sections/use-projects"
 import { useRecordTitle } from "@/components/dashboard/page-title-context"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -77,39 +78,34 @@ function Project({ project, save }: { project: MarketingProject; save: ReturnTyp
     void save({ action: "update", id: project.id, [field]: value }).catch((caught) => toast.error(caught instanceof Error ? caught.message : "Couldn't save that."))
   }
 
+  const context = project.website || project.description || ""
   const details = (
-    <div className="space-y-5 text-sm [overflow-wrap:anywhere]">
-      <section className="space-y-1">
-        <h2 className="font-medium">Goal</h2>
-        <p className="text-muted-foreground">{project.goal || "Not added yet"}</p>
+    <div className="-mx-5 divide-y text-sm [overflow-wrap:anywhere]">
+      <section className="space-y-2 px-5 pb-5">
+        <Heading icon={Target}>Goal</Heading>
+        <p>{project.goal || <span className="text-muted-foreground">Not added yet</span>}</p>
+        {project.website
+          ? <a href={/^https?:\/\//.test(project.website) ? project.website : `https://${project.website}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-blue-600 hover:underline"><Link2 className="size-4 shrink-0" aria-hidden="true" />{project.website.replace(/^https?:\/\//, "")}</a>
+          : context && <p className="text-muted-foreground">{context}</p>}
       </section>
-      <section className="space-y-1">
-        <h2 className="font-medium">Context</h2>
-        <p className="text-muted-foreground">{project.website || project.description || "Not added yet"}</p>
-      </section>
-      <div className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-medium">Status</span>
+      <section className="space-y-3 p-5">
+        <Field icon={Activity} label="Status">
           <Select value={project.status} onValueChange={change("status")}>
-            <SelectTrigger className="w-28" aria-label="Status"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="w-32" aria-label="Status"><SelectValue /></SelectTrigger>
             <SelectContent>{PROJECT_STATUSES.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
           </Select>
-        </div>
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-medium">Priority</span>
+        </Field>
+        <Field icon={Flag} label="Priority">
           <Select value={project.priority} onValueChange={change("priority")}>
-            <SelectTrigger className="w-28" aria-label="Priority"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="w-32" aria-label="Priority"><SelectValue /></SelectTrigger>
             <SelectContent>{PROJECT_PRIORITIES.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
           </Select>
-        </div>
-      </div>
-      {gaia && (
-        <Button type="button" variant="outline" onClick={() => ask("What should we do next in this project? Suggest one step.")}>
-          <MessageCircle className="size-4" aria-hidden="true" />Ask Gaia
-        </Button>
-      )}
-      <section className="space-y-3 border-t pt-5">
-        <h2 className="font-medium">Tasks</h2>
+        </Field>
+      </section>
+      <KeywordsPanel />
+      <AudiencesPanel />
+      <section className="space-y-3 p-5">
+        <Heading icon={SquareCheck}>Tasks</Heading>
         <SkippedTasks onStart={(title) => ask(`Do the "${title}" step now.`)} />
       </section>
     </div>
@@ -150,6 +146,105 @@ function Project({ project, save }: { project: MarketingProject; save: ReturnTyp
         </aside>
       </div>
     </div>
+  )
+}
+
+function Heading({ icon: Icon, children }: { icon: LucideIcon; children: string }) {
+  return <h2 className="flex items-center gap-2 font-semibold"><Icon className="size-4" aria-hidden="true" />{children}</h2>
+}
+
+function Field({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <span className="flex items-center gap-2 text-muted-foreground"><Icon className="size-4" aria-hidden="true" />{label}</span>
+      {children}
+    </div>
+  )
+}
+
+/** A box that takes one or more items, comma separated. */
+function AddBox({ label, onAdd }: { label: string; onAdd: (items: string[]) => Promise<void> }) {
+  const [value, setValue] = useState("")
+  const [busy, setBusy] = useState(false)
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    const items = value.split(",").map((item) => item.trim()).filter(Boolean)
+    if (!items.length || busy) return
+    setBusy(true)
+    await onAdd(items)
+    setBusy(false)
+    setValue("")
+  }
+  return (
+    <form onSubmit={submit} className="flex gap-2">
+      <Input value={value} onChange={(event) => setValue(event.target.value)} placeholder={`Add ${label}, comma separated`} aria-label={`Add ${label}`} />
+      <Button type="submit" variant="outline" size="icon" className="shrink-0" disabled={busy} aria-label={`Add ${label}`}><Plus className="size-4" aria-hidden="true" /></Button>
+    </form>
+  )
+}
+
+function KeywordsPanel() {
+  const { flow, act } = useFlow()
+  if (!flow) return null
+  const words = keywordsOf(flow)
+  const save = (next: string[]) => act({ action: "keywords", keywords: next })
+  return (
+    <section className="space-y-3 p-5">
+      <Heading icon={Tag}>Keywords</Heading>
+      <AddBox label="keyword" onAdd={(items) => save([...words, ...items])} />
+      {words.length > 0 && (
+        <ul className="flex flex-wrap gap-2">
+          {words.map((word) => (
+            <li key={word} className="flex items-center gap-1 rounded-md bg-muted py-1 pl-2 pr-1">
+              {word}
+              <button type="button" className="rounded p-0.5 text-muted-foreground hover:text-foreground" aria-label={`Remove ${word}`} onClick={() => void save(words.filter((item) => item !== word))}>
+                <X className="size-3.5" aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+function AudiencesPanel() {
+  const { flow, act, api, set } = useFlow()
+  if (!flow) return null
+  const audiences = flow.audiences ?? []
+  async function add(names: string[]) {
+    // One at a time, so each lands on the latest run.
+    try {
+      for (const name of names) set((await api({ action: "add", step: "audiences", name })).flow)
+    } catch (caught) {
+      toast.error(caught instanceof Error ? caught.message : "Couldn't add that.")
+    }
+  }
+  return (
+    <section className="space-y-3 p-5">
+      <Heading icon={UsersRound}>Audiences</Heading>
+      <AddBox label="audience" onAdd={add} />
+      {audiences.length > 0 && (
+        <ul className="space-y-1">
+          {audiences.map((audience) => (
+            <li key={audience.id} className="flex items-center justify-between gap-2 py-1">
+              {audience.name}
+              <button
+                type="button"
+                className="shrink-0 rounded p-1 text-muted-foreground hover:text-foreground"
+                aria-label={`Remove ${audience.name}`}
+                onClick={() => {
+                  // Removing an audience also removes its leads, emails and ads.
+                  if (window.confirm(`Remove "${audience.name}"? Its leads, emails and ads go too.`)) void act({ action: "remove", step: "audiences", id: audience.id })
+                }}
+              >
+                <X className="size-4" aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 
@@ -217,16 +312,16 @@ function SkippedTasks({ onStart }: { onStart: (title: string) => void }) {
   const skipped = FLOW_STEPS.filter((step) => flow.skipped?.includes(step.key))
   const notYet = FLOW_STEPS.filter((step) => !flow[step.key])
   const rows = [...skipped.map((step) => ({ ...step, note: "Skipped" })), ...notYet.map((step) => ({ ...step, note: "Not done yet" }))]
-  if (rows.length === 0) return <p className="text-sm text-muted-foreground">Every step is done.</p>
+  if (rows.length === 0) return <p className="flex items-center gap-2 text-muted-foreground"><CircleCheck className="size-4" aria-hidden="true" />Every step is done.</p>
   return (
-    <ul className="divide-y divide-border rounded-xl border border-border">
+    <ul className="space-y-3">
       {rows.map((step) => (
-        <li key={step.key} className="flex items-center gap-3 p-4">
+        <li key={step.key} className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
-            <p className="font-medium">{step.title}</p>
-            <p className="text-xs text-muted-foreground">{step.note}</p>
+            <p>{step.title}</p>
+            <p className="flex items-center gap-1.5 text-muted-foreground"><Clock className="size-3.5" aria-hidden="true" />{step.note}</p>
           </div>
-          <Button type="button" size="sm" onClick={() => onStart(step.title)}>Do it</Button>
+          <Button type="button" onClick={() => onStart(step.title)}><Play className="size-4" aria-hidden="true" />Do it</Button>
         </li>
       ))}
     </ul>
