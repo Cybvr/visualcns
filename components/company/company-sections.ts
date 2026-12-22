@@ -4,7 +4,7 @@ import { BookingsMark, PluginsMark } from "@/components/brand/product-marks"
 
 /** The sections of a company page, in menu order. Plain module so server routes can check a section too. */
 export const COMPANY_SECTIONS = [
-  { key: "projects", label: "Schedules", icon: ListTodo },
+  { key: "projects", label: "Tasks", icon: ListTodo },
   // Old address of Leads: every campaign's people, at company level.
   { key: "creators", label: "Leads", icon: Contact },
   { key: "social", label: "Posts", icon: Share2 },

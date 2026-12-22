@@ -93,7 +93,7 @@ export function ProjectDetail({
   onProjectPatched,
   onProjectDeleted,
   onBack,
-  backLabel = "Schedules",
+  backLabel = "Tasks",
   canEditCampaign = isAdmin,
   canReview = false,
   invoices = [],

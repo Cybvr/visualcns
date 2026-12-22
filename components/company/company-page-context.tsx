@@ -197,6 +197,8 @@ export function CompanyPageProvider({
     const activity = find("activity")
     const order = [
       { ...about, label: "Home", icon: House },
+      // Tasks sit right under Home, above Email.
+      find("projects"),
       // The company's mailbox, on its own rather than under Marketing.
       find("email"),
       // Websites, Marketing, Finance, Contacts, then Security, as the menu shows them.
@@ -210,7 +212,6 @@ export function CompanyPageProvider({
       find("outreach"),
       find("social"),
       find("ads"),
-      find("projects"),
       find("assets"),
       find("finance-home"),
       find("invoices"),

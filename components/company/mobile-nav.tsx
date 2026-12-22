@@ -34,7 +34,7 @@ export function MobileNav() {
 
   const items = [
     { key: "email", label: "Inbox", icon: Inbox, href: sectionHref("email") },
-    { key: "projects", label: "Schedules", icon: ListTodo, href: sectionHref("projects") },
+    { key: "projects", label: "Tasks", icon: ListTodo, href: sectionHref("projects") },
   ]
 
   return (

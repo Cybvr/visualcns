@@ -18,7 +18,7 @@ const DASHBOARD_SECTION_TITLES: Record<string, string> = {
   media: "Media",
   notes: "Notes",
   overview: "Overview",
-  projects: "Schedules",
+  projects: "Tasks",
   settings: "Settings",
   tasks: "Tasks",
   users: "Contacts",
@@ -37,7 +37,7 @@ const COMPANY_SECTION_TITLES: Record<string, string> = {
   messages: "Messages",
   notes: "Documents",
   notifications: "Notifications",
-  projects: "Schedules",
+  projects: "Tasks",
   social: "Social Media",
   marketing: "Marketing",
   leads: "Leads",
@@ -125,7 +125,7 @@ export function dashboardPageTitle(pathname: string, searchParams?: SearchParams
   if (section === "contracts") return recordSection("Contracts", "Contract", record, action)
   if (section === "documents") return recordSection("Documents", "Document", record, action)
   if (section === "invoices") return recordSection("Invoices", "Invoice", record, action)
-  if (section === "projects") return "Schedules"
+  if (section === "projects") return "Tasks"
   if (section === "tasks") return record ? "Task" : "Tasks"
   return DASHBOARD_SECTION_TITLES[section] || "Dashboard"
 }
