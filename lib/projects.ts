@@ -101,6 +101,8 @@ export interface Project {
      * Ids only, never names, since this record is public.
      */
     content?: { type: AutomationContentType; ids?: string[] }
+    /** Someone turned it on. Without this it never runs by itself, whatever its status. */
+    enabled?: boolean
     /** Runs only when someone presses Run now. Otherwise it follows its days. */
     manual?: boolean
     /** Weekdays it runs on, 0 for Sunday, in timeZone. Empty means every day. */
@@ -297,6 +299,7 @@ export async function duplicateProject(project: Project): Promise<string> {
     title: copyTitle,
     // A copied automation starts switched off, with its own history.
     status: project.automation ? "on-hold" : "in-progress",
+    ...(project.automation ? { automation: { ...project.automation, enabled: false } } : {}),
     isArchived: false,
     progress: 0,
     slug: `${slugify(project.title)}-copy-${Date.now()}`,

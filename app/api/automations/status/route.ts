@@ -16,13 +16,17 @@ export async function POST(request: NextRequest) {
   await db.runTransaction(async (transaction) => {
     const project = await transaction.get(ref)
     if (!project.exists) throw new Error("Automation not found.")
-    if (project.get("status") === body.status) return
-    const at = new Date().toISOString()
     const automation = project.get("automation")
+    const on = body.status === "in-progress"
+    // A campaign can be in progress without its task ever having been turned on.
+    if (project.get("status") === body.status && (automation?.enabled === true) === on) return
+    const at = new Date().toISOString()
     transaction.update(ref, {
       status: body.status,
       ...(body.status !== "in-progress" ? { timerStartedAt: null } : {}),
-      ...(body.status === "in-progress" && automation ? { automation: { ...automation, activeFrom: at } } : {}),
+      ...(on
+        ? { automation: { ...automation, notifyUid: automation?.notifyUid || user.uid, enabled: true, activeFrom: at } }
+        : automation ? { automation: { ...automation, enabled: false } } : {}),
     })
     transaction.set(db.collection("automationRuns").doc(), {
       companyId: project.get("companyId"), projectId: ref.id,

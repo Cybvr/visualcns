@@ -20,7 +20,7 @@ import { contentType, QUESTIONS, summary, type Automation, type NamedItem } from
 import { db } from "@/lib/firebase"
 import { doc, onSnapshot } from "firebase/firestore"
 import { hourLabel, nextRun, scheduleLabel, scheduleTime, WEEKDAYS } from "@/lib/automation-schedule"
-import { AUTOMATION_CONTENT, automationContentType, automationState, automationTemplate, RUN_STATUSES, type AutomationRun } from "@/lib/automations"
+import { AUTOMATION_CONTENT, automationContentType, automationState, isTurnedOn, automationTemplate, RUN_STATUSES, type AutomationRun } from "@/lib/automations"
 import { updateProject, type Project } from "@/lib/projects"
 import { cn } from "@/lib/utils"
 
@@ -67,7 +67,7 @@ export function AutomationDetail(props: {
   const automationContext = useMemo<AgentAutomationContext>(() => ({
     id: project.id,
     title: project.title,
-    setup: `Saved status: ${project.status}. Run in progress: ${Boolean(project.timerStartedAt)}. ` + (project.description ? `Instruction: ${project.description} ${summary(automation, items)}` : "nothing set yet"),
+    setup: `Saved status: ${project.status}. Turned on: ${isTurnedOn(project)}. Run in progress: ${Boolean(project.timerStartedAt)}. ` + (project.description ? `Instruction: ${project.description} ${summary(automation, items)}` : "nothing set yet"),
     contentLabel: AUTOMATION_CONTENT[type].label,
     items: (items ?? []).filter((item) => !item.done).slice(0, 300).map((item) => ({ id: item.id, title: item.title })),
   }), [project.id, project.title, project.description, project.status, project.timerStartedAt, automation, items, type])

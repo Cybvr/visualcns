@@ -3,7 +3,7 @@ import { FieldValue, type DocumentSnapshot, type Firestore } from "firebase-admi
 import { claimAgentJob, createAgentJob, updateAgentJob, type AgentJob } from "@/lib/agent/jobs"
 import { adminServices } from "@/lib/firebase-admin"
 import { lastStart } from "@/lib/automation-schedule"
-import { AUTOMATION_CONTENT, automationContentType, automationTemplate, type AutomationRun } from "@/lib/automations"
+import { AUTOMATION_CONTENT, automationContentType, automationTemplate, isTurnedOn, type AutomationRun } from "@/lib/automations"
 import type { Project } from "@/lib/projects"
 import { markdownToHtml } from "@/lib/markdown"
 import { brandedEmail } from "@/lib/server/email-branding"
@@ -157,6 +157,18 @@ export async function processAgentJob(job: AgentJob, origin: string, secret: str
   }
 }
 
+/** Cancels a leftover run whose task has since been turned off, or was never on. */
+async function dropIfOff(db: Firestore, jobId: string) {
+  const ref = db.collection("agentJobs").doc(jobId)
+  const scope = (await ref.get()).get("automation") as AutomationScope | undefined
+  if (!scope) return false
+  const automation = await db.collection("projects").doc(scope.projectId).get()
+  if (automation.exists && isTurnedOn(automation.data() as Project)) return false
+  await ref.set({ status: "cancelled", updatedAt: FieldValue.serverTimestamp() }, { merge: true })
+  await db.collection("automationRuns").doc(scope.runId).set({ status: "failed", summary: "Not tried again, because this task is off." }, { merge: true })
+  return true
+}
+
 /** Claims and carries out queued jobs, these ones first when given. */
 export async function processAgentJobs(db: Firestore, origin: string, secret: string, onlyIds?: string[]) {
   const ids = onlyIds ?? (await (async () => {
@@ -171,6 +183,8 @@ export async function processAgentJobs(db: Firestore, origin: string, secret: st
   })())
   const results: Array<{ id: string; status: string }> = []
   for (const id of ids) {
+    // A run left over from earlier is only tried again while its task is still on.
+    if (!onlyIds && await dropIfOff(db, id)) continue
     const job = await claimAgentJob(id, 280_000)
     if (!job) continue
     results.push({ id, status: await processAgentJob(job, origin, secret) })

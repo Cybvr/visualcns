@@ -1228,9 +1228,10 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     if (typeof args.enabled === "boolean" && !isAdmin) throw new Error("Only an administrator can turn this task on or pause it.")
     if (args.enabled === true && !(instructions || String(project.description || "").trim())) throw new Error("Add an instruction before turning this task on.")
     const status = typeof args.enabled === "boolean" ? (args.enabled ? "in-progress" : "on-hold") : project.status
-    if (args.enabled === true && project.status !== "in-progress") automation.activeFrom = new Date().toISOString()
+    if (args.enabled === true && (project.status !== "in-progress" || automation.enabled !== true)) automation.activeFrom = new Date().toISOString()
+    if (typeof args.enabled === "boolean") automation.enabled = args.enabled
     await ref.set({ automation, ...(typeof args.enabled === "boolean" ? { status } : {}), ...(instructions ? { description: instructions } : {}), updatedAt: now }, { merge: true })
-    return { type: "updated", projectId, automation, status, enabled: status === "in-progress", running: Boolean(project.timerStartedAt) }
+    return { type: "updated", projectId, automation, status, enabled: status === "in-progress" && automation.enabled === true, running: Boolean(project.timerStartedAt) }
   }
 
   if (name === "update_record") {

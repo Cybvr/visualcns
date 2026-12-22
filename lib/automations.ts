@@ -110,6 +110,11 @@ export const AUTOMATION_STATES: Record<AutomationState, { label: string; dot: st
   setup: { label: "Not set up", dot: "bg-muted-foreground/40" },
 }
 
+/** Whether it runs by itself: only once someone has turned it on. Being in progress, as campaigns are from the start, isn't enough. */
+export function isTurnedOn(project: Pick<Project, "automation" | "status" | "isArchived">) {
+  return project.automation?.enabled === true && project.status === "in-progress" && project.isArchived !== true
+}
+
 /** Without an instruction there is nothing to do, so it is not set up, whatever its saved status. */
 export function automationState(project: Pick<Project, "automation" | "automationStats" | "status" | "isArchived" | "description">): AutomationState {
   if (!project.description?.trim()) return "setup"
@@ -117,6 +122,7 @@ export function automationState(project: Pick<Project, "automation" | "automatio
   if (project.status === "done") return "stopped"
   // The daily job skips archived automations.
   if (project.status !== "in-progress" || project.isArchived) return "paused"
+  if (!isTurnedOn(project)) return "not-started"
   return project.automationStats?.lastError || project.automationStats?.waiting ? "attention" : "active"
 }
 

@@ -21,7 +21,7 @@ import { AutomationActivity, AutomationAsk, AutomationIcon, automationSentence, 
 import { AutomationDetail } from "@/components/dashboard/automation-detail"
 import { CollectionView } from "@/components/dashboard/collection-view"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { AUTOMATION_STATES, AUTOMATION_TEMPLATES, automationState, lastRunLabel, type AutomationState } from "@/lib/automations"
+import { AUTOMATION_STATES, AUTOMATION_TEMPLATES, automationState, isTurnedOn, lastRunLabel, type AutomationState } from "@/lib/automations"
 import { scheduleTime } from "@/lib/automation-schedule"
 import { createProject, deleteProject, duplicateProject, getProject, isProjectArchived, renameProject, setProjectArchived, updateProject, type Project, type ProjectStatus } from "@/lib/projects"
 import { tsToMillis } from "@/lib/timestamps"
@@ -163,12 +163,14 @@ export default function SchedulesPage() {
 
   /** Turn an automation on, pause it or stop it, from its menu. */
   async function handleStatus(project: Project, status: ProjectStatus) {
-    if (!canManageCampaigns || project.status === status) return
-    const previous = project.status
+    const on = status === "in-progress"
+    if (!canManageCampaigns || (project.status === status && isTurnedOn(project) === on)) return
     const patch: Partial<Project> = {
       status,
       // Turning it on waits for the next start time instead of catching up on one that has passed.
-      ...(status === "in-progress" && project.automation ? { automation: { ...project.automation, activeFrom: new Date().toISOString() } } : {}),
+      ...(on
+        ? { automation: { ...project.automation, enabled: true, activeFrom: new Date().toISOString() } }
+        : project.automation ? { automation: { ...project.automation, enabled: false } } : {}),
     }
     // Show the new state at once, then save it.
     setAddedProjects((current) => [{ ...project, ...patch }, ...current.filter((item) => item.id !== project.id)])
@@ -185,8 +187,8 @@ export default function SchedulesPage() {
       if (admin) await admin.reload()
     } catch (error) {
       console.error("Error updating automation status:", error)
-      setAddedProjects((current) => [{ ...project, status: previous }, ...current.filter((item) => item.id !== project.id)])
-      setSelectedProject((current) => current?.id === project.id ? { ...current, status: previous } : current)
+      setAddedProjects((current) => [project, ...current.filter((item) => item.id !== project.id)])
+      setSelectedProject((current) => current?.id === project.id ? { ...current, status: project.status, automation: project.automation } : current)
       toast.error("The automation status could not be changed.")
     }
   }
@@ -238,7 +240,7 @@ export default function SchedulesPage() {
           {canCreate && automationState(project) === "setup" && <DropdownMenuItem onSelect={() => openSettings(project)}>Settings</DropdownMenuItem>}
           {canCreate && automationState(project) !== "setup" && (
             <>
-              {project.status === "in-progress"
+              {isTurnedOn(project)
                 ? <DropdownMenuItem onSelect={() => void handleStatus(project, "on-hold")}>Pause</DropdownMenuItem>
                 : <DropdownMenuItem onSelect={() => void handleStatus(project, "in-progress")}>Turn on</DropdownMenuItem>}
               {project.status !== "done" && <DropdownMenuItem onSelect={() => void handleStatus(project, "done")}>Stop</DropdownMenuItem>}
@@ -334,7 +336,7 @@ export default function SchedulesPage() {
     ]
   }
 
-  const isOn = selectedProject?.status === "in-progress"
+  const isOn = Boolean(selectedProject && isTurnedOn(selectedProject))
   const openActions = selectedProject && canCreate ? (
     <>
       {/* Separate children, so on phones each is its own row in the ⋮ sheet: the options are listed there, not behind another menu. */}

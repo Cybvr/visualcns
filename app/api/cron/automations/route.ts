@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server"
 
+import { isTurnedOn } from "@/lib/automations"
 import { adminServices } from "@/lib/firebase-admin"
+import type { Project } from "@/lib/projects"
 import { isDue, processAgentJobs, queueAutomationRun } from "@/lib/server/automation-runs"
 
 // Every hour (.github/workflows/automations.yml, with a daily fallback in vercel.json):
@@ -21,7 +23,7 @@ export async function GET(request: Request) {
   const { db } = adminServices()
   const now = new Date()
   const due = (await db.collection("projects").where("status", "==", "in-progress").get()).docs
-    .filter((doc) => doc.get("automation") && doc.get("isArchived") !== true && doc.get("companyId"))
+    .filter((doc) => isTurnedOn(doc.data() as Project) && doc.get("companyId"))
     .filter((doc) => isDue(doc, now))
 
   const jobIds: string[] = []
