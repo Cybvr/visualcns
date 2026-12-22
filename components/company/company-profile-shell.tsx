@@ -170,7 +170,6 @@ const INBOX_FOLDERS = [
 const MENU_GROUPS = [
   { key: "websites", label: "Websites", icon: SitesMark, items: [{ key: "sites", label: "Sites" }, { key: "domains", label: "Domains" }] },
   { key: "marketing", label: "Marketing", icon: MarketingMark, items: [
-    { key: "marketing", label: "Home" },
     { key: "ads", label: "Ads" },
     { key: "assets", label: "Assets" },
   ] },

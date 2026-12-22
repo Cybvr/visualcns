@@ -18,10 +18,10 @@ import { planAccess } from "@/lib/subscription"
 import { cn } from "@/lib/utils"
 
 /** The Marketing run screen. The Suspense boundary keeps its `?run=` read out of a static prerender. */
-export default function MarketingPage() {
+export default function MarketingHome({ embedded = false }: { embedded?: boolean }) {
   return (
     <Suspense fallback={<div className="mt-6 h-40 w-full animate-pulse rounded-xl bg-muted/50" aria-busy="true" />}>
-      <MarketingFlow />
+      <MarketingFlow embedded={embedded} />
     </Suspense>
   )
 }
@@ -52,7 +52,7 @@ function stepLine(step: FlowStep, flow: FlowState): string {
   }
 }
 
-function MarketingFlow() {
+function MarketingFlow({ embedded }: { embedded: boolean }) {
   const { flow, error: loadError, signedOut, api, set: setFlow, act, source, website: companyWebsite } = useFlow()
   const [running, setRunning] = useState<FlowStep | null>(null)
   const [failed, setFailed] = useState<{ step: FlowStep; message: string; gated?: boolean } | null>(null)
@@ -270,6 +270,7 @@ function MarketingFlow() {
       {upgrade && <div className="my-4 flex items-center justify-between gap-3 rounded-lg border p-3 text-sm"><span>Upgrade to run Marketing again.</span>{upgrade}</div>}
       {savedChat && gaia && <ViewChatButton onClick={viewChat} />}
       <MarketingResults
+        embedded={embedded}
         flow={flow}
         act={act}
         justFinished={justFinished}

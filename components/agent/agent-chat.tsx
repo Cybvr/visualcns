@@ -1034,7 +1034,7 @@ export function AgentChat({
         </div>
       )}
       {messages.length === 0 && welcomeContent ? (
-        <div className="min-h-0 flex-1 overflow-y-auto px-3 py-5">{welcomeContent}</div>
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 py-5">{welcomeContent}</div>
       ) : messages.length === 0 && minimalWelcome ? (
         <div className="flex min-h-0 flex-1 items-center justify-center px-4 py-6">
           <p className="text-sm text-muted-foreground">{welcome ?? "How can I help?"}</p>

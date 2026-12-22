@@ -278,7 +278,7 @@ export function CompanyPageProvider({
       const nested = COMPANY_SECTION_PATHS[key]
       if (nested) path = `${basePath}/${nested}`
       // Documents is called Drive, and so is its address.
-      else if (key !== "about") path = `${basePath}/${key === "activity" ? "notifications" : key === "documents" ? "drive" : key}`
+      else if (key !== "about" && key !== "marketing") path = `${basePath}/${key === "activity" ? "notifications" : key === "documents" ? "drive" : key}`
     } else if (key !== "activity") {
       params.set("tab", key === "about" ? "settings" : key === "documents" ? "drive" : key)
     }

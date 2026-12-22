@@ -47,7 +47,8 @@ function usePostCopies(companyId: string) {
     copies.find((row) => row.marketingPostId === post.id) ?? copies.find((row) => !row.marketingPostId && row.title === (post.title || "Post"))
 }
 
-export function MarketingResults({ flow, act, justFinished, problem, onRunAgain, onRetry }: {
+export function MarketingResults({ flow, act, justFinished, problem, onRunAgain, onRetry, embedded = false }: {
+  embedded?: boolean
   flow: FlowState
   act: Act
   /** The run ended while this page was open, so bring the result into view. */
@@ -64,7 +65,7 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
   const [addingEmails, setAddingEmails] = useState(false)
   const top = useRef<HTMLDivElement>(null)
   const results = useRef<HTMLElement>(null)
-  useRecordTitle(hostOf(flow.website))
+  useRecordTitle(embedded ? null : hostOf(flow.website))
 
   useEffect(() => {
     if (justFinished) top.current?.scrollIntoView({ block: "start" })
@@ -106,12 +107,14 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
   ]
   const nothing = (step: FlowStep, text: string) => <Nothing>{skipped.includes(step) ? "You skipped this step." : text}</Nothing>
 
-  return (
-    <div ref={top} className="@container mt-3 w-full min-w-0 scroll-mt-20 text-sm text-foreground">
-      <PageActions>
+  const actions = <>
         {onRunAgain && <button type="button" className={cn(PILL, "border border-border bg-card hover:bg-muted")} onClick={() => setConfirming(true)}>Run again</button>}
         <button type="button" className={cn(PILL, "bg-button text-button-foreground hover:bg-button/90")} onClick={() => exportAll(flow)}>Export all</button>
-      </PageActions>
+  </>
+
+  return (
+    <div ref={top} className="@container mt-3 w-full min-w-0 scroll-mt-20 text-sm text-foreground">
+      {embedded ? <div className="flex flex-wrap justify-end gap-2">{actions}</div> : <PageActions>{actions}</PageActions>}
 
       {problem && (
         <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card px-3 py-2 text-sm">

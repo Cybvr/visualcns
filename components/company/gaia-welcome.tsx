@@ -10,6 +10,7 @@ import { formatMoney } from "@/lib/billing"
 import { invoiceIsOpen, invoiceIsOverdue } from "@/lib/invoice-reminders"
 import { invoiceBalance } from "@/lib/portal-model"
 import { tsToMillis } from "@/lib/timestamps"
+import { cn } from "@/lib/utils"
 
 export function GaiaWelcome() {
   const { tasks, invoices, sections, sectionHref } = useCompanyPage()
@@ -22,12 +23,14 @@ export function GaiaWelcome() {
     .filter(invoiceIsOpen)
     .sort((a, b) => Number(invoiceIsOverdue(b)) - Number(invoiceIsOverdue(a)))
   const hasInvoices = sections.some((item) => item.key === "invoices")
+  const hasReview = openInvoices.length > 0 && hasInvoices
+  const hasActions = automations.length > 0 || hasReview
 
   return (
-    <section className="mx-auto w-full max-w-xl" onClick={(event) => {
+    <section className={cn("mx-auto w-full max-w-xl shrink-0", !hasActions && "my-auto")} onClick={(event) => {
       if (isMobile && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && (event.target as Element).closest("a")) setOpen(false)
     }}>
-      <GaiaWelcomeHeading detail="Here's what needs you today." />
+      <GaiaWelcomeHeading detail={hasActions ? "Here's what needs you today." : "How can I help?"} />
 
       <div className="mt-3 space-y-2">
         {automations.length > 0 && (
@@ -41,7 +44,7 @@ export function GaiaWelcome() {
             ))}
           </HomeActionCard>
         )}
-        {openInvoices.length > 0 && hasInvoices && (
+        {hasReview && (
           <HomeActionCard verb="Review" action={<HomeViewAll href={sectionHref("invoices")} />}>
             {openInvoices.slice(0, 3).map((invoice) => (
               <HomeActionRow
@@ -53,9 +56,6 @@ export function GaiaWelcome() {
               />
             ))}
           </HomeActionCard>
-        )}
-        {automations.length === 0 && !(openInvoices.length > 0 && hasInvoices) && (
-          <p className="rounded-lg border border-border bg-card px-3 py-4 text-center text-sm text-muted-foreground">Nothing needs you right now.</p>
         )}
         <HomeTaskTemplates />
       </div>
