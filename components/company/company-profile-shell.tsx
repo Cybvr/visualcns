@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, Package, PenSquare, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
+import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, Package, PenSquare, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet, LibraryBig } from "lucide-react"
 
 import { CompanyGaiaProvider } from "@/components/agent/ngai"
 import { BookingsMark, SchedulesMark, ContactsMark, EcommerceMark, InboxMark, MarketingMark, PluginsMark, SitesMark } from "@/components/brand/product-marks"
@@ -66,6 +66,7 @@ const SUBMENU_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   ads: BadgeDollarSign,
   projects: SchedulesMark,
   social: Share2,
+  library: LibraryBig,
   assets: ImageIcon,
   "finance-home": House,
   invoices: FileText,
@@ -181,6 +182,7 @@ const MENU_GROUPS = [
     { key: "outreach", label: "Outreach" },
     { key: "social", label: "Social" },
     { key: "ads", label: "Ads" },
+    { key: "library", label: "Library" },
     { key: "assets", label: "Assets" },
   ] },
   { key: "ecommerce", label: "eCommerce", icon: EcommerceMark, items: [{ key: "orders", label: "Orders" }, { key: "products", label: "All Products" }, { key: "create-product", label: "New Product" }, { key: "store-customers", label: "Customers" }, { key: "payouts", label: "Payouts" }, { key: "bank", label: "Bank" }, { key: "storefront", label: "Storefront" }] },

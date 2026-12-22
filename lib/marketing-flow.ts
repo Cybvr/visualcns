@@ -11,6 +11,7 @@ export const FLOW_STEPS = [
   { key: "emails", title: "Write emails" },
   { key: "social", title: "Social media" },
   { key: "ads", title: "Ads" },
+  { key: "articles", title: "Write articles" },
 ] as const
 
 export type FlowStep = (typeof FLOW_STEPS)[number]["key"]
@@ -72,6 +73,12 @@ export type SocialPlan = { posts: { id: string; title: string; text: string; ima
 
 export type Ad = { id: string; audienceId: string; headline: string; text: string; cta: string; jobTitles: string[]; image?: string; videoId?: string; /** Ticked off by the company once the ad is live in its own ads account. */ launched?: boolean }
 
+/**
+ * An article draft. Each is its own record rather than part of the run, so running
+ * Marketing again adds to the Library and never clears it.
+ */
+export type Article = { id: string; title: string; /** Markdown. */ body: string; keyword?: string; status: "Draft" | "Published"; createdAt: string; updatedAt: string }
+
 export type AdVideo =
   | { status: "queued" | "rendering" }
   | { status: "ready"; url: string }
@@ -91,6 +98,8 @@ export type FlowState = {
   emails?: Email[]
   social?: SocialPlan
   ads?: Ad[]
+  /** The articles this run wrote, by id. Their words live in the Library. */
+  articles?: { ids: string[] }
   /** Steps the company chose to skip. They count as done, with nothing in them. */
   skipped?: FlowStep[]
   reviewed?: ReviewedStep[]
@@ -98,6 +107,12 @@ export type FlowState = {
   myKeywords?: string[]
   updatedAt?: string
 }
+
+/**
+ * Whether a run's results are ready to show. Articles come last and can be written any
+ * time from the Library, so runs from before that step existed still count as finished.
+ */
+export const NEEDED_STEPS = FLOW_STEPS.filter((step) => step.key !== "articles")
 
 /** Steps after this one, which a new run of it makes out of date. */
 export function stepsAfter(step: FlowStep): FlowStep[] {
@@ -122,4 +137,5 @@ export const EMPTY_STEP: { [K in FlowStep]: NonNullable<FlowState[K]> } = {
   emails: [],
   social: { posts: [] },
   ads: [],
+  articles: { ids: [] },
 }

@@ -43,6 +43,7 @@ const COMPANY_SECTION_TITLES: Record<string, string> = {
   leads: "Leads",
   outreach: "Outreach",
   ads: "Ads",
+  library: "Library",
   assets: "Assets",
   "finance-home": "Finance",
   invoices: "Invoices",

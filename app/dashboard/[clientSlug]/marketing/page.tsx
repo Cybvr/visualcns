@@ -13,7 +13,7 @@ import { useOptionalAgent } from "@/components/agent/agent-context"
 import { useOptionalCompanyPage } from "@/components/company/company-page-context"
 import { useSubscription } from "@/components/company/company-plan"
 import { Button } from "@/components/ui/button"
-import { FLOW_STEPS, hostOf, type FlowState, type FlowStep } from "@/lib/marketing-flow"
+import { FLOW_STEPS, NEEDED_STEPS, hostOf, type FlowState, type FlowStep } from "@/lib/marketing-flow"
 import { planAccess } from "@/lib/subscription"
 import { cn } from "@/lib/utils"
 
@@ -26,8 +26,8 @@ export default function MarketingPage() {
   )
 }
 
-/** Every step has run or been skipped. Emptying a list afterwards doesn't undo that. */
-const isComplete = (flow: FlowState) => FLOW_STEPS.every((step) => Boolean(flow[step.key]))
+/** Every step the results need has run or been skipped. Emptying a list afterwards doesn't undo that. */
+const isComplete = (flow: FlowState) => NEEDED_STEPS.every((step) => Boolean(flow[step.key]))
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 const names = (list: string[]) => list.slice(0, 3).join(", ") + (list.length > 3 ? ` and ${list.length - 3} more` : "")
@@ -49,6 +49,7 @@ function stepLine(step: FlowStep, flow: FlowState): string {
     case "emails": return `Wrote ${count(flow.emails?.length ?? 0, "email", "emails")}.`
     case "social": return `Wrote ${count(flow.social?.posts.length ?? 0, "post", "posts")}.`
     case "ads": return `Wrote ${count(flow.ads?.length ?? 0, "ad", "ads")}.`
+    case "articles": return `Wrote ${count(flow.articles?.ids.length ?? 0, "article", "articles")}.`
   }
 }
 

@@ -1,17 +1,17 @@
 import { FieldValue } from "firebase-admin/firestore"
 import { after } from "next/server"
 
-import { adminServices } from "@/lib/firebase-admin"
 import { EMPTY_STEP, FLOW_STEPS, hostOf, isFlowStep, stepsAfter, type FlowState, type FlowStep } from "@/lib/marketing-flow"
 import { getPlatformSecret, recordPlatformUsage } from "@/lib/server/platform-secrets"
 import { findEmails } from "@/lib/server/email-finder"
-import { runDecisionMakers, runFlowStep } from "@/lib/server/marketing-flow"
+import { addArticles, listArticles } from "@/lib/server/marketing-articles"
+import { resolveCaller } from "@/lib/server/marketing-caller"
+import { runDecisionMakers, runFlowStep, writeArticles } from "@/lib/server/marketing-flow"
 import { generateMarketingImage } from "@/lib/server/marketing-image"
 import { AD_VIDEO_JOBS, adVideoJob, processAdVideo, retryAdVideo } from "@/lib/server/marketing-video"
 import { GUEST_COLLECTION, GUEST_FRESH_FOR_MS, guestDocId, type GuestRun } from "@/lib/server/marketing-guest"
 import { ensureSubscription } from "@/lib/server/paystack"
 import { currentPlan, PLANS, planAccess } from "@/lib/subscription"
-import { worksAt } from "@/lib/company-membership"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -22,34 +22,6 @@ const COLLECTION = "marketingFlows"
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } })
-}
-
-/** Signed-in superadmins, company admins, or the company's own users. */
-async function resolveCaller(request: Request, companyId: string) {
-  const authorization = request.headers.get("authorization") || ""
-  if (!authorization.startsWith("Bearer ")) return { error: json({ error: "Please sign in to use Marketing." }, 401) }
-  if (!companyId) return { error: json({ error: "Missing company." }, 400) }
-
-  const { auth, db } = adminServices()
-  let uid = ""
-  try {
-    uid = (await auth.verifyIdToken(authorization.slice(7))).uid
-  } catch {
-    return { error: json({ error: "Could not verify your account." }, 401) }
-  }
-  const [userSnapshot, organizationSnapshot] = await Promise.all([
-    db.collection("users").doc(uid).get(),
-    db.collection("organizations").doc(companyId).get(),
-  ])
-  const user = userSnapshot.data()
-  if (!user) return { error: json({ error: "Your account is not ready." }, 403) }
-  const role = String(user.role || "")
-  if (!role) return { error: json({ error: "Your account setup is incomplete." }, 403) }
-  const isAdmin = role === "superadmin"
-  const org = organizationSnapshot.data()
-  if (!org) return { error: json({ error: "Company not found." }, 404) }
-  if (!isAdmin && !worksAt(user, companyId)) return { error: json({ error: "You can only view your own company." }, 403) }
-  return { db, companyId, isAdmin, uid, website: typeof org.website === "string" ? org.website : "" }
 }
 
 /** Firestore refuses undefined fields. */
@@ -512,9 +484,10 @@ export async function POST(request: Request) {
   if (body.action !== "run" || !isFlowStep(body.step)) return json({ error: "Unknown action." }, 400)
   const step: FlowStep = body.step
 
-  // Each step needs the one before it.
+  // Each step needs the one before it. Articles only need the research, so the Library can write them any time.
   const index = FLOW_STEPS.findIndex((item) => item.key === step)
-  if (index > 0 && !flow[FLOW_STEPS[index - 1].key]) return json({ error: "Run the step before this one first." }, 400)
+  const needs = step === "articles" ? "research" : FLOW_STEPS[index - 1]?.key
+  if (needs && !flow[needs]) return json({ error: "Run the step before this one first." }, 400)
 
   const billing = isAdmin ? null : await ensureSubscription(db, companyId)
   if (billing && !planAccess(billing as Parameters<typeof planAccess>[0]).allowed) {
@@ -562,7 +535,9 @@ export async function POST(request: Request) {
       ])
     : ["", ""]
   try {
-    const result = profile ?? await runFlowStep({ firecrawl, openai, hunter, apollo }, step, flow)
+    const result = profile ?? (step === "articles"
+      ? { ids: await addArticles(db, companyId, await writeArticles({ firecrawl, openai }, flow, (await listArticles(db, companyId)).map((item) => item.title))) }
+      : await runFlowStep({ firecrawl, openai, hunter, apollo }, step, flow))
     // Find leads also finds the contact at each company, with their email where one
     // can be found. No contact found is fine: the company is still a lead.
     let people: NonNullable<FlowState["people"]> | undefined

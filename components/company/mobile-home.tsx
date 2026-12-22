@@ -10,7 +10,7 @@ import { useCompanyGaia } from "@/components/company/ngai-panel"
 import { has, useFlow } from "@/components/company/sections/marketing-flow"
 import { useStoreScope } from "@/components/company/sections/ecommerce-sections"
 import { useGaiaChats } from "@/components/ngai/use-ngai-chats"
-import { FLOW_STEPS } from "@/lib/marketing-flow"
+import { NEEDED_STEPS } from "@/lib/marketing-flow"
 import { useStoreData } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
@@ -46,7 +46,7 @@ export function MobileHome() {
   const steps: Step[] = [
     can("sites") && { key: "website", label: "Create your website", done: Boolean(chats?.length), href: sectionHref("sites") },
     can("products") && { key: "product", label: "Add your first product", done: products.length > 0, href: can("create-product") ? sectionHref("create-product") : sectionHref("products") },
-    can("marketing") && { key: "marketing", label: "Build your marketing", done: FLOW_STEPS.every((step) => has(flow, step.key)), href: sectionHref("marketing") },
+    can("marketing") && { key: "marketing", label: "Build your marketing", done: NEEDED_STEPS.every((step) => has(flow, step.key)), href: sectionHref("marketing") },
     can("bank") && { key: "bank", label: "Connect a bank for payouts", done: Boolean(bank.last4 || bank.bankName), href: sectionHref("bank") },
   ].filter((step): step is Step => Boolean(step))
   const completed = steps.filter((step) => step.done).length

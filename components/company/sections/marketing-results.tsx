@@ -8,7 +8,7 @@ import { CompanyPageContext } from "@/components/company/company-page-context"
 import { AdPostCard, EmailPostCard, SocialPostCard } from "@/components/company/sections/marketing-cards"
 import { PageActions } from "@/components/company/page-actions"
 import { useRecordTitle } from "@/components/dashboard/page-title-context"
-import { Favicon, FieldsDialog, StepBody, csv, download, keywordsOf, plural, type Act } from "@/components/company/sections/marketing-flow"
+import { ArticlesStep, Favicon, FieldsDialog, StepBody, csv, download, keywordsOf, plural, type Act } from "@/components/company/sections/marketing-flow"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { watchCompanyCampaignCreatives, type CampaignCreative } from "@/lib/campaign-creatives"
 import { hostOf, type Email, type FlowState, type FlowStep, type ReviewedStep } from "@/lib/marketing-flow"
@@ -30,7 +30,7 @@ const SECTION_TITLE = "border-b border-border pb-2 text-xs font-semibold upperca
 const CARD_LIST = "space-y-2"
 const CARD_GRID = "grid gap-2 @2xl:grid-cols-2 @5xl:grid-cols-3"
 
-type ResultTab = "emails" | "social" | "ads" | "customers" | "audiences" | "competitors" | "research"
+type ResultTab = "emails" | "social" | "ads" | "articles" | "customers" | "audiences" | "competitors" | "research"
 
 const personOf = (flow: FlowState, email: Email) => flow.people?.find((person) => person.id === email.personId)
 const addressOf = (flow: FlowState, email: Email) => personOf(flow, email)?.email || email.to || ""
@@ -99,6 +99,7 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
     { key: "emails", label: "Emails", count: emails.length },
     { key: "social", label: "Post drafts", count: posts.length },
     { key: "ads", label: "Ad drafts", count: ads.length },
+    { key: "articles", label: "Articles", count: flow.articles?.ids.length ?? 0 },
     { key: "customers", label: "Leads", count: leads.length },
     { key: "audiences", label: "Audiences", count: audiences.length },
     { key: "competitors", label: "Competitors", count: competitors.length },
@@ -158,6 +159,10 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
                 {ads.map((ad, index) => <AdPostCard key={ad.id} ad={ad} index={index} flow={flow} act={act} videoVisible={tab === "ads"} />)}
               </div>
             ) : nothing("ads", "No ads yet.")}
+          </Panel>
+
+          <Panel value="articles">
+            {skipped.includes("articles") ? nothing("articles", "") : <ArticlesStep flow={flow} />}
           </Panel>
 
           <Panel value="customers">
@@ -233,7 +238,7 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Run Marketing again?</AlertDialogTitle>
-            <AlertDialogDescription>This replaces your current results, including any edits you made, and counts as one of your plan&apos;s monthly runs. Export first if you want to keep them.</AlertDialogDescription>
+            <AlertDialogDescription>This replaces your current results, including any edits you made (articles stay in your Library), and counts as one of your plan&apos;s monthly runs. Export first if you want to keep them.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>

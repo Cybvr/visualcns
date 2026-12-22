@@ -1,3 +1,4 @@
+import { GET as articlesRead, POST as articlesRoute } from "@/app/api/marketing/articles/route"
 import { GET as marketingRead, POST as marketingRoute } from "@/app/api/marketing/route"
 import { platformKnowledge, KNOWLEDGE_RULES } from "@/lib/server/platform-knowledge"
 import OpenAI from "openai"
@@ -13,7 +14,7 @@ import { appendAgentEvent, finishAgentRun, inferAgentOutcome, recordAdoptionEven
 import { createAgentJob, getAgentJob } from "@/lib/agent/jobs"
 import { getApprovedAgentMemories, proposeAgentMemory } from "@/lib/agent/memory"
 import { worksAt } from "@/lib/company-membership"
-import { FLOW_STEPS, isFlowStep } from "@/lib/marketing-flow"
+import { FLOW_STEPS, isFlowStep, type Article, type FlowState } from "@/lib/marketing-flow"
 import { canOpenTask, TASKS } from "@/lib/server/tasks"
 import { checkTool, lawsText, AUTOMATION_TOOL_NAMES, type AutomationScope } from "@/lib/server/automation-laws"
 
@@ -378,11 +379,11 @@ const AGENT_TOOLS = [
   {
     type: "function",
     name: "run_marketing_step",
-    description: "Run one step of the company's Marketing run here in the chat, and save what it finds to their Marketing page. The steps, in order: research (reads their website, or saves the profile you write when they have none), competitors, audiences, customers (finds leads and a contact at each), emails, social, ads. Each step needs the one before it. Running a step again clears every step after it. skip marks a step done with nothing in it (not research). This ends your turn once you have said what it found.",
+    description: "Run one step of the company's Marketing run here in the chat, and save what it finds to their Marketing page. The steps, in order: research (reads their website, or saves the profile you write when they have none), competitors, audiences, customers (finds leads and a contact at each), emails, social, ads, articles (three article drafts, saved to their Library). Each step needs the one before it. Running a step again clears every step after it, but never articles already in the Library. skip marks a step done with nothing in it (not research). This ends your turn once you have said what it found.",
     parameters: {
       type: "object",
       properties: {
-        step: { type: "string", enum: ["research", "competitors", "audiences", "customers", "emails", "social", "ads"] },
+        step: { type: "string", enum: ["research", "competitors", "audiences", "customers", "emails", "social", "ads", "articles"] },
         skip: { type: "boolean", description: "True to skip this step and carry on." },
         website: { type: ["string", "null"], description: "For research: their website, e.g. falcon.com. Null to use the one saved, or when they have none." },
         businessName: { type: ["string", "null"], description: "For research without a website: the business name." },
@@ -414,6 +415,23 @@ const AGENT_TOOLS = [
         audienceId: { type: ["string", "null"] },
       },
       required: ["action", "step", "id", "name", "url", "subject", "body", "to", "headline", "text", "cta", "audienceId"],
+      additionalProperties: false,
+    },
+  },
+  {
+    type: "function",
+    name: "marketing_library",
+    description: "The company's Library: the articles, emails, posts and ads made for their marketing. Look here before writing marketing for them, so new work fits what they already have, and whenever they mention something in their Library. 'list' returns every item's kind, id, title and first words. 'read' returns one item in full. 'save_article' adds an article draft (id null), or changes one: send its full new body. Write articles in Markdown, and never make up statistics, quotes or customers.",
+    parameters: {
+      type: "object",
+      properties: {
+        action: { type: "string", enum: ["list", "read", "save_article"] },
+        kind: { type: ["string", "null"], enum: ["article", "email", "post", "ad", null], description: "For read: the item's kind. For list: only this kind, or null for all." },
+        id: { type: ["string", "null"], description: "For read and for changing an article: its id from list." },
+        title: { type: ["string", "null"], description: "For save_article. Null keeps the title." },
+        body: { type: ["string", "null"], description: "For save_article: the whole article. Null keeps the words." },
+      },
+      required: ["action", "kind", "id", "title", "body"],
       additionalProperties: false,
     },
   },
@@ -671,7 +689,7 @@ const AGENT_TOOLS = [
 ] as const
 
 /** Read-only lookups plus the few writes a client is allowed to make in the portal. */
-const CLIENT_ACTION_TOOLS = ["run_marketing_step", "update_automation", "offer_choices"]
+const CLIENT_ACTION_TOOLS = ["run_marketing_step", "marketing_library", "update_automation", "offer_choices"]
 const PORTAL_TOOLS = AGENT_TOOLS.filter(
   (tool) => tool.name === "query_workspace" || tool.name === "workspace_summary" || CLIENT_ACTION_TOOLS.includes(tool.name),
 )
@@ -683,7 +701,7 @@ const PLAN_MARKER = "\n␞::ngai-plan::"
 /** Same, for buttons the user answers a question with. */
 const CHOICES_MARKER = "\n␞::ngai-choices::"
 /** How Gaia runs Marketing in the chat, on a company's own page. */
-const MARKETING_RUN_INSTRUCTION = `Marketing run: when the person wants marketing done, wants to grow or find customers, or says "Go" or "Run marketing", run it here with run_marketing_step, one step per turn, in order: research, competitors, audiences, customers, emails, social, ads. A step that is already done is skipped over: check what is saved with edit_marketing_run read first when you don't know. Before research you need their website. Use the one in the chat or saved on the run; otherwise ask "What's your website?" and call offer_choices with ["I don't have one"]. If they have none, ask "In a sentence or two, what do you do, and who for?", then run research with businessName, businessSummary and businessKeywords written from their answer. After each step, say in one or two short sentences what it found, naming things and counting them. Stop for the person only here: after research, show what you saved and ask "Does this look right?" with offer_choices ["Looks right", "Change it"]; after audiences, list them and ask "Use these to find leads?" with ["Use these", "Change them"]; when a step fails or finds nothing, say so and ask "Try again or skip?" with ["Try again", "Skip"]. Otherwise ask nothing: the chat carries the run on by itself. "Continue the Marketing run" means run the next step not done yet. After ads, say in one sentence what is on their Marketing page.`
+const MARKETING_RUN_INSTRUCTION = `Marketing run: when the person wants marketing done, wants to grow or find customers, or says "Go" or "Run marketing", run it here with run_marketing_step, one step per turn, in order: research, competitors, audiences, customers, emails, social, ads, articles. A step that is already done is skipped over: check what is saved with edit_marketing_run read first when you don't know. Before research you need their website. Use the one in the chat or saved on the run; otherwise ask "What's your website?" and call offer_choices with ["I don't have one"]. If they have none, ask "In a sentence or two, what do you do, and who for?", then run research with businessName, businessSummary and businessKeywords written from their answer. After each step, say in one or two short sentences what it found, naming things and counting them. Stop for the person only here: after research, show what you saved and ask "Does this look right?" with offer_choices ["Looks right", "Change it"]; after audiences, list them and ask "Use these to find leads?" with ["Use these", "Change them"]; when a step fails or finds nothing, say so and ask "Try again or skip?" with ["Try again", "Skip"]. Otherwise ask nothing: the chat carries the run on by itself. "Continue the Marketing run" means run the next step not done yet. After articles, say in one sentence what is on their Marketing page and that the articles are in their Library.`
 /** Same, for the Marketing step this turn ran, so the chat labels it and carries the run on. */
 const RUN_MARKER = "\n␞::ngai-run::"
 /** Same, for a Marketing run the user confirms before it starts on their Marketing page. */
@@ -930,6 +948,7 @@ function stepLabel(name: string, rawArgs: string): string {
     case "create_document": return `Writing ${text("title") || "the document"}`
     case "attach_file": return "Filing it in the Drive"
     case "remember_style": return "Saving that to your style notes"
+    case "marketing_library": return text("action") === "save_article" ? `Saving ${text("title") ? `“${text("title")}”` : "the article"} to the Library` : "Looking in the Library"
     case "draft_email": return "Writing the email"
     case "create_agent_job": return "Queueing background work"
     default: return "Working on it"
@@ -948,6 +967,7 @@ function marketingSummary(saved: Record<string, unknown>) {
       emails?: { id: string; subject: string; to?: string }[]
       social?: { posts?: { id: string; title: string }[] }
       ads?: { id: string; headline: string; audienceId: string }[]
+      articles?: { ids: string[] }
       skipped?: string[]
     }
     return {
@@ -960,6 +980,7 @@ function marketingSummary(saved: Record<string, unknown>) {
       emails: flow.emails?.map(({ id, subject, to }) => ({ id, subject, to })) ?? [],
       posts: flow.social?.posts?.map(({ id, title }) => ({ id, title })) ?? [],
       ads: flow.ads?.map(({ id, headline, audienceId }) => ({ id, headline, audienceId })) ?? [],
+      articlesWritten: flow.articles?.ids.length ?? 0,
       skipped: flow.skipped ?? [],
     }
 }
@@ -1165,6 +1186,44 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     const data = (await response?.json().catch(() => ({})) ?? {}) as { error?: string; flow?: Record<string, unknown> }
     if (!response?.ok) throw new Error(data.error || "That change didn't go through.")
     return { ...marketingSummary(data.flow ?? {}), note: action === "read" ? undefined : "Saved. The Marketing page shows it." }
+  }
+
+  if (name === "marketing_library") {
+    if (!ownCompanyId || scope) throw new Error("The Library opens from a company's own chat.")
+    const args = JSON.parse(rawArgs) as Record<string, unknown>
+    const action = String(args.action || "")
+    const kind = optionalText(args, "kind")
+    const id = optionalText(args, "id")
+    if (action === "save_article") {
+      const response = await articlesRoute(new Request("http://visualcns.local/api/marketing/articles", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization },
+        body: JSON.stringify({ companyId: ownCompanyId, action: "save", id, ...(optionalText(args, "title") ? { title: args.title } : {}), ...(optionalText(args, "body") ? { body: args.body } : {}) }),
+      }))
+      const data = (await response?.json().catch(() => ({}))) as { error?: string; id?: string }
+      if (!response?.ok) throw new Error(data.error || "The article wasn't saved.")
+      return { type: "article", id: data.id, note: "Saved to their Library." }
+    }
+    // Both routes check that this person may see the company.
+    const read = (path: string) => new Request(`http://visualcns.local${path}?companyId=${encodeURIComponent(ownCompanyId)}`, { headers: { authorization } })
+    const [articlesResponse, flowResponse] = await Promise.all([articlesRead(read("/api/marketing/articles")), marketingRead(read("/api/marketing"))])
+    if (!articlesResponse?.ok || !flowResponse?.ok) throw new Error("The Library couldn't be opened.")
+    const { articles } = (await articlesResponse.json()) as { articles: Article[] }
+    const { flow } = (await flowResponse.json()) as { flow: FlowState }
+    const posts = await db.collection("campaignCreatives").where("companyId", "==", ownCompanyId).get()
+    const items = [
+      ...articles.map((item) => ({ kind: "article", id: item.id, title: item.title, status: item.status, text: item.body })),
+      ...(flow.emails ?? []).map((item) => ({ kind: "email", id: item.id, title: item.subject, status: item.sent ? "Sent" : "Draft", text: item.body })),
+      ...posts.docs.filter((item) => item.get("type") === "text").map((item) => ({ kind: "post", id: item.id, title: String(item.get("title") || "Post"), status: String(item.get("status") || "Draft"), text: String(item.get("body") || "") })),
+      ...(flow.ads ?? []).map((item) => ({ kind: "ad", id: item.id, title: item.headline, status: item.launched ? "Launched" : "Draft", text: item.text })),
+    ]
+    if (action === "read") {
+      const item = items.find((row) => row.id === id && (!kind || row.kind === kind))
+      if (!item) throw new Error("That isn't in their Library. List it to get the ids.")
+      return item
+    }
+    const wanted = items.filter((item) => !kind || item.kind === kind)
+    return { total: wanted.length, items: wanted.slice(0, 150).map(({ text, ...item }) => ({ ...item, starts: clip(text, 160) })) }
   }
 
   // The company's own team changes that company's records; a task's owner sets up their own task.
@@ -1751,7 +1810,7 @@ export async function POST(request: Request) {
       : (portal ? PORTAL_TOOLS : AGENT_TOOLS)
         // Marketing runs here in the chat now, a step at a time, so the old Start card is gone.
         .filter((tool) => tool.name !== "start_marketing_run")
-        .filter((tool) => (tool.name !== "run_marketing_step" && tool.name !== "edit_marketing_run") || Boolean(companyId))
+        .filter((tool) => (tool.name !== "run_marketing_step" && tool.name !== "edit_marketing_run" && tool.name !== "marketing_library") || Boolean(companyId))
         .filter((tool) => (tool.name !== "update_automation" && tool.name !== "offer_choices") || Boolean(automationId))
         // Other companies and the platform's own settings stay with VisualCNS.
         .filter((tool) => role === "superadmin" || !MEMBER_HIDDEN_TOOLS.includes(tool.name))

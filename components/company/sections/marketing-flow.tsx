@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type DragEvent, type FormEvent, type ReactNode } from "react"
 import { ArrowRight, ArrowUp, ArrowUpRight, Check, ChevronDown, Copy, Download, ImageIcon, Loader2, Mail, MoreHorizontal, Pencil, Plus, RotateCcw, Search, Sparkles, Swords, Tag, Trash2, Users, X } from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
@@ -21,6 +22,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { CLIENT_FILE_MAX_BYTES, uploadFileToStorage } from "@/lib/documents"
+import { useArticles } from "@/components/company/sections/use-articles"
 import { FLOW_STEPS, hostOf, type Ad, type AdVideo, type Audience, type Customer, type Email, type FlowState, type FlowStep, type Person } from "@/lib/marketing-flow"
 import { cn } from "@/lib/utils"
 
@@ -267,7 +269,34 @@ export function StepBody({ step, flow, act }: { step: FlowStep; flow: FlowState;
     case "emails": return <EmailsStep flow={flow} act={act} />
     case "social": return <SocialStep flow={flow} act={act} />
     case "ads": return <AdsStep flow={flow} act={act} />
+    case "articles": return <ArticlesStep flow={flow} />
   }
+}
+
+/** The articles this run wrote, opened and edited in the Library. */
+export function ArticlesStep({ flow }: { flow: FlowState }) {
+  const page = useContext(CompanyPageContext)
+  const ids = flow.articles?.ids ?? []
+  const { articles, error } = useArticles(ids)
+  const written = (articles ?? []).filter((item) => ids.includes(item.id))
+  return (
+    <Card className="p-0">
+      {written.length > 0 && (
+        <ul className="divide-y divide-border">
+          {written.map((item) => (
+            <li key={item.id} className="px-5 py-4">
+              <div className="text-[15px] font-medium">{item.title}</div>
+              {item.keyword && <div className="mt-0.5 text-sm text-muted-foreground">Answers: {item.keyword}</div>}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className={cn("flex items-center justify-between gap-3 px-5 py-3 text-sm text-muted-foreground", written.length > 0 && "border-t border-border")}>
+        <span>{error || (written.length ? "Drafts, ready to check." : articles || !ids.length ? "No articles yet." : "Loading...")}</span>
+        {page && <Button asChild variant="outline" size="sm"><Link href={page.sectionHref("library")}>Open Library</Link></Button>}
+      </div>
+    </Card>
+  )
 }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
@@ -447,6 +476,8 @@ export function StepCounts({ flow, step, className }: { flow: FlowState; step: F
         const ads = flow.ads ?? []
         return plural(ads.length, "ad", "ads")
       }
+      case "articles":
+        return plural(flow.articles?.ids.length ?? 0, "article", "articles")
     }
   })()
   return text ? <span className={className}>{text}</span> : null

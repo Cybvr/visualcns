@@ -4,7 +4,7 @@ import type { DiscoveredTool, Document, SearchResultWeb } from "firecrawl"
 import { callTool, field, findTool, recordsOf } from "@/lib/server/alexandria"
 import OpenAI from "openai"
 
-import { hostOf, type Ad, type Audience, type CompetitorAd, type Competitors, type Customer, type Email, type FlowState, type FlowStep, type Person, type Research, type SocialPlan } from "@/lib/marketing-flow"
+import { hostOf, type Ad, type Article, type Audience, type CompetitorAd, type Competitors, type Customer, type Email, type FlowState, type FlowStep, type Person, type Research, type SocialPlan } from "@/lib/marketing-flow"
 
 const MODEL = process.env.OPENAI_MODEL || "gpt-6-luna"
 
@@ -682,7 +682,37 @@ async function runAds(tools: Tools, state: FlowState): Promise<Ad[]> {
     .map((item) => ({ id: id(), audienceId: item.audienceId, headline: str(item.headline, 80), text: str(item.text, 300), cta: str(item.cta, 20) || "Learn more", jobTitles: strs(item.jobTitles, 5, 60) }))
 }
 
-const RUNNERS: { [K in FlowStep]: (tools: Tools, state: FlowState) => Promise<NonNullable<FlowState[K]>> } = {
+const ARTICLE_LIMIT = 3
+
+/** Article drafts for the Library, each answering something these people would search for. */
+export async function writeArticles(keys: FlowKeys, state: FlowState, existing: string[]): Promise<Pick<Article, "title" | "body" | "keyword">[]> {
+  const raw = await new Tools(keys).ask<{ articles: { title: string; keyword: string; body: string }[] }>(
+    "articles",
+    object({
+      articles: list(
+        {
+          title: text("A plain, specific title, under 70 characters."),
+          keyword: text("The search it answers, from the keywords where one fits."),
+          body: text("The article in Markdown, 500 to 800 words. Short paragraphs, '## ' headings, lists only where they help. Don't repeat the title at the top."),
+        },
+        "Three articles, each on a different question.",
+      ),
+    }),
+    "Write blog articles for this business's website. Each answers one real question these audiences would search for, and is useful even to someone who never buys. Mention the business once, near the end. Never make up statistics, quotes, customers, prices or results. Don't repeat an article they already have.",
+    `${about(state)}\nAUDIENCES\n${audiencesText(state.audiences ?? [])}${existing.length ? `\n\nARTICLES THEY ALREADY HAVE\n${existing.map((title) => `- ${title}`).join("\n")}` : ""}`,
+  )
+  const articles = (raw.articles ?? [])
+    .map((item) => ({ title: str(item.title, 120), keyword: str(item.keyword, 80), body: (typeof item.body === "string" ? item.body : "").trim().slice(0, 20000) }))
+    .filter((item) => item.title && item.body)
+    .slice(0, ARTICLE_LIMIT)
+  if (!articles.length) throw new Error("The model returned no articles.")
+  return articles
+}
+
+/** Articles are saved as they are written, so the route runs that step itself. */
+type RunnerStep = Exclude<FlowStep, "articles">
+
+const RUNNERS: { [K in RunnerStep]: (tools: Tools, state: FlowState) => Promise<NonNullable<FlowState[K]>> } = {
   research: runResearch,
   competitors: runCompetitors,
   audiences: runAudiences,
@@ -693,7 +723,7 @@ const RUNNERS: { [K in FlowStep]: (tools: Tools, state: FlowState) => Promise<No
 }
 
 /** Runs one step on what the earlier steps found. */
-export async function runFlowStep<K extends FlowStep>(keys: FlowKeys, step: K, state: FlowState): Promise<NonNullable<FlowState[K]>> {
+export async function runFlowStep<K extends RunnerStep>(keys: FlowKeys, step: K, state: FlowState): Promise<NonNullable<FlowState[K]>> {
   return RUNNERS[step](new Tools(keys), state)
 }
 
