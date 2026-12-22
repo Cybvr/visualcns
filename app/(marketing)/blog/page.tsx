@@ -1,3 +1,4 @@
+import { ArrowLeft, ArrowRight } from "lucide-react"
 import { publicPageMetadata } from "@/lib/public-page-metadata"
 
 import Link from "next/link"
@@ -7,23 +8,44 @@ import { Footer } from "@/components/footer"
 import { Card, CardHeader, CardTitle } from "@/components/ui/card"
 import { getBlogCategories, getBlogPosts } from "@/lib/blog"
 
-export const metadata = publicPageMetadata({
-  title: "VisualCNS Blog",
-  description: "Ideas and stories about brands, software, products, and business from VisualCNS.",
-  path: "/blog",
-})
-
 const posts = getBlogPosts()
 const categories = getBlogCategories()
+const PAGE_SIZE = 9
+
+type BlogParams = { category?: string | string[]; page?: string | string[] }
+
+function blogHref(category?: string, page = 1) {
+  const params = new URLSearchParams()
+  if (category) params.set("category", category)
+  if (page > 1) params.set("page", String(page))
+  return params.size ? `/blog?${params}` : "/blog"
+}
+
+function blogPage({ category, page }: BlogParams) {
+  const active = categories.find((item) => item === category)
+  const filtered = active ? posts.filter((post) => post.categories.includes(active)) : posts
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const requestedPage = typeof page === "string" && /^\d+$/.test(page) ? Number(page) : 1
+  const currentPage = Math.min(pageCount, Math.max(1, requestedPage))
+  const start = (currentPage - 1) * PAGE_SIZE
+  return { active, currentPage, pageCount, visible: filtered.slice(start, start + PAGE_SIZE) }
+}
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<BlogParams> }) {
+  const { active, currentPage } = blogPage(await searchParams)
+  return publicPageMetadata({
+    title: currentPage > 1 ? `VisualCNS Blog – Page ${currentPage}` : "VisualCNS Blog",
+    description: "Ideas and stories about brands, software, products, and business from VisualCNS.",
+    path: blogHref(active, currentPage),
+  })
+}
 
 export default async function BlogPage({
   searchParams,
 }: {
-  searchParams: Promise<{ category?: string }>
+  searchParams: Promise<BlogParams>
 }) {
-  const { category } = await searchParams
-  const active = categories.find((c) => c === category)
-  const visible = active ? posts.filter((post) => post.categories.includes(active)) : posts
+  const { active, currentPage, pageCount, visible } = blogPage(await searchParams)
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -46,7 +68,7 @@ export default async function BlogPage({
           {categories.map((c) => (
             <Link
               key={c}
-              href={`/blog?category=${encodeURIComponent(c)}`}
+              href={blogHref(c)}
               className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors ${
                 active === c
                   ? "border-foreground bg-foreground text-background"
@@ -92,6 +114,15 @@ export default async function BlogPage({
             </Link>
           ))}
         </div>
+        {pageCount > 1 && <nav aria-label="Blog pages" className="mt-10 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm">
+          {currentPage > 1 && <Link href={blogHref(active, currentPage - 1)} rel="prev" className="inline-flex items-center gap-2 rounded-md border px-3 py-2 hover:bg-muted">
+            <ArrowLeft className="size-4" aria-hidden="true" /> Previous
+          </Link>}
+          <span className="text-muted-foreground tabular-nums">Page {currentPage} of {pageCount}</span>
+          {currentPage < pageCount && <Link href={blogHref(active, currentPage + 1)} rel="next" className="inline-flex items-center gap-2 rounded-md border px-3 py-2 hover:bg-muted">
+            Next <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>}
+        </nav>}
       </main>
       <Footer />
     </div>
