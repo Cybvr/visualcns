@@ -27,8 +27,19 @@ export function automationSentence(project: Task) {
   return project.description || automationTemplate(project)?.instruction || "Say what this should do"
 }
 
-export function AutomationStatus({ project }: { project: Task }) {
-  const state = AUTOMATION_STATES[automationState(project)]
+const statusRings = {
+  active: "border-emerald-600 border-t-transparent",
+  paused: "border-amber-500 border-t-transparent",
+  attention: "border-red-600 border-t-transparent",
+  stopped: "border-muted-foreground",
+  "not-started": "border-dotted border-muted-foreground",
+  setup: "border-dotted border-muted-foreground",
+}
+
+export function AutomationStatus({ project, compact = false }: { project: Task; compact?: boolean }) {
+  const key = automationState(project)
+  const state = AUTOMATION_STATES[key]
+  if (compact) return <span title={state.label} className={cn("inline-block size-3.5 shrink-0 rounded-full border-2", statusRings[key])}><span className="sr-only">{state.label}: </span></span>
   return <span className="inline-flex items-center gap-2 whitespace-nowrap"><span className={cn("size-2 rounded-full", state.dot)} aria-hidden="true" />{state.label}</span>
 }
 

@@ -5,12 +5,12 @@ import { HomeActionCard, HomeActionRow, HomeViewAll } from "@/components/company
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { useAgent } from "@/components/agent/agent-context"
 import { GaiaWelcomeHeading } from "@/components/agent/gaia-welcome-heading"
+import { AutomationStatus } from "@/components/dashboard/automation-parts"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { formatMoney } from "@/lib/billing"
 import { invoiceIsOpen, invoiceIsOverdue } from "@/lib/invoice-reminders"
 import { invoiceBalance } from "@/lib/portal-model"
 import { tsToMillis } from "@/lib/timestamps"
-import { cn } from "@/lib/utils"
 
 export function GaiaWelcome() {
   const { tasks, invoices, sections, sectionHref } = useCompanyPage()
@@ -27,7 +27,7 @@ export function GaiaWelcome() {
   const hasActions = automations.length > 0 || hasReview
 
   return (
-    <section className={cn("mx-auto w-full max-w-xl shrink-0", !hasActions && "my-auto")} onClick={(event) => {
+    <section className="m-auto w-full max-w-xl shrink-0" onClick={(event) => {
       if (isMobile && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && (event.target as Element).closest("a")) setOpen(false)
     }}>
       <GaiaWelcomeHeading detail={hasActions ? "Here's what needs you today." : "How can I help?"} />
@@ -40,6 +40,7 @@ export function GaiaWelcome() {
                 key={project.id}
                 href={sectionHref("projects", { automation: project.id })}
                 title={project.title || "Untitled task"}
+                leading={<AutomationStatus project={project} compact />}
               />
             ))}
           </HomeActionCard>

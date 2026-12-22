@@ -19,11 +19,11 @@ export function HomeViewAll({ href }: { href: string }) {
   return <Link href={href} className={homeViewAllClass}>View all</Link>
 }
 
-export function HomeActionRow({ href, title, detail, alert = false }: { href: string; title: string; detail?: string; alert?: boolean }) {
+export function HomeActionRow({ href, title, detail, alert = false, leading }: { href: string; title: string; detail?: string; alert?: boolean; leading?: ReactNode }) {
   return (
     <li>
       <Link href={href} scroll={false} className="inline-flex max-w-full flex-col py-1 text-sm hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-        <span className="truncate font-medium text-foreground">{title}</span>
+        <span className="flex min-w-0 items-center gap-2 font-medium text-foreground">{leading}<span className="truncate">{title}</span></span>
         {detail && <span className={`text-[length:var(--surface-section-label-size)] leading-[var(--surface-section-label-line-height)] ${alert ? "font-medium text-destructive" : "truncate text-muted-foreground"}`}>{detail}</span>}
       </Link>
     </li>
