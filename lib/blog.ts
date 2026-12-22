@@ -27,6 +27,56 @@ export interface BlogPost {
 
 export const blogPosts: BlogPost[] = [
   {
+    slug: "video-is-not-enough",
+    title: "Video Is Not Enough: How to Get Found in AI Search",
+    excerpt: "Your customers ask AI tools what to buy. A good YouTube video helps, but on its own it often isn't enough. Here's how to make sure AI tools find you.",
+    categories: ["Digital marketing"],
+    source: "VisualCNS",
+    author: "VisualCNS Editorial",
+    date: "December 22, 2026",
+    readTime: "2 min read",
+    url: "/blog/video-is-not-enough",
+    image: "/blog/video-is-not-enough.webp",
+    imageAlt: "Video is not enough",
+    body: [
+      {
+        paragraphs: [
+          "More of your customers now ask AI tools what to buy, who to hire and how to get things done. Google shows AI answers at the top of the page, and tools like ChatGPT and Claude search the web before they answer.",
+          "Video can help you show up. Google's AI answers often point to YouTube, and a small channel with a useful video can be picked without a big following. But many AI tools lean on written pages: reviews, buying guides and blog posts. If your answer lives only inside a video, those tools may never see it.",
+        ],
+      },
+      {
+        heading: "What we saw",
+        paragraphs: ["On December 22, 2026, VisualCNS ran 30 small business buying questions through Claude's web search."],
+        list: [
+          "None of the 542 web results was a YouTube video.",
+          "Every one of the 15 questions we also checked on YouTube had matching videos, 134 in all.",
+          "47 of the 49 top videos for \"best\" questions had 2026 or 2027 in the title. Our \"best\" questions included the year too.",
+          "33 of the 45 top videos for \"this vs that\" questions used \"vs\" in the title.",
+          "26 of the 40 top how-to videos started with \"How to\", and 13 promised steps.",
+        ],
+      },
+      {
+        heading: "What to do",
+        paragraphs: [],
+        list: [
+          "Put every video on a page. Post each video on your website with a short written summary and the answer in plain words.",
+          "Answer real questions. Make one video and one page for each question customers ask before they buy.",
+          "Use your customers' words in the title. \"Best X for Y\", \"X vs Y\" and \"How to X\" match how people search.",
+          "Keep it fresh. Put the year in your \"best of\" lists and update them each year.",
+          "Get others talking about you. Reviews and videos from creators and customers count as much as your own.",
+          "Check where you show up. Each month, ask an AI tool your customers' top questions and see who it names.",
+        ],
+      },
+      {
+        paragraphs: [
+          "Video gets you seen. A written page gets you found. Do both.",
+          "VisualCNS helps you turn each video into a written post, find what your customers search for and keep a steady schedule. Start on VisualCNS.",
+        ],
+      },
+    ],
+  },
+  {
     slug: "marketing-in-2027",
     title: "Marketing in 2027: Win Over People and AI",
     excerpt: "In 2027 your marketing has two audiences: people, and the AI tools that help them decide what to see.",
