@@ -101,10 +101,10 @@ function MarketingFlow() {
   // Once loaded: the saved website, and the step to show open.
   const loaded = Boolean(flow)
   useEffect(() => {
-    if (!flow || runParam || billingPending || paused) return
+    if (!flow || runParam || billingPending) return
     // A company that hasn't run yet picks up the run its owner started before signing up.
     const guestRun = source ? null : readGuestRun()
-    if (guestRun?.research && !flow.research) {
+    if (!paused && guestRun?.research && !flow.research) {
       saveGuestRun(null)
       setWebsite(guestRun.website)
       void api({ action: "import", website: guestRun.website }).then(({ flow: imported }) => {
@@ -120,7 +120,7 @@ function MarketingFlow() {
     setOpen((current) => current ?? ([...FLOW_STEPS].reverse().find((step) => flow[step.key])?.key ?? null))
     // A run that stopped part way picks up where it left off.
     const next = FLOW_STEPS.find((step) => !has(flow, step.key))
-    if (!flow.research || !next || isComplete(flow)) return
+    if (paused || !flow.research || !next || isComplete(flow)) return
     // A step that ran and found nothing waits on that step for Try again or Skip.
     if (flow[next.key]) setFailed({ step: next.key, message: NOTHING_FOUND[next.key] ?? "Nothing found." })
     else void runFrom(next.key)
@@ -140,6 +140,7 @@ function MarketingFlow() {
 
   /** Runs from one step to the end, saving and ticking off each one. */
   async function runFrom(start: FlowStep, site?: string) {
+    if (paused || billingPending) return
     setFailed(null)
     setJustFinished(false)
     const startIndex = FLOW_STEPS.findIndex((step) => step.key === start)
@@ -177,6 +178,7 @@ function MarketingFlow() {
 
   /** Skips a step, then carries on with the rest. */
   async function skip(step: FlowStep) {
+    if (paused || billingPending) return
     setFailed(null)
     try {
       const { flow: next } = await api({ action: "skip", step })
@@ -199,7 +201,14 @@ function MarketingFlow() {
 
   if (signedOut) return <p className="mt-6 text-sm text-muted-foreground">Please sign in to use Marketing.</p>
   if (loadError) return <p className="mt-6 text-sm text-destructive">{loadError}</p>
-  if (paused && page) {
+  const upgrade = paused && page ? (
+    <Button asChild>
+      <Link href={`/dashboard/${encodeURIComponent(page.company.slug || companyId)}/pricing`}>
+        Upgrade to Pro <ArrowRight aria-hidden="true" />
+      </Link>
+    </Button>
+  ) : null
+  if (upgrade && flow && !flow.research) {
     return (
       <div className="mx-auto mt-5 w-full max-w-5xl min-w-0">
         <MarketingIntro
@@ -207,13 +216,7 @@ function MarketingFlow() {
           onWebsite={setWebsite}
           onStart={start}
           busy={false}
-          heroAction={
-            <Button asChild className="mt-4">
-              <Link href={`/dashboard/${encodeURIComponent(page.company.slug || companyId)}/pricing`}>
-                Upgrade to Pro <ArrowRight aria-hidden="true" />
-              </Link>
-            </Button>
-          }
+          heroAction={<div className="mt-4">{upgrade}</div>}
         />
       </div>
     )
@@ -229,14 +232,15 @@ function MarketingFlow() {
   if (isComplete(flow) && !running) {
     return (
       <>
+      {upgrade && <div className="my-4 flex items-center justify-between gap-3 rounded-lg border p-3 text-sm"><span>Upgrade to run Marketing again.</span>{upgrade}</div>}
       {savedChat && gaia && <ViewChatButton onClick={viewChat} />}
       <MarketingResults
         flow={flow}
         act={act}
         justFinished={justFinished}
         problem={failed?.message}
-        onRunAgain={() => { setOpen(null); void runFrom("research", flow.website) }}
-        onRetry={() => { if (failed) void runFrom(failed.step, flow.website) }}
+        onRunAgain={paused ? undefined : () => { setOpen(null); void runFrom("research", flow.website) }}
+        onRetry={paused ? undefined : () => { if (failed) void runFrom(failed.step, flow.website) }}
       />
       </>
     )
@@ -256,6 +260,7 @@ function MarketingFlow() {
 
   return (
     <div className="mx-auto mt-5 w-full max-w-3xl min-w-0">
+      {upgrade && <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border p-3 text-sm"><span>Upgrade to resume this Marketing run.</span>{upgrade}</div>}
       {!started ? null : (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="min-w-0 text-sm text-muted-foreground">
@@ -307,7 +312,7 @@ function MarketingFlow() {
                     <Button type="button" className="shrink-0" onClick={() => source?.onGate()}>Continue <ArrowRight className="size-4" aria-hidden="true" /></Button>
                   </div>
                 )}
-                {isFailed && !failed.gated && (
+                {isFailed && !failed.gated && !paused && (
                   <div className="mb-3 ml-10 flex items-center gap-2 text-sm">
                     <p className="min-w-0 flex-1 text-destructive">{failed.message}</p>
                     <Button type="button" size="icon" variant="outline" className="size-8 shrink-0" aria-label="Try again" title="Try again" onClick={() => void runFrom(step.key)}><RotateCcw className="size-4" aria-hidden="true" /></Button>
@@ -319,7 +324,7 @@ function MarketingFlow() {
                     {isEmptyDone ? (
                       <Card className="flex items-center gap-3">
                         <p className="min-w-0 flex-1 text-muted-foreground">{NOTHING_FOUND[step.key]}</p>
-                        <Button type="button" size="icon" variant="outline" className="size-8 shrink-0" aria-label="Try again" title="Try again" onClick={() => void runFrom(step.key)}><RotateCcw className="size-4" aria-hidden="true" /></Button>
+                        {!paused && <Button type="button" size="icon" variant="outline" className="size-8 shrink-0" aria-label="Try again" title="Try again" onClick={() => void runFrom(step.key)}><RotateCcw className="size-4" aria-hidden="true" /></Button>}
                       </Card>
                     ) : (
                       <StepBody step={step.key} flow={flow} act={act} />

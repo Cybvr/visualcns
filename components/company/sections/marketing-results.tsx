@@ -54,8 +54,8 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
   justFinished: boolean
   /** Why the last try at running again stopped. */
   problem?: string
-  onRunAgain: () => void
-  onRetry: () => void
+  onRunAgain?: () => void
+  onRetry?: () => void
 }) {
   const page = useContext(CompanyPageContext)
   const copyOf = usePostCopies(page?.company.id ?? "")
@@ -109,14 +109,14 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
   return (
     <div ref={top} className="@container mt-3 w-full min-w-0 scroll-mt-20 text-sm text-foreground">
       <PageActions>
-        <button type="button" className={cn(PILL, "border border-border bg-card hover:bg-muted")} onClick={() => setConfirming(true)}>Run again</button>
+        {onRunAgain && <button type="button" className={cn(PILL, "border border-border bg-card hover:bg-muted")} onClick={() => setConfirming(true)}>Run again</button>}
         <button type="button" className={cn(PILL, "bg-button text-button-foreground hover:bg-button/90")} onClick={() => exportAll(flow)}>Export all</button>
       </PageActions>
 
       {problem && (
         <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card px-3 py-2 text-sm">
           <p className="min-w-0 flex-1 text-destructive">{problem}</p>
-          <button type="button" className={cn("rounded font-semibold underline underline-offset-4", FOCUS)} onClick={onRetry}>Try again</button>
+          {onRetry && <button type="button" className={cn("rounded font-semibold underline underline-offset-4", FOCUS)} onClick={onRetry}>Try again</button>}
         </div>
       )}
 
