@@ -36,8 +36,8 @@ export function canOpenTask(task: DocumentSnapshot, viewer: Pick<TaskViewer, "ui
   return task.get("shared") === true && (viewer.superadmin || worksAt(viewer.data, task.get("companyId")))
 }
 
-/** Settings and running stay with VisualCNS, on tasks they can open. */
-export const canManageTask = (task: DocumentSnapshot, viewer: TaskViewer) => viewer.superadmin && canOpenTask(task, viewer)
+/** Its owner, or VisualCNS on a task they can open, can change its settings and run it. */
+export const canManageTask = (task: DocumentSnapshot, viewer: TaskViewer) => canOpenTask(task, viewer) && (viewer.superadmin || task.get("ownerUid") === viewer.uid)
 
 /** The task as the browser gets it, without its messages. */
 export function taskJson(snapshot: DocumentSnapshot, viewer: TaskViewer) {

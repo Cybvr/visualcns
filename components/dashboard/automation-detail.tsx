@@ -1,12 +1,11 @@
 "use client"
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { CalendarClock, ChevronDown, CircleCheck, CircleX, Lock, RotateCw, Users } from "lucide-react"
 import { toast } from "sonner"
 
-import { AgentChat } from "@/components/agent/agent-chat"
-import { AgentProvider, useAgent, type AgentAutomationContext, type AgentMessage } from "@/components/agent/agent-context"
-import { useCompanyPage } from "@/components/company/company-page-context"
+import type { AgentAutomationContext } from "@/components/agent/agent-context"
+import { useCompanyGaia } from "@/components/company/ngai-panel"
 import { AutomationContentPicker, softField, useContentItems } from "@/components/dashboard/automation-content"
 import { AutomationStatus } from "@/components/dashboard/automation-parts"
 import { Button } from "@/components/ui/button"
@@ -14,43 +13,36 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { contentType, QUESTIONS, summary, type Automation, type NamedItem } from "@/lib/automation-chat"
+import { contentType, summary, type Automation, type NamedItem } from "@/lib/automation-chat"
 import { hourLabel, nextRun, scheduleLabel, scheduleTime, WEEKDAYS } from "@/lib/automation-schedule"
 import { AUTOMATION_CONTENT, automationContentType, automationState, isTurnedOn, automationTemplate } from "@/lib/automations"
 import { getTask, updateTask, type Task, type TaskPatch } from "@/lib/tasks"
 import { cn } from "@/lib/utils"
 
-type DetailTab = "chat" | "details"
 /** How a change in Settings is told in the chat. */
 type Change = { event?: string; reply?: boolean }
 
 /**
- * An open task: a chat with Gaia, where it is set up and every run reports back,
- * and Settings, which shows the same setup as fields. A change in either shows
- * up in the other. The run counts sit beside the tabs.
+ * An open task: its settings and run counts. Talking it through happens in the
+ * Gaia panel, which is told about this task while it is open, so a change made
+ * there shows up here.
  */
 export function AutomationDetail(props: {
   project: Task
   companyId: string
   canEdit: boolean
-  tab: string | null
-  onTab: (tab: DetailTab) => void
   onPatched: (patch: Partial<Task>) => void
   /** Runs it now, which is also how a waiting run is approved. */
   onApprove: () => void
   running: boolean
-  /** A template's prompt, to send as soon as the chat opens. */
-  firstMessage?: string
-  onFirstMessageSent?: () => void
 }) {
   const { project, companyId, onPatched } = props
-  const { company } = useCompanyPage()
+  const gaia = useCompanyGaia()
   const automation: Automation = project.automation ?? {}
   const type = contentType(automation)
-  const { items, failed: itemsFailed } = useContentItems(companyId, type)
+  const { items } = useContentItems(companyId, type)
 
-  // The saved task and its messages. Looked up again every few seconds, so a run or a teammate shows up.
-  const [messages, setMessages] = useState<AgentMessage[] | null>(null)
+  // The saved task, looked up again every few seconds, so a run, Gaia or a teammate shows up.
   const latest = useRef({ onPatched, version: 0 })
   latest.current.onPatched = onPatched
   const refresh = useCallback(async () => {
@@ -59,7 +51,6 @@ export function AutomationDetail(props: {
       const found = await getTask(project.id)
       // Something was changed here while this was on its way, so it is already old.
       if (version !== latest.current.version) return
-      setMessages((current) => current && JSON.stringify(current) === JSON.stringify(found.messages) ? current : found.messages)
       latest.current.onPatched(found.task)
     } catch (error) {
       console.error("Error loading the task:", error)
@@ -94,21 +85,18 @@ export function AutomationDetail(props: {
     items: (items ?? []).filter((item) => !item.done).slice(0, 300).map((item) => ({ id: item.id, title: item.title })),
   }), [project.id, project.title, project.description, project.status, project.timerStartedAt, automation, items, type])
 
-  return (
-    <AgentProvider
-      companyContext={{ id: company.id, name: company.name }}
-      automationContext={props.canEdit ? automationContext : undefined}
-      taskChat={{ id: project.id, title: project.title, messages, onAnswered: refresh }}
-    >
-      <DetailBody {...props} automation={automation} items={items} itemsFailed={itemsFailed} save={save} />
-    </AgentProvider>
-  )
+  const setTaskContext = gaia?.setTaskContext
+  useEffect(() => {
+    if (props.canEdit) setTaskContext?.(automationContext)
+  }, [props.canEdit, automationContext, setTaskContext])
+
+  return <DetailBody {...props} automation={automation} items={items} save={save} />
 }
 
-function DetailBody({ project, companyId, canEdit, tab: requestedTab, onTab, onApprove, running, firstMessage, onFirstMessageSent, automation, items, itemsFailed, save }: Parameters<typeof AutomationDetail>[0] & { automation: Automation; items: NamedItem[] | null; itemsFailed: boolean; save: (patch: TaskPatch) => Promise<void> }) {
-  const agent = useAgent()
-  const tab: DetailTab = requestedTab === "details" ? "details" : "chat"
-  const tabs: [DetailTab, string][] = [["chat", "Chat"], ["details", "Settings"]]
+function DetailBody({ project, companyId, canEdit, onApprove, running, automation, items, save }: Parameters<typeof AutomationDetail>[0] & { automation: Automation; items: NamedItem[] | null; save: (patch: TaskPatch) => Promise<void> }) {
+  const gaia = useCompanyGaia()
+  // Notes go in the Gaia chat only while it is this task's chat.
+  const agent = gaia && gaia.conversations.find((chat) => chat.id === gaia.activeConversationId)?.context?.id === project.id ? gaia : null
   const stats = project.automationStats
 
   /** Saves a change made in Settings, and tells the chat. */
@@ -125,7 +113,7 @@ function DetailBody({ project, companyId, canEdit, tab: requestedTab, onTab, onA
     if (saved.content && !saved.content.ids) saved.content = { type: saved.content.type }
     try {
       await save({ automation: saved })
-      if (change.event) agent.addNotes([
+      if (change.event) agent?.addNotes([
         { role: "user", content: change.event, note: true },
         ...(change.reply ? [{ role: "assistant" as const, content: `Updated. ${summary(saved, items)}` }] : []),
       ])
@@ -151,7 +139,7 @@ function DetailBody({ project, companyId, canEdit, tab: requestedTab, onTab, onA
     if (description === (project.description ?? "").trim()) return
     try {
       await save({ description })
-      agent.addNotes([{ role: "user", content: "You changed the instruction in Settings", note: true }])
+      agent?.addNotes([{ role: "user", content: "You changed the instruction in Settings", note: true }])
     } catch (error) {
       console.error("Error saving the instruction:", error)
       toast.error("The instruction could not be saved.")
@@ -159,7 +147,7 @@ function DetailBody({ project, companyId, canEdit, tab: requestedTab, onTab, onA
   }
 
   return (
-    <div className={cn("mt-5 space-y-5", tab !== "chat" && "pb-8")}>
+    <div className="mt-5 space-y-5 pb-8">
       {/* Phones show the name in the page header. */}
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="min-w-0 text-lg font-semibold tracking-tight text-foreground max-md:hidden">{project.title}</h1>
@@ -177,26 +165,12 @@ function DetailBody({ project, companyId, canEdit, tab: requestedTab, onTab, onA
           {canEdit && Boolean(stats?.waiting) && <Button type="button" size="sm" onClick={onApprove} disabled={running}>{running ? "Running…" : "Approve and run"}</Button>}
         </div>
       )}
-      {/* Tabs on the left; the run counts on the right open the run history. */}
-      <div className="sticky top-0 z-10 -mx-4 flex items-center gap-4 border-b border-border bg-card px-4 sm:mx-0 sm:px-0">
-        <div role="tablist" aria-label="Automation" className="flex gap-6">
-          {tabs.map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={tab === key}
-              onClick={() => onTab(key)}
-              className={cn("-mb-px border-b-2 px-1 py-3 text-base font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-sm", tab === key ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+      {/* The run counts. */}
+      <div className="flex items-center gap-4 border-b border-border">
         <div
           role="img"
           aria-label={`${stats?.runs ?? 0} runs, ${stats?.successful ?? 0} successful, ${stats?.failed ?? 0} failed`}
-          className="ml-auto flex items-center gap-4 py-3 text-sm font-semibold tabular-nums text-foreground"
+          className="flex items-center gap-4 py-3 text-sm font-semibold tabular-nums text-foreground"
         >
           {([
             [stats?.runs ?? 0, RotateCw, "text-muted-foreground"],
@@ -210,86 +184,17 @@ function DetailBody({ project, companyId, canEdit, tab: requestedTab, onTab, onA
           ))}
         </div>
       </div>
-      {tab === "chat" && <AutomationChat firstMessage={firstMessage} itemsReady={items !== null || itemsFailed} onFirstMessageSent={onFirstMessageSent} canEdit={canEdit} instruction={project.description ?? ""} automation={automation} items={items} />}
-      {tab === "details" && project.mine && (
+      {project.mine && (
         <Block title="Sharing">
           <Option label="Share with the company's team" checked={project.shared} onChange={(shared) => void share(shared)} />
-          <p className="text-muted-foreground">{project.shared ? "Everyone on the team can open this chat and write in it." : "Only you can open this chat."}</p>
+          <p className="text-muted-foreground">{project.shared ? "Everyone on the team can see this task." : "Only you can see this task."}</p>
         </Block>
       )}
-      {tab === "details" && (canEdit ? (
+      {canEdit ? (
         <Settings instruction={project.description ?? ""} automation={automation} companyId={companyId} items={items} apply={apply} applyInstruction={applyInstruction} />
       ) : (
         <Overview project={project} />
-      ))}
-    </div>
-  )
-}
-
-/** The task's chat. An empty one opens with a first question, or with how the task is set up. A template's prompt is sent as the first message; otherwise nothing goes to Gaia until someone writes. */
-function AutomationChat({ firstMessage, itemsReady, onFirstMessageSent, canEdit, instruction, automation, items }: { firstMessage?: string; itemsReady: boolean; onFirstMessageSent?: () => void; canEdit: boolean; instruction: string; automation: Automation; items: NamedItem[] | null }) {
-  const agent = useAgent()
-  const started = useRef(false)
-  const frame = useRef<HTMLDivElement>(null)
-
-  // The chat runs from where it starts to the bottom of the window, so the message box sits at the bottom edge.
-  useLayoutEffect(() => {
-    const element = frame.current
-    if (!element) return
-    const scroller = element.closest("[data-slot=sidebar-inset]")
-    const fit = () => {
-      const top = element.getBoundingClientRect().top + (scroller?.scrollTop ?? window.scrollY)
-      const main = element.closest("main:not([data-slot])")
-      const below = main ? parseFloat(getComputedStyle(main).paddingBottom) + parseFloat(getComputedStyle(main).marginBottom) : 0
-      element.style.height = `${Math.max(320, Math.floor(window.innerHeight - top - below))}px`
-    }
-    fit()
-    const frameId = requestAnimationFrame(fit)
-    const observer = new ResizeObserver(fit)
-    observer.observe(document.body)
-    window.addEventListener("resize", fit)
-    return () => {
-      cancelAnimationFrame(frameId)
-      observer.disconnect()
-      window.removeEventListener("resize", fit)
-    }
-  }, [])
-
-  useEffect(() => {
-    if (started.current || !canEdit || agent.conversationsLoading || agent.sending) return
-    // Gaia is told what the task can work with, so its first message waits for that list.
-    if (firstMessage && !itemsReady) return
-    started.current = true
-    if (agent.messages.length) return
-    if (firstMessage) {
-      agent.send(firstMessage)
-      onFirstMessageSent?.()
-      return
-    }
-    agent.addNotes([{
-      role: "assistant",
-      content: instruction.trim()
-        ? `${instruction.trim()}\n\n${summary(automation, items)}\n\nTell me what to change, or press Run now to start.`
-        : QUESTIONS.job,
-    }])
-  }, [agent, canEdit, instruction, automation, items, itemsReady, firstMessage, onFirstMessageSent])
-
-  return (
-    // data-gaia-page drops the page's bottom padding, which is there for the phone's bottom bar.
-    <div ref={frame} data-gaia-page="" className="-mx-4 flex flex-col overflow-hidden border-border sm:mx-0 sm:rounded-xl sm:border">
-      <AgentChat
-        className="min-h-0 flex-1"
-        messages={agent.messages}
-        conversations={agent.conversations}
-        activeConversationId={agent.activeConversationId}
-        sending={agent.sending}
-        onSend={agent.send}
-        onFeedback={agent.rateResponse}
-        onSelectConversation={agent.selectConversation}
-        onNewChat={agent.reset}
-        compact
-        allowAttachments={false}
-      />
+      )}
     </div>
   )
 }

@@ -197,6 +197,10 @@ interface AgentContextValue {
   addNotes: (lines: Pick<AgentMessage, "role" | "content" | "note">[]) => void
   /** Adds messages to a chat by id without asking the model, making the chat if it is new. A Marketing run writes itself down this way. */
   appendToConversation: (id: string, title: string, lines: Omit<AgentMessage, "id">[], context?: AgentChatContext) => void
+  /** Keeps a task's setup current, for whenever the open chat is that task's. */
+  setTaskContext: (context: AgentAutomationContext) => void
+  /** Opens a new chat about a task and sends its first message, e.g. a template's prompt. */
+  startTaskChat: (context: AgentAutomationContext, text: string) => void
 }
 
 const AgentContext = createContext<AgentContextValue | null>(null)
@@ -244,7 +248,7 @@ export function AgentProvider({
   campaignContext,
   documentContext: documentContextProp,
   invoiceContext: invoiceContextProp,
-  automationContext,
+  automationContext: automationContextProp,
   taskChat,
   initialConversationId,
 }: {
@@ -276,6 +280,17 @@ export function AgentProvider({
   const documentContext = useMemo(() => documentContextProp ?? (itemContext?.kind === "document" ? { id: itemContext.id, title: itemContext.title } : undefined), [documentContextProp, itemContext])
   const invoiceContext = useMemo(() => invoiceContextProp ?? (itemContext?.kind === "invoice" ? { id: itemContext.id, title: itemContext.title } : undefined), [invoiceContextProp, itemContext])
   const nextId = useRef(1)
+  // A task talked about in the shared chat: its latest setup, and the task a new chat was just started for.
+  const [taskContext, setTaskContext] = useState<AgentAutomationContext | null>(null)
+  const [startingTask, setStartingTask] = useState<{ id: string; text: string } | null>(null)
+  const activeChatContext = conversations.find((conversation) => conversation.id === activeConversationId)?.context
+  const automationContext = useMemo(() => {
+    if (automationContextProp) return automationContextProp
+    if (!taskContext) return undefined
+    const isTaskChat = activeChatContext?.kind === "automation" && activeChatContext.id === taskContext.id
+    const isStarting = !activeConversationId && startingTask?.id === taskContext.id
+    return isTaskChat || isStarting ? taskContext : undefined
+  }, [automationContextProp, taskContext, activeChatContext, activeConversationId, startingTask])
   const taskId = taskChat?.id
   const taskMessages = taskChat?.messages
   const taskTitle = taskChat?.title
@@ -609,6 +624,19 @@ export function AgentProvider({
       throw new Error("Some chats could not be deleted. Please try again.")
     }
   }, [user?.uid, sending, activeConversationId, conversations, reset])
+  const startTaskChat = useCallback((context: AgentAutomationContext, text: string) => {
+    setTaskContext(context)
+    setStartingTask({ id: context.id, text })
+    setActiveConversationId("")
+    setMessages([])
+    setOpen(true)
+  }, [])
+  // The first message goes once the new chat is about the task, so Gaia is told how it is set up.
+  useEffect(() => {
+    if (!startingTask?.text || sending || conversationsLoading || automationContext?.id !== startingTask.id) return
+    setStartingTask({ id: startingTask.id, text: "" })
+    send(startingTask.text)
+  }, [startingTask, sending, conversationsLoading, automationContext, send])
   const toggle = useCallback(() => setOpen((current) => !current), [])
   const renameConversation = useCallback((id: string, title: string) => {
     const conversation = conversations.find((item) => item.id === id)
@@ -634,8 +662,8 @@ export function AgentProvider({
   }, [automationContext, documentContext, invoiceContext, conversations, activeConversationId])
 
   const value = useMemo(
-    () => ({ open, setOpen, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, rateResponse, reset, selectConversation, deleteConversations, conversationContext, setItemContext, renameConversation, addNotes, appendToConversation }),
-    [open, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, rateResponse, reset, selectConversation, deleteConversations, conversationContext, renameConversation, addNotes, appendToConversation],
+    () => ({ open, setOpen, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, rateResponse, reset, selectConversation, deleteConversations, conversationContext, setItemContext, renameConversation, addNotes, appendToConversation, setTaskContext, startTaskChat }),
+    [open, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, rateResponse, reset, selectConversation, deleteConversations, conversationContext, renameConversation, addNotes, appendToConversation, startTaskChat],
   )
 
   return <AgentContext.Provider value={value}>{children}</AgentContext.Provider>

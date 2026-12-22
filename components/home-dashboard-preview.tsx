@@ -1,114 +1,88 @@
-import {
-  BarChart3,
-  Building2,
-  ChevronRight,
-  Megaphone,
-  Mail,
-  MessageCircle,
-  Search,
-  Swords,
-  Users,
-  UserPlus,
-  type LucideIcon,
-} from "lucide-react"
+import { ArrowUp, Bell, ChevronDown, ChevronRight, House, PanelLeft, Plus, Search, SquarePen, UserRound } from "lucide-react"
 
-/** The marketing pages, as in the company dashboard sidebar. */
-const NAV: { section: string; items: { label: string; icon: LucideIcon; active?: boolean }[] }[] = [
-  {
-    section: "Marketing",
-    items: [
-      { label: "Business", icon: Building2 },
-      { label: "Competitors", icon: Swords },
-      { label: "Audiences", icon: Users },
-      { label: "Keywords", icon: Search, active: true },
-      { label: "Leads", icon: UserPlus },
-      { label: "Email", icon: Mail },
-      { label: "Social", icon: MessageCircle },
-      { label: "Ads", icon: Megaphone },
-      { label: "Analytics", icon: BarChart3 },
-    ],
-  },
+import { ContactsMark, EcommerceMark, InboxMark, MarketingMark, PluginsMark, SchedulesMark, SitesMark } from "@/components/brand/product-marks"
+
+const navigation = [
+  { label: "Home", icon: House },
+  { label: "Tasks", icon: SchedulesMark },
+  { label: "Email", icon: InboxMark },
+  { label: "Websites", icon: SitesMark },
+  { label: "Marketing", icon: MarketingMark },
+  { label: "eCommerce", icon: EcommerceMark },
+  { label: "Customers", icon: ContactsMark },
+  { label: "Plugins", icon: PluginsMark },
 ]
 
-const STATS = [
-  { label: "Site strength", value: "34", note: "+6 this month" },
-  { label: "Searches you rank for", value: "128", note: "+19" },
-  { label: "Leads found", value: "212", note: "48 contacted" },
-  { label: "Ads live", value: "6", note: "3 audiences" },
+const metrics = [
+  { label: "Visitors", value: "1,284" },
+  { label: "Page views", value: "3,842" },
+  { label: "Key events", value: "76" },
 ]
 
-const KEYWORDS = [
-  { term: "custom birthday cakes lagos", you: "3", them: "1", status: "Page drafted" },
-  { term: "wedding cake prices", you: "—", them: "2", status: "Ad running" },
-  { term: "best bakery in lekki", you: "5", them: "4", status: "Page drafted" },
-  { term: "office cake delivery", you: "—", them: "7", status: "To do" },
-  { term: "cupcakes near me", you: "8", them: "3", status: "Post planned" },
-  { term: "gluten free cake lagos", you: "—", them: "5", status: "Page drafted" },
-  { term: "corporate gift boxes", you: "12", them: "6", status: "Email sent" },
-  { term: "anniversary cake ideas", you: "9", them: "2", status: "Post planned" },
-  { term: "cake delivery victoria island", you: "4", them: "4", status: "Ad running" },
-  { term: "kids party cakes", you: "—", them: "8", status: "To do" },
-  { term: "bakery near me open now", you: "6", them: "1", status: "Page drafted" },
-  { term: "red velvet cake price", you: "11", them: "3", status: "To do" },
-]
-
-/** A still of the company dashboard for the home page. Decorative: no links, nothing to tab into. */
+/** A static preview of the company dashboard, with illustrative analytics. */
 export function HomeDashboardPreview() {
   return (
-    <section aria-label="Dashboard preview" className="mx-auto max-w-7xl px-4 pt-8 sm:px-8 md:px-20 md:pt-10">
-      {/* A laptop screen: 16:10 from tablet up, content height on phones. */}
-      <div aria-hidden="true" className="flex flex-col overflow-hidden rounded-md border border-border bg-background text-sm shadow-sm md:aspect-[16/10]">
-        <div className="flex h-9 items-center gap-1.5 border-b border-border px-3">
-          <span className="size-2.5 rounded-full bg-border" />
-          <span className="size-2.5 rounded-full bg-border" />
-          <span className="size-2.5 rounded-full bg-border" />
-        </div>
-        <div className="flex min-h-0 flex-1">
-          <aside className="hidden w-48 shrink-0 border-r border-border px-2 py-2 text-muted-foreground md:block">
-            <p className="px-2 py-1.5 text-foreground">Your Bakery</p>
-            {NAV.map((group) => (
-              <div key={group.section}>
-                <p className="px-2 pb-0.5 pt-3 text-xs uppercase tracking-wide text-muted-foreground/70">{group.section}</p>
-                {group.items.map(({ label, icon: Icon, active }) => (
-                  <p key={label} className={`flex items-center gap-2 rounded-md px-2 py-1.5 ${active ? "bg-muted text-foreground" : ""}`}>
-                    <Icon className="size-4" />
-                    {label}
-                  </p>
-                ))}
+    <section aria-label="Company dashboard preview with sample website analytics" className="mx-auto max-w-7xl px-4 pt-8 sm:px-8 md:px-20 md:pt-10">
+      <div aria-hidden="true" className="light-surface !bg-[var(--shell-frame,#161616)] grid gap-2 overflow-hidden rounded-xl border border-white/15 p-2 text-sm shadow-sm md:min-h-[28rem] md:grid-cols-[minmax(0,26fr)_minmax(0,74fr)] lg:min-h-[32rem]">
+        <aside className="hidden min-w-0 flex-col rounded-lg bg-card md:flex">
+          <div className="flex items-center gap-2 border-b border-border px-3 py-3">
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground"><UserRound className="size-3.5" /></span>
+            <span className="flex min-w-0 flex-1 items-center justify-center gap-1 font-medium">Gaia <ChevronDown className="size-3 text-muted-foreground" /></span>
+            <SquarePen className="size-4 shrink-0" />
+          </div>
+          <div className="flex-1 space-y-3 p-3">
+            <div>
+              <p className="text-xs text-muted-foreground">Monday, May 4</p>
+              <p className="mt-1 font-medium">Good morning. Here&apos;s what needs you today.</p>
+            </div>
+            <div className="space-y-2 rounded-lg border border-border p-3">
+              <p className="font-medium">Tasks</p>
+              <p className="border-t border-border pt-2 text-xs">Review the new landing page</p>
+            </div>
+            <div className="space-y-2 rounded-lg border border-border p-3">
+              <p className="font-medium">Recommended</p>
+              <p className="border-t border-border pt-2 text-xs">Welcome new customers</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 border-t border-border p-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-border bg-muted px-3 py-2 text-xs text-muted-foreground">
+              <Plus className="size-3.5 shrink-0" /> Message
+            </div>
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground"><ArrowUp className="size-4" /></span>
+          </div>
+        </aside>
+        <div className="relative flex min-w-0 overflow-hidden rounded-lg bg-card">
+          <aside className="hidden w-36 shrink-0 flex-col bg-muted p-2 md:flex lg:w-44">
+            <div className="flex items-center gap-1 px-2 py-2">
+              <span className="min-w-0 flex-1 truncate font-semibold">Your Bakery</span>
+              <Bell className="size-4 shrink-0" />
+            </div>
+            <div className="mb-2 flex items-center gap-2 rounded-md border border-border px-2 py-1.5 text-xs text-muted-foreground">
+              <Search className="size-3.5" /> Search
+            </div>
+            {navigation.map(({ label, icon: Icon }, index) => (
+              <div key={label} className={`flex items-center gap-2 rounded-full px-2 py-1.5 text-xs ${index === 0 ? "bg-[#d3e3fd] font-medium text-foreground" : "text-muted-foreground"}`}>
+                <Icon className="size-4 shrink-0" />
+                {label}
               </div>
             ))}
           </aside>
-          <div className="min-w-0 flex-1 p-4">
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-base text-foreground">Keywords</p>
-              <span className="rounded-md bg-foreground px-2.5 py-1 text-xs text-background">Find more</span>
-            </div>
-            <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
-              {STATS.map((stat) => (
-                <div key={stat.label} className="rounded-md border border-border p-3">
-                  <p className="text-xs text-muted-foreground">{stat.label}</p>
-                  <p className="mt-1 text-xl text-foreground">{stat.value}</p>
-                  <p className="text-xs text-primary">{stat.note}</p>
-                </div>
-              ))}
-            </div>
-            <div className="mt-3 overflow-hidden rounded-md border border-border">
-              <div className="grid grid-cols-[1fr_3rem_3rem] gap-2 border-b border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground sm:grid-cols-[1fr_4rem_5rem_7rem_1rem]">
-                <span>Search</span>
-                <span>You</span>
-                <span>Top rival</span>
-                <span className="hidden sm:block">Next step</span>
-                <span className="hidden sm:block" />
+          <div className="min-w-0 flex-1 px-3 pb-10 pt-3 sm:px-5 md:pt-12 lg:px-7">
+            <PanelLeft className="absolute right-3 top-3 hidden size-4 text-muted-foreground md:block" />
+            <p className="mb-3 font-medium">Home</p>
+            <div className="rounded-lg border border-border p-3">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+                <p className="font-medium">Website analytics <span className="font-normal text-muted-foreground">· Last 30 days</span></p>
+                <span className="flex items-center gap-0.5 font-medium">View analytics <ChevronRight className="size-3" /></span>
               </div>
-              {KEYWORDS.map((row) => (
-                <div key={row.term} className="grid grid-cols-[1fr_3rem_3rem] items-center gap-2 border-b border-border px-3 py-2 last:border-b-0 sm:grid-cols-[1fr_4rem_5rem_7rem_1rem]">
-                  <span className="truncate text-foreground">{row.term}</span>
-                  <span className="tabular-nums text-muted-foreground">{row.you}</span>
-                  <span className="tabular-nums text-muted-foreground">{row.them}</span>
-                  <span className="hidden truncate text-xs text-muted-foreground sm:block">{row.status}</span>
-                  <ChevronRight className="hidden size-4 text-muted-foreground sm:block" />
-                </div>
-              ))}
+              <dl className="mt-2 grid grid-cols-3 gap-2 border-t border-border pt-2">
+                {metrics.map(({ label, value }) => (
+                  <div key={label}>
+                    <dt className="text-xs text-muted-foreground">{label}</dt>
+                    <dd className="mt-1 text-base font-semibold tabular-nums">{value}</dd>
+                  </div>
+                ))}
+              </dl>
             </div>
           </div>
         </div>

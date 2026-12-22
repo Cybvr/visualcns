@@ -8,11 +8,10 @@ export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 export const maxDuration = 300
 
-/** Run now: POST { projectId } runs a task once, straight away. Also how a waiting run is approved. VisualCNS only. */
+/** Run now: POST { projectId } runs a task once, straight away. Also how a waiting run is approved. Its owner or VisualCNS. */
 export async function POST(request: NextRequest) {
   const viewer = await taskViewer(request)
   if (!viewer) return NextResponse.json({ error: "Please sign in again." }, { status: 401 })
-  if (!viewer.superadmin) return NextResponse.json({ error: "You can't run this task." }, { status: 403 })
   const { db } = adminServices()
 
   const body = (await request.json().catch(() => ({}))) as { projectId?: unknown }

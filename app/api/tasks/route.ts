@@ -30,10 +30,10 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const viewer = await taskViewer(request)
   if (!viewer) return NextResponse.json({ error: "Please sign in again." }, { status: 401 })
-  if (!viewer.superadmin) return NextResponse.json({ error: "You can't make tasks." }, { status: 403 })
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>
   const companyId = typeof body.companyId === "string" ? body.companyId.trim() : ""
   if (!companyId || companyId.includes("/")) return NextResponse.json({ error: "Choose a company first." }, { status: 400 })
+  if (!(viewer.superadmin || worksAt(viewer.data, companyId))) return NextResponse.json({ error: "You can't make tasks here." }, { status: 403 })
   const { db } = adminServices()
   const company = await db.collection("organizations").doc(companyId).get()
   if (!company.exists) return NextResponse.json({ error: "We couldn't find that company." }, { status: 404 })

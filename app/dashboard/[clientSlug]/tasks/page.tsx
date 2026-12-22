@@ -7,16 +7,18 @@ import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
+import { useCompanyGaia } from "@/components/company/ngai-panel"
 import { PageActions, PageActionsHeading } from "@/components/company/page-actions"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { ItemActionsMenu, useItemActionDialogs } from "@/components/dashboard/item-menu"
 import { useRecordTitle } from "@/components/dashboard/page-title-context"
-import { AutomationAsk, AutomationIcon, automationSentence, AutomationStatus, AutomationTemplates } from "@/components/dashboard/automation-parts"
+import { AutomationAsk, automationSentence, AutomationStatus, AutomationTemplates } from "@/components/dashboard/automation-parts"
 import { AutomationDetail } from "@/components/dashboard/automation-detail"
 import { CollectionView } from "@/components/dashboard/collection-view"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { AUTOMATION_STATES, OFFERED_TEMPLATES, automationState, isTurnedOn, lastRunLabel, type AutomationState } from "@/lib/automations"
+import { worksAt } from "@/lib/company-membership"
+import { AUTOMATION_CONTENT, AUTOMATION_STATES, OFFERED_TEMPLATES, automationState, isTurnedOn, lastRunLabel, type AutomationState } from "@/lib/automations"
 import { scheduleTime } from "@/lib/automation-schedule"
 import type { ProjectStatus } from "@/lib/projects"
 import { createTask, deleteTask, updateTask, type Task } from "@/lib/tasks"
@@ -29,9 +31,12 @@ export default function TasksPage() {
   const { company, tasks, reloadTasks, admin, updateParams, setRecordOpen, goToSection } = useCompanyPage()
   const dialogs = useItemActionDialogs()
   const { user, appUser } = useAuth()
-  // The public page has no admin handle, but VisualCNS's own admins can still create automations there.
-  const canCreate = Boolean(admin)
-    || appUser?.role === "superadmin"
+  // Anyone on the company's team can make tasks, and VisualCNS too.
+  const superadmin = appUser?.role === "superadmin"
+  const canCreate = Boolean(admin) || superadmin || worksAt(appUser, company.id)
+  /** A task's settings are its owner's to change, and VisualCNS's. */
+  const canManage = (project: Task) => canCreate && (project.mine || superadmin)
+  const gaia = useCompanyGaia()
   const [addedProjects, setAddedProjects] = useState<Task[]>([])
   const [removedProjectIds, setRemovedProjectIds] = useState<string[]>([])
   const loadedProjects = tasks ?? []
@@ -86,7 +91,7 @@ export default function TasksPage() {
 
   /** Settings is where an automation gets its instruction, content and schedule. */
   function openSettings(project: Task) {
-    updateParams({ automation: project.id, campaign: null, view: "details", task: null })
+    updateParams({ automation: project.id, campaign: null, view: null, task: null })
   }
 
   // Automation edits show at once, before the company data reloads.
@@ -172,10 +177,7 @@ export default function TasksPage() {
     }
   }
 
-  /** The template prompt waiting to be sent in the chat of the task just made for it. */
-  const [firstMessage, setFirstMessage] = useState<{ taskId: string; text: string } | null>(null)
-
-  /** Opens a new task's chat. A template sends its prompt there as the first message; without one, the chat starts empty. */
+  /** Makes a task and opens its settings. A template's prompt goes to Gaia in the panel, which sets the task up from it. */
   async function createAutomation(templateKey?: string) {
     if (!canCreate || busy) return
     setBusy(true)
@@ -190,7 +192,13 @@ export default function TasksPage() {
           : { content: { type: "everything" } },
       })
       showSaved(task)
-      setFirstMessage(template ? { taskId: task.id, text: template.instruction } : null)
+      if (template && gaia) gaia.startTaskChat({
+        id: task.id,
+        title: task.title,
+        setup: `Saved status: ${task.status}. Turned on: false. Run in progress: false. Instruction: ${template.instruction}`,
+        contentLabel: AUTOMATION_CONTENT[template.content].label,
+        items: [],
+      }, template.instruction)
       updateParams({ automation: task.id, campaign: null, template: null, view: null, task: null })
     } catch (error) {
       console.error("Error creating automation:", error)
@@ -205,14 +213,14 @@ export default function TasksPage() {
     return {
       noun: "task",
       name: project.title,
-      onRename: canCreate ? (title: string) => handleRename(project, title) : undefined,
-      onDuplicate: canCreate ? () => handleDuplicate(project) : undefined,
-      onArchive: canCreate && !project.isArchived ? () => handleArchive(project, true) : undefined,
-      onRestore: canCreate && project.isArchived ? () => handleArchive(project, false) : undefined,
-      extra: canCreate ? (
+      onRename: canManage(project) ? (title: string) => handleRename(project, title) : undefined,
+      onDuplicate: canManage(project) ? () => handleDuplicate(project) : undefined,
+      onArchive: canManage(project) && !project.isArchived ? () => handleArchive(project, true) : undefined,
+      onRestore: canManage(project) && project.isArchived ? () => handleArchive(project, false) : undefined,
+      extra: canManage(project) ? (
         <>
-          {canCreate && automationState(project) === "setup" && <DropdownMenuItem onSelect={() => openSettings(project)}>Settings</DropdownMenuItem>}
-          {canCreate && automationState(project) !== "setup" && (
+          {automationState(project) === "setup" && <DropdownMenuItem onSelect={() => openSettings(project)}>Settings</DropdownMenuItem>}
+          {automationState(project) !== "setup" && (
             <>
               {isTurnedOn(project)
                 ? <DropdownMenuItem onSelect={() => void handleStatus(project, "on-hold")}>Pause</DropdownMenuItem>
@@ -294,7 +302,7 @@ export default function TasksPage() {
     return [
       actions.onRename && dialogs && row("Rename", () => dialogs.rename(actions)),
       actions.onDuplicate && row("Duplicate", () => void actions.onDuplicate?.()),
-      canCreate && state !== "setup" && project.status !== "done" && row("Stop", () => void handleStatus(project, "done")),
+      canManage(project) && state !== "setup" && project.status !== "done" && row("Stop", () => void handleStatus(project, "done")),
       actions.onArchive && row("Archive", () => void actions.onArchive?.()),
       actions.onRestore && row("Restore", () => void actions.onRestore?.()),
       actions.onDelete && dialogs && row("Delete", () => dialogs.remove(actions), true),
@@ -302,7 +310,7 @@ export default function TasksPage() {
   }
 
   const isOn = Boolean(selectedProject && isTurnedOn(selectedProject))
-  const openActions = selectedProject && canCreate ? (
+  const openActions = selectedProject && canManage(selectedProject) ? (
     <>
       {/* Separate children, so on phones each is its own row in the ⋮ sheet: the options are listed there, not behind another menu. */}
       {phoneOptions(selectedProject)}
@@ -333,13 +341,9 @@ export default function TasksPage() {
         <div className="md:px-4">
           <PageActions heading={<PageActionsHeading title={selectedProject.title || "Untitled task"} description="Task" />}>{openActions}</PageActions>
           <AutomationDetail
-              firstMessage={firstMessage?.taskId === selectedProject.id ? firstMessage.text : undefined}
-              onFirstMessageSent={() => setFirstMessage(null)}
             project={selectedProject}
             companyId={company.id}
-            canEdit={canCreate}
-            tab={searchParams.get("view")}
-            onTab={(next) => updateParams({ view: next === "chat" ? null : next }, true)}
+            canEdit={canManage(selectedProject)}
             onPatched={patchSelected}
             onApprove={() => void runNow(selectedProject)}
             running={running}
@@ -403,7 +407,6 @@ export default function TasksPage() {
               card={(project) => ({
                 title: project.title || "Untitled task",
                 icon: <Zap className="size-4" aria-hidden="true" />,
-                preview: <AutomationIcon template={project.automation?.template} />,
                 onClick: () => openCampaign(project),
                 ariaLabel: `Open ${project.title || "Untitled task"}`,
                 actions: { ...actionsFor(project) },
@@ -412,14 +415,7 @@ export default function TasksPage() {
                 {
                   header: "Task",
                   className: "whitespace-normal",
-                  cell: (project) => (
-                    <span className="flex items-center gap-3">
-                      <AutomationIcon template={project.automation?.template} />
-                      <span className="min-w-0">
-                        <span className="block font-medium text-foreground">{project.title}</span>
-                      </span>
-                    </span>
-                  ),
+                  cell: (project) => <span className="font-medium text-foreground">{project.title || "Untitled task"}</span>,
                 },
                 { header: "Status", cell: (project) => <AutomationStatus project={project} /> },
                 { header: "Sharing", cell: (project) => <span className="text-muted-foreground">{project.shared ? "Team" : "Private"}</span> },

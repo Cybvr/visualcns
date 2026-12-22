@@ -1207,7 +1207,7 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     const snapshot = await ref.get()
     if (!canOpenTask(snapshot, { uid, data: userData, superadmin: isAdmin })) throw new Error("That task no longer exists.")
     const project = snapshot.data() ?? {}
-    if (!isAdmin) throw new Error("Only VisualCNS can change this task's settings.")
+    if (!isAdmin && project.ownerUid !== uid) throw new Error("Only the task's owner can change its settings.")
     const automation: Record<string, unknown> = { ...(project.automation ?? {}) }
     const before = JSON.stringify([automation.days, automation.hour, automation.manual])
     const savedType = (automation.content as { type?: string } | undefined)?.type

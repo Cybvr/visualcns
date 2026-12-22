@@ -7,8 +7,8 @@ import { useCompanyPage } from "@/components/company/company-page-context"
 const templates = OFFERED_TEMPLATES.filter((template) => template.homeAction)
 
 export function HomeTaskTemplates() {
-  const { sectionHref, sections, admin } = useCompanyPage()
-  if (!templates.length || !admin || !sections.some((item) => item.key === "projects")) return null
+  const { sectionHref, sections } = useCompanyPage()
+  if (!templates.length || !sections.some((item) => item.key === "projects")) return null
 
   // Laid out like the tasks card: a heading, View all, then each suggestion as a row.
   return (

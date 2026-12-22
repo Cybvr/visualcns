@@ -85,9 +85,9 @@ function ProfileSection({ entry, prev, next, flip, year }: { entry: Entry; prev?
   return (
     <article
       id={anchor(year, number)}
-      className={`grid scroll-mt-4 border-t border-white/10 ${flip ? "md:grid-cols-[3fr_2fr]" : "md:grid-cols-[2fr_3fr]"}`}
+      className={`grid grid-cols-1 scroll-mt-4 border-t border-white/10 ${flip ? "md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : "md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"}`}
     >
-      <div className={`relative h-[70vh] overflow-hidden bg-[#151515] md:sticky md:top-0 md:h-svh ${flip ? "md:order-2" : ""}`}>
+      <div className={`relative h-[70vh] min-w-0 overflow-hidden bg-[#151515] md:sticky md:top-0 md:h-svh ${flip ? "md:order-2" : ""}`}>
         {profile.imageUrl && (
           <Image
             src={profile.imageUrl}
@@ -101,7 +101,7 @@ function ProfileSection({ entry, prev, next, flip, year }: { entry: Entry; prev?
         <span className={`${dots} opacity-15`} />
       </div>
 
-      <div className="px-[5vw] pb-[12vh] pt-[8vh]">
+      <div className="min-w-0 px-[5vw] pb-[12vh] pt-[8vh] [overflow-wrap:anywhere]">
         <div
           className={`${display} text-[clamp(90px,11vw,180px)] leading-[0.85] text-transparent [-webkit-text-stroke:2px_#fff]`}
         >
