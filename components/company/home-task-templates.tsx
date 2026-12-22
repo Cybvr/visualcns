@@ -14,7 +14,7 @@ export function HomeTaskTemplates() {
   return (
       <HomeActionCard verb="Recommended" action={<HomeViewAll href={sectionHref("projects", { tab: "templates" })} />}>
         {templates.slice(0, 3).map((template) => (
-          <HomeActionRow key={template.key} href={sectionHref("projects", { template: template.key })} title={template.title} detail={template.description} />
+          <HomeActionRow key={template.key} href={sectionHref("projects", { template: template.key })} title={template.title} />
         ))}
       </HomeActionCard>
   )

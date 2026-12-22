@@ -37,7 +37,6 @@ export function GaiaWelcome() {
                 key={project.id}
                 href={sectionHref("projects", { automation: project.id })}
                 title={project.title || "Untitled task"}
-                detail={project.description || undefined}
               />
             ))}
           </HomeActionCard>
