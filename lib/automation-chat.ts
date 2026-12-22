@@ -8,7 +8,7 @@ import type { Project } from "@/lib/projects"
 export type Automation = NonNullable<Project["automation"]>
 export type NamedItem = { id: string; title: string; done?: boolean }
 
-export const QUESTIONS = { job: "What should this automation do?" }
+export const QUESTIONS = { job: "What should this task do?" }
 
 /** "Lagos, Nairobi and Accra", or "A, B, C and 4 more". */
 export function nameList(names: string[]) {

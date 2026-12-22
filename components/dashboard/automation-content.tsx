@@ -10,7 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select"
 import { VideoThumbnail } from "@/components/ui/video-thumbnail"
-import { AUTOMATION_CONTENT, type AutomationContentType } from "@/lib/automations"
+import { AUTOMATION_CONTENT, isOfferedContent, type AutomationContentType } from "@/lib/automations"
 import { getInvoicesByCompanyId } from "@/lib/billing"
 import { watchCustomers } from "@/lib/customers"
 import { watchLeads } from "@/lib/leads"
@@ -129,7 +129,7 @@ export function AutomationContentPicker({ companyId, type, ids, onType, onIds }:
             {total !== undefined && type !== "everything" && <span className="shrink-0 text-muted-foreground">{total} {total === 1 ? "item" : "items"}</span>}
           </SelectTrigger>
           <SelectContent>
-            {Object.entries(AUTOMATION_CONTENT).map(([key, item]) => <SelectItem key={key} value={key}>{item.label}</SelectItem>)}
+            {Object.entries(AUTOMATION_CONTENT).filter(([key]) => isOfferedContent(key as AutomationContentType) || key === type).map(([key, item]) => <SelectItem key={key} value={key}>{item.label}</SelectItem>)}
           </SelectContent>
         </Select>
       )}

@@ -1,16 +1,14 @@
 "use client"
 
 import Image from "next/image"
-import { useEffect, useState } from "react"
-import { CircleAlert, CircleCheck, Loader2, Plus, Zap, type LucideIcon } from "lucide-react"
+import { Plus, Zap } from "lucide-react"
 
-import { AUTOMATION_GROUPS, AUTOMATION_STATES, AUTOMATION_TEMPLATES, RUN_STATUSES, automationState, automationTemplate, lastRunLabel, type AutomationRun, type AutomationTemplate } from "@/lib/automations"
-import { watchAutomationRuns } from "@/lib/automation-runs"
-import type { Project } from "@/lib/projects"
+import { AUTOMATION_GROUPS, AUTOMATION_STATES, AUTOMATION_TEMPLATES, automationState, automationTemplate, OFFERED_TEMPLATES, type AutomationTemplate } from "@/lib/automations"
+import type { Task } from "@/lib/tasks"
 import { cn } from "@/lib/utils"
 
 /** Shown before there are any automations, one from each of three groups. */
-const STARTERS = ["find-leads", "social-posts", "weekly-summary"]
+const STARTERS = ["find-leads", "welcome-notes", "weekly-summary"]
 
 export function AutomationIcon({ template, hoverPlus = false }: { template?: string; hoverPlus?: boolean }) {
   // Custom automations, and old ones whose template is gone, get the plain icon.
@@ -25,11 +23,11 @@ export function AutomationIcon({ template, hoverPlus = false }: { template?: str
 }
 
 /** What an automation does, in one sentence. */
-export function automationSentence(project: Project) {
+export function automationSentence(project: Task) {
   return project.description || automationTemplate(project)?.instruction || "Say what this should do"
 }
 
-export function AutomationStatus({ project }: { project: Project }) {
+export function AutomationStatus({ project }: { project: Task }) {
   const state = AUTOMATION_STATES[automationState(project)]
   return <span className="inline-flex items-center gap-2 whitespace-nowrap"><span className={cn("size-2 rounded-full", state.dot)} aria-hidden="true" />{state.label}</span>
 }
@@ -39,7 +37,7 @@ export function AutomationAsk({ onUse }: { onUse: (template: string) => void }) 
   return (
     <section aria-label="Start from a template" className="w-full">
       <div className="grid w-full grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {AUTOMATION_TEMPLATES.filter((template) => STARTERS.includes(template.key)).map((template) => (
+        {OFFERED_TEMPLATES.filter((template) => STARTERS.includes(template.key)).map((template) => (
           <AutomationTemplateCard key={template.key} template={template} onUse={() => onUse(template.key)} />
         ))}
       </div>
@@ -47,40 +45,15 @@ export function AutomationAsk({ onUse }: { onUse: (template: string) => void }) 
   )
 }
 
-export function AutomationStats({ projects }: { projects: Project[] }) {
-  const states = projects.map(automationState)
-  const attention = states.filter((state) => state === "attention").length
-  const items = [
-    { label: "Active", value: states.filter((state) => state === "active").length + attention, icon: Zap },
-    { label: "Completed", value: projects.reduce((total, project) => total + (project.automationStats?.actions ?? 0), 0), icon: CircleCheck },
-    { label: "Needs fixing", value: attention, icon: CircleAlert },
-  ]
-  return <StatTiles items={items} />
-}
-
-/** Counts, one compact row each in three columns. */
-export function StatTiles({ items }: { items: { label: string; value: number; icon: LucideIcon }[] }) {
-  return (
-    <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
-      {items.map(({ label, value }) => (
-        <div key={label} className="flex min-w-0 items-baseline justify-start gap-2">
-          <dt className="truncate text-xs text-muted-foreground">{label}</dt>
-          <dd className="shrink-0 text-xs font-semibold tabular-nums text-foreground">{value}</dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
-
 /** Every template, in its group. */
 export function AutomationTemplates({ onUse }: { onUse?: (template: string) => void }) {
   return (
     <div className="mt-5 space-y-8">
-      {AUTOMATION_GROUPS.map((group) => (
+      {AUTOMATION_GROUPS.filter((group) => OFFERED_TEMPLATES.some((template) => template.group === group)).map((group) => (
         <section key={group} aria-labelledby={`templates-${group}`}>
           <h3 id={`templates-${group}`} className="mb-2 text-sm font-semibold text-foreground">{group}</h3>
           <ol className="grid grid-cols-1 gap-x-8 gap-y-1 md:grid-cols-3">
-            {AUTOMATION_TEMPLATES.filter((template) => template.group === group).map((template) => (
+            {OFFERED_TEMPLATES.filter((template) => template.group === group).map((template) => (
               <li key={template.key}><AutomationTemplateRow template={template} onUse={onUse ? () => onUse(template.key) : undefined} /></li>
             ))}
           </ol>
@@ -127,56 +100,5 @@ export function AutomationTemplateCard({ template, onUse }: { template: Automati
       <p className="mt-4 text-base font-medium text-foreground">{template.title}</p>
       <p className="mt-1 truncate text-sm leading-6 text-muted-foreground">{template.description}</p>
     </button>
-  )
-}
-
-export function RunStatus({ run }: { run: AutomationRun }) {
-  const status = RUN_STATUSES[run.status]
-  return <span className="inline-flex shrink-0 items-center gap-2"><span className={cn("size-2 shrink-0 rounded-full", status.dot)} aria-hidden="true" />{status.label}</span>
-}
-
-export function runDate(iso: string) {
-  return new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })
-}
-
-/** A company's runs, newest first. With a project, only its own. Loads again when `version` changes. */
-export function useAutomationRuns(companyId: string, projectId?: string, version?: number) {
-  const [runs, setRuns] = useState<AutomationRun[] | null>(null)
-  const [failed, setFailed] = useState(false)
-
-  useEffect(() => {
-    setFailed(false)
-    return watchAutomationRuns(companyId,
-      (found) => setRuns(projectId ? found.filter((run) => run.projectId === projectId) : found),
-      () => setFailed(true),
-    )
-  }, [companyId, projectId, version])
-
-  return { runs, failed }
-}
-
-/** What every automation did, newest first. */
-export function AutomationActivity({ companyId }: { companyId: string }) {
-  const { runs, failed } = useAutomationRuns(companyId)
-  if (failed) return <p className="py-8 text-center text-sm text-muted-foreground">Activity couldn&apos;t be loaded.</p>
-  if (!runs) return <div className="my-4 h-24 animate-pulse rounded-lg bg-muted/50" role="status" aria-label="Loading activity" />
-  if (!runs.length) return <p className="py-8 text-center text-sm text-muted-foreground">No runs yet.</p>
-  return (
-    <ul className="divide-y divide-border">
-      {runs.map((run) => (
-        <li key={run.id} className="flex items-start gap-3 py-4 text-sm">
-          {run.status === "successful"
-            ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-label="Done" />
-            : run.status === "running"
-              ? <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-sky-500" aria-label="Running" />
-              : <CircleAlert className={cn("mt-0.5 size-4 shrink-0", run.status === "waiting" ? "text-amber-500" : "text-red-600")} aria-label={RUN_STATUSES[run.status].label} />}
-          <div className="min-w-0 flex-1">
-            <p className="font-medium text-foreground">{run.title}</p>
-            <p className="text-muted-foreground">{run.summary}</p>
-          </div>
-          <time dateTime={run.at} className="shrink-0 text-muted-foreground">{lastRunLabel(run.at)}</time>
-        </li>
-      ))}
-    </ul>
   )
 }

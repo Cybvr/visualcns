@@ -1,52 +1,46 @@
 "use client"
 
-import { doc, onSnapshot } from "firebase/firestore"
-import { db } from "@/lib/firebase"
-
 import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
-import { Archive, ArchiveRestore, CirclePause, CirclePlay, CircleStop, Copy, Ellipsis, Pencil, Play, Plus, Share, Trash2, Zap } from "lucide-react"
+import { Archive, ArchiveRestore, CirclePause, CirclePlay, CircleStop, Copy, Ellipsis, Pencil, Play, Plus, Trash2, Zap } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
-import { worksAt } from "@/lib/company-membership"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { PageActions, PageActionsHeading } from "@/components/company/page-actions"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { ItemActionsMenu, useItemActionDialogs } from "@/components/dashboard/item-menu"
 import { useRecordTitle } from "@/components/dashboard/page-title-context"
-import { campaignGridCardProps, useCampaignShare } from "@/components/dashboard/campaign-grid-card"
-import { AutomationActivity, AutomationAsk, AutomationIcon, automationSentence, AutomationStats, AutomationStatus, AutomationTemplates } from "@/components/dashboard/automation-parts"
+import { AutomationAsk, AutomationIcon, automationSentence, AutomationStatus, AutomationTemplates } from "@/components/dashboard/automation-parts"
 import { AutomationDetail } from "@/components/dashboard/automation-detail"
 import { CollectionView } from "@/components/dashboard/collection-view"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { AUTOMATION_STATES, AUTOMATION_TEMPLATES, automationState, isTurnedOn, lastRunLabel, type AutomationState } from "@/lib/automations"
+import { AUTOMATION_STATES, OFFERED_TEMPLATES, automationState, isTurnedOn, lastRunLabel, type AutomationState } from "@/lib/automations"
 import { scheduleTime } from "@/lib/automation-schedule"
-import { createProject, deleteProject, duplicateProject, getProject, isProjectArchived, renameProject, setProjectArchived, updateProject, type Project, type ProjectStatus } from "@/lib/projects"
+import type { ProjectStatus } from "@/lib/projects"
+import { createTask, deleteTask, updateTask, type Task } from "@/lib/tasks"
 import { tsToMillis } from "@/lib/timestamps"
 import { cn } from "@/lib/utils"
 
-const TABS = [["automations", "My tasks"], ["templates", "Templates"], ["activity", "Activity"]] as const
+const TABS = [["automations", "My tasks"], ["templates", "Templates"]] as const
 
 export default function SchedulesPage() {
-  const { company, projects: loadedProjects, admin, updateParams, setRecordOpen, goToSection } = useCompanyPage()
-  const share = useCampaignShare()
+  const { company, tasks, reloadTasks, admin, updateParams, setRecordOpen, goToSection } = useCompanyPage()
   const dialogs = useItemActionDialogs()
   const { user, appUser } = useAuth()
   // The public page has no admin handle, but VisualCNS's own admins can still create automations there.
   const canCreate = Boolean(admin)
     || appUser?.role === "superadmin"
-  const canManageCampaigns = canCreate || worksAt(appUser, company.id)
-  const canDeleteCampaigns = canCreate
-  const [addedProjects, setAddedProjects] = useState<Project[]>([])
+  const [addedProjects, setAddedProjects] = useState<Task[]>([])
   const [removedProjectIds, setRemovedProjectIds] = useState<string[]>([])
-  // Automations made or edited here show at once, before the company data reloads.
+  const loadedProjects = tasks ?? []
+  // Tasks made or edited here show at once, before the list reloads.
   const projects = [
     ...addedProjects.filter((added) => !loadedProjects.some((project) => project.id === added.id)),
     ...loadedProjects.map((project) => addedProjects.find((added) => added.id === project.id) ?? project),
   ]
-    .filter((project) => !removedProjectIds.includes(project.id))
+    .filter((project) => project.companyId === company.id && !removedProjectIds.includes(project.id))
     // Most recently changed first, the way the Home tab lists them.
     .sort((a, b) => (tsToMillis(b.updatedAt) || tsToMillis(b.createdAt)) - (tsToMillis(a.updatedAt) || tsToMillis(a.createdAt)))
   const searchParams = useSearchParams()
@@ -58,19 +52,10 @@ export default function SchedulesPage() {
     redirectedPost.current = oldPostLink
     goToSection("social", { post: oldPostLink })
   }, [oldPostLink, goToSection])
-  const [selectedProject, setSelectedProject] = useState<Project | null>(null)
+  const [selectedProject, setSelectedProject] = useState<Task | null>(null)
   // The open automation reads as the last crumb in the page's breadcrumb bar.
   useRecordTitle(selectedProject?.title)
   const openCampaignId = selectedProject?.id
-  useEffect(() => {
-    if (!openCampaignId) return
-    return onSnapshot(doc(db, "projects", openCampaignId), (snapshot) => {
-      if (!snapshot.exists()) return
-      const updated = { ...snapshot.data(), id: snapshot.id } as Project
-      setSelectedProject(updated)
-      setAddedProjects((current) => [updated, ...current.filter((item) => item.id !== updated.id)])
-    }, (error) => console.error("Error watching automation:", error))
-  }, [openCampaignId])
   // Opening an automation swaps the page in place, so the panel keeps the list's scroll
   // position. Take it back to the top so the automation starts at its heading.
   useEffect(() => {
@@ -95,24 +80,28 @@ export default function SchedulesPage() {
   }, [linkedCampaignId, projects])
 
   // An open automation lives in the address (?automation=id), with its tab as ?view=.
-  function openCampaign(project: Project) {
+  function openCampaign(project: Task) {
     updateParams({ new: null, request: null, automation: project.id, campaign: null, view: null, task: null })
   }
 
   /** Settings is where an automation gets its instruction, content and schedule. */
-  function openSettings(project: Project) {
+  function openSettings(project: Task) {
     updateParams({ automation: project.id, campaign: null, view: "details", task: null })
   }
 
   // Automation edits show at once, before the company data reloads.
-  function patchSelected(patch: Partial<Project>) {
+  function patchSelected(patch: Partial<Task>) {
     if (!selectedProject) return
     const patched = { ...selectedProject, ...patch }
     setSelectedProject(patched)
     setAddedProjects((list) => [patched, ...list.filter((project) => project.id !== patched.id)])
-    // A new name belongs to the shell's own automation list too, so refetch it now
-    // rather than leaving the old name in the sidebar until the next page load.
-    if (patch.title) void admin?.reload()
+  }
+
+  /** Shows a saved task in the list, then refreshes the sidebar and Home too. */
+  function showSaved(task: Task) {
+    setAddedProjects((current) => [task, ...current.filter((item) => item.id !== task.id)])
+    setSelectedProject((current) => current?.id === task.id ? task : current)
+    void reloadTasks().catch(() => undefined)
   }
 
   // ?tab=templates opens straight on that tab, as Recommended's View all on Home does.
@@ -121,51 +110,41 @@ export default function SchedulesPage() {
   const shownProjects = stateFilter === "all" ? projects : projects.filter((project) => automationState(project) === stateFilter)
   const tabCounts: Record<(typeof TABS)[number][0], number> = {
     automations: projects.length,
-    templates: AUTOMATION_TEMPLATES.length,
-    activity: projects.reduce((total, project) => total + (project.automationStats?.runs ?? 0), 0),
+    templates: OFFERED_TEMPLATES.length,
   }
   const [busy, setBusy] = useState(false)
 
-  async function handleDuplicate(project: Project) {
-    if (!canManageCampaigns || busy) return
+  async function handleDuplicate(project: Task) {
+    if (!canCreate || busy) return
     setBusy(true)
     try {
-      const copyId = await duplicateProject(project)
-      if (admin) await admin.reload()
-      else {
-        const copy = await getProject(copyId)
-        if (copy) setAddedProjects((current) => [copy, ...current.filter((item) => item.id !== copy.id)])
-      }
-      toast.success("Automation duplicated")
+      // The copy is private and switched off, with a chat of its own.
+      showSaved(await createTask({ companyId: company.id, title: `${project.title} copy`, description: project.description, automation: project.automation }))
+      toast.success("Task duplicated")
     } catch (error) {
-      console.error("Error duplicating automation:", error)
-      toast.error("The automation could not be duplicated.")
+      console.error("Error duplicating task:", error)
+      toast.error("The task could not be duplicated.")
     } finally {
       setBusy(false)
     }
   }
 
-  async function handleRename(project: Project, title: string) {
-    if (!canManageCampaigns || title === project.title) return
+  async function handleRename(project: Task, title: string) {
+    if (!canCreate || title === project.title) return
     try {
-      await renameProject(project.id, title)
-      if (admin) await admin.reload()
-      else {
-        const renamed = { ...project, title }
-        setAddedProjects((current) => [renamed, ...current.filter((item) => item.id !== renamed.id)])
-      }
-      toast.success("Automation renamed")
+      showSaved(await updateTask(project.id, { title }))
+      toast.success("Task renamed")
     } catch (error) {
-      console.error("Error renaming automation:", error)
-      toast.error("The automation could not be renamed.")
+      console.error("Error renaming task:", error)
+      toast.error("The task could not be renamed.")
     }
   }
 
   /** Turn an automation on, pause it or stop it, from its menu. */
-  async function handleStatus(project: Project, status: ProjectStatus) {
+  async function handleStatus(project: Task, status: ProjectStatus) {
     const on = status === "in-progress"
-    if (!canManageCampaigns || (project.status === status && isTurnedOn(project) === on)) return
-    const patch: Partial<Project> = {
+    if (!canCreate || (project.status === status && isTurnedOn(project) === on)) return
+    const patch: Partial<Task> = {
       status,
       // Turning it on waits for the next start time instead of catching up on one that has passed.
       ...(on
@@ -184,12 +163,12 @@ export default function SchedulesPage() {
         body: JSON.stringify({ projectId: project.id, status }),
       })
       if (!response.ok) throw new Error("Status could not be saved.")
-      if (admin) await admin.reload()
+      void reloadTasks().catch(() => undefined)
     } catch (error) {
-      console.error("Error updating automation status:", error)
+      console.error("Error updating task status:", error)
       setAddedProjects((current) => [project, ...current.filter((item) => item.id !== project.id)])
       setSelectedProject((current) => current?.id === project.id ? { ...current, status: project.status, automation: project.automation } : current)
-      toast.error("The automation status could not be changed.")
+      toast.error("The task status could not be changed.")
     }
   }
 
@@ -198,44 +177,35 @@ export default function SchedulesPage() {
     if (!canCreate || busy) return
     setBusy(true)
     try {
-      const template = AUTOMATION_TEMPLATES.find((item) => item.key === templateKey)
-      const owner = user ? { notifyUid: user.uid } : {}
-      const id = await createProject({
-        title: template?.title ?? "New automation",
+      const template = OFFERED_TEMPLATES.find((item) => item.key === templateKey)
+      const task = await createTask({
         companyId: company.id,
-        client: company.name,
-        service: "",
+        title: template?.title ?? "New task",
         description: template?.instruction ?? "",
-        progress: 0,
-        dueDate: "",
-        status: "review",
         automation: template
-          ? { template: template.key, content: { type: template.content }, days: template.days, hour: template.hour, timeZone: scheduleTime().timeZone, ...owner }
-          : { content: { type: "everything" }, ...owner },
+          ? { template: template.key, content: { type: template.content }, days: template.days, hour: template.hour, timeZone: scheduleTime().timeZone }
+          : { content: { type: "everything" } },
       })
-      const project = await getProject(id)
-      if (!project) throw new Error("Automation could not be loaded.")
-      setAddedProjects((current) => [project, ...current.filter((item) => item.id !== id)])
-      updateParams({ automation: id, campaign: null, view: null, task: null })
-      if (admin) await admin.reload()
+      showSaved(task)
+      updateParams({ automation: task.id, campaign: null, template: null, view: null, task: null })
     } catch (error) {
       console.error("Error creating automation:", error)
-      toast.error("The automation could not be created.")
+      toast.error("The task could not be created.")
     } finally {
       setBusy(false)
     }
   }
 
   /** What an automation's menu offers, on its row and on its own page. */
-  function actionsFor(project: Project) {
+  function actionsFor(project: Task) {
     return {
-      noun: "automation",
+      noun: "task",
       name: project.title,
-      onRename: canManageCampaigns ? (title: string) => handleRename(project, title) : undefined,
-      onDuplicate: canManageCampaigns ? () => handleDuplicate(project) : undefined,
-      onArchive: canManageCampaigns && !isProjectArchived(project) ? () => handleArchive(project, true) : undefined,
-      onRestore: canManageCampaigns && isProjectArchived(project) ? () => handleArchive(project, false) : undefined,
-      extra: canManageCampaigns ? (
+      onRename: canCreate ? (title: string) => handleRename(project, title) : undefined,
+      onDuplicate: canCreate ? () => handleDuplicate(project) : undefined,
+      onArchive: canCreate && !project.isArchived ? () => handleArchive(project, true) : undefined,
+      onRestore: canCreate && project.isArchived ? () => handleArchive(project, false) : undefined,
+      extra: canCreate ? (
         <>
           {canCreate && automationState(project) === "setup" && <DropdownMenuItem onSelect={() => openSettings(project)}>Settings</DropdownMenuItem>}
           {canCreate && automationState(project) !== "setup" && (
@@ -246,49 +216,41 @@ export default function SchedulesPage() {
               {project.status !== "done" && <DropdownMenuItem onSelect={() => void handleStatus(project, "done")}>Stop</DropdownMenuItem>}
             </>
           )}
-          {share.shareItem(project)}
         </>
       ) : undefined,
-      onDelete: canDeleteCampaigns ? () => handleDelete(project) : undefined,
+      onDelete: project.mine ? () => handleDelete(project) : undefined,
     }
   }
 
-  async function handleDelete(project: Project) {
-    if (!canDeleteCampaigns) return
+  async function handleDelete(project: Task) {
+    if (!project.mine) return
     try {
-      await deleteProject(project.id)
-      if (admin) await admin.reload()
-      else {
-        setRemovedProjectIds((current) => [...current, project.id])
-        setAddedProjects((current) => current.filter((item) => item.id !== project.id))
-      }
-      toast.success("Automation deleted")
-    } catch (deleteError) {
-      console.error("Error deleting automation:", deleteError)
-      toast.error("The automation could not be deleted.")
-    }
-  }
-
-  async function handleArchive(project: Project, isArchived: boolean) {
-    if (!canManageCampaigns) return
-    try {
-      const updatedAt = await setProjectArchived(project.id, isArchived)
-      if (admin) await admin.reload()
-      else {
-        const updated = { ...project, isArchived, updatedAt }
-        setAddedProjects((current) => [updated, ...current.filter((item) => item.id !== updated.id)])
-      }
-      toast.success(isArchived ? "Automation archived" : "Automation restored")
+      await deleteTask(project.id)
+      setRemovedProjectIds((current) => [...current, project.id])
+      if (selectedProject?.id === project.id) updateParams({ automation: null, campaign: null, view: null })
+      void reloadTasks().catch(() => undefined)
+      toast.success("Task deleted")
     } catch (error) {
-      console.error(`Error ${isArchived ? "archiving" : "restoring"} automation:`, error)
-      toast.error(`The automation could not be ${isArchived ? "archived" : "restored"}.`)
+      console.error("Error deleting task:", error)
+      toast.error("The task could not be deleted.")
+    }
+  }
+
+  async function handleArchive(project: Task, isArchived: boolean) {
+    if (!canCreate) return
+    try {
+      showSaved(await updateTask(project.id, { isArchived }))
+      toast.success(isArchived ? "Task archived" : "Task restored")
+    } catch (error) {
+      console.error("Error archiving task:", error)
+      toast.error(`The task could not be ${isArchived ? "archived" : "restored"}.`)
     }
   }
 
   const [running, setRunning] = useState(false)
 
   /** Runs it once, straight away. Gaia does the work, which can take a minute or two. */
-  async function runNow(project: Project) {
+  async function runNow(project: Task) {
     if (!user || running) return
     if (!project.description?.trim()) {
       toast.error("Add an instruction first.")
@@ -303,19 +265,19 @@ export default function SchedulesPage() {
         body: JSON.stringify({ projectId: project.id }),
       })
       const result = (await response.json().catch(() => ({}))) as { error?: string; status?: string }
-      if (!response.ok) throw new Error(result.error || "The automation couldn't run.")
+      if (!response.ok) throw new Error(result.error || "The task couldn't run.")
       toast.success(result.status === "failed" ? "Run failed" : "Run finished", { id: pending })
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "The automation couldn't run.", { id: pending })
+      toast.error(error instanceof Error ? error.message : "The task couldn't run.", { id: pending })
     } finally {
       setRunning(false)
     }
   }
 
   /** The open automation's menu, as one plain row each for the phone's ⋮ sheet. */
-  function phoneOptions(project: Project) {
+  function phoneOptions(project: Task) {
     const actions = actionsFor(project)
-    const icons: Record<string, typeof Pencil> = { Rename: Pencil, Duplicate: Copy, Stop: CircleStop, Share: Share, Archive: Archive, Restore: ArchiveRestore, Delete: Trash2 }
+    const icons: Record<string, typeof Pencil> = { Rename: Pencil, Duplicate: Copy, Stop: CircleStop, Archive: Archive, Restore: ArchiveRestore, Delete: Trash2 }
     const row = (label: string, onClick: () => void, destructive = false) => {
       const Icon = icons[label]
       return (
@@ -328,8 +290,7 @@ export default function SchedulesPage() {
     return [
       actions.onRename && dialogs && row("Rename", () => dialogs.rename(actions)),
       actions.onDuplicate && row("Duplicate", () => void actions.onDuplicate?.()),
-      canManageCampaigns && canCreate && state !== "setup" && project.status !== "done" && row("Stop", () => void handleStatus(project, "done")),
-      canManageCampaigns && row("Share", () => share.share(project)),
+      canCreate && state !== "setup" && project.status !== "done" && row("Stop", () => void handleStatus(project, "done")),
       actions.onArchive && row("Archive", () => void actions.onArchive?.()),
       actions.onRestore && row("Restore", () => void actions.onRestore?.()),
       actions.onDelete && dialogs && row("Delete", () => dialogs.remove(actions), true),
@@ -366,7 +327,7 @@ export default function SchedulesPage() {
     <div className={selectedProject ? "mt-0" : "mt-5"}>
       {selectedProject ? (
         <div className="md:px-4">
-          <PageActions heading={<PageActionsHeading title={selectedProject.title || "Untitled automation"} description="Automation" />}>{openActions}</PageActions>
+          <PageActions heading={<PageActionsHeading title={selectedProject.title || "Untitled task"} description="Task" />}>{openActions}</PageActions>
           <AutomationDetail
             project={selectedProject}
             companyId={company.id}
@@ -386,7 +347,7 @@ export default function SchedulesPage() {
             </PageActions>
           )}
           <h2 className="sr-only">Tasks</h2>
-          {canCreate && AUTOMATION_TEMPLATES.filter((item) => item.key === searchParams.get("template")).map((template) => (
+          {canCreate && OFFERED_TEMPLATES.filter((item) => item.key === searchParams.get("template")).map((template) => (
             <section key={template.key} className="mb-5 rounded-3xl border border-border bg-card p-5">
               <h3 className="font-semibold">{template.title}</h3>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">{template.instruction}</p>
@@ -411,19 +372,13 @@ export default function SchedulesPage() {
             </div>
           </div>
           {tab === "templates" && <AutomationTemplates onUse={canCreate ? (template) => void createAutomation(template) : undefined} />}
-          {tab === "activity" && (
-            <div className="mt-5 space-y-5">
-              <AutomationStats projects={projects} />
-              <AutomationActivity companyId={company.id} />
-            </div>
-          )}
           {tab === "automations" && (
             <CollectionView
               className="mt-5"
               items={shownProjects}
               getKey={(project) => project.id}
               searchFields={(project) => [project.title, automationSentence(project)]}
-              searchPlaceholder="Search automations"
+              searchPlaceholder="Search tasks"
               viewKey="company-automations"
               fixedView="list"
               filters={(
@@ -436,13 +391,20 @@ export default function SchedulesPage() {
                 </Select>
               )}
               hidePhoneThumbnail
-              empty={{ icon: Zap, title: projects.length ? "No automations with this status" : "No automations yet" }}
+              empty={{ icon: Zap, title: !tasks ? "Loading tasks" : projects.length ? "No tasks with this status" : "No tasks yet" }}
               date={(project) => tsToMillis(project.updatedAt) || tsToMillis(project.createdAt)}
               itemActions={actionsFor}
-              card={(project) => campaignGridCardProps(project, { onOpen: () => openCampaign(project) })}
+              card={(project) => ({
+                title: project.title || "Untitled task",
+                icon: <Zap className="size-4" aria-hidden="true" />,
+                preview: <AutomationIcon template={project.automation?.template} />,
+                onClick: () => openCampaign(project),
+                ariaLabel: `Open ${project.title || "Untitled task"}`,
+                actions: { ...actionsFor(project) },
+              })}
               columns={[
                 {
-                  header: "Automation",
+                  header: "Task",
                   className: "whitespace-normal",
                   cell: (project) => (
                     <span className="flex items-center gap-3">
@@ -454,19 +416,17 @@ export default function SchedulesPage() {
                   ),
                 },
                 { header: "Status", cell: (project) => <AutomationStatus project={project} /> },
+                { header: "Sharing", cell: (project) => <span className="text-muted-foreground">{project.shared ? "Team" : "Private"}</span> },
                 { header: "Runs", align: "right", cell: (project) => <span className="tabular-nums">{project.automationStats?.runs ?? 0}</span> },
                 { header: "Last run", cell: (project) => <span className="whitespace-nowrap text-muted-foreground">{lastRunLabel(project.automationStats?.lastRunAt)}</span> },
               ]}
-              row={(project) => ({ subtitle: `${AUTOMATION_STATES[automationState(project)].label} · ${project.automationStats?.runs ?? 0} runs` })}
+              row={(project) => ({ subtitle: `${AUTOMATION_STATES[automationState(project)].label} · ${project.shared ? "Team" : "Private"} · ${project.automationStats?.runs ?? 0} runs` })}
             />
           )}
           {/* Suggestions only help before there is a list; after that they are in Templates. */}
-          {tab === "automations" && !projects.length && canCreate && <AutomationAsk onUse={(template) => void createAutomation(template)} />}
+          {tab === "automations" && tasks && !projects.length && canCreate && <AutomationAsk onUse={(template) => void createAutomation(template)} />}
         </>
       )}
-
-      {share.dialog}
-
 
     </div>
   )

@@ -1,4 +1,4 @@
-import { FieldValue, type DocumentSnapshot, type Firestore } from "firebase-admin/firestore"
+import { FieldValue, type Timestamp, type DocumentSnapshot, type Firestore } from "firebase-admin/firestore"
 
 import { claimAgentJob, createAgentJob, updateAgentJob, type AgentJob } from "@/lib/agent/jobs"
 import { adminServices } from "@/lib/firebase-admin"
@@ -9,6 +9,7 @@ import { markdownToHtml } from "@/lib/markdown"
 import { brandedEmail } from "@/lib/server/email-branding"
 import { CONTENT_COLLECTION, type AutomationScope } from "@/lib/server/automation-laws"
 import { loadSender, postEmail } from "@/lib/server/reminder-runs"
+import { postToTask, TASKS } from "@/lib/server/tasks"
 
 /*
  * Runs Autopilot automations. A run is one Gaia background job: queueAutomationRun
@@ -25,7 +26,8 @@ export function isDue(automation: DocumentSnapshot, now: Date) {
   if (!settings || settings.manual === true) return false
   const start = lastStart(settings, now)?.getTime()
   if (!start) return false
-  const created = automation.createTime?.toMillis() ?? 0
+  // A task moved here from the campaigns keeps its own creation date, so it doesn't miss a day.
+  const created = (automation.get("createdAt") as Timestamp | undefined)?.toMillis?.() ?? automation.createTime?.toMillis() ?? 0
   const activeFrom = Math.max(created, Date.parse(settings.activeFrom || "") || 0)
   const lastRun = Date.parse(automation.get("automationStats.lastRunAt") || "") || 0
   return start >= activeFrom && lastRun < start
@@ -64,11 +66,11 @@ export async function queueAutomationRun(db: Firestore, automation: DocumentSnap
   const settings = project.automation ?? {}
   const instruction = String(project.description || "").trim()
   const companyId = String(project.companyId || "")
-  if (!instruction) throw new Error("This automation has no instruction yet.")
-  if (!companyId) throw new Error("This automation isn't linked to a company.")
-  const ownerUid = settings.notifyUid || String((automation.get("createdBy") as string | undefined) || "")
+  if (!instruction) throw new Error("This task has no instruction yet.")
+  if (!companyId) throw new Error("This task isn't linked to a company.")
+  const ownerUid = String((automation.get("ownerUid") as string | undefined) || "")
   const owner = ownerUid ? await db.collection("users").doc(ownerUid).get() : null
-  if (!owner?.exists || owner.get("role") !== "superadmin") throw new Error("This automation's owner can't run it.")
+  if (!owner?.exists || owner.get("role") !== "superadmin") throw new Error("This task's owner can't run it.")
 
   const at = new Date().toISOString()
   const title = project.title || "Automation"
@@ -84,7 +86,8 @@ export async function queueAutomationRun(db: Firestore, automation: DocumentSnap
       updatedAt: FieldValue.serverTimestamp(),
     })
     transaction.set(runRef, {
-      companyId, projectId: automation.id, title, number: next, trigger,
+      // No companyId: that would let the company's team read a private task's runs.
+      projectId: automation.id, title, number: next, trigger,
       status: waiting ? "waiting" : "running",
       summary: waiting ? "Waiting for your approval to run." : "Running…",
       at, durationMs: 0,
@@ -92,6 +95,7 @@ export async function queueAutomationRun(db: Firestore, automation: DocumentSnap
     return next
   })
   if (waiting) {
+    await postToTask(db, automation.id, `run-${runRef.id}`, `**Run ${number}** is waiting for your approval.`)
     await notify(db, project, "waiting", "Waiting for your approval to run.")
     return null
   }
@@ -126,6 +130,18 @@ export async function queueAutomationRun(db: Firestore, automation: DocumentSnap
   return jobId
 }
 
+/** Why Gaia refused a run, in words. A page of HTML, e.g. from the host's own sign-in, is only named by its status. */
+async function workerError(response: Response) {
+  const body = await response.text().catch(() => "")
+  try {
+    const { error } = JSON.parse(body) as { error?: unknown }
+    if (typeof error === "string" && error) return error.slice(0, 500)
+  } catch {
+    // Not an answer from Gaia itself.
+  }
+  return `Couldn't reach Gaia (error ${response.status}).`
+}
+
 /** Carries out one claimed background job through Gaia, then records how it went. */
 export async function processAgentJob(job: AgentJob, origin: string, secret: string) {
   try {
@@ -134,6 +150,7 @@ export async function processAgentJob(job: AgentJob, origin: string, secret: str
       headers: { "content-type": "application/json", "x-agent-job-id": job.id, "x-agent-job-secret": secret },
       body: JSON.stringify({ messages: job.messages, surface: job.surface, companyContext: job.companyContext }),
     })
+    if (!response.ok) throw new Error(await workerError(response))
     if (!response.body) throw new Error("Agent worker returned no stream.")
     const reader = response.body.getReader()
     const decoder = new TextDecoder()
@@ -144,7 +161,6 @@ export async function processAgentJob(job: AgentJob, origin: string, secret: str
       result += decoder.decode(chunk.value, { stream: true })
       await updateAgentJob(job.id, { status: "running", checkpoint: result.slice(-4000) })
     }
-    if (!response.ok) throw new Error(result.slice(0, 500) || `Agent returned ${response.status}`)
     await updateAgentJob(job.id, { status: "succeeded", result: result.slice(-20000) })
     if (job.automation) await finishAutomationRun(job.automation, { ok: true })
     return "succeeded"
@@ -162,10 +178,11 @@ async function dropIfOff(db: Firestore, jobId: string) {
   const ref = db.collection("agentJobs").doc(jobId)
   const scope = (await ref.get()).get("automation") as AutomationScope | undefined
   if (!scope) return false
-  const automation = await db.collection("projects").doc(scope.projectId).get()
+  const automation = await db.collection(TASKS).doc(scope.projectId).get()
   if (automation.exists && isTurnedOn(automation.data() as Project)) return false
   await ref.set({ status: "cancelled", updatedAt: FieldValue.serverTimestamp() }, { merge: true })
   await db.collection("automationRuns").doc(scope.runId).set({ status: "failed", summary: "Not tried again, because this task is off." }, { merge: true })
+  await postToTask(db, scope.projectId, `run-${scope.runId}`, "The last run didn't finish. It wasn't tried again, because this task is off.")
   return true
 }
 
@@ -197,7 +214,7 @@ export async function finishAutomationRun(scope: AutomationScope, outcome: { ok:
   const { db } = adminServices()
   const runRef = db.collection("automationRuns").doc(scope.runId)
   const run = await runRef.get()
-  const automation = await db.collection("projects").doc(scope.projectId).get()
+  const automation = await db.collection(TASKS).doc(scope.projectId).get()
   if (!run.exists || !automation.exists) return
   const project = { ...(automation.data() as Project), id: automation.id }
   const answer = String(run.get("answer") || "")
@@ -230,16 +247,22 @@ export async function finishAutomationRun(scope: AutomationScope, outcome: { ok:
       durationMs: Math.max(0, Date.now() - (Date.parse(String(run.get("at") || "")) || Date.now())),
     }, { merge: true })
   })
+  const heading = `**Run ${run.get("number")}** (${run.get("trigger") === "manual" ? "started by hand" : "scheduled"})`
+  await postToTask(db, scope.projectId, `run-${scope.runId}`, [
+    failed ? `${heading} failed.\n\n${summary}` : `${heading}: ${summary}`,
+    blocked.length ? `Not allowed, so it was skipped:\n${blocked.map((line) => `- ${line}`).join("\n")}` : "",
+  ].filter(Boolean).join("\n\n"))
   await notify(db, project, status, summary, blocked)
 }
 
 /** Emails whoever looks after the automation, when its settings ask for it. */
 async function notify(db: Firestore, project: Project, status: AutomationRun["status"], summary: string, blocked: string[] = []) {
   const settings = project.automation ?? {}
+  const ownerUid = String((project as { ownerUid?: unknown }).ownerUid || "")
   const wanted = status === "successful" ? settings.notifySuccess === true : settings.notifyFailure !== false
-  if (!wanted || !settings.notifyUid) return
+  if (!wanted || !ownerUid) return
   try {
-    const person = await db.collection("users").doc(settings.notifyUid).get()
+    const person = await db.collection("users").doc(ownerUid).get()
     // VisualCNS only: a client is never emailed about a run.
     if (person.get("role") !== "superadmin") return
     // Their own switch in notification settings covers every task.

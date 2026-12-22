@@ -1,46 +1,41 @@
 "use client"
 
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import { CalendarClock, ChevronDown, CircleCheck, CircleX, Copy, RotateCw } from "lucide-react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { CalendarClock, ChevronDown, CircleCheck, CircleX, Lock, RotateCw, Users } from "lucide-react"
 import { toast } from "sonner"
 
-import { useAuth } from "@/components/auth-provider"
 import { AgentChat } from "@/components/agent/agent-chat"
-import { AgentProvider, useAgent, type AgentAutomationContext } from "@/components/agent/agent-context"
+import { AgentProvider, useAgent, type AgentAutomationContext, type AgentMessage } from "@/components/agent/agent-context"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { AutomationContentPicker, softField, useContentItems } from "@/components/dashboard/automation-content"
-import { AutomationStatus, RunStatus, runDate, useAutomationRuns } from "@/components/dashboard/automation-parts"
+import { AutomationStatus } from "@/components/dashboard/automation-parts"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
 import { contentType, QUESTIONS, summary, type Automation, type NamedItem } from "@/lib/automation-chat"
-import { db } from "@/lib/firebase"
-import { doc, onSnapshot } from "firebase/firestore"
 import { hourLabel, nextRun, scheduleLabel, scheduleTime, WEEKDAYS } from "@/lib/automation-schedule"
-import { AUTOMATION_CONTENT, automationContentType, automationState, isTurnedOn, automationTemplate, RUN_STATUSES, type AutomationRun } from "@/lib/automations"
-import { updateProject, type Project } from "@/lib/projects"
+import { AUTOMATION_CONTENT, automationContentType, automationState, isTurnedOn, automationTemplate } from "@/lib/automations"
+import { getTask, updateTask, type Task, type TaskPatch } from "@/lib/tasks"
 import { cn } from "@/lib/utils"
 
-type DetailTab = "chat" | "details" | "activity"
+type DetailTab = "chat" | "details"
 /** How a change in Settings is told in the chat. */
 type Change = { event?: string; reply?: boolean }
 
 /**
- * An open automation, as two views of the same thing: in Chat, Gaia sets it up
- * by asking what to do, what to work on and when, and Settings shows those
- * answers as fields. A change in either shows up in the other. The run counts
- * sit beside the tabs and open the run history.
+ * An open task: a chat with Gaia, where it is set up and every run reports back,
+ * and Settings, which shows the same setup as fields. A change in either shows
+ * up in the other. The run counts sit beside the tabs.
  */
 export function AutomationDetail(props: {
-  project: Project
+  project: Task
   companyId: string
   canEdit: boolean
   tab: string | null
   onTab: (tab: DetailTab) => void
-  onPatched: (patch: Partial<Project>) => void
+  onPatched: (patch: Partial<Task>) => void
   /** Runs it now, which is also how a waiting run is approved. */
   onApprove: () => void
   running: boolean
@@ -51,17 +46,41 @@ export function AutomationDetail(props: {
   const type = contentType(automation)
   const { items } = useContentItems(companyId, type)
 
-  // Gaia saves to the automation itself, so its changes arrive here.
-  const latest = useRef({ project, onPatched })
-  latest.current = { project, onPatched }
-  useEffect(() => onSnapshot(doc(db, "projects", project.id), (snapshot) => {
-    const data = snapshot.data() as Partial<Project> | undefined
-    if (!data) return
-    const current = latest.current.project
-    if (data.status !== current.status || data.timerStartedAt !== current.timerStartedAt || JSON.stringify(data.automation ?? null) !== JSON.stringify(current.automation ?? null) || (data.description ?? "") !== (current.description ?? "")) {
-      latest.current.onPatched({ status: data.status, timerStartedAt: data.timerStartedAt, automation: data.automation, description: data.description ?? "" })
+  // The saved task and its messages. Looked up again every few seconds, so a run or a teammate shows up.
+  const [messages, setMessages] = useState<AgentMessage[] | null>(null)
+  const latest = useRef({ onPatched, version: 0 })
+  latest.current.onPatched = onPatched
+  const refresh = useCallback(async () => {
+    const version = latest.current.version
+    try {
+      const found = await getTask(project.id)
+      // Something was changed here while this was on its way, so it is already old.
+      if (version !== latest.current.version) return
+      setMessages((current) => current && JSON.stringify(current) === JSON.stringify(found.messages) ? current : found.messages)
+      latest.current.onPatched(found.task)
+    } catch (error) {
+      console.error("Error loading the task:", error)
     }
-  }, (error) => console.error("Error watching the automation:", error)), [project.id])
+  }, [project.id])
+  useEffect(() => {
+    void refresh()
+    const timer = setInterval(() => { if (document.visibilityState === "visible") void refresh() }, 8000)
+    return () => clearInterval(timer)
+  }, [refresh])
+
+  /** Saves a change to the task, showing it at once. */
+  const save = useCallback(async (patch: TaskPatch) => {
+    latest.current.version += 1
+    try {
+      const saved = await updateTask(project.id, patch)
+      latest.current.version += 1
+      latest.current.onPatched(saved)
+    } catch (error) {
+      latest.current.version += 1
+      void refresh()
+      throw error
+    }
+  }, [project.id, refresh])
 
   // What Gaia is told about this automation with every message.
   const automationContext = useMemo<AgentAutomationContext>(() => ({
@@ -73,20 +92,21 @@ export function AutomationDetail(props: {
   }), [project.id, project.title, project.description, project.status, project.timerStartedAt, automation, items, type])
 
   return (
-    <AgentProvider companyContext={{ id: company.id, name: company.name }} automationContext={automationContext}>
-      <DetailBody {...props} automation={automation} items={items} />
+    <AgentProvider
+      companyContext={{ id: company.id, name: company.name }}
+      automationContext={props.canEdit ? automationContext : undefined}
+      taskChat={{ id: project.id, title: project.title, messages, onAnswered: refresh }}
+    >
+      <DetailBody {...props} automation={automation} items={items} save={save} />
     </AgentProvider>
   )
 }
 
-function DetailBody({ project, companyId, canEdit, tab: requestedTab, onTab, onPatched, onApprove, running, automation, items }: Parameters<typeof AutomationDetail>[0] & { automation: Automation; items: NamedItem[] | null }) {
-  const { user } = useAuth()
+function DetailBody({ project, companyId, canEdit, tab: requestedTab, onTab, onApprove, running, automation, items, save }: Parameters<typeof AutomationDetail>[0] & { automation: Automation; items: NamedItem[] | null; save: (patch: TaskPatch) => Promise<void> }) {
   const agent = useAgent()
-  const tab: DetailTab = requestedTab === "activity" ? "activity" : requestedTab === "details" || !canEdit ? "details" : "chat"
-  const tabs: [DetailTab, string][] = canEdit ? [["chat", "Chat"], ["details", "Settings"]] : [["details", "Settings"]]
+  const tab: DetailTab = requestedTab === "details" ? "details" : "chat"
+  const tabs: [DetailTab, string][] = [["chat", "Chat"], ["details", "Settings"]]
   const stats = project.automationStats
-  // A finished run changes the count, which reloads the history.
-  const { runs, failed } = useAutomationRuns(companyId, project.id, stats?.runs)
 
   /** Saves a change made in Settings, and tells the chat. */
   async function apply(next: Automation, change: Change = {}) {
@@ -98,16 +118,10 @@ function DetailBody({ project, companyId, canEdit, tab: requestedTab, onTab, onP
       ...next,
       timeZone: next.timeZone ?? scheduleTime(before).timeZone,
       ...(rescheduled ? { activeFrom: new Date().toISOString() } : {}),
-      // Alerts go to whoever changed it last.
-      ...(user ? { notifyUid: user.uid } : {}),
     }
     if (saved.content && !saved.content.ids) saved.content = { type: saved.content.type }
-    // Firestore refuses empty fields.
-    for (const key of Object.keys(saved) as (keyof Automation)[]) if (saved[key] === undefined) delete saved[key]
-    const patch: Partial<Project> = { automation: saved }
     try {
-      await updateProject(project.id, patch)
-      onPatched(patch)
+      await save({ automation: saved })
       if (change.event) agent.addNotes([
         { role: "user", content: change.event, note: true },
         ...(change.reply ? [{ role: "assistant" as const, content: `Updated. ${summary(saved, items)}` }] : []),
@@ -118,13 +132,22 @@ function DetailBody({ project, companyId, canEdit, tab: requestedTab, onTab, onP
     }
   }
 
+  async function share(shared: boolean) {
+    try {
+      await save({ shared })
+      toast.success(shared ? "Shared with the team" : "Only you can open this now")
+    } catch (error) {
+      console.error("Error sharing the task:", error)
+      toast.error("Sharing could not be changed.")
+    }
+  }
+
   /** Saves the instruction, which is what each run is told to do. */
   async function applyInstruction(text: string) {
     const description = text.trim()
     if (description === (project.description ?? "").trim()) return
     try {
-      await updateProject(project.id, { description })
-      onPatched({ description })
+      await save({ description })
       agent.addNotes([{ role: "user", content: "You changed the instruction in Settings", note: true }])
     } catch (error) {
       console.error("Error saving the instruction:", error)
@@ -139,6 +162,10 @@ function DetailBody({ project, companyId, canEdit, tab: requestedTab, onTab, onP
         <h1 className="min-w-0 text-lg font-semibold tracking-tight text-foreground max-md:hidden">{project.title}</h1>
         <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
           <AutomationStatus project={project} />
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+          {project.shared ? <Users className="size-3.5" aria-hidden="true" /> : <Lock className="size-3.5" aria-hidden="true" />}
+          {project.shared ? "Shared with team" : "Private"}
         </span>
       </div>
       {automationState(project) === "attention" && (
@@ -163,12 +190,10 @@ function DetailBody({ project, companyId, canEdit, tab: requestedTab, onTab, onP
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          onClick={() => onTab("activity")}
-          aria-label={`Run history: ${stats?.runs ?? 0} runs, ${stats?.successful ?? 0} successful, ${stats?.failed ?? 0} failed`}
-          aria-pressed={tab === "activity"}
-          className={cn("-mb-px ml-auto flex items-center gap-4 border-b-2 py-3 text-sm font-semibold tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring", tab === "activity" ? "border-primary" : "border-transparent")}
+        <div
+          role="img"
+          aria-label={`${stats?.runs ?? 0} runs, ${stats?.successful ?? 0} successful, ${stats?.failed ?? 0} failed`}
+          className="ml-auto flex items-center gap-4 py-3 text-sm font-semibold tabular-nums text-foreground"
         >
           {([
             [stats?.runs ?? 0, RotateCw, "text-muted-foreground"],
@@ -180,21 +205,26 @@ function DetailBody({ project, companyId, canEdit, tab: requestedTab, onTab, onP
               {value}
             </span>
           ))}
-        </button>
+        </div>
       </div>
-      {tab === "chat" && <AutomationChat projectId={project.id} instruction={project.description ?? ""} automation={automation} items={items} />}
+      {tab === "chat" && <AutomationChat canEdit={canEdit} instruction={project.description ?? ""} automation={automation} items={items} />}
+      {tab === "details" && project.mine && (
+        <Block title="Sharing">
+          <Option label="Share with the company's team" checked={project.shared} onChange={(shared) => void share(shared)} />
+          <p className="text-muted-foreground">{project.shared ? "Everyone on the team can open this chat and write in it." : "Only you can open this chat."}</p>
+        </Block>
+      )}
       {tab === "details" && (canEdit ? (
         <Settings instruction={project.description ?? ""} automation={automation} companyId={companyId} items={items} apply={apply} applyInstruction={applyInstruction} />
       ) : (
-        <Overview project={project} onTab={onTab} />
+        <Overview project={project} />
       ))}
-      {tab === "activity" && <RunHistory runs={runs} failed={failed} />}
     </div>
   )
 }
 
-/** Gaia, open inside this automation. A new chat starts with Gaia's first question, or with how it is set up. */
-function AutomationChat({ projectId, instruction, automation, items }: { projectId: string; instruction: string; automation: Automation; items: NamedItem[] | null }) {
+/** The task's chat. An empty one opens with a first question, or with how the task is set up. Nothing is sent to Gaia until someone writes. */
+function AutomationChat({ canEdit, instruction, automation, items }: { canEdit: boolean; instruction: string; automation: Automation; items: NamedItem[] | null }) {
   const agent = useAgent()
   const started = useRef(false)
   const frame = useRef<HTMLDivElement>(null)
@@ -223,22 +253,16 @@ function AutomationChat({ projectId, instruction, automation, items }: { project
   }, [])
 
   useEffect(() => {
-    if (started.current || agent.conversationsLoading || agent.sending) return
-    const setupSummary = instruction.trim() && (automation.days || automation.manual)
-      ? `${instruction.trim()}\n\n${summary(automation, items)}`
-      : ""
-    // Resume older chats that contain only the generated setup summary.
-    const summaryOnly = agent.messages.length === 1 && agent.messages[0].role === "assistant" && agent.messages[0].content === setupSummary
-    if (agent.messages.length && !summaryOnly) return
-    // Wait while Gaia reopens this automation's last chat.
-    if (!summaryOnly && agent.conversations.some((chat) => chat.context?.kind === "automation" && chat.context.id === projectId && chat.messages.length)) return
+    if (started.current || !canEdit || agent.conversationsLoading || agent.sending) return
     started.current = true
-    if (instruction.trim()) {
-      agent.send(`Help me set up this task: ${instruction.trim()}\n\n${summary(automation, items)}\n\nCheck the saved setup and available connections. Save any missing configuration you can infer, and explain what happens next or ask for anything required. Keep the scheduled timing unless I ask to run now.`)
-    } else {
-      agent.addNotes([{ role: "assistant", content: QUESTIONS.job }])
-    }
-  }, [agent, projectId, instruction, automation, items])
+    if (agent.messages.length) return
+    agent.addNotes([{
+      role: "assistant",
+      content: instruction.trim()
+        ? `${instruction.trim()}\n\n${summary(automation, items)}\n\nTell me what to change, or press Run now to start.`
+        : QUESTIONS.job,
+    }])
+  }, [agent, canEdit, instruction, automation, items])
 
   return (
     // data-gaia-page drops the page's bottom padding, which is there for the phone's bottom bar.
@@ -269,7 +293,7 @@ function Block({ title, action, children }: { title?: string; action?: ReactNode
   )
 }
 
-function Overview({ project }: { project: Project; onTab: (tab: DetailTab) => void }) {
+function Overview({ project }: { project: Task }) {
   const on = automationState(project) === "active" || automationState(project) === "attention"
   const next = on && !project.automation?.manual ? nextRun(project.automation) : null
   const type = automationContentType(project)
@@ -293,81 +317,6 @@ function Overview({ project }: { project: Project; onTab: (tab: DetailTab) => vo
         </div>
       </Block>
     </div>
-  )
-}
-
-const runName = (run: AutomationRun) => run.event === "status" ? run.summary : `RUN-${String(run.number).padStart(3, "0")}`
-const TRIGGERS: Record<AutomationRun["trigger"], string> = { scheduled: "Scheduled", manual: "Manual" }
-
-function RunHistory({ runs, failed }: { runs: AutomationRun[] | null; failed: boolean }) {
-  const [filter, setFilter] = useState<AutomationRun["status"] | "all">("all")
-  const [openId, setOpenId] = useState<string | null>(null)
-  if (failed) return <p className="py-8 text-center text-sm text-muted-foreground">Couldn&apos;t load activity</p>
-  if (!runs) return <div className="h-24 animate-pulse rounded-lg bg-muted/50" role="status" aria-label="Loading runs" />
-  const shown = filter === "all" ? runs : runs.filter((run) => run.status === filter)
-
-  function copyCsv() {
-    const cell = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`
-    const lines = [["Run", "Date", "Trigger", "Status", "Seconds", "Count", "Result"], ...shown.map((run) => [runName(run), run.at, TRIGGERS[run.trigger], RUN_STATUSES[run.status].label, (run.durationMs / 1000).toFixed(1), run.count ?? "", run.summary])]
-    navigator.clipboard.writeText(lines.map((line) => line.map(cell).join(",")).join("\n"))
-      .then(() => toast.success("CSV copied"), () => toast.error("Couldn't copy the CSV."))
-  }
-
-  return (
-    <section aria-label="Run history" className="space-y-3">
-      <div className="flex items-center gap-2">
-        <Select value={filter} onValueChange={(value) => setFilter(value as AutomationRun["status"] | "all")}>
-          <SelectTrigger className="min-w-0 flex-1" aria-label="Status"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All runs</SelectItem>
-            {Object.entries(RUN_STATUSES).map(([key, status]) => <SelectItem key={key} value={key}>{status.label}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Button type="button" variant="outline" onClick={copyCsv} disabled={!shown.length}><Copy className="size-4" aria-hidden="true" />Copy CSV</Button>
-      </div>
-      {!shown.length ? <p className="py-8 text-center text-sm text-muted-foreground">{runs.length ? "No matching runs" : "No runs yet"}</p> : (
-        <Table className="text-sm">
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead>Run</TableHead><TableHead className="max-sm:hidden">Trigger</TableHead><TableHead>Status</TableHead><TableHead className="max-sm:hidden">Duration</TableHead><TableHead className="w-10"><span className="sr-only">Details</span></TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {shown.map((run) => {
-              const open = openId === run.id
-              return (
-                <Fragment key={run.id}>
-                  <TableRow>
-                    <TableCell><p className="font-medium text-foreground">{runName(run)}</p><p className="text-muted-foreground">{runDate(run.at)}</p></TableCell>
-                    <TableCell className="max-sm:hidden">{TRIGGERS[run.trigger]}</TableCell>
-                    <TableCell><RunStatus run={run} /></TableCell>
-                    <TableCell className="tabular-nums max-sm:hidden">{run.durationMs < 1000 ? "Under 1s" : `${Math.round(run.durationMs / 1000)}s`}</TableCell>
-                    <TableCell>
-                      <Button type="button" variant="ghost" size="icon" aria-expanded={open} aria-label={`Details of ${runName(run)}`} onClick={() => setOpenId(open ? null : run.id)}>
-                        <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} aria-hidden="true" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                  {open && (
-                    <TableRow className="hover:bg-transparent">
-                      <TableCell colSpan={5} className="space-y-3 whitespace-normal text-muted-foreground">
-                        <p className="whitespace-pre-wrap">{run.summary}</p>
-                        {Boolean(run.actions?.length) && (
-                          <div><p className="font-medium text-foreground">What it did</p><ul className="mt-1 list-disc pl-5">{run.actions?.map((line, index) => <li key={index}>{line}</li>)}</ul></div>
-                        )}
-                        {Boolean(run.blocked?.length) && (
-                          <div><p className="font-medium text-foreground">Stopped by the laws</p><ul className="mt-1 list-disc pl-5">{run.blocked?.map((line, index) => <li key={index}>{line}</li>)}</ul></div>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </Fragment>
-              )
-            })}
-          </TableBody>
-        </Table>
-      )}
-    </section>
   )
 }
 

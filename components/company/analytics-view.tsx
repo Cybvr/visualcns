@@ -29,10 +29,6 @@ const contentChartConfig = {
   posts: { label: "Posts", color: "var(--chart-1)" },
 } satisfies ChartConfig
 
-const campaignChartConfig = {
-  posts: { label: "Posts", color: "var(--chart-1)" },
-} satisfies ChartConfig
-
 const billingChartConfig = {
   collected: { label: "Collected", color: "var(--chart-1)" },
   outstanding: { label: "Outstanding", color: "var(--destructive)" },
@@ -108,7 +104,7 @@ export function AnalyticsSkeleton({ scope }: { scope: "company" | "campaign" }) 
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        {Array.from({ length: scope === "company" ? 3 : 2 }, (_, index) => {
+        {Array.from({ length: 2 }, (_, index) => {
           return (
             <section key={index} className="rounded-2xl border border-border p-5 sm:p-6 xl:col-span-2">
               <Skeleton className="h-5 w-36" />
@@ -126,12 +122,10 @@ export function AnalyticsSkeleton({ scope }: { scope: "company" | "campaign" }) 
 export function AnalyticsView({
   scope,
   content,
-  campaigns = [],
   invoices = [],
 }: {
   scope: AnalyticsScope
   content: CampaignCreative[]
-  campaigns?: Array<{ id: string; title: string }>
   invoices?: Invoice[]
 }) {
   const [query, setQuery] = useState("")
@@ -188,34 +182,14 @@ export function AnalyticsView({
     posts: scopedContent.filter((post) => creativeStatus(post) === status).length,
   }))
 
-  const campaignData = campaigns
-    .map((campaign) => {
-      const titleMatches = !term || campaign.title.toLowerCase().includes(term)
-      const campaignContent = (titleMatches ? allScopedContent : scopedContent).filter((post) => post.projectId === campaign.id)
-      return {
-        campaign: campaign.title,
-        posts: campaignContent.length,
-        visible: !term || titleMatches || campaignContent.length > 0,
-      }
-    })
-    .filter((campaign) => campaign.visible && campaign.posts > 0)
-    .sort((a, b) => b.posts - a.posts)
-    .slice(0, 8)
-
-  const billingScope = isCompany
-    ? campaigns
+  const billingCampaigns = isCompany
+    ? [{ id: "__all__", title: "All invoices" }]
     : [{ id: scope.campaignId, title: "This campaign" }]
-  const campaignIds = new Set(campaigns.map((campaign) => campaign.id))
-  const billingCampaigns = isCompany && allScopedInvoices.some((invoice) => !invoice.projectId || !campaignIds.has(invoice.projectId))
-    ? [...billingScope, { id: "__other__", title: "Other invoices" }]
-    : billingScope
   const billingData = billingCampaigns
     .flatMap((campaign) => {
       const titleMatches = !term || campaign.title.toLowerCase().includes(term)
       const source = titleMatches ? allScopedInvoices : scopedInvoices
-      const campaignInvoices = source.filter((invoice) => campaign.id === "__other__"
-        ? !invoice.projectId || !campaignIds.has(invoice.projectId)
-        : invoice.projectId === campaign.id)
+      const campaignInvoices = source.filter((invoice) => campaign.id === "__all__" || invoice.projectId === campaign.id)
       const currencies = [...new Set(campaignInvoices.map((invoice) => invoice.currency || "NGN"))]
       return currencies.map((currency) => {
         const currencyInvoices = campaignInvoices.filter((invoice) => (invoice.currency || "NGN") === currency)
@@ -240,7 +214,6 @@ export function AnalyticsView({
   ]
   const hasContentOutsideRange = scopeContent.length > 0 && allScopedContent.length === 0
   const hasInvoicesOutsideRange = scopeInvoices.length > 0 && allScopedInvoices.length === 0
-  const hasActivityOutsideRange = scopeContent.length > 0 && allScopedContent.length === 0
 
   const filters = (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -279,42 +252,10 @@ export function AnalyticsView({
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        {isCompany && (
-          <section className="rounded-2xl border border-border p-5 sm:p-6 xl:col-span-2">
-          <SectionHeader as="h3" title="Campaign activity" />
-            {campaignData.length === 0 ? (
-              <EmptyChart>{term && allScopedContent.length ? "No campaign activity matches your search." : hasActivityOutsideRange ? "No campaign activity in this period." : "Add campaigns to compare activity."}</EmptyChart>
-            ) : (
-              <ChartContainer
-                id={`${scopeId}-campaign-activity`}
-                config={campaignChartConfig}
-                className="mt-6 min-h-60 w-full"
-                style={{ height: Math.max(240, campaignData.length * 48) }}
-              >
-                <BarChart accessibilityLayer data={campaignData} layout="vertical" margin={{ left: 4, right: 24 }}>
-                  <CartesianGrid horizontal={false} />
-                  <XAxis type="number" hide allowDecimals={false} />
-                  <YAxis
-                    dataKey="campaign"
-                    type="category"
-                    tickLine={false}
-                    axisLine={false}
-                    width={116}
-                    tickFormatter={(value: string) => value.length > 18 ? `${value.slice(0, 17)}…` : value}
-                  />
-                  <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
-                  <ChartLegend content={<ChartLegendContent />} />
-                  <Bar dataKey="posts" fill="var(--color-posts)" radius={[0, 6, 6, 0]} />
-                </BarChart>
-              </ChartContainer>
-            )}
-          </section>
-        )}
-
         <section className="rounded-2xl border border-border p-5 sm:p-6 xl:col-span-2">
           <SectionHeader as="h3" title="Content pipeline" />
           <p className="mt-1 text-sm text-muted-foreground">
-            {isCompany ? "How campaign posts are moving through review." : "How this campaign's posts are moving through review."}
+            {isCompany ? "How posts are moving through review." : "How this campaign's posts are moving through review."}
           </p>
           {scopedContent.length === 0 ? (
             <EmptyChart>{term && allScopedContent.length ? "No content matches your search." : hasContentOutsideRange ? "No content in this period." : "Add content to see its review progress."}</EmptyChart>
@@ -334,8 +275,8 @@ export function AnalyticsView({
         </section>
 
         <section className="rounded-2xl border border-border p-5 sm:p-6 xl:col-span-2">
-          <SectionHeader as="h3" title="Billing by campaign" />
-          <p className="mt-1 text-sm text-muted-foreground">Invoice value by campaign and status.</p>
+          <SectionHeader as="h3" title={isCompany ? "Billing" : "Billing by campaign"} />
+          <p className="mt-1 text-sm text-muted-foreground">{isCompany ? "Invoice value by status." : "Invoice value by campaign and status."}</p>
           {billingData.length === 0 ? (
             <EmptyChart>{term && allScopedInvoices.length ? "No invoices match your search." : hasInvoicesOutsideRange ? "No invoices in this period." : "No invoices yet."}</EmptyChart>
           ) : (

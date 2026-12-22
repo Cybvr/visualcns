@@ -264,7 +264,7 @@ function SidebarAccount({ header = false }: { header?: boolean }) {
  * card on the tinted background and the page header inside the card.
  */
 export function CompanyProfileShell({ children }: { children: ReactNode }) {
-  const { company, sections, section, sectionHref, projects, invoices, contracts, documents, sectionCount } = useCompanyPage()
+  const { company, sections, section, sectionHref, tasks, invoices, contracts, documents, sectionCount } = useCompanyPage()
   const { hidePageTitle, recordTitle } = usePageHeaderOverride()
   const { user } = useAuth()
   const pathname = usePathname()
@@ -308,12 +308,13 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   const reportParent = reportDetail ? pathname.slice(0, pathname.lastIndexOf("/")) + (searchParams.size ? "?" + searchParams.toString() : "") : sectionHref("analytics")
   const reportParentLabel = reportDetail ? "Reports" : "Analytics"
   const pageLabel = inReports ? (reportDetail ? "Report" : "Reports") : isSettingsPage ? settingsPageLabel : isCheckoutPage ? "Checkout" : isPricingPage ? "Pricing" : isCartPage ? "Cart" : isBrandKitPage ? "Brand Kit" : sectionLabel
-  const activity = useMemo(() => buildActivity({ projects, invoices, contracts, documents }, 20), [projects, invoices, contracts, documents])
+  const activity = useMemo(() => buildActivity({ invoices, contracts, documents }, 20), [invoices, contracts, documents])
   const activityHref = useCallback((item: ActivityItem) => {
     if (item.kind === "project") return sectionHref("projects")
     if (item.kind === "file") return undefined
     return sectionHref("documents", { doc: `${item.kind}:${item.refId}` })
   }, [sectionHref])
+  const openTasks = (tasks ?? []).filter((task) => !task.isArchived)
   const overdueInvoiceCount = invoices.filter((invoice) => invoiceIsOverdue(invoice)).length
 
   type SectionItem = (typeof sections)[number]
@@ -333,10 +334,10 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   type SiblingPage = { key: string; label: string; href: string; icon?: ComponentType<{ className?: string }>; active: boolean }
   const siblingPages: SiblingPage[] = (() => {
     if (section === "projects") {
-      const recent = [...projects].sort((a, b) => (tsToMillis(b.updatedAt) || tsToMillis(b.createdAt)) - (tsToMillis(a.updatedAt) || tsToMillis(a.createdAt))).slice(0, 8)
+      const recent = [...openTasks].sort((a, b) => (tsToMillis(b.updatedAt) || tsToMillis(b.createdAt)) - (tsToMillis(a.updatedAt) || tsToMillis(a.createdAt))).slice(0, 8)
       return [
-        { key: "all", label: "All automations", href: sectionHref("projects"), icon: SchedulesMark, active: !openCampaignId },
-        ...recent.map((project) => ({ key: project.id, label: project.title || "Untitled automation", href: sectionHref("projects", { automation: project.id }), active: openCampaignId === project.id })),
+        { key: "all", label: "All tasks", href: sectionHref("projects"), icon: SchedulesMark, active: !openCampaignId },
+        ...recent.map((project) => ({ key: project.id, label: project.title || "Untitled task", href: sectionHref("projects", { automation: project.id }), active: openCampaignId === project.id })),
       ]
     }
     if (section === "email") {
@@ -402,10 +403,10 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
     const isActive = onPage && section === item.key
     // Campaigns opens to the latest campaigns, rather than an open campaign taking over the sidebar.
     if (item.key === "projects") {
-      const recent = [...projects].sort((a, b) => (tsToMillis(b.updatedAt) || tsToMillis(b.createdAt)) - (tsToMillis(a.updatedAt) || tsToMillis(a.createdAt))).slice(0, 8)
+      const recent = [...openTasks].sort((a, b) => (tsToMillis(b.updatedAt) || tsToMillis(b.createdAt)) - (tsToMillis(a.updatedAt) || tsToMillis(a.createdAt))).slice(0, 8)
       const campaigns: MenuGroupItem[] = [
-        { key: "all", label: "All", href: sectionHref("projects"), count: projects.length },
-        ...recent.map((project): MenuGroupItem => ({ key: project.id, label: project.title || "Untitled automation", href: sectionHref("projects", { automation: project.id }), running: automationState(project) === "active" })),
+        { key: "all", label: "All", href: sectionHref("projects"), count: openTasks.length },
+        ...recent.map((project): MenuGroupItem => ({ key: project.id, label: project.title || "Untitled task", href: sectionHref("projects", { automation: project.id }), running: automationState(project) === "active" })),
       ]
       return <MenuGroup key="projects" icon={SchedulesMark} label="Tasks" items={campaigns} active={onPage && section === "projects" ? openCampaignId || "all" : null} />
     }
@@ -457,7 +458,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
             <span className="sidebar-nav-label">{item.label}</span>
             {item.key === "projects" && (
               <span className="ml-auto inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-semibold tabular-nums text-primary-foreground group-data-[collapsible=icon]:hidden">
-                {projects.length}
+                {openTasks.length}
               </span>
             )}
             {item.key === "billings" && overdueInvoiceCount > 0 && (

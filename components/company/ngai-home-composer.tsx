@@ -30,7 +30,7 @@ const HOME_PROMPTS = [
  * sent, so Gaia answers straight away. Recents opens the panel on its Conversations.
  */
 export function GaiaHomeComposer() {
-  const { projects, invoices, sections, sectionHref } = useCompanyPage()
+  const { tasks, invoices, sections, sectionHref } = useCompanyPage()
   const gaia = useCompanyGaia()
   const history = useGaiaHistory()
   const [text, setText] = useState("")
@@ -72,8 +72,8 @@ export function GaiaHomeComposer() {
   const part = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"
   const dateLabel = new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day: "numeric" }).format(today)
 
-  // What needs doing: the automations on the Autopilot page, newest first, and unpaid invoices (overdue first).
-  const automations = [...projects].sort((a, b) => (tsToMillis(b.updatedAt) || tsToMillis(b.createdAt)) - (tsToMillis(a.updatedAt) || tsToMillis(a.createdAt)))
+  // What needs doing: the tasks, newest first, and unpaid invoices (overdue first).
+  const automations = (tasks ?? []).filter((task) => !task.isArchived).sort((a, b) => (tsToMillis(b.updatedAt) || tsToMillis(b.createdAt)) - (tsToMillis(a.updatedAt) || tsToMillis(a.createdAt)))
   const openInvoices = invoices
     .filter(invoiceIsOpen)
     .sort((a, b) => Number(invoiceIsOverdue(b)) - Number(invoiceIsOverdue(a)))
@@ -93,7 +93,7 @@ export function GaiaHomeComposer() {
               <HomeActionRow
                 key={project.id}
                 href={sectionHref("projects", { automation: project.id })}
-                title={project.title || "Untitled automation"}
+                title={project.title || "Untitled task"}
                 detail={project.description || undefined}
               />
             ))}

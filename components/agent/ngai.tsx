@@ -37,7 +37,6 @@ export type GaiaLayout = "page" | "panel"
 const STARTING_OPTIONS: Record<Exclude<GaiaScope["kind"], "app">, string[]> = {
   company: [
     "What's waiting on me?",
-    "How are my campaigns going?",
     "Show me my outstanding invoices",
     "What is VisualCNS Pass?",
   ],
@@ -303,16 +302,6 @@ export function GaiaConversation({ layout, startingOptions, onOpenArtifact, acti
     }
   }, [messages, sending, openInPlace, onOpenArtifact, activeArtifactId])
 
-  // On a company page, any of its campaigns can be picked with @.
-  const campaignMentions = useMemo(() => page ? [...page.projects]
-    .sort((a, b) => a.title.localeCompare(b.title))
-    .map((campaign) => ({
-      type: "campaign" as const,
-      id: campaign.id,
-      label: campaign.title || "Untitled campaign",
-      companyId: campaign.companyId || page.company.id,
-    })) : undefined, [page])
-
   return (
     <>
     {/* A chat started beside a document or invoice, reopened here, shows that item as a card to go back to it. */}
@@ -333,7 +322,6 @@ export function GaiaConversation({ layout, startingOptions, onOpenArtifact, acti
       onSelectConversation={selectConversation}
       onNewChat={startNewChat}
       startingOptions={startingOptions}
-      campaignMentions={campaignMentions}
       onOpenArtifact={openItem}
       activeArtifactId={activeArtifactId}
       compact={layout === "panel"}

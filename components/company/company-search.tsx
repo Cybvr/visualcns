@@ -11,7 +11,7 @@ import { GlobalSearchDialog, SearchTrigger, useSearchHotkey, type SearchResult }
  * the company, so opening it costs no extra reads.
  */
 export function useCompanySearch({ hotkey = true }: { hotkey?: boolean } = {}) {
-  const { company, sections, sectionHref, projects, invoices, contracts, documents } = useCompanyPage()
+  const { company, sections, sectionHref, tasks, invoices, contracts, documents } = useCompanyPage()
   const [open, setOpen] = useState(false)
   const openSearch = useCallback(() => setOpen(true), [])
   useSearchHotkey(openSearch, hotkey)
@@ -23,13 +23,12 @@ export function useCompanySearch({ hotkey = true }: { hotkey?: boolean } = {}) {
       label: section.label,
       href: sectionHref(section.key),
     }))
-    const campaigns: SearchResult[] = projects.map((project) => ({
-      id: `campaign-${project.id}`,
+    const taskResults: SearchResult[] = (tasks ?? []).map((task) => ({
+      id: `task-${task.id}`,
       group: "Tasks",
-      label: project.title,
-      sublabel: project.client || undefined,
-      href: sectionHref("projects", { automation: project.id }),
-      keywords: [project.service, project.summary].filter(Boolean).join(" "),
+      label: task.title,
+      href: sectionHref("projects", { automation: task.id }),
+      keywords: task.description,
     }))
     const documentResults: SearchResult[] = documents.map((document) => ({
       id: `document-${document.id}`,
@@ -52,8 +51,8 @@ export function useCompanySearch({ hotkey = true }: { hotkey?: boolean } = {}) {
       sublabel: contract.status,
       href: sectionHref("documents", { doc: `contract:${contract.id}` }),
     }))
-    return [...pages, ...campaigns, ...documentResults, ...invoiceResults, ...contractResults]
-  }, [sections, sectionHref, projects, documents, invoices, contracts])
+    return [...pages, ...taskResults, ...documentResults, ...invoiceResults, ...contractResults]
+  }, [sections, sectionHref, tasks, documents, invoices, contracts])
 
   return { open, setOpen, openSearch, results, company }
 }

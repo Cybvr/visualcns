@@ -48,7 +48,7 @@ function usePhone() {
 export type { CompanyPageAdmin, CompanyPageCompany, CompanyPagePerson } from "@/components/company/company-page-context"
 
 function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean; onBack?: () => void }) {
-  const { company, people, admin, sections, section, sectionHref, projects, updateParams } = useCompanyPage()
+  const { company, people, admin, sections, section, sectionHref, tasks, updateParams } = useCompanyPage()
   const searchParams = useSearchParams()
 
   // On phones an open campaign takes the whole pane: the client's tabs hide and the
@@ -56,14 +56,14 @@ function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean
   // shows the company's name, with Back to the companies list.
   const phone = usePhone()
   const campaignId = section === "projects" ? searchParams.get("automation") ?? searchParams.get("campaign") : null
-  const campaignTitle = campaignId ? projects.find((project) => project.id === campaignId)?.title : undefined
+  const campaignTitle = campaignId ? tasks?.find((task) => task.id === campaignId)?.title : undefined
   const campaignOpen = Boolean(campaignTitle)
   const latest = useRef({ updateParams, onBack })
   latest.current = { updateParams, onBack }
   const headerTitle = phone ? (campaignTitle ?? null) : null
   const headerBack = useMemo(() => {
     if (!phone) return null
-    if (campaignOpen) return { label: "Back to automations", onClick: () => latest.current.updateParams({ automation: null, campaign: null, view: null, task: null }) }
+    if (campaignOpen) return { label: "Back to tasks", onClick: () => latest.current.updateParams({ automation: null, campaign: null, view: null, task: null }) }
     return onBack ? { label: "Back to companies", onClick: () => latest.current.onBack?.() } : null
   }, [phone, campaignOpen, onBack])
   usePageHeaderTitle(useMemo(() => headerTitle

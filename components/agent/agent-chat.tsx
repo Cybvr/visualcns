@@ -28,6 +28,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Textarea } from "@/components/ui/textarea"
+import { useAuth } from "@/components/auth-provider"
 import { cn } from "@/lib/utils"
 
 import "./agent-chat.css"
@@ -591,6 +592,7 @@ export function AgentChat({
   const [attachError, setAttachError] = useState("")
   const [dragging, setDragging] = useState(false)
   const [selectedMentions, setSelectedMentions] = useState<AgentMention[]>([])
+  const { user } = useAuth()
   const [mentionTrigger, setMentionTrigger] = useState<MentionTrigger | null>(null)
   const [activeMentionIndex, setActiveMentionIndex] = useState(0)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -1028,8 +1030,11 @@ export function AgentChat({
           ) : (
             <div
               key={message.id}
-              className={cn("flex w-full", message.role === "user" ? "justify-end" : "items-start")}
+              className={cn("flex w-full", message.role === "user" ? "flex-col items-end" : "items-start")}
             >
+              {message.role === "user" && message.author && message.author.uid !== user?.uid && (
+                <p className="mb-1 px-2 text-xs text-muted-foreground">{message.author.name}</p>
+              )}
               {message.role === "assistant" && !message.content ? (
                 message.steps?.length ? (
                   <AgentSteps steps={message.steps} live />

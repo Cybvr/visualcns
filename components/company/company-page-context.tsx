@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { Bell, FolderOpen, House } from "lucide-react"
 
@@ -14,6 +14,7 @@ import type { Contract, Invoice } from "@/lib/billing"
 import type { CompanyDocument } from "@/lib/company-documents"
 import type { CompanyLink, PublicTeamMember } from "@/lib/organizations"
 import type { Project } from "@/lib/projects"
+import { getTasks, type Task } from "@/lib/tasks"
 import type { AppUser } from "@/lib/users"
 import { worksAt } from "@/lib/company-membership"
 
@@ -96,6 +97,9 @@ export interface CompanyPageData {
 export type CompanySectionMode = "routes" | "tabs"
 
 interface CompanyPageValue extends CompanyPageData {
+  /** The tasks this person can open: their own and the ones shared with the team. Null while loading. */
+  tasks: Task[] | null
+  reloadTasks: () => Promise<void>
   documents: CompanyDocument[]
   emptyProjectsLabel: string
   isAdmin: boolean
@@ -157,7 +161,7 @@ export function CompanyPageProvider({
   const searchParams = useSearchParams()
   const isAdmin = Boolean(admin)
 
-  const { appUser, isImpersonating } = useAuth()
+  const { user, appUser, isImpersonating } = useAuth()
   const canSeeVisitors = isAdmin
     || appUser?.role === "superadmin"
     || worksAt(appUser, company.id)
@@ -299,11 +303,35 @@ export function CompanyPageProvider({
     else router.push(href, { scroll: false })
   }
 
+  const [loadedTasks, setLoadedTasks] = useState<{ key: string; tasks: Task[] } | null>(null)
+  const tasksKey = user && canSeeVisitors ? `${user.uid}:${company.id}` : ""
+  const tasksKeyRef = useRef(tasksKey)
+  tasksKeyRef.current = tasksKey
+  const reloadTasks = useCallback(async () => {
+    if (!tasksKey) return
+    const tasks = await getTasks(company.id)
+    if (tasksKeyRef.current === tasksKey) setLoadedTasks({ key: tasksKey, tasks })
+  }, [tasksKey, company.id])
+  useEffect(() => {
+    void reloadTasks().catch((error) => {
+      console.error("Couldn't load tasks", error)
+      if (tasksKeyRef.current === tasksKey) setLoadedTasks((current) => current?.key === tasksKey ? current : { key: tasksKey, tasks: [] })
+    })
+  }, [reloadTasks, tasksKey])
+  // Looking at the page as a client shows what that client sees: shared tasks only.
+  const tasks = useMemo(() => {
+    if (!tasksKey) return []
+    if (loadedTasks?.key !== tasksKey) return null
+    return isImpersonating ? loadedTasks.tasks.filter((task) => task.shared) : loadedTasks.tasks
+  }, [tasksKey, loadedTasks, isImpersonating])
+
   const [recordOpen, setRecordOpen] = useState(false)
   const [sectionCount, setSectionCount] = useState<number | null>(null)
 
   const value: CompanyPageValue = {
     ...data,
+    tasks,
+    reloadTasks,
     documents: data.documents ?? [],
     emptyProjectsLabel: data.emptyProjectsLabel ?? "No automations yet.",
     isAdmin,

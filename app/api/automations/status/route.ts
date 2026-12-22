@@ -1,40 +1,32 @@
+import { FieldValue } from "firebase-admin/firestore"
 import { NextResponse, type NextRequest } from "next/server"
-import { adminServices } from "@/lib/firebase-admin"
 
+import { adminServices } from "@/lib/firebase-admin"
+import { canManageTask, postToTask, taskViewer, TASKS } from "@/lib/server/tasks"
+
+/** Turns a task on, pauses it or stops it. This is the only way one starts running by itself, besides asking Gaia to. */
 export async function POST(request: NextRequest) {
-  const { auth, db } = adminServices()
-  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "")
-  const user = token ? await auth.verifyIdToken(token).catch(() => null) : null
-  if (!user || (await db.collection("users").doc(user.uid).get()).get("role") !== "superadmin") {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 403 })
-  }
+  const viewer = await taskViewer(request)
   const body = await request.json().catch(() => ({}))
-  if (typeof body.projectId !== "string" || body.projectId.includes("/") || !["in-progress", "on-hold", "done"].includes(body.status)) {
-    return NextResponse.json({ error: "Invalid automation." }, { status: 400 })
+  if (typeof body.projectId !== "string" || !body.projectId || body.projectId.includes("/") || !["in-progress", "on-hold", "done"].includes(body.status)) {
+    return NextResponse.json({ error: "Invalid task." }, { status: 400 })
   }
-  const ref = db.collection("projects").doc(body.projectId)
-  await db.runTransaction(async (transaction) => {
-    const project = await transaction.get(ref)
-    if (!project.exists) throw new Error("Automation not found.")
-    const automation = project.get("automation")
-    const on = body.status === "in-progress"
-    // A campaign can be in progress without its task ever having been turned on.
-    if (project.get("status") === body.status && (automation?.enabled === true) === on) return
-    const at = new Date().toISOString()
+  const { db } = adminServices()
+  const ref = db.collection(TASKS).doc(body.projectId)
+  if (!viewer || !canManageTask(await ref.get(), viewer)) return NextResponse.json({ error: "Unauthorized." }, { status: 403 })
+  const on = body.status === "in-progress"
+  const changed = await db.runTransaction(async (transaction) => {
+    const task = await transaction.get(ref)
+    if (!task.exists) return false
+    if (task.get("status") === body.status && (task.get("automation.enabled") === true) === on) return false
     transaction.update(ref, {
       status: body.status,
-      ...(body.status !== "in-progress" ? { timerStartedAt: null } : {}),
-      ...(on
-        ? { automation: { ...automation, notifyUid: automation?.notifyUid || user.uid, enabled: true, activeFrom: at } }
-        : automation ? { automation: { ...automation, enabled: false } } : {}),
+      "automation.enabled": on,
+      ...(on ? { "automation.activeFrom": new Date().toISOString() } : {}),
+      updatedAt: FieldValue.serverTimestamp(),
     })
-    transaction.set(db.collection("automationRuns").doc(), {
-      companyId: project.get("companyId"), projectId: ref.id,
-      title: project.get("title"), number: 0, trigger: "manual",
-      status: "successful", event: "status",
-      summary: body.status === "in-progress" ? "Automation turned on." : body.status === "done" ? "Automation stopped." : "Automation paused.",
-      at, durationMs: 0,
-    })
+    return true
   })
+  if (changed) await postToTask(db, ref.id, `status-${Date.now()}`, on ? "Turned on." : body.status === "done" ? "Stopped." : "Paused.", true)
   return NextResponse.json({ ok: true })
 }

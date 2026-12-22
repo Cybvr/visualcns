@@ -89,6 +89,12 @@ export const AUTOMATION_TEMPLATES: AutomationTemplate[] = [
     instruction: "Write a short summary of the week: projects, invoices, leads and anything that needs me. Save it as a document." },
 ]
 
+/** Kinds of content that are campaigns, which the app no longer shows. Tasks already set to them keep working. */
+const HIDDEN_CONTENT: AutomationContentType[] = ["campaigns", "projects"]
+export const isOfferedContent = (type: AutomationContentType) => !HIDDEN_CONTENT.includes(type)
+/** The templates people can pick from. */
+export const OFFERED_TEMPLATES = AUTOMATION_TEMPLATES.filter((template) => isOfferedContent(template.content))
+
 export function automationTemplate(project: Pick<Project, "automation">) {
   return AUTOMATION_TEMPLATES.find((template) => template.key === project.automation?.template)
 }

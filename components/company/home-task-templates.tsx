@@ -1,10 +1,10 @@
 "use client"
 
 import { HomeActionCard, HomeActionRow, HomeViewAll } from "@/components/company/home-action-card"
-import { AUTOMATION_TEMPLATES } from "@/lib/automations"
+import { OFFERED_TEMPLATES } from "@/lib/automations"
 import { useCompanyPage } from "@/components/company/company-page-context"
 
-const templates = AUTOMATION_TEMPLATES.filter((template) => template.homeAction)
+const templates = OFFERED_TEMPLATES.filter((template) => template.homeAction)
 
 export function HomeTaskTemplates() {
   const { sectionHref, sections, admin } = useCompanyPage()

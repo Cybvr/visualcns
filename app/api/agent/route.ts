@@ -13,6 +13,7 @@ import { appendAgentEvent, finishAgentRun, inferAgentOutcome, recordAdoptionEven
 import { createAgentJob, getAgentJob } from "@/lib/agent/jobs"
 import { getApprovedAgentMemories, proposeAgentMemory } from "@/lib/agent/memory"
 import { worksAt } from "@/lib/company-membership"
+import { canOpenTask, TASKS } from "@/lib/server/tasks"
 import { checkTool, lawsText, AUTOMATION_TOOL_NAMES, type AutomationScope } from "@/lib/server/automation-laws"
 
 export const runtime = "nodejs"
@@ -1202,11 +1203,11 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
 
   if (name === "update_automation") {
     const projectId = requireText(args, "projectId")
-    const ref = db.collection("projects").doc(projectId)
+    const ref = db.collection(TASKS).doc(projectId)
     const snapshot = await ref.get()
-    if (!snapshot.exists) throw new Error("That automation no longer exists.")
+    if (!canOpenTask(snapshot, { uid, data: userData, superadmin: isAdmin })) throw new Error("That task no longer exists.")
     const project = snapshot.data() ?? {}
-    if (!isAdmin && !worksAt(userData, String(project.companyId || ""))) throw new Error("You can't change this automation.")
+    if (!isAdmin) throw new Error("Only VisualCNS can change this task's settings.")
     const automation: Record<string, unknown> = { ...(project.automation ?? {}) }
     const before = JSON.stringify([automation.days, automation.hour, automation.manual])
     const savedType = (automation.content as { type?: string } | undefined)?.type
@@ -1223,7 +1224,7 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     if (typeof args.manual === "boolean") automation.manual = args.manual
     // A new time waits for the next start time; alerts go to whoever changed it last.
     if (JSON.stringify([automation.days, automation.hour, automation.manual]) !== before) automation.activeFrom = new Date().toISOString()
-    automation.notifyUid = uid
+    automation.notifyUid = String(project.ownerUid || uid)
     const instructions = typeof args.instructions === "string" ? args.instructions.trim().slice(0, 2000) : ""
     if (typeof args.enabled === "boolean" && !isAdmin) throw new Error("Only an administrator can turn this task on or pause it.")
     if (args.enabled === true && !(instructions || String(project.description || "").trim())) throw new Error("Add an instruction before turning this task on.")
@@ -1614,7 +1615,7 @@ export async function POST(request: Request) {
     const clean = (value: unknown, max: number) => typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : ""
     // Open inside an automation: Gaia sets it up by asking, and saves each answer.
     const automationInstruction = automationId
-      ? `${invoiceInstruction}\n\nThis chat is open inside the automation "${clean(automation?.title, 200) || "Untitled automation"}" (projectId ${automationId}). An automation is routine work you carry out on your own, on a schedule or when the person presses Run. It has three settings: what to do (an instruction in plain words), what it works on (a content type, all items or selected ones) and when it runs. Set it up by asking one question at a time, in this order, skipping any that are already answered: "What should this automation do?", "What content should it use?", "How often should it run?". Keep every message to one or two short sentences. Save each answer with update_automation as soon as you have it. Content types: leads, customers, campaigns, products, projects, invoices, audiences, everything. The current setup includes the saved status. Saving settings does not enable a task. When the person requests a scheduled task, enable it with update_automation enabled=true once its settings are complete. Only claim it is enabled after the tool confirms enabled=true. If paused, stopped or not started, say so plainly. Never say it is running unless an actual run is in progress. Once all three are set, reply "Set up." and then one sentence saying when it runs, what it does and what it works on. Afterwards, change whatever the person asks with update_automation and reply "Updated." and one sentence saying what it now does. When a run will need something the app can't do, such as sending, paying, publishing or anything outside the app, say so plainly: runs only make drafts and changes inside the app. A user message that starts with "Settings change:" is a change they already made and saved in Settings; don't save it again.\n\nCurrent setup: ${clean(automation?.setup, 600) || "nothing set yet"}\n\n${clean(automation?.contentLabel, 60) || "Items"} it can work with (id: name):\n${(automation?.items ?? []).slice(0, 300).map((item) => `- ${clean(item.id, 200)}: ${clean(item.title, 120)}`).join("\n") || "none yet"}`
+      ? `${invoiceInstruction}\n\nThis is the chat of the task "${clean(automation?.title, 200) || "Untitled task"}" (projectId ${automationId}). Call it a task, never an automation. Messages starting with "Run" report how each run went, and people on the company's team may write here too. A task is routine work you carry out on your own, on a schedule or when the person presses Run. It has three settings: what to do (an instruction in plain words), what it works on (a content type, all items or selected ones) and when it runs. Set it up by asking one question at a time, in this order, skipping any that are already answered: "What should this task do?", "What content should it use?", "How often should it run?". Keep every message to one or two short sentences. Save each answer with update_automation as soon as you have it. Content types: leads, customers, products, invoices, audiences, everything. The current setup includes the saved status. Saving settings does not enable a task. When the person requests a scheduled task, enable it with update_automation enabled=true once its settings are complete. Only claim it is enabled after the tool confirms enabled=true. If paused, stopped or not started, say so plainly. Never say it is running unless an actual run is in progress. Once all three are set, reply "Set up." and then one sentence saying when it runs, what it does and what it works on. Afterwards, change whatever the person asks with update_automation and reply "Updated." and one sentence saying what it now does. When a run will need something the app can't do, such as sending, paying, publishing or anything outside the app, say so plainly: runs only make drafts and changes inside the app. A user message that starts with "Settings change:" is a change they already made and saved in Settings; don't save it again.\n\nCurrent setup: ${clean(automation?.setup, 600) || "nothing set yet"}\n\n${clean(automation?.contentLabel, 60) || "Items"} it can work with (id: name):\n${(automation?.items ?? []).slice(0, 300).map((item) => `- ${clean(item.id, 200)}: ${clean(item.title, 120)}`).join("\n") || "none yet"}`
       : invoiceInstruction
     const scope = internalJob?.automation ?? null
     // An Autopilot run: nobody is watching, so Gaia works to the end within the laws.

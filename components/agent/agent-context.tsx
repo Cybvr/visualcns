@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { useAuth } from "@/components/auth-provider"
 import { db } from "@/lib/firebase"
+import { updateTask } from "@/lib/tasks"
 import { collection, deleteDoc, doc, getDoc, getDocs, orderBy, query, setDoc, Timestamp } from "firebase/firestore"
 
 /** One field in an inline form the agent asks the user to fill in. */
@@ -60,6 +61,8 @@ export type AgentMessage = {
   artifacts?: AgentArtifact[]
   /** A change made outside the chat, e.g. in an automation's Settings, shown as a small line. */
   note?: boolean
+  /** Who was writing, in a task's chat that several people share. */
+  author?: { uid: string; name: string }
   /** A button under the message that opens a page, e.g. Open in Marketing. */
   link?: { label: string; href: string }
 }
@@ -223,6 +226,16 @@ function validMentions(value: unknown): AgentMention[] {
     }))
 }
 
+/** A task's own chat: one shared record rather than one of the person's chats. */
+export type AgentTaskChat = {
+  id: string
+  title: string
+  /** What is saved, or null while it loads. */
+  messages: AgentMessage[] | null
+  /** Called when Gaia has answered, since it may have changed the task's settings. */
+  onAnswered: () => void
+}
+
 /** `surface` picks which Gaia the server runs; context keeps a company-page chat focused on that company. */
 export function AgentProvider({
   children,
@@ -232,8 +245,11 @@ export function AgentProvider({
   documentContext: documentContextProp,
   invoiceContext: invoiceContextProp,
   automationContext,
+  taskChat,
   initialConversationId,
 }: {
+  /** Open on a task, so this chat is the task's own. */
+  taskChat?: AgentTaskChat
   /** Open inside an automation, so Gaia sets that automation up. */
   automationContext?: AgentAutomationContext
   /** Opens this chat once the chats load, e.g. one carried over from the main chat. */
@@ -260,8 +276,26 @@ export function AgentProvider({
   const documentContext = useMemo(() => documentContextProp ?? (itemContext?.kind === "document" ? { id: itemContext.id, title: itemContext.title } : undefined), [documentContextProp, itemContext])
   const invoiceContext = useMemo(() => invoiceContextProp ?? (itemContext?.kind === "invoice" ? { id: itemContext.id, title: itemContext.title } : undefined), [invoiceContextProp, itemContext])
   const nextId = useRef(1)
+  const taskId = taskChat?.id
+  const taskMessages = taskChat?.messages
+  const taskTitle = taskChat?.title
+  /** What the task's chat holds on the server, by message, so only new or changed ones are sent. */
+  const savedMessages = useRef(new Map<string, string>())
+
+  // A task's chat follows its record: what a run or someone else writes shows up here too.
+  useEffect(() => {
+    if (!taskId || !taskMessages || sending) return
+    savedMessages.current = new Map(taskMessages.map((message) => [message.id, JSON.stringify(message)]))
+    // Lines written here that haven't been saved yet stay at the end.
+    const merge = (current: AgentMessage[]) => [...taskMessages, ...current.filter((message) => !savedMessages.current.has(message.id))].slice(-MAX_HISTORY_MESSAGES)
+    setMessages(merge)
+    setConversations((current) => [{ id: taskId, title: taskTitle || NEW_CHAT_TITLE, messages: merge(current[0]?.messages ?? []) }])
+    setActiveConversationId(taskId)
+    setConversationsLoading(false)
+  }, [taskId, taskTitle, taskMessages, sending])
 
   useEffect(() => {
+    if (taskId) return
     let active = true
     if (!user?.uid) {
       setMessages([])
@@ -330,7 +364,7 @@ export function AgentProvider({
       })
 
     return () => { active = false }
-  }, [user?.uid])
+  }, [user?.uid, taskId])
 
   const displayName = appUser?.displayName || appUser?.company || user?.displayName || "there"
   const firstName = displayName.split(" ")[0]
@@ -351,13 +385,21 @@ export function AgentProvider({
   const persistConversation = useCallback(
     (conversation: AgentConversation) => {
       if (!user?.uid) return
+      if (taskId) {
+        const changed = conversation.messages.slice(-MAX_HISTORY_MESSAGES).filter((message) => savedMessages.current.get(message.id) !== JSON.stringify(message))
+        if (!changed.length) return
+        void updateTask(taskId, { messages: changed })
+          .then(() => { for (const message of changed) savedMessages.current.set(message.id, JSON.stringify(message)) })
+          .catch((error) => console.error("Task chat save failed", error))
+        return
+      }
       void setDoc(
         doc(db, "agentConversations", user.uid, "chats", conversation.id),
         { title: conversation.title || NEW_CHAT_TITLE, messages: conversation.messages.slice(-MAX_HISTORY_MESSAGES), updatedAt: Timestamp.now(), ...(conversation.context ? { context: conversation.context } : {}) },
         { merge: true },
       ).catch((error) => console.error("Agent history save failed", error))
     },
-    [user?.uid],
+    [user?.uid, taskId],
   )
 
   const rememberConversation = useCallback(
@@ -368,6 +410,9 @@ export function AgentProvider({
     },
     [persistConversation],
   )
+
+  const onAnsweredRef = useRef(taskChat?.onAnswered)
+  onAnsweredRef.current = taskChat?.onAnswered
 
   const send = useCallback(
     (text: string, images?: string[], files?: AgentFile[], mentions?: AgentMention[]) => {
@@ -472,6 +517,7 @@ export function AgentProvider({
           remember(failed)
         } finally {
           setSending(false)
+          onAnsweredRef.current?.()
         }
       })()
     },
@@ -530,11 +576,13 @@ export function AgentProvider({
   }, [activeConversationId, conversations, messages, rememberConversation, sending])
 
   const reset = useCallback(() => {
+    // A task is one chat for good.
+    if (taskId) return
     // A new chat is only persisted once the user sends the first message.
     // Keeping the id empty preserves the welcome state without creating a blank record.
     setActiveConversationId("")
     setMessages([])
-  }, [])
+  }, [taskId])
   const selectConversation = useCallback((id: string) => {
     const conversation = conversations.find((item) => item.id === id)
     if (!conversation) return
@@ -570,14 +618,14 @@ export function AgentProvider({
   // Beside a document or invoice, carry on the chat you came from, or else the latest one about this item.
   const picked = useRef(false)
   useEffect(() => {
-    if (picked.current || conversationsLoading) return
+    if (taskId || picked.current || conversationsLoading) return
     picked.current = true
     const item = automationContext ?? documentContext ?? invoiceContext
     const kind = automationContext ? "automation" : documentContext ? "document" : "invoice"
     const target = (initialConversationId && conversations.find((chat) => chat.id === initialConversationId))
       || (item ? conversations.find((chat) => chat.context?.kind === kind && chat.context.id === item.id && chat.messages.length > 0) : undefined)
     if (target) selectConversation(target.id)
-  }, [conversationsLoading, conversations, initialConversationId, automationContext, documentContext, invoiceContext, selectConversation])
+  }, [taskId, conversationsLoading, conversations, initialConversationId, automationContext, documentContext, invoiceContext, selectConversation])
 
   // Only when this chat isn't already open beside its document or invoice.
   const conversationContext = useMemo(() => {

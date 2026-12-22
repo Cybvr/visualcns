@@ -136,7 +136,7 @@ export async function publicProjectsMetadata(
   try {
     const { db } = adminServices()
     const campaignSnap = isRecordId(recordId) ? await db.collection("projects").doc(recordId).get() : null
-    const campaign = campaignSnap?.data()?.companyId === company.id ? campaignSnap.data() : undefined
+    const campaign = campaignSnap?.data()?.companyId === company.id && campaignSnap.data()?.taskMoved !== true ? campaignSnap.data() : undefined
     const campaignTitle = typeof campaign?.title === "string" ? campaign.title.trim() : ""
     const campaignImage = typeof campaign?.thumbnailUrl === "string" && campaign.thumbnailUrl ? campaign.thumbnailUrl : undefined
 

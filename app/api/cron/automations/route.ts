@@ -3,6 +3,7 @@ import { NextResponse } from "next/server"
 import { isTurnedOn } from "@/lib/automations"
 import { adminServices } from "@/lib/firebase-admin"
 import type { Project } from "@/lib/projects"
+import { isTask, moveOldTasks, TASKS } from "@/lib/server/tasks"
 import { isDue, processAgentJobs, queueAutomationRun } from "@/lib/server/automation-runs"
 
 // Every hour (.github/workflows/automations.yml, with a daily fallback in vercel.json):
@@ -22,8 +23,11 @@ export async function GET(request: Request) {
 
   const { db } = adminServices()
   const now = new Date()
-  const due = (await db.collection("projects").where("status", "==", "in-progress").get()).docs
-    .filter((doc) => isTurnedOn(doc.data() as Project) && doc.get("companyId"))
+  // Tasks still saved among the campaigns that someone has turned on.
+  await moveOldTasks(db, (await db.collection("projects").where("automation.enabled", "==", true).get()).docs)
+    .catch((error) => console.error("Couldn't move older tasks", error))
+  const due = (await db.collection(TASKS).where("automation.enabled", "==", true).get()).docs
+    .filter((doc) => isTask(doc) && isTurnedOn(doc.data() as Project) && doc.get("companyId"))
     .filter((doc) => isDue(doc, now))
 
   const jobIds: string[] = []

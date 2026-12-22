@@ -15,14 +15,14 @@ const TOOL = "flex size-8 items-center justify-center rounded-full text-muted-fo
  * The web bar for talking to Gaia from any dashboard page: "Work with Gaia",
  * type and it answers in the docked panel, or open the panel with the last
  * button. Hidden on phones (the floating bar there has Gaia), on the full Gaia
- * page, and while the panel is already open.
+ * page, on an open task (a chat of its own), and while the panel is already open.
  */
 export function GaiaWorkBar() {
-  const { section } = useCompanyPage()
+  const { section, recordOpen } = useCompanyPage()
   const gaia = useCompanyGaia()
   const [text, setText] = useState("")
 
-  if (!gaia || gaia.open || section === "about") return null
+  if (!gaia || gaia.open || section === "about" || (section === "projects" && recordOpen)) return null
 
   function submit(event: FormEvent) {
     event.preventDefault()
