@@ -9,7 +9,7 @@ import { markdownToHtml } from "@/lib/markdown"
 import { brandedEmail } from "@/lib/server/email-branding"
 import { CONTENT_COLLECTION, type AutomationScope } from "@/lib/server/automation-laws"
 import { loadSender, postEmail } from "@/lib/server/reminder-runs"
-import { postToTask, TASKS } from "@/lib/server/tasks"
+import { postToTask, saveMessages, TASKS } from "@/lib/server/tasks"
 
 /*
  * Runs Autopilot automations. A run is one Gaia background job: queueAutomationRun
@@ -95,7 +95,7 @@ export async function queueAutomationRun(db: Firestore, automation: DocumentSnap
     return next
   })
   if (waiting) {
-    await postToTask(db, automation.id, `run-${runRef.id}`, `**Run ${number}** is waiting for your approval.`)
+    await postToTask(db, automation.id, `run-${runRef.id}`, "It's time for my scheduled run. I'm waiting for your approval before I start.")
     await notify(db, project, "waiting", "Waiting for your approval to run.")
     return null
   }
@@ -182,7 +182,7 @@ async function dropIfOff(db: Firestore, jobId: string) {
   if (automation.exists && isTurnedOn(automation.data() as Project)) return false
   await ref.set({ status: "cancelled", updatedAt: FieldValue.serverTimestamp() }, { merge: true })
   await db.collection("automationRuns").doc(scope.runId).set({ status: "failed", summary: "Not tried again, because this task is off." }, { merge: true })
-  await postToTask(db, scope.projectId, `run-${scope.runId}`, "The last run didn't finish. It wasn't tried again, because this task is off.")
+  await postToTask(db, scope.projectId, `run-${scope.runId}`, "I couldn't finish the last run, and I didn't try again because this task is off.")
   return true
 }
 
@@ -247,11 +247,17 @@ export async function finishAutomationRun(scope: AutomationScope, outcome: { ok:
       durationMs: Math.max(0, Date.now() - (Date.parse(String(run.get("at") || "")) || Date.now())),
     }, { merge: true })
   })
-  const heading = `**Run ${run.get("number")}** (${run.get("trigger") === "manual" ? "started by hand" : "scheduled"})`
-  await postToTask(db, scope.projectId, `run-${scope.runId}`, [
-    failed ? `${heading} failed.\n\n${summary}` : `${heading}: ${summary}`,
-    blocked.length ? `Not allowed, so it was skipped:\n${blocked.map((line) => `- ${line}`).join("\n")}` : "",
-  ].filter(Boolean).join("\n\n"))
+  // A small line says why Gaia is speaking; then it reports in its own words.
+  await saveMessages(db, automation.ref, [
+    { id: `run-${scope.runId}-start`, role: "assistant", note: true, content: run.get("trigger") === "manual" ? "Someone pressed Run now" : "Scheduled run" },
+    {
+      id: `run-${scope.runId}`, role: "assistant",
+      content: [
+        failed ? `I couldn't finish this run. ${summary}` : report || (count ? `Done: ${count} ${result}.` : "I ran this, and there was nothing to change."),
+        blocked.length ? `I skipped these, because I'm not allowed to do them:\n${blocked.map((line) => `- ${line}`).join("\n")}` : "",
+      ].filter(Boolean).join("\n\n"),
+    },
+  ])
   await notify(db, project, status, summary, blocked)
 }
 

@@ -72,7 +72,7 @@ export const AUTOMATION_TEMPLATES: AutomationTemplate[] = [
   { key: "draft-ads", icon: "/task-icons/draft-ads.svg", description: "Write a new ad for your products", group: "Marketing", title: "Draft new ads", content: "products", days: WEEKLY(2), hour: 16, result: "ads drafted",
     instruction: "Write one new ad for the products, with a headline, text and call to action. Save it as a draft ad on the Marketing page." },
   { key: "newsletter", icon: "/task-icons/newsletter.svg", description: "Write this month's newsletter", group: "Marketing", title: "Write the newsletter", content: "products", days: WEEKLY(1), hour: 9, result: "newsletters drafted",
-    instruction: "Write this month's newsletter featuring the products, with a short intro, a section per product and a call to action. Save it as a document. Only run in the first week of the month." },
+    instruction: "Write this month's newsletter featuring the products, with a short intro, a section per product and a call to action. Save it as a document. If this repeats, only write it in the first week of the month." },
 
   { key: "product-descriptions", icon: "/task-icons/product-descriptions.svg", description: "Write descriptions for your products", group: "Ecommerce", title: "Write product descriptions", content: "products", days: WEEKLY(3), hour: 9, result: "descriptions written",
     instruction: "Write a clear, selling description for each product that has none, plus 3 to 5 \"what's included\" points if it has none, and save them on the product." },

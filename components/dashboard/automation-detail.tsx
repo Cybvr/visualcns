@@ -39,12 +39,15 @@ export function AutomationDetail(props: {
   /** Runs it now, which is also how a waiting run is approved. */
   onApprove: () => void
   running: boolean
+  /** A template's prompt, to send as soon as the chat opens. */
+  firstMessage?: string
+  onFirstMessageSent?: () => void
 }) {
   const { project, companyId, onPatched } = props
   const { company } = useCompanyPage()
   const automation: Automation = project.automation ?? {}
   const type = contentType(automation)
-  const { items } = useContentItems(companyId, type)
+  const { items, failed: itemsFailed } = useContentItems(companyId, type)
 
   // The saved task and its messages. Looked up again every few seconds, so a run or a teammate shows up.
   const [messages, setMessages] = useState<AgentMessage[] | null>(null)
@@ -97,12 +100,12 @@ export function AutomationDetail(props: {
       automationContext={props.canEdit ? automationContext : undefined}
       taskChat={{ id: project.id, title: project.title, messages, onAnswered: refresh }}
     >
-      <DetailBody {...props} automation={automation} items={items} save={save} />
+      <DetailBody {...props} automation={automation} items={items} itemsFailed={itemsFailed} save={save} />
     </AgentProvider>
   )
 }
 
-function DetailBody({ project, companyId, canEdit, tab: requestedTab, onTab, onApprove, running, automation, items, save }: Parameters<typeof AutomationDetail>[0] & { automation: Automation; items: NamedItem[] | null; save: (patch: TaskPatch) => Promise<void> }) {
+function DetailBody({ project, companyId, canEdit, tab: requestedTab, onTab, onApprove, running, firstMessage, onFirstMessageSent, automation, items, itemsFailed, save }: Parameters<typeof AutomationDetail>[0] & { automation: Automation; items: NamedItem[] | null; itemsFailed: boolean; save: (patch: TaskPatch) => Promise<void> }) {
   const agent = useAgent()
   const tab: DetailTab = requestedTab === "details" ? "details" : "chat"
   const tabs: [DetailTab, string][] = [["chat", "Chat"], ["details", "Settings"]]
@@ -207,7 +210,7 @@ function DetailBody({ project, companyId, canEdit, tab: requestedTab, onTab, onA
           ))}
         </div>
       </div>
-      {tab === "chat" && <AutomationChat canEdit={canEdit} instruction={project.description ?? ""} automation={automation} items={items} />}
+      {tab === "chat" && <AutomationChat firstMessage={firstMessage} itemsReady={items !== null || itemsFailed} onFirstMessageSent={onFirstMessageSent} canEdit={canEdit} instruction={project.description ?? ""} automation={automation} items={items} />}
       {tab === "details" && project.mine && (
         <Block title="Sharing">
           <Option label="Share with the company's team" checked={project.shared} onChange={(shared) => void share(shared)} />
@@ -223,8 +226,8 @@ function DetailBody({ project, companyId, canEdit, tab: requestedTab, onTab, onA
   )
 }
 
-/** The task's chat. An empty one opens with a first question, or with how the task is set up. Nothing is sent to Gaia until someone writes. */
-function AutomationChat({ canEdit, instruction, automation, items }: { canEdit: boolean; instruction: string; automation: Automation; items: NamedItem[] | null }) {
+/** The task's chat. An empty one opens with a first question, or with how the task is set up. A template's prompt is sent as the first message; otherwise nothing goes to Gaia until someone writes. */
+function AutomationChat({ firstMessage, itemsReady, onFirstMessageSent, canEdit, instruction, automation, items }: { firstMessage?: string; itemsReady: boolean; onFirstMessageSent?: () => void; canEdit: boolean; instruction: string; automation: Automation; items: NamedItem[] | null }) {
   const agent = useAgent()
   const started = useRef(false)
   const frame = useRef<HTMLDivElement>(null)
@@ -254,15 +257,22 @@ function AutomationChat({ canEdit, instruction, automation, items }: { canEdit: 
 
   useEffect(() => {
     if (started.current || !canEdit || agent.conversationsLoading || agent.sending) return
+    // Gaia is told what the task can work with, so its first message waits for that list.
+    if (firstMessage && !itemsReady) return
     started.current = true
     if (agent.messages.length) return
+    if (firstMessage) {
+      agent.send(firstMessage)
+      onFirstMessageSent?.()
+      return
+    }
     agent.addNotes([{
       role: "assistant",
       content: instruction.trim()
         ? `${instruction.trim()}\n\n${summary(automation, items)}\n\nTell me what to change, or press Run now to start.`
         : QUESTIONS.job,
     }])
-  }, [agent, canEdit, instruction, automation, items])
+  }, [agent, canEdit, instruction, automation, items, itemsReady, firstMessage, onFirstMessageSent])
 
   return (
     // data-gaia-page drops the page's bottom padding, which is there for the phone's bottom bar.

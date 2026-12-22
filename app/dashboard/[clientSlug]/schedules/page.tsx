@@ -172,7 +172,10 @@ export default function SchedulesPage() {
     }
   }
 
-  /** Starts an automation from a template, filled in and ready to turn on, or blank for a custom one. */
+  /** The template prompt waiting to be sent in the chat of the task just made for it. */
+  const [firstMessage, setFirstMessage] = useState<{ taskId: string; text: string } | null>(null)
+
+  /** Opens a new task's chat. A template sends its prompt there as the first message; without one, the chat starts empty. */
   async function createAutomation(templateKey?: string) {
     if (!canCreate || busy) return
     setBusy(true)
@@ -183,10 +186,11 @@ export default function SchedulesPage() {
         title: template?.title ?? "New task",
         description: template?.instruction ?? "",
         automation: template
-          ? { template: template.key, content: { type: template.content }, days: template.days, hour: template.hour, timeZone: scheduleTime().timeZone }
+          ? { template: template.key, content: { type: template.content }, manual: true, timeZone: scheduleTime().timeZone }
           : { content: { type: "everything" } },
       })
       showSaved(task)
+      setFirstMessage(template ? { taskId: task.id, text: template.instruction } : null)
       updateParams({ automation: task.id, campaign: null, template: null, view: null, task: null })
     } catch (error) {
       console.error("Error creating automation:", error)
@@ -329,6 +333,8 @@ export default function SchedulesPage() {
         <div className="md:px-4">
           <PageActions heading={<PageActionsHeading title={selectedProject.title || "Untitled task"} description="Task" />}>{openActions}</PageActions>
           <AutomationDetail
+              firstMessage={firstMessage?.taskId === selectedProject.id ? firstMessage.text : undefined}
+              onFirstMessageSent={() => setFirstMessage(null)}
             project={selectedProject}
             companyId={company.id}
             canEdit={canCreate}
@@ -351,7 +357,7 @@ export default function SchedulesPage() {
             <section key={template.key} className="mb-5 rounded-3xl border border-border bg-card p-5">
               <h3 className="font-semibold">{template.title}</h3>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">{template.instruction}</p>
-              <Button className="mt-4 rounded-full" disabled={busy} onClick={() => void createAutomation(template.key)}>{busy ? "Creating…" : "Create task"}</Button>
+              <Button className="mt-4 rounded-full" disabled={busy} onClick={() => void createAutomation(template.key)}>{busy ? "Sending…" : "Send to Gaia"}</Button>
             </section>
           ))}
           <div className="space-y-5">

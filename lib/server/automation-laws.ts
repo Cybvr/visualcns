@@ -117,6 +117,7 @@ export function lawsText(scope: AutomationScope) {
     `- You may save drafts of: ${drafts.length ? drafts.join(", ") : "none"}, plus documents.`,
     `- At most ${MAX_ACTIONS} changes in this run.`,
     "- If something you need is blocked, say so in your reply and carry on with the rest.",
+    "- Your answer is posted in the task's chat. Write it as a normal message to the person: what you did and anything they should look at, in plain words.",
     "- End with one line that starts with \"Result:\" and the number of things you made or changed, e.g. \"Result: 4\".",
   ].join("\n")
 }

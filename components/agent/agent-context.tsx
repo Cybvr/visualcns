@@ -458,10 +458,10 @@ export function AgentProvider({
 
       // A plan lives outside the text, so spell it out for the model to follow on "go ahead".
       // Documents it made are named too, so "change that document" finds the right one.
-      const payload = history.map(({ role, content: c, images: im, files: fl, mentions: mn, plan, marketingRun, artifacts: made, note }) => ({
+      const payload = history.map(({ id, role, content: c, images: im, files: fl, mentions: mn, plan, marketingRun, artifacts: made, note }) => ({
         role,
         content: [
-          note ? `Settings change: ${c}` : plan ? `${c}\n\nProposed plan: ${plan.title}\n${plan.steps.map((item, index) => `${index + 1}. ${item}`).join("\n")}` : c,
+          note ? (id.startsWith("run-") ? c : `Settings change: ${c}`) : plan ? `${c}\n\nProposed plan: ${plan.title}\n${plan.steps.map((item, index) => `${index + 1}. ${item}`).join("\n")}` : c,
           marketingRun ? `Offered a Marketing run for ${marketingRun.website}, with a Start button that opens the Marketing page to run it.` : "",
           made?.length ? `Created: ${made.map((item) => `${item.kind} "${item.title}" (id ${item.id})`).join(", ")}` : "",
         ].filter(Boolean).join("\n\n"),
