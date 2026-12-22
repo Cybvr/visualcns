@@ -1117,7 +1117,8 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     }
   }
 
-  if (!canWrite) {
+  // A task's owner sets up their own task; update_automation checks that itself.
+  if (!canWrite && name !== "update_automation") {
     throw new Error("Only the superadmin can change platform records.")
   }
 
@@ -1242,7 +1243,6 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     if (JSON.stringify([automation.days, automation.hour, automation.manual]) !== before) automation.activeFrom = new Date().toISOString()
     automation.notifyUid = String(project.ownerUid || uid)
     const instructions = typeof args.instructions === "string" ? args.instructions.trim().slice(0, 2000) : ""
-    if (typeof args.enabled === "boolean" && !isAdmin) throw new Error("Only an administrator can turn this task on or pause it.")
     if (args.enabled === true && !(instructions || String(project.description || "").trim())) throw new Error("Add an instruction before turning this task on.")
     const status = typeof args.enabled === "boolean" ? (args.enabled ? "in-progress" : "on-hold") : project.status
     if (args.enabled === true && (project.status !== "in-progress" || automation.enabled !== true)) automation.activeFrom = new Date().toISOString()
