@@ -2,7 +2,7 @@
 
 import { useContext, useEffect, useRef, useState, type ChangeEvent, type ClipboardEvent, type DragEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react"
 import Link from "next/link"
-import { ArrowUp, Check, ChevronDown, Copy, Ellipsis, FileText, ListChecks, Loader2, Megaphone, MessageSquare, Mic, Plus, Receipt, RotateCcw, SlidersHorizontal, ThumbsDown, ThumbsUp, UploadCloud, X } from "lucide-react"
+import { ArrowUp, Check, ChevronDown, CircleAlert, CircleCheck, Copy, Ellipsis, FileText, ListChecks, Loader2, Megaphone, MessageSquare, Mic, Plus, Receipt, RotateCcw, SlidersHorizontal, ThumbsDown, ThumbsUp, UploadCloud, X } from "lucide-react"
 import { toast } from "sonner"
 
 import { useOptionalAgent } from "@/components/agent/agent-context"
@@ -1066,7 +1066,7 @@ export function AgentChat({
             compact ? "gap-4 px-4 py-5" : "gap-5 px-4 py-8 sm:px-[max(1.5rem,calc((100%-48rem)/2))]",
           )}
         >
-          {messages.map((message, messageIndex) => message.note ? (
+          {messages.map((message, messageIndex) => message.hidden ? null : message.note ? (
             // A change made outside the chat, e.g. in Settings.
             <p key={message.id} className="flex items-center justify-center gap-2 text-center text-sm text-muted-foreground">
               <SlidersHorizontal className="size-4 shrink-0" aria-hidden="true" />
@@ -1129,6 +1129,12 @@ export function AgentChat({
                     </>
                   ) : (
                     <>
+                      {message.runStep && (
+                        <p className="mb-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                          {message.runStep.ok ? <CircleCheck className="size-3.5" aria-hidden="true" /> : <CircleAlert className="size-3.5" aria-hidden="true" />}
+                          Step {message.runStep.number} of {FLOW_STEPS.length} · {message.runStep.title}
+                        </p>
+                      )}
                       {message.steps && message.steps.length > 0 && <AgentSteps steps={message.steps} live={false} />}
                       {/* Gaia's reply sits in a white bubble on the grey transcript. */}
                       <div className="rounded-[1.5rem] border border-border bg-card px-5 py-3 text-base md:text-sm">

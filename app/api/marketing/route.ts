@@ -523,24 +523,34 @@ export async function POST(request: Request) {
 
   // A run starts at research. That's what the plan's monthly runs count.
   let runs = stored.runMonth === thisMonth() ? stored.runsThisMonth ?? 0 : 0
+  // A company without a website is described in the chat instead, and that becomes its profile.
+  const described = step === "research" && !body.website && Boolean(String(body.name || "").trim() && String(body.description || "").trim())
   if (step === "research") {
-    const website = String(body.website || flow.website || "").trim().slice(0, 300)
-    if (!website || !/^[^\s]+\.[^\s]+$/.test(website.replace(/^https?:\/\//, ""))) return json({ error: "Enter your website address." }, 400)
+    const website = String(body.website || (described ? "" : flow.website) || "").trim().slice(0, 300)
+    if (!described && (!website || !/^[^\s]+\.[^\s]+$/.test(website.replace(/^https?:\/\//, "")))) return json({ error: "Enter your website address." }, 400)
     if (billing) {
       const plan = PLANS[currentPlan(billing as Parameters<typeof currentPlan>[0])]
       if (runs >= plan.pulseScans) {
         return json({ error: `Your ${plan.name} plan includes ${plan.pulseScans} ${plan.pulseScans === 1 ? "run" : "runs"} a month. Upgrade your plan for more.` }, 402)
       }
     }
-    flow.website = website
+    flow.website = website || flow.website || ""
     runs += 1
   }
+  const profile = described
+    ? {
+        name: String(body.name).trim().slice(0, 120),
+        website: flow.website || "",
+        summary: String(body.description).trim().slice(0, 600),
+        keywords: (Array.isArray(body.keywords) ? body.keywords : []).filter((item): item is string => typeof item === "string" && Boolean(item.trim())).map((item) => item.trim().slice(0, 40)).slice(0, 8),
+      }
+    : null
 
   const [firecrawl, openai] = await Promise.all([
     getPlatformSecret("FIRECRAWL_API_KEY", process.env.FIRECRAWL_API_KEY || ""),
     getPlatformSecret("OPENAI_API_KEY", process.env.OPENAI_API_KEY || ""),
   ])
-  if (!firecrawl) return json({ error: "Web research isn't set up yet. Add a Firecrawl API key." }, 503)
+  if (!firecrawl && !profile) return json({ error: "Web research isn't set up yet. Add a Firecrawl API key." }, 503)
   if (!openai) return json({ error: "The AI isn't set up yet. Add an OpenAI API key." }, 503)
 
   // Find leads finds the companies and a contact at each, so the contact databases
@@ -552,7 +562,7 @@ export async function POST(request: Request) {
       ])
     : ["", ""]
   try {
-    const result = await runFlowStep({ firecrawl, openai, hunter, apollo }, step, flow)
+    const result = profile ?? await runFlowStep({ firecrawl, openai, hunter, apollo }, step, flow)
     // Find leads also finds the contact at each company, with their email where one
     // can be found. No contact found is fine: the company is still a lead.
     let people: NonNullable<FlowState["people"]> | undefined
@@ -586,7 +596,7 @@ export async function POST(request: Request) {
     if (videoRef) after(async () => {
       await processAdVideo(videoRef).catch((error) => console.error("Starting Marketing video failed", error))
     })
-    if (step === "research" && !caller.website) {
+    if (step === "research" && !caller.website && flow.website) {
       await db.collection("organizations").doc(companyId).set({ website: flow.website }, { merge: true })
     }
     if (step === "social") await copySocialPosts(db, ref, companyId, next, []).catch((error) => console.error("Copying social posts failed", error))

@@ -13,6 +13,7 @@ import { appendAgentEvent, finishAgentRun, inferAgentOutcome, recordAdoptionEven
 import { createAgentJob, getAgentJob } from "@/lib/agent/jobs"
 import { getApprovedAgentMemories, proposeAgentMemory } from "@/lib/agent/memory"
 import { worksAt } from "@/lib/company-membership"
+import { FLOW_STEPS, isFlowStep } from "@/lib/marketing-flow"
 import { canOpenTask, TASKS } from "@/lib/server/tasks"
 import { checkTool, lawsText, AUTOMATION_TOOL_NAMES, type AutomationScope } from "@/lib/server/automation-laws"
 
@@ -376,6 +377,24 @@ const AGENT_TOOLS = [
   },
   {
     type: "function",
+    name: "run_marketing_step",
+    description: "Run one step of the company's Marketing run here in the chat, and save what it finds to their Marketing page. The steps, in order: research (reads their website, or saves the profile you write when they have none), competitors, audiences, customers (finds leads and a contact at each), emails, social, ads. Each step needs the one before it. Running a step again clears every step after it. skip marks a step done with nothing in it (not research). This ends your turn once you have said what it found.",
+    parameters: {
+      type: "object",
+      properties: {
+        step: { type: "string", enum: ["research", "competitors", "audiences", "customers", "emails", "social", "ads"] },
+        skip: { type: "boolean", description: "True to skip this step and carry on." },
+        website: { type: ["string", "null"], description: "For research: their website, e.g. falcon.com. Null to use the one saved, or when they have none." },
+        businessName: { type: ["string", "null"], description: "For research without a website: the business name." },
+        businessSummary: { type: ["string", "null"], description: "For research without a website: two plain sentences on what they do and who for, from what they told you." },
+        businessKeywords: { type: ["array", "null"], items: { type: "string" }, description: "For research without a website: six to eight short keywords for what they offer." },
+      },
+      required: ["step", "skip", "website", "businessName", "businessSummary", "businessKeywords"],
+      additionalProperties: false,
+    },
+  },
+  {
+    type: "function",
     name: "edit_marketing_run",
     description: "Read or change the company's finished Marketing run (the results on their Marketing page). Use it in a chat about a Marketing run, e.g. 'write 2 more emails for hotels', 'drop that rival', 'redo the audiences'. action 'read' returns the run with ids. 'add' adds one competitor (name, url), audience (name), email (subject, body, to) or ad (headline, text, cta, audienceId). 'remove' drops one competitor (id is its url), company, person, email or ad by id. 'redo' runs one step again: it also clears every step after it, so say that and get a yes first. Write the emails and ads yourself in the company's voice before adding them.",
     parameters: {
@@ -652,7 +671,7 @@ const AGENT_TOOLS = [
 ] as const
 
 /** Read-only lookups plus the few writes a client is allowed to make in the portal. */
-const CLIENT_ACTION_TOOLS = ["start_marketing_run", "update_automation", "offer_choices"]
+const CLIENT_ACTION_TOOLS = ["run_marketing_step", "update_automation", "offer_choices"]
 const PORTAL_TOOLS = AGENT_TOOLS.filter(
   (tool) => tool.name === "query_workspace" || tool.name === "workspace_summary" || CLIENT_ACTION_TOOLS.includes(tool.name),
 )
@@ -663,6 +682,10 @@ export const FORM_MARKER = "\n␞::ngai-form::"
 const PLAN_MARKER = "\n␞::ngai-plan::"
 /** Same, for buttons the user answers a question with. */
 const CHOICES_MARKER = "\n␞::ngai-choices::"
+/** How Gaia runs Marketing in the chat, on a company's own page. */
+const MARKETING_RUN_INSTRUCTION = `Marketing run: when the person wants marketing done, wants to grow or find customers, or says "Go" or "Run marketing", run it here with run_marketing_step, one step per turn, in order: research, competitors, audiences, customers, emails, social, ads. A step that is already done is skipped over: check what is saved with edit_marketing_run read first when you don't know. Before research you need their website. Use the one in the chat or saved on the run; otherwise ask "What's your website?" and call offer_choices with ["I don't have one"]. If they have none, ask "In a sentence or two, what do you do, and who for?", then run research with businessName, businessSummary and businessKeywords written from their answer. After each step, say in one or two short sentences what it found, naming things and counting them. Stop for the person only here: after research, show what you saved and ask "Does this look right?" with offer_choices ["Looks right", "Change it"]; after audiences, list them and ask "Use these to find leads?" with ["Use these", "Change them"]; when a step fails or finds nothing, say so and ask "Try again or skip?" with ["Try again", "Skip"]. Otherwise ask nothing: the chat carries the run on by itself. "Continue the Marketing run" means run the next step not done yet. After ads, say in one sentence what is on their Marketing page.`
+/** Same, for the Marketing step this turn ran, so the chat labels it and carries the run on. */
+const RUN_MARKER = "\n␞::ngai-run::"
 /** Same, for a Marketing run the user confirms before it starts on their Marketing page. */
 const MARKETING_MARKER = "\n␞::ngai-marketing::"
 /** Each progress line streamed while Gaia works, then the answer itself. */
@@ -693,6 +716,8 @@ const READABLE_COLLECTIONS = [
 const UPDATABLE_COLLECTIONS = ["organizations", "projects", "invoices", "contracts", "companyDocuments", "customers", "leads", "campaignCreatives", "storeProducts"]
 /** Leads are the platform's own sales pipeline, so they carry no companyId. */
 const PLATFORM_COLLECTIONS = ["leads"]
+/** Tools that reach past one company, which a company's own team doesn't get. */
+const MEMBER_HIDDEN_TOOLS = ["create_company", "find_client", "remember_style"]
 
 /** Where a record lives in the dashboard, so the agent can link straight to it. */
 function recordUrl(collectionName: string, id: string) {
@@ -911,6 +936,34 @@ function stepLabel(name: string, rawArgs: string): string {
   }
 }
 
+/** A Marketing run as ids and names only: enough to talk about it and point at one item. */
+function marketingSummary(saved: Record<string, unknown>) {
+  const flow = saved as {
+      website?: string
+      research?: { name?: string; summary?: string }
+      competitors?: { competitors?: { name: string; url: string }[] }
+      audiences?: { id: string; name: string }[]
+      customers?: { id: string; name: string; audienceId?: string }[]
+      people?: { id: string; name: string; title?: string; customerId: string }[]
+      emails?: { id: string; subject: string; to?: string }[]
+      social?: { posts?: { id: string; title: string }[] }
+      ads?: { id: string; headline: string; audienceId: string }[]
+      skipped?: string[]
+    }
+    return {
+      website: flow.website,
+      business: flow.research ? { name: flow.research.name, summary: flow.research.summary } : null,
+      competitors: flow.competitors?.competitors ?? [],
+      audiences: flow.audiences?.map(({ id, name }) => ({ id, name })) ?? [],
+      companies: flow.customers?.slice(0, 50).map(({ id, name, audienceId }) => ({ id, name, audienceId })) ?? [],
+      people: flow.people?.slice(0, 50).map(({ id, name, title, customerId }) => ({ id, name, title, customerId })) ?? [],
+      emails: flow.emails?.map(({ id, subject, to }) => ({ id, subject, to })) ?? [],
+      posts: flow.social?.posts?.map(({ id, title }) => ({ id, title })) ?? [],
+      ads: flow.ads?.map(({ id, headline, audienceId }) => ({ id, headline, audienceId })) ?? [],
+      skipped: flow.skipped ?? [],
+    }
+}
+
 async function runAgentTool(name: string, rawArgs: string, uid: string, authorization: string, pageCompanyId = "", scope: AutomationScope | null = null) {
   const { db } = adminServices()
   const userSnapshot = await db.collection("users").doc(uid).get()
@@ -1075,6 +1128,28 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     }
   }
 
+  if (name === "run_marketing_step") {
+    if (!ownCompanyId || scope) throw new Error("Marketing runs from a company's own chat.")
+    const args = JSON.parse(rawArgs) as Record<string, unknown>
+    const step = String(args.step || "")
+    if (!isFlowStep(step)) throw new Error("That isn't a Marketing step.")
+    const website = typeof args.website === "string" ? args.website.trim() : ""
+    const profile = step === "research" && !website && typeof args.businessName === "string" && typeof args.businessSummary === "string"
+    const request = args.skip === true
+      ? { action: "skip", step }
+      : { action: "run", step, ...(website ? { website } : {}), ...(profile ? { name: args.businessName, description: args.businessSummary, keywords: Array.isArray(args.businessKeywords) ? args.businessKeywords : [] } : {}) }
+    const response = await marketingRoute(new Request("http://visualcns.local/api/marketing", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization },
+      body: JSON.stringify({ ...request, companyId: ownCompanyId }),
+    }))
+    const data = ((await response?.json().catch(() => ({}))) ?? {}) as { error?: string; flow?: Record<string, unknown> }
+    if (!response?.ok) throw new Error(data.error || "That step didn't finish.")
+    const flow = (data.flow ?? {}) as Record<string, unknown>
+    const next = FLOW_STEPS.find((item) => !flow[item.key])
+    return { step, skipped: args.skip === true, run: marketingSummary(flow), next: next?.key ?? null, note: "Saved. The Marketing page shows it." }
+  }
+
   if (name === "edit_marketing_run") {
     if (!ownCompanyId || scope) throw new Error("Marketing runs are changed from a company's own chat.")
     const args = JSON.parse(rawArgs) as Record<string, unknown>
@@ -1089,45 +1164,22 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
       }))
     const data = (await response?.json().catch(() => ({})) ?? {}) as { error?: string; flow?: Record<string, unknown> }
     if (!response?.ok) throw new Error(data.error || "That change didn't go through.")
-    const flow = (data.flow ?? {}) as {
-      website?: string
-      research?: { name?: string; summary?: string }
-      competitors?: { competitors?: { name: string; url: string }[] }
-      audiences?: { id: string; name: string }[]
-      customers?: { id: string; name: string; audienceId?: string }[]
-      people?: { id: string; name: string; title?: string; customerId: string }[]
-      emails?: { id: string; subject: string; to?: string }[]
-      social?: { posts?: { id: string; title: string }[] }
-      ads?: { id: string; headline: string; audienceId: string }[]
-      skipped?: string[]
-    }
-    // Ids and names only: enough to talk about the run and point at one item.
-    return {
-      website: flow.website,
-      business: flow.research ? { name: flow.research.name, summary: flow.research.summary } : null,
-      competitors: flow.competitors?.competitors ?? [],
-      audiences: flow.audiences?.map(({ id, name }) => ({ id, name })) ?? [],
-      companies: flow.customers?.slice(0, 50).map(({ id, name, audienceId }) => ({ id, name, audienceId })) ?? [],
-      people: flow.people?.slice(0, 50).map(({ id, name, title, customerId }) => ({ id, name, title, customerId })) ?? [],
-      emails: flow.emails?.map(({ id, subject, to }) => ({ id, subject, to })) ?? [],
-      posts: flow.social?.posts?.map(({ id, title }) => ({ id, title })) ?? [],
-      ads: flow.ads?.map(({ id, headline, audienceId }) => ({ id, headline, audienceId })) ?? [],
-      skipped: flow.skipped ?? [],
-      note: action === "read" ? undefined : "Saved. The Marketing page shows it.",
-    }
+    return { ...marketingSummary(data.flow ?? {}), note: action === "read" ? undefined : "Saved. The Marketing page shows it." }
   }
 
-  // A task's owner sets up their own task; update_automation checks that itself.
-  if (!canWrite && name !== "update_automation") {
-    throw new Error("Only the superadmin can change platform records.")
+  // The company's own team changes that company's records; a task's owner sets up their own task.
+  const companyScope = scope ? scope.companyId : canWrite ? "" : worksAt(userData, ownCompanyId) ? ownCompanyId : ""
+  if (!canWrite && !companyScope && name !== "update_automation") {
+    throw new Error("You can only change your own company's records.")
   }
+  if (!canWrite && !scope && MEMBER_HIDDEN_TOOLS.includes(name)) throw new Error("That stays with VisualCNS.")
 
   const args = JSON.parse(rawArgs) as Record<string, unknown>
   const now = FieldValue.serverTimestamp()
-  // An Autopilot run makes things for its own company only.
-  if (scope) {
-    args.companyId = scope.companyId
-    args.client = String((await db.collection("organizations").doc(scope.companyId).get()).get("name") || "")
+  // An Autopilot run, or someone on the company's team, makes things for that company only.
+  if (companyScope) {
+    args.companyId = companyScope
+    args.client = String((await db.collection("organizations").doc(companyScope).get()).get("name") || "")
   }
 
   if (name === "save_draft") {
@@ -1273,9 +1325,11 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     const ref = db.collection(collectionName).doc(id)
     const existing = await ref.get()
     if (!existing.exists) throw new Error("That record no longer exists.")
-    if (scope && !PLATFORM_COLLECTIONS.includes(collectionName) && existing.get("companyId") !== scope.companyId) {
-      throw new Error("That record isn't this company's.")
+    if (companyScope && !PLATFORM_COLLECTIONS.includes(collectionName)) {
+      const ownerOf = collectionName === "organizations" ? existing.id : existing.get("companyId")
+      if (ownerOf !== companyScope) throw new Error("That record isn't this company's.")
     }
+    if (!scope && !canWrite && PLATFORM_COLLECTIONS.includes(collectionName)) throw new Error("That record isn't this company's.")
     // Recalculate money so stored totals always match the lines.
     if (Array.isArray(patch.lineItems)) {
       const rows = patch.lineItems as Record<string, unknown>[]
@@ -1448,6 +1502,7 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     const snap = await db.collection(collectionName).doc(id).get()
     if (!snap.exists) throw new Error("That file no longer exists.")
     const data = snap.data() as FirebaseFirestore.DocumentData
+    if (companyScope && data.companyId !== companyScope) throw new Error("That file isn't this company's.")
     if (collectionName === "companyDocuments") {
       return { type: "file_contents", title: data.title, format: "written document", kind: data.kind, text: clip(stripHtml(String(data.body || "")), 40000) }
     }
@@ -1489,7 +1544,7 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
   }
 
   if (name === "create_agent_job") {
-    if (!isAdmin) throw new Error("Only the superadmin can queue background platform work.")
+    if (!isAdmin && !companyScope) throw new Error("Only your own company's work can be queued.")
     const prompt = requireText(args, "prompt")
     const jobId = await createAgentJob({
       userId: uid,
@@ -1563,6 +1618,7 @@ export async function POST(request: Request) {
       : null
     let uid = ""
     let role = ""
+    let caller: Record<string, unknown> = {}
     // Signed-in people only, so strangers can't spend VisualCNS's OpenAI credit.
     // A claimed background job is the only server-to-server exception.
     if (!authorization.startsWith("Bearer ") && !internalJob) {
@@ -1581,6 +1637,7 @@ export async function POST(request: Request) {
       const user = userSnapshot.data() || {}
       if (!userSnapshot.exists || !user.role) throw new Error("Agent job scope is invalid.")
       role = String(user.role || "")
+      caller = user
     } else try {
       const services = adminServices()
       const decoded = await services.auth.verifyIdToken(authorization.slice(7))
@@ -1588,6 +1645,7 @@ export async function POST(request: Request) {
       const user = (await services.db.collection("users").doc(uid).get()).data() || {}
       if (!user.role) throw new Error("Your account setup is incomplete.")
       role = String(user.role || "")
+      caller = user
     } catch (error) {
       console.error("Agent token verification failed", error)
       return new Response(JSON.stringify({ error: "Gaia could not verify your signed-in account." }), {
@@ -1596,9 +1654,10 @@ export async function POST(request: Request) {
       })
     }
 
-    // Only the superadmin gets the dashboard Gaia. Everyone else gets the client one,
-    // whatever surface the browser asked for.
-    const portal = body.surface === "client_portal" || (role !== "superadmin")
+    const pageCompanyId = typeof body.companyContext?.id === "string" ? body.companyContext.id.trim().slice(0, 200) : ""
+    // The dashboard Gaia is for the superadmin and for the company's own team on its dashboard,
+    // where it works on that company only. Everyone else gets the client one.
+    const portal = body.surface === "client_portal" || (role !== "superadmin" && !worksAt(caller, pageCompanyId))
     const basePrompt = portal ? PORTAL_PROMPT : DASHBOARD_PROMPT
     const personInstruction = body.firstName
       ? `${basePrompt}\n\nThe person you are speaking with is called ${body.firstName}.`
@@ -1606,7 +1665,7 @@ export async function POST(request: Request) {
     const companyId = typeof body.companyContext?.id === "string" ? body.companyContext.id.trim().slice(0, 200) : ""
     const companyName = typeof body.companyContext?.name === "string" ? body.companyContext.name.trim().slice(0, 200) : ""
     const pageInstruction = companyId
-      ? `${personInstruction}\n\nThis chat is open from ${companyName || "a company"}'s page. Treat that company as the active context and use companyId ${companyId} for company-scoped tools unless the person explicitly asks about another company.`
+      ? `${personInstruction}\n\nThis chat is open from ${companyName || "a company"}'s page. Treat that company as the active context and use companyId ${companyId} for company-scoped tools unless the person explicitly asks about another company.\n\n${MARKETING_RUN_INSTRUCTION}`
       : personInstruction
     const campaignId = typeof body.campaignContext?.id === "string" ? body.campaignContext.id.trim().slice(0, 200) : ""
     const campaignTitle = typeof body.campaignContext?.title === "string" ? body.campaignContext.title.trim().slice(0, 200) : ""
@@ -1690,9 +1749,13 @@ export async function POST(request: Request) {
     const baseTools = scope
       ? [...AGENT_TOOLS.filter((tool) => AUTOMATION_TOOL_NAMES.has(tool.name)), SAVE_DRAFT_TOOL]
       : (portal ? PORTAL_TOOLS : AGENT_TOOLS)
-        .filter((tool) => (tool.name !== "start_marketing_run" && tool.name !== "edit_marketing_run") || Boolean(companyId))
+        // Marketing runs here in the chat now, a step at a time, so the old Start card is gone.
+        .filter((tool) => tool.name !== "start_marketing_run")
+        .filter((tool) => (tool.name !== "run_marketing_step" && tool.name !== "edit_marketing_run") || Boolean(companyId))
         .filter((tool) => (tool.name !== "update_automation" && tool.name !== "offer_choices") || Boolean(automationId))
-    const tools = [...baseTools, { type: "web_search" }] as any
+        // Other companies and the platform's own settings stay with VisualCNS.
+        .filter((tool) => role === "superadmin" || !MEMBER_HIDDEN_TOOLS.includes(tool.name))
+    let tools = [...baseTools, { type: "web_search" }] as any[]
     const [style, knowledge, memories] = await Promise.all([
       portal ? "" : platformStyle(),
       platformKnowledge().catch((error) => {
@@ -1715,6 +1778,8 @@ export async function POST(request: Request) {
         const write = (value: string) => controller.enqueue(encoder.encode(value))
         const step = (label: string) => write(`${STEP_MARKER}${label.replace(/\n/g, " ")}\n`)
         let closed = false
+        // The Marketing step this turn ran: the chat labels the reply with it, and carries on when more are left.
+        let marketingStep: { step: string; number: number; title: string; ok: boolean; more: boolean } | null = null
         const artifacts: { kind: string; id: string; title: string }[] = []
         // An Autopilot run's log: each change it made, and each one the laws stopped.
         const done: string[] = []
@@ -1722,6 +1787,8 @@ export async function POST(request: Request) {
         const finish =(value: string, outcome: AgentOutcome = "answered") => {
           if (closed) return
           closed = true
+          // Carry on only after a plain answer: a question waits for the person.
+          if (marketingStep) value = `${value}${RUN_MARKER}${JSON.stringify({ ...marketingStep, more: marketingStep.more && marketingStep.ok && outcome === "answered" })}`
 
           if (runId) {
             void finishAgentRun(runId, { status: outcome === "failed" ? "failed" : "succeeded", outcome }).catch((error) => console.error("Agent telemetry finish failed", error))
@@ -1863,6 +1930,20 @@ export async function POST(request: Request) {
                 toolOk = false
                 toolError = error instanceof Error ? error.message : "That could not be completed."
                 result = { error: toolError }
+              }
+              if (toolName === "run_marketing_step") {
+                let ran: Record<string, unknown> = {}
+                try { ran = JSON.parse(call.arguments || "{}") } catch { /* labelled from the result */ }
+                const index = FLOW_STEPS.findIndex((item) => item.key === ran.step)
+                marketingStep = {
+                  step: String(ran.step || ""),
+                  number: index + 1,
+                  title: FLOW_STEPS[index]?.title ?? "Marketing",
+                  ok: toolOk,
+                  more: toolOk && Boolean((result as { next?: unknown } | null)?.next),
+                }
+                // One step a turn: Gaia says what it found, and the chat asks for the next.
+                tools = tools.filter((tool) => tool.name !== "run_marketing_step")
               }
               if (runId) {
                 void recordAgentToolEvent(runId, { toolName, durationMs: Date.now() - toolStartedAt, ok: toolOk, error: toolError || undefined, skill: AGENT_TOOL_MANIFEST[toolName]?.skill }).catch((error) => console.error("Agent tool telemetry failed", error))

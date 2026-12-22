@@ -91,6 +91,28 @@ function MarketingFlow() {
     if (!chatId.current) return
     gaia.appendToConversation(chatId.current, "Marketing", [{ role: "assistant", content, ...(marketingHref ? { link: { label: "Open in Marketing", href: marketingHref } } : {}) }])
   }
+  // On a company's dashboard the run is Gaia's: the page starts it there and shows what it saves.
+  // Before sign-up there is no Gaia, so the page runs the steps itself.
+  const viaGaia = Boolean(gaia && companyId && !source)
+  function handOff(text: string) {
+    if (!gaia) return
+    setFailed(null)
+    gaia.startChat(text)
+  }
+  // While Gaia works, the page picks up each step it saves.
+  const gaiaSending = Boolean(viaGaia && gaia?.sending)
+  useEffect(() => {
+    if (!viaGaia) return
+    const refresh = () => { void api().then(({ flow: next }) => setFlow(next)).catch(() => undefined) }
+    if (!gaiaSending) {
+      refresh()
+      return
+    }
+    const timer = setInterval(refresh, 5000)
+    return () => clearInterval(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viaGaia, gaiaSending])
+
   function viewChat() {
     const id = chatId.current || savedChat?.id
     if (!gaia || !id) return
@@ -123,6 +145,8 @@ function MarketingFlow() {
     if (paused || !flow.research || !next || isComplete(flow)) return
     // A step that ran and found nothing waits on that step for Try again or Skip.
     if (flow[next.key]) setFailed({ step: next.key, message: NOTHING_FOUND[next.key] ?? "Nothing found." })
+    // Gaia's run waits where it stopped, for Try again to carry it on in the chat.
+    else if (viaGaia) setFailed({ step: next.key, message: "Stopped here." })
     else void runFrom(next.key)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, billingPending, paused])
@@ -141,6 +165,13 @@ function MarketingFlow() {
   /** Runs from one step to the end, saving and ticking off each one. */
   async function runFrom(start: FlowStep, site?: string) {
     if (paused || billingPending) return
+    if (viaGaia) {
+      const host = hostOf(site || "") || site
+      handOff(start === "research"
+        ? (host ? `Run marketing for ${host}` : "Run marketing for us")
+        : `Carry on the Marketing run from ${FLOW_STEPS.find((step) => step.key === start)?.title.toLowerCase()}.`)
+      return
+    }
     setFailed(null)
     setJustFinished(false)
     const startIndex = FLOW_STEPS.findIndex((step) => step.key === start)
@@ -179,6 +210,10 @@ function MarketingFlow() {
   /** Skips a step, then carries on with the rest. */
   async function skip(step: FlowStep) {
     if (paused || billingPending) return
+    if (viaGaia) {
+      handOff(`Skip ${FLOW_STEPS.find((item) => item.key === step)?.title.toLowerCase()} and carry on the Marketing run.`)
+      return
+    }
     setFailed(null)
     try {
       const { flow: next } = await api({ action: "skip", step })
@@ -195,7 +230,7 @@ function MarketingFlow() {
 
   function start(event: FormEvent) {
     event.preventDefault()
-    if (!website.trim() || running) return
+    if (running || (!website.trim() && !viaGaia)) return
     void runFrom("research", website.trim())
   }
 

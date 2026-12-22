@@ -55,6 +55,10 @@ export type AgentMessage = {
   plan?: AgentPlan
   /** Buttons under the question, for answering with a click. */
   choices?: AgentChoices
+  /** The Marketing step this reply ran, shown as a small label above it. */
+  runStep?: AgentRunStep
+  /** Sent by the chat itself, e.g. to carry a Marketing run on. Kept in the history, not shown. */
+  hidden?: boolean
   /** A Marketing run the agent wants confirmed; Start opens the Marketing page and runs it there. */
   marketingRun?: AgentMarketingRun
   /** What the agent did while working, e.g. "Reading Falcon's records". */
@@ -79,6 +83,9 @@ export type AgentPlan = {
 
 export type AgentMarketingRun = { website: string }
 
+/** A step of a Marketing run, as the chat labels it: "Step 3 of 7 · Define audiences". */
+export type AgentRunStep = { number: number; title: string; ok: boolean }
+
 /** Answers to pick from under Gaia's question. With multiple, several are picked and then sent together. */
 export type AgentChoices = { options: string[]; multiple?: boolean }
 
@@ -88,6 +95,24 @@ const FORM_MARKER = "\n␞::ngai-form::"
 /** Match the markers in the agent route. */
 const PLAN_MARKER = "\n␞::ngai-plan::"
 const CHOICES_MARKER = "\n␞::ngai-choices::"
+const RUN_MARKER = "\n␞::ngai-run::"
+/** What the chat sends to carry a Marketing run on to its next step. */
+const CONTINUE_RUN = "Continue the Marketing run."
+
+/** Takes the Marketing step this reply ran off the end, and whether the run goes on. */
+function splitRun(raw: string): { rest: string; runStep?: AgentRunStep; more?: boolean } {
+  const at = raw.indexOf(RUN_MARKER)
+  if (at === -1) return { rest: raw }
+  try {
+    const spec = JSON.parse(raw.slice(at + RUN_MARKER.length))
+    if (spec && typeof spec.number === "number" && spec.number > 0 && typeof spec.title === "string") {
+      return { rest: raw.slice(0, at), runStep: { number: spec.number, title: spec.title, ok: spec.ok !== false }, more: spec.more === true }
+    }
+  } catch {
+    // Still streaming, or cut short.
+  }
+  return { rest: raw.slice(0, at) }
+}
 const STEP_MARKER = "␞::ngai-step::"
 const ANSWER_MARKER = "␞::ngai-answer::"
 const ARTIFACT_MARKER = "\n␞::ngai-artifacts::"
@@ -194,7 +219,7 @@ interface AgentContextValue {
   activeConversationId: string
   sending: boolean
   firstName: string
-  send: (text: string, images?: string[], files?: AgentFile[], mentions?: AgentMention[]) => void
+  send: (text: string, images?: string[], files?: AgentFile[], mentions?: AgentMention[], options?: { hidden?: boolean }) => void
   rateResponse: (messageId: string, feedback: AgentMessage["feedback"] | null) => void
   reset: () => void
   selectConversation: (id: string) => void
@@ -212,6 +237,8 @@ interface AgentContextValue {
   setTaskContext: (context: AgentAutomationContext) => void
   /** Opens a new chat about a task and sends its first message, e.g. a template's prompt. */
   startTaskChat: (context: AgentAutomationContext, text: string) => void
+  /** Opens a new chat and sends its first message, e.g. the Marketing page's Start. */
+  startChat: (text: string) => void
 }
 
 const AgentContext = createContext<AgentContextValue | null>(null)
@@ -294,6 +321,8 @@ export function AgentProvider({
   // A task talked about in the shared chat: its latest setup, and the task a new chat was just started for.
   const [taskContext, setTaskContext] = useState<AgentAutomationContext | null>(null)
   const [startingTask, setStartingTask] = useState<{ id: string; text: string } | null>(null)
+  const [queuedText, setQueuedText] = useState("")
+  const [carryOn, setCarryOn] = useState("")
   const activeChatContext = conversations.find((conversation) => conversation.id === activeConversationId)?.context
   const automationContext = useMemo(() => {
     if (automationContextProp) return automationContextProp
@@ -441,7 +470,7 @@ export function AgentProvider({
   onAnsweredRef.current = taskChat?.onAnswered
 
   const send = useCallback(
-    (text: string, images?: string[], files?: AgentFile[], mentions?: AgentMention[]) => {
+    (text: string, images?: string[], files?: AgentFile[], mentions?: AgentMention[], options?: { hidden?: boolean }) => {
       const content = text.trim()
       const attachments = (images ?? []).filter((url) => typeof url === "string" && url)
       const fileAttachments = (files ?? []).filter((file) => file && typeof file.url === "string" && file.url && typeof file.name === "string")
@@ -457,6 +486,7 @@ export function AgentProvider({
         ...(attachments.length ? { images: attachments } : {}),
         ...(fileAttachments.length ? { files: fileAttachments } : {}),
         ...(selectedMentions.length ? { mentions: selectedMentions } : {}),
+        ...(options?.hidden ? { hidden: true } : {}),
       }
       const assistantId = messageId(nextId)
       const history = [...messages, userMessage]
@@ -524,19 +554,22 @@ export function AgentProvider({
             acc += decoder.decode(value, { stream: true })
             // Show progress lines as they land, and hide any trailing form or plan spec.
             const live = splitStream(acc)
-            const visible = splitForm(splitMarketingRun(splitArtifacts(live.answer).rest).rest).text
+            const visible = splitForm(splitMarketingRun(splitRun(splitArtifacts(live.answer).rest).rest).rest).text
             setMessages((current) =>
               current.map((m) => (m.id === assistantId ? { ...m, content: visible, steps: live.steps } : m)),
             )
           }
           const { steps, answer } = splitStream(acc)
           const { rest: withoutArtifacts, artifacts } = splitArtifacts(answer)
-          const { rest, marketingRun } = splitMarketingRun(withoutArtifacts)
+          const { rest: withoutRun, runStep, more } = splitRun(withoutArtifacts)
+          const { rest, marketingRun } = splitMarketingRun(withoutRun)
           const { text, form, plan, choices } = splitForm(rest)
           acc = text.trim() ? text : plan ? "Here's what I'll do." : marketingRun ? "Ready when you are." : "I did not catch that. Could you rephrase?"
-          const completed = [...history, { id: assistantId, role: "assistant" as const, content: acc, ...(steps.length ? { steps } : {}), ...(form ? { form } : {}), ...(plan ? { plan } : {}), ...(choices ? { choices } : {}), ...(marketingRun ? { marketingRun } : {}), ...(artifacts ? { artifacts } : {}) }]
+          const completed = [...history, { id: assistantId, role: "assistant" as const, content: acc, ...(steps.length ? { steps } : {}), ...(form ? { form } : {}), ...(plan ? { plan } : {}), ...(choices ? { choices } : {}), ...(runStep ? { runStep } : {}), ...(marketingRun ? { marketingRun } : {}), ...(artifacts ? { artifacts } : {}) }]
           setMessages(completed)
           remember(completed)
+          // A Marketing step with more after it: the chat asks for the next one by itself.
+          if (more) setCarryOn(conversationId)
         } catch {
           const failed = [...history, { id: assistantId, role: "assistant" as const, content: "Something went wrong reaching the assistant." }]
           setMessages(failed)
@@ -635,6 +668,24 @@ export function AgentProvider({
       throw new Error("Some chats could not be deleted. Please try again.")
     }
   }, [user?.uid, sending, activeConversationId, conversations, reset])
+  const startChat = useCallback((text: string) => {
+    setStartingTask(null)
+    setActiveConversationId("")
+    setMessages([])
+    setOpen(true)
+    setQueuedText(text)
+  }, [])
+  useEffect(() => {
+    if (!queuedText || sending || conversationsLoading || activeConversationId) return
+    setQueuedText("")
+    send(queuedText)
+  }, [queuedText, sending, conversationsLoading, activeConversationId, send])
+  // Carries a Marketing run on, while its chat is still the open one.
+  useEffect(() => {
+    if (!carryOn || sending) return
+    setCarryOn("")
+    if (carryOn === activeConversationId) send(CONTINUE_RUN, undefined, undefined, undefined, { hidden: true })
+  }, [carryOn, sending, activeConversationId, send])
   const startTaskChat = useCallback((context: AgentAutomationContext, text: string) => {
     setTaskContext(context)
     setStartingTask({ id: context.id, text })
@@ -673,8 +724,8 @@ export function AgentProvider({
   }, [automationContext, documentContext, invoiceContext, conversations, activeConversationId])
 
   const value = useMemo(
-    () => ({ open, setOpen, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, rateResponse, reset, selectConversation, deleteConversations, conversationContext, setItemContext, renameConversation, addNotes, appendToConversation, setTaskContext, startTaskChat }),
-    [open, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, rateResponse, reset, selectConversation, deleteConversations, conversationContext, renameConversation, addNotes, appendToConversation, startTaskChat],
+    () => ({ open, setOpen, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, rateResponse, reset, selectConversation, deleteConversations, conversationContext, setItemContext, renameConversation, addNotes, appendToConversation, setTaskContext, startTaskChat, startChat }),
+    [open, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, rateResponse, reset, selectConversation, deleteConversations, conversationContext, renameConversation, addNotes, appendToConversation, startTaskChat, startChat],
   )
 
   return <AgentContext.Provider value={value}>{children}</AgentContext.Provider>

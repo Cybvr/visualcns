@@ -186,17 +186,19 @@ async function getMarketingRecipients(recipients: string[], scopedCompanyId = ""
   return { db, allowedRecipients, suppressedRecipients, unknownRecipients }
 }
 
+/** Where each kind of document an email is about is kept. */
+const COLLECTION_BY_TYPE: Record<string, string> = {
+  invoice: "invoices",
+  estimate: "estimates",
+  contract: "contracts",
+  document: "companyDocuments",
+  companyDocument: "companyDocuments",
+  project: "projects",
+}
+
 async function markContextAsSent(db: ReturnType<typeof adminServices>["db"], context: EmailContext) {
   if (!context.documentId || !context.documentType) return
-  const collectionByType: Record<string, string> = {
-    invoice: "invoices",
-    estimate: "estimates",
-    contract: "contracts",
-    document: "companyDocuments",
-    companyDocument: "companyDocuments",
-    project: "projects",
-  }
-  const collectionName = collectionByType[context.documentType]
+  const collectionName = COLLECTION_BY_TYPE[context.documentType]
   if (!collectionName) return
   const ref = db.collection(collectionName).doc(context.documentId)
   const snapshot = await ref.get()
@@ -635,8 +637,14 @@ export async function POST(request: Request) {
   if (!text || text.length > 20_000) {
     return NextResponse.json({ error: "Add a message no longer than 20,000 characters." }, { status: 400 })
   }
-  if (context.documentId && (!caller || !callerIsAdmin)) {
-    return NextResponse.json({ error: "Only the superadmin can send contextual client communication." }, { status: 403 })
+  // A document goes out from the company it belongs to: its own team sends it, or VisualCNS.
+  if (context.documentId && !callerIsAdmin) {
+    const collectionName = COLLECTION_BY_TYPE[context.documentType ?? ""]
+    const sentDocument = collectionName ? await caller.db.collection(collectionName).doc(context.documentId).get() : null
+    const documentCompanyId = sentDocument?.exists ? String(sentDocument.get("companyId") || "") : ""
+    if (!documentCompanyId || !worksAt(caller.data, documentCompanyId)) {
+      return NextResponse.json({ error: "You can only send your own company's documents." }, { status: 403 })
+    }
   }
   // Clients without their own Gmail can email platform members and their own Marketing leads/lists.
   if (!callerIsAdmin && !isWelcome && !useGmail) {

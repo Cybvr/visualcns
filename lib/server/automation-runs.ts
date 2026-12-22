@@ -1,6 +1,7 @@
 import { FieldValue, type Timestamp, type DocumentSnapshot, type Firestore } from "firebase-admin/firestore"
 
 import { claimAgentJob, createAgentJob, updateAgentJob, type AgentJob } from "@/lib/agent/jobs"
+import { worksAt } from "@/lib/company-membership"
 import { adminServices } from "@/lib/firebase-admin"
 import { lastStart } from "@/lib/automation-schedule"
 import { AUTOMATION_CONTENT, automationContentType, automationTemplate, isTurnedOn, type AutomationRun } from "@/lib/automations"
@@ -70,7 +71,8 @@ export async function queueAutomationRun(db: Firestore, automation: DocumentSnap
   if (!companyId) throw new Error("This task isn't linked to a company.")
   const ownerUid = String((automation.get("ownerUid") as string | undefined) || "")
   const owner = ownerUid ? await db.collection("users").doc(ownerUid).get() : null
-  if (!owner?.exists || owner.get("role") !== "superadmin") throw new Error("This task's owner can't run it.")
+  // Its owner runs it while they are VisualCNS or still on the company's team.
+  if (!owner?.exists || (owner.get("role") !== "superadmin" && !worksAt(owner.data() ?? {}, companyId))) throw new Error("This task's owner can't run it.")
 
   const at = new Date().toISOString()
   const title = project.title || "Automation"
@@ -269,8 +271,8 @@ async function notify(db: Firestore, project: Project, status: AutomationRun["st
   if (!wanted || !ownerUid) return
   try {
     const person = await db.collection("users").doc(ownerUid).get()
-    // VisualCNS only: a client is never emailed about a run.
-    if (person.get("role") !== "superadmin") return
+    // The task's owner, while they are VisualCNS or on the company's team.
+    if (person.get("role") !== "superadmin" && !worksAt(person.data() ?? {}, project.companyId)) return
     // Their own switch in notification settings covers every task.
     if ((status === "failed" || status === "waiting") && person.get(`taskNotifications.${status}.email`) === false) return
     const sender = await loadSender(db)
