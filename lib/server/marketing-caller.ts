@@ -30,7 +30,5 @@ export async function resolveCaller(request: Request, companyId: string) {
   const org = organizationSnapshot.data()
   if (!org) return { error: json({ error: "Company not found." }, 404) }
   if (!isAdmin && !worksAt(user, companyId)) return { error: json({ error: "You can only view your own company." }, 403) }
-  // Projects are switched on per company while they are new.
-  const projectsEnabled = isAdmin || org.projectsEnabled === true
-  return { db, companyId, isAdmin, uid, projectsEnabled, website: typeof org.website === "string" ? org.website : "" }
+  return { db, companyId, isAdmin, uid, website: typeof org.website === "string" ? org.website : "" }
 }

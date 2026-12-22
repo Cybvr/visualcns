@@ -37,10 +37,9 @@ type Stored = { flow?: FlowState; runMonth?: string; runsThisMonth?: number; soc
  * Where the run lives: the company's own run, or one project's. A project's run counts
  * towards the company's monthly runs, which stay on the company's own doc.
  */
-async function runRef(db: FirebaseFirestore.Firestore, companyId: string, projectId: string, projectsEnabled: boolean) {
+async function runRef(db: FirebaseFirestore.Firestore, companyId: string, projectId: string) {
   const own = db.collection(COLLECTION).doc(companyId)
   if (!projectId) return { ref: own, counter: own, project: null as MarketingProject | null }
-  if (!projectsEnabled) return { error: json({ error: "Projects aren't switched on for this company yet." }, 403) }
   const project = await loadProject(db, companyId, projectId)
   if (!project) return { error: json({ error: "Project not found." }, 404) }
   return { ref: db.collection(COLLECTION).doc(project.flowId), counter: own, project }
@@ -66,7 +65,7 @@ async function copySocialPosts(db: FirebaseFirestore.Firestore, ref: FirebaseFir
 export async function GET(request: Request) {
   const caller = await resolveCaller(request, new URL(request.url).searchParams.get("companyId") || "")
   if ("error" in caller) return caller.error
-  const target = await runRef(caller.db, caller.companyId, new URL(request.url).searchParams.get("projectId") || "", caller.projectsEnabled)
+  const target = await runRef(caller.db, caller.companyId, new URL(request.url).searchParams.get("projectId") || "")
   if ("error" in target) return target.error
   const { ref } = target
   const stored = (await ref.get()).data() as Stored | undefined
@@ -108,7 +107,7 @@ export async function POST(request: Request) {
   const caller = await resolveCaller(request, String(body.companyId || ""))
   if ("error" in caller) return caller.error
   const { db, companyId, isAdmin } = caller
-  const target = await runRef(db, companyId, String(body.projectId || ""), caller.projectsEnabled)
+  const target = await runRef(db, companyId, String(body.projectId || ""))
   if ("error" in target) return target.error
   const { ref, counter, project } = target
   const separate = counter.path !== ref.path

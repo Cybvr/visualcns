@@ -124,7 +124,6 @@ function CompanyDashboard({ children }: { children: ReactNode }) {
           links: organization?.links,
           brandKit: organization?.brandKit,
           publicTeam: organization?.publicTeam,
-          projectsEnabled: organization?.projectsEnabled,
         }}
         people={publicPeople.map((person) => ({
           id: person.uid,

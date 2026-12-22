@@ -1775,11 +1775,7 @@ export async function POST(request: Request) {
       : basePrompt
     const companyId = typeof body.companyContext?.id === "string" ? body.companyContext.id.trim().slice(0, 200) : ""
     const companyName = typeof body.companyContext?.name === "string" ? body.companyContext.name.trim().slice(0, 200) : ""
-    // Projects are switched on per company. VisualCNS also gets them in chats started from a project.
-    const projectsOn = Boolean(companyId) && (
-      (await adminServices().db.collection("organizations").doc(companyId).get()).data()?.projectsEnabled === true
-      || (role === "superadmin" && messages.some((m) => typeof m.content === "string" && m.content.includes("(marketing project ")))
-    )
+    const projectsOn = Boolean(companyId)
     const pageInstruction = companyId
       ? `${personInstruction}\n\nThis chat is open from ${companyName || "a company"}'s page. Treat that company as the active context and use companyId ${companyId} for company-scoped tools unless the person explicitly asks about another company.\n\n${projectsOn ? PROJECTS_INSTRUCTION : MARKETING_RUN_INSTRUCTION}`
       : personInstruction

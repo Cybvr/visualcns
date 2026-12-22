@@ -324,9 +324,9 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   type SectionItem = (typeof sections)[number]
   const onPage = !isSettingsPage && !isCheckoutPage && !isPricingPage && !isCartPage && !isBrandKitPage
   // Notifications and the old Security group are off the menu; Security pages stay addressable.
-  // With Projects on, Research and Campaigns live inside each project and Business goes:
+  // Research and Campaigns live inside each project and Business goes:
   // their pages still open from old links, they just leave the menu.
-  const inProjects = company.projectsEnabled ? ["business", "keywords", "competitors", "audiences", "leads", "outreach", "social"] : []
+  const inProjects = ["business", "keywords", "competitors", "audiences", "leads", "outreach", "social"]
   const sidebarSections = sections.filter((item) => !["activity", "security-home", "visitors", ...inProjects].includes(item.key))
   const groupOf = (key: string) => MENU_GROUPS.find((group) => group.items.some((item) => item.key === key))
   // The page's breadcrumb trail: its group, then the page itself.

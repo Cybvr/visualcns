@@ -21,7 +21,6 @@ const ORDER = { high: 0, normal: 1, low: 2 }
 export async function GET(request: Request) {
   const caller = await resolveCaller(request, new URL(request.url).searchParams.get("companyId") || "")
   if ("error" in caller) return caller.error
-  if (!caller.projectsEnabled) return json({ error: "Projects aren't switched on for this company yet." }, 403)
   const projects = (await listProjects(caller.db, caller.companyId)).filter((project) => project.status !== "dismissed")
   const flows = projects.length ? await caller.db.getAll(...projects.map((project) => caller.db.collection(FLOWS_COLLECTION).doc(project.flowId))) : []
   const items: ProjectListItem[] = projects.map((project, index) => {
@@ -48,7 +47,6 @@ export async function POST(request: Request) {
   }
   const caller = await resolveCaller(request, String(body.companyId || ""))
   if ("error" in caller) return caller.error
-  if (!caller.projectsEnabled) return json({ error: "Projects aren't switched on for this company yet." }, 403)
   const { db, companyId } = caller
 
   if (body.action === "create") {
