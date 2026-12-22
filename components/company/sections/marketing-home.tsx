@@ -236,6 +236,9 @@ function MarketingFlow({ embedded }: { embedded: boolean }) {
 
   if (signedOut) return <p className="mt-6 text-sm text-muted-foreground">Please sign in to use Marketing.</p>
   if (loadError) return <p className="mt-6 text-sm text-destructive">{loadError}</p>
+  if (embedded && flow && isComplete(flow) && !running) {
+    return failed ? <p role="alert" className="mt-6 text-sm text-destructive">{failed.message}</p> : null
+  }
   const upgrade = paused && page ? (
     <Button asChild>
       <Link href={`/dashboard/${encodeURIComponent(page.company.slug || companyId)}/pricing`}>

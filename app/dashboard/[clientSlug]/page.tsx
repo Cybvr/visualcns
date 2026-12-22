@@ -100,8 +100,7 @@ export default function CompanyHomePage() {
         <HomeAnalytics />
       </div>
       {sections.some((section) => section.key === "marketing") && (
-        <section aria-labelledby="home-marketing-heading" className="mt-6">
-          <h2 id="home-marketing-heading" className="text-base font-medium">Marketing</h2>
+        <section aria-label="Marketing" className="mt-6 empty:hidden">
           <MarketingHome embedded />
         </section>
       )}
