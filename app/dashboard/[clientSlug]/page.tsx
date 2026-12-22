@@ -5,14 +5,15 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 
 import { isCompanySection, useCompanyPage } from "@/components/company/company-page-context"
-import { number, useAnalytics, type Report } from "./marketing/analytics/report-ui"
+import { AnalyticsSetupCard, number, useAnalytics, type AnalyticsConnection, type Report } from "./marketing/analytics/report-ui"
 
 const metrics = ["Visitors", "Page views", "Key events"]
 
 function HomeAnalytics() {
   const { company, sectionHref } = useCompanyPage()
   const { loadConnection, request } = useAnalytics()
-  const [summary, setSummary] = useState<{ companyId: string; values?: number[]; message?: string } | null>(null)
+  const [summary, setSummary] = useState<{ companyId: string; values?: number[]; message?: string; setup?: AnalyticsConnection } | null>(null)
+  const [revision, setRevision] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -22,7 +23,7 @@ function HomeAnalytics() {
         const connection = await loadConnection()
         if (controller.signal.aborted) return
         if (!connection.ready) {
-          setSummary({ companyId, message: "Connect Google Analytics to see website metrics here." })
+          setSummary({ companyId, setup: connection })
           return
         }
         const report: Report = await request(`/api/google/website-analytics?companyId=${encodeURIComponent(companyId)}&days=30`, { signal: controller.signal })
@@ -33,9 +34,13 @@ function HomeAnalytics() {
     }
     void load()
     return () => controller.abort()
-  }, [company.id, loadConnection, request])
+  }, [company.id, loadConnection, request, revision])
 
   const current = summary?.companyId === company.id ? summary : null
+  if (current?.setup) return <AnalyticsSetupCard key={company.id} connection={current.setup} request={request} onReady={() => {
+    setSummary(null)
+    setRevision((value) => value + 1)
+  }} />
 
   return <section aria-labelledby="home-analytics-heading" className="rounded-lg border bg-card px-3 py-2.5">
     <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
