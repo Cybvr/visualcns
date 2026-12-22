@@ -16,14 +16,13 @@ import SocialPage from "@/app/dashboard/[clientSlug]/marketing/social/page"
 import { useOptionalAgent } from "@/components/agent/agent-context"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { FlowProjectContext, useFlow } from "@/components/company/sections/marketing-flow"
-import MarketingHome from "@/components/company/sections/marketing-home"
 import { useProjects } from "@/components/company/sections/use-projects"
 import { useRecordTitle } from "@/components/dashboard/page-title-context"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { FLOW_STEPS } from "@/lib/marketing-flow"
+import { FLOW_STEPS, type FlowState, type FlowStep } from "@/lib/marketing-flow"
 import { PROJECT_PRIORITIES, PROJECT_STATUSES, type MarketingProject } from "@/lib/marketing-projects"
 
 const TABS = [
@@ -131,12 +130,13 @@ function Project({ project, save }: { project: MarketingProject; save: ReturnTyp
           </Sheet>
 
           <Tabs value={tab} onValueChange={(value) => router.replace(`?tab=${value}`, { scroll: false })}>
-            <TabsList className="h-auto max-w-full flex-wrap">
-              {TABS.map((item) => <TabsTrigger key={item.value} value={item.value}>{item.label}</TabsTrigger>)}
+            {/* One row that scrolls sideways on a phone, rather than wrapping into a pile. */}
+            <TabsList className="flex h-auto w-full justify-start overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {TABS.map((item) => <TabsTrigger key={item.value} value={item.value} className="shrink-0 flex-none">{item.label}</TabsTrigger>)}
             </TabsList>
           </Tabs>
 
-          {tab === "overview" && <MarketingHome />}
+          {tab === "overview" && <Overview onOpen={(next) => router.replace(`?tab=${next}`, { scroll: false })} onStart={(title) => ask(`Do the "${title}" step now.`)} />}
           {tab === "keywords" && <KeywordsPage />}
           {tab === "competitors" && <CompetitorsPage />}
           {tab === "audiences" && <AudiencesPage />}
@@ -150,6 +150,63 @@ function Project({ project, save }: { project: MarketingProject; save: ReturnTyp
         </aside>
       </div>
     </div>
+  )
+}
+
+/** Where each step's results are shown in the project. */
+const STEP_TAB: Partial<Record<FlowStep, Tab>> = {
+  research: "keywords",
+  competitors: "competitors",
+  audiences: "audiences",
+  customers: "leads",
+  emails: "outreach",
+  social: "social",
+  ads: "ads",
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+/** One line on what a finished step made. */
+function stepResult(step: FlowStep, flow: FlowState) {
+  switch (step) {
+    case "research": return flow.research?.name || "Done"
+    case "competitors": return plural(flow.competitors?.competitors.length ?? 0, "competitor", "competitors")
+    case "audiences": return plural(flow.audiences?.length ?? 0, "audience", "audiences")
+    case "customers": return plural(flow.customers?.length ?? 0, "lead", "leads")
+    case "emails": return plural(flow.emails?.length ?? 0, "email", "emails")
+    case "social": return plural(flow.social?.posts.length ?? 0, "post", "posts")
+    case "ads": return plural(flow.ads?.length ?? 0, "ad", "ads")
+    case "articles": return plural(flow.articles?.ids.length ?? 0, "article", "articles")
+  }
+}
+
+/** The project at a glance: each step, what it made, and a way into it. */
+function Overview({ onOpen, onStart }: { onOpen: (tab: Tab) => void; onStart: (title: string) => void }) {
+  const { flow, error } = useFlow()
+  const { sectionHref } = useCompanyPage()
+  const router = useRouter()
+  if (error) return <p role="alert" className="text-sm text-destructive">{error}</p>
+  if (!flow) return <div className="h-60 w-full animate-pulse rounded-xl bg-muted/50" aria-busy="true" />
+  return (
+    <ul className="divide-y divide-border rounded-xl border border-border">
+      {FLOW_STEPS.map((step) => {
+        const skipped = Boolean(flow.skipped?.includes(step.key))
+        const done = Boolean(flow[step.key]) && !skipped
+        const tab = STEP_TAB[step.key]
+        const open = () => (tab ? onOpen(tab) : router.push(sectionHref("library")))
+        return (
+          <li key={step.key} className="flex items-center gap-3 p-4">
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">{step.title}</p>
+              <p className="text-sm text-muted-foreground">{done ? stepResult(step.key, flow) : skipped ? "Skipped" : "Not done yet"}</p>
+            </div>
+            {done
+              ? <Button type="button" size="sm" variant="outline" onClick={open}>Open</Button>
+              : <Button type="button" size="sm" onClick={() => onStart(step.title)}>Do it</Button>}
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
