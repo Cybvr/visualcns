@@ -10,6 +10,7 @@ import CompetitorsPage from "@/app/dashboard/[clientSlug]/marketing/competitors/
 import KeywordsPage from "@/app/dashboard/[clientSlug]/marketing/keywords/page"
 import LeadsPage from "@/app/dashboard/[clientSlug]/marketing/leads/page"
 import OutreachPage from "@/app/dashboard/[clientSlug]/marketing/outreach/page"
+import SocialPage from "@/app/dashboard/[clientSlug]/marketing/social/page"
 import { useOptionalAgent } from "@/components/agent/agent-context"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { FlowProjectContext, useFlow } from "@/components/company/sections/marketing-flow"
@@ -28,6 +29,7 @@ const TABS = [
   { value: "audiences", label: "Audiences" },
   { value: "leads", label: "Leads" },
   { value: "outreach", label: "Emails" },
+  { value: "social", label: "Social" },
   { value: "ads", label: "Ads" },
   { value: "tasks", label: "Tasks" },
 ] as const
@@ -87,12 +89,13 @@ function Project({ project }: { project: MarketingProject }) {
         </TabsList>
       </Tabs>
 
-      {tab === "overview" && <MarketingHome embedded />}
+      {tab === "overview" && <MarketingHome />}
       {tab === "keywords" && <KeywordsPage />}
       {tab === "competitors" && <CompetitorsPage />}
       {tab === "audiences" && <AudiencesPage />}
       {tab === "leads" && <LeadsPage />}
       {tab === "outreach" && <OutreachPage />}
+      {tab === "social" && <SocialPage />}
       {tab === "ads" && <AdsPage />}
       {tab === "tasks" && <SkippedTasks onStart={(title) => ask(`Do the "${title}" step now.`)} />}
     </div>
