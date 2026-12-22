@@ -3,6 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
+import { toast } from "sonner"
 import { MessageCircle } from "lucide-react"
 
 import AdsPage from "@/app/dashboard/[clientSlug]/marketing/ads/page"
@@ -19,10 +20,11 @@ import MarketingHome from "@/components/company/sections/marketing-home"
 import { useProjects } from "@/components/company/sections/use-projects"
 import { useRecordTitle } from "@/components/dashboard/page-title-context"
 import { Button } from "@/components/ui/button"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { FLOW_STEPS } from "@/lib/marketing-flow"
-import type { MarketingProject } from "@/lib/marketing-projects"
+import { PROJECT_PRIORITIES, PROJECT_STATUSES, type MarketingProject } from "@/lib/marketing-projects"
 
 const TABS = [
   { value: "overview", label: "Overview" },
@@ -40,7 +42,7 @@ type Tab = (typeof TABS)[number]["value"]
 export default function ProjectPage() {
   const { id } = useParams<{ id: string }>()
   const { sectionHref } = useCompanyPage()
-  const { projects, error } = useProjects()
+  const { projects, error, save } = useProjects()
   const project = projects?.find((item) => item.id === id)
   useRecordTitle(project?.title)
 
@@ -56,12 +58,12 @@ export default function ProjectPage() {
   }
   return (
     <FlowProjectContext.Provider value={{ id: project.id, title: project.title }}>
-      <Project project={project} />
+      <Project project={project} save={save} />
     </FlowProjectContext.Provider>
   )
 }
 
-function Project({ project }: { project: MarketingProject }) {
+function Project({ project, save }: { project: MarketingProject; save: ReturnType<typeof useProjects>["save"] }) {
   const gaia = useOptionalAgent()
   const router = useRouter()
   const params = useSearchParams()
@@ -70,6 +72,10 @@ function Project({ project }: { project: MarketingProject }) {
   const ask = (text: string) => {
     setOpen(false)
     gaia?.startChat(`${text}\n\nProject: ${project.title} (marketing project ${project.id})`)
+  }
+
+  const change = (field: "status" | "priority") => (value: string) => {
+    void save({ action: "update", id: project.id, [field]: value }).catch((caught) => toast.error(caught instanceof Error ? caught.message : "Couldn't save that."))
   }
 
   const details = (
@@ -82,6 +88,22 @@ function Project({ project }: { project: MarketingProject }) {
         <h2 className="font-medium">Context</h2>
         <p className="text-muted-foreground">{project.website || project.description || "Not added yet"}</p>
       </section>
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-medium">Status</span>
+          <Select value={project.status} onValueChange={change("status")}>
+            <SelectTrigger className="w-28" aria-label="Status"><SelectValue /></SelectTrigger>
+            <SelectContent>{PROJECT_STATUSES.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-medium">Priority</span>
+          <Select value={project.priority} onValueChange={change("priority")}>
+            <SelectTrigger className="w-28" aria-label="Priority"><SelectValue /></SelectTrigger>
+            <SelectContent>{PROJECT_PRIORITIES.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+      </div>
       {gaia && (
         <Button type="button" variant="outline" onClick={() => ask("What should we do next in this project? Suggest one step.")}>
           <MessageCircle className="size-4" aria-hidden="true" />Ask Gaia

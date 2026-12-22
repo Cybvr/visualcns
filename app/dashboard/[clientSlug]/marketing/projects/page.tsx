@@ -11,10 +11,8 @@ import { useCompanyPage } from "@/components/company/company-page-context"
 import { useProjects } from "@/components/company/sections/use-projects"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { FLOW_STEPS } from "@/lib/marketing-flow"
-import { PROJECT_PRIORITIES, PROJECT_STATUSES, type ProjectListItem } from "@/lib/marketing-projects"
+import { type ProjectListItem } from "@/lib/marketing-projects"
 
 /** Projects: one goal each, started from a website or a description. */
 export default function ProjectsPage() {
@@ -30,8 +28,7 @@ export default function ProjectsPage() {
   return (
     <div className="mt-6 space-y-8">
       {creating ? <NewProject save={save} onCancel={() => setCreating(false)} /> : (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-muted-foreground">Each project holds one goal. Gaia suggests each step, and you accept or skip it.</p>
+        <div className="flex justify-end">
           <Button type="button" onClick={() => setCreating(true)}>New project</Button>
         </div>
       )}
@@ -47,7 +44,7 @@ export default function ProjectsPage() {
         <h2 id="projects-heading" className="text-sm font-semibold">Your projects</h2>
         {own.length === 0 ? <p className="text-sm text-muted-foreground">No projects yet.</p> : (
           <ul className="divide-y divide-border rounded-xl border border-border">
-            {own.map((project) => <ProjectRow key={project.id} project={project} save={save} />)}
+            {own.map((project) => <ProjectRow key={project.id} project={project} />)}
           </ul>
         )}
       </section>
@@ -57,32 +54,17 @@ export default function ProjectsPage() {
 
 type Save = ReturnType<typeof useProjects>["save"]
 
-function ProjectRow({ project, save }: { project: ProjectListItem; save: Save }) {
+function ProjectRow({ project }: { project: ProjectListItem }) {
   const { sectionHref } = useCompanyPage()
   const href = `${sectionHref("marketing-projects")}/${encodeURIComponent(project.id)}`
-  const change = (field: "status" | "priority") => (value: string) => {
-    void save({ action: "update", id: project.id, [field]: value }).catch((caught) => toast.error(caught instanceof Error ? caught.message : "Couldn't save that."))
-  }
   return (
-    <li className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-      {/* The whole text block opens the project, so it's easy to tap on a phone. */}
-      <Link href={href} className="group min-w-0 flex-1 rounded-md">
-        <span className="block font-medium group-hover:underline">{project.title}</span>
-        {project.goal && <span className="block text-sm text-muted-foreground">{project.goal}</span>}
-        <span className="block text-xs text-muted-foreground">
-          {project.done} of {FLOW_STEPS.length} steps done{project.skipped.length ? ` · ${project.skipped.length} skipped` : ""}
-        </span>
+    <li>
+      <Link href={href} className="group flex items-center justify-between gap-4 rounded-xl p-4 hover:bg-muted/50">
+        <span className="min-w-0 font-medium [overflow-wrap:anywhere] group-hover:underline">{project.title}</span>
+        <time dateTime={project.createdAt} className="shrink-0 text-sm text-muted-foreground">
+          {new Date(project.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}
+        </time>
       </Link>
-      <div className="flex gap-2">
-      <Select value={project.status} onValueChange={change("status")}>
-        <SelectTrigger className="w-28" aria-label="Status"><SelectValue /></SelectTrigger>
-        <SelectContent>{PROJECT_STATUSES.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
-      </Select>
-      <Select value={project.priority} onValueChange={change("priority")}>
-        <SelectTrigger className="w-28" aria-label="Priority"><SelectValue /></SelectTrigger>
-        <SelectContent>{PROJECT_PRIORITIES.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
-      </Select>
-      </div>
     </li>
   )
 }
