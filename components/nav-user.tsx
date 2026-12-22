@@ -2,15 +2,18 @@
 
 import Link from "next/link"
 import { useEffect, useState } from "react"
-import { ArrowLeft, ChevronsUpDown, Eye, LogOut, LifeBuoy, UserCog } from "lucide-react"
+import { useTheme } from "next-themes"
+import { ArrowLeft, ChevronsUpDown, Eye, LogOut, LifeBuoy, UserCog, X } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { userRoleLabel } from "@/lib/users"
+import { cn } from "@/lib/utils"
 import { getOwnerOrganization, organizationRef } from "@/lib/organizations"
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -21,11 +24,12 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  useSidebar,
 } from "@/components/ui/sidebar"
+import { useIsMobile } from "@/hooks/use-mobile"
 
-export function NavUser({ variant = "sidebar", accountLabel = "Account", accountHref = "/admin/account", backToDashboard = false, onHelp }: { variant?: "sidebar" | "header"; accountLabel?: string; accountHref?: string; backToDashboard?: boolean; onHelp?: () => void }) {
-  const { isMobile } = useSidebar()
+export function NavUser({ variant = "sidebar", accountLabel = "Account", accountHref = "/admin/account", backToDashboard = false, onHelp, onCloseGaia }: { variant?: "sidebar" | "header"; accountLabel?: string; accountHref?: string; backToDashboard?: boolean; onHelp?: () => void; onCloseGaia?: () => void }) {
+  const isMobile = useIsMobile()
+  const { resolvedTheme, setTheme } = useTheme()
   const { user, appUser, role, isAdmin, isViewingAs, stopViewingAs, signOut } = useAuth()
   const [ownPageHref, setOwnPageHref] = useState("")
 
@@ -93,6 +97,10 @@ export function NavUser({ variant = "sidebar", accountLabel = "Account", account
         </Link>
       </DropdownMenuItem>
       {onHelp && <DropdownMenuItem onSelect={onHelp}><LifeBuoy />Help</DropdownMenuItem>}
+      <DropdownMenuCheckboxItem checked={resolvedTheme === "dark"} onCheckedChange={(checked) => setTheme(checked ? "dark" : "light")}>
+        Dark mode
+      </DropdownMenuCheckboxItem>
+      {onCloseGaia && <DropdownMenuItem className="md:hidden" onSelect={onCloseGaia}><X />Close Gaia</DropdownMenuItem>}
       <DropdownMenuSeparator />
       <DropdownMenuItem onClick={signOut}>
         <LogOut />
@@ -112,7 +120,7 @@ export function NavUser({ variant = "sidebar", accountLabel = "Account", account
             </Avatar>
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" side="bottom" sideOffset={8} className="min-w-56 rounded-lg">
+        <DropdownMenuContent align={onCloseGaia ? "start" : "end"} side="bottom" sideOffset={8} className={cn("min-w-56 rounded-lg", onCloseGaia && "z-[110]")}>
           {menu}
         </DropdownMenuContent>
       </DropdownMenu>

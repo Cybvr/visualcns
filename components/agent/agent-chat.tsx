@@ -557,6 +557,7 @@ export function AgentChat({
   onOpenArtifact,
   activeArtifactId,
   minimalWelcome = false,
+  welcomeContent,
 }: {
   messages: AgentMessage[]
   conversations: AgentConversation[]
@@ -584,6 +585,7 @@ export function AgentChat({
   activeArtifactId?: string
   /** A new chat shows only a short line: no logo, suggestions or recent chats. */
   minimalWelcome?: boolean
+  welcomeContent?: ReactNode
 }) {
   const recentChats = conversations.filter((conversation) => conversation.messages.length > 0).slice(0, 6)
   const [input, setInput] = useState("")
@@ -990,7 +992,9 @@ export function AgentChat({
           </div>
         </div>
       )}
-      {messages.length === 0 && minimalWelcome ? (
+      {messages.length === 0 && welcomeContent ? (
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 py-5">{welcomeContent}</div>
+      ) : messages.length === 0 && minimalWelcome ? (
         <div className="flex min-h-0 flex-1 items-center justify-center px-4 py-6">
           <p className="text-sm text-muted-foreground">{welcome ?? "How can I help?"}</p>
         </div>
@@ -1135,7 +1139,7 @@ export function AgentChat({
         </div>
       )}
 
-      {(messages.length > 0 || minimalWelcome) && composer}
+      {(messages.length > 0 || minimalWelcome || welcomeContent) && composer}
     </div>
   )
 }

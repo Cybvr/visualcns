@@ -1,15 +1,58 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
+import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 
-import { GaiaHomeComposer } from "@/components/company/ngai-home-composer"
 import { isCompanySection, useCompanyPage } from "@/components/company/company-page-context"
+import { number, useAnalytics, type Report } from "./marketing/analytics/report-ui"
 
-/**
- * The dashboard home: a greeting and a box to ask Gaia, which answers in the
- * docked panel beside it. The company's own details live on Business.
- */
+const metrics = ["Visitors", "Page views", "Key events"]
+
+function HomeAnalytics() {
+  const { company, sectionHref } = useCompanyPage()
+  const { loadConnection, request } = useAnalytics()
+  const [summary, setSummary] = useState<{ companyId: string; values?: number[]; message?: string } | null>(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const companyId = company.id
+    async function load() {
+      try {
+        const connection = await loadConnection()
+        if (controller.signal.aborted) return
+        if (!connection.ready) {
+          setSummary({ companyId, message: "Connect Google Analytics to see website metrics here." })
+          return
+        }
+        const report: Report = await request(`/api/google/website-analytics?companyId=${encodeURIComponent(companyId)}&days=30`, { signal: controller.signal })
+        if (!controller.signal.aborted) setSummary({ companyId, values: report.current })
+      } catch {
+        if (!controller.signal.aborted) setSummary({ companyId, message: "Website analytics are temporarily unavailable." })
+      }
+    }
+    void load()
+    return () => controller.abort()
+  }, [company.id, loadConnection, request])
+
+  const current = summary?.companyId === company.id ? summary : null
+
+  return <section aria-labelledby="home-analytics-heading" className="rounded-lg border bg-card px-3 py-2.5">
+    <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+      <h2 id="home-analytics-heading" className="font-medium">Website analytics <span className="font-normal text-muted-foreground">· Last 30 days</span></h2>
+      <Link href={sectionHref("analytics")} className="text-sm font-medium hover:underline">View analytics</Link>
+    </div>
+    {current?.values ? (
+      <dl className="mt-2 grid grid-cols-3 gap-2 border-t pt-2">
+        {metrics.map((label, index) => <div key={label}>
+          <dt className="text-xs text-muted-foreground">{label}</dt>
+          <dd className="text-lg font-semibold tabular-nums">{number(current.values?.[index])}</dd>
+        </div>)}
+      </dl>
+    ) : <p role="status" className="mt-2 border-t pt-2 text-sm text-muted-foreground">{current?.message ?? "Loading website analytics…"}</p>}
+  </section>
+}
+
 export default function CompanyHomePage() {
   const { sectionHref } = useCompanyPage()
   const searchParams = useSearchParams()
@@ -44,10 +87,10 @@ export default function CompanyHomePage() {
 
   if (legacySection || legacySettings) return null
 
-  // Home shares the greeting, templates and Gaia composer across screen sizes.
   return (
-    <>
-      <GaiaHomeComposer />
-    </>
+    <div className="mx-auto w-full max-w-3xl px-1 pt-4 sm:pt-6">
+      <h1 className="mb-3 text-base font-medium">Home</h1>
+      <HomeAnalytics />
+    </div>
   )
 }

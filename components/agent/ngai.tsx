@@ -13,6 +13,7 @@ import { useAuth } from "@/components/auth-provider"
 import { useOptionalCompanyPage } from "@/components/company/company-page-context"
 import { ArtifactCard, artifactPageHref, type ArtifactRef } from "@/components/dashboard/document-artifact"
 import { GaiaLoginDialog } from "@/components/company/ngai-login-dialog"
+import { GaiaWelcome } from "@/components/company/gaia-welcome"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -64,7 +65,7 @@ const roundButton = "flex size-9 shrink-0 items-center justify-center rounded-fu
 const titleToggleButton = "flex min-w-0 max-w-full items-center gap-1 rounded-full px-2 py-1 text-[15px] font-medium text-foreground outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
 
 /** New chat, past chats and (in a panel) close. The same buttons on every Gaia. */
-export function GaiaHeader({ layout, onClose, heading, actions, onShowHistory }: { layout: GaiaLayout; onClose?: () => void; heading?: ReactNode; actions?: ReactNode; /** Opens the Conversations screen in place of the history menu. */ onShowHistory?: () => void }) {
+export function GaiaHeader({ layout, onClose, closeControl, heading, actions, onShowHistory }: { layout: GaiaLayout; onClose?: () => void; closeControl?: ReactNode; heading?: ReactNode; actions?: ReactNode; /** Opens the Conversations screen in place of the history menu. */ onShowHistory?: () => void }) {
   const { conversations, activeConversationId, sending, reset, selectConversation } = useAgent()
   const chatted = conversations.filter((conversation) => conversation.messages.length > 0)
   const activeChat = chatted.find((conversation) => conversation.id === activeConversationId)
@@ -105,15 +106,18 @@ export function GaiaHeader({ layout, onClose, heading, actions, onShowHistory }:
     return (
       <div className="shrink-0">
         <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 rounded-full bg-muted-foreground/25 md:hidden" />
-        <div className="flex h-14 items-center justify-between gap-2 px-3">
-          {onClose ? (
-            <button type="button" onClick={onClose} aria-label="Close Gaia" title="Close Gaia" className={roundButton}>
-              <X className="size-4" aria-hidden="true" />
-            </button>
-          ) : (
-            <span className="size-9 shrink-0" aria-hidden="true" />
-          )}
-          <div className="flex min-w-0 flex-1 justify-center">
+        {/* Equal side columns keep the title centred whatever sits on either side. */}
+        <div className="flex h-14 items-center gap-2 px-3">
+          <div className="flex flex-1 basis-0 items-center">
+            {closeControl ?? (onClose ? (
+              <button type="button" onClick={onClose} aria-label="Close Gaia" title="Close Gaia" className={roundButton}>
+                <X className="size-4" aria-hidden="true" />
+              </button>
+            ) : (
+              <span className="size-9 shrink-0" aria-hidden="true" />
+            ))}
+          </div>
+          <div className="flex min-w-0 justify-center">
             {onShowHistory ? (
               <button
                 type="button"
@@ -138,11 +142,17 @@ export function GaiaHeader({ layout, onClose, heading, actions, onShowHistory }:
               </button>,
             )}
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex flex-1 basis-0 items-center justify-end gap-1.5">
             {actions}
             <button type="button" onClick={reset} disabled={sending} aria-label="New chat" title="New chat" className={roundButton}>
               <SquarePen className="size-4" aria-hidden="true" />
             </button>
+            {/* When the avatar holds the left corner, phones still get a plain close button here. */}
+            {closeControl && onClose && (
+              <button type="button" onClick={onClose} aria-label="Close Gaia" title="Close Gaia" className={cn(roundButton, "md:hidden")}>
+                <X className="size-4" aria-hidden="true" />
+              </button>
+            )}
           </div>
           <DeleteChatDialog chat={deleting} onClose={() => setDeleting(null)} />
         </div>
@@ -212,7 +222,7 @@ function dayGroup(time: number | undefined, now: number) {
  * Past chats as a screen of their own, in place of the chat: a close/back button,
  * the Conversations toggle, a new chat button, then the chats by day, newest first, with how long ago.
  */
-export function GaiaConversations({ layout, onBack, onClose }: { layout: GaiaLayout; onBack: () => void; onClose?: () => void }) {
+export function GaiaConversations({ layout, onBack, onClose, closeControl }: { layout: GaiaLayout; onBack: () => void; onClose?: () => void; closeControl?: ReactNode }) {
   const { conversations, activeConversationId, reset, selectConversation } = useAgent()
   const [deleting, setDeleting] = useState<GaiaChatRef | null>(null)
   const [now] = useState(() => Date.now())
@@ -230,17 +240,20 @@ export function GaiaConversations({ layout, onBack, onClose }: { layout: GaiaLay
   return (
     <div className={cn("flex min-h-0 flex-1 flex-col", layout === "page" && "mx-auto w-full max-w-2xl")}>
       {layout === "panel" && <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 rounded-full bg-muted-foreground/25 md:hidden" />}
-      <div className="flex h-14 shrink-0 items-center justify-between gap-2 px-3">
-        {onClose ? (
-          <button type="button" onClick={onClose} aria-label="Close Gaia" title="Close Gaia" className={roundButton}>
-            <X className="size-4" aria-hidden="true" />
-          </button>
-        ) : (
-          <button type="button" onClick={onBack} aria-label="Back to chat" title="Back" className={roundButton}>
-            <ChevronLeft className="size-4" aria-hidden="true" />
-          </button>
-        )}
-        <div className="flex min-w-0 flex-1 justify-center">
+      {/* Laid out like GaiaHeader so the title and buttons stay put when switching screens. */}
+      <div className="flex h-14 shrink-0 items-center gap-2 px-3">
+        <div className="flex flex-1 basis-0 items-center">
+          {closeControl ?? (onClose ? (
+            <button type="button" onClick={onClose} aria-label="Close Gaia" title="Close Gaia" className={roundButton}>
+              <X className="size-4" aria-hidden="true" />
+            </button>
+          ) : (
+            <button type="button" onClick={onBack} aria-label="Back to chat" title="Back" className={roundButton}>
+              <ChevronLeft className="size-4" aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+        <div className="flex min-w-0 justify-center">
           <button
             type="button"
             onClick={onBack}
@@ -253,9 +266,16 @@ export function GaiaConversations({ layout, onBack, onClose }: { layout: GaiaLay
             <ChevronUp className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           </button>
         </div>
-        <button type="button" onClick={() => { reset(); onBack() }} aria-label="New chat" title="New chat" className={roundButton}>
-          <SquarePen className="size-4" aria-hidden="true" />
-        </button>
+        <div className="flex flex-1 basis-0 items-center justify-end gap-1.5">
+          <button type="button" onClick={() => { reset(); onBack() }} aria-label="New chat" title="New chat" className={roundButton}>
+            <SquarePen className="size-4" aria-hidden="true" />
+          </button>
+          {closeControl && onClose && (
+            <button type="button" onClick={onClose} aria-label="Close Gaia" title="Close Gaia" className={cn(roundButton, "md:hidden")}>
+              <X className="size-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
         {groups.length === 0 ? (
@@ -335,7 +355,7 @@ export function DeleteChatDialog({ chat, onClose }: { chat: GaiaChatRef | null; 
   )
 }
 
-export function GaiaConversation({ layout, startingOptions, onOpenArtifact, activeArtifactId, minimalWelcome }: { layout: GaiaLayout; startingOptions?: string[]; onOpenArtifact: (artifact: ArtifactRef) => void; activeArtifactId?: string; minimalWelcome?: boolean }) {
+export function GaiaConversation({ layout, startingOptions, onOpenArtifact, activeArtifactId, minimalWelcome, welcomeContent }: { layout: GaiaLayout; startingOptions?: string[]; onOpenArtifact: (artifact: ArtifactRef) => void; activeArtifactId?: string; minimalWelcome?: boolean; welcomeContent?: ReactNode }) {
   const { messages, conversations, activeConversationId, sending, send, rateResponse, reset, selectConversation, conversationContext, firstName } = useAgent()
   const pathname = usePathname()
   const router = useRouter()
@@ -398,6 +418,7 @@ export function GaiaConversation({ layout, startingOptions, onOpenArtifact, acti
       activeArtifactId={activeArtifactId}
       compact={layout === "panel"}
       minimalWelcome={minimalWelcome}
+      welcomeContent={welcomeContent}
       firstName={firstName}
     />
     </>
@@ -489,10 +510,11 @@ export function CompanyGaiaProvider({ children }: { children: ReactNode }) {
   )
 }
 
-export function Gaia({ scope, layout = "page", onClose, menuInSidebar = false, className, heading, headerActions }: {
+export function Gaia({ scope, layout = "page", onClose, closeControl, menuInSidebar = false, className, heading, headerActions }: {
   scope: GaiaScope
   layout?: GaiaLayout
   onClose?: () => void
+  closeControl?: ReactNode
   /** New chat and past chats are in the sidebar, so the page drops its own buttons for them. */
   menuInSidebar?: boolean
   className?: string
@@ -551,11 +573,11 @@ export function Gaia({ scope, layout = "page", onClose, menuInSidebar = false, c
 
   // The chat on its own. Items it makes show as cards that open them in the standard layout.
   const chat = (startingOptions?: string[], chatsInSidebar = menuInSidebar) => showHistory ? (
-    <GaiaConversations layout={layout} onBack={() => setShowHistory(false)} onClose={onClose} />
+    <GaiaConversations layout={layout} onBack={() => setShowHistory(false)} onClose={onClose} closeControl={closeControl} />
   ) : (
     <div className="flex min-h-0 flex-1 flex-col">
-      {!chatsInSidebar && <GaiaHeader layout={layout} onClose={onClose} heading={heading} actions={headerActions} onShowHistory={heading ? undefined : () => setShowHistory(true)} />}
-      <GaiaConversation layout={layout} startingOptions={startingOptions} onOpenArtifact={(item) => setArtifactId(item.id)} activeArtifactId={artifactId} minimalWelcome={scope.kind === "document" || scope.kind === "invoice" || (scope.kind === "company" && layout === "panel")} />
+      {!chatsInSidebar && <GaiaHeader layout={layout} onClose={onClose} closeControl={closeControl} heading={heading} actions={headerActions} onShowHistory={heading ? undefined : () => setShowHistory(true)} />}
+      <GaiaConversation layout={layout} startingOptions={startingOptions} onOpenArtifact={(item) => setArtifactId(item.id)} activeArtifactId={artifactId} minimalWelcome={scope.kind === "document" || scope.kind === "invoice"} welcomeContent={scope.kind === "company" && layout === "panel" ? <GaiaWelcome /> : undefined} />
     </div>
   )
 

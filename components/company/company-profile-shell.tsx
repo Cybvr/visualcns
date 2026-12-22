@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType, type CSSProperties, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, LogIn, Package, PenSquare, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
+import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, Package, PenSquare, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
 
 import { CompanyGaiaProvider } from "@/components/agent/ngai"
 import { BookingsMark, SchedulesMark, ContactsMark, EcommerceMark, InboxMark, MarketingMark, PluginsMark, SitesMark } from "@/components/brand/product-marks"
@@ -13,7 +13,6 @@ import { useSubscription } from "@/components/company/company-plan"
 import { CompanySearch } from "@/components/company/company-search"
 import { SETTINGS_PAGES } from "@/components/company/company-settings-layout"
 import { MobileNav } from "@/components/company/mobile-nav"
-import { GaiaWorkBar } from "@/components/company/ngai-work-bar"
 import { OrganizationSwitcher } from "@/components/company/organization-switcher"
 import { CompanyGaiaPanel } from "@/components/company/ngai-panel"
 import { ItemActionsProvider } from "@/components/dashboard/item-menu"
@@ -210,7 +209,7 @@ function CompanySidebarLink({ onClick, ...props }: ComponentProps<typeof Link>) 
 function MobileMenuBar({ settingsHref, newOrderHref }: { settingsHref: string; newOrderHref?: string }) {
   const { setOpenMobile, isMobile } = useSidebar()
   if (!isMobile) return null
-  const circle = "flex size-14 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white outline-none transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-ring"
+  const circle = "flex size-14 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
   return (
     <div className="flex shrink-0 items-center justify-center gap-3 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
       <CompanySidebarLink href={settingsHref} aria-label="Settings" className={circle}>
@@ -232,8 +231,8 @@ function MobileMenuBar({ settingsHref, newOrderHref }: { settingsHref: string; n
   )
 }
 
-/** The dashboard's account menu when signed in, a sign-in button for visitors. */
-function SidebarAccount({ header = false }: { header?: boolean }) {
+/** Account access from the phone header when the chat is closed. */
+function PhoneHeaderAccount() {
   const { company } = useCompanyPage()
   const { user } = useAuth()
   const router = useRouter()
@@ -245,13 +244,12 @@ function SidebarAccount({ header = false }: { header?: boolean }) {
   }
 
   // On a company page, Settings opens that company's own settings rather than the dashboard's.
-  if (user) return <NavUser variant={header ? "header" : "sidebar"} accountLabel="Settings" accountHref={companySettingsPath(company)} onHelp={openHelp} backToDashboard />
+  if (user) return <NavUser variant="header" accountLabel="Settings" accountHref={companySettingsPath(company)} onHelp={openHelp} backToDashboard />
   if (!company.slug) return null
   return (
-    <Button asChild className={header ? "h-9" : "w-full group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:p-0"}>
+    <Button asChild className="h-9">
       <Link href={`/${encodeURIComponent(company.slug)}/sign-in`} aria-label="Sign in">
-        <LogIn className="hidden size-4 group-data-[collapsible=icon]:block" aria-hidden="true" />
-        <span className="group-data-[collapsible=icon]:hidden">Sign in</span>
+        Sign in
       </Link>
     </Button>
   )
@@ -479,24 +477,27 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
     <CompanyGaiaProvider>
     <SidebarTakeoverProvider>
     <ItemActionsProvider>
-    {/* On desktop the window is the sidebar's dark, and the page is a white rounded panel set into it. */}
-    <div className="company-shell dashboard-body flex h-svh flex-col overflow-hidden bg-background font-dashboard md:bg-[var(--shell-frame)] [&_*]:font-dashboard">
+    <div className="company-shell dashboard-body flex h-svh flex-col overflow-hidden bg-background font-dashboard md:flex-row md:bg-[var(--shell-frame)] [&_*]:font-dashboard">
+      <CompanyGaiaPanel />
       {/* In settings the main menu shrinks to its icon rail and the settings menu opens beside it, as in Shopify. */}
       <SidebarProvider
-        className="!min-h-0 flex-1"
+        className="relative !min-h-0 min-w-0 flex-1 md:m-2 md:ml-0 md:overflow-hidden md:rounded-xl md:bg-card md:[clip-path:inset(0_round_0.75rem)]"
         style={{ "--sidebar-width": "14rem", "--sidebar-width-icon": "3.5rem" } as CSSProperties}
         open={inSettings ? false : sidebarOpen}
         onOpenChange={(next) => { if (!inSettings) setSidebarOpen(next) }}
       >
         {/* On phones the sidebar is the full-screen menu: no brand or search (the bar has its own), a bar of actions at the foot. */}
-        <Sidebar collapsible="icon" className="dashboard-sidebar dark bg-sidebar text-muted-foreground group-data-[side=left]:!border-r-0 max-md:!w-full max-md:!max-w-none max-md:bg-black print:hidden">
+        <Sidebar collapsible="icon" className="dashboard-sidebar bg-sidebar text-muted-foreground group-data-[side=left]:!border-r-0 max-md:!w-full max-md:!max-w-none md:absolute md:!h-full print:hidden">
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden text-muted-foreground">
             <SidebarHeader className="gap-0.5 max-md:hidden group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2 !pb-1">
-              <div className="flex h-9 items-center gap-2 group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:justify-center">
+              <div className="flex h-9 items-center gap-1 group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:justify-center">
                 <div className="flex min-w-0 flex-1 items-center group-data-[collapsible=icon]:hidden">
                   <OrganizationSwitcher />
                 </div>
-                {inSettings ? <OrganizationSwitcher iconOnly className="hidden md:flex" /> : <SidebarTrigger className="size-7 shrink-0" />}
+                {inSettings ? <OrganizationSwitcher iconOnly className="hidden md:flex" /> : <>
+                  {user && <NotificationsButton activity={activity} hrefFor={activityHref} />}
+                  <SidebarTrigger className="size-7 shrink-0" />
+                </>}
               </div>
               <CompanySearch />
             </SidebarHeader>
@@ -530,36 +531,19 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                 </CompanySidebarLink>
               </nav>
             )}
-            {/* The account and the bell live at the foot of the sidebar, not in the page header. */}
-            <div className={cn("flex items-center gap-1 px-2 pb-2 pt-0.5 max-md:hidden", inSettings && "md:hidden")}>
-              <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
-                <SidebarAccount />
-              </div>
-              {user && (
-                <div className="shrink-0 group-data-[collapsible=icon]:hidden">
-                  <NotificationsButton activity={activity} hrefFor={activityHref} />
-                </div>
-              )}
-            </div>
           </div>
           <MobileMenuBar settingsHref={settingsBase} newOrderHref={sections.some((item) => item.key === "orders") ? `${sectionHref("orders")}/new` : undefined} />
           {!inSettings && <SidebarRail />}
         </Sidebar>
 
-        {inSettings && <SettingsPanel footer={user ? <SidebarAccount /> : undefined} />}
+        {inSettings && <SettingsPanel />}
 
-        {/* The inset is the page: full screen on phones; on desktop a white rounded panel inset
-            8px from the window's top, right and bottom, with the dark frame showing around it.
-            It is also the scroller, so only the panel scrolls and its corners stay put.
-            Always light inside: the sidebar is always dark, the work area never is. */}
-        <SidebarInset className="light-surface min-h-0 overflow-y-auto bg-card [scrollbar-gutter:stable_both-edges] dark:bg-background [--shell-header-h:3.5rem] md:!m-2 md:!ml-0 md:!rounded-xl md:[clip-path:inset(0_round_0.75rem)] md:!shadow-none md:[--shell-gap:16px] md:[--shell-header-h:0px]">
+        {/* The inset scrolls independently so its corners stay in place. */}
+        <SidebarInset className="min-h-0 overflow-y-auto bg-card [scrollbar-gutter:stable_both-edges] [--shell-header-h:3.5rem] md:!m-0 md:!rounded-none md:!shadow-none md:[--shell-gap:16px] md:[--shell-header-h:0px]">
           {/* On desktop the header only holds the page's (screen-reader) title, so it takes no room. */}
-          {/* Phones: a dark bar with the account on the left, the page (or, on Home, the company) in
-              the middle and the bell on the right; the page sits under it as a rounded white sheet. */}
-          {/* Phones: only Home keeps this black bar; other pages open straight onto their own header, as in Shopify. */}
-          <header className={cn("surface-nav sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 bg-card dark:bg-background px-4 dark text-foreground max-md:h-16 max-md:!bg-black max-md:text-white md:h-0 md:px-0 print:hidden", showPageHeader && "max-md:hidden")}>
+          <header className={cn("surface-nav sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 bg-sidebar px-4 text-foreground max-md:h-16 md:h-0 md:px-0 print:hidden", showPageHeader && "max-md:hidden")}>
             <div className="flex w-12 shrink-0 items-center md:hidden">
-              <SidebarAccount header />
+              <PhoneHeaderAccount />
             </div>
             <div className="flex min-w-0 flex-1 items-center justify-center gap-1 md:justify-start md:gap-3">
               {/* Pages with their own phone header show the title there, not in this bar. */}
@@ -577,9 +561,9 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
             </div>
           </header>
           {/* The active section fills the content area below the header. */}
-          <div className={cn("flex min-w-0 flex-1", !showPageHeader && "max-md:bg-black")}>
+          <div className={cn("flex min-w-0 flex-1", !showPageHeader && "max-md:bg-sidebar")}>
             <main className={cn(
-              "min-w-0 flex-1 bg-card dark:bg-background px-4 sm:px-6 lg:px-8",
+              "min-w-0 flex-1 bg-card px-4 sm:px-6 lg:px-8",
               !showPageHeader && "max-md:rounded-t-[1.75rem]",
               // With no bar above it, the page header clears the phone status bar.
               showPageHeader && "max-md:pt-[env(safe-area-inset-top)]",
@@ -730,12 +714,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
           </div>
           {/* Phones get the floating bar instead of the sidebar rail, except on an open automation, whose chat sits at the bottom. */}
           {!(section === "projects" && openCampaignId) && <MobileNav />}
-          {/* Web gets the "Work with Gaia" bar along the bottom. */}
-          <GaiaWorkBar />
         </SidebarInset>
-
-        {/* Gaia docks beside the page, its own panel in the frame; full screen on phones. */}
-        <CompanyGaiaPanel />
       </SidebarProvider>
     </div>
     </ItemActionsProvider>

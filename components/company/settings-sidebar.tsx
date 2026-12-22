@@ -36,7 +36,7 @@ export function SettingsPanel({ footer }: { footer?: ReactNode }) {
   const initials = company.name.trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join("") || "C"
 
   return (
-    <aside aria-label="Settings" className="dark hidden w-60 shrink-0 flex-col bg-sidebar text-muted-foreground md:flex print:hidden">
+    <aside aria-label="Settings" className="hidden w-60 shrink-0 flex-col bg-sidebar text-muted-foreground md:flex print:hidden">
       <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-3 pt-2">
         <Link href={homeHref} aria-label="Leave settings" className="flex h-9 items-center gap-2 rounded-md px-1 text-[15px] font-semibold text-foreground outline-none transition-colors hover:text-foreground/80 focus-visible:ring-2 focus-visible:ring-ring">
           <ChevronLeft className="size-[18px] shrink-0" aria-hidden="true" />
