@@ -1,11 +1,31 @@
 "use client"
 
 import { useCallback, useContext, useEffect, useRef, useState } from "react"
+import { toast } from "sonner"
 
 import { useOptionalAgent } from "@/components/agent/agent-context"
 import { useAuth } from "@/components/auth-provider"
 import { CompanyPageContext } from "@/components/company/company-page-context"
 import type { Article } from "@/lib/marketing-flow"
+
+export type ArticleRequest = (body?: Record<string, unknown>) => Promise<{ articles: Article[]; id?: string }>
+
+/** An article's words without its formatting. */
+export const articleText = (html: string) => new DOMParser()
+  .parseFromString(html.replace(/<\/(p|h[1-6]|li|blockquote|tr)>|<br\s*\/?>/gi, "$&\n"), "text/html").body.textContent?.trim() ?? ""
+
+/** Copies with its headings and lists, so it pastes into a website editor as it looks here. */
+export function copyArticle(title: string, html: string) {
+  const heading = document.createElement("h1")
+  heading.textContent = title
+  const copied = typeof ClipboardItem === "undefined"
+    ? navigator.clipboard.writeText(`${title}\n\n${articleText(html)}`)
+    : navigator.clipboard.write([new ClipboardItem({
+        "text/html": new Blob([heading.outerHTML + html], { type: "text/html" }),
+        "text/plain": new Blob([`${title}\n\n${articleText(html)}`], { type: "text/plain" }),
+      })])
+  void copied.then(() => toast.success("Copied."), () => toast.error("Couldn't copy."))
+}
 
 /** The company's Library articles. Pass the run's article ids so a new run brings its own in. */
 export function useArticles(runIds?: string[]) {
@@ -20,7 +40,7 @@ export function useArticles(runIds?: string[]) {
   const gaiaBusy = Boolean(useOptionalAgent()?.sending)
   const runKey = (runIds ?? []).join(",")
 
-  const request = useCallback(async (body?: Record<string, unknown>) => {
+  const request: ArticleRequest = useCallback(async (body) => {
     const token = await userRef.current?.getIdToken()
     if (!token) throw new Error("Please sign in to see the Library.")
     const response = await fetch(body ? "/api/marketing/articles" : `/api/marketing/articles?companyId=${encodeURIComponent(companyId)}`, {
@@ -28,23 +48,27 @@ export function useArticles(runIds?: string[]) {
       headers: { Authorization: `Bearer ${token}`, ...(body ? { "content-type": "application/json" } : {}) },
       ...(body ? { body: JSON.stringify({ ...body, companyId }) } : {}),
     })
-    const data = await response.json().catch(() => ({})) as { articles?: Article[]; error?: string }
+    const data = await response.json().catch(() => ({})) as { articles?: Article[]; id?: string; error?: string }
     if (!response.ok || !data.articles) throw new Error(data.error || "Something went wrong. Please try again.")
-    return data.articles
+    return { articles: data.articles, id: data.id }
   }, [companyId])
 
   useEffect(() => {
     if (!companyId || !signedIn || gaiaBusy) return
     let active = true
     request().then(
-      (rows) => { if (active) { setArticles(rows); setError("") } },
+      ({ articles: rows }) => { if (active) { setArticles(rows); setError("") } },
       (caught) => { if (active) setError(caught instanceof Error ? caught.message : "Couldn't load articles.") },
     )
     return () => { active = false }
   }, [companyId, signedIn, gaiaBusy, runKey, request])
 
-  /** Saves or removes one. Throws when it didn't go through, so an open editor keeps its words. */
-  const change = useCallback(async (body: Record<string, unknown>) => setArticles(await request(body)), [request])
+  /** Saves or removes one and updates the list. Throws when it didn't go through. */
+  const change = useCallback(async (body: Record<string, unknown>) => {
+    const result = await request(body)
+    setArticles(result.articles)
+    return result.id ?? ""
+  }, [request])
 
-  return { articles, error, change }
+  return { articles, error, change, request }
 }

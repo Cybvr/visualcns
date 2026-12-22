@@ -7,10 +7,9 @@ import { toast } from "sonner"
 
 import { useOptionalAgent } from "@/components/agent/agent-context"
 import { useCompanyPage, useSectionCount } from "@/components/company/company-page-context"
-import { ArticleDialog } from "@/components/company/sections/article-dialog"
 import { useCompanyCampaignMedia, useCompanyFiles } from "@/components/company/sections/files-section"
 import { StepPage, copy, useFlow } from "@/components/company/sections/marketing-flow"
-import { useArticles } from "@/components/company/sections/use-articles"
+import { articleText, copyArticle, useArticles } from "@/components/company/sections/use-articles"
 import { CollectionView, type CollectionColumn } from "@/components/dashboard/collection-view"
 import { Button } from "@/components/ui/button"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
@@ -48,8 +47,6 @@ function Library({ flow }: { flow: FlowState }) {
   const campaignMedia = useCompanyCampaignMedia()
   const files = useCompanyFiles(campaignMedia.urls)
   const [tab, setTab] = useState<Kind | "all">("all")
-  // An article's id, or "new".
-  const [openId, setOpenId] = useState("")
   const [lightboxId, setLightboxId] = useState<string | null>(null)
   const [writing, setWriting] = useState(false)
 
@@ -61,7 +58,7 @@ function Library({ flow }: { flow: FlowState }) {
   const media = [...files.entries, ...campaignMedia.entries].filter((entry) => entry.lightbox)
   const runMs = Date.parse(flow.updatedAt ?? "") || 0
   const items: Item[] = [
-    ...(articles ?? []).map((item): Item => ({ key: `article-${item.id}`, id: item.id, kind: "article", type: "Article", title: item.title, text: item.body, status: item.status, updatedMs: Date.parse(item.updatedAt) || 0, open: () => setOpenId(item.id) })),
+    ...(articles ?? []).map((item): Item => ({ key: `article-${item.id}`, id: item.id, kind: "article", type: "Article", title: item.title, text: articleText(item.body), status: item.status, updatedMs: Date.parse(item.updatedAt) || 0, open: () => router.push(`${sectionHref("library")}/${item.id}`) })),
     ...(flow.emails ?? []).map((item): Item => ({ key: `email-${item.id}`, id: item.id, kind: "email", type: "Email", title: item.subject || "No subject", text: item.body, status: item.sent ? "Sent" : "Draft", updatedMs: runMs, open: () => router.push(sectionHref("outreach")) })),
     ...posts.map((item): Item => ({ key: `post-${item.id}`, id: item.id, kind: "post", type: "Post", title: item.title || "Post", text: item.body ?? "", status: creativeStatus(item), imageUrl: item.mediaType === "image" ? item.mediaUrl : undefined, updatedMs: item.updatedAt?.toMillis() ?? item.createdAt?.toMillis() ?? 0, open: () => router.push(sectionHref("social")) })),
     ...(flow.ads ?? []).map((item): Item => ({ key: `ad-${item.id}`, id: item.id, kind: "ad", type: "Ad", title: item.headline || "Ad", text: item.text, status: item.launched ? "Launched" : "Draft", imageUrl: item.image, updatedMs: runMs, open: () => router.push(sectionHref("ads")) })),
@@ -69,7 +66,16 @@ function Library({ flow }: { flow: FlowState }) {
   ]
   useSectionCount(items.length)
   const count = (value: Kind | "all") => value === "all" ? items.length : items.filter((item) => item.kind === value).length
-  const openArticle = articles?.find((item) => item.id === openId)
+
+  /** A new article opens on its own page, ready to type in. */
+  async function create() {
+    try {
+      const id = await change({ action: "save", title: "Untitled article" })
+      router.push(`${sectionHref("library")}/${id}`)
+    } catch (caught) {
+      toast.error(caught instanceof Error ? caught.message : "Couldn't start an article.")
+    }
+  }
 
   async function write() {
     if (writing) return
@@ -114,7 +120,7 @@ function Library({ flow }: { flow: FlowState }) {
             {writing && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}{writing ? "Writing..." : "Write 3 articles"}
           </Button>
         ) : undefined}
-        createAction={{ label: "New article", onClick: () => setOpenId("new") }}
+        createAction={{ label: "New article", onClick: () => void create() }}
         empty={{ icon: LibraryBig, title: "Nothing here yet", description: flow.research ? "Articles, emails, posts, ads and media show up here." : "Run Marketing and what it makes shows up here." }}
         card={(item) => {
           const Icon = ICONS[item.kind]
@@ -136,7 +142,11 @@ function Library({ flow }: { flow: FlowState }) {
           extra: item.text ? (
             <>
               {gaia && <DropdownMenuItem onSelect={() => gaia.startChat(`Read the ${item.type.toLowerCase()} "${item.title}" in our Library. I want to work from it.`)}>Use in Gaia</DropdownMenuItem>}
-              <DropdownMenuItem onSelect={() => copy(`${item.title}\n\n${item.text}`)}>Copy</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => {
+                const article = articles?.find((row) => item.kind === "article" && row.id === item.id)
+                if (article) copyArticle(article.title, article.body)
+                else copy(`${item.title}\n\n${item.text}`)
+              }}>Copy</DropdownMenuItem>
             </>
           ) : undefined,
           // The rest are deleted on their own pages.
@@ -154,7 +164,6 @@ function Library({ flow }: { flow: FlowState }) {
           { header: "Status", cell: (item) => item.status ? <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">{item.status}</span> : null },
         ] satisfies CollectionColumn<Item>[]}
       />
-      {(openId === "new" || openArticle) && <ArticleDialog key={openId} article={openArticle} onClose={() => setOpenId("")} change={change} />}
       <MediaLightbox items={media.map((entry): MediaLightboxItem => ({ id: entry.key, title: entry.title, url: entry.lightbox!.url, type: entry.lightbox!.type }))} activeId={lightboxId} onChange={setLightboxId} />
     </>
   )

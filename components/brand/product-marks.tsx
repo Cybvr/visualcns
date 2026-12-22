@@ -154,6 +154,16 @@ export function ComplianceSearchMark(props: MarkProps) {
   )
 }
 
+/** Insights: a trend line over a chart. */
+export function InsightsMark(props: MarkProps) {
+  return (
+    <Mark {...props}>
+      <rect x="12" y="24" width="76" height="62" rx="14" fill="#55dcba" style={blend} />
+      <path d="m22 63 19-17 14 8 25-33" fill="none" stroke="#3768ff" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" style={blend} />
+    </Mark>
+  )
+}
+
 /** Market Research: three rising bars. */
 export function MarketResearchMark(props: MarkProps) {
   return (

@@ -14,6 +14,7 @@ import { appendAgentEvent, finishAgentRun, inferAgentOutcome, recordAdoptionEven
 import { createAgentJob, getAgentJob } from "@/lib/agent/jobs"
 import { getApprovedAgentMemories, proposeAgentMemory } from "@/lib/agent/memory"
 import { worksAt } from "@/lib/company-membership"
+import { markdownToHtml } from "@/lib/markdown"
 import { FLOW_STEPS, isFlowStep, type Article, type FlowState } from "@/lib/marketing-flow"
 import { canOpenTask, TASKS } from "@/lib/server/tasks"
 import { checkTool, lawsText, AUTOMATION_TOOL_NAMES, type AutomationScope } from "@/lib/server/automation-laws"
@@ -421,7 +422,7 @@ const AGENT_TOOLS = [
   {
     type: "function",
     name: "marketing_library",
-    description: "The company's Library: the articles, emails, posts and ads made for their marketing. Look here before writing marketing for them, so new work fits what they already have, and whenever they mention something in their Library. 'list' returns every item's kind, id, title and first words. 'read' returns one item in full. 'save_article' adds an article draft (id null), or changes one: send its full new body. Write articles in Markdown, and never make up statistics, quotes or customers.",
+    description: "The company's Library: the articles, emails, posts and ads made for their marketing. Look here before writing marketing for them, so new work fits what they already have, and whenever they mention something in their Library. 'list' returns every item's kind, id, title and first words. 'read' returns one item in full. 'save_article' adds an article draft (id null), or changes one: send its full new body. Write articles in Markdown or simple HTML, and never make up statistics, quotes or customers.",
     parameters: {
       type: "object",
       properties: {
@@ -701,7 +702,7 @@ const PLAN_MARKER = "\n␞::ngai-plan::"
 /** Same, for buttons the user answers a question with. */
 const CHOICES_MARKER = "\n␞::ngai-choices::"
 /** How Gaia runs Marketing in the chat, on a company's own page. */
-const MARKETING_RUN_INSTRUCTION = `Marketing run: when the person wants marketing done, wants to grow or find customers, or says "Go" or "Run marketing", run it here with run_marketing_step, one step per turn, in order: research, competitors, audiences, customers, emails, social, ads, articles. A step that is already done is skipped over: check what is saved with edit_marketing_run read first when you don't know. Before research you need their website. Use the one in the chat or saved on the run; otherwise ask "What's your website?" and call offer_choices with ["I don't have one"]. If they have none, ask "In a sentence or two, what do you do, and who for?", then run research with businessName, businessSummary and businessKeywords written from their answer. After each step, say in one or two short sentences what it found, naming things and counting them. Stop for the person only here: after research, show what you saved and ask "Does this look right?" with offer_choices ["Looks right", "Change it"]; after audiences, list them and ask "Use these to find leads?" with ["Use these", "Change them"]; when a step fails or finds nothing, say so and ask "Try again or skip?" with ["Try again", "Skip"]. Otherwise ask nothing: the chat carries the run on by itself. "Continue the Marketing run" means run the next step not done yet. After articles, say in one sentence what is on their Marketing page and that the articles are in their Library.`
+const MARKETING_RUN_INSTRUCTION = `Marketing run: when the person wants marketing done, wants to grow or find customers, or says "Go" or "Run marketing", run it here with run_marketing_step, one step per turn, in order: research, competitors, audiences, customers, emails, social, ads, articles. A step that is already done is skipped over: check what is saved with edit_marketing_run read first when you don't know. Before research you need their website. Use the one in the chat or saved on the run; otherwise ask "What's your website?" and call offer_choices with ["I don't have one"]. If they have none, ask "In a sentence or two, what do you do, and who for?", then run research with businessName, businessSummary and businessKeywords written from their answer. After each step, say in one or two short sentences what it found, naming things and counting them. Stop for the person only here: after research, show what you saved and ask "Does this look right?" with offer_choices ["Looks right", "Change it"]; after audiences, list them and ask "Use these to find leads?" with ["Use these", "Change them"]; when a step fails or finds nothing, say so and ask "Try again or skip?" with ["Try again", "Skip"]. Otherwise ask nothing: the chat carries the run on by itself. "Continue the Marketing run" means run the next step not done yet. After articles, say in one sentence what the run made and that the emails, posts, ads and articles are in their Library.`
 /** Same, for the Marketing step this turn ran, so the chat labels it and carries the run on. */
 const RUN_MARKER = "\n␞::ngai-run::"
 /** Same, for a Marketing run the user confirms before it starts on their Marketing page. */
@@ -1195,10 +1196,11 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     const kind = optionalText(args, "kind")
     const id = optionalText(args, "id")
     if (action === "save_article") {
+      const words = optionalText(args, "body")
       const response = await articlesRoute(new Request("http://visualcns.local/api/marketing/articles", {
         method: "POST",
         headers: { "content-type": "application/json", authorization },
-        body: JSON.stringify({ companyId: ownCompanyId, action: "save", id, ...(optionalText(args, "title") ? { title: args.title } : {}), ...(optionalText(args, "body") ? { body: args.body } : {}) }),
+        body: JSON.stringify({ companyId: ownCompanyId, action: "save", id, ...(optionalText(args, "title") ? { title: args.title } : {}), ...(words ? { body: /<(p|h[1-6]|ul|ol)\b/i.test(words) ? words : markdownToHtml(words) } : {}) }),
       }))
       const data = (await response?.json().catch(() => ({}))) as { error?: string; id?: string }
       if (!response?.ok) throw new Error(data.error || "The article wasn't saved.")
@@ -1223,7 +1225,7 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
       return item
     }
     const wanted = items.filter((item) => !kind || item.kind === kind)
-    return { total: wanted.length, items: wanted.slice(0, 150).map(({ text, ...item }) => ({ ...item, starts: clip(text, 160) })) }
+    return { total: wanted.length, items: wanted.slice(0, 150).map(({ text, ...item }) => ({ ...item, starts: clip(stripHtml(text), 160) })) }
   }
 
   // The company's own team changes that company's records; a task's owner sets up their own task.

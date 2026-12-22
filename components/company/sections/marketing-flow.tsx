@@ -285,7 +285,7 @@ export function ArticlesStep({ flow }: { flow: FlowState }) {
         <ul className="divide-y divide-border">
           {written.map((item) => (
             <li key={item.id} className="px-5 py-4">
-              <div className="text-[15px] font-medium">{item.title}</div>
+              <div className="text-[15px] font-medium">{page ? <Link href={`${page.sectionHref("library")}/${item.id}`} className="hover:underline">{item.title}</Link> : item.title}</div>
               {item.keyword && <div className="mt-0.5 text-sm text-muted-foreground">Answers: {item.keyword}</div>}
             </li>
           ))}

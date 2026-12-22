@@ -77,7 +77,7 @@ export type Ad = { id: string; audienceId: string; headline: string; text: strin
  * An article draft. Each is its own record rather than part of the run, so running
  * Marketing again adds to the Library and never clears it.
  */
-export type Article = { id: string; title: string; /** Markdown. */ body: string; keyword?: string; status: "Draft" | "Published"; createdAt: string; updatedAt: string }
+export type Article = { id: string; title: string; /** HTML, as the editor saves it. */ body: string; keyword?: string; status: "Draft" | "Published"; createdAt: string; updatedAt: string }
 
 export type AdVideo =
   | { status: "queued" | "rendering" }

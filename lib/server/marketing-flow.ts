@@ -4,6 +4,7 @@ import type { DiscoveredTool, Document, SearchResultWeb } from "firecrawl"
 import { callTool, field, findTool, recordsOf } from "@/lib/server/alexandria"
 import OpenAI from "openai"
 
+import { markdownToHtml } from "@/lib/markdown"
 import { hostOf, type Ad, type Article, type Audience, type CompetitorAd, type Competitors, type Customer, type Email, type FlowState, type FlowStep, type Person, type Research, type SocialPlan } from "@/lib/marketing-flow"
 
 const MODEL = process.env.OPENAI_MODEL || "gpt-6-luna"
@@ -702,7 +703,7 @@ export async function writeArticles(keys: FlowKeys, state: FlowState, existing: 
     `${about(state)}\nAUDIENCES\n${audiencesText(state.audiences ?? [])}${existing.length ? `\n\nARTICLES THEY ALREADY HAVE\n${existing.map((title) => `- ${title}`).join("\n")}` : ""}`,
   )
   const articles = (raw.articles ?? [])
-    .map((item) => ({ title: str(item.title, 120), keyword: str(item.keyword, 80), body: (typeof item.body === "string" ? item.body : "").trim().slice(0, 20000) }))
+    .map((item) => ({ title: str(item.title, 120), keyword: str(item.keyword, 80), body: markdownToHtml((typeof item.body === "string" ? item.body : "").trim().slice(0, 20000)) }))
     .filter((item) => item.title && item.body)
     .slice(0, ARTICLE_LIMIT)
   if (!articles.length) throw new Error("The model returned no articles.")

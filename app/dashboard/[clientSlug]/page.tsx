@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 
 import { isCompanySection, useCompanyPage } from "@/components/company/company-page-context"
+import MarketingHome from "@/components/company/sections/marketing-home"
 import { AnalyticsSetupCard, number, useAnalytics, type AnalyticsConnection, type Report } from "./marketing/analytics/report-ui"
 
 const metrics = ["Visitors", "Page views", "Key events"]
@@ -59,7 +60,7 @@ function HomeAnalytics() {
 }
 
 export default function CompanyHomePage() {
-  const { sectionHref } = useCompanyPage()
+  const { sections, sectionHref } = useCompanyPage()
   const searchParams = useSearchParams()
   const router = useRouter()
   const redirected = useRef(false)
@@ -93,9 +94,16 @@ export default function CompanyHomePage() {
   if (legacySection || legacySettings) return null
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-1 pt-4 sm:pt-6">
-      <h1 className="mb-3 text-base font-medium">Home</h1>
-      <HomeAnalytics />
+    <div className="mx-auto w-full max-w-5xl min-w-0 px-1 pt-4 sm:pt-6">
+      <div className="mx-auto max-w-3xl">
+        <h1 className="mb-3 text-base font-medium">Home</h1>
+        <HomeAnalytics />
+      </div>
+      {sections.some((section) => section.key === "marketing") && (
+        <section aria-label="Marketing" className="mt-6 empty:hidden">
+          <MarketingHome embedded />
+        </section>
+      )}
     </div>
   )
 }

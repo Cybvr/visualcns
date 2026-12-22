@@ -205,14 +205,16 @@ export function CompanyPageProvider({
       find("projects"),
       // The company's mailbox, on its own rather than under Marketing.
       find("email"),
-      // Websites, Marketing, Finance, Contacts, then Security, as the menu shows them.
       find("sites"),
       find("domains"),
       find("marketing"),
+      find("analytics"),
+      find("marketing-reports"),
       find("business"),
       find("keywords"),
       find("competitors"),
       find("audiences"),
+      find("leads"),
       find("outreach"),
       find("social"),
       find("ads"),
@@ -229,14 +231,11 @@ export function CompanyPageProvider({
       find("payouts"),
       find("bank"),
       find("billings"),
-      find("leads"),
       find("customers"),
       find("bookings"),
       find("plugins"),
       find("security-home"),
       find("visitors"),
-      find("analytics"),
-      find("marketing-reports"),
       activity && { ...activity, label: "Notifications", icon: Bell },
     ]
     return order.filter((item): item is NonNullable<typeof item> => Boolean(item))
@@ -280,7 +279,7 @@ export function CompanyPageProvider({
       const nested = COMPANY_SECTION_PATHS[key]
       if (nested) path = `${basePath}/${nested}`
       // Documents is called Drive, and so is its address.
-      else if (key !== "about") path = `${basePath}/${key === "activity" ? "notifications" : key === "documents" ? "drive" : key}`
+      else if (key !== "about" && key !== "marketing") path = `${basePath}/${key === "activity" ? "notifications" : key === "documents" ? "drive" : key}`
     } else if (key !== "activity") {
       params.set("tab", key === "about" ? "settings" : key === "documents" ? "drive" : key)
     }
