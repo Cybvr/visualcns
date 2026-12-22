@@ -1,5 +1,6 @@
 "use client"
 
+import { useState } from "react"
 import Link from "next/link"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { MessageCircle } from "lucide-react"
@@ -18,6 +19,7 @@ import MarketingHome from "@/components/company/sections/marketing-home"
 import { useProjects } from "@/components/company/sections/use-projects"
 import { useRecordTitle } from "@/components/dashboard/page-title-context"
 import { Button } from "@/components/ui/button"
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { FLOW_STEPS } from "@/lib/marketing-flow"
 import type { MarketingProject } from "@/lib/marketing-projects"
@@ -31,7 +33,6 @@ const TABS = [
   { value: "outreach", label: "Emails" },
   { value: "social", label: "Social" },
   { value: "ads", label: "Ads" },
-  { value: "tasks", label: "Tasks" },
 ] as const
 type Tab = (typeof TABS)[number]["value"]
 
@@ -65,39 +66,67 @@ function Project({ project }: { project: MarketingProject }) {
   const router = useRouter()
   const params = useSearchParams()
   const tab = (TABS.some((item) => item.value === params.get("tab")) ? params.get("tab") : "overview") as Tab
-  const ask = (text: string) => gaia?.startChat(`${text}\n\nProject: ${project.title} (marketing project ${project.id})`)
+  const [open, setOpen] = useState(false)
+  const ask = (text: string) => {
+    setOpen(false)
+    gaia?.startChat(`${text}\n\nProject: ${project.title} (marketing project ${project.id})`)
+  }
+
+  const details = (
+    <div className="space-y-5 text-sm [overflow-wrap:anywhere]">
+      <section className="space-y-1">
+        <h2 className="font-medium">Goal</h2>
+        <p className="text-muted-foreground">{project.goal || "Not added yet"}</p>
+      </section>
+      <section className="space-y-1">
+        <h2 className="font-medium">Context</h2>
+        <p className="text-muted-foreground">{project.website || project.description || "Not added yet"}</p>
+      </section>
+      {gaia && (
+        <Button type="button" variant="outline" onClick={() => ask("What should we do next in this project? Suggest one step.")}>
+          <MessageCircle className="size-4" aria-hidden="true" />Ask Gaia
+        </Button>
+      )}
+      <section className="space-y-3 border-t pt-5">
+        <h2 className="font-medium">Tasks</h2>
+        <SkippedTasks onStart={(title) => ask(`Do the "${title}" step now.`)} />
+      </section>
+    </div>
+  )
 
   return (
-    <div className="mt-6 space-y-6">
-      <header className="flex flex-wrap items-start gap-3">
-        <div className="min-w-0 flex-1 space-y-1">
-          {project.goal && <p className="text-sm"><span className="font-medium">Goal:</span> {project.goal}</p>}
-          <p className="text-sm text-muted-foreground">
-            <span className="font-medium text-foreground">Context:</span> {project.website || project.description || "Not added yet"}
-          </p>
+    <div className="@container mt-6">
+      <div className="grid grid-cols-1 items-start gap-6 @min-[54rem]:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="min-w-0 space-y-6">
+          <Sheet open={open} onOpenChange={setOpen}>
+            <SheetTrigger asChild>
+              <Button variant="outline" className="flex ml-auto @min-[54rem]:hidden">Project details &amp; tasks</Button>
+            </SheetTrigger>
+            <SheetContent side="right" className="overflow-y-auto p-6" aria-describedby={undefined}>
+              <SheetTitle>Project details</SheetTitle>
+              {details}
+            </SheetContent>
+          </Sheet>
+
+          <Tabs value={tab} onValueChange={(value) => router.replace(`?tab=${value}`, { scroll: false })}>
+            <TabsList className="h-auto max-w-full flex-wrap">
+              {TABS.map((item) => <TabsTrigger key={item.value} value={item.value}>{item.label}</TabsTrigger>)}
+            </TabsList>
+          </Tabs>
+
+          {tab === "overview" && <MarketingHome />}
+          {tab === "keywords" && <KeywordsPage />}
+          {tab === "competitors" && <CompetitorsPage />}
+          {tab === "audiences" && <AudiencesPage />}
+          {tab === "leads" && <LeadsPage />}
+          {tab === "outreach" && <OutreachPage />}
+          {tab === "social" && <SocialPage />}
+          {tab === "ads" && <AdsPage />}
         </div>
-        {gaia && (
-          <Button type="button" variant="outline" onClick={() => ask("What should we do next in this project? Suggest one step.")}>
-            <MessageCircle className="size-4" aria-hidden="true" />Ask Gaia
-          </Button>
-        )}
-      </header>
-
-      <Tabs value={tab} onValueChange={(value) => router.replace(`?tab=${value}`, { scroll: false })}>
-        <TabsList className="h-auto flex-wrap">
-          {TABS.map((item) => <TabsTrigger key={item.value} value={item.value}>{item.label}</TabsTrigger>)}
-        </TabsList>
-      </Tabs>
-
-      {tab === "overview" && <MarketingHome />}
-      {tab === "keywords" && <KeywordsPage />}
-      {tab === "competitors" && <CompetitorsPage />}
-      {tab === "audiences" && <AudiencesPage />}
-      {tab === "leads" && <LeadsPage />}
-      {tab === "outreach" && <OutreachPage />}
-      {tab === "social" && <SocialPage />}
-      {tab === "ads" && <AdsPage />}
-      {tab === "tasks" && <SkippedTasks onStart={(title) => ask(`Do the "${title}" step now.`)} />}
+        <aside aria-label="Project details" className="hidden rounded-xl border bg-card p-5 @min-[54rem]:block">
+          {details}
+        </aside>
+      </div>
     </div>
   )
 }
