@@ -465,6 +465,20 @@ const AGENT_TOOLS = [
   },
   {
     type: "function",
+    name: "offer_choices",
+    description:
+      "Show buttons under your question so the person answers with a click. Ask the question in your text, then call this with the answers to pick from. Their pick comes back as their next message. Use it for one short question at a time.",
+    parameters: {
+      type: "object",
+      properties: {
+        options: { type: "array", items: { type: "string" }, description: "The answers, as short button labels, e.g. ['Once', 'Regularly']." },
+        multiple: { type: ["boolean", "null"], description: "True when several can be picked, such as days of the week. They send them together with a Done button." },
+      },
+      required: ["options", "multiple"],
+    },
+  },
+  {
+    type: "function",
     name: "collect_details",
     description:
       "Show the user an inline form to gather details you still need. Always use this instead of listing required fields as a bulleted list in your reply. Answer the user in your text first, then call this with only the fields that are still missing. Look up IDs yourself with query_workspace rather than asking for them.",
@@ -638,7 +652,7 @@ const AGENT_TOOLS = [
 ] as const
 
 /** Read-only lookups plus the few writes a client is allowed to make in the portal. */
-const CLIENT_ACTION_TOOLS = ["start_marketing_run", "update_automation"]
+const CLIENT_ACTION_TOOLS = ["start_marketing_run", "update_automation", "offer_choices"]
 const PORTAL_TOOLS = AGENT_TOOLS.filter(
   (tool) => tool.name === "query_workspace" || tool.name === "workspace_summary" || CLIENT_ACTION_TOOLS.includes(tool.name),
 )
@@ -647,6 +661,8 @@ const PORTAL_TOOLS = AGENT_TOOLS.filter(
 export const FORM_MARKER = "\n␞::ngai-form::"
 /** Same, for a plan the user approves before Gaia carries it out. */
 const PLAN_MARKER = "\n␞::ngai-plan::"
+/** Same, for buttons the user answers a question with. */
+const CHOICES_MARKER = "\n␞::ngai-choices::"
 /** Same, for a Marketing run the user confirms before it starts on their Marketing page. */
 const MARKETING_MARKER = "\n␞::ngai-marketing::"
 /** Each progress line streamed while Gaia works, then the answer itself. */
@@ -1615,7 +1631,7 @@ export async function POST(request: Request) {
     const clean = (value: unknown, max: number) => typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : ""
     // Open inside an automation: Gaia sets it up by asking, and saves each answer.
     const automationInstruction = automationId
-      ? `${invoiceInstruction}\n\nThis is the chat of the task "${clean(automation?.title, 200) || "Untitled task"}" (projectId ${automationId}). Call it a task, never an automation. Some of your earlier messages report how a run went, and people on the company's team may write here too. A task is routine work you carry out on your own, on a schedule or when the person presses Run. It has three settings: what to do (an instruction in plain words), what it works on (a content type, all items or selected ones) and when it runs. When a message describes the work, such as "Draft a welcome email for each new customer", don't do the work yet. If the task has no instruction, save the message as its instruction with update_automation. Then ask about the schedule, one short question at a time: first whether they want it once or regularly, then which days, then what time. Skip anything they already said. If they want it once, do the work now, here in the chat, with your tools, and say what you made. If they want it regularly, save the days and time, say the schedule back in one sentence and ask whether to turn it on. Turn it on only after they say yes. When the work itself is still unclear, ask one question at a time, in this order, skipping any that are already answered: "What should this task do?", "What content should it use?", "How often should it run?". Keep every message to one or two short sentences. Save each answer with update_automation as soon as you have it. Content types: leads, customers, products, invoices, audiences, everything. The current setup includes the saved status. Saving settings does not enable a task. When the person requests a scheduled task, enable it with update_automation enabled=true once its settings are complete. Only claim it is enabled after the tool confirms enabled=true. If paused, stopped or not started, say so plainly. Never say it is running unless an actual run is in progress. Once all three are set, reply "Set up." and then one sentence saying when it runs, what it does and what it works on. Afterwards, change whatever the person asks with update_automation and reply "Updated." and one sentence saying what it now does. When a run will need something the app can't do, such as sending, paying, publishing or anything outside the app, say so plainly: runs only make drafts and changes inside the app. A user message that starts with "Settings change:" is a change they already made and saved in Settings; don't save it again.\n\nCurrent setup: ${clean(automation?.setup, 600) || "nothing set yet"}\n\n${clean(automation?.contentLabel, 60) || "Items"} it can work with (id: name):\n${(automation?.items ?? []).slice(0, 300).map((item) => `- ${clean(item.id, 200)}: ${clean(item.title, 120)}`).join("\n") || "none yet"}`
+      ? `${invoiceInstruction}\n\nThis is the chat of the task "${clean(automation?.title, 200) || "Untitled task"}" (projectId ${automationId}). Call it a task, never an automation. Some of your earlier messages report how a run went, and people on the company's team may write here too. A task is routine work you carry out on your own, on a schedule or when the person presses Run. It has three settings: what to do (an instruction in plain words), what it works on (a content type, all items or selected ones) and when it runs. When a message describes the work, such as "Draft a welcome email for each new customer", don't do the work yet. If the task has no instruction, save the message as its instruction with update_automation. Then ask about the schedule, one short question at a time, each answered with buttons: ask "Would you like this task to run once or regularly?" and call offer_choices with ["Once", "Regularly"]. If regularly, ask "Which days?" and call offer_choices with multiple true and ["Every day", "Weekdays", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]. Then ask "What time?" and call offer_choices with ["8:00 am", "9:00 am", "10:00 am", "12:00 pm", "4:00 pm"]; they can still type another time. Skip anything they already said. If they want it once, do the work now, here in the chat, with your tools, and say what you made. If they want it regularly, save the days and time, say the schedule back in one sentence and ask "Turn it on?", calling offer_choices with ["Turn on", "Not now"]. Turn it on only after they say yes. When the work itself is still unclear, ask one question at a time, in this order, skipping any that are already answered: "What should this task do?", "What content should it use?", "How often should it run?". Keep every message to one or two short sentences. Save each answer with update_automation as soon as you have it. Content types: leads, customers, products, invoices, audiences, everything. The current setup includes the saved status. Saving settings does not enable a task. When the person requests a scheduled task, enable it with update_automation enabled=true once its settings are complete. Only claim it is enabled after the tool confirms enabled=true. If paused, stopped or not started, say so plainly. Never say it is running unless an actual run is in progress. Once all three are set, reply "Set up." and then one sentence saying when it runs, what it does and what it works on. Afterwards, change whatever the person asks with update_automation and reply "Updated." and one sentence saying what it now does. When a run will need something the app can't do, such as sending, paying, publishing or anything outside the app, say so plainly: runs only make drafts and changes inside the app. A user message that starts with "Settings change:" is a change they already made and saved in Settings; don't save it again.\n\nCurrent setup: ${clean(automation?.setup, 600) || "nothing set yet"}\n\n${clean(automation?.contentLabel, 60) || "Items"} it can work with (id: name):\n${(automation?.items ?? []).slice(0, 300).map((item) => `- ${clean(item.id, 200)}: ${clean(item.title, 120)}`).join("\n") || "none yet"}`
       : invoiceInstruction
     const scope = internalJob?.automation ?? null
     // An Autopilot run: nobody is watching, so Gaia works to the end within the laws.
@@ -1675,7 +1691,7 @@ export async function POST(request: Request) {
       ? [...AGENT_TOOLS.filter((tool) => AUTOMATION_TOOL_NAMES.has(tool.name)), SAVE_DRAFT_TOOL]
       : (portal ? PORTAL_TOOLS : AGENT_TOOLS)
         .filter((tool) => (tool.name !== "start_marketing_run" && tool.name !== "edit_marketing_run") || Boolean(companyId))
-        .filter((tool) => tool.name !== "update_automation" || Boolean(automationId))
+        .filter((tool) => (tool.name !== "update_automation" && tool.name !== "offer_choices") || Boolean(automationId))
     const tools = [...baseTools, { type: "web_search" }] as any
     const [style, knowledge, memories] = await Promise.all([
       portal ? "" : platformStyle(),
@@ -1765,6 +1781,28 @@ export async function POST(request: Request) {
                 if (form?.fields?.length) {
                   const text = response.output_text?.trim() || "Here's what I need."
                   return finish(`${text}${FORM_MARKER}${JSON.stringify(form)}`, "asked_for_details")
+                }
+              } catch {
+                // Fall through and let the model answer normally.
+              }
+            }
+            const choicesCall = toolCalls.find((call) => call.name === "offer_choices")
+            if (choicesCall) {
+              try {
+                const spec = JSON.parse(choicesCall.arguments || "{}")
+                const options = Array.isArray(spec?.options) ? spec.options.filter((option: unknown) => typeof option === "string" && option.trim()).slice(0, 12) : []
+                if (options.length) {
+                  // Saves asked for in the same step, such as the instruction, are made before the question waits for its answer.
+                  for (const call of toolCalls.filter((item) => item !== choicesCall && item.name !== "offer_choices")) {
+                    step(stepLabel(call.name || "", call.arguments || "{}"))
+                    try {
+                      if (uid) await runAgentTool(call.name || "", call.arguments || "{}", uid, authorization, companyId, scope)
+                    } catch (error) {
+                      console.error("Agent tool before choices failed", error)
+                    }
+                  }
+                  const text = response.output_text?.trim() || (spec.multiple === true ? "Pick any that apply." : "Pick one.")
+                  return finish(`${text}${CHOICES_MARKER}${JSON.stringify({ options, multiple: spec.multiple === true })}`, "asked_for_details")
                 }
               } catch {
                 // Fall through and let the model answer normally.

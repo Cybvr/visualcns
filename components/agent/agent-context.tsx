@@ -53,6 +53,8 @@ export type AgentMessage = {
   form?: AgentForm
   /** A checklist the agent wants approved before it does a big job. */
   plan?: AgentPlan
+  /** Buttons under the question, for answering with a click. */
+  choices?: AgentChoices
   /** A Marketing run the agent wants confirmed; Start opens the Marketing page and runs it there. */
   marketingRun?: AgentMarketingRun
   /** What the agent did while working, e.g. "Reading Falcon's records". */
@@ -77,11 +79,15 @@ export type AgentPlan = {
 
 export type AgentMarketingRun = { website: string }
 
+/** Answers to pick from under Gaia's question. With multiple, several are picked and then sent together. */
+export type AgentChoices = { options: string[]; multiple?: boolean }
+
 /** Matches FORM_MARKER in the agent route. */
 const FORM_MARKER = "\n␞::ngai-form::"
 
 /** Match the markers in the agent route. */
 const PLAN_MARKER = "\n␞::ngai-plan::"
+const CHOICES_MARKER = "\n␞::ngai-choices::"
 const STEP_MARKER = "␞::ngai-step::"
 const ANSWER_MARKER = "␞::ngai-answer::"
 const ARTIFACT_MARKER = "\n␞::ngai-artifacts::"
@@ -117,18 +123,23 @@ function splitArtifacts(raw: string): { rest: string; artifacts?: AgentArtifact[
   }
 }
 
-/** Splits the assistant's reply into its visible text and any trailing form or plan spec. */
-function splitForm(raw: string): { text: string; form?: AgentForm; plan?: AgentPlan } {
-  const formAt = raw.indexOf(FORM_MARKER)
-  const planAt = raw.indexOf(PLAN_MARKER)
-  if (formAt === -1 && planAt === -1) return { text: raw }
-  const isForm = formAt !== -1 && (planAt === -1 || formAt < planAt)
-  const at = isForm ? formAt : planAt
+/** Splits the assistant's reply into its visible text and any trailing form, plan or choices spec. */
+function splitForm(raw: string): { text: string; form?: AgentForm; plan?: AgentPlan; choices?: AgentChoices } {
+  const found = ([FORM_MARKER, PLAN_MARKER, CHOICES_MARKER] as const)
+    .map((marker) => ({ marker, at: raw.indexOf(marker) }))
+    .filter((item) => item.at !== -1)
+    .sort((a, b) => a.at - b.at)[0]
+  if (!found) return { text: raw }
+  const { marker, at } = found
   const text = raw.slice(0, at)
   try {
-    const spec = JSON.parse(raw.slice(at + (isForm ? FORM_MARKER : PLAN_MARKER).length))
-    if (isForm && spec && Array.isArray(spec.fields) && spec.fields.length) return { text, form: spec as AgentForm }
-    if (!isForm && spec && Array.isArray(spec.steps) && spec.steps.length) return { text, plan: spec as AgentPlan }
+    const spec = JSON.parse(raw.slice(at + marker.length))
+    if (marker === FORM_MARKER && spec && Array.isArray(spec.fields) && spec.fields.length) return { text, form: spec as AgentForm }
+    if (marker === PLAN_MARKER && spec && Array.isArray(spec.steps) && spec.steps.length) return { text, plan: spec as AgentPlan }
+    if (marker === CHOICES_MARKER && spec && Array.isArray(spec.options)) {
+      const options = spec.options.filter((option: unknown): option is string => typeof option === "string" && Boolean(option.trim())).slice(0, 12)
+      if (options.length) return { text, choices: { options, ...(spec.multiple ? { multiple: true } : {}) } }
+    }
   } catch {
     // A truncated or malformed spec just leaves the text on its own.
   }
@@ -521,9 +532,9 @@ export function AgentProvider({
           const { steps, answer } = splitStream(acc)
           const { rest: withoutArtifacts, artifacts } = splitArtifacts(answer)
           const { rest, marketingRun } = splitMarketingRun(withoutArtifacts)
-          const { text, form, plan } = splitForm(rest)
+          const { text, form, plan, choices } = splitForm(rest)
           acc = text.trim() ? text : plan ? "Here's what I'll do." : marketingRun ? "Ready when you are." : "I did not catch that. Could you rephrase?"
-          const completed = [...history, { id: assistantId, role: "assistant" as const, content: acc, ...(steps.length ? { steps } : {}), ...(form ? { form } : {}), ...(plan ? { plan } : {}), ...(marketingRun ? { marketingRun } : {}), ...(artifacts ? { artifacts } : {}) }]
+          const completed = [...history, { id: assistantId, role: "assistant" as const, content: acc, ...(steps.length ? { steps } : {}), ...(form ? { form } : {}), ...(plan ? { plan } : {}), ...(choices ? { choices } : {}), ...(marketingRun ? { marketingRun } : {}), ...(artifacts ? { artifacts } : {}) }]
           setMessages(completed)
           remember(completed)
         } catch {

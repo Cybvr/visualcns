@@ -6,7 +6,7 @@ import { ArrowUp, Check, ChevronDown, Copy, Ellipsis, FileText, ListChecks, Load
 import { toast } from "sonner"
 
 import { useOptionalAgent } from "@/components/agent/agent-context"
-import type { AgentArtifact, AgentConversation, AgentFile, AgentForm, AgentMarketingRun, AgentMention, AgentMessage, AgentPlan } from "@/components/agent/agent-context"
+import type { AgentArtifact, AgentChoices, AgentConversation, AgentFile, AgentForm, AgentMarketingRun, AgentMention, AgentMessage, AgentPlan } from "@/components/agent/agent-context"
 import { useOptionalCompanyPage } from "@/components/company/company-page-context"
 import { FLOW_STEPS } from "@/lib/marketing-flow"
 import { ArtifactCard } from "@/components/dashboard/document-artifact"
@@ -167,6 +167,47 @@ function AgentMarkdown({ content }: { content: string }) {
  * The inline form the agent sends instead of listing required fields in prose.
  * Submitting sends the answers back as the user's next message.
  */
+/**
+ * Gaia's question answered with a click. The pick is sent as the user's reply;
+ * once answered, the buttons stay with the picked ones marked.
+ */
+function AgentChoiceButtons({ choices, answer, disabled, onSubmit }: { choices: AgentChoices; answer?: string; disabled: boolean; onSubmit: (text: string) => void }) {
+  const [picked, setPicked] = useState<string[]>([])
+  const answered = answer !== undefined
+  const chosen = (option: string) => answered
+    ? answer.split(/,\s*|\s+and\s+/).some((part) => part.trim().toLowerCase() === option.toLowerCase())
+    : picked.includes(option)
+  const chip = "inline-flex h-8 items-center rounded-full border px-3 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default"
+  return (
+    <div className="mt-2 flex max-w-md flex-wrap gap-1.5">
+      {choices.options.map((option) => (
+        <button
+          key={option}
+          type="button"
+          disabled={answered || disabled}
+          aria-pressed={choices.multiple ? chosen(option) : undefined}
+          onClick={() => choices.multiple
+            ? setPicked((current) => current.includes(option) ? current.filter((item) => item !== option) : [...current, option])
+            : onSubmit(option)}
+          className={cn(chip, chosen(option) ? "border-foreground bg-foreground text-background" : "border-border bg-card text-foreground enabled:hover:bg-muted")}
+        >
+          {option}
+        </button>
+      ))}
+      {choices.multiple && !answered && (
+        <button
+          type="button"
+          disabled={disabled || !picked.length}
+          onClick={() => onSubmit(choices.options.filter((option) => picked.includes(option)).join(", "))}
+          className={cn(chip, "border-foreground bg-foreground text-background enabled:hover:opacity-90 disabled:opacity-50")}
+        >
+          Done
+        </button>
+      )}
+    </div>
+  )
+}
+
 function AgentFormCard({ form, disabled, onSubmit }: { form: AgentForm; disabled: boolean; onSubmit: (text: string) => void }) {
   const [values, setValues] = useState<Record<string, string>>({})
   const [step, setStep] = useState(0)
@@ -1097,6 +1138,14 @@ export function AgentChat({
                   )}
                   {message.form && (
                     <AgentFormCard form={message.form} disabled={sending} onSubmit={onSend} />
+                  )}
+                  {message.choices && (
+                    <AgentChoiceButtons
+                      choices={message.choices}
+                      answer={messages[messageIndex + 1]?.role === "user" ? messages[messageIndex + 1].content : undefined}
+                      disabled={sending}
+                      onSubmit={onSend}
+                    />
                   )}
                   {message.plan && (
                     <AgentPlanCard plan={message.plan} active={messageIndex === messages.length - 1} disabled={sending} onSubmit={onSend} />

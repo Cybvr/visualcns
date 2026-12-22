@@ -49,7 +49,7 @@ export function taskJson(snapshot: DocumentSnapshot, viewer: TaskViewer) {
 }
 
 /** Only fields a chat message may carry, so a record can't be filled with anything else. */
-const MESSAGE_FIELDS = ["feedback", "images", "files", "mentions", "form", "plan", "marketingRun", "steps", "artifacts", "note", "link"]
+const MESSAGE_FIELDS = ["feedback", "images", "files", "mentions", "form", "plan", "choices", "marketingRun", "steps", "artifacts", "note", "link"]
 
 export type TaskMessage = { id: string; role: "user" | "assistant"; content: string; [key: string]: unknown }
 
