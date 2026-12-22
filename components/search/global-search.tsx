@@ -78,7 +78,7 @@ export function SearchTrigger({ onOpen }: { onOpen: () => void }) {
           {hint}
         </kbd>
       </button>
-      <SidebarMenu className="hidden group-data-[collapsible=icon]:flex">
+      <SidebarMenu className="hidden group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:items-center">
         <SidebarMenuItem>
           <SidebarMenuButton tooltip="Search" aria-label="Search" onClick={onOpen}>
             <Search className="size-4" aria-hidden="true" />

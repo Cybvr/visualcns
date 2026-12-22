@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils"
 
 const TABS = [["automations", "My tasks"], ["templates", "Templates"]] as const
 
-export default function SchedulesPage() {
+export default function TasksPage() {
   const { company, tasks, reloadTasks, admin, updateParams, setRecordOpen, goToSection } = useCompanyPage()
   const dialogs = useItemActionDialogs()
   const { user, appUser } = useAuth()

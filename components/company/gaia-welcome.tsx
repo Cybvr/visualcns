@@ -4,6 +4,7 @@ import { HomeTaskTemplates } from "@/components/company/home-task-templates"
 import { HomeActionCard, HomeActionRow, HomeViewAll } from "@/components/company/home-action-card"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { useAgent } from "@/components/agent/agent-context"
+import { GaiaWelcomeHeading } from "@/components/agent/gaia-welcome-heading"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { formatMoney } from "@/lib/billing"
 import { invoiceIsOpen, invoiceIsOverdue } from "@/lib/invoice-reminders"
@@ -12,12 +13,8 @@ import { tsToMillis } from "@/lib/timestamps"
 
 export function GaiaWelcome() {
   const { tasks, invoices, sections, sectionHref } = useCompanyPage()
-  const { firstName: name, setOpen } = useAgent()
+  const { setOpen } = useAgent()
   const isMobile = useIsMobile()
-  const today = new Date()
-  const hour = today.getHours()
-  const part = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"
-  const dateLabel = new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day: "numeric" }).format(today)
 
   // What needs doing: the tasks, newest first, and unpaid invoices (overdue first).
   const automations = (tasks ?? []).filter((task) => !task.isArchived).sort((a, b) => (tsToMillis(b.updatedAt) || tsToMillis(b.createdAt)) - (tsToMillis(a.updatedAt) || tsToMillis(a.createdAt)))
@@ -30,10 +27,7 @@ export function GaiaWelcome() {
     <section className="mx-auto w-full max-w-xl" onClick={(event) => {
       if (isMobile && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && (event.target as Element).closest("a")) setOpen(false)
     }}>
-      <p className="text-sm text-muted-foreground">{dateLabel}</p>
-      <h1 className="mt-1 text-base font-medium leading-snug">
-        {part}{name ? `, ${name}` : ""}. Here&apos;s what needs you today.
-      </h1>
+      <GaiaWelcomeHeading detail="Here's what needs you today." />
 
       <div className="mt-3 space-y-2">
         {automations.length > 0 && (

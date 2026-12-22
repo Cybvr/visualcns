@@ -14,6 +14,7 @@ import { useOptionalCompanyPage } from "@/components/company/company-page-contex
 import { ArtifactCard, artifactPageHref, type ArtifactRef } from "@/components/dashboard/document-artifact"
 import { GaiaLoginDialog } from "@/components/company/ngai-login-dialog"
 import { GaiaWelcome } from "@/components/company/gaia-welcome"
+import { GaiaWelcomeHeading } from "@/components/agent/gaia-welcome-heading"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -163,7 +164,7 @@ export function GaiaHeader({ layout, onClose, closeControl, heading, actions, on
   return (
     // A page already has its title, so the page header is just the buttons.
     <div className={cn("flex shrink-0 items-center justify-between gap-2", layout === "panel" ? "h-14 border-b border-border px-4" : "h-10 justify-end")}>
-      {layout === "panel" && heading && <div className="flex min-w-0 flex-1 items-center gap-1">{heading}</div>}
+      {layout === "panel" && heading && <div className="flex min-w-0 flex-1 items-center gap-1">{closeControl}{heading}</div>}
       <div className="flex shrink-0 items-center gap-1.5">
         {actions}
         {/* Beside a document, invoice or company the heading carries its own menu, so the chat buttons step aside. */}
@@ -571,13 +572,19 @@ export function Gaia({ scope, layout = "page", onClose, closeControl, menuInSide
     </div>
   )
 
+  const welcomeContent = layout === "panel" && (
+    scope.kind === "company" ? <GaiaWelcome /> : scope.kind === "app" ? (
+      <section className="mx-auto w-full max-w-xl"><GaiaWelcomeHeading detail="How can I help?" /></section>
+    ) : null
+  )
+
   // The chat on its own. Items it makes show as cards that open them in the standard layout.
   const chat = (startingOptions?: string[], chatsInSidebar = menuInSidebar) => showHistory ? (
     <GaiaConversations layout={layout} onBack={() => setShowHistory(false)} onClose={onClose} closeControl={closeControl} />
   ) : (
     <div className="flex min-h-0 flex-1 flex-col">
       {!chatsInSidebar && <GaiaHeader layout={layout} onClose={onClose} closeControl={closeControl} heading={heading} actions={headerActions} onShowHistory={heading ? undefined : () => setShowHistory(true)} />}
-      <GaiaConversation layout={layout} startingOptions={startingOptions} onOpenArtifact={(item) => setArtifactId(item.id)} activeArtifactId={artifactId} minimalWelcome={scope.kind === "document" || scope.kind === "invoice"} welcomeContent={scope.kind === "company" && layout === "panel" ? <GaiaWelcome /> : undefined} />
+      <GaiaConversation layout={layout} startingOptions={startingOptions} onOpenArtifact={(item) => setArtifactId(item.id)} activeArtifactId={artifactId} minimalWelcome={scope.kind === "document" || scope.kind === "invoice"} welcomeContent={welcomeContent} />
     </div>
   )
 

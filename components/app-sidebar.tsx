@@ -25,8 +25,6 @@ import {
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
-  SidebarRail,
-  SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar"
 
@@ -72,6 +70,7 @@ export function AppSidebar({
   unreadEmailCount = 0,
   navCounts = {},
   onSearch,
+  headerActions,
   footer,
   className,
   ...props
@@ -86,6 +85,7 @@ export function AppSidebar({
   navCounts?: Record<string, number>
   /** Opens the workspace search palette, from the field under the brand. */
   onSearch?: () => void
+  headerActions?: ReactNode
   /** Pinned below the navigation, e.g. the account and notifications. */
   footer?: ReactNode
 }) {
@@ -110,9 +110,7 @@ export function AppSidebar({
     <Sidebar
       collapsible="icon"
       className={cn(
-        // The same always-dark rail as the company dashboard: the work area is
-        // the light panel beside it, on every screen size.
-        "dashboard-sidebar dark bg-sidebar text-muted-foreground group-data-[side=left]:!border-r-0 max-md:!bg-black print:hidden",
+        "dashboard-sidebar bg-sidebar text-muted-foreground group-data-[side=left]:!border-r-0 md:absolute md:!h-full print:hidden",
         className,
       )}
       {...props}
@@ -127,7 +125,7 @@ export function AppSidebar({
             >
               <BrandLockup logoSize={18} wordmarkScale={0.9} gapClassName="gap-1" brandName={displayedBrandName} logoUrl={sidebarLogoUrl} />
             </Link>
-            <SidebarTrigger className="size-7 shrink-0" />
+            {headerActions}
           </div>
           {onSearch && (
             <div className="pb-1 group-data-[collapsible=icon]:pb-1">
@@ -232,7 +230,6 @@ export function AppSidebar({
         </SidebarContent>
         {footer}
       </div>
-      <SidebarRail />
     </Sidebar>
   )
 }

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation"
 
-/** The old Campaigns address now opens Schedules. */
+/** The old Campaigns address now opens Tasks. */
 export default async function CampaignsRedirect({
   params,
   searchParams,
@@ -16,5 +16,5 @@ export default async function CampaignsRedirect({
     else if (typeof value === "string") query.set(key, value)
   }
   const suffix = query.toString()
-  redirect(`/dashboard/${encodeURIComponent(clientSlug)}/schedules${suffix ? `?${suffix}` : ""}`)
+  redirect(`/dashboard/${encodeURIComponent(clientSlug)}/tasks${suffix ? `?${suffix}` : ""}`)
 }

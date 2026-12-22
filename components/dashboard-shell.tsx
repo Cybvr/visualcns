@@ -3,14 +3,17 @@
 import { ItemActionsProvider } from "@/components/dashboard/item-menu"
 import { SidebarTakeoverProvider, useSidebarTakeoverState } from "@/components/company/sidebar-takeover"
 import { useNavCounts } from "@/components/dashboard/use-nav-counts"
-import dynamic from "next/dynamic"
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react"
+import { useCallback, useEffect, useState, type ReactNode } from "react"
 import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { ArrowLeft, Building2, Contact, FolderOpen, Home, Search, X } from "lucide-react"
 import { FiMail, FiUser } from "react-icons/fi"
 
+import { Gaia } from "@/components/agent/ngai"
+import { GaiaPanelFrame } from "@/components/agent/gaia-panel-frame"
 import { useAgent } from "@/components/agent/agent-context"
+import { GaiaOpenItemContext } from "@/components/agent/open-item-context"
+import type { ArtifactRef } from "@/components/dashboard/document-artifact"
 import { AppSidebar, type NavLink } from "@/components/app-sidebar"
 import { MobileFooterNav, type MobileFooterNavItem } from "@/components/mobile-footer-nav"
 import { useDashboardSearch } from "@/components/dashboard/sidebar-search"
@@ -24,15 +27,13 @@ import { usePageHeaderOverride } from "@/components/dashboard/page-title-context
 import { Separator } from "@/components/ui/separator"
 import {
   SidebarInset,
-  SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
 import { cn } from "@/lib/utils"
 
 import { AppSwitcher } from "@/components/dashboard/app-switcher"
 import { NotificationsButton } from "@/components/dashboard/notifications-button"
-
-const GaiaSidePanel = dynamic(() => import("@/components/agent/ngai-side-panel").then((module) => module.GaiaSidePanel), { ssr: false })
+import { DashboardSidebarFrame, dashboardChromeInset, dashboardInsetClass } from "@/components/dashboard/sidebar-frame"
 
 export type { NavLink }
 
@@ -47,7 +48,7 @@ function DashboardMobileFooterNav({ unreadEmailCount }: { unreadEmailCount: numb
     { key: "profile", ariaLabel: "Profile", icon: FiUser, href: "/admin/account" },
   ]
 
-  return <MobileFooterNav items={items} className="light-surface" />
+  return <MobileFooterNav items={items} />
 }
 
 /** Phones: the menu button while a campaign has taken over the sidebar (its sheet holds the way back), otherwise whatever the page normally shows. */
@@ -56,8 +57,7 @@ function TakeoverMenuButton({ children }: { children: ReactNode }) {
 }
 
 /**
- * Shared dashboard layout (admin + client), built on the shadcn sidebar-07
- * block: SidebarProvider > AppSidebar + SidebarInset with a mobile opener.
+ * Admin navigation and page actions inside the dashboard workspace frame.
  */
 export function DashboardShell({
   navLinks,
@@ -76,20 +76,23 @@ export function DashboardShell({
 }) {
   const pathname = usePathname()
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const { activeConversationId } = useAgent()
+  const isHome = pathname === rootHref
   // Document detail and editor screens keep the focused layout, while the
   // navigation remains available as a collapsed icon rail.
   const isDocumentRoute = /^\/admin\/documents\/[^/]+/.test(pathname ?? "")
   const isProjectDetailRoute = /^\/admin\/projects\/[^/]+$/.test(pathname ?? "")
   const isBackDetailRoute = isProjectDetailRoute
-  // The dashboard home is Gaia too, so it gets the same full-height chat layout.
-  const isChatRoute = /^\/admin\/chat(?:\/[^/]+)?$/.test(pathname ?? "")
+  const isChatRoute = (isHome && searchParams.has("open")) || /^\/admin\/chat(?:\/[^/]+)?$/.test(pathname ?? "")
+  // These pages already own a Gaia workspace with their record opened beside it.
+  const hasGaiaWorkspace = isChatRoute || pathname === "/admin/documents" || /^\/admin\/invoices\/(?!new$)[^/]+$/.test(pathname ?? "")
   const isEmailRoute = pathname?.startsWith("/admin/email") ?? false
   // An open email, sent message, draft or template (/admin/email/<folder>/<id>).
   const isEmailDetailRoute = /^\/admin\/email\/[^/]+\/[^/]+/.test(pathname ?? "")
   // Invoice, contract and document pages (and their editors), not their lists or the New screens.
   const isRecordDetailRoute = /^\/admin\/(?:invoices|contracts|documents)\/(?!new(?:\/|$))[^/]+/.test(pathname ?? "")
   const [sidebarOpen, setSidebarOpen] = useState(!isDocumentRoute)
-  const { open: agentOpen } = useAgent()
   const isMobile = useIsMobile()
   const unreadEmailCount = useUnreadEmailCount()
   const navCounts = useNavCounts()
@@ -97,6 +100,11 @@ export function DashboardShell({
   // Detail pages (anything with a back arrow) give the phone screen to the record, without the tab bar.
   const hideMobileFooter = pageHidesMobileFooter || isBackDetailRoute || isRecordDetailRoute || isEmailDetailRoute || Boolean(backAction)
   const { open: searchOpen, setOpen: setSearchOpen, openSearch, results: searchResults, loading: searchLoading } = useDashboardSearch()
+
+  const openHomeArtifact = useCallback((item: ArtifactRef) => {
+    const href = activeConversationId ? `/admin/chat/${encodeURIComponent(activeConversationId)}` : rootHref
+    router.push(`${href}?open=${item.kind}:${encodeURIComponent(item.id)}`)
+  }, [activeConversationId, rootHref, router])
 
   useEffect(() => {
     setSidebarOpen(!isDocumentRoute)
@@ -109,14 +117,18 @@ export function DashboardShell({
       {banner && <div className="z-50 h-10 shrink-0">{banner}</div>}
       <SidebarTakeoverProvider>
       <ItemActionsProvider>
-      <SidebarProvider
-        open={agentOpen ? false : sidebarOpen}
+      <div className="flex min-h-0 flex-1">
+      {!hasGaiaWorkspace && (
+        <GaiaPanelFrame>
+          <GaiaOpenItemContext.Provider value={isHome ? openHomeArtifact : null}>
+            <Gaia scope={{ kind: "app" }} layout="panel" className="min-h-0 flex-1" closeControl={<NavUser variant="header" accountLabel="Settings" />} />
+          </GaiaOpenItemContext.Provider>
+        </GaiaPanelFrame>
+      )}
+      <DashboardSidebarFrame
+        open={sidebarOpen}
         onOpenChange={setSidebarOpen}
-        style={{ "--sidebar-width": "14rem", "--sidebar-width-icon": "3.5rem" } as CSSProperties}
-        className={cn(
-          "!min-h-0 flex-1",
-          banner && "[&_[data-slot=sidebar-container]]:top-10 [&_[data-slot=sidebar-container]]:h-[calc(100svh-2.5rem)]"
-        )}
+        className={hasGaiaWorkspace ? "md:ml-2" : undefined}
       >
         <AppSidebar
           navLinks={navLinks}
@@ -126,24 +138,15 @@ export function DashboardShell({
           unreadEmailCount={unreadEmailCount}
           navCounts={navCounts}
           onSearch={openSearch}
-          footer={!isMobile ? (
-            <div className="flex items-center gap-1 px-2 pb-2 pt-2">
-              <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
-                <NavUser variant="sidebar" />
-              </div>
-              <div className="flex shrink-0 items-center gap-0.5 group-data-[collapsible=icon]:hidden">
-                <AppSwitcher />
-                <NotificationsButton />
-              </div>
-            </div>
-          ) : undefined}
+          headerActions={<NotificationsButton />}
+          footer={!isMobile && <div className="flex px-2 pb-2 pt-2 group-data-[collapsible=icon]:justify-center"><AppSwitcher /></div>}
         />
         {/* overflow-y-auto: this column is the scroll container, not the body */}
         <SidebarInset
           className={cn(
-            // The same framed, rounded work panel as the company dashboard:
-            // a white sheet inset into the dark rail on desktop.
-            "light-surface min-h-0 overflow-y-auto bg-card [scrollbar-gutter:stable_both-edges] [--shell-header-h:3.5rem] md:!m-2 md:!ml-0 md:!rounded-xl md:[clip-path:inset(0_round_0.75rem)] md:!shadow-none md:[--shell-gap:16px] md:[--shell-header-h:0px]",
+            dashboardInsetClass,
+            dashboardChromeInset,
+            banner && "md:[--shell-gap:96px]",
             isChatRoute && "md:overflow-hidden",
             !hideMobileFooter && "max-md:pb-[calc(4rem+env(safe-area-inset-bottom))]",
             isEmailRoute && "lg:overflow-hidden",
@@ -221,13 +224,12 @@ export function DashboardShell({
             <div className="ml-auto flex shrink-0 items-center gap-2">
               <div ref={setHeaderSlot} className="contents" />
               {headerActions}
-              {/* Desktop puts the account and bell at the foot of the sidebar. */}
               {isMobile && <NavUser variant="header" />}
             </div>
           </header>
           <div className={cn(
             // relative keeps absolutely placed bits inside the panel (hidden file inputs, screen-reader text) so they can't push the page longer than the card.
-            "relative flex min-h-0 flex-1 flex-col bg-card dark:bg-background",
+            "relative flex min-h-0 flex-1 flex-col bg-card",
             // The panel stays fitted to the screen and its content scrolls inside it. Chat and email manage their own scrolling.
             !isChatRoute && !isEmailRoute && "md:overflow-y-auto md:pb-6",
             (isChatRoute || isEmailRoute) && "lg:overflow-hidden",
@@ -237,9 +239,9 @@ export function DashboardShell({
             {children}
           </div>
         </SidebarInset>
-        <GaiaSidePanel />
         {!hideMobileFooter && <DashboardMobileFooterNav unreadEmailCount={unreadEmailCount} />}
-      </SidebarProvider>
+      </DashboardSidebarFrame>
+      </div>
       </ItemActionsProvider>
       </SidebarTakeoverProvider>
 

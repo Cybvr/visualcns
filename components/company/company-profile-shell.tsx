@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType, type CSSProperties, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, Package, PenSquare, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Target, Users, UsersRound, Wallet } from "lucide-react"
@@ -19,8 +19,8 @@ import { ItemActionsProvider } from "@/components/dashboard/item-menu"
 import { SidebarTakeoverMenu, SidebarTakeoverProvider } from "@/components/company/sidebar-takeover"
 import { companySettingsPath, SettingsPanel } from "@/components/company/settings-sidebar"
 import { NotificationsButton } from "@/components/dashboard/notifications-button"
+import { DashboardSidebarFrame, dashboardChromeInset, dashboardInsetClass } from "@/components/dashboard/sidebar-frame"
 import { usePageHeaderOverride } from "@/components/dashboard/page-title-context"
-import { automationState } from "@/lib/automations"
 import { buildActivity, type ActivityItem } from "@/lib/activity"
 import { NavUser } from "@/components/nav-user"
 
@@ -39,9 +39,6 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarProvider,
-  SidebarRail,
-  SidebarTrigger,
   useSidebar,
   SidebarMenuSub,
   SidebarMenuSubButton,
@@ -399,15 +396,8 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
 
   function renderItem(item: SectionItem) {
     const isActive = onPage && section === item.key
-    // Campaigns opens to the latest campaigns, rather than an open campaign taking over the sidebar.
-    if (item.key === "projects") {
-      const recent = [...openTasks].sort((a, b) => (tsToMillis(b.updatedAt) || tsToMillis(b.createdAt)) - (tsToMillis(a.updatedAt) || tsToMillis(a.createdAt))).slice(0, 8)
-      const campaigns: MenuGroupItem[] = [
-        { key: "all", label: "All", href: sectionHref("projects"), count: openTasks.length },
-        ...recent.map((project): MenuGroupItem => ({ key: project.id, label: project.title || "Untitled task", href: sectionHref("projects", { automation: project.id }), running: automationState(project) === "active" })),
-      ]
-      return <MenuGroup key="projects" icon={SchedulesMark} label="Tasks" items={campaigns} active={onPage && section === "projects" ? openCampaignId || "all" : null} />
-    }
+    // Tasks is a plain link with its open count; the Tasks page lists them.
+    if (item.key === "projects") item = { ...item, label: "Tasks", icon: SchedulesMark } as SectionItem
     // Inbox opens to its folders, like the other groups, rather than taking over the sidebar.
     if (item.key === "email") {
       const inboxBase = sectionHref("email")
@@ -480,11 +470,10 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
     <div className="company-shell dashboard-body flex h-svh flex-col overflow-hidden bg-background font-dashboard md:flex-row md:bg-[var(--shell-frame)] [&_*]:font-dashboard">
       <CompanyGaiaPanel />
       {/* In settings the main menu shrinks to its icon rail and the settings menu opens beside it, as in Shopify. */}
-      <SidebarProvider
-        className="relative !min-h-0 min-w-0 flex-1 md:m-2 md:ml-0 md:overflow-hidden md:rounded-xl md:bg-card md:[clip-path:inset(0_round_0.75rem)]"
-        style={{ "--sidebar-width": "14rem", "--sidebar-width-icon": "3.5rem" } as CSSProperties}
+      <DashboardSidebarFrame
         open={inSettings ? false : sidebarOpen}
         onOpenChange={(next) => { if (!inSettings) setSidebarOpen(next) }}
+        showToggle={!inSettings}
       >
         {/* On phones the sidebar is the full-screen menu: no brand or search (the bar has its own), a bar of actions at the foot. */}
         <Sidebar collapsible="icon" className="dashboard-sidebar bg-sidebar text-muted-foreground group-data-[side=left]:!border-r-0 max-md:!w-full max-md:!max-w-none md:absolute md:!h-full print:hidden">
@@ -494,17 +483,14 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                 <div className="flex min-w-0 flex-1 items-center group-data-[collapsible=icon]:hidden">
                   <OrganizationSwitcher />
                 </div>
-                {inSettings ? <OrganizationSwitcher iconOnly className="hidden md:flex" /> : <>
-                  {user && <NotificationsButton activity={activity} hrefFor={activityHref} />}
-                  <SidebarTrigger className="size-7 shrink-0" />
-                </>}
+                {inSettings ? <OrganizationSwitcher iconOnly className="hidden md:flex" /> : user && <NotificationsButton activity={activity} hrefFor={activityHref} />}
               </div>
               <CompanySearch />
             </SidebarHeader>
             <SidebarContent className="max-md:pt-[max(0.75rem,env(safe-area-inset-top))]">
               <div className="px-2 md:hidden"><OrganizationSwitcher className="h-11" /></div>
               <SidebarGroup className="group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2 !pt-1">
-                <SidebarMenu className="gap-0 max-md:gap-0.5 group-data-[collapsible=icon]:gap-1">
+                <SidebarMenu className="gap-0 max-md:gap-0.5 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:gap-1">
                   <SidebarTakeoverMenu sections={<>{menuSections.map((item) => renderItem(item))}</>} />
                 </SidebarMenu>
               </SidebarGroup>
@@ -533,13 +519,12 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
             )}
           </div>
           <MobileMenuBar settingsHref={settingsBase} newOrderHref={sections.some((item) => item.key === "orders") ? `${sectionHref("orders")}/new` : undefined} />
-          {!inSettings && <SidebarRail />}
         </Sidebar>
 
         {inSettings && <SettingsPanel />}
 
         {/* The inset scrolls independently so its corners stay in place. */}
-        <SidebarInset className="min-h-0 overflow-y-auto bg-card [scrollbar-gutter:stable_both-edges] [--shell-header-h:3.5rem] md:!m-0 md:!rounded-none md:!shadow-none md:[--shell-gap:16px] md:[--shell-header-h:0px]">
+        <SidebarInset className={cn(dashboardInsetClass, inSettings ? "md:!mt-0" : dashboardChromeInset)}>
           {/* On desktop the header only holds the page's (screen-reader) title, so it takes no room. */}
           <header className={cn("surface-nav sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 bg-sidebar px-4 text-foreground max-md:h-16 md:h-0 md:px-0 print:hidden", showPageHeader && "max-md:hidden")}>
             <div className="flex w-12 shrink-0 items-center md:hidden">
@@ -715,7 +700,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
           {/* Phones get the floating bar instead of the sidebar rail, except on an open automation, whose chat sits at the bottom. */}
           {!(section === "projects" && openCampaignId) && <MobileNav />}
         </SidebarInset>
-      </SidebarProvider>
+      </DashboardSidebarFrame>
     </div>
     </ItemActionsProvider>
     </SidebarTakeoverProvider>

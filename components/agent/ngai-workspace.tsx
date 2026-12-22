@@ -10,6 +10,7 @@ import { GaiaConversation, GaiaHeader, GaiaOpenItemContext } from "@/components/
 import { DocumentArtifact, type ArtifactRef } from "@/components/dashboard/document-artifact"
 import { useHideHeader, useHideMobileFooter } from "@/components/dashboard/page-title-context"
 import { ShareDialog } from "@/components/dashboard/share-dialog"
+import { NavUser } from "@/components/nav-user"
 import { deleteInvoice, updateInvoice } from "@/lib/billing"
 import { updateCompanyDocument } from "@/lib/company-documents"
 import { deleteNote, setNoteShared } from "@/lib/notes"
@@ -156,7 +157,7 @@ export function GaiaWorkspace({ initial }: { initial?: ArtifactRef }) {
           "relative min-h-0 flex-col overflow-hidden",
           item ? cn("border-r border-border lg:flex", mobileChat ? "flex" : "hidden", expanded && "lg:hidden") : "flex",
         )}>
-          <GaiaHeader layout="panel" heading={heading} />
+          <GaiaHeader layout="panel" heading={heading} closeControl={<NavUser variant="header" accountLabel="Settings" />} />
           <GaiaConversation
             layout={item ? "panel" : "page"}
             onOpenArtifact={() => {}}

@@ -153,7 +153,7 @@ export function ProjectDetail({
     ...contentItems.filter((item) => item.mediaType !== "video").map((item) => item.mediaUrl),
   ].find((url): url is string => Boolean(url))
   const publicCompanyRef = companySlug || project.companyId || companyId
-  const campaignSharePath = `/dashboard/${encodeURIComponent(publicCompanyRef)}/schedules?automation=${encodeURIComponent(project.id)}`
+  const campaignSharePath = `/dashboard/${encodeURIComponent(publicCompanyRef)}/tasks?automation=${encodeURIComponent(project.id)}`
   const postSharePath = (post: CampaignCreative) => `${campaignSharePath}&view=content&post=${encodeURIComponent(post.id)}`
   const [shareOpen, setShareOpen] = useState(false)
   const [emailOpen, setEmailOpen] = useState(false)

@@ -129,8 +129,7 @@ function UnifiedDashboardShell({ children, requireAdmin = false }: { children: R
 }
 
 /**
- * Keeps the agent in a floating widget on desktop (a full-screen sheet handles
- * mobile), opened from the dashboard header.
+ * The dashboard layout supplies the desktop Gaia dock. Phones use a full-screen sheet.
  */
 function DashboardWithAgent({
   navLinks,
