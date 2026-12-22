@@ -46,6 +46,17 @@ export const blogPosts: BlogPost[] = [
         ],
       },
       {
+        heading: "What we saw",
+        paragraphs: ["On December 22, 2026, VisualCNS ran 30 small business buying questions through Claude's web search."],
+        list: [
+          "None of the 542 web results was a YouTube video.",
+          "Every one of the 15 questions we also checked on YouTube had matching videos, 134 in all.",
+          "47 of the 49 top videos for \"best\" questions had 2026 or 2027 in the title. Our \"best\" questions included the year too.",
+          "33 of the 45 top videos for \"this vs that\" questions used \"vs\" in the title.",
+          "26 of the 40 top how-to videos started with \"How to\", and 13 promised steps.",
+        ],
+      },
+      {
         heading: "What to do",
         paragraphs: [],
         list: [
