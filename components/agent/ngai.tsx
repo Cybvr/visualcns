@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { GaiaMark } from "@/components/agent/ngai-mark"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { ChevronLeft, History, LogIn, Plus, SquarePen, Trash2, X } from "lucide-react"
+import { ChevronDown, ChevronLeft, ChevronUp, LogIn, SquarePen, Trash2, X } from "lucide-react"
 import { toast } from "sonner"
 
 import { AgentChat } from "@/components/agent/agent-chat"
@@ -60,69 +60,123 @@ const STARTING_OPTIONS: Record<Exclude<GaiaScope["kind"], "app">, string[]> = {
   ],
 }
 
-const iconButton = "flex size-8 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+const roundButton = "flex size-9 shrink-0 items-center justify-center rounded-full bg-card text-foreground shadow-[0_1px_6px_rgba(15,23,42,0.12)] outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+const titleToggleButton = "flex min-w-0 max-w-full items-center gap-1 rounded-full px-2 py-1 text-[15px] font-medium text-foreground outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
 
 /** New chat, past chats and (in a panel) close. The same buttons on every Gaia. */
 export function GaiaHeader({ layout, onClose, heading, actions, onShowHistory }: { layout: GaiaLayout; onClose?: () => void; heading?: ReactNode; actions?: ReactNode; /** Opens the Conversations screen in place of the history menu. */ onShowHistory?: () => void }) {
   const { conversations, activeConversationId, sending, reset, selectConversation } = useAgent()
   const chatted = conversations.filter((conversation) => conversation.messages.length > 0)
+  const activeChat = chatted.find((conversation) => conversation.id === activeConversationId)
+  const title = activeChat?.title || "Gaia"
   const [deleting, setDeleting] = useState<GaiaChatRef | null>(null)
+
+  const historyMenu = (trigger: ReactNode) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
+      <DropdownMenuContent align={layout === "panel" ? "center" : "end"} className="z-[110] max-h-80 w-64 overflow-y-auto">
+        {chatted.length === 0 ? (
+          <p className="px-2 py-1.5 text-sm text-muted-foreground">No chats yet</p>
+        ) : chatted.map((conversation) => (
+          <DropdownMenuItem
+            key={conversation.id}
+            onSelect={() => selectConversation(conversation.id)}
+            className={cn("group flex items-center gap-2 pr-1", conversation.id === activeConversationId && "font-medium")}
+          >
+            <span className="min-w-0 flex-1 truncate">{conversation.title}</span>
+            {/* Shown on hover (always on touch screens); opens the confirm dialog rather than the chat. */}
+            <button
+              type="button"
+              onPointerDown={(event) => event.stopPropagation()}
+              onClick={(event) => { event.preventDefault(); event.stopPropagation(); setDeleting({ id: conversation.id, title: conversation.title }) }}
+              aria-label={`Delete ${conversation.title}`}
+              title="Delete chat"
+              className="flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground opacity-0 outline-none transition-opacity hover:bg-muted hover:text-destructive focus-visible:opacity-100 group-hover:opacity-100 group-focus:opacity-100 [@media(hover:none)]:opacity-100"
+            >
+              <Trash2 className="size-4" aria-hidden="true" />
+            </button>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+
+  if (layout === "panel" && !heading) {
+    return (
+      <div className="shrink-0">
+        <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 rounded-full bg-muted-foreground/25 md:hidden" />
+        <div className="flex h-14 items-center justify-between gap-2 px-3">
+          {onClose ? (
+            <button type="button" onClick={onClose} aria-label="Close Gaia" title="Close Gaia" className={roundButton}>
+              <X className="size-4" aria-hidden="true" />
+            </button>
+          ) : (
+            <span className="size-9 shrink-0" aria-hidden="true" />
+          )}
+          <div className="flex min-w-0 flex-1 justify-center">
+            {onShowHistory ? (
+              <button
+                type="button"
+                onClick={onShowHistory}
+                aria-label="Conversations"
+                title="Conversations"
+                aria-expanded={false}
+                className={titleToggleButton}
+              >
+                <span className="truncate">{title}</span>
+                <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              </button>
+            ) : historyMenu(
+              <button
+                type="button"
+                aria-label="Chat history"
+                title="Chat history"
+                className={titleToggleButton}
+              >
+                <span className="truncate">{title}</span>
+                <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              </button>,
+            )}
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {actions}
+            <button type="button" onClick={reset} disabled={sending} aria-label="New chat" title="New chat" className={roundButton}>
+              <SquarePen className="size-4" aria-hidden="true" />
+            </button>
+          </div>
+          <DeleteChatDialog chat={deleting} onClose={() => setDeleting(null)} />
+        </div>
+      </div>
+    )
+  }
+
   return (
     // A page already has its title, so the page header is just the buttons.
     <div className={cn("flex shrink-0 items-center justify-between gap-2", layout === "panel" ? "h-14 border-b border-border px-4" : "h-10 justify-end")}>
-      {layout === "panel" && (heading ? <div className="flex min-w-0 flex-1 items-center gap-1">{heading}</div> : (
-        <div className="flex min-w-0 items-center gap-2 text-sm font-semibold">
-          <GaiaMark className="size-5 shrink-0" />
-          Gaia
-        </div>
-      ))}
-      <div className="flex shrink-0 items-center gap-1">
+      {layout === "panel" && heading && <div className="flex min-w-0 flex-1 items-center gap-1">{heading}</div>}
+      <div className="flex shrink-0 items-center gap-1.5">
         {actions}
         {/* Beside a document, invoice or company the heading carries its own menu, so the chat buttons step aside. */}
-        {!heading && <>
-        <button type="button" onClick={reset} disabled={sending} aria-label="New chat" title="New chat" className={iconButton}>
-          <Plus className="size-4" aria-hidden="true" />
-        </button>
-        {onShowHistory ? (
-          <button type="button" onClick={onShowHistory} aria-label="Conversations" title="Conversations" className={iconButton}>
-            <History className="size-4" aria-hidden="true" />
-          </button>
-        ) : (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button type="button" aria-label="Chat history" title="Chat history" className={iconButton}>
-              <History className="size-4" aria-hidden="true" />
+        {!heading && (
+          <>
+            {onShowHistory ? (
+              <button type="button" onClick={onShowHistory} aria-label="Conversations" title="Conversations" className={titleToggleButton}>
+                <span className="truncate">{title}</span>
+                <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              </button>
+            ) : historyMenu(
+              <button type="button" aria-label="Chat history" title="Chat history" className={titleToggleButton}>
+                <span className="truncate">{title}</span>
+                <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              </button>,
+            )}
+            <button type="button" onClick={reset} disabled={sending} aria-label="New chat" title="New chat" className={roundButton}>
+              <SquarePen className="size-4" aria-hidden="true" />
             </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="z-[110] max-h-80 w-64 overflow-y-auto">
-            {chatted.length === 0 ? (
-              <p className="px-2 py-1.5 text-sm text-muted-foreground">No chats yet</p>
-            ) : chatted.map((conversation) => (
-              <DropdownMenuItem
-                key={conversation.id}
-                onSelect={() => selectConversation(conversation.id)}
-                className={cn("group flex items-center gap-2 pr-1", conversation.id === activeConversationId && "font-medium")}
-              >
-                <span className="min-w-0 flex-1 truncate">{conversation.title}</span>
-                {/* Shown on hover (always on touch screens); opens the confirm dialog rather than the chat. */}
-                <button
-                  type="button"
-                  onPointerDown={(event) => event.stopPropagation()}
-                  onClick={(event) => { event.preventDefault(); event.stopPropagation(); setDeleting({ id: conversation.id, title: conversation.title }) }}
-                  aria-label={`Delete ${conversation.title}`}
-                  title="Delete chat"
-                  className="flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground opacity-0 outline-none transition-opacity hover:bg-muted hover:text-destructive focus-visible:opacity-100 group-hover:opacity-100 group-focus:opacity-100 [@media(hover:none)]:opacity-100"
-                >
-                  <Trash2 className="size-4" aria-hidden="true" />
-                </button>
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+          </>
         )}
-        </>}
         {onClose && (
-          <button type="button" onClick={onClose} aria-label="Close Gaia" title="Close Gaia" className={iconButton}>
+          <button type="button" onClick={onClose} aria-label="Close Gaia" title="Close Gaia" className={roundButton}>
             <X className="size-4" aria-hidden="true" />
           </button>
         )}
@@ -155,10 +209,10 @@ function dayGroup(time: number | undefined, now: number) {
 }
 
 /**
- * Past chats as a screen of their own, in place of the chat: a back arrow, a
- * new chat button, then the chats by day, newest first, with how long ago.
+ * Past chats as a screen of their own, in place of the chat: a close/back button,
+ * the Conversations toggle, a new chat button, then the chats by day, newest first, with how long ago.
  */
-export function GaiaConversations({ layout, onBack }: { layout: GaiaLayout; onBack: () => void }) {
+export function GaiaConversations({ layout, onBack, onClose }: { layout: GaiaLayout; onBack: () => void; onClose?: () => void }) {
   const { conversations, activeConversationId, reset, selectConversation } = useAgent()
   const [deleting, setDeleting] = useState<GaiaChatRef | null>(null)
   const [now] = useState(() => Date.now())
@@ -172,15 +226,33 @@ export function GaiaConversations({ layout, onBack }: { layout: GaiaLayout; onBa
     else list.push({ label, chats: [chat] })
     return list
   }, [])
-  const roundButton = "flex size-9 shrink-0 items-center justify-center rounded-full bg-card text-foreground shadow-[0_1px_6px_rgba(15,23,42,0.12)] outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
 
   return (
     <div className={cn("flex min-h-0 flex-1 flex-col", layout === "page" && "mx-auto w-full max-w-2xl")}>
-      <div className="flex h-14 shrink-0 items-center gap-3 px-3">
-        <button type="button" onClick={onBack} aria-label="Back to chat" title="Back" className={roundButton}>
-          <ChevronLeft className="size-4" aria-hidden="true" />
-        </button>
-        <h2 className="min-w-0 flex-1 truncate text-base font-medium">Conversations</h2>
+      {layout === "panel" && <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 rounded-full bg-muted-foreground/25 md:hidden" />}
+      <div className="flex h-14 shrink-0 items-center justify-between gap-2 px-3">
+        {onClose ? (
+          <button type="button" onClick={onClose} aria-label="Close Gaia" title="Close Gaia" className={roundButton}>
+            <X className="size-4" aria-hidden="true" />
+          </button>
+        ) : (
+          <button type="button" onClick={onBack} aria-label="Back to chat" title="Back" className={roundButton}>
+            <ChevronLeft className="size-4" aria-hidden="true" />
+          </button>
+        )}
+        <div className="flex min-w-0 flex-1 justify-center">
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label="Back to chat"
+            title="Back to chat"
+            aria-expanded={true}
+            className={titleToggleButton}
+          >
+            <span className="truncate">Conversations</span>
+            <ChevronUp className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </button>
+        </div>
         <button type="button" onClick={() => { reset(); onBack() }} aria-label="New chat" title="New chat" className={roundButton}>
           <SquarePen className="size-4" aria-hidden="true" />
         </button>
@@ -479,7 +551,7 @@ export function Gaia({ scope, layout = "page", onClose, menuInSidebar = false, c
 
   // The chat on its own. Items it makes show as cards that open them in the standard layout.
   const chat = (startingOptions?: string[], chatsInSidebar = menuInSidebar) => showHistory ? (
-    <GaiaConversations layout={layout} onBack={() => setShowHistory(false)} />
+    <GaiaConversations layout={layout} onBack={() => setShowHistory(false)} onClose={onClose} />
   ) : (
     <div className="flex min-h-0 flex-1 flex-col">
       {!chatsInSidebar && <GaiaHeader layout={layout} onClose={onClose} heading={heading} actions={headerActions} onShowHistory={heading ? undefined : () => setShowHistory(true)} />}
@@ -536,14 +608,17 @@ export function Gaia({ scope, layout = "page", onClose, menuInSidebar = false, c
 /** The header for a signed-out panel, which has no chats to list. */
 function GaiaHeaderStatic({ onClose }: { onClose: () => void }) {
   return (
-    <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border px-4">
-      <div className="flex items-center gap-2 text-sm font-semibold">
-        <GaiaMark className="size-5 shrink-0" />
-        Gaia
+    <div className="shrink-0">
+      <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 rounded-full bg-muted-foreground/25 md:hidden" />
+      <div className="flex h-14 items-center justify-between gap-2 px-3">
+        <button type="button" onClick={onClose} aria-label="Close Gaia" title="Close Gaia" className={roundButton}>
+          <X className="size-4" aria-hidden="true" />
+        </button>
+        <div className="flex min-w-0 flex-1 items-center justify-center gap-2 text-[15px] font-medium">
+          Gaia
+        </div>
+        <span className="size-9 shrink-0" aria-hidden="true" />
       </div>
-      <button type="button" onClick={onClose} aria-label="Close Gaia" title="Close Gaia" className={iconButton}>
-        <X className="size-4" aria-hidden="true" />
-      </button>
     </div>
   )
 }
