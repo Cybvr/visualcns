@@ -392,6 +392,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
 
   // Each section shows once: on its own, or as the first page of its group, which then stands for the whole group.
   const menuSections = sidebarSections.filter((item) => {
+    if (item.key === "marketing") return false
     if (item.key === "billings") return false
     if (item.key === "security-home") return false
     // Finance is off the menu; its pages stay addressable.
