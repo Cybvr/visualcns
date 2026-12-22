@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { useParams } from "next/navigation"
 
 import { worksAt } from "@/lib/company-membership"
@@ -15,6 +15,7 @@ import {
 } from "@/lib/billing"
 import { getCompanyDocumentsByCompanyId, getPublicCompanyDocumentsByCompanyId, type CompanyDocument } from "@/lib/company-documents"
 import { getOrganization, getOrganizationByRef, getPublicOrganizationBySlug, updateOrganization, type Organization, type PublicTeamMember } from "@/lib/organizations"
+import { forgetDevice, readDevice, saveDevice, START_PAGE } from "@/lib/device-cache"
 import { getProjectsByCompanyId, getPublicProjectsByCompanyId, type Project } from "@/lib/projects"
 import { getUserByCompanyId, getUserByRef, getUsersByCompanyId, type AppUser } from "@/lib/users"
 
@@ -65,6 +66,9 @@ type CompanyState = {
   reload: () => Promise<void>
 }
 
+/** A company's dashboard as this device last showed it. */
+type SavedCompany = Pick<CompanyState, "client" | "organization" | "publicTeam" | "projects" | "invoices" | "contracts" | "documents">
+
 const CompanyContext = createContext<CompanyState | null>(null)
 
 /**
@@ -73,23 +77,30 @@ const CompanyContext = createContext<CompanyState | null>(null)
  * fetch instead of each doing their own.
  */
 export function CompanyProvider({ children, companyRef, publicView = false }: { children: ReactNode; companyRef?: string; publicView?: boolean }) {
-  const { isAdmin, appUser } = useAuth()
+  const { isAdmin, appUser, user, isViewingAs } = useAuth()
   const params = useParams<{ slug?: string; clientSlug?: string }>()
   const ref = companyRef ?? params?.slug ?? params?.clientSlug ?? ""
 
-  const [client, setClient] = useState<AppUser | null>(null)
-  const [organization, setOrganization] = useState<Organization | null>(null)
+  // Only the signed-in dashboard is remembered, for each person and company apart.
+  const savedKey = publicView && user && appUser && !isViewingAs && ref ? `company:${user.uid}:${ref}` : ""
+  const [saved] = useState(() => savedKey ? readDevice<SavedCompany>(savedKey) : null)
+  const shown = useRef(Boolean(saved?.client))
+  const latestLoad = useRef(0)
+
+  const [client, setClient] = useState<AppUser | null>(saved?.client ?? null)
+  const [organization, setOrganization] = useState<Organization | null>(saved?.organization ?? null)
   const [people, setPeople] = useState<AppUser[]>([])
-  const [publicTeam, setPublicTeam] = useState<PublicTeamMember[]>([])
-  const [projects, setProjects] = useState<Project[]>([])
-  const [invoices, setInvoices] = useState<Invoice[]>([])
-  const [contracts, setContracts] = useState<Contract[]>([])
-  const [documents, setDocuments] = useState<CompanyDocument[]>([])
-  const [loading, setLoading] = useState(true)
+  const [publicTeam, setPublicTeam] = useState<PublicTeamMember[]>(saved?.publicTeam ?? [])
+  const [projects, setProjects] = useState<Project[]>(saved?.projects ?? [])
+  const [invoices, setInvoices] = useState<Invoice[]>(saved?.invoices ?? [])
+  const [contracts, setContracts] = useState<Contract[]>(saved?.contracts ?? [])
+  const [documents, setDocuments] = useState<CompanyDocument[]>(saved?.documents ?? [])
+  const [loading, setLoading] = useState(!saved?.client)
   const [companyResolved, setCompanyResolved] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
+    const thisLoad = ++latestLoad.current
     if (!ref) {
       setError("That company page could not be resolved.")
       setLoading(false)
@@ -125,6 +136,8 @@ export function CompanyProvider({ children, companyRef, publicView = false }: { 
             } as AppUser)
           : await getUserByRef(ref)
       if (!found) {
+        if (savedKey) forgetDevice(savedKey)
+        forgetDevice(START_PAGE)
         setError("That company doesn't exist, or it has been removed.")
         return
       }
@@ -132,12 +145,17 @@ export function CompanyProvider({ children, companyRef, publicView = false }: { 
       const workspace = found.companyId || resolvedOrg?.id || found.uid
       // Invoices and contracts are for the company's own people. Visitors to the public page never load them.
       const member = worksAt(appUser, workspace)
+      // Campaigns only name things on the Documents page, so the dashboard opens without waiting for them.
+      if (publicView) {
+        void (isAdmin ? getProjectsByCompanyId(workspace) : getPublicProjectsByCompanyId(workspace))
+          .then((rows) => { if (latestLoad.current === thisLoad) setProjects(rows) })
+          .catch((projectsError) => console.error("Error loading campaigns:", projectsError))
+      }
       const [foundOrg, foundPeople, foundProjects, foundInvoices, foundContracts, foundDocuments] = publicView
         ? await Promise.all([
             Promise.resolve(resolvedOrg),
             Promise.resolve([] as AppUser[]),
-            // VisualCNS's own admins see every campaign and record on the client page, drafts included.
-            isAdmin ? getProjectsByCompanyId(workspace) : getPublicProjectsByCompanyId(workspace),
+            Promise.resolve(null),
             // VisualCNS's own admins also see drafts on the client page, so they can check what the client will get.
             isAdmin ? getInvoicesByCompanyId(workspace, true) : member ? getPublicInvoicesByCompanyId(workspace) : Promise.resolve([]),
             isAdmin ? getContractsByCompanyId(workspace, true) : member ? getPublicContractsByCompanyId(workspace) : Promise.resolve([]),
@@ -151,10 +169,11 @@ export function CompanyProvider({ children, companyRef, publicView = false }: { 
             getContractsByCompanyId(workspace, true),
             getCompanyDocumentsByCompanyId(workspace, true),
           ])
+      shown.current = true
       setClient(found)
       const profiled = foundPeople.filter(hasProfile)
       setPeople(profiled)
-      setProjects(foundProjects)
+      if (foundProjects) setProjects(foundProjects)
       setInvoices(foundInvoices)
       setContracts(foundContracts)
       setDocuments(foundDocuments)
@@ -176,15 +195,26 @@ export function CompanyProvider({ children, companyRef, publicView = false }: { 
       }
     } catch (loadError) {
       console.error("Error loading company:", loadError)
-      setError(loadError instanceof Error ? loadError.message : "This company could not be loaded.")
+      const refused = (loadError as { code?: string } | null)?.code === "permission-denied"
+      if (refused) {
+        if (savedKey) forgetDevice(savedKey)
+        forgetDevice(START_PAGE)
+      }
+      // A dropped connection leaves the page as it was.
+      if (refused || !shown.current) setError(loadError instanceof Error ? loadError.message : "This company could not be loaded.")
     } finally {
       setLoading(false)
     }
-  }, [appUser, isAdmin, publicView, ref])
+  }, [appUser, isAdmin, publicView, ref, savedKey])
 
   useEffect(() => {
     void load()
   }, [load])
+
+  useEffect(() => {
+    if (!savedKey || loading || error || !client) return
+    saveDevice(savedKey, { client, organization, publicTeam, projects, invoices, contracts, documents } satisfies SavedCompany)
+  }, [savedKey, loading, error, client, organization, publicTeam, projects, invoices, contracts, documents])
 
   const value = useMemo<CompanyState>(() => {
     const workspaceId = client ? client.companyId || client.uid : ""

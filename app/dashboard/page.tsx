@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 
 import { AppEntryLoader } from "@/components/app-entry-loader"
 import { AuthProvider, useAuth } from "@/components/auth-provider"
+import { readDevice, saveDevice, START_PAGE } from "@/lib/device-cache"
 import { getOrganization, organizationRef } from "@/lib/organizations"
 
 /**
@@ -27,7 +28,10 @@ function DashboardEntry() {
       .then((organization) => {
         if (!active) return
         const ref = organization ? organizationRef(organization) : appUser.companyId!
-        router.replace(`/dashboard/${encodeURIComponent(ref)}`)
+        const path = `/dashboard/${encodeURIComponent(ref)}`
+        // The next launch skips this step.
+        if (readDevice(START_PAGE) === "/dashboard") saveDevice(START_PAGE, path)
+        router.replace(path)
       })
       .catch(() => { if (active) router.replace("/admin") })
     return () => { active = false }

@@ -257,6 +257,12 @@ export async function upsertUserOnLogin(profile: {
     base.slug = `${preferred.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "user"}-${profile.uid}`
   }
 
+  // Nothing the page depends on is being filled in, so opening the app doesn't wait for the save.
+  if (existingData.role && !existing.metadata.fromCache && !base.companyId && !base.slug) {
+    void setDoc(ref, base, { merge: true }).catch((error) => console.warn("Could not refresh sign-in profile metadata", error))
+    return { ...existingData, ...base, uid: existing.id } as unknown as AppUser
+  }
+
   try {
     await setDoc(ref, base, { merge: true })
   } catch (error) {

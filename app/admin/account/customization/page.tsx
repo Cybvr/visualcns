@@ -1,5 +1,6 @@
 "use client"
 
+import { forgetDevice, START_PAGE } from "@/lib/device-cache"
 import { useEffect, useState } from "react"
 import { Building2, Check, LayoutDashboard } from "lucide-react"
 
@@ -30,6 +31,8 @@ export default function CustomizationPage() {
     setSavingLanding(true)
     try {
       await updateUser(user.uid, { landingPage: value })
+      // The next launch works out where to open again.
+      forgetDevice(START_PAGE)
     } catch (error) {
       console.error("Could not save start page:", error)
       setLandingPage(previous)

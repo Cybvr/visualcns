@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react"
 import { onAuthStateChanged, type User } from "firebase/auth"
 import { doc, getDoc } from "firebase/firestore"
 
+import { clearDevice, readDevice, saveDevice, START_PAGE } from "@/lib/device-cache"
 import { auth, db } from "@/lib/firebase"
 import { getOwnerOrganization, organizationRef } from "@/lib/organizations"
 
@@ -43,6 +44,17 @@ export function PwaRedirect({ children, to = "/login" }: { children: ReactNode; 
       // iOS Safari exposes this instead of the display-mode media query.
       (window.navigator as Navigator & { standalone?: boolean }).standalone === true
 
+    // Opened here before: go straight there. That page checks the sign-in itself.
+    const startPage = readDevice<string>(START_PAGE)
+    if (typeof startPage === "string" && /^\/(dashboard|admin)(\/|$)/.test(startPage)) {
+      window.location.replace(startPage)
+      return
+    }
+
+    const open = (path: string) => {
+      saveDevice(START_PAGE, path)
+      window.location.replace(path)
+    }
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       if (user) {
         getDoc(doc(db, "users", user.uid))
@@ -56,20 +68,20 @@ export function PwaRedirect({ children, to = "/login" }: { children: ReactNode; 
             if (data?.role === "superadmin" && data?.landingPage !== "admin") {
               try {
                 const organization = await getOwnerOrganization()
-                window.location.replace(organization ? `/dashboard/${encodeURIComponent(organizationRef(organization))}` : "/admin")
+                open(organization ? `/dashboard/${encodeURIComponent(organizationRef(organization))}` : "/admin")
               } catch {
                 window.location.replace("/admin")
               }
               return
             }
-            window.location.replace(data?.role === "superadmin" ? "/admin" : "/dashboard")
+            open(data?.role === "superadmin" ? "/admin" : "/dashboard")
           })
           .catch(async () => {
             if (auth.currentUser) await ensureSessionCookie(auth.currentUser)
             window.location.replace("/admin")
           })
       }
-      else if (standalone) window.location.replace(to)
+      else if (clearDevice(), standalone) window.location.replace(to)
       else setReady(true)
     })
 

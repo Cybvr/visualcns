@@ -1,6 +1,6 @@
 import { initializeApp, getApps } from "firebase/app"
 import { getFirestore, connectFirestoreEmulator } from "firebase/firestore"
-import { getAuth, GoogleAuthProvider, connectAuthEmulator } from "firebase/auth"
+import { browserLocalPersistence, browserSessionPersistence, connectAuthEmulator, getAuth, GoogleAuthProvider, indexedDBLocalPersistence, initializeAuth } from "firebase/auth"
 import { getStorage } from "firebase/storage"
 
 const firebaseConfig = {
@@ -16,7 +16,15 @@ const firebaseConfig = {
 const firstInitialization = getApps().length === 0
 const app = firstInitialization ? initializeApp(firebaseConfig) : getApps()[0]
 const db = getFirestore(app)
-const auth = getAuth(app)
+// getAuth also loads Google's popup code, and phones wait for it before saying who is
+// signed in. The dashboard has no Google button, so it opens without waiting for that.
+// Sign-in pages keep it: a phone can block the popup if its code isn't ready at the tap.
+const opensDashboard = typeof window !== "undefined"
+  && /^\/(dashboard|admin)(\/|$)/.test(window.location.pathname)
+  && !window.location.pathname.startsWith("/admin/tasks/")
+const auth = firstInitialization && opensDashboard
+  ? initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence] })
+  : getAuth(app)
 const storage = getStorage(app)
 const googleProvider = new GoogleAuthProvider()
 

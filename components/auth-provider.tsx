@@ -1,10 +1,10 @@
 "use client"
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
-import { useRouter } from "next/navigation"
 import {
   createUserWithEmailAndPassword,
   browserLocalPersistence,
+  browserPopupRedirectResolver,
   browserSessionPersistence,
   onAuthStateChanged,
   sendEmailVerification,
@@ -16,6 +16,7 @@ import {
   type User,
 } from "firebase/auth"
 import { doc, onSnapshot } from "firebase/firestore"
+import { clearDevice, forgetDevice, readDevice, saveDevice, serialize, setKeepOnDevice } from "@/lib/device-cache"
 import { auth, db, googleProvider } from "@/lib/firebase"
 import { ensureAdminBusinessOrganization } from "@/lib/business-profile"
 import { getUser, upsertUserOnLogin, type AppUser, type UserRole } from "@/lib/users"
@@ -106,8 +107,11 @@ function sendLoginAlert(user: User) {
     .catch(() => undefined)
 }
 
+/** Keeps the profile already shown when nothing in it changed, so pages don't load everything again. */
+const keepSame = (next: AppUser | null) => (current: AppUser | null) =>
+  current && next && serialize({ ...current, updatedAt: null }) === serialize({ ...next, updatedAt: null }) ? current : next
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const router = useRouter()
   const [user, setUser] = useState<User | null>(null)
   // The signed-in user's own doc. Auth/role checks always use this.
   const [realAppUser, setRealAppUser] = useState<AppUser | null>(null)
@@ -117,7 +121,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (u) => {
-      setLoading(true)
+      // Open with the profile this device remembers; the check below corrects it.
+      const viewing = typeof window !== "undefined" && sessionStorage.getItem(VIEW_AS_KEY)
+      const remembered = u && !viewing ? readDevice<AppUser>(`profile:${u.uid}`) : null
+      if (!u) clearDevice()
+      if (remembered) {
+        setRealAppUser(remembered)
+        setImpersonated(null)
+      }
+      setLoading(!remembered)
       setUser(u)
       // Refresh (or clear) the server cookie as soon as auth resolves, so a
       // reload lands straight on the dashboard instead of flashing login.
@@ -130,7 +142,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             displayName: u.displayName,
             photoURL: u.photoURL,
           })
-          setRealAppUser(doc)
+          setRealAppUser(keepSame(doc))
+          if (doc?.role) saveDevice(`profile:${u.uid}`, doc)
           void sendWelcomeEmailIfPending(u, doc)
 
           // Restore a "view as" selection made before navigating here. Only
@@ -168,7 +181,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         } catch (error) {
           console.error("Error provisioning user:", error)
-          setRealAppUser(null)
+          const refused = (error as { code?: string } | null)?.code === "permission-denied"
+          if (refused) forgetDevice(`profile:${u.uid}`)
+          // A dropped connection shouldn't close what is already open.
+          if (refused || !remembered) setRealAppUser(null)
           setImpersonated(null)
         }
       } else {
@@ -184,25 +200,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (loading || !user) return
     return onSnapshot(doc(db, "users", user.uid), (snapshot) => {
       if (auth.currentUser?.uid !== user.uid || snapshot.metadata.fromCache) return
-      setRealAppUser(snapshot.exists() ? { ...snapshot.data(), uid: user.uid } as AppUser : null)
+      const next = snapshot.exists() ? { ...snapshot.data(), uid: user.uid } as AppUser : null
+      setRealAppUser(keepSame(next))
+      if (next?.role) saveDevice(`profile:${user.uid}`, next)
+      else forgetDevice(`profile:${user.uid}`)
     }, () => {
       if (auth.currentUser?.uid === user.uid) setRealAppUser(null)
     })
   }, [user, loading])
 
   async function signInWithGoogle(keepSignedIn = true) {
+    setKeepOnDevice(keepSignedIn)
     await setPersistence(auth, keepSignedIn ? browserLocalPersistence : browserSessionPersistence)
-    const authenticatedUser = (await signInWithPopup(auth, googleProvider)).user
+    const authenticatedUser = (await signInWithPopup(auth, googleProvider, browserPopupRedirectResolver)).user
     sendLoginAlert(authenticatedUser)
   }
 
   async function signInWithEmail(email: string, password: string, keepSignedIn = true) {
+    setKeepOnDevice(keepSignedIn)
     await setPersistence(auth, keepSignedIn ? browserLocalPersistence : browserSessionPersistence)
     const credential = await signInWithEmailAndPassword(auth, email, password)
     sendLoginAlert(credential.user)
   }
 
   async function signUpWithEmail(name: string, email: string, password: string, keepSignedIn = true) {
+    setKeepOnDevice(keepSignedIn)
     await setPersistence(auth, keepSignedIn ? browserLocalPersistence : browserSessionPersistence)
     const credential = await createUserWithEmailAndPassword(auth, email, password)
     // Best effort: a failed send shouldn't block sign-up; Settings > Security can resend.
@@ -239,13 +261,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function signOut() {
     sessionStorage.removeItem(VIEW_AS_KEY)
     setImpersonated(null)
+    clearDevice()
     await firebaseSignOut(auth)
     // Drop the server cookie before leaving, so middleware doesn't treat the
     // next visit as signed in.
     await syncSessionCookie(null)
     // Signing out leaves whatever page is open behind: land on the site's home instead,
     // so a company page (or the dashboard) is never left showing after the session ends.
-    router.replace("/")
+    // A full load, so nothing from the session stays in memory.
+    window.location.replace("/")
   }
 
   const role = realAppUser?.role ?? null

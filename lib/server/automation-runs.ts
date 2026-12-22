@@ -253,7 +253,7 @@ export async function finishAutomationRun(scope: AutomationScope, outcome: { ok:
     {
       id: `run-${scope.runId}`, role: "assistant",
       content: [
-        failed ? `I couldn't finish this run. ${summary}` : report || (count ? `Done: ${count} ${result}.` : "I ran this, and there was nothing to change."),
+        failed ? (outcome.error ? `I couldn't finish this run. ${summary}` : "I couldn't finish this run.") : report || (count ? `Done: ${count} ${result}.` : "I ran this, and there was nothing to change."),
         blocked.length ? `I skipped these, because I'm not allowed to do them:\n${blocked.map((line) => `- ${line}`).join("\n")}` : "",
       ].filter(Boolean).join("\n\n"),
     },
