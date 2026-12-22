@@ -30,7 +30,7 @@ export default function ProjectsPage() {
   return (
     <div className="mt-6 space-y-8">
       {creating ? <NewProject save={save} onCancel={() => setCreating(false)} /> : (
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-muted-foreground">Each project holds one goal. Gaia suggests each step, and you accept or skip it.</p>
           <Button type="button" onClick={() => setCreating(true)}>New project</Button>
         </div>
@@ -64,14 +64,16 @@ function ProjectRow({ project, save }: { project: ProjectListItem; save: Save })
     void save({ action: "update", id: project.id, [field]: value }).catch((caught) => toast.error(caught instanceof Error ? caught.message : "Couldn't save that."))
   }
   return (
-    <li className="flex flex-wrap items-center gap-3 p-4">
-      <div className="min-w-0 flex-1">
-        <Link href={href} className="font-medium hover:underline">{project.title}</Link>
-        {project.goal && <p className="truncate text-sm text-muted-foreground">{project.goal}</p>}
-        <p className="text-xs text-muted-foreground">
+    <li className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+      {/* The whole text block opens the project, so it's easy to tap on a phone. */}
+      <Link href={href} className="group min-w-0 flex-1 rounded-md">
+        <span className="block font-medium group-hover:underline">{project.title}</span>
+        {project.goal && <span className="block text-sm text-muted-foreground">{project.goal}</span>}
+        <span className="block text-xs text-muted-foreground">
           {project.done} of {FLOW_STEPS.length} steps done{project.skipped.length ? ` · ${project.skipped.length} skipped` : ""}
-        </p>
-      </div>
+        </span>
+      </Link>
+      <div className="flex gap-2">
       <Select value={project.status} onValueChange={change("status")}>
         <SelectTrigger className="w-28" aria-label="Status"><SelectValue /></SelectTrigger>
         <SelectContent>{PROJECT_STATUSES.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
@@ -80,6 +82,7 @@ function ProjectRow({ project, save }: { project: ProjectListItem; save: Save })
         <SelectTrigger className="w-28" aria-label="Priority"><SelectValue /></SelectTrigger>
         <SelectContent>{PROJECT_PRIORITIES.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
       </Select>
+      </div>
     </li>
   )
 }
