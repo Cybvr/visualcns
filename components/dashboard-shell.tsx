@@ -93,6 +93,7 @@ export function DashboardShell({
   // Invoice, contract and document pages (and their editors), not their lists or the New screens.
   const isRecordDetailRoute = /^\/admin\/(?:invoices|contracts|documents)\/(?!new(?:\/|$))[^/]+/.test(pathname ?? "")
   const [sidebarOpen, setSidebarOpen] = useState(!isDocumentRoute)
+  const [gaiaOpen, setGaiaOpen] = useState(true)
   const isMobile = useIsMobile()
   const unreadEmailCount = useUnreadEmailCount()
   const navCounts = useNavCounts()
@@ -119,7 +120,7 @@ export function DashboardShell({
       <ItemActionsProvider>
       <div className="flex min-h-0 flex-1">
       {!hasGaiaWorkspace && (
-        <GaiaPanelFrame>
+        <GaiaPanelFrame desktopOpen={gaiaOpen}>
           <GaiaOpenItemContext.Provider value={isHome ? openHomeArtifact : null}>
             <Gaia scope={{ kind: "app" }} layout="panel" className="min-h-0 flex-1" closeControl={<NavUser variant="header" accountLabel="Settings" />} />
           </GaiaOpenItemContext.Provider>
@@ -128,7 +129,8 @@ export function DashboardShell({
       <DashboardSidebarFrame
         open={sidebarOpen}
         onOpenChange={setSidebarOpen}
-        className={hasGaiaWorkspace ? "md:ml-2" : undefined}
+        gaiaToggle={hasGaiaWorkspace ? undefined : { open: gaiaOpen, onToggle: () => setGaiaOpen((open) => !open) }}
+        className={hasGaiaWorkspace || !gaiaOpen ? "md:ml-2" : undefined}
       >
         <AppSidebar
           navLinks={navLinks}
@@ -145,8 +147,8 @@ export function DashboardShell({
         <SidebarInset
           className={cn(
             dashboardInsetClass,
-            dashboardChromeInset,
-            banner && "md:[--shell-gap:96px]",
+            hasGaiaWorkspace ? "md:!mt-0" : dashboardChromeInset,
+            banner && (hasGaiaWorkspace ? "md:[--shell-gap:56px]" : "md:[--shell-gap:96px]"),
             isChatRoute && "md:overflow-hidden",
             !hideMobileFooter && "max-md:pb-[calc(4rem+env(safe-area-inset-bottom))]",
             isEmailRoute && "lg:overflow-hidden",

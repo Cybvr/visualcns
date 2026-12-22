@@ -1,21 +1,24 @@
 "use client"
 
 import type { CSSProperties, ReactNode } from "react"
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react"
 
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
+import { Button } from "@/components/ui/button"
+import { SidebarProvider } from "@/components/ui/sidebar"
 import { cn } from "@/lib/utils"
 
 export const dashboardInsetClass = "min-h-0 overflow-y-auto bg-card [scrollbar-gutter:stable_both-edges] [--shell-header-h:3.5rem] md:!mx-0 md:!mb-0 md:!rounded-none md:!shadow-none md:[--shell-gap:16px] md:[--shell-header-h:0px]"
 export const dashboardChromeInset = "md:!mt-10 md:[--shell-gap:56px] print:!mt-0"
 
-export function DashboardSidebarFrame({ open, onOpenChange, showToggle = true, className, children }: {
+export function DashboardSidebarFrame({ open, onOpenChange, gaiaToggle, className, children }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  showToggle?: boolean
+  gaiaToggle?: { open: boolean; onToggle: () => void }
   className?: string
   children: ReactNode
 }) {
-  const label = open ? "Collapse navigation sidebar" : "Expand navigation sidebar"
+  const label = gaiaToggle?.open ? "Hide Gaia" : "Show Gaia"
+  const ToggleIcon = gaiaToggle?.open ? PanelLeftClose : PanelLeftOpen
 
   return (
     <SidebarProvider
@@ -24,9 +27,11 @@ export function DashboardSidebarFrame({ open, onOpenChange, showToggle = true, c
       open={open}
       onOpenChange={onOpenChange}
     >
-      {showToggle && (
+      {gaiaToggle && (
         <div className="absolute right-3 top-0 hidden h-10 items-center md:flex print:hidden">
-          <SidebarTrigger className="size-7 shrink-0" aria-expanded={open} aria-label={label} title={label} />
+          <Button type="button" variant="ghost" size="icon" className="size-7 shrink-0" aria-expanded={gaiaToggle.open} aria-label={label} title={label} onClick={gaiaToggle.onToggle}>
+            <ToggleIcon className="size-4" aria-hidden="true" />
+          </Button>
         </div>
       )}
       {children}

@@ -7,13 +7,13 @@ const DEFAULT_WIDTH = 26
 const MAX_WIDTH = 42
 const clampWidth = (width: number) => Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, width))
 
-export function GaiaPanelFrame({ mobileOpen = false, children }: { mobileOpen?: boolean; children: ReactNode }) {
+export function GaiaPanelFrame({ mobileOpen = false, desktopOpen = true, children }: { mobileOpen?: boolean; desktopOpen?: boolean; children: ReactNode }) {
   const [width, setWidth] = useState(DEFAULT_WIDTH)
   const dragStart = useRef({ x: 0, width: DEFAULT_WIDTH })
   return (
     <aside
       aria-label="Gaia"
-      className={`fixed inset-0 z-50 flex flex-col bg-card text-card-foreground pt-[env(safe-area-inset-top)] max-md:animate-in max-md:fade-in max-md:slide-in-from-right-2 duration-300 ease-out motion-reduce:animate-none md:relative md:inset-auto md:z-auto md:m-2 md:w-(--gaia-width) md:min-w-48 md:shrink-0 md:overflow-hidden md:rounded-xl md:pt-0 print:hidden ${mobileOpen ? "" : "max-md:hidden"}`}
+      className={`fixed inset-0 z-50 flex flex-col bg-card text-card-foreground pt-[env(safe-area-inset-top)] max-md:animate-in max-md:fade-in max-md:slide-in-from-right-2 duration-300 ease-out motion-reduce:animate-none md:relative md:inset-auto md:z-auto md:m-2 md:w-(--gaia-width) md:min-w-48 md:shrink-0 md:overflow-hidden md:rounded-xl md:pt-0 print:hidden ${mobileOpen ? "" : "max-md:hidden"} ${desktopOpen ? "" : "md:hidden"}`}
       style={{ "--gaia-width": `${width}vw` } as CSSProperties}
     >
       {children}

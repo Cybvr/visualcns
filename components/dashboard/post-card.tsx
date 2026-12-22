@@ -36,7 +36,7 @@ export type PostCardPost = {
  * then the one thing to do next, Edit and ⋮. Shared by Social, the campaign page
  * and the Marketing results, so all three read the same wherever they are shown.
  */
-export function PostCard({ post, noun = "post", icon: Icon = ImageIcon, actionLabel = "Schedule", onAction, onEdit, onMediaClick, mediaBusy, headerAction, menu, onDuplicate, onDelete, className }: {
+export function PostCard({ post, noun = "post", icon: Icon = ImageIcon, actionLabel = "Schedule", onAction, onEdit, openOnClick = false, onMediaClick, mediaBusy, headerAction, menu, onDuplicate, onDelete, className }: {
   post: PostCardPost
   /** What it is called in button labels and the delete question. */
   noun?: string
@@ -47,6 +47,7 @@ export function PostCard({ post, noun = "post", icon: Icon = ImageIcon, actionLa
   /** The main button. Without it there is none. */
   onAction?: () => void
   onEdit?: () => void
+  openOnClick?: boolean
   /** Makes the picture the way to pick or replace one. */
   onMediaClick?: () => void
   /** A picture is on its way. */
@@ -96,10 +97,13 @@ export function PostCard({ post, noun = "post", icon: Icon = ImageIcon, actionLa
   )
 
   return (
-    <article className={cn("@container rounded-xl border border-border bg-card", className)}>
+    <article className={cn("@container relative rounded-xl border border-border bg-card", className)}>
+      {openOnClick && onEdit && (
+        <button type="button" onClick={onEdit} aria-label={`Open ${post.title || noun}`} className="absolute inset-0 z-10 cursor-pointer rounded-xl outline-none hover:ring-1 hover:ring-border focus-visible:ring-2 focus-visible:ring-ring" />
+      )}
       <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-3 p-3 @md:gap-x-5 @md:gap-y-2 @md:p-4">
         {onMediaClick ? (
-          <button type="button" onClick={onMediaClick} disabled={mediaBusy} aria-label={post.mediaUrl ? "Replace picture" : "Add a picture"} title={post.mediaUrl ? "Replace picture" : "Add a picture"} className={cn(mediaClass, "self-start outline-none transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring")}>
+          <button type="button" onClick={onMediaClick} disabled={mediaBusy} aria-label={post.mediaUrl ? "Replace picture" : "Add a picture"} title={post.mediaUrl ? "Replace picture" : "Add a picture"} className={cn(mediaClass, "self-start outline-none transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring", openOnClick && "z-20")}>
             {media}
           </button>
         ) : (
@@ -112,7 +116,7 @@ export function PostCard({ post, noun = "post", icon: Icon = ImageIcon, actionLa
               {post.label && <span className="shrink-0 rounded-full bg-muted px-2.5 py-0.5">{post.label}</span>}
               <span className="text-sm">{[post.status, when].filter(Boolean).map((part, index) => <span key={index}>{index > 0 && " · "}{part}</span>)}</span>
             </div>
-            {headerAction}
+            {openOnClick && headerAction ? <div className="relative z-20">{headerAction}</div> : headerAction}
           </div>
           {post.title && <h4 className="mt-1 text-base font-semibold leading-snug text-foreground">{post.title}</h4>}
           <div className="mt-0.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">{post.caption.trim() || `Nothing written yet.`}</div>
@@ -120,7 +124,7 @@ export function PostCard({ post, noun = "post", icon: Icon = ImageIcon, actionLa
 
         <div className="col-span-2 flex items-center justify-between gap-3 text-sm @md:col-span-1 @md:col-start-2">
           <div className="min-w-0 truncate text-muted-foreground">{note}</div>
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className={cn("flex shrink-0 items-center gap-1.5", openOnClick && "relative z-20")}>
             {onAction && (
               <Button type="button" variant="outline" className="text-sm" onClick={onAction}>
                 <Send className="size-4" aria-hidden="true" />{actionLabel}

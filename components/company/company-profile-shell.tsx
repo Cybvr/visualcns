@@ -295,10 +295,12 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   const inSettings = pathname === settingsBase || pathname.startsWith(`${settingsBase}/`)
   // The sidebar's own open state; settings force it to the icon rail without changing it.
   const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [gaiaOpen, setGaiaOpen] = useState(true)
   const sectionLabel = sections.find((item) => item.key === section)?.label
   const settingsPageLabel = !settingsSubpage ? "Settings" : SETTINGS_PAGES.find(([path]) => path === settingsSubpage)?.[1]
     ?? (settingsSubpage === "social" ? "Social" : settingsSubpage === "analytics" ? "Analytics" : "Organisation")
   const inReports = section === "marketing-reports"
+  const hasRecordParent = Boolean(recordTitle && section !== "marketing")
   const reportDetail = inReports && Boolean(segments[baseIndex + 3])
   const reportParent = reportDetail ? pathname.slice(0, pathname.lastIndexOf("/")) + (searchParams.size ? "?" + searchParams.toString() : "") : sectionHref("analytics")
   const reportParentLabel = reportDetail ? "Reports" : "Analytics"
@@ -391,7 +393,12 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
     if (["finance-home", "invoices", "documents"].includes(item.key)) return false
     const group = groupOf(item.key)
     if (!group) return true
+    if (group.key === "contacts") return false
     return group.items.find((entry) => sidebarSections.some((s) => s.key === entry.key))?.key === item.key
+  })
+  const moreSections = menuSections.filter((item) => {
+    const key = groupOf(item.key)?.key
+    return key === "websites" || key === "ecommerce"
   })
 
   function renderItem(item: SectionItem) {
@@ -468,12 +475,13 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
     <SidebarTakeoverProvider>
     <ItemActionsProvider>
     <div className="company-shell dashboard-body flex h-svh flex-col overflow-hidden bg-background font-dashboard md:flex-row md:bg-[var(--shell-frame)] [&_*]:font-dashboard">
-      <CompanyGaiaPanel />
+      <CompanyGaiaPanel desktopOpen={gaiaOpen} />
       {/* In settings the main menu shrinks to its icon rail and the settings menu opens beside it, as in Shopify. */}
       <DashboardSidebarFrame
         open={inSettings ? false : sidebarOpen}
         onOpenChange={(next) => { if (!inSettings) setSidebarOpen(next) }}
-        showToggle={!inSettings}
+        gaiaToggle={{ open: gaiaOpen, onToggle: () => setGaiaOpen((open) => !open) }}
+        className={!gaiaOpen ? "md:ml-2" : undefined}
       >
         {/* On phones the sidebar is the full-screen menu: no brand or search (the bar has its own), a bar of actions at the foot. */}
         <Sidebar collapsible="icon" className="dashboard-sidebar bg-sidebar text-muted-foreground group-data-[side=left]:!border-r-0 max-md:!w-full max-md:!max-w-none md:absolute md:!h-full print:hidden">
@@ -491,7 +499,15 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               <div className="px-2 md:hidden"><OrganizationSwitcher className="h-11" /></div>
               <SidebarGroup className="group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2 !pt-1">
                 <SidebarMenu className="gap-0 max-md:gap-0.5 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:gap-1">
-                  <SidebarTakeoverMenu sections={<>{menuSections.map((item) => renderItem(item))}</>} />
+                  <SidebarTakeoverMenu sections={<>
+                    {menuSections.filter((item) => !moreSections.includes(item)).map(renderItem)}
+                    {moreSections.length > 0 && (
+                      <SidebarMenuItem className="mt-3 px-2 group-data-[collapsible=icon]:hidden">
+                        <span className="surface-caption uppercase tracking-wide">More</span>
+                      </SidebarMenuItem>
+                    )}
+                    {moreSections.map(renderItem)}
+                  </>} />
                 </SidebarMenu>
               </SidebarGroup>
             </SidebarContent>
@@ -524,7 +540,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
         {inSettings && <SettingsPanel />}
 
         {/* The inset scrolls independently so its corners stay in place. */}
-        <SidebarInset className={cn(dashboardInsetClass, inSettings ? "md:!mt-0" : dashboardChromeInset)}>
+        <SidebarInset className={cn(dashboardInsetClass, dashboardChromeInset)}>
           {/* On desktop the header only holds the page's (screen-reader) title, so it takes no room. */}
           <header className={cn("surface-nav sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 bg-sidebar px-4 text-foreground max-md:h-16 md:h-0 md:px-0 print:hidden", showPageHeader && "max-md:hidden")}>
             <div className="flex w-12 shrink-0 items-center md:hidden">
@@ -564,7 +580,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                         dropdown is the way between pages, and the back arrow only stands in where there is none. */}
                     {/* Every page gets a way back: an open record to its list, any other page to Home. */}
                     {(() => {
-                      const toList = Boolean(recordTitle || (section === "projects" && openCampaignId))
+                      const toList = hasRecordParent || (section === "projects" && openCampaignId)
                       // A settings page goes back to the settings list.
                       const toSettings = isSettingsPage && Boolean(settingsSubpage)
                       return (
@@ -608,7 +624,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                   </div>
                   <div className="flex min-w-0 items-center gap-1 max-md:hidden">
                     {/* The way out of an open record, at the left of its breadcrumb. */}
-                    {(recordTitle || inReports) && (
+                    {(hasRecordParent || inReports) && (
                       <Link
                         href={inReports ? reportParent : sectionHref(section)}
                         aria-label={`Back to ${inReports ? reportParentLabel : pageLabel}`}
@@ -636,7 +652,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                       )}
                       <BreadcrumbItem className="min-w-0">
                         {/* With a record open, the page crumb goes back to its list. */}
-                        {recordTitle ? (
+                        {hasRecordParent ? (
                           <BreadcrumbLink asChild>
                             <Link href={sectionHref(section)} className="truncate">{pageLabel}</Link>
                           </BreadcrumbLink>

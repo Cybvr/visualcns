@@ -28,6 +28,7 @@ export function EmailPostCard({ email, index, flow, act }: { email: Email; index
   return (
     <>
       <PostCard
+        openOnClick
         noun="email"
         icon={Mail}
         actionLabel={email.sent ? "Send again" : "Send"}
@@ -94,6 +95,7 @@ export function SocialPostCard({ post, copied, index, flow, act }: { post: Socia
   return (
     <>
       <PostCard
+        openOnClick
         actionLabel={out ? "View post" : "Schedule"}
         onAction={copied && page ? () => setScheduling(true) : undefined}
         onEdit={() => setEditing(true)}
@@ -156,6 +158,7 @@ export function AdPostCard({ ad, index, flow, act, videoVisible = true }: { ad: 
   return (
     <>
       <PostCard
+        openOnClick
         noun="ad"
         actionLabel="Launch"
         onAction={ad.launched ? undefined : () => setLaunching(true)}
