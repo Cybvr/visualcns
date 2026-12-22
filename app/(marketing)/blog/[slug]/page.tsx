@@ -118,14 +118,31 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
                 <ul>
                   {relatedPosts.map((relatedPost) => (
                     <li key={relatedPost.slug} className="border-t border-border py-5 last:border-b">
-                      <Link href={`/blog/${relatedPost.slug}`} className="group block">
-                        <p className="text-xs uppercase tracking-[0.12em] text-muted-foreground transition-colors group-hover:text-primary">
-                          {relatedPost.categories[0]}
-                        </p>
-                        <h3 className="mt-2 text-xl leading-tight tracking-[-0.01em] transition-colors group-hover:text-primary">
-                          {relatedPost.title}
-                        </h3>
-                        <p className="mt-3 text-xs text-muted-foreground">{relatedPost.date}</p>
+                      <Link href={`/blog/${relatedPost.slug}`} className="group flex items-start gap-4">
+                        {/* The title sits in the same link, so the thumbnail is decorative. */}
+                        <div aria-hidden="true" className="relative flex aspect-video w-32 shrink-0 items-center justify-center overflow-hidden bg-muted lg:w-24">
+                          {relatedPost.image ? (
+                            <Image
+                              src={relatedPost.image}
+                              alt=""
+                              fill
+                              sizes="128px"
+                              className="object-cover"
+                              style={{ objectPosition: relatedPost.imagePosition }}
+                            />
+                          ) : (
+                            <img src="/logoblue.svg" alt="" className="w-1/2 opacity-40" />
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs uppercase tracking-[0.12em] text-muted-foreground transition-colors group-hover:text-primary">
+                            {relatedPost.categories[0]}
+                          </p>
+                          <h3 className="mt-2 text-lg leading-tight tracking-[-0.01em] transition-colors group-hover:text-primary">
+                            {relatedPost.title}
+                          </h3>
+                          <p className="mt-3 text-xs text-muted-foreground">{relatedPost.date}</p>
+                        </div>
                       </Link>
                     </li>
                   ))}
