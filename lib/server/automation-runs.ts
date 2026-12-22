@@ -225,8 +225,13 @@ async function notify(db: Firestore, project: Project, status: AutomationRun["st
   const wanted = status === "successful" ? settings.notifySuccess === true : settings.notifyFailure !== false
   if (!wanted || !settings.notifyUid) return
   try {
+    const person = await db.collection("users").doc(settings.notifyUid).get()
+    // VisualCNS only: a client is never emailed about a run.
+    if (person.get("role") !== "superadmin") return
+    // Their own switch in notification settings covers every task.
+    if ((status === "failed" || status === "waiting") && person.get(`taskNotifications.${status}.email`) === false) return
     const sender = await loadSender(db)
-    const to = String((await db.collection("users").doc(settings.notifyUid).get()).get("email") || "")
+    const to = String(person.get("email") || "")
     if (!sender || !EMAIL_PATTERN.test(to)) return
     const title = project.title || "Automation"
     const subject = `${title}: ${status === "waiting" ? "waiting for approval" : status}`
