@@ -85,8 +85,9 @@ function Project({ project, save }: { project: MarketingProject; save: ReturnTyp
   }
 
   const websiteHref = project.website ? (/^https?:\/\//.test(project.website) ? project.website : `https://${project.website}`) : ""
+  // One text size for every label, value, field and button here. The phone-sized body text made some parts bigger than others.
   const details = (
-    <div className="surface-body w-full max-w-lg space-y-6 text-sm [overflow-wrap:anywhere]">
+    <div className="w-full max-w-lg space-y-6 text-sm leading-6 text-foreground [overflow-wrap:anywhere]">
       <div className="divide-y divide-border">
         <DetailRow label="Name">
           <AutoSaveText key={project.title} label="Name" value={project.title} placeholder="Add a name" onSave={async (title) => { if (!title) throw new Error("Give the project a name."); await save({ action: "update", id: project.id, title }) }} />
@@ -508,7 +509,7 @@ function SkippedTasks({ onStart, project, save }: { onStart: (title: string) => 
                     {step.title}
                   </button>
                   {!step.done && (
-                    <Button type="button" size="sm" variant="ghost" className="h-7 shrink-0 px-2 text-xs" onClick={() => { onStart(step.title) }}>
+                    <Button type="button" size="sm" variant="ghost" className="h-7 shrink-0 px-2" onClick={() => { onStart(step.title) }}>
                       <Play className="size-3" aria-hidden="true" />Do it
                     </Button>
                   )}
