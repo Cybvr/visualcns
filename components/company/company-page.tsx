@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
+import dynamic from "next/dynamic"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { ArrowLeft, Mail, MoreHorizontal, Trash2 } from "lucide-react"
@@ -32,6 +33,9 @@ import { useClientOpen, useHideHeader, usePageHeaderActions, usePageHeaderOverri
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { buildEmailComposeHref } from "@/lib/email-composer"
 import { cn } from "@/lib/utils"
+
+// Loaded when it's opened: it brings the charts with it.
+const SendClientReport = dynamic(() => import("@/components/company/send-client-report").then((module) => module.SendClientReport), { ssr: false })
 
 function usePhone() {
   const [phone, setPhone] = useState(false)
@@ -77,6 +81,7 @@ function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean
   const standaloneAdmin = !embedded && Boolean(admin)
   useHideHeader(standaloneAdmin)
   const [sharing, setSharing] = useState(false)
+  const [sendingReport, setSendingReport] = useState(false)
 
   const primaryContact = people.find((person) => person.adminUser?.uid === company.primaryContactId)
     || people.find((person) => person.adminUser?.email)
@@ -110,6 +115,7 @@ function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean
     if (!sharePath) return null
     return (
       <div className="flex items-center gap-2">
+        <Button type="button" variant="outline" size="sm" className="whitespace-nowrap" onClick={() => setSendingReport(true)}>Send report</Button>
         <Button asChild variant="outline" size="sm" className="whitespace-nowrap">
           <Link href={sharePath} target="_blank" rel="noreferrer">View Page</Link>
         </Button>
@@ -198,6 +204,10 @@ function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean
     </AlertDialog>
   ) : null
 
+  const reportDialog = sharePath && sendingReport
+    ? <SendClientReport email={recipientEmail} name={recipientName} onClose={() => setSendingReport(false)} />
+    : null
+
   const publicHref = `/dashboard/${encodeURIComponent(company.slug || company.id)}`
   if (standaloneAdmin) {
     return (
@@ -226,6 +236,7 @@ function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean
           </div>
         </section>
         {deleteDialog}
+        {reportDialog}
       </main>
     )
   }
@@ -252,6 +263,7 @@ function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean
 
       {admin && !embedded && <div className="h-[calc(4.5rem+env(safe-area-inset-bottom))] md:hidden" aria-hidden="true" />}
       {deleteDialog}
+      {reportDialog}
       {trialAccess}
     </main>
   )

@@ -3,6 +3,7 @@
 import { createContext, useContext, useRef, useState, type CSSProperties, type ReactNode } from "react"
 
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react"
+import { useOptionalAgent } from "@/components/agent/agent-context"
 import { Button } from "@/components/ui/button"
 
 const GaiaToggleContext = createContext<(() => void) | undefined>(undefined)
@@ -19,15 +20,19 @@ const clampWidth = (width: number) => Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, wi
 
 export function GaiaPanelFrame({ mobileOpen = false, desktopOpen = true, onToggle, children }: { mobileOpen?: boolean; desktopOpen?: boolean; onToggle?: () => void; children: ReactNode }) {
   const [width, setWidth] = useState(DEFAULT_WIDTH)
+  const running = useOptionalAgent()?.sending === true
   const dragStart = useRef({ x: 0, width: DEFAULT_WIDTH })
   return (
     <>
     {!desktopOpen && onToggle && <div className="m-2 mr-0 hidden shrink-0 md:block print:hidden"><Button variant="ghost" size="icon" aria-label="Show Gaia" title="Show Gaia" aria-expanded={false} onClick={onToggle}><PanelLeftOpen className="size-4" aria-hidden="true" /></Button></div>}
     <aside
       aria-label="Gaia"
-      className={`fixed inset-0 z-50 flex flex-col bg-card text-card-foreground pt-[env(safe-area-inset-top)] max-md:animate-in max-md:fade-in max-md:slide-in-from-right-2 duration-300 ease-out motion-reduce:animate-none md:relative md:inset-auto md:z-auto md:m-2 md:w-(--gaia-width) md:min-w-48 md:shrink-0 md:overflow-hidden md:rounded-xl md:pt-0 print:hidden ${mobileOpen ? "" : "max-md:hidden"} ${desktopOpen ? "" : "md:hidden"}`}
+      className={`fixed inset-0 z-50 flex flex-col bg-card text-card-foreground pt-[env(safe-area-inset-top)] max-md:animate-in max-md:fade-in max-md:slide-in-from-right-2 duration-300 ease-out motion-reduce:animate-none md:relative md:inset-auto md:z-auto md:m-2 md:w-(--gaia-width) md:min-w-48 md:shrink-0 md:rounded-xl md:pt-0 print:hidden ${mobileOpen ? "" : "max-md:hidden"} ${desktopOpen ? "" : "md:hidden"}`}
       style={{ "--gaia-width": `${width}vw` } as CSSProperties}
     >
+      <span aria-hidden="true" data-running={running || undefined} className="gaia-running-glow" />
+      {/* Cuts off the chat at the corners, so the glow can still spread outside them. */}
+      <div className="relative flex min-h-0 flex-1 flex-col bg-card md:overflow-hidden md:rounded-[inherit]">
       <GaiaToggleContext.Provider value={onToggle}>{children}</GaiaToggleContext.Provider>
       <div
         role="separator"
@@ -58,6 +63,8 @@ export function GaiaPanelFrame({ mobileOpen = false, desktopOpen = true, onToggl
       >
         <span aria-hidden="true" className="h-8 w-0.5 rounded-full bg-border" />
       </div>
+      </div>
+      <span aria-hidden="true" data-running={running || undefined} className="gaia-running-border" />
     </aside>
     </>
   )

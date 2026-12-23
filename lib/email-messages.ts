@@ -56,6 +56,14 @@ export async function getEmailMessages(companyId: string, createdBy?: string): P
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
 }
 
+/** The last email sent about one record, e.g. a client's report. Admins only. */
+export async function getLastEmailAbout(documentType: string, documentId: string): Promise<EmailMessageRecord | null> {
+  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME), where("documentType", "==", documentType), where("documentId", "==", documentId)))
+  return snapshot.docs
+    .map((message) => ({ ...(message.data() as Omit<EmailMessageRecord, "id">), id: message.id }))
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0] ?? null
+}
+
 export async function getAllEmailMessages(): Promise<EmailMessageRecord[]> {
   const snapshot = await getDocs(query(collection(db, COLLECTION_NAME)))
   return snapshot.docs

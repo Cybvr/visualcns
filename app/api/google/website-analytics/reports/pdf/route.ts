@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { authorizeSocial, socialFailure, SocialRefused } from "@/lib/server/social-api"
+import { SITE_ORIGIN } from "@/lib/server/email-branding"
 import { renderWebsiteReportPdf } from "@/lib/server/website-report-pdf"
 import { POST_COLUMNS, type ReportExtras } from "@/lib/report-extras"
 import { MOODS, RECOMMENDATION_KINDS, SENTIMENTS, type Mood, type RecommendationKind, type Sentiment } from "@/lib/sentiment"
@@ -69,7 +70,7 @@ export async function POST(request: NextRequest) {
     const endDate = text(report?.endDate, 10)
     if (!report || !isDate(startDate) || !isDate(endDate)) throw new SocialRefused("Invalid report.", 400)
     // Links point back into this app only.
-    const origin = request.nextUrl.origin
+    const origin = body.emailed === true ? SITE_ORIGIN : request.nextUrl.origin
     const appLink = (path: unknown) => {
       const value = text(path, 500)
       return value.startsWith("/") && !value.startsWith("//") ? origin + value : origin

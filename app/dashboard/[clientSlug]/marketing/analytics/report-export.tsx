@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState } from "react"
 import Link from "next/link"
-import { ChartNoAxesColumn, ChevronRight, FileText, Gauge, Layers, Megaphone, PanelTop, Star } from "lucide-react"
+import { ChartNoAxesColumn, ChevronRight, FileText, Gauge, Layers, Mail, Megaphone, PanelTop, Star } from "lucide-react"
 import { SiMeta } from "react-icons/si"
 import { toast } from "sonner"
 
@@ -19,20 +19,26 @@ import { MoodLabel, SentimentVisual } from "./sentiment-visual"
 
 export const DEFAULT_REPORT_TITLE = "Marketing Report"
 
+/** The client's own Analytics page, also when an admin opens the report from the admin dashboard. */
+function useDashboardHref() {
+  const { company, mode, sectionHref } = useCompanyPage()
+  return mode === "tabs" ? `/dashboard/${encodeURIComponent(company.slug || company.id)}/marketing/analytics` : sectionHref("analytics")
+}
+
 function ReportDashboardLink() {
-  const { sectionHref } = useCompanyPage()
+  const dashboardHref = useDashboardHref()
   return (
-    <Link href={sectionHref("analytics")} data-report-link className="surface-title inline-flex items-center gap-1 hover:underline">
+    <Link href={dashboardHref} data-report-link className="surface-title inline-flex items-center gap-1 hover:underline">
       View dashboard in Gaia <ChevronRight className="size-4" aria-hidden="true" />
     </Link>
   )
 }
 
 function ReportFooterLinks() {
-  const { sectionHref } = useCompanyPage()
+  const dashboardHref = useDashboardHref()
   return (
     <nav aria-label="Report links" className="surface-body flex flex-wrap justify-center gap-x-8 gap-y-2 border-t border-border py-4">
-      <Link href={sectionHref("analytics")} data-report-link className="hover:underline">View dashboard</Link>
+      <Link href={dashboardHref} data-report-link className="hover:underline">View dashboard</Link>
       <Link href="https://visualcns.com" data-report-link className="hover:underline">visualcns.com</Link>
       <Link href="https://visualcns.com/privacy" data-report-link className="hover:underline">Privacy Policy</Link>
     </nav>
@@ -70,32 +76,41 @@ function ReportMasthead({ title, period, site }: { title: string; period: string
 }
 
 export function useReportExport({ report, site, title, extras }: { report: Report | null; site: string; title: string; extras?: ReportExtras | null }) {
-  const { company, sectionHref } = useCompanyPage()
+  const { company } = useCompanyPage()
+  const dashboardHref = useDashboardHref()
   const { user } = useAuth()
   const emailReportsHref = `${companySettingsPath(company)}/notifications`
   const [exporting, setExporting] = useState(false)
 
-  /** Asks the server to build the PDF, then saves the finished file. */
+  /** Asks the server to build the PDF. `emailed` makes its links point at the live site, wherever it was made. */
+  async function createPdf(emailed = false) {
+    if (!report) throw new Error("The report isn't ready yet.")
+    if (!user) throw new Error("Please sign in again.")
+    const token = await user.getIdToken()
+    const response = await fetch(`/api/google/website-analytics/reports/pdf?companyId=${encodeURIComponent(company.id)}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ report, site, title, extras, emailed, dashboardPath: dashboardHref, emailReportsPath: emailReportsHref }),
+    })
+    if (!response.ok) {
+      const data = await response.json().catch(() => null)
+      throw new Error(data?.error || "Couldn't make the report.")
+    }
+    const name = (site || "website").replace(/[^\w.-]+/g, "-")
+    return new File([await response.blob()], `${name}-marketing-report-${report.startDate}-to-${report.endDate}.pdf`, { type: "application/pdf" })
+  }
+
+  /** Makes the PDF, then saves the finished file. */
   async function downloadReport() {
     if (!report || exporting) return
     setExporting(true)
     const toastId = toast.loading("Making PDF…")
     try {
-      if (!user) throw new Error("Please sign in again.")
-      const token = await user.getIdToken()
-      const response = await fetch(`/api/google/website-analytics/reports/pdf?companyId=${encodeURIComponent(company.id)}`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ report, site, title, extras, dashboardPath: sectionHref("analytics"), emailReportsPath: emailReportsHref }),
-      })
-      if (!response.ok) {
-        const data = await response.json().catch(() => null)
-        throw new Error(data?.error || "Couldn't download the report.")
-      }
-      const url = URL.createObjectURL(await response.blob())
+      const file = await createPdf()
+      const url = URL.createObjectURL(file)
       const link = document.createElement("a")
       link.href = url
-      link.download = `${site || "website"}-marketing-report-${report.startDate}-to-${report.endDate}.pdf`
+      link.download = file.name
       document.body.appendChild(link)
       link.click()
       link.remove()
@@ -109,7 +124,7 @@ export function useReportExport({ report, site, title, extras }: { report: Repor
     }
   }
 
-  return { exporting, downloadReport, emailReportsHref }
+  return { exporting, createPdf, downloadReport, emailReportsHref }
 }
 
 const REPORT_SECTIONS = [
@@ -172,7 +187,7 @@ function SocialPart({ social }: { social: ReportSocial }) {
   </>
 }
 
-export function ReportExportPreview({ open, onOpenChange, report, title, site, emailReportsHref, busy, onDownload, extras, note }: {
+export function ReportExportPreview({ open, onOpenChange, report, title, site, emailReportsHref, busy, onDownload, onSend, extras, note }: {
   /** The Overview, Ads and Social parts. Saved reports only hold website numbers, so they have none. */
   extras?: ReportExtras | null
   /** Shown beside the download button, e.g. while the other parts load. */
@@ -185,6 +200,8 @@ export function ReportExportPreview({ open, onOpenChange, report, title, site, e
   emailReportsHref: string
   busy: boolean
   onDownload: () => void
+  /** Admins only: goes on to the email. */
+  onSend?: () => void
 }) {
   const id = useId()
   const sectionId = (key: string) => `${id}-${key}`
@@ -245,7 +262,8 @@ export function ReportExportPreview({ open, onOpenChange, report, title, site, e
         </div>
         <DialogFooter className="flex-row flex-wrap items-center justify-end border-t p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {note && <p role="status" className="mr-auto text-sm text-muted-foreground">{note}</p>}
-          <Button type="button" disabled={busy} onClick={onDownload}><FileText />Download PDF</Button>
+          <Button type="button" variant={onSend ? "outline" : "default"} disabled={busy} onClick={onDownload}><FileText />Download PDF</Button>
+          {onSend && <Button type="button" disabled={busy} onClick={onSend}><Mail />Send to client</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>

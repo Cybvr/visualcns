@@ -27,3 +27,6 @@ export interface ReportExtras {
 }
 
 export const POST_COLUMNS = ["Likes", "Comments", "Shares", "Saves"] as const
+
+/** What a sent report is recorded as, so the company page can say when the last one went. */
+export const CLIENT_REPORT = "clientReport"

@@ -7,6 +7,7 @@ import { normalizeSubscriptionEmail, subscriptionDocumentId, unsubscribeUrl } fr
 import { markdownToHtml } from "@/lib/markdown"
 import { getPlatformSecret, getCompanySecret, recordPlatformUsage } from "@/lib/server/platform-secrets"
 import { parseEmailList } from "@/lib/email-composer"
+import { CLIENT_REPORT } from "@/lib/report-extras"
 import { styleEmailButtons } from "@/lib/email-buttons"
 import { MAX_EMAIL_ATTACHMENTS, MAX_EMAIL_ATTACHMENT_BYTES, MAX_EMAIL_ATTACHMENT_MEGABYTES, type EmailAttachment, type EmailAttachmentInfo, type StoredEmailAttachment } from "@/lib/email-attachments"
 import { SITE_ORIGIN, X_URL, LINKEDIN_URL, absoluteWebUrl, brandedEmail, escapeHtml, extractEmailAddress, normalizeEmailAddress, safeBrandValue } from "@/lib/server/email-branding"
@@ -502,6 +503,9 @@ export async function POST(request: Request) {
   if (!caller) return NextResponse.json({ error: "Your account setup is incomplete." }, { status: 403 })
   if (!caller.data.role) return NextResponse.json({ error: "Your account setup is incomplete." }, { status: 403 })
   const callerIsAdmin = caller.data.role === "superadmin"
+  if (context.documentType === CLIENT_REPORT && !callerIsAdmin) {
+    return NextResponse.json({ error: "Only VisualCNS can send client reports." }, { status: 403 })
+  }
   const scopedCompanyId = context.companyId || (!callerIsAdmin ? String(caller.data.companyId || "") : "")
   if (scopedCompanyId && !callerIsAdmin && !worksAt(caller.data, scopedCompanyId)) {
     return NextResponse.json({ error: "You don't have access to this company." }, { status: 403 })

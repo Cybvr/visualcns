@@ -63,7 +63,7 @@ const STARTING_OPTIONS: Record<Exclude<GaiaScope["kind"], "app">, string[]> = {
   ],
 }
 
-const roundButton = "flex size-9 shrink-0 items-center justify-center rounded-full bg-card text-foreground shadow-[0_1px_6px_rgba(15,23,42,0.12)] outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+const roundButton = "flex size-9 shrink-0 items-center justify-center rounded-full text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
 const titleToggleButton = "flex min-w-0 max-w-full items-center gap-1 rounded-full px-2 py-1 text-[15px] font-medium text-foreground outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
 
 /** New chat, past chats and (in a panel) close. The same buttons on every Gaia. */
@@ -106,7 +106,9 @@ export function GaiaHeader({ layout, onClose, closeControl, heading, actions, on
 
   if (layout === "panel" && !heading) {
     return (
-      <div className="shrink-0">
+      // The same grey as the chat below, so the header has no background of its own.
+      <div className="shrink-0 bg-background">
+      <div className="flow-root bg-muted/50">
         <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 rounded-full bg-muted-foreground/25 md:hidden" />
         {/* Equal side columns keep the title centred whatever sits on either side. */}
         <div className="flex h-14 items-center gap-2 px-3">
@@ -159,6 +161,7 @@ export function GaiaHeader({ layout, onClose, closeControl, heading, actions, on
           </div>
           <DeleteChatDialog chat={deleting} onClose={() => setDeleting(null)} />
         </div>
+      </div>
       </div>
     )
   }

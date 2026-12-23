@@ -736,3 +736,52 @@ body,
   width: 0 !important;
   height: 0 !important;
 }
+
+/* The border that moves around Gaia while it works. */
+@property --gaia-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes gaia-border-turn {
+  to { --gaia-angle: 360deg; }
+}
+.gaia-running-border,
+.gaia-running-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: conic-gradient(from var(--gaia-angle), #3f51f5, #8b5cf6, #ec4899, #8b5cf6, #3f51f5);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 400ms ease;
+}
+.gaia-running-border {
+  z-index: 20;
+  padding: 4px;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* The same colours, blurred so they spread out from the line. The chat comes after it and covers the middle. */
+.gaia-running-glow {
+  inset: -2px;
+  filter: blur(12px);
+}
+.gaia-running-border[data-running],
+.gaia-running-glow[data-running] {
+  opacity: 1;
+  animation: gaia-border-turn 4s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gaia-running-border[data-running],
+  .gaia-running-glow[data-running] { animation: none; }
+}
+/* The panel fills the screen on phones, so there is nowhere for it to glow. */
+@media (max-width: 767px) {
+  .gaia-running-glow { display: none; }
+}
+/* One pixel further out than the panel, so its white edge doesn't show around the line. */
+@media (min-width: 768px) {
+  .gaia-running-border { inset: -1px; padding: 5px; }
+}
