@@ -37,10 +37,11 @@ function Stat({ label, value, signed = false }: { label: string; value?: number 
  * accounts, plus how its recent posts did. Shows nothing until an account is connected.
  */
 /**
- * `empty` shows once loaded with nothing connected, `title` false drops the heading.
+ * `empty` stands in once loaded when there are no numbers to show. Given, accounts without numbers are left out
+ * and it is told whether any account is connected, so its card can say so. `title` false drops the heading.
  * `only` narrows it: "business" is the Google listing alone, "social" everything else and the posts.
  */
-export function SocialAnalytics({ companyId, empty = null, title = true, only }: { companyId: string; empty?: ReactNode; title?: boolean; only?: "business" | "social" }) {
+export function SocialAnalytics({ companyId, empty, title = true, only }: { companyId: string; empty?: (connected: boolean) => ReactNode; title?: boolean; only?: "business" | "social" }) {
   const request = useSocialRequest()
   const [data, setData] = useState<{ accounts: AccountNumbers[]; posts: PostNumbers[] } | null>(null)
   const [loaded, setLoaded] = useState(false)
@@ -60,13 +61,15 @@ export function SocialAnalytics({ companyId, empty = null, title = true, only }:
     return () => { active = false }
   }, [companyId, request, only])
 
-  if (!data || (!data.accounts.length && !data.posts.length)) return loaded ? <>{empty}</> : null
+  const connected = Boolean(data?.accounts.length)
+  const accounts = (empty ? data?.accounts.filter((account) => account.available) : data?.accounts) ?? []
+  if (!data || (!accounts.length && !data.posts.length)) return loaded && empty ? <>{empty(connected)}</> : null
 
   return (
     <section aria-labelledby={title ? "social-analytics-title" : undefined} aria-label={title ? undefined : "Social"} className="mb-8">
       {title && <SectionHeader id="social-analytics-title" title="Social" className="py-2" />}
       <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {data.accounts.map((account) => (
+        {accounts.map((account) => (
           <div key={account.id} className="rounded-lg border border-border p-4">
             <p className="flex items-center gap-2 text-sm font-medium"><SocialIcon platform={account.platform} />{platformLabel(account.platform)}</p>
             {account.available ? (

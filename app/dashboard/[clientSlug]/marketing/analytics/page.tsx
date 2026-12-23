@@ -136,12 +136,12 @@ export default function WebsiteAnalyticsPage() {
       </TabsContent>
       <TabsContent value="social" className="space-y-3">
         {/* The company's social numbers; until an account is connected, a card that leads to Plugins. */}
-        <SocialAnalytics companyId={company.id} only="social" title={false} empty={<PluginSetupCard plugin="social" onClick={() => router.push(sectionHref("plugins"))} />} />
+        <SocialAnalytics companyId={company.id} only="social" title={false} empty={(connected) => <PluginSetupCard plugin="social" title={connected ? "Social accounts connected" : undefined} description={connected ? "Numbers show here once they come in" : undefined} onClick={() => router.push(sectionHref("plugins"))} />} />
         <MetaAdsSetup onConnect={() => router.push(sectionHref("plugins"))} />
       </TabsContent>
       <TabsContent value="business" className="space-y-3">
         {/* The Google listing's numbers; until it's connected, a card that leads to Plugins. */}
-        <SocialAnalytics companyId={company.id} only="business" title={false} empty={<PluginSetupCard plugin="googlebusiness" onClick={() => router.push(sectionHref("plugins"))} />} />
+        <SocialAnalytics companyId={company.id} only="business" title={false} empty={(connected) => <PluginSetupCard plugin="googlebusiness" title={connected ? "Google Business connected" : undefined} description={connected ? "Numbers show here once Google has them" : undefined} onClick={() => router.push(sectionHref("plugins"))} />} />
       </TabsContent>
     </Tabs>
   </div>
