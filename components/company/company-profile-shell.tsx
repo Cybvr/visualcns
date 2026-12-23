@@ -625,13 +625,15 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                   <div className="flex min-w-0 flex-1 items-center gap-1 md:hidden">
                     {/* An open record shows its own name below, so the heading stays the page's name; the
                         dropdown is the way between pages, and the back arrow only stands in where there is none. */}
-                    {/* Every page gets a way back: an open record to its list, any other page to Home. */}
+                    {/* Only a page inside another one (an open record, a settings page, a report) gets a back arrow.
+                        Top pages such as Tasks, Library, Plugins and Projects have none. */}
                     {(() => {
                       const toList = hasRecordParent || (section === "projects" && openCampaignId)
                       // A settings page goes back to the settings list.
                       const toSettings = isSettingsPage && Boolean(settingsSubpage)
+                      if (!toList && !toSettings && !inReports) return null
                       return (
-                      <Link href={inReports ? reportParent : toSettings ? settingsBase : toList ? sectionHref(section) : sectionHref("about")} aria-label={inReports ? `Back to ${reportParentLabel}` : toSettings ? "Back to Settings" : toList ? `Back to ${pageLabel}` : "Back to Home"} className="-ml-2 flex size-10 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <Link href={inReports ? reportParent : toSettings ? settingsBase : sectionHref(section)} aria-label={inReports ? `Back to ${reportParentLabel}` : toSettings ? "Back to Settings" : `Back to ${pageLabel}`} className="-ml-2 flex size-10 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
                         <ArrowLeft className="size-5" aria-hidden="true" />
                       </Link>
                       )
