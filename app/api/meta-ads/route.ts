@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server"
 
 import { forgetResult, readSavedResult, saveResult } from "@/lib/server/saved-results"
 import { authorizeSocial, listOf, socialFailure, text } from "@/lib/server/social-api"
-import { metaAdsConnection, recentMetaAdsNumbers } from "@/lib/server/meta-ads"
+import { companyAdAccount, metaAdsConnection, recentMetaAdsNumbers } from "@/lib/server/meta-ads"
 import { zernio, zernioId, zernioKey } from "@/lib/server/zernio"
 
 export const runtime = "nodejs"
@@ -50,7 +50,8 @@ export async function GET(request: NextRequest) {
     const wantsNumbers = request.nextUrl.searchParams.get("numbers") === "1"
     if (wantsNumbers && request.nextUrl.searchParams.get("refresh") !== "1") {
       const saved = await readSavedResult<Record<string, unknown>>(db, companyId, SAVED, text(org.zernioProfileId))
-      if (saved) return NextResponse.json({ ...saved.result, canManage, updatedAt: saved.updatedAt })
+      // Results saved before `brand` could be another ad account's, so they are read again.
+      if (saved && typeof saved.result.brand === "string") return NextResponse.json({ ...saved.result, canManage, updatedAt: saved.updatedAt })
     }
     const configured = Boolean(await zernioKey())
     if (!configured) return NextResponse.json({ configured, canManage, account: null, adAccounts: [] })
@@ -60,10 +61,17 @@ export async function GET(request: NextRequest) {
       const result = await zernio("/ads/accounts", { query: { accountId: account.id } }).catch(() => ({}))
       adAccounts = listOf(result).map((item) => text(item.name) || text(item.id)).filter(Boolean)
     }
+    let brand = ""
+    const readNumbers = async () => {
+      const adAccount = await companyAdAccount(account!.id, text(org.name))
+      if (!adAccount) throw new Error("No ad account on this connection.")
+      brand = adAccount.brand
+      return recentMetaAdsNumbers(account!.id, adAccount.id)
+    }
     const numbers = account && wantsNumbers
-      ? await recentMetaAdsNumbers(account.id).catch((error) => { console.error("Meta Ads results could not be read", error); return null })
+      ? await readNumbers().catch((error) => { console.error("Meta Ads results could not be read", error); return null })
       : null
-    const result = { configured, account, adAccounts, numbers }
+    const result = { configured, account, adAccounts, brand, numbers }
     const updatedAt = numbers ? await saveResult(db, companyId, SAVED, text(org.zernioProfileId), result) : Date.now()
     return NextResponse.json({ ...result, canManage, updatedAt })
   } catch (error) {

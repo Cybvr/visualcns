@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 
 import { useAuth } from "@/components/auth-provider"
-import type { ReportExtras, ReportOverview, ReportSocial } from "@/lib/report-extras"
+import type { ReportAds, ReportExtras, ReportOverview, ReportSocial } from "@/lib/report-extras"
 import type { SentimentReport } from "@/lib/sentiment"
 import { sentimentView } from "@/lib/sentiment-view"
 import { platformLabel } from "@/lib/social"
@@ -11,7 +11,6 @@ import { useSocialRequest } from "@/lib/social-client"
 
 type Account = { platform: string; available: boolean; followers?: number | null; followerChange?: number | null; reach?: number | null; views?: number | null; interactions?: number | null }
 type Post = { title: string; likes: number; comments: number; shares: number; saves: number }
-type Ads = { currency: string; spend: number; impressions: number; clicks: number; conversions: number; days: number; period: number }
 
 const number = (value: number) => new Intl.NumberFormat("en-US").format(value)
 
@@ -20,21 +19,8 @@ function overviewFrom(report: SentimentReport, days: number): ReportOverview | n
   return view && { ...view, period: `${days} days to ${new Date(report.updatedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` }
 }
 
-function socialFrom(numbers: { accounts: Account[]; posts: Post[] } | null, ads: Ads | null): ReportSocial | null {
+function socialFrom(numbers: { accounts: Account[]; posts: Post[] } | null): ReportSocial | null {
   const cards: ReportSocial["cards"] = []
-  if (ads?.days) {
-    // The currency's letters rather than its sign: the PDF's font has no naira sign.
-    const money = (value: number) => ads.currency
-      ? new Intl.NumberFormat("en-US", { style: "currency", currency: ads.currency, currencyDisplay: "code", maximumFractionDigits: value < 10 ? 2 : 0 }).format(value).replace(/\s/g, " ")
-      : number(Math.round(value))
-    cards.push({ title: ads.period === 30 ? "Meta Ads" : `Meta Ads, last ${ads.period} days`, stats: [
-      { label: "Spent", value: money(ads.spend) },
-      { label: "Seen", value: number(ads.impressions) },
-      { label: "Clicks", value: number(ads.clicks) },
-      ...(ads.clicks ? [{ label: "Cost per click", value: money(ads.spend / ads.clicks) }] : []),
-      { label: "Results", value: number(ads.conversions) },
-    ] })
-  }
   for (const account of numbers?.accounts ?? []) {
     const stats = [
       { label: "Followers", value: account.followers },
@@ -49,7 +35,7 @@ function socialFrom(numbers: { accounts: Account[]; posts: Post[] } | null, ads:
   return cards.length || posts.length ? { period: "Last 30 days", cards, posts } : null
 }
 
-/** The Overview and Social parts of the export, loaded once `enabled`. `missed` names what couldn't be loaded, so it is left out knowingly. */
+/** The Overview, Ads and Social parts of the export, loaded once `enabled`. `missed` names what couldn't be loaded, so it is left out knowingly. */
 export function useReportExtras(companyId: string, days: number, enabled: boolean) {
   const request = useSocialRequest()
   const { user } = useAuth()
@@ -66,12 +52,12 @@ export function useReportExtras(companyId: string, days: number, enabled: boolea
       missed.add(name)
       return null
     })
-    const readAds = async () => {
+    const readAds = async (): Promise<ReportAds | null> => {
       const response = await fetch(`/api/meta-ads?companyId=${id}&numbers=1`, { headers: { Authorization: `Bearer ${await user.getIdToken()}` } })
       if (!response.ok) throw new Error(`Meta Ads request failed (${response.status})`)
-      const { account, numbers } = await response.json() as { account: unknown; numbers: Ads | null }
+      const { account, brand, numbers } = await response.json() as { account: unknown; brand?: string; numbers: ReportAds["numbers"] | null }
       if (account && !numbers) throw new Error("Meta Ads results could not be read")
-      return numbers
+      return numbers?.days ? { brand: brand || "Meta Ads", numbers } : null
     }
     void Promise.all([
       attempt("Overview", request<SentimentReport>(`sentiment?companyId=${id}&days=${days}`)),
@@ -80,7 +66,7 @@ export function useReportExtras(companyId: string, days: number, enabled: boolea
     ]).then(([sentiment, numbers, ads]) => {
       if (!active) return
       if (sentiment?.hasData && !sentiment.reading) missed.add("Overview")
-      setState({ extras: { overview: sentiment && overviewFrom(sentiment, days), social: socialFrom(numbers, ads) }, missed: [...missed] })
+      setState({ extras: { overview: sentiment && overviewFrom(sentiment, days), ads, social: socialFrom(numbers) }, missed: [...missed] })
     })
     return () => { active = false }
   }, [companyId, days, enabled, request, user])

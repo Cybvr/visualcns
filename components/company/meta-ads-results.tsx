@@ -1,6 +1,5 @@
 "use client"
 
-import { SiMeta } from "react-icons/si"
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 
 export type MetaAdsNumbers = {
@@ -39,11 +38,7 @@ export function MetaAdsResults({ numbers }: { numbers: MetaAdsNumbers }) {
   return (
     <section aria-label="Meta Ads" className="space-y-3">
       <div className={`${CARD} p-5 sm:p-6`}>
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <h2 className="flex items-center gap-2 text-base font-semibold text-foreground"><SiMeta className="size-5 text-[#0866FF]" aria-hidden="true" />Meta Ads</h2>
-          <span className="rounded-md bg-muted px-3 py-1.5 text-sm text-muted-foreground">Last {numbers.period} days</span>
-        </div>
-        <div className="mt-5 text-base text-muted-foreground">Spent</div>
+        <div className="text-base text-muted-foreground">Spent</div>
         <div className="mt-1 text-5xl leading-none font-bold tracking-tight text-foreground tabular-nums">{money(numbers.spend)}</div>
         {numbers.days === 0 ? <div className="mt-3 text-sm text-muted-foreground">No ads ran in this time.</div> : <>
           {numbers.period > 30 && <div className="mt-3 text-sm text-muted-foreground">No ads ran in the last 30 days</div>}

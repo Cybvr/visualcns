@@ -47,15 +47,11 @@ export async function readSocialNumbers(db: FirebaseFirestore.Firestore, company
 
   // Followers can sit in the account summary, the account itself or the
   // accounts list, depending on platform and key scopes; take the first found.
-  let listed: Record<string, Raw> | null = null
-  const listedAccount = async (id: string) => {
-    if (!listed) {
-      listed = {}
-      try {
-        for (const item of listOf(await socialApi("/accounts"))) listed[text(item.id)] = item
-      } catch { /* the other sources may still have it */ }
-    }
-    return listed[id] ?? {}
+  let listed: Promise<Raw[]> | null = null
+  const listedAccount = async (id: string): Promise<Raw> => {
+    // The other sources may still have it when this fails.
+    listed ??= socialApi("/accounts").then((result) => listOf(result) as Raw[]).catch(() => [])
+    return (await listed).find((item) => text(item.id) === id) ?? {}
   }
 
   const summaries = await Promise.all(accounts.map(async (account) => {
@@ -90,6 +86,7 @@ export async function readSocialNumbers(db: FirebaseFirestore.Firestore, company
     return {
       id: account.id,
       platform,
+      name: text((await listedAccount(account.id)).name),
       available: Object.keys(summary).length > 0 || followers !== null,
       followers,
       posts: firstOf(["media_count", "mediaCount", "posts_count", "post_count", "video_count"]),

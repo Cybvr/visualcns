@@ -4,7 +4,7 @@ import OpenAI from "openai"
 
 import { getPlatformSecret, recordPlatformUsage } from "@/lib/server/platform-secrets"
 import { ga4WebsiteReport, GoogleRefused } from "@/lib/server/google-marketing"
-import { metaAdsConnection, metaAdsNumbers } from "@/lib/server/meta-ads"
+import { companyAdAccount, metaAdsConnection, metaAdsNumbers } from "@/lib/server/meta-ads"
 import { readSocialNumbers } from "@/lib/server/social-analytics"
 import { listOf, socialApi, text, type SocialRole } from "@/lib/server/social-api"
 import { readInbox } from "@/lib/server/social-inbox"
@@ -289,7 +289,9 @@ async function adsEvidence(org: Record<string, unknown>, days: number) {
   const account = await metaAdsConnection(org)
   if (!account) return null
   // The totals are enough here; the daily spend is for the chart on the Ads tab.
-  const { daily: _daily, ...numbers } = await metaAdsNumbers(account.id, days)
+  const adAccount = await companyAdAccount(account.id, text(org.name))
+  if (!adAccount) return null
+  const { daily: _daily, ...numbers } = await metaAdsNumbers(account.id, adAccount.id, days)
   return numbers
 }
 

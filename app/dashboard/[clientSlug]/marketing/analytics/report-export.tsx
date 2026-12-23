@@ -2,12 +2,14 @@
 
 import { useEffect, useId, useState } from "react"
 import Link from "next/link"
-import { ChartNoAxesColumn, ChevronRight, FileText, Gauge, Layers, PanelTop, Star } from "lucide-react"
+import { ChartNoAxesColumn, ChevronRight, FileText, Gauge, Layers, Megaphone, PanelTop, Star } from "lucide-react"
+import { SiMeta } from "react-icons/si"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
 import { BrandLockup } from "@/components/brand-lockup"
 import { useCompanyPage } from "@/components/company/company-page-context"
+import { MetaAdsResults } from "@/components/company/meta-ads-results"
 import { companySettingsPath } from "@/components/company/settings-sidebar"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -120,12 +122,13 @@ const REPORT_SECTIONS = [
 const PART_LINKS = {
   overview: { key: "overview", label: "Overview", icon: Gauge },
   website: { key: "website", label: "Website", icon: PanelTop },
+  ads: { key: "ads", label: "Ads", icon: Megaphone },
   social: { key: "social", label: "Social", icon: Layers },
 }
 
 export function ReportSectionLinks({ sectionId, extras }: { sectionId: (key: string) => string; extras?: ReportExtras | null }) {
-  const links = extras?.overview || extras?.social
-    ? [...(extras.overview ? [PART_LINKS.overview] : []), PART_LINKS.website, ...(extras.social ? [PART_LINKS.social] : [])]
+  const links = extras?.overview || extras?.ads || extras?.social
+    ? [...(extras.overview ? [PART_LINKS.overview] : []), PART_LINKS.website, ...(extras.ads ? [PART_LINKS.ads] : []), ...(extras.social ? [PART_LINKS.social] : [])]
     : REPORT_SECTIONS
   // One row; on phones it scrolls sideways instead of wrapping.
   return (
@@ -170,7 +173,7 @@ function SocialPart({ social }: { social: ReportSocial }) {
 }
 
 export function ReportExportPreview({ open, onOpenChange, report, title, site, emailReportsHref, busy, onDownload, extras, note }: {
-  /** The Overview and Social parts. Saved reports only hold website numbers, so they have none. */
+  /** The Overview, Ads and Social parts. Saved reports only hold website numbers, so they have none. */
   extras?: ReportExtras | null
   /** Shown beside the download button, e.g. while the other parts load. */
   note?: string
@@ -224,8 +227,13 @@ export function ReportExportPreview({ open, onOpenChange, report, title, site, e
               <SentimentVisual view={extras.overview} />
             </section>
           </>}
-          {(extras?.overview || extras?.social) && <PartHeading id={sectionId("website")} title="Website" period={period} />}
+          {(extras?.overview || extras?.ads || extras?.social) && <PartHeading id={sectionId("website")} title="Website" period={period} />}
           <ReportMetrics report={report} sectionId={sectionId} />
+          {extras?.ads && <>
+            <PartHeading id={sectionId("ads")} title="Ads" period={`Last ${extras.ads.numbers.period} days`} />
+            <h3 className="flex items-center gap-2 text-lg font-semibold text-foreground"><SiMeta className="size-5 shrink-0 text-[#0866FF]" aria-label="Meta Ads" />{extras.ads.brand}</h3>
+            <MetaAdsResults numbers={extras.ads.numbers} />
+          </>}
           {extras?.social && <>
             <PartHeading id={sectionId("social")} title="Social" period={extras.social.period} />
             <SocialPart social={extras.social} />

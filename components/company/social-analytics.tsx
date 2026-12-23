@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { toast } from "sonner"
 import { SectionHeader } from "@/components/dashboard/section-header"
 
-import { UpdatedRow } from "@/components/company/updated-row"
+import { Share2 } from "lucide-react"
+import { AnalyticsHeader, RefreshButton } from "@/components/company/analytics-header"
 import { SocialIcon } from "@/components/company/social-icon"
 import { platformLabel } from "@/lib/social"
 import { useSocialRequest } from "@/lib/social-client"
@@ -12,6 +13,7 @@ import { useSocialRequest } from "@/lib/social-client"
 type AccountNumbers = {
   id: string
   platform: string
+  name?: string
   available: boolean
   followers?: number | null
   followerChange?: number | null
@@ -82,8 +84,19 @@ export function SocialAnalytics({ companyId, empty, title = true, only }: { comp
 
   return (
     <section aria-labelledby={title ? "social-analytics-title" : undefined} aria-label={title ? undefined : "Social"} className="mb-8">
-      {title && <SectionHeader id="social-analytics-title" title="Social" className="py-2" />}
-      <UpdatedRow updatedAt={data.updatedAt} refreshing={refreshing} onRefresh={() => void load(true)} />
+      {title ? (
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1"><SectionHeader id="social-analytics-title" title="Social" className="py-2" /></div>
+          <RefreshButton refreshing={refreshing} onRefresh={() => void load(true)} />
+        </div>
+      ) : (
+        <AnalyticsHeader
+          icon={only === "business" ? <SocialIcon platform="google" className="size-5" /> : <Share2 className="size-5 shrink-0" aria-hidden="true" />}
+          title={only === "business" ? accounts.find((account) => account.name)?.name || "Google Business" : "Social accounts"}
+          refreshing={refreshing}
+          onRefresh={() => void load(true)}
+        />
+      )}
       <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {accounts.map((account) => (
           <div key={account.id} className="rounded-lg border border-border p-4">

@@ -10,7 +10,7 @@ import { useCompanyPage } from "@/components/company/company-page-context"
 import { MetaAdsResults, type MetaAdsNumbers } from "@/components/company/meta-ads-results"
 import { ConnectButton, DisconnectDialog, PluginError, PluginLoading, PluginRow } from "@/components/company/plugin-row"
 import { PluginSetupCard } from "@/components/company/plugin-setup-card"
-import { UpdatedRow } from "@/components/company/updated-row"
+import { AnalyticsHeader, PeriodLabel } from "@/components/company/analytics-header"
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
 
 type Status = { configured: boolean; canManage: boolean; account: { id: string; name: string } | null; adAccounts: string[] }
@@ -147,7 +147,7 @@ export function MetaAdsSetup() {
   const { company } = useCompanyPage()
   const { user } = useAuth()
   const { connect, connecting } = useMetaAdsConnection()
-  const [data, setData] = useState<(Status & { numbers: MetaAdsNumbers | null; updatedAt: number }) | null>(null)
+  const [data, setData] = useState<(Status & { brand?: string; numbers: MetaAdsNumbers | null; updatedAt: number }) | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const [loading, setLoading] = useState(true)
   const version = useRef(0)
@@ -179,8 +179,10 @@ export function MetaAdsSetup() {
   if (!numbers) return <p role="alert" className="rounded-lg border border-border p-4 text-sm">Couldn&apos;t load your ad results. <button type="button" className="underline" onClick={() => { setLoading(true); void load() }}>Try again</button></p>
 
   return (
-    <div className="space-y-3">
-      <UpdatedRow updatedAt={data.updatedAt} refreshing={refreshing} onRefresh={() => void load(true)} />
+    <div className="space-y-4">
+      <AnalyticsHeader icon={<SiMeta className="size-5 shrink-0 text-[#0866FF]" aria-label="Meta Ads" />} title={data.brand || "Meta Ads"} refreshing={refreshing} onRefresh={() => void load(true)}>
+        <PeriodLabel>Last {numbers.period} days</PeriodLabel>
+      </AnalyticsHeader>
       <MetaAdsResults numbers={numbers} />
     </div>
   )

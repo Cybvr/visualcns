@@ -22,7 +22,8 @@ export async function GET(request: NextRequest) {
     const source = (await companyAccountIds(db, companyId)).map((account) => account.id).sort().join(",")
     if (request.nextUrl.searchParams.get("refresh") !== "1") {
       const saved = await readSavedResult<Awaited<ReturnType<typeof readSocialNumbers>>>(db, companyId, "social", source)
-      if (saved) return NextResponse.json({ ...saved.result, updatedAt: saved.updatedAt })
+      // Numbers saved before accounts had a `name` are read again.
+      if (saved?.result.accounts.every((account) => typeof account.name === "string")) return NextResponse.json({ ...saved.result, updatedAt: saved.updatedAt })
     }
     const result = await readSocialNumbers(db, companyId, role)
     // Nothing to show yet isn't worth keeping. `problem` is for managers only, so it's never saved.

@@ -1,7 +1,8 @@
+import type { MetaAdsNumbers } from "@/components/company/meta-ads-results"
 import type { SentimentView } from "@/lib/sentiment-view"
 
 /**
- * The Overview and Social parts of an exported report, already worded for display,
+ * The Overview, Ads and Social parts of an exported report, already worded for display,
  * so the preview and the PDF show exactly the same thing. Shared by the browser and the server.
  */
 export type ReportOverview = SentimentView & { period: string }
@@ -13,8 +14,15 @@ export interface ReportSocial {
   posts: { title: string; values: number[] }[]
 }
 
+/** The ad account's business and its numbers, drawn like the Ads tab. */
+export interface ReportAds {
+  brand: string
+  numbers: MetaAdsNumbers
+}
+
 export interface ReportExtras {
   overview: ReportOverview | null
+  ads: ReportAds | null
   social: ReportSocial | null
 }
 

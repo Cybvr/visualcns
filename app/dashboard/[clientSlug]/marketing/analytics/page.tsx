@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { CalendarDays, ChevronDown, ChevronRight, Ellipsis, Download, Link2, RefreshCw } from "lucide-react"
+import { CalendarDays, ChevronDown, ChevronRight, Ellipsis, Download, Link2 } from "lucide-react"
+import { SiGoogleanalytics } from "react-icons/si"
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
+import { AnalyticsHeader } from "@/components/company/analytics-header"
 import { MetaAdsSetup } from "@/components/company/meta-ads-plugin"
 import { PluginSetupCard } from "@/components/company/plugin-setup-card"
 import { GoogleBusinessSetup, useSocialReturn } from "@/components/company/social-plugins"
@@ -46,7 +48,7 @@ function WebsiteReportExport({ report, site }: { report: Report; site: string })
         emailReportsHref={emailReportsHref}
         busy={Boolean(exporting) || loading}
         extras={extras}
-        note={loading ? "Adding Overview and Social…" : missed.length ? `Couldn't load ${missed.join(" and ")}, so it's left out.` : undefined}
+        note={loading ? "Adding Overview, Ads and Social…" : missed.length ? `Couldn't load ${missed.join(" and ")}, so it's left out.` : undefined}
         onDownload={downloadReport}
       />
     </>
@@ -101,9 +103,8 @@ export default function WebsiteAnalyticsPage() {
 
   return <div className="-mx-4 mt-4 sm:-mx-6 lg:-mx-8">
     <PageActions heading={<PageActionsHeading title="Analytics" />}>
-      {connection?.ready && <>
-        <Button variant="ghost" className="md:hidden" onClick={() => void load(true)}><RefreshCw aria-hidden />Refresh data</Button>
-        {canManage && <Button asChild variant="ghost" className="md:hidden"><Link href={sectionHref("plugins")}><Link2 aria-hidden /><span className="flex-1 text-left">Manage connection</span><ChevronRight aria-hidden /></Link></Button>}
+      {connection?.ready && canManage && <>
+        <Button asChild variant="ghost" className="md:hidden"><Link href={sectionHref("plugins")}><Link2 aria-hidden /><span className="flex-1 text-left">Manage connection</span><ChevronRight aria-hidden /></Link></Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button type="button" variant="ghost" className="max-md:hidden md:size-9 md:px-0" aria-label="More options" title="More options">
@@ -111,8 +112,7 @@ export default function WebsiteAnalyticsPage() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => void load(true)}><RefreshCw aria-hidden />Refresh data</DropdownMenuItem>
-            {canManage && <DropdownMenuItem asChild><Link href={sectionHref("plugins")}><Link2 aria-hidden />Manage connection</Link></DropdownMenuItem>}
+            <DropdownMenuItem asChild><Link href={sectionHref("plugins")}><Link2 aria-hidden />Manage connection</Link></DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </>}
@@ -134,15 +134,14 @@ export default function WebsiteAnalyticsPage() {
         <SentimentOverview companyId={company.id} onConnect={() => router.push(sectionHref("plugins"))} />
       </TabsContent>
       <TabsContent value="websites" className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="min-w-0 truncate text-xl font-bold text-foreground">{site || "Website"}</h2>
-          {(report || connection?.ready) && <button type="button" disabled={loading} onClick={() => setRangeOpen(true)} className="flex h-9 max-w-full items-center gap-2 rounded-lg border bg-card px-3 text-sm transition-colors hover:bg-muted/50">
+        <AnalyticsHeader icon={<SiGoogleanalytics className="size-5 shrink-0 text-[#E37400]" aria-label="Google Analytics" />} title={site || "Website"} refreshing={loading} onRefresh={connection?.ready ? () => void load(true) : undefined}>
+          {(report || connection?.ready) && <button type="button" disabled={loading} onClick={() => setRangeOpen(true)} className="flex h-9 min-w-0 items-center gap-2 rounded-lg border bg-card px-3 text-sm transition-colors hover:bg-muted/50">
             <CalendarDays className="size-4 shrink-0" aria-hidden />
             <span className="shrink-0 font-medium text-foreground">{rangeLabel}</span>
             <span className="truncate text-muted-foreground">{rangeText(range.start, range.end)}</span>
             <ChevronDown className="size-4 shrink-0" aria-hidden />
           </button>}
-        </div>
+        </AnalyticsHeader>
 
         {error && <div role="alert" className="rounded-lg border border-destructive/30 bg-card p-4 text-sm text-destructive">{error} <button className="ml-2 underline" onClick={() => void load()}>Try again</button></div>}
 

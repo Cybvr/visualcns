@@ -26,8 +26,9 @@ const size = (v: unknown) => Math.max(0, Number(v) || 0)
 
 function extrasFrom(value: unknown): ReportExtras | undefined {
   if (!value || typeof value !== "object") return undefined
-  const { overview, social } = value as { overview?: Record<string, unknown> | null; social?: Record<string, unknown> | null }
+  const { overview, ads, social } = value as { overview?: Record<string, unknown> | null; ads?: Record<string, unknown> | null; social?: Record<string, unknown> | null }
   const chart = overview?.chart && typeof overview.chart === "object" ? overview.chart as Record<string, unknown> : null
+  const spent = ads?.numbers && typeof ads.numbers === "object" ? ads.numbers as Record<string, unknown> : null
   return {
     overview: overview ? {
       period: printable(overview.period, 50),
@@ -37,6 +38,15 @@ function extrasFrom(value: unknown): ReportExtras | undefined {
       bar: list(overview.bar, 3).map(b => ({ sentiment: sentiment(b.sentiment), size: size(b.size), value: printable(b.value, 10), label: printable(b.label, 30), details: [] })),
       chart: chart ? { title: printable(chart.title, 80), note: printable(chart.note, 60), suffix: printable(chart.suffix, 2), points: list(chart.points, 100).map(r => ({ label: printable(r.label, 20), value: size(r.value) })) } : null,
       boxes: list(overview.boxes, 4).map(b => ({ title: printable(b.title, 60), sentiment: sentiment(b.sentiment), none: printable(b.none, 60), rows: list(b.rows, 12).map(r => ({ label: printable(r.label, 60), value: printable(r.value, 12), size: size(r.size) })) })),
+    } : null,
+    ads: ads && spent ? {
+      brand: printable(ads.brand, 80),
+      numbers: {
+        currency: /^[A-Z]{3}$/.test(text(spent.currency)) ? text(spent.currency) : "",
+        spend: size(spent.spend), impressions: size(spent.impressions), clicks: size(spent.clicks), conversions: size(spent.conversions),
+        days: size(spent.days), period: size(spent.period),
+        daily: list(spent.daily, 100).map(d => ({ date: text(d.date, 10), spend: size(d.spend) })).filter(d => isDate(d.date)),
+      },
     } : null,
     social: social ? {
       period: printable(social.period, 50),

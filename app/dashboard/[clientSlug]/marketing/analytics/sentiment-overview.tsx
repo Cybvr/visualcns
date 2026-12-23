@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { formatDistanceToNow } from "date-fns"
-import { LoaderCircle, RefreshCw } from "lucide-react"
+import { LoaderCircle } from "lucide-react"
 import { toast } from "sonner"
 
+import { RefreshButton } from "@/components/company/analytics-header"
 import { PluginSetupCard } from "@/components/company/plugin-setup-card"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -173,14 +174,14 @@ export function SentimentOverview({ companyId, onConnect }: { companyId: string;
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <h2 id="mood-title" className="text-base font-semibold">How people feel about you</h2>
-              <p role="status" className="text-sm text-muted-foreground">{refreshing ? "Reading everything again. This can take a minute." : `Updated ${formatDistanceToNow(report.updatedAt, { addSuffix: true })}`}</p>
+              {refreshing && <p role="status" className="text-sm text-muted-foreground">Reading everything again. This can take a minute.</p>}
             </div>
             <div className="flex items-center gap-2">
             <Select value={days} onValueChange={setDays}>
               <SelectTrigger aria-label="Date range"><SelectValue /></SelectTrigger>
               <SelectContent>{SENTIMENT_DAYS.map((value) => <SelectItem key={value} value={String(value)}>Last {value} days</SelectItem>)}</SelectContent>
             </Select>
-            <Button type="button" variant="outline" disabled={refreshing} onClick={() => void load(true)}><RefreshCw className={cn(refreshing && "animate-spin motion-reduce:animate-none")} aria-hidden />Refresh</Button>
+            <RefreshButton refreshing={refreshing} onRefresh={() => void load(true)} />
             </div>
           </div>
           <div className="mt-4 space-y-4">

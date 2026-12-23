@@ -10,6 +10,22 @@ export async function metaAdsConnection(org: Record<string, unknown>) {
   return account ? { id: zernioId(account), name: text(account.displayName) || text(account.username) || "Meta Ads" } : null
 }
 
+const plain = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "")
+
+/**
+ * The one ad account whose results are the company's. A Meta sign-in can bring several, such as
+ * an agency's own beside its client's, so the one from the business with the company's name wins.
+ * `brand` is that business's name. Null when there is no ad account.
+ */
+export async function companyAdAccount(connectionId: string, companyName: string) {
+  const all = listOf(await zernio("/ads/accounts", { query: { accountId: connectionId } }))
+    .filter((item) => text(item.id) && item.selected !== false)
+    .map((item) => ({ id: text(item.id), name: text(item.name), brand: text(item.businessName) || text(item.name) }))
+  const company = plain(companyName)
+  const matches = (value: string) => Boolean(company && plain(value)) && (plain(value).includes(company) || company.includes(plain(value)))
+  return all.find((item) => plain(item.brand) === company) ?? all.find((item) => matches(item.brand) || matches(item.name)) ?? all[0] ?? null
+}
+
 /** Zernio lists come back under one key or another; the first array found is the list. */
 function rowsOf(value: unknown): Record<string, unknown>[] {
   if (Array.isArray(value)) return value as Record<string, unknown>[]
@@ -20,13 +36,13 @@ function rowsOf(value: unknown): Record<string, unknown>[] {
 const count = (value: unknown) => typeof value === "number" && Number.isFinite(value) ? value : Number(value) || 0
 
 /**
- * The last days' results from Zernio's synced daily rows, added up in the account's main currency.
+ * One ad account's results for the last days, from Zernio's synced daily rows, added up in the account's main currency.
  * `days` counts the rows, so 0 means no ads ran. Throws when Zernio can't be read, so that is never taken for no ads.
  * Reach isn't added, since it only de-duplicates within a day.
  */
-export async function metaAdsNumbers(accountId: string, days = 30) {
+export async function metaAdsNumbers(accountId: string, adAccountId: string, days = 30) {
   const day = (offset: number) => new Date(Date.now() - offset * 86_400_000).toISOString().slice(0, 10)
-  const result = await zernio("/ads/timeline", { query: { accountId, fromDate: day(days - 1), toDate: day(0) } })
+  const result = await zernio("/ads/timeline", { query: { accountId, adAccountId, fromDate: day(days - 1), toDate: day(0) } })
   const rows = rowsOf(result)
   if (!rows.length) return { currency: "", spend: 0, impressions: 0, clicks: 0, conversions: 0, days: 0, daily: [] as { date: string; spend: number }[] }
   // A day can have one row per currency; keep the one most rows use.
@@ -42,8 +58,8 @@ export async function metaAdsNumbers(accountId: string, days = 30) {
 }
 
 /** The last 30 days, or the last 90 when no ads ran in those. `period` says which. */
-export async function recentMetaAdsNumbers(accountId: string) {
-  const month = await metaAdsNumbers(accountId, 30)
+export async function recentMetaAdsNumbers(accountId: string, adAccountId: string) {
+  const month = await metaAdsNumbers(accountId, adAccountId, 30)
   if (month.days) return { ...month, period: 30 }
-  return { ...await metaAdsNumbers(accountId, 90), period: 90 }
+  return { ...await metaAdsNumbers(accountId, adAccountId, 90), period: 90 }
 }
