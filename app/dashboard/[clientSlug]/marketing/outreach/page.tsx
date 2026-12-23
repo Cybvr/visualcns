@@ -59,6 +59,7 @@ function OutreachList({ flow, act }: { flow: FlowState; act: Act }) {
         searchFields={(email) => [email.subject, email.body, email.to, personOf(email)?.name, personOf(email)?.company, personOf(email)?.email]}
         searchPlaceholder="Search emails"
         viewKey="marketing-outreach"
+        cardsOnMobile
         fixedView="list"
         sorts={[
           { value: "subject", label: "Subject", get: (email) => email.subject.toLowerCase(), ascLabel: "A-Z", descLabel: "Z-A" },

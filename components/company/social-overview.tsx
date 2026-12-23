@@ -352,6 +352,7 @@ export function SocialOverview() {
           searchPlaceholder="Search posts"
           // The queue cards are the page now; the grid stays a click away for a gallery view.
           viewKey="social-posts-cards"
+          cardsOnMobile
           fixedView="list"
           gridClassName="w-full grid-cols-3 gap-0.5 sm:grid-cols-4 sm:gap-1 lg:grid-cols-6"
           gridItem={(post) => <PostTile post={post} onOpen={() => openFeed(post.id)} />}

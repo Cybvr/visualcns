@@ -32,6 +32,7 @@ function AdsList({ flow, act }: { flow: FlowState; act: Act }) {
         searchFields={(ad) => [ad.headline, ad.text, ad.cta, audienceOf(ad)]}
         searchPlaceholder="Search ads"
         viewKey="marketing-ads"
+        cardsOnMobile
         fixedView="list"
         sorts={[
           { value: "headline", label: "Headline", get: (ad) => (ad.headline || ad.text).toLowerCase(), ascLabel: "A-Z", descLabel: "Z-A" },

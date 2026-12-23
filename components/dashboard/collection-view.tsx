@@ -81,6 +81,7 @@ export function CollectionView<T>({
   itemActions,
   selection,
   keepTableOnMobile = false,
+  cardsOnMobile = false,
   hidePhoneThumbnail = false,
 }: {
   items: T[]
@@ -139,6 +140,8 @@ export function CollectionView<T>({
   selection?: { noun: string; onDelete: (items: T[]) => Promise<void> }
   /** Keep column tables on phones when their cells contain selection controls. */
   keepTableOnMobile?: boolean
+  /** On phones, show listItem as it is (such as post cards) instead of plain rows. */
+  cardsOnMobile?: boolean
   hidePhoneThumbnail?: boolean
 }) {
   const [savedView, setSavedView] = useViewMode(viewKey, initialView)
@@ -235,7 +238,7 @@ export function CollectionView<T>({
         <CompanyEmptyState {...empty} />
       ) : results.length === 0 && !(view === "grid" && cardsAfter && hasExtraCards) ? (
         <p className="px-3 py-8 text-center text-sm text-muted-foreground">Nothing matches your search.</p>
-      ) : phone && view === "list" && !(keepTableOnMobile && columns) ? (
+      ) : phone && view === "list" && !(keepTableOnMobile && columns) && !(cardsOnMobile && listItem) ? (
         <div className="flex flex-col gap-1">
           {results.map((item) => {
             const props = cardFor(item)
@@ -352,7 +355,7 @@ export function CollectionView<T>({
         </div>
       ) : (
         // Custom rows sit in one rounded card on phones, like every other phone list.
-        <div className={listItem ? MOBILE_LIST_CARD : undefined}>
+        <div className={listItem && !(phone && cardsOnMobile) ? MOBILE_LIST_CARD : undefined}>
           {listItem ? results.map((item) => <Fragment key={getKey(item)}>{listItem(item)}</Fragment>) : results.map((item) => {
             const { title, icon, href, onClick, ariaLabel, actions: menuActions, menuLabel, subtitle } = cardFor(item)
             const extra = row?.(item)
