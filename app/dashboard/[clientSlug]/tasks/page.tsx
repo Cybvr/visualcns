@@ -422,7 +422,7 @@ export default function TasksPage() {
                 { header: "Runs", align: "right", cell: (project) => <span className="tabular-nums">{project.automationStats?.runs ?? 0}</span> },
                 { header: "Last run", cell: (project) => <span className="whitespace-nowrap text-muted-foreground">{lastRunLabel(project.automationStats?.lastRunAt)}</span> },
               ]}
-              row={(project) => ({ subtitle: `${AUTOMATION_STATES[automationState(project)].label} · ${project.shared ? "Team" : "Private"} · ${project.automationStats?.runs ?? 0} runs` })}
+              // On phones each task shows just its title and date; the table keeps the rest.
             />
           )}
           {/* Suggestions only help before there is a list; after that they are in Templates. */}
