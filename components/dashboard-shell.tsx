@@ -120,7 +120,7 @@ export function DashboardShell({
       <ItemActionsProvider>
       <div className="flex min-h-0 flex-1">
       {!hasGaiaWorkspace && (
-        <GaiaPanelFrame desktopOpen={gaiaOpen}>
+        <GaiaPanelFrame desktopOpen={gaiaOpen} onToggle={() => setGaiaOpen((open) => !open)}>
           <GaiaOpenItemContext.Provider value={isHome ? openHomeArtifact : null}>
             <Gaia scope={{ kind: "app" }} layout="panel" className="min-h-0 flex-1" closeControl={<NavUser variant="header" accountLabel="Settings" />} />
           </GaiaOpenItemContext.Provider>
@@ -129,7 +129,6 @@ export function DashboardShell({
       <DashboardSidebarFrame
         open={sidebarOpen}
         onOpenChange={setSidebarOpen}
-        gaiaToggle={hasGaiaWorkspace ? undefined : { open: gaiaOpen, onToggle: () => setGaiaOpen((open) => !open) }}
         className={hasGaiaWorkspace || !gaiaOpen ? "md:ml-2" : undefined}
       >
         <AppSidebar

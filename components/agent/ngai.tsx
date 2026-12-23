@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { GaiaMark } from "@/components/agent/ngai-mark"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { GaiaPanelToggle } from "@/components/agent/gaia-panel-frame"
 import { ChevronDown, ChevronLeft, ChevronUp, LogIn, SquarePen, Trash2, X } from "lucide-react"
 import { toast } from "sonner"
 
@@ -148,6 +149,7 @@ export function GaiaHeader({ layout, onClose, closeControl, heading, actions, on
             <button type="button" onClick={reset} disabled={sending} aria-label="New chat" title="New chat" className={roundButton}>
               <SquarePen className="size-4" aria-hidden="true" />
             </button>
+            <GaiaPanelToggle />
             {/* When the avatar holds the left corner, phones still get a plain close button here. */}
             {closeControl && onClose && (
               <button type="button" onClick={onClose} aria-label="Close Gaia" title="Close Gaia" className={cn(roundButton, "md:hidden")}>

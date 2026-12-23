@@ -1,22 +1,34 @@
 "use client"
 
-import { useRef, useState, type CSSProperties, type ReactNode } from "react"
+import { createContext, useContext, useRef, useState, type CSSProperties, type ReactNode } from "react"
+
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react"
+import { Button } from "@/components/ui/button"
+
+const GaiaToggleContext = createContext<(() => void) | undefined>(undefined)
+export function GaiaPanelToggle() {
+  const toggle = useContext(GaiaToggleContext)
+  if (!toggle) return null
+  return <Button variant="ghost" size="icon" className="hidden size-9 shrink-0 md:inline-flex" aria-label="Hide Gaia" title="Hide Gaia" aria-expanded={true} onClick={toggle}><PanelLeftClose className="size-4" aria-hidden="true" /></Button>
+}
 
 const MIN_WIDTH = 17
 const DEFAULT_WIDTH = 26
 const MAX_WIDTH = 42
 const clampWidth = (width: number) => Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, width))
 
-export function GaiaPanelFrame({ mobileOpen = false, desktopOpen = true, children }: { mobileOpen?: boolean; desktopOpen?: boolean; children: ReactNode }) {
+export function GaiaPanelFrame({ mobileOpen = false, desktopOpen = true, onToggle, children }: { mobileOpen?: boolean; desktopOpen?: boolean; onToggle?: () => void; children: ReactNode }) {
   const [width, setWidth] = useState(DEFAULT_WIDTH)
   const dragStart = useRef({ x: 0, width: DEFAULT_WIDTH })
   return (
+    <>
+    {!desktopOpen && onToggle && <div className="m-2 mr-0 hidden shrink-0 md:block print:hidden"><Button variant="ghost" size="icon" aria-label="Show Gaia" title="Show Gaia" aria-expanded={false} onClick={onToggle}><PanelLeftOpen className="size-4" aria-hidden="true" /></Button></div>}
     <aside
       aria-label="Gaia"
       className={`fixed inset-0 z-50 flex flex-col bg-card text-card-foreground pt-[env(safe-area-inset-top)] max-md:animate-in max-md:fade-in max-md:slide-in-from-right-2 duration-300 ease-out motion-reduce:animate-none md:relative md:inset-auto md:z-auto md:m-2 md:w-(--gaia-width) md:min-w-48 md:shrink-0 md:overflow-hidden md:rounded-xl md:pt-0 print:hidden ${mobileOpen ? "" : "max-md:hidden"} ${desktopOpen ? "" : "md:hidden"}`}
       style={{ "--gaia-width": `${width}vw` } as CSSProperties}
     >
-      {children}
+      <GaiaToggleContext.Provider value={onToggle}>{children}</GaiaToggleContext.Provider>
       <div
         role="separator"
         aria-label="Resize Gaia panel"
@@ -47,5 +59,6 @@ export function GaiaPanelFrame({ mobileOpen = false, desktopOpen = true, childre
         <span aria-hidden="true" className="h-8 w-0.5 rounded-full bg-border" />
       </div>
     </aside>
+    </>
   )
 }

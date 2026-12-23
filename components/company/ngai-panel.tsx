@@ -22,7 +22,7 @@ export function useCompanyGaia() {
  * Gaia docks to the left of the dashboard workspace on desktop and opens full
  * screen on phones. The shell keeps the same chat open from page to page.
  */
-export function CompanyGaiaPanel({ desktopOpen }: { desktopOpen: boolean }) {
+export function CompanyGaiaPanel({ desktopOpen, onToggle }: { desktopOpen: boolean; onToggle: () => void }) {
   const gaia = useCompanyGaia()
   const { company } = useCompanyPage()
   const router = useRouter()
@@ -30,7 +30,7 @@ export function CompanyGaiaPanel({ desktopOpen }: { desktopOpen: boolean }) {
   const close = () => gaia.setOpen(false)
 
   return (
-    <GaiaPanelFrame mobileOpen={gaia.open} desktopOpen={desktopOpen}>
+    <GaiaPanelFrame mobileOpen={gaia.open} desktopOpen={desktopOpen} onToggle={onToggle}>
       <Gaia
         scope={{ kind: "company" }}
         layout="panel"

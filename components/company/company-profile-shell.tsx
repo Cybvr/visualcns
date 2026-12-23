@@ -522,12 +522,11 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
     <SidebarTakeoverProvider>
     <ItemActionsProvider>
     <div className="company-shell dashboard-body flex h-svh flex-col overflow-hidden bg-background font-dashboard md:flex-row md:bg-[var(--shell-frame)] [&_*]:font-dashboard">
-      <CompanyGaiaPanel desktopOpen={gaiaOpen} />
+      <CompanyGaiaPanel desktopOpen={gaiaOpen} onToggle={() => setGaiaOpen((open) => !open)} />
       {/* In settings the main menu shrinks to its icon rail and the settings menu opens beside it, as in Shopify. */}
       <DashboardSidebarFrame
         open={inSettings ? false : sidebarOpen}
         onOpenChange={(next) => { if (!inSettings) setSidebarOpen(next) }}
-        gaiaToggle={{ open: gaiaOpen, onToggle: () => setGaiaOpen((open) => !open) }}
         className={!gaiaOpen ? "md:ml-2" : undefined}
       >
         {/* On phones the sidebar is the full-screen menu: no brand or search (the bar has its own), a bar of actions at the foot. */}
