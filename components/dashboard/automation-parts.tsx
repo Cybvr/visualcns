@@ -79,7 +79,7 @@ function AutomationTemplateRow({ template, onUse }: { template: AutomationTempla
     <>
       <AutomationIcon template={template.key} hoverPlus={Boolean(onUse)} />
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold text-foreground">{template.title}</span>
+        <span className="block text-(length:--surface-body-size) leading-(--surface-body-line-height) font-semibold text-foreground">{template.title}</span>
         <span className="mt-0.5 block text-sm text-muted-foreground [overflow-wrap:anywhere] md:truncate">{template.description}</span>
       </span>
     </>

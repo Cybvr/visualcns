@@ -115,7 +115,7 @@ export function PostCard({ post, noun = "post", icon: Icon = ImageIcon, actionLa
         <div className="min-w-0">
           <div className="flex items-start justify-between gap-2">
             <div className="flex min-h-8 min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-              {post.title && <h4 className="min-w-0 text-base font-semibold leading-snug text-foreground [overflow-wrap:anywhere]">{post.title}</h4>}
+              {post.title && <h4 className="min-w-0 text-(length:--surface-body-size) leading-(--surface-body-line-height) font-semibold text-foreground [overflow-wrap:anywhere]">{post.title}</h4>}
               {post.label && <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-xs">{post.label}</span>}
               {(post.status || when) && (
                 <span className="inline-flex items-center gap-1.5">

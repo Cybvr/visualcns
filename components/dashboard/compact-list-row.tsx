@@ -118,7 +118,7 @@ export function MobileListRow({ className, avatar, avatarActions, onAvatarClick,
   const body = (
     <>
       <span className="flex items-baseline gap-2">
-        <span className={cn("min-w-0 flex-1 truncate text-base font-medium text-foreground", titleClassName)}>{title}</span>
+        <span className={cn("min-w-0 flex-1 truncate text-(length:--surface-body-size) leading-(--surface-body-line-height) font-medium text-foreground", titleClassName)}>{title}</span>
         {meta !== undefined && meta !== null && <span className={cn("shrink-0 text-xs tabular-nums text-muted-foreground", metaClassName)}>{meta}</span>}
       </span>
       {lines.map((line, index) => line !== undefined && line !== null && line !== "" && (
