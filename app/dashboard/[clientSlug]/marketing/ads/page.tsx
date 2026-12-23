@@ -5,7 +5,8 @@ import { ImageIcon } from "lucide-react"
 
 import { useSectionCount } from "@/components/company/company-page-context"
 import { AdCard, AdVideoDraft, FieldsDialog, StepPage, adFields, type Act } from "@/components/company/sections/marketing-flow"
-import { CollectionView, type CollectionColumn } from "@/components/dashboard/collection-view"
+import { AdPostCard } from "@/components/company/sections/marketing-cards"
+import { CollectionView } from "@/components/dashboard/collection-view"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import type { Ad, FlowState } from "@/lib/marketing-flow"
 
@@ -31,7 +32,7 @@ function AdsList({ flow, act }: { flow: FlowState; act: Act }) {
         searchFields={(ad) => [ad.headline, ad.text, ad.cta, audienceOf(ad)]}
         searchPlaceholder="Search ads"
         viewKey="marketing-ads"
-        initialView="list"
+        fixedView="list"
         sorts={[
           { value: "headline", label: "Headline", get: (ad) => (ad.headline || ad.text).toLowerCase(), ascLabel: "A-Z", descLabel: "Z-A" },
           { value: "audience", label: "Audience", get: (ad) => (audienceOf(ad) ?? "").toLowerCase(), ascLabel: "A-Z", descLabel: "Z-A" },
@@ -60,12 +61,7 @@ function AdsList({ flow, act }: { flow: FlowState; act: Act }) {
           onDelete: () => act({ action: "remove", step: "ads", id: ad.id }),
           deleteMessage: "This ad will be removed.",
         })}
-        columns={[
-          { header: "Headline", cell: (ad) => <span className="flex items-center gap-3">{ad.image ? <img src={ad.image} alt="" className="size-8 shrink-0 rounded-md object-cover" /> : <ImageIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}<span className="truncate">{ad.headline || "No headline"}</span></span> },
-          { header: "Audience", cell: (ad) => <span className="text-muted-foreground">{audienceOf(ad) ?? "No audience"}</span> },
-          { header: "Ad text", className: "max-w-md", cell: (ad) => <span className="block max-w-md truncate text-muted-foreground">{ad.text}</span> },
-          { header: "Button", cell: (ad) => <span className="rounded-full border border-border px-3 py-1 text-xs font-medium">{ad.cta}</span> },
-        ] satisfies CollectionColumn<Ad>[]}
+        listItem={(ad) => <div className="mx-auto max-w-3xl pt-3"><AdPostCard ad={ad} flow={flow} act={act} showVideo={false} /></div>}
       />
       <FieldsDialog open={adding} onOpenChange={setAdding} title="New ad" fields={adFields(flow)} submitLabel="Add" onSubmit={(values) => act({ action: "add", step: "ads", ...values })} />
       <FieldsDialog

@@ -499,7 +499,8 @@
     font-weight: 500 !important;
   }
 
-  .surface-caption {
+  .surface-caption,
+  .dashboard-body .surface-caption {
     font-family: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif !important;
     color: var(--muted-foreground) !important;
     font-size: 11px !important;

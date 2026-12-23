@@ -352,7 +352,7 @@ export function SocialOverview() {
           searchPlaceholder="Search posts"
           // The queue cards are the page now; the grid stays a click away for a gallery view.
           viewKey="social-posts-cards"
-          initialView="list"
+          fixedView="list"
           gridClassName="w-full grid-cols-3 gap-0.5 sm:grid-cols-4 sm:gap-1 lg:grid-cols-6"
           gridItem={(post) => <PostTile post={post} onOpen={() => openFeed(post.id)} />}
           loading={!loaded}
@@ -370,6 +370,7 @@ export function SocialOverview() {
             // A narrow column of cards, with room under the filter bar.
             <div className="mx-auto max-w-3xl pt-3">
               <QueuePostCard
+                openOnClick
                 actionLabel={post.publish && post.publish.state !== "failed" && post.publish.state !== "cancelled" ? "View post" : "Schedule"}
                 onAction={() => setPublishingId(post.id)}
                 onEdit={() => setOpenId(post.id)}

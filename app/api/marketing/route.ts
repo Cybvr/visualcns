@@ -191,6 +191,16 @@ export async function POST(request: Request) {
     return json({ flow })
   }
 
+  if (body.action === "audience") {
+    const name = clip(body.name, 80)
+    if (!name) return json({ error: "Give the audience a name." }, 400)
+    const audience = flow.audiences?.find((item) => item.id === body.id)
+    if (!audience) return json({ error: "Audience not found." }, 404)
+    audience.name = name
+    await ref.set({ flow: { ...flow, updatedAt: new Date().toISOString() } }, { merge: true })
+    return json({ flow })
+  }
+
   if (body.action === "add") {
     const name = clip(body.name, 80)
     if (body.step === "competitors") {

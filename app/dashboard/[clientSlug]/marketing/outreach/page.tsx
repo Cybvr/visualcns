@@ -4,8 +4,9 @@ import { useContext, useState } from "react"
 import { Mail } from "lucide-react"
 
 import { CompanyPageContext, useSectionCount } from "@/components/company/company-page-context"
-import { EmailCard, EMAIL_FIELDS, FieldsDialog, StepPage, copy, type Act } from "@/components/company/sections/marketing-flow"
-import { CollectionView, type CollectionColumn } from "@/components/dashboard/collection-view"
+import { EmailCard, EMAIL_FIELDS, FieldsDialog, FlowProjectContext, StepPage, copy, type Act } from "@/components/company/sections/marketing-flow"
+import { EmailPostCard } from "@/components/company/sections/marketing-cards"
+import { CollectionView } from "@/components/dashboard/collection-view"
 import { QuickEmailComposer } from "@/components/dashboard/email/quick-email-composer"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -20,6 +21,7 @@ type EmailFilter = "all" | "drafts" | "sent"
 
 function OutreachList({ flow, act }: { flow: FlowState; act: Act }) {
   const company = useContext(CompanyPageContext)?.company
+  const inProject = Boolean(useContext(FlowProjectContext))
   const [filter, setFilter] = useState<EmailFilter>("all")
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<Email | null>(null)
@@ -42,20 +44,22 @@ function OutreachList({ flow, act }: { flow: FlowState; act: Act }) {
   const sendingPerson = sending ? personOf(sending) : undefined
   return (
     <>
-      <Tabs value={filter} onValueChange={(value) => setFilter(value as EmailFilter)}>
-        <TabsList>
-          {([["all", "All"], ["drafts", "Drafts"], ["sent", "Sent"]] as const).map(([value, label]) => (
-            <TabsTrigger key={value} value={value}>{label} <span className="ml-1 text-xs text-muted-foreground">{counts[value]}</span></TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+      {!inProject && (
+        <Tabs value={filter} onValueChange={(value) => setFilter(value as EmailFilter)}>
+          <TabsList>
+            {([["all", "All"], ["drafts", "Drafts"], ["sent", "Sent"]] as const).map(([value, label]) => (
+              <TabsTrigger key={value} value={value}>{label} <span className="ml-1 text-xs text-muted-foreground">{counts[value]}</span></TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+      )}
       <CollectionView
-        items={all.filter((email) => filter === "all" || (filter === "sent") === Boolean(email.sent))}
+        items={inProject ? all : all.filter((email) => filter === "all" || (filter === "sent") === Boolean(email.sent))}
         getKey={(email) => email.id}
         searchFields={(email) => [email.subject, email.body, email.to, personOf(email)?.name, personOf(email)?.company, personOf(email)?.email]}
         searchPlaceholder="Search emails"
         viewKey="marketing-outreach"
-        initialView="list"
+        fixedView="list"
         sorts={[
           { value: "subject", label: "Subject", get: (email) => email.subject.toLowerCase(), ascLabel: "A-Z", descLabel: "Z-A" },
           { value: "to", label: "Recipient", get: (email) => recipientOf(email).toLowerCase(), ascLabel: "A-Z", descLabel: "Z-A" },
@@ -88,12 +92,7 @@ function OutreachList({ flow, act }: { flow: FlowState; act: Act }) {
           onDelete: () => act({ action: "remove", step: "emails", id: email.id }),
           deleteMessage: "This email will be removed.",
         })}
-        columns={[
-          { header: "Subject", cell: (email) => <span className="flex items-center gap-3"><Mail className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="truncate">{email.subject || "No subject"}</span></span> },
-          { header: "Recipient", cell: (email) => <span className="text-muted-foreground">{recipientOf(email) || "No recipient"}</span> },
-          { header: "Company", cell: (email) => <span className="text-muted-foreground">{personOf(email)?.company ?? ""}</span> },
-          { header: "Status", cell: (email) => <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">{email.sent ? "Sent" : "Draft"}</span> },
-        ] satisfies CollectionColumn<Email>[]}
+        listItem={(email) => <div className="mx-auto max-w-3xl pt-3"><EmailPostCard email={email} flow={flow} act={act} /></div>}
       />
       <FieldsDialog open={adding} onOpenChange={setAdding} title="New draft" fields={EMAIL_FIELDS} submitLabel="Add" onSubmit={(values) => act({ action: "add", step: "emails", ...values })} />
       <FieldsDialog

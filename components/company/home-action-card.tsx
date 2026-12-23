@@ -16,7 +16,7 @@ export function HomeActionCard({ verb, action, children }: { verb: string; actio
 export const homeViewAllClass = "surface-caption shrink-0 hover:underline"
 
 export function HomeViewAll({ href }: { href: string }) {
-  return <Link href={href} className={homeViewAllClass}>View all</Link>
+  return <Link href={href} className={homeViewAllClass}>All</Link>
 }
 
 export function HomeActionRow({ href, title, detail, alert = false, leading }: { href: string; title: string; detail?: string; alert?: boolean; leading?: ReactNode }) {

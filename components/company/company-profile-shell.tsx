@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, Package, PenSquare, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Users, UsersRound, Wallet, LibraryBig } from "lucide-react"
+import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, GalleryVerticalEnd, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, Package, PenSquare, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Users, UsersRound, Wallet, LibraryBig } from "lucide-react"
 
 import { CompanyGaiaProvider } from "@/components/agent/ngai"
-import { BookingsMark, CampaignsMark, SchedulesMark, ContactsMark, EcommerceMark, InboxMark, InsightsMark, MarketingMark, MarketResearchMark, PluginsMark, SitesMark } from "@/components/brand/product-marks"
+import { BookingsMark, CampaignsMark, SchedulesMark, ContactsMark, EcommerceMark, InboxMark, InsightsMark, MarketingMark, MarketResearchMark, PluginsMark, ProjectsMark, SitesMark } from "@/components/brand/product-marks"
+import { useProjects } from "@/components/company/sections/use-projects"
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { useSubscription } from "@/components/company/company-plan"
@@ -308,6 +309,8 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
     ?? (settingsSubpage === "social" ? "Social" : settingsSubpage === "analytics" ? "Analytics" : "Organisation")
   const inReports = section === "marketing-reports"
   const hasRecordParent = Boolean(recordTitle && section !== "marketing")
+  // Inside a project the count belongs to the open tab, so beside "Projects" it would read as projects.
+  const shownCount = section === "marketing-projects" && recordTitle ? null : sectionCount
   const reportDetail = inReports && Boolean(segments[baseIndex + 3])
   const reportParent = reportDetail ? pathname.slice(0, pathname.lastIndexOf("/")) + (searchParams.size ? "?" + searchParams.toString() : "") : sectionHref("analytics")
   const reportParentLabel = reportDetail ? "Reports" : "Analytics"
@@ -319,6 +322,12 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
     return sectionHref("documents", { doc: `${item.kind}:${item.refId}` })
   }, [sectionHref])
   const openTasks = (tasks ?? []).filter((task) => !task.isArchived)
+  const { projects: marketingProjects } = useProjects()
+  const ownProjects = (marketingProjects ?? []).filter((project) => project.status !== "suggested" && project.status !== "dismissed")
+  const projectsBase = sectionHref("marketing-projects")
+  const openProjectId = section === "marketing-projects" && projectsBase && pathname.startsWith(`${projectsBase}/`)
+    ? decodeURIComponent(pathname.slice(projectsBase.length + 1).split("/")[0])
+    : null
   const overdueInvoiceCount = invoices.filter((invoice) => invoiceIsOverdue(invoice)).length
 
   type SectionItem = (typeof sections)[number]
@@ -345,6 +354,18 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
       return [
         { key: "all", label: "All tasks", href: sectionHref("projects"), icon: SchedulesMark, active: !openCampaignId },
         ...recent.map((project) => ({ key: project.id, label: project.title || "Untitled task", href: sectionHref("projects", { automation: project.id }), active: openCampaignId === project.id })),
+      ]
+    }
+    if (section === "marketing-projects") {
+      return [
+        { key: "all", label: "All projects", href: projectsBase, icon: ProjectsMark, active: !openProjectId },
+        ...ownProjects.map((project) => ({
+          key: project.id,
+          label: project.title || "Untitled project",
+          href: `${projectsBase}/${encodeURIComponent(project.id)}`,
+          icon: GalleryVerticalEnd,
+          active: openProjectId === project.id,
+        })),
       ]
     }
     if (section === "email") {
@@ -416,6 +437,26 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
     const isActive = onPage && section === item.key
     // Tasks is a plain link with its open count; the Tasks page lists them.
     if (item.key === "projects") item = { ...item, label: "Tasks", icon: SchedulesMark } as SectionItem
+    if (item.key === "marketing-projects") {
+      const projectItems: MenuGroupItem[] = [
+        { key: "all", label: "All projects", href: projectsBase, icon: ProjectsMark },
+        ...ownProjects.map((project) => ({
+          key: project.id,
+          label: project.title || "Untitled project",
+          href: `${projectsBase}/${encodeURIComponent(project.id)}`,
+          icon: GalleryVerticalEnd,
+        })),
+      ]
+      return (
+        <MenuGroup
+          key="marketing-projects"
+          icon={ProjectsMark}
+          label={item.label}
+          items={projectItems}
+          active={onPage && section === "marketing-projects" ? (openProjectId ?? "all") : null}
+        />
+      )
+    }
     // Inbox opens to its folders, like the other groups, rather than taking over the sidebar.
     if (item.key === "email") {
       const inboxBase = sectionHref("email")
@@ -565,7 +606,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                   <img src={company.logoUrl} alt="" className="size-8 shrink-0 rounded-lg object-cover md:hidden" />
                 )}
                 <span className="truncate">{onPage && section === "about" ? company.name : pageLabel ?? company.name}</span>
-                {pageLabel && section !== "about" && sectionCount !== null && <span className="shrink-0 text-xs font-normal tabular-nums text-muted-foreground">{sectionCount}</span>}
+                {pageLabel && section !== "about" && shownCount !== null && <span className="shrink-0 text-xs font-normal tabular-nums text-muted-foreground">{shownCount}</span>}
               </h1>
             </div>
             <div className="flex w-12 shrink-0 items-center justify-end md:hidden">
@@ -581,10 +622,10 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               showPageHeader && "max-md:pt-[env(safe-area-inset-top)]",
               "pb-28 md:pb-24 has-[[data-gaia-page]]:pb-1 md:has-[[data-gaia-page]]:pb-1",
               // One top padding for every page, record or not, so pages line up under the breadcrumb.
-              "pt-4 sm:pt-6",
+              "pt-4 sm:pt-6 md:pt-0",
             )}>
               {showPageHeader && (
-                <Breadcrumb className="-mx-4 -mb-1 flex items-center justify-between gap-3 bg-card px-4 pt-2 pb-1 max-md:mx-0 max-md:mb-2 max-md:px-0 max-md:pt-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+                <Breadcrumb className="-mx-4 -mb-1 flex items-center justify-between gap-3 bg-card px-4 pt-2 pb-1 max-md:mx-0 max-md:mb-2 max-md:px-0 max-md:pt-4 sm:-mx-6 sm:px-6 md:pt-0 lg:-mx-8 lg:px-8">
                   {/* Phones, as in Shopify: a big title that opens the pages beside it, ⊕ for the page's main action and ⋮ for the rest. */}
                   <div className="flex min-w-0 flex-1 items-center gap-1 md:hidden">
                     {/* An open record shows its own name below, so the heading stays the page's name; the
@@ -671,7 +712,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                           <BreadcrumbPage className={cn("truncate text-sm", recordTitle && "font-normal text-muted-foreground")}>{pageLabel}</BreadcrumbPage>
                         )}
                       </BreadcrumbItem>
-                      {recordTitle && section === "marketing" && (
+                      {recordTitle && (section === "marketing" || section === "marketing-projects") && (
                         <>
                           <BreadcrumbSeparator />
                           <BreadcrumbItem className="min-w-0">
@@ -679,7 +720,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                           </BreadcrumbItem>
                         </>
                       )}
-                      {sectionCount !== null && <BreadcrumbItem className="shrink-0 text-base font-normal tabular-nums text-muted-foreground">{sectionCount}</BreadcrumbItem>}
+                      {shownCount !== null && <BreadcrumbItem className="shrink-0 text-base font-normal tabular-nums text-muted-foreground">{shownCount}</BreadcrumbItem>}
                     </BreadcrumbList>
                   </div>
                   {/* Pages portal their own action buttons here, opposite the breadcrumb. On phones the same

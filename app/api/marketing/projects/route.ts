@@ -31,7 +31,7 @@ export async function GET(request: Request) {
   return json({ projects: items })
 }
 
-type Body = { companyId?: string; action?: string; id?: string; title?: string; goal?: string; website?: string; description?: string; status?: string; priority?: string; reason?: string }
+type Body = { companyId?: string; action?: string; id?: string; title?: string; goal?: string; website?: string; description?: string; status?: string; priority?: string; reason?: string; taskId?: string; operation?: string; done?: boolean }
 
 /**
  * create: a new project from a website or a description. status "suggested" is one Gaia
@@ -48,6 +48,48 @@ export async function POST(request: Request) {
   const caller = await resolveCaller(request, String(body.companyId || ""))
   if ("error" in caller) return caller.error
   const { db, companyId } = caller
+
+  if (body.action === "duplicate" || body.action === "delete") {
+    const project = await loadProject(db, companyId, String(body.id || ""))
+    if (!project) return json({ error: "Project not found." }, 404)
+    if (body.action === "delete") {
+      await db.collection(PROJECTS_COLLECTION).doc(project.id).update({ status: "dismissed", updatedAt: new Date().toISOString() })
+      return json({ project })
+    }
+    const ref = db.collection(PROJECTS_COLLECTION).doc()
+    const now = new Date().toISOString()
+    const copy = { ...project, id: ref.id, title: project.title.slice(0, 113) + " (copy)", flowId: companyId + "__" + ref.id, createdAt: now, updatedAt: now }
+    const flow = (await db.collection(FLOWS_COLLECTION).doc(project.flowId).get()).data()?.flow ?? {}
+    const batch = db.batch()
+    batch.set(ref, copy)
+    batch.set(db.collection(FLOWS_COLLECTION).doc(copy.flowId), { companyId, projectId: ref.id, flow, updatedAt: FieldValue.serverTimestamp() })
+    await batch.commit()
+    return json({ project: copy })
+  }
+
+  if (body.action === "task") {
+    const project = await loadProject(db, companyId, String(body.id || ""))
+    if (!project) return json({ error: "Project not found." }, 404)
+    if (!["add", "update", "remove"].includes(body.operation || "")) return json({ error: "Unknown task action." }, 400)
+    const title = clip(body.title, 200)
+    if ((body.operation === "add" || body.title !== undefined) && !title) return json({ error: "Give the task a name." }, 400)
+    const taskId = body.operation === "add" ? db.collection(PROJECTS_COLLECTION).doc().id : clip(body.taskId, 200)
+    if (!taskId) return json({ error: "Missing task." }, 400)
+    const ref = db.collection(PROJECTS_COLLECTION).doc(project.id)
+    const updated = await db.runTransaction(async (transaction) => {
+      const current = (await transaction.get(ref)).data() as Omit<MarketingProject, "id">
+      const tasks = [...(current.tasks ?? [])]
+      const index = tasks.findIndex((task) => task.id === taskId)
+      const previous = tasks[index] ?? { id: taskId, title, done: false }
+      const next = { ...previous, ...(title ? { title } : {}), ...(typeof body.done === "boolean" ? { done: body.done } : {}), ...(body.operation === "remove" ? { removed: true } : {}) }
+      if (index < 0) tasks.push(next)
+      else tasks[index] = next
+      const patch = { tasks, updatedAt: new Date().toISOString() }
+      transaction.update(ref, patch)
+      return { ...current, ...patch, id: project.id }
+    })
+    return json({ project: updated })
+  }
 
   if (body.action === "create") {
     const title = clip(body.title, 120)

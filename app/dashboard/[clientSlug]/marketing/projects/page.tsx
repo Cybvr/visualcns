@@ -3,12 +3,14 @@
 import { useState, type FormEvent } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Loader2 } from "lucide-react"
+import { GalleryVerticalEnd, Loader2, Plus } from "lucide-react"
 import { toast } from "sonner"
 
+import { ProjectActions } from "@/components/company/project-actions"
 import { useOptionalAgent } from "@/components/agent/agent-context"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { useProjects } from "@/components/company/sections/use-projects"
+import { PageActions, PageActionsHeading } from "@/components/company/page-actions"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -26,12 +28,11 @@ export default function ProjectsPage() {
   const own = projects.filter((project) => project.status !== "suggested")
 
   return (
-    <div className="mt-6 space-y-8">
-      {creating ? <NewProject save={save} onCancel={() => setCreating(false)} /> : (
-        <div className="flex justify-end">
-          <Button type="button" onClick={() => setCreating(true)}>New project</Button>
-        </div>
-      )}
+    <div className="@container mt-6 space-y-8">
+      {!creating && <PageActions heading={<PageActionsHeading title="Projects" />}>
+        <Button type="button" data-primary onClick={() => setCreating(true)}><Plus aria-hidden="true" />New project</Button>
+      </PageActions>}
+      {creating && <NewProject save={save} onCancel={() => setCreating(false)} />}
 
       {suggested.length > 0 && (
         <section aria-labelledby="suggested-heading" className="space-y-3">
@@ -43,8 +44,8 @@ export default function ProjectsPage() {
       <section aria-labelledby="projects-heading" className="space-y-3">
         <h2 id="projects-heading" className="text-sm font-semibold">Your projects</h2>
         {own.length === 0 ? <p className="text-sm text-muted-foreground">No projects yet.</p> : (
-          <ul className="divide-y divide-border rounded-xl border border-border">
-            {own.map((project) => <ProjectRow key={project.id} project={project} />)}
+          <ul className="grid grid-cols-1 gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
+            {own.map((project) => <ProjectRow key={project.id} project={project} save={save} />)}
           </ul>
         )}
       </section>
@@ -54,13 +55,17 @@ export default function ProjectsPage() {
 
 type Save = ReturnType<typeof useProjects>["save"]
 
-function ProjectRow({ project }: { project: ProjectListItem }) {
+function ProjectRow({ project, save }: { project: ProjectListItem; save: Save }) {
   const { sectionHref } = useCompanyPage()
   const href = `${sectionHref("marketing-projects")}/${encodeURIComponent(project.id)}`
   return (
-    <li>
-      <Link href={href} className="group flex items-center justify-between gap-4 rounded-xl p-4 hover:bg-muted/50">
-        <span className="min-w-0 font-medium [overflow-wrap:anywhere] group-hover:underline">{project.title}</span>
+    <li className="relative min-w-0">
+      <div className="absolute right-2 top-2"><ProjectActions project={project} save={save} /></div>
+      <Link href={href} className="group flex h-full min-h-28 flex-col items-start justify-between gap-4 rounded-xl border border-border p-4 pr-14 hover:bg-muted/50">
+        <span className="flex min-w-0 items-center gap-2 font-medium">
+          <GalleryVerticalEnd className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <span className="min-w-0 [overflow-wrap:anywhere] group-hover:underline">{project.title}</span>
+        </span>
         <time dateTime={project.createdAt} className="shrink-0 text-sm text-muted-foreground">
           {new Date(project.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}
         </time>

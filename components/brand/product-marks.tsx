@@ -71,6 +71,16 @@ export function InboxMark(props: MarkProps) {
 }
 
 /** Campaigns: a flag over its pole. */
+export function ProjectsMark(props: MarkProps) {
+  return (
+    <Mark {...props}>
+      <path d="M12 28 Q12 18 22 18 H42 L52 30 H78 Q88 30 88 40 V78 Q88 88 78 88 H22 Q12 88 12 78 Z" fill="#8a5cff" style={blend} />
+      <rect x="27" y="42" width="15" height="30" rx="4" fill="#19c8ff" style={blend} />
+      <rect x="49" y="42" width="15" height="20" rx="4" fill="#ffb21a" style={blend} />
+    </Mark>
+  )
+}
+
 export function CampaignsMark(props: MarkProps) {
   return (
     <Mark {...props}>

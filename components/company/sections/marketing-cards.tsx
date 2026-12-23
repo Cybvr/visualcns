@@ -19,7 +19,7 @@ import { PUBLISH_LABELS } from "@/lib/social"
 
 /* The emails, posts and ads a Marketing run writes, each on the shared post card. */
 
-export function EmailPostCard({ email, index, flow, act }: { email: Email; index: number; flow: FlowState; act: Act }) {
+export function EmailPostCard({ email, index, flow, act }: { email: Email; index?: number; flow: FlowState; act: Act }) {
   const company = useContext(CompanyPageContext)?.company
   const [sending, setSending] = useState(false)
   const [editing, setEditing] = useState(false)
@@ -37,7 +37,7 @@ export function EmailPostCard({ email, index, flow, act }: { email: Email; index
         onDelete={() => act({ action: "remove", step: "emails", id: email.id })}
         menu={<DropdownMenuItem onSelect={() => copy(`${email.subject}\n\n${email.body}`)}>Copy</DropdownMenuItem>}
         post={{
-          label: `Email ${index + 1}`,
+          label: index === undefined ? "Email" : `Email ${index + 1}`,
           status: email.sent ? "Sent" : "Not sent",
           title: email.subject || "No subject",
           caption: email.body,
@@ -135,7 +135,7 @@ export function SocialPostCard({ post, copied, index, flow, act }: { post: Socia
   )
 }
 
-export function AdPostCard({ ad, index, flow, act, videoVisible = true }: { ad: Ad; index: number; flow: FlowState; act: Act; videoVisible?: boolean }) {
+export function AdPostCard({ ad, index, flow, act, videoVisible = true, showVideo = true }: { ad: Ad; index?: number; flow: FlowState; act: Act; videoVisible?: boolean; /** Off where the page already shows the video draft itself. */ showVideo?: boolean }) {
   const [launching, setLaunching] = useState(false)
   const [editing, setEditing] = useState(false)
   const [drawing, setDrawing] = useState(false)
@@ -173,7 +173,7 @@ export function AdPostCard({ ad, index, flow, act, videoVisible = true }: { ad: 
           </>
         )}
         post={{
-          label: `Ad ${index + 1}`,
+          label: index === undefined ? "Ad" : `Ad ${index + 1}`,
           status: ad.launched ? "Launched" : "Not launched",
           title: ad.headline || "Untitled ad",
           caption: ad.text,
@@ -182,7 +182,7 @@ export function AdPostCard({ ad, index, flow, act, videoVisible = true }: { ad: 
           note: audience ? `Audience: ${audience}` : "Ad",
         }}
       />
-      {ad.videoId && <AdVideoDraft key={ad.videoId} adId={ad.id} visible={videoVisible} />}
+      {showVideo && ad.videoId && <AdVideoDraft key={ad.videoId} adId={ad.id} visible={videoVisible} />}
       <EditAdDialog ad={ad} flow={flow} act={act} open={editing} onOpenChange={setEditing} />
       <Dialog open={launching} onOpenChange={setLaunching}>
         <DialogContent className="sm:max-w-md">

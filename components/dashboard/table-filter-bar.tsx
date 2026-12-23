@@ -1,5 +1,7 @@
 "use client"
 
+import { useContext } from "react"
+import { FlowProjectContext } from "@/components/company/sections/marketing-flow"
 import { createPortal } from "react-dom"
 import Link from "next/link"
 import { Plus } from "lucide-react"
@@ -23,10 +25,11 @@ export type TableFilterBarProps = FilterBarProps & {
 
 /** Clients-style toolbar shared by dashboard lists and tables. */
 export function TableFilterBar({ className, actions, createAction, ...props }: TableFilterBarProps) {
+  const project = useContext(FlowProjectContext)
   const hasMobileSearch = props.showSearch !== false && props.mobileSearch !== false
   const breadcrumbSlot = useTitleActionsSlot(true, hasMobileSearch)
 
-  const createButton = createAction && (
+  const createButton = !project && createAction && (
     createAction.href ? (
       <Button asChild data-primary className={NEW_BUTTON_CLASS}>
         <Link href={createAction.href} aria-label={createAction.label}>

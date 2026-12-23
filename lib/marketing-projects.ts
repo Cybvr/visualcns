@@ -23,6 +23,7 @@ export const PROJECT_PRIORITIES: { value: ProjectPriority; label: string }[] = [
 ]
 
 export type MarketingProject = {
+  tasks?: { id: string; title: string; done: boolean; removed?: boolean }[]
   id: string
   companyId: string
   title: string
