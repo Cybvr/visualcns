@@ -245,6 +245,11 @@
     font-size: 0.875rem !important;
     line-height: 1.5rem !important;
   }
+  /* A text box that reads as body text, at the dashboard body size. */
+  .dashboard-body textarea.surface-body-field {
+    font-size: var(--surface-body-size) !important;
+    line-height: var(--surface-body-line-height) !important;
+  }
   /* The product page's big, borderless, muted title field. */
   .dashboard-body .product-title-field {
     height: auto !important;

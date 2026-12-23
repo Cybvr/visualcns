@@ -63,21 +63,23 @@ export function PostCard({ post, noun = "post", icon: Icon = ImageIcon, actionLa
 }) {
   const at = post.scheduledAt ? new Date(post.scheduledAt) : null
   const when = at && !Number.isNaN(at.getTime()) ? at.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""
-  const note = post.note ?? (post.createdAt ? `Created ${timeAgo(post.createdAt)}` : null)
   const menuActions: ItemActions = {
     noun,
     name: post.title || `This ${noun}`,
     onDuplicate,
     onDelete,
-    extra: (post.href || menu) ? (
+    // The main action (Schedule, Send, Launch) lives in the menu now that the card has no footer.
+    extra: (post.href || menu || onAction) ? (
       <>
+        {onAction && <DropdownMenuItem onSelect={() => onAction()}><Send className="size-4" aria-hidden="true" />{actionLabel}</DropdownMenuItem>}
         {post.href && <DropdownMenuItem asChild><Link href={post.href}>Open in Posts</Link></DropdownMenuItem>}
         {menu}
       </>
     ) : undefined,
   }
 
-  const mediaClass = "relative flex aspect-square w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground @md:w-32"
+  // The same rounded thumbnail as the phone lists (Competitors, Leads), so every list matches.
+  const mediaClass = "relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-muted text-muted-foreground ring-1 ring-border/60"
   const media = (
     <>
       {!post.mediaUrl ? (
@@ -101,13 +103,13 @@ export function PostCard({ post, noun = "post", icon: Icon = ImageIcon, actionLa
       {openOnClick && onEdit && (
         <button type="button" onClick={onEdit} aria-label={`Open ${post.title || noun}`} className="absolute inset-0 z-10 cursor-pointer rounded-xl outline-none hover:ring-1 hover:ring-border focus-visible:ring-2 focus-visible:ring-ring" />
       )}
-      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 p-3 @md:grid-rows-[1fr_auto] @md:gap-y-2">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 p-3">
         {onMediaClick ? (
-          <button type="button" onClick={onMediaClick} disabled={mediaBusy} aria-label={post.mediaUrl ? "Replace picture" : "Add a picture"} title={post.mediaUrl ? "Replace picture" : "Add a picture"} className={cn(mediaClass, "self-start outline-none @md:row-span-2 transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring", openOnClick && "z-20")}>
+          <button type="button" onClick={onMediaClick} disabled={mediaBusy} aria-label={post.mediaUrl ? "Replace picture" : "Add a picture"} title={post.mediaUrl ? "Replace picture" : "Add a picture"} className={cn(mediaClass, "self-start outline-none transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring", openOnClick && "z-20")}>
             {media}
           </button>
         ) : (
-          <div className={cn(mediaClass, "self-start @md:row-span-2")}>{media}</div>
+          <div className={cn(mediaClass, "self-start")}>{media}</div>
         )}
 
         <div className="min-w-0">
@@ -146,26 +148,7 @@ export function PostCard({ post, noun = "post", icon: Icon = ImageIcon, actionLa
           <div className="mt-0.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">{post.caption.trim() || `Nothing written yet.`}</div>
         </div>
 
-        <div className="col-span-2 flex items-center justify-between gap-3 text-sm @md:col-span-1 @md:col-start-2">
-          <div className="min-w-0 truncate text-muted-foreground">{note}</div>
-          {onAction && (
-            <Button type="button" className={cn("shrink-0 text-sm", openOnClick && "relative z-20")} onClick={onAction}>
-              <Send className="size-4" aria-hidden="true" />{actionLabel}
-            </Button>
-          )}
-        </div>
       </div>
     </article>
   )
-}
-
-/** "2 days ago", for the line that says when the post was written. */
-function timeAgo(ms: number) {
-  const diff = Date.now() - ms
-  const minute = 60_000
-  const hour = 60 * minute
-  const day = 24 * hour
-  if (diff < minute) return "just now"
-  const [value, unit] = diff < hour ? [Math.round(diff / minute), "minute"] : diff < day ? [Math.round(diff / hour), "hour"] : [Math.round(diff / day), "day"]
-  return `${value} ${unit}${value === 1 ? "" : "s"} ago`
 }

@@ -33,6 +33,7 @@ function CompetitorsList({ flow, act }: { flow: FlowState; act: Act }) {
         card={(item) => ({
           title: nameOf(item),
           icon: <Favicon url={item.url} name={nameOf(item)} />,
+          placeholder: <Favicon url={item.url} name={nameOf(item)} large />,
         })}
         row={(item) => ({ subtitle: <a href={item.url} target="_blank" rel="noreferrer" className="hover:underline">{hostOf(item.url) || item.url}</a> })}
         itemActions={(item) => ({

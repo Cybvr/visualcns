@@ -85,9 +85,9 @@ function Project({ project, save }: { project: MarketingProject; save: ReturnTyp
   }
 
   const websiteHref = project.website ? (/^https?:\/\//.test(project.website) ? project.website : `https://${project.website}`) : ""
-  // One text size for every label, value, field and button here. The phone-sized body text made some parts bigger than others.
+  // Everything here uses the dashboard body size, which is larger on phones. surface-body-field gives the text box the same.
   const details = (
-    <div className="w-full max-w-lg space-y-6 text-sm leading-6 text-foreground [overflow-wrap:anywhere]">
+    <div className="w-full max-w-lg space-y-6 text-(length:--surface-body-size) leading-(--surface-body-line-height) text-foreground [overflow-wrap:anywhere]">
       <div className="divide-y divide-border">
         <DetailRow label="Name">
           <AutoSaveText key={project.title} label="Name" value={project.title} placeholder="Add a name" onSave={async (title) => { if (!title) throw new Error("Give the project a name."); await save({ action: "update", id: project.id, title }) }} />
@@ -152,7 +152,7 @@ function Project({ project, save }: { project: MarketingProject; save: ReturnTyp
 function DetailRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-start gap-3 py-2">
-      <span className="w-20 shrink-0 py-1 text-sm leading-6 text-muted-foreground">{label}</span>
+      <span className="w-20 shrink-0 py-1 text-muted-foreground">{label}</span>
       <div className="flex min-w-0 flex-1 items-start gap-1">{children}</div>
     </div>
   )
@@ -198,7 +198,7 @@ function AutoSaveText({ label, value, placeholder, onSave }: { label: string; va
         cancelled.current = event.key === "Escape"
         event.currentTarget.blur()
       }}
-      className="field-sizing-content min-w-0 flex-1 resize-none rounded-md bg-transparent px-2 py-1 text-sm leading-6 text-foreground outline-none transition-colors placeholder:text-muted-foreground hover:bg-muted/50 focus:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
+      className="surface-body-field field-sizing-content min-w-0 flex-1 resize-none rounded-md bg-transparent px-2 py-1 text-foreground outline-none transition-colors placeholder:text-muted-foreground hover:bg-muted/50 focus:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
     />
   )
 }
@@ -248,7 +248,7 @@ function InlineTextEditor({ open, onOpenChange, title, label, value, onSave, onD
     <section hidden={!open} className="space-y-3">
       <div className="space-y-3">
         <header>
-          <h3 className="text-sm font-medium">{title}</h3>
+          <h3 className="font-medium">{title}</h3>
         </header>
         <form onSubmit={submit} className="space-y-4">
           <Input
@@ -306,8 +306,8 @@ function KeywordsPanel() {
       <section className="space-y-3">
         <div className="space-y-3">
           <header>
-            <h3 className="text-sm font-medium">Keywords</h3>
-            <p className="text-sm text-muted-foreground">Add comma-separated keywords or remove existing ones.</p>
+            <h3 className="font-medium">Keywords</h3>
+            <p className="text-muted-foreground">Add comma-separated keywords or remove existing ones.</p>
           </header>
           <form onSubmit={addKeywords} className="flex gap-2">
             <Input
@@ -322,7 +322,7 @@ function KeywordsPanel() {
           {words.length > 0 ? (
             <ul className="flex flex-wrap gap-2">
               {words.map((word) => (
-                <li key={word} className="flex items-center gap-1 rounded-md bg-muted py-1 pl-2.5 pr-1 text-sm">
+                <li key={word} className="flex items-center gap-1 rounded-md bg-muted py-1 pl-2.5 pr-1">
                   {word}
                   <button
                     type="button"
@@ -337,7 +337,7 @@ function KeywordsPanel() {
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-muted-foreground">No keywords yet.</p>
+            <p className="text-muted-foreground">No keywords yet.</p>
           )}
         </div>
       </section>
@@ -374,8 +374,8 @@ function AudiencesPanel() {
       <section className="space-y-3">
         <div className="space-y-3">
           <header>
-            <h3 className="text-sm font-medium">Audiences</h3>
-            <p className="text-sm text-muted-foreground">Add target audiences or click one to rename or remove it.</p>
+            <h3 className="font-medium">Audiences</h3>
+            <p className="text-muted-foreground">Add target audiences or click one to rename or remove it.</p>
           </header>
           <form onSubmit={addAudience} className="flex gap-2">
             <Input
@@ -394,7 +394,7 @@ function AudiencesPanel() {
                   <button
                     type="button"
                     onClick={() => setEditing({ id: audience.id, name: audience.name })}
-                    className="min-w-0 flex-1 truncate text-left text-sm hover:underline"
+                    className="min-w-0 flex-1 truncate text-left hover:underline"
                   >
                     {audience.name}
                   </button>
@@ -415,7 +415,7 @@ function AudiencesPanel() {
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-muted-foreground">No audiences yet.</p>
+            <p className="text-muted-foreground">No audiences yet.</p>
           )}
         </div>
       </section>
@@ -476,8 +476,8 @@ function SkippedTasks({ onStart, project, save }: { onStart: (title: string) => 
       <section className="space-y-3">
         <div className="space-y-3">
           <header>
-            <h3 className="text-sm font-medium">Tasks</h3>
-            <p className="text-sm text-muted-foreground">Add, check off, edit, or run project tasks.</p>
+            <h3 className="font-medium">Tasks</h3>
+            <p className="text-muted-foreground">Add, check off, edit, or run project tasks.</p>
           </header>
           <form onSubmit={addTask} className="flex gap-2">
             <Input
@@ -504,7 +504,7 @@ function SkippedTasks({ onStart, project, save }: { onStart: (title: string) => 
                   <button
                     type="button"
                     onClick={() => setEditing({ id: step.id, title: step.title, done: step.done })}
-                    className={`min-w-0 flex-1 truncate text-left text-sm hover:underline ${step.done ? "line-through text-muted-foreground" : "text-foreground"}`}
+                    className={`min-w-0 flex-1 truncate text-left hover:underline ${step.done ? "line-through text-muted-foreground" : "text-foreground"}`}
                   >
                     {step.title}
                   </button>
@@ -517,7 +517,7 @@ function SkippedTasks({ onStart, project, save }: { onStart: (title: string) => 
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-muted-foreground">No tasks yet.</p>
+            <p className="text-muted-foreground">No tasks yet.</p>
           )}
         </div>
       </section>

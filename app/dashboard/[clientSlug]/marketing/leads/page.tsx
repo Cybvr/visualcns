@@ -6,9 +6,8 @@ import { toast } from "sonner"
 
 import { useSectionCount } from "@/components/company/company-page-context"
 import { LeadFavicon, useMarketingLeads } from "@/components/company/sections/marketing-flow"
-import { CollectionView, type CollectionColumn } from "@/components/dashboard/collection-view"
+import { CollectionView } from "@/components/dashboard/collection-view"
 import type { ItemActions } from "@/components/dashboard/item-menu"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
@@ -62,46 +61,6 @@ export default function LeadsPage() {
 
   const subtitle = (lead: MarketingLead) => [lead.contact?.name, lead.contact?.title, lead.contact?.email].filter(Boolean).join(" · ") || hostOf(lead.company.url)
 
-  const columns: CollectionColumn<MarketingLead>[] = [
-    {
-      header: "Company",
-      className: "w-[22%]",
-      cell: (lead) => (
-        <span className="flex min-w-0 items-center gap-3">
-          <LeadFavicon url={lead.company.url} name={lead.company.name} />
-          <span className="min-w-0 truncate font-medium">{lead.company.name}</span>
-        </span>
-      ),
-    },
-    {
-      header: "Website",
-      className: "w-[14%]",
-      cell: (lead) => <span className="block truncate text-muted-foreground">{hostOf(lead.company.url) || "—"}</span>,
-    },
-    {
-      header: "Contact",
-      className: "w-[16%]",
-      cell: (lead) => <span className="block truncate">{lead.contact?.name || "—"}</span>,
-    },
-    {
-      header: "Role",
-      cell: (lead) => <span className="block truncate text-muted-foreground">{lead.contact?.title || "—"}</span>,
-    },
-    {
-      header: "Email",
-      className: "w-[18%]",
-      cell: (lead) => <span className="block truncate text-muted-foreground">{lead.contact?.email || "—"}</span>,
-    },
-    {
-      header: "Status",
-      className: "w-[12%]",
-      cell: (lead) => (
-        <Badge variant="secondary" className="max-w-full rounded-full">
-          <span className="truncate">{lead.contact?.email ? "Email ready" : lead.contact ? "Contact found" : "Lead"}</span>
-        </Badge>
-      ),
-    },
-  ]
 
   return (
     <div className="mt-5">
@@ -123,7 +82,7 @@ export default function LeadsPage() {
         ]}
         searchPlaceholder="Search leads"
         viewKey="leads"
-        initialView="list"
+        fixedView="list"
         createAction={{ label: "New lead", onClick: () => setAdding(true) }}
         empty={{ icon: Contact, title: "No leads yet" }}
         card={(lead) => ({
@@ -136,8 +95,6 @@ export default function LeadsPage() {
           menuLabel: `Options for ${lead.company.name}`,
         })}
         itemActions={actionsFor}
-        columns={columns}
-        tableClassName="table-fixed"
         row={(lead) => ({ subtitle: subtitle(lead) })}
       />
       <NewLeadDialog
