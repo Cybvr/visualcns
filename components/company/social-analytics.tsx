@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { SectionHeader } from "@/components/dashboard/section-header"
 
 import { SocialIcon } from "@/components/company/social-icon"
@@ -36,23 +36,26 @@ function Stat({ label, value, signed = false }: { label: string; value?: number 
  * Followers, reach and engagement from the company's connected social
  * accounts, plus how its recent posts did. Shows nothing until an account is connected.
  */
-export function SocialAnalytics({ companyId }: { companyId: string }) {
+/** `empty` shows once loaded with nothing connected, `title` false drops the heading. */
+export function SocialAnalytics({ companyId, empty = null, title = true }: { companyId: string; empty?: ReactNode; title?: boolean }) {
   const request = useSocialRequest()
   const [data, setData] = useState<{ accounts: AccountNumbers[]; posts: PostNumbers[] } | null>(null)
+  const [loaded, setLoaded] = useState(false)
 
   useEffect(() => {
     let active = true
     request<{ accounts: AccountNumbers[]; posts: PostNumbers[] }>(`analytics?companyId=${encodeURIComponent(companyId)}`)
       .then((result) => { if (active) setData(result) })
       .catch(() => { if (active) setData(null) })
+      .finally(() => { if (active) setLoaded(true) })
     return () => { active = false }
   }, [companyId, request])
 
-  if (!data || (!data.accounts.length && !data.posts.length)) return null
+  if (!data || (!data.accounts.length && !data.posts.length)) return loaded ? <>{empty}</> : null
 
   return (
-    <section aria-labelledby="social-analytics-title" className="mb-8">
-      <SectionHeader id="social-analytics-title" title="Social" className="py-2" />
+    <section aria-labelledby={title ? "social-analytics-title" : undefined} aria-label={title ? undefined : "Social"} className="mb-8">
+      {title && <SectionHeader id="social-analytics-title" title="Social" className="py-2" />}
       <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {data.accounts.map((account) => (
           <div key={account.id} className="rounded-lg border border-border p-4">

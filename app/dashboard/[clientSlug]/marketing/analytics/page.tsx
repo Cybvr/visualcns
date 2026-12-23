@@ -2,9 +2,13 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { CalendarDays, ChevronDown, ChevronRight, Ellipsis, Download, Link2, RefreshCw } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
+import { MetaAdsSetup } from "@/components/company/meta-ads-plugin"
+import { PluginSetupCard } from "@/components/company/plugin-setup-card"
+import { SocialAnalytics } from "@/components/company/social-analytics"
 import { PageActions, PageActionsHeading } from "@/components/company/page-actions"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -42,6 +46,7 @@ function WebsiteReportExport({ report, site }: { report: Report; site: string })
 
 export default function WebsiteAnalyticsPage() {
   const { company, sectionHref } = useCompanyPage()
+  const router = useRouter()
   const reportId = useId()
   const sectionId = (key: string) => `${reportId}-${key}`
   const { user } = useAuth()
@@ -103,7 +108,6 @@ export default function WebsiteAnalyticsPage() {
       <TabsList variant="line" aria-label="Analytics sections">
         <TabsTrigger value="websites">Websites</TabsTrigger>
         <TabsTrigger value="social">Social</TabsTrigger>
-        <TabsTrigger value="email">Email</TabsTrigger>
       </TabsList>
       <TabsContent value="websites" className="space-y-4">
         {site && <p className="surface-body truncate">{site}</p>}
@@ -129,11 +133,10 @@ export default function WebsiteAnalyticsPage() {
 
         <RangeSheet open={rangeOpen} onOpenChange={setRangeOpen} value={range} onApply={(r) => { setRange(r); setRangeOpen(false) }} />
       </TabsContent>
-      <TabsContent value="social" className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
-        Coming soon
-      </TabsContent>
-      <TabsContent value="email" className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
-        Coming soon
+      <TabsContent value="social" className="space-y-3">
+        {/* The company's social numbers; until an account is connected, a card that leads to Plugins. */}
+        <SocialAnalytics companyId={company.id} title={false} empty={<PluginSetupCard plugin="social" onClick={() => router.push(sectionHref("plugins"))} />} />
+        <MetaAdsSetup onConnect={() => router.push(sectionHref("plugins"))} />
       </TabsContent>
     </Tabs>
   </div>

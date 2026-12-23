@@ -8,6 +8,7 @@ import { toast } from "sonner"
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { ConnectButton, DisconnectDialog, PluginError, PluginLoading, PluginRow } from "@/components/company/plugin-row"
+import { PluginSetupCard } from "@/components/company/plugin-setup-card"
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
 
 type Status = { configured: boolean; canManage: boolean; account: { id: string; name: string } | null; adAccounts: string[] }
@@ -126,4 +127,24 @@ export function MetaAdsPlugin() {
       </DisconnectDialog>
     </>
   )
+}
+
+/** On Analytics > Social: a card that leads to Plugins while Meta Ads is set up but not connected. */
+export function MetaAdsSetup({ onConnect }: { onConnect: () => void }) {
+  const { company } = useCompanyPage()
+  const { user } = useAuth()
+  const [show, setShow] = useState(false)
+
+  useEffect(() => {
+    if (!user) return
+    let active = true
+    void (async () => {
+      const response = await fetch(`/api/meta-ads?companyId=${encodeURIComponent(company.id)}`, { headers: { Authorization: `Bearer ${await user.getIdToken()}` } }).catch(() => null)
+      const data = response?.ok ? await response.json().catch(() => null) as Status | null : null
+      if (active) setShow(Boolean(data?.configured && !data.account && data.canManage))
+    })()
+    return () => { active = false }
+  }, [company.id, user])
+
+  return show ? <PluginSetupCard plugin="metaads" onClick={onConnect} /> : null
 }

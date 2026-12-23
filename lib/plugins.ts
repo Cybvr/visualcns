@@ -1,4 +1,4 @@
-import { SiGmail, SiGoogleanalytics, SiGooglecalendar, SiGoogledrive } from "react-icons/si"
+import { SiGmail, SiGoogleanalytics, SiGooglecalendar, SiGoogledrive, SiInstagram, SiMeta } from "react-icons/si"
 
 export const PLUGINS = {
   gmail: {
@@ -24,6 +24,18 @@ export const PLUGINS = {
     description: "View upcoming events",
     Icon: SiGooglecalendar,
     iconClassName: "size-5 text-[#4285F4]",
+  },
+  social: {
+    name: "social accounts",
+    description: "See followers, reach and how your posts did",
+    Icon: SiInstagram,
+    iconClassName: "size-5 text-[#E4405F]",
+  },
+  metaads: {
+    name: "Meta Ads",
+    description: "See what your Facebook and Instagram ads bring in",
+    Icon: SiMeta,
+    iconClassName: "size-5 text-[#0866FF]",
   },
 } as const
 
