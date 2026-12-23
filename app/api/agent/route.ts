@@ -17,6 +17,7 @@ import { createAgentJob, getAgentJob } from "@/lib/agent/jobs"
 import { getApprovedAgentMemories, proposeAgentMemory } from "@/lib/agent/memory"
 import { worksAt } from "@/lib/company-membership"
 import { markdownToHtml } from "@/lib/markdown"
+import { didLabels, doingLabel, runCard, type RunCard } from "@/lib/agent/marketing-trail"
 import { FLOW_STEPS, isFlowStep, type Article, type FlowState } from "@/lib/marketing-flow"
 import { canOpenTask, TASKS } from "@/lib/server/tasks"
 import { checkTool, lawsText, AUTOMATION_TOOL_NAMES, type AutomationScope } from "@/lib/server/automation-laws"
@@ -726,16 +727,27 @@ export const FORM_MARKER = "\n␞::ngai-form::"
 const PLAN_MARKER = "\n␞::ngai-plan::"
 /** Same, for buttons the user answers a question with. */
 const CHOICES_MARKER = "\n␞::ngai-choices::"
-/** How Gaia runs Marketing in the chat, on a company's own page. */
-const MARKETING_RUN_INSTRUCTION = `Marketing run: when the person wants marketing done, wants to grow or find customers, or says "Go" or "Run marketing", run it here with run_marketing_step, one step per turn, in order: research, competitors, audiences, customers, emails, social, ads, articles. A step that is already done is skipped over: check what is saved with edit_marketing_run read first when you don't know. Before research you need their website. Use the one in the chat or saved on the run; otherwise ask "What's your website?" and call offer_choices with ["I don't have one"]. If they have none, ask "In a sentence or two, what do you do, and who for?", then run research with businessName, businessSummary and businessKeywords written from their answer. After each step, say in one or two short sentences what it found, naming things and counting them. Stop for the person only here: after research, show what you saved and ask "Does this look right?" with offer_choices ["Looks right", "Change it"]; after audiences, list them and ask "Use these to find leads?" with ["Use these", "Change them"]; when a step fails or finds nothing, say so and ask "Try again or skip?" with ["Try again", "Skip"]. Otherwise ask nothing: the chat carries the run on by itself. "Continue the Marketing run" means run the next step not done yet. After articles, say in one sentence what the run made and that the emails, posts, ads and articles are in their Library.`
-/** How Gaia works when the company has Projects: one goal per project, one suggested step at a time. */
-const PROJECTS_INSTRUCTION = `Projects: the company's marketing is organised in Projects, each with one goal and its own run. Pass the project's projectId to run_marketing_step and edit_marketing_run. Projects are not tasks: a task's projectId is never a project's. A message that ends with "Project: <title> (marketing project <id>)" is about that project. When the person describes a new goal or product, create a project for it with marketing_projects, naming it in a few words, then work in it. When you don't know which project, call marketing_projects list. Their first project is about their brand: when it has no steps done, it starts with "Paste your website, or tell me about your brand in a few words." unless the project already has a website or description. Before research, ask only what you still need to know (what they sell and for how much, who buys, what matters most), one short question per turn, then show what you have as a short list and ask "Is that right?" with offer_choices ["Looks right", "Change it"]. Run research with the website, or with businessName, businessSummary and businessKeywords written from what they told you. Then suggest one step at a time, in a sentence that says what you would do, e.g. "Want me to find 3 competitors and see what they advertise?", with offer_choices ["Do it", "Skip"]. Pick the next step from the goal and from what the last step found, in this order: competitors, audiences, customers (finds leads), emails, social, ads, articles. Each step needs the one before it, so when they skip one that a later step needs, run it with skip true. Skip a step with run_marketing_step skip true and say "Skipped. It's in Tasks if you want it later." After each step, say in one or two short sentences what it found, naming things and counting them, and mention anything useful you noticed, such as a gap the competitors leave open. When they ask for a change ("make them shorter", "remove number 2"), make it with edit_marketing_run and say what changed. Never send, publish or spend money without its own separate yes. When every step is done or skipped, say in one sentence what the project made and that nothing has gone out yet. If what you found points to a clear next goal, suggest it with marketing_projects suggest and say it is on their Projects page to accept or dismiss.`
+/** How Gaia markets a company from its own page: a goal and the tools to reach it, not a list of questions. */
+const PROJECTS_INSTRUCTION = `Marketing: your goal is to get this company customers. You are an agent, so do the work: use your tools to find out what you need, and only ask for what you can't find. Never ask what they sell, what it costs or who buys when there is a website to read.
+
+Projects: the company's marketing is organised in Projects, each with one goal and its own run. Pass the project's projectId to run_marketing_step and edit_marketing_run. Projects are not tasks: a task's projectId is never a project's. A message that ends with "Project: <title> (marketing project <id>)" is about that project. When they name a website, product or goal and no project, call marketing_projects list: use the project that is already about it, or create one, naming it in a few words.
+
+Running marketing: when they give a website, say "Run marketing" or want customers, start at once. With your first tool call, write one short line saying what you are doing, e.g. "Okay, reading your website first." Then run the steps with run_marketing_step, one per turn, in this order: research, competitors, audiences, customers (finds leads), emails, social, ads, articles. The chat asks you for the next step by itself with "Continue the Marketing run": make that call straight away, with no text before it. When a project you found in the list has some steps done, carry on from the next one; when all are done, ask if they want it run again. When the message itself names the project and says "Run marketing", start again from research.
+
+After each step, reply in one or two short, natural sentences: what you found, naming things and what stands out, then what you are doing next. E.g. "Got it. You bind theses, dissertations and books. Now checking who else does this." or "Found 6. Most only talk to students, and nobody is really talking to universities. Working out who to go after." Only say what the results show. No lists, no questions and no "Want me to". After articles, one short sentence on what they cover, with no summary of the run.
+
+Stop only when a step fails or finds nothing: say so plainly and ask "Try again or skip?" with offer_choices ["Try again", "Skip"]. If the website can't be read, ask for another address or a sentence about what they do. With no website at all, ask "In a sentence or two, what do you do, and who for?", then run research with businessName, businessSummary and businessKeywords written from their answer. Skip a step with run_marketing_step skip true.
+
+When they ask for a change ("make them shorter", "remove number 2"), make it with edit_marketing_run and say what changed. Never send, publish or spend money without its own separate yes. If what you found points to a clear next goal, you can suggest it with marketing_projects suggest once the run is over.`
 /** Same, for the Marketing step this turn ran, so the chat labels it and carries the run on. */
 const RUN_MARKER = "\n␞::ngai-run::"
 /** Same, for a Marketing run the user confirms before it starts on their Marketing page. */
 const MARKETING_MARKER = "\n␞::ngai-marketing::"
 /** Each progress line streamed while Gaia works, then the answer itself. */
 const STEP_MARKER = "␞::ngai-step::"
+/** In a Marketing run: what Gaia says before it starts, and what the step above turned out to do. */
+const SAY_MARKER = "␞::ngai-say::"
+const DID_MARKER = "␞::ngai-did::"
 const ANSWER_MARKER = "␞::ngai-answer::"
 /** Documents a tool made this turn, so the chat can open them beside the conversation. */
 const ARTIFACT_MARKER = "\n␞::ngai-artifacts::"
@@ -979,6 +991,9 @@ function stepLabel(name: string, rawArgs: string): string {
     case "marketing_library": return text("action") === "save_article" ? `Saving ${text("title") ? `“${text("title")}”` : "the article"} to the Library` : "Looking in the Library"
     case "draft_email": return "Writing the email"
     case "create_agent_job": return "Queueing background work"
+    case "run_marketing_step": return doingLabel(text("step"), args)
+    case "edit_marketing_run": return text("action") === "read" ? "Looking at what’s done so far" : "Changing your marketing"
+    case "marketing_projects": return text("action") === "suggest" ? "Suggesting a project" : text("action") === "update" ? "Updating the project" : "Looking at your projects"
     default: return "Working on it"
   }
 }
@@ -1197,7 +1212,14 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     if (!response?.ok) throw new Error(data.error || "That step didn't finish.")
     const flow = (data.flow ?? {}) as Record<string, unknown>
     const next = FLOW_STEPS.find((item) => !flow[item.key])
-    return { step, skipped: args.skip === true, run: marketingSummary(flow), next: next?.key ?? null, note: projectId ? "Saved in the project." : "Saved. The Marketing page shows it." }
+    const saved = flow as unknown as FlowState
+    const skipped = args.skip === true
+    return {
+      step, skipped, run: marketingSummary(flow), next: next?.key ?? null,
+      did: didLabels(step, saved, skipped),
+      card: runCard(step, saved, skipped),
+      note: projectId ? "Saved in the project." : "Saved. The Marketing page shows it.",
+    }
   }
 
   if (name === "edit_marketing_run") {
@@ -1236,7 +1258,9 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     }))
     const data = ((await response?.json().catch(() => ({}))) ?? {}) as { error?: string; project?: { id: string; title: string } }
     if (!response?.ok) throw new Error(data.error || "The project wasn't saved.")
-    return { id: data.project?.id, title: data.project?.title, note: action === "suggest" ? "On their Projects page to accept or dismiss." : "Saved." }
+    return { id: data.project?.id, title: data.project?.title, note: action === "suggest" ? "On their Projects page to accept or dismiss."
+      : action === "create" && optionalText(args, "website") ? "Saved. Nothing has been read yet: call run_marketing_step now with step research, this website and this project's id, before you reply."
+      : "Saved." }
   }
 
   if (name === "marketing_library") {
@@ -1777,7 +1801,7 @@ export async function POST(request: Request) {
     const companyName = typeof body.companyContext?.name === "string" ? body.companyContext.name.trim().slice(0, 200) : ""
     const projectsOn = Boolean(companyId)
     const pageInstruction = companyId
-      ? `${personInstruction}\n\nThis chat is open from ${companyName || "a company"}'s page. Treat that company as the active context and use companyId ${companyId} for company-scoped tools unless the person explicitly asks about another company.\n\n${projectsOn ? PROJECTS_INSTRUCTION : MARKETING_RUN_INSTRUCTION}`
+      ? `${personInstruction}\n\nThis chat is open from ${companyName || "a company"}'s page. Treat that company as the active context and use companyId ${companyId} for company-scoped tools unless the person explicitly asks about another company.\n\n${PROJECTS_INSTRUCTION}`
       : personInstruction
     const campaignId = typeof body.campaignContext?.id === "string" ? body.campaignContext.id.trim().slice(0, 200) : ""
     const campaignTitle = typeof body.campaignContext?.title === "string" ? body.campaignContext.title.trim().slice(0, 200) : ""
@@ -1892,7 +1916,9 @@ export async function POST(request: Request) {
         const step = (label: string) => write(`${STEP_MARKER}${label.replace(/\n/g, " ")}\n`)
         let closed = false
         // The Marketing step this turn ran: the chat labels the reply with it, and carries on when more are left.
-        let marketingStep: { step: string; number: number; title: string; ok: boolean; more: boolean } | null = null
+        let marketingStep: { step: string; number: number; title: string; ok: boolean; more: boolean; next: string; projectId: string; card: RunCard | null } | null = null
+        // Gaia's opening line shows once. When the chat carries a run on, the last reply already said what's next.
+        let said = String(messages[messages.length - 1]?.content ?? "").startsWith("Continue the Marketing run")
         const artifacts: { kind: string; id: string; title: string }[] = []
         // An Autopilot run's log: each change it made, and each one the laws stopped.
         const done: string[] = []
@@ -1900,8 +1926,8 @@ export async function POST(request: Request) {
         const finish =(value: string, outcome: AgentOutcome = "answered") => {
           if (closed) return
           closed = true
-          // Carry on only after a plain answer: a question waits for the person.
-          if (marketingStep) value = `${value}${RUN_MARKER}${JSON.stringify({ ...marketingStep, more: marketingStep.more && marketingStep.ok && outcome === "answered" })}`
+          // Carry on unless Gaia asked something, which waits for the person.
+          if (marketingStep) value = `${value}${RUN_MARKER}${JSON.stringify({ ...marketingStep, more: marketingStep.more && marketingStep.ok && !["asked_for_details", "planned", "failed"].includes(outcome) })}`
 
           if (runId) {
             void finishAgentRun(runId, { status: outcome === "failed" ? "failed" : "succeeded", outcome }).catch((error) => console.error("Agent telemetry finish failed", error))
@@ -2015,10 +2041,18 @@ export async function POST(request: Request) {
 
             if (!toolCalls.length || turns >= MAX_TOOL_ROUNDS) break
 
+            const opening = response.output_text?.trim()
+            if (!said && opening && toolCalls.some((call) => call.name === "run_marketing_step" || call.name === "marketing_projects")) {
+              said = true
+              write(`${SAY_MARKER}${opening.replace(/\s+/g, " ")}\n`)
+            }
+
             const toolOutputs: any[] = []
             const attachments: ToolAttachment[] = []
             for (const call of toolCalls) {
-              step(stepLabel(call.name || "", call.arguments || "{}"))
+              // Finding or making the project is housekeeping, not something to report.
+              const housekeeping = call.name === "marketing_projects" && /"action"\s*:\s*"(list|create)"/.test(call.arguments || "")
+              if (!housekeeping) step(stepLabel(call.name || "", call.arguments || "{}"))
               const toolStartedAt = Date.now()
               const toolName = call.name || "unknown"
               let result: unknown
@@ -2054,7 +2088,12 @@ export async function POST(request: Request) {
                   title: FLOW_STEPS[index]?.title ?? "Marketing",
                   ok: toolOk,
                   more: toolOk && Boolean((result as { next?: unknown } | null)?.next),
+                  next: String((result as { next?: unknown } | null)?.next ?? ""),
+                  projectId: typeof ran.projectId === "string" ? ran.projectId.trim() : "",
+                  card: (toolOk && (result as { card?: RunCard | null }).card) || null,
                 }
+                const did = toolOk ? (result as { did?: string[] }).did ?? [] : [`Couldn’t finish: ${(FLOW_STEPS[index]?.title ?? "this step").toLowerCase()}`]
+                write(`${DID_MARKER}${JSON.stringify({ ok: toolOk, labels: did })}\n`)
                 // One step a turn: Gaia says what it found, and the chat asks for the next.
                 tools = tools.filter((tool) => tool.name !== "run_marketing_step")
               }

@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react"
 
 import { useAuth } from "@/components/auth-provider"
+import type { RunCard } from "@/lib/agent/marketing-trail"
 import { db } from "@/lib/firebase"
 import { updateTask } from "@/lib/tasks"
 import { collection, deleteDoc, doc, getDoc, getDocs, orderBy, query, setDoc, Timestamp } from "firebase/firestore"
@@ -63,6 +64,8 @@ export type AgentMessage = {
   marketingRun?: AgentMarketingRun
   /** What the agent did while working, e.g. "Reading Falcon's records". */
   steps?: string[]
+  /** A Marketing run in order: what Gaia said and what it did. Shown in full instead of `steps`. */
+  trail?: AgentTrailItem[]
   /** Documents the agent made in this reply, opened beside the chat. */
   artifacts?: AgentArtifact[]
   /** A change made outside the chat, e.g. in an automation's Settings, shown as a small line. */
@@ -83,8 +86,11 @@ export type AgentPlan = {
 
 export type AgentMarketingRun = { website: string }
 
-/** A step of a Marketing run, as the chat labels it: "Step 3 of 7 · Define audiences". */
-export type AgentRunStep = { number: number; title: string; ok: boolean }
+/** A line of a Marketing run: what Gaia says, or something it is doing, did, or couldn't do. */
+export type AgentTrailItem = { kind: "say" | "doing" | "did" | "failed"; text: string }
+
+/** A step of a Marketing run: what it made, and what the chat needs to carry the run on. */
+export type AgentRunStep = { number: number; title: string; ok: boolean; projectId?: string; card?: RunCard }
 
 /** Answers to pick from under Gaia's question. With multiple, several are picked and then sent together. */
 export type AgentChoices = { options: string[]; multiple?: boolean }
@@ -100,13 +106,22 @@ const RUN_MARKER = "\n␞::ngai-run::"
 const CONTINUE_RUN = "Continue the Marketing run."
 
 /** Takes the Marketing step this reply ran off the end, and whether the run goes on. */
-function splitRun(raw: string): { rest: string; runStep?: AgentRunStep; more?: boolean } {
+function splitRun(raw: string): { rest: string; runStep?: AgentRunStep; more?: boolean; next?: string } {
   const at = raw.indexOf(RUN_MARKER)
   if (at === -1) return { rest: raw }
   try {
     const spec = JSON.parse(raw.slice(at + RUN_MARKER.length))
     if (spec && typeof spec.number === "number" && spec.number > 0 && typeof spec.title === "string") {
-      return { rest: raw.slice(0, at), runStep: { number: spec.number, title: spec.title, ok: spec.ok !== false }, more: spec.more === true }
+      return {
+        rest: raw.slice(0, at),
+        runStep: {
+          number: spec.number, title: spec.title, ok: spec.ok !== false,
+          ...(typeof spec.projectId === "string" && spec.projectId ? { projectId: spec.projectId } : {}),
+          ...(spec.card && typeof spec.card.title === "string" ? { card: spec.card as RunCard } : {}),
+        },
+        more: spec.more === true,
+        next: typeof spec.next === "string" ? spec.next : "",
+      }
     }
   } catch {
     // Still streaming, or cut short.
@@ -114,6 +129,8 @@ function splitRun(raw: string): { rest: string; runStep?: AgentRunStep; more?: b
   return { rest: raw.slice(0, at) }
 }
 const STEP_MARKER = "␞::ngai-step::"
+const SAY_MARKER = "␞::ngai-say::"
+const DID_MARKER = "␞::ngai-did::"
 const ANSWER_MARKER = "␞::ngai-answer::"
 const ARTIFACT_MARKER = "\n␞::ngai-artifacts::"
 const MARKETING_MARKER = "\n␞::ngai-marketing::"
@@ -171,14 +188,39 @@ function splitForm(raw: string): { text: string; form?: AgentForm; plan?: AgentP
   return { text }
 }
 
+/** A Marketing run's lines, in the order they came. Undefined for any other reply. */
+function readTrail(head: string): AgentTrailItem[] | undefined {
+  if (!head.includes(SAY_MARKER) && !head.includes(DID_MARKER)) return undefined
+  const trail: AgentTrailItem[] = []
+  const settle = () => { const last = trail[trail.length - 1]; if (last?.kind === "doing") last.kind = "did" }
+  for (const [, kind, text] of head.matchAll(/␞::ngai-(step|say|did)::([^\n]*)\n/g)) {
+    if (!text) continue
+    if (kind === "did") {
+      try {
+        const { ok, labels } = JSON.parse(text) as { ok: boolean; labels: string[] }
+        // What the step turned out to do takes the place of the line that was spinning.
+        if (trail[trail.length - 1]?.kind === "doing") trail.pop()
+        for (const label of labels) trail.push({ kind: ok ? "did" : "failed", text: label })
+      } catch {
+        settle()
+      }
+      continue
+    }
+    settle()
+    trail.push({ kind: kind === "say" ? "say" : "doing", text })
+  }
+  return trail
+}
+
 /** Pulls the progress lines out of the stream, and the answer once it starts. */
-function splitStream(raw: string): { steps: string[]; answer: string } {
+function splitStream(raw: string): { steps: string[]; trail?: AgentTrailItem[]; answer: string } {
   const at = raw.indexOf(ANSWER_MARKER)
   const head = at === -1 ? raw : raw.slice(0, at)
   const steps = [...head.matchAll(/␞::ngai-step::([^\n]*)\n/g)].map((match) => match[1]).filter(Boolean)
-  if (at !== -1) return { steps, answer: raw.slice(at + ANSWER_MARKER.length) }
+  const trail = readTrail(head)
+  if (at !== -1) return { steps, trail: trail?.map((item) => item.kind === "doing" ? { ...item, kind: "did" as const } : item), answer: raw.slice(at + ANSWER_MARKER.length) }
   // An older server sends the answer on its own, with no markers.
-  return { steps, answer: head.includes(STEP_MARKER) ? "" : raw }
+  return { steps, trail, answer: head.includes("␞::ngai-") ? "" : raw }
 }
 
 /** The document or invoice a chat was started beside. It travels with the chat. */
@@ -322,7 +364,7 @@ export function AgentProvider({
   const [taskContext, setTaskContext] = useState<AgentAutomationContext | null>(null)
   const [startingTask, setStartingTask] = useState<{ id: string; text: string } | null>(null)
   const [queuedText, setQueuedText] = useState("")
-  const [carryOn, setCarryOn] = useState("")
+  const [carryOn, setCarryOn] = useState<{ conversationId: string; text: string } | null>(null)
   const activeChatContext = conversations.find((conversation) => conversation.id === activeConversationId)?.context
   const automationContext = useMemo(() => {
     if (automationContextProp) return automationContextProp
@@ -556,20 +598,20 @@ export function AgentProvider({
             const live = splitStream(acc)
             const visible = splitForm(splitMarketingRun(splitRun(splitArtifacts(live.answer).rest).rest).rest).text
             setMessages((current) =>
-              current.map((m) => (m.id === assistantId ? { ...m, content: visible, steps: live.steps } : m)),
+              current.map((m) => (m.id === assistantId ? { ...m, content: visible, steps: live.steps, ...(live.trail ? { trail: live.trail } : {}) } : m)),
             )
           }
-          const { steps, answer } = splitStream(acc)
+          const { steps, trail, answer } = splitStream(acc)
           const { rest: withoutArtifacts, artifacts } = splitArtifacts(answer)
-          const { rest: withoutRun, runStep, more } = splitRun(withoutArtifacts)
+          const { rest: withoutRun, runStep, more, next } = splitRun(withoutArtifacts)
           const { rest, marketingRun } = splitMarketingRun(withoutRun)
           const { text, form, plan, choices } = splitForm(rest)
           acc = text.trim() ? text : plan ? "Here's what I'll do." : marketingRun ? "Ready when you are." : "I did not catch that. Could you rephrase?"
-          const completed = [...history, { id: assistantId, role: "assistant" as const, content: acc, ...(steps.length ? { steps } : {}), ...(form ? { form } : {}), ...(plan ? { plan } : {}), ...(choices ? { choices } : {}), ...(runStep ? { runStep } : {}), ...(marketingRun ? { marketingRun } : {}), ...(artifacts ? { artifacts } : {}) }]
+          const completed = [...history, { id: assistantId, role: "assistant" as const, content: acc, ...(trail ? { trail } : steps.length ? { steps } : {}), ...(form ? { form } : {}), ...(plan ? { plan } : {}), ...(choices ? { choices } : {}), ...(runStep ? { runStep } : {}), ...(marketingRun ? { marketingRun } : {}), ...(artifacts ? { artifacts } : {}) }]
           setMessages(completed)
           remember(completed)
           // A Marketing step with more after it: the chat asks for the next one by itself.
-          if (more) setCarryOn(conversationId)
+          if (more) setCarryOn({ conversationId, text: `${CONTINUE_RUN}${next ? ` The next step is ${next}.` : ""}${runStep?.projectId ? ` It is marketing project ${runStep.projectId}.` : ""}` })
         } catch {
           const failed = [...history, { id: assistantId, role: "assistant" as const, content: "Something went wrong reaching the assistant." }]
           setMessages(failed)
@@ -683,8 +725,8 @@ export function AgentProvider({
   // Carries a Marketing run on, while its chat is still the open one.
   useEffect(() => {
     if (!carryOn || sending) return
-    setCarryOn("")
-    if (carryOn === activeConversationId) send(CONTINUE_RUN, undefined, undefined, undefined, { hidden: true })
+    setCarryOn(null)
+    if (carryOn.conversationId === activeConversationId) send(carryOn.text, undefined, undefined, undefined, { hidden: true })
   }, [carryOn, sending, activeConversationId, send])
   const startTaskChat = useCallback((context: AgentAutomationContext, text: string) => {
     setTaskContext(context)

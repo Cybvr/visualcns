@@ -7,6 +7,7 @@ import { toast } from "sonner"
 
 import { useOptionalAgent } from "@/components/agent/agent-context"
 import type { AgentArtifact, AgentChoices, AgentConversation, AgentFile, AgentForm, AgentMarketingRun, AgentMention, AgentMessage, AgentPlan } from "@/components/agent/agent-context"
+import { MarketingCard, MarketingTrail, TrailThinking } from "@/components/agent/marketing-trail"
 import { useOptionalCompanyPage } from "@/components/company/company-page-context"
 import { FLOW_STEPS } from "@/lib/marketing-flow"
 import { ArtifactCard } from "@/components/dashboard/document-artifact"
@@ -1081,7 +1082,12 @@ export function AgentChat({
                 <p className="mb-1 px-2 text-xs text-muted-foreground">{message.author.name}</p>
               )}
               {message.role === "assistant" && !message.content ? (
-                message.steps?.length ? (
+                message.trail?.length ? (
+                  <div className="w-full max-w-[88%]"><MarketingTrail trail={message.trail} live /></div>
+                ) : !message.steps?.length && messages[messageIndex - 1]?.hidden ? (
+                  // The chat is carrying a run on: no new bubble for each step.
+                  <TrailThinking />
+                ) : message.steps?.length ? (
                   <AgentSteps steps={message.steps} live />
                 ) : (
                   <span className="flex items-center gap-2 rounded-[1.5rem] border border-border bg-card px-5 py-3 text-sm text-muted-foreground" role="status" aria-live="polite">
@@ -1129,15 +1135,17 @@ export function AgentChat({
                     </>
                   ) : (
                     <>
-                      {message.runStep && (
+                      {message.runStep && !message.trail && (
                         <p className="mb-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                           {message.runStep.ok ? <CircleCheck className="size-3.5" aria-hidden="true" /> : <CircleAlert className="size-3.5" aria-hidden="true" />}
                           Step {message.runStep.number} of {FLOW_STEPS.length} · {message.runStep.title}
                         </p>
                       )}
                       {message.steps && message.steps.length > 0 && <AgentSteps steps={message.steps} live={false} />}
-                      {/* Gaia's reply sits in a white bubble on the grey transcript. */}
-                      <div className="rounded-[1.5rem] border border-border bg-card px-5 py-3 text-base md:text-sm">
+                      {message.trail && <MarketingTrail trail={message.trail} live={false} />}
+                      {message.runStep?.card && <MarketingCard card={message.runStep.card} projectId={message.runStep.projectId} />}
+                      {/* Gaia's reply sits in a white bubble on the grey transcript. A Marketing run reads as one long reply, so it has none. */}
+                      <div className={message.trail ? "mt-4 text-base md:text-sm" : "rounded-[1.5rem] border border-border bg-card px-5 py-3 text-base md:text-sm"}>
                         <AgentMarkdown content={message.content} />
                       </div>
                     </>
@@ -1176,7 +1184,7 @@ export function AgentChat({
                       ))}
                     </div>
                   ) : null}
-                  {message.role === "assistant" && message.content && !(sending && messageIndex === messages.length - 1) && (
+                  {message.role === "assistant" && message.content && !(sending && messageIndex === messages.length - 1) && !(message.trail && messages[messageIndex + 1]?.hidden) && (
                     <ResponseActions
                       message={message}
                       latest={messageIndex === messages.length - 1}
