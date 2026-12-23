@@ -644,6 +644,12 @@
     border-radius: 9999px;
   }
 
+  /* Sub-menu rows (and their icons) in the same grey as the main menu rows. */
+  .dashboard-sidebar [data-slot="sidebar-menu-sub-button"]:not([data-active="true"]),
+  .dashboard-sidebar [data-slot="sidebar-menu-sub-button"]:not([data-active="true"]) > svg {
+    color: var(--muted-foreground);
+  }
+
   .dashboard-sidebar [data-slot="sidebar-menu-button"]:hover,
   .dashboard-sidebar [data-slot="sidebar-menu-sub-button"]:hover {
     background-color: var(--muted) !important;
