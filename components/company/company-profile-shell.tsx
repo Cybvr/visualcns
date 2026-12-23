@@ -174,7 +174,6 @@ const MENU_GROUPS = [
   { key: "marketing", label: "Marketing", icon: MarketingMark, items: [
     { key: "library", label: "Library" },
     { key: "ads", label: "Ads" },
-    { key: "assets", label: "Assets" },
   ] },
   { key: "insights", label: "Insights", icon: InsightsMark, items: [
     { key: "analytics", label: "Analytics" },

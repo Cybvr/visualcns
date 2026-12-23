@@ -220,7 +220,6 @@ export function CompanyPageProvider({
       find("social"),
       find("ads"),
       find("library"),
-      find("assets"),
       find("finance-home"),
       find("invoices"),
       find("documents"),

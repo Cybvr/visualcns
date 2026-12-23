@@ -1,8 +1,16 @@
 "use client"
 
-import { DocumentsSection } from "@/components/company/sections/documents-section"
+import { useEffect } from "react"
+import { useRouter } from "next/navigation"
 
-/** Marketing → Assets: images and videos, uploaded or from campaigns. */
+import { useCompanyPage } from "@/components/company/company-page-context"
+
+/** Assets is now the Library's Media tab. Old links land on the Library. */
 export default function AssetsPage() {
-  return <DocumentsSection view="assets" />
+  const { sectionHref } = useCompanyPage()
+  const router = useRouter()
+  useEffect(() => {
+    router.replace(sectionHref("library"))
+  }, [router, sectionHref])
+  return null
 }
