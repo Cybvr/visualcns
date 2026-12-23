@@ -85,7 +85,7 @@ export default function WebsiteAnalyticsPage() {
   const site = (company.website || report?.property || "").replace(/^https?:\/\//, "").replace(/\/$/, "")
   const rangeLabel = range.preset === "custom" ? "Custom range" : PRESETS.find((p) => p.id === range.preset)!.label
 
-  return <div className="mx-auto mt-4 w-full max-w-3xl pb-10">
+  return <div className="-mx-4 mt-4 sm:-mx-6 lg:-mx-8">
     <PageActions heading={<PageActionsHeading title="Analytics" />}>
       {connection?.ready && <>
         <Button variant="ghost" className="md:hidden" onClick={() => void load()}><RefreshCw aria-hidden />Refresh data</Button>
@@ -105,29 +105,32 @@ export default function WebsiteAnalyticsPage() {
       <Button asChild variant="outline"><Link href={reportsHref()}>Reports</Link></Button>
       {connection?.ready && canManage && report && !loading && <WebsiteReportExport report={report} site={site} />}
     </PageActions>
-    <Tabs defaultValue="overview" className="gap-4">
-      <TabsList variant="line" aria-label="Analytics sections">
+    <Tabs defaultValue="overview" className="gap-0">
+      <div className="border-b px-4 sm:px-6 lg:px-8">
+      <TabsList variant="line" aria-label="Analytics sections" className="mx-auto flex h-auto! w-full max-w-3xl justify-start gap-5 overflow-x-auto p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>button]:h-10 [&>button]:flex-none [&>button]:px-0 [&>button]:after:bottom-0!">
         <TabsTrigger value="overview">Overview</TabsTrigger>
         <TabsTrigger value="websites">Websites</TabsTrigger>
         <TabsTrigger value="social">Social</TabsTrigger>
         <TabsTrigger value="business">Business</TabsTrigger>
       </TabsList>
+      </div>
+      <div className="min-h-[60vh] bg-page px-4 pt-5 pb-10 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-3xl">
       <TabsContent value="overview">
         <SentimentOverview companyId={company.id} onConnect={() => router.push(sectionHref("plugins"))} />
       </TabsContent>
       <TabsContent value="websites" className="space-y-4">
-        {site && <p className="surface-body truncate">{site}</p>}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="min-w-0 truncate text-xl font-bold text-foreground">{site || "Website"}</h2>
+          {(report || connection?.ready) && <button type="button" disabled={loading} onClick={() => setRangeOpen(true)} className="flex h-9 max-w-full items-center gap-2 rounded-lg border bg-card px-3 text-sm transition-colors hover:bg-muted/50">
+            <CalendarDays className="size-4 shrink-0" aria-hidden />
+            <span className="shrink-0 font-medium text-foreground">{rangeLabel}</span>
+            <span className="truncate text-muted-foreground">{rangeText(range.start, range.end)}</span>
+            <ChevronDown className="size-4 shrink-0" aria-hidden />
+          </button>}
+        </div>
 
         {error && <div role="alert" className="rounded-lg border border-destructive/30 bg-card p-4 text-sm text-destructive">{error} <button className="ml-2 underline" onClick={() => void load()}>Try again</button></div>}
-
-        {(report || connection?.ready) && <button type="button" disabled={loading} onClick={() => setRangeOpen(true)} className="flex w-full items-center gap-4 rounded-lg border bg-card px-5 py-3.5 text-left transition-colors hover:bg-muted/50">
-          <CalendarDays className="size-6 shrink-0 text-foreground/70" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-base font-semibold text-foreground">{rangeLabel}</span>
-            <span className="block truncate text-sm text-muted-foreground">{rangeText(range.start, range.end)}</span>
-          </span>
-          <ChevronDown className="size-5 shrink-0 text-foreground/60" />
-        </button>}
 
         {loading && !report ? <div aria-busy="true" className="h-72 animate-pulse rounded-xl bg-muted/60" />
           : !error && connection && !connection.ready ? <AnalyticsSetupCard connection={connection} request={request} onReady={() => void load()} />
@@ -149,6 +152,8 @@ export default function WebsiteAnalyticsPage() {
         {/* The Google listing's numbers; until it's connected, a card that leads to Plugins. */}
         <SocialAnalytics companyId={company.id} only="business" title={false} empty={(connected) => <PluginSetupCard plugin="googlebusiness" title={connected ? "Google Business connected" : undefined} description={connected ? "Numbers show here once Google has them" : undefined} onClick={() => router.push(sectionHref("plugins"))} />} />
       </TabsContent>
+      </div>
+      </div>
     </Tabs>
   </div>
 }
