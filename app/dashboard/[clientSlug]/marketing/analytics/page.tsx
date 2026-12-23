@@ -19,6 +19,7 @@ import { AnalyticsSetupCard, PRESETS, presetRange, rangeText, RangeSheet, Report
 
 import { DEFAULT_REPORT_TITLE, ReportExportPreview, ReportSectionLinks, useReportExport } from "./report-export"
 import { AiReferrals, type AiReferralData } from "./ai-referrals"
+import { SentimentOverview } from "./sentiment-overview"
 
 type WebsiteReport = Report & { aiReferrals: AiReferralData | null }
 
@@ -104,12 +105,16 @@ export default function WebsiteAnalyticsPage() {
       <Button asChild variant="outline"><Link href={reportsHref()}>Reports</Link></Button>
       {connection?.ready && canManage && report && !loading && <WebsiteReportExport report={report} site={site} />}
     </PageActions>
-    <Tabs defaultValue="websites" className="gap-4">
+    <Tabs defaultValue="overview" className="gap-4">
       <TabsList variant="line" aria-label="Analytics sections">
+        <TabsTrigger value="overview">Overview</TabsTrigger>
         <TabsTrigger value="websites">Websites</TabsTrigger>
         <TabsTrigger value="social">Social</TabsTrigger>
         <TabsTrigger value="business">Business</TabsTrigger>
       </TabsList>
+      <TabsContent value="overview">
+        <SentimentOverview companyId={company.id} onConnect={() => router.push(sectionHref("plugins"))} />
+      </TabsContent>
       <TabsContent value="websites" className="space-y-4">
         {site && <p className="surface-body truncate">{site}</p>}
 

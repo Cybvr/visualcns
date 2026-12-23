@@ -1,8 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { FieldValue } from "firebase-admin/firestore"
 
-import { authorizeSocial, companyAccountIds, listOf, socialApi, SocialApiError, socialFailure, text } from "@/lib/server/social-api"
-import { inboxItemsFrom } from "@/lib/server/social-inbox"
+import { authorizeSocial, companyAccountIds, socialApi, SocialApiError, socialFailure } from "@/lib/server/social-api"
+import { markAnswered } from "@/lib/server/sentiment"
+import { readInbox } from "@/lib/server/social-inbox"
 import type { InboxItem } from "@/lib/social"
 
 export const runtime = "nodejs"
@@ -14,9 +15,6 @@ export const dynamic = "force-dynamic"
  * - POST { companyId, item, text }           reply to one
  */
 
-const LIMIT = 200
-const COMMENT_POSTS = 10
-
 function failure(error: unknown) {
   const { body, status } = socialFailure(error)
   return NextResponse.json(body, { status })
@@ -26,47 +24,8 @@ export async function GET(request: NextRequest) {
   try {
     const companyId = request.nextUrl.searchParams.get("companyId")?.trim() || ""
     const { db } = await authorizeSocial(request, companyId)
-    const accounts = await companyAccountIds(db, companyId)
-    if (!accounts.length) return NextResponse.json({ items: [] })
-    const ours = new Set(accounts.map((account) => account.id))
-    const mine = (item: InboxItem) => ours.has(item.accountId)
-
-    const saved = await db.collection("socialInbox").where("companyId", "==", companyId).orderBy("at", "desc").limit(LIMIT).get()
-    const items = new Map<string, InboxItem>()
-    for (const doc of saved.docs) {
-      const { companyId: _companyId, ...item } = doc.data()
-      items.set(doc.id, item as InboxItem)
-    }
-
-    // Reads are free on SocialAPI; any that fail just leave what webhooks saved.
-    const missed: string[] = []
-    const read = async (label: string, run: () => Promise<InboxItem[]>) => {
-      try {
-        for (const item of (await run()).filter(mine)) items.set(item.id, { ...items.get(item.id), ...item, replied: item.replied || items.get(item.id)?.replied })
-      } catch (error) {
-        console.error(`Social inbox: ${label} failed`, error)
-        missed.push(label)
-      }
-    }
-    await Promise.all([
-      read("messages", async () => inboxItemsFrom(await socialApi("/inbox/conversations"), "message")),
-      read("reviews", async () => inboxItemsFrom(await socialApi("/inbox/reviews"), "review")),
-      read("comments", async () => {
-        const posts = listOf(await socialApi("/inbox/comments"))
-          .filter((post) => ours.has(text(post.account_id)))
-          .slice(0, COMMENT_POSTS)
-        const lists = await Promise.all(posts.map(async (post) => {
-          const postId = text(post.id) || text(post.post_id)
-          if (!postId) return []
-          const extra = { platform: text(post.platform), accountId: text(post.account_id), postId, ...(text(post.permalink) ? { permalink: text(post.permalink) } : {}) }
-          return inboxItemsFrom(await socialApi(`/inbox/comments/${encodeURIComponent(postId)}`), "comment", extra)
-        }))
-        return lists.flat()
-      }),
-    ])
-
-    const list = [...items.values()].sort((a, b) => b.at - a.at).slice(0, LIMIT)
-    return NextResponse.json({ items: list, missed })
+    const { items, missed } = await readInbox(db, companyId)
+    return NextResponse.json({ items, missed })
   } catch (error) {
     return failure(error)
   }
@@ -93,7 +52,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Replies aren't supported for this one. Open it on the platform instead." }, { status: 400 })
     }
 
-    if (item.id) {
+    if (item.id && item.kind) {
+      await markAnswered(db, companyId, item as InboxItem)
       // Only items a webhook saved are kept here; others are read fresh each time.
       await db.collection("socialInbox").doc(item.id).update({ replied: true, updatedAt: FieldValue.serverTimestamp() }).catch(() => undefined)
     }

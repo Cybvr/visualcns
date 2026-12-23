@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
         await db.collection("socialInbox").doc(item.id).set({ ...item, companyId, updatedAt: FieldValue.serverTimestamp() }, { merge: true })
         await sendAlert(db, companyId, item)
       }
-    } else if (event === "review.updated") {
+    } else if (event === "review.updated" && text(data.change) !== "review_edited" && text(data.change) !== "reply_rejected") {
       const id = text(record(data.review).id) || text(data.id)
       if (id) await db.collection("socialInbox").doc(id).update({ replied: true, updatedAt: FieldValue.serverTimestamp() }).catch(() => undefined)
     } else if (event.startsWith("post.")) {
