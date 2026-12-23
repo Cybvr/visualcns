@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { authorizeSocial, socialFailure, SocialRefused } from "@/lib/server/social-api"
 import { renderWebsiteReportPdf } from "@/lib/server/website-report-pdf"
+import { POST_COLUMNS, type ReportExtras } from "@/lib/report-extras"
+import { SENTIMENTS, type Sentiment } from "@/lib/sentiment"
 
 export const runtime = "nodejs"
 
@@ -10,6 +12,33 @@ const rows = (v: unknown, max: number) => Array.isArray(v)
   ? v.slice(0, max).map(r => ({ label: text(r?.label), value: Number(r?.value) || 0 }))
   : []
 const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v)
+
+const list = (v: unknown, max: number): Record<string, unknown>[] => Array.isArray(v) ? v.slice(0, max).filter(r => r && typeof r === "object") : []
+
+/** The PDF's font only has Latin letters, so other accents are dropped and emoji left out rather than printed as boxes. */
+const printable = (v: unknown, max = 300) => text(v, max)
+  .replace(/₦\s*/g, "NGN ")
+  .replace(/[^\u0020-\u00ff\u2010-\u2026\u20ac\u2212]/gu, c => c.normalize("NFD").replace(/[^\u0020-\u007e]/gu, ""))
+  .replace(/\s+/g, " ").trim()
+
+function extrasFrom(value: unknown): ReportExtras | undefined {
+  if (!value || typeof value !== "object") return undefined
+  const { overview, social } = value as { overview?: Record<string, unknown> | null; social?: Record<string, unknown> | null }
+  return {
+    overview: overview ? {
+      period: printable(overview.period, 50),
+      mood: printable(overview.mood, 50),
+      summary: printable(overview.summary, 1500),
+      score: printable(overview.score, 10),
+      signals: list(overview.signals, 10).map(s => ({ sentiment: SENTIMENTS.includes(s.sentiment as Sentiment) ? s.sentiment as Sentiment : "neutral", text: printable(s.text, 500), source: printable(s.source, 50) })),
+    } : null,
+    social: social ? {
+      period: printable(social.period, 50),
+      cards: list(social.cards, 20).map(c => ({ title: printable(c.title, 80), stats: list(c.stats, 8).map(s => ({ label: printable(s.label, 50), value: printable(s.value, 40) })) })),
+      posts: list(social.posts, 20).map(p => ({ title: printable(p.title, 120) || "Post", values: POST_COLUMNS.map((_, i) => Number(Array.isArray(p.values) ? p.values[i] : 0) || 0) })),
+    } : null,
+  }
+}
 
 /** Builds the marketing report PDF on the server, so it works the same on every phone and computer. */
 export async function POST(request: NextRequest) {
@@ -37,6 +66,7 @@ export async function POST(request: NextRequest) {
       daily: rows(report.daily, 400),
       sources: rows(report.sources, 50),
       pages: rows(report.pages, 50),
+      extras: extrasFrom(body.extras),
       links: { dashboard: appLink(body.dashboardPath), emailReports: appLink(body.emailReportsPath) },
     })
     return new NextResponse(new Uint8Array(pdf), {

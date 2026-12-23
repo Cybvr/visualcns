@@ -11,7 +11,8 @@ import { useCompanyPage } from "@/components/company/company-page-context"
 import { companySettingsPath } from "@/components/company/settings-sidebar"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { rangeText, ReportMetrics, type Report } from "./report-ui"
+import { POST_COLUMNS, SENTIMENT_COLORS, type ReportExtras, type ReportOverview, type ReportSocial } from "@/lib/report-extras"
+import { number, rangeText, ReportMetrics, type Report } from "./report-ui"
 
 export const DEFAULT_REPORT_TITLE = "Marketing Report"
 
@@ -65,7 +66,7 @@ function ReportMasthead({ title, period, site }: { title: string; period: string
   )
 }
 
-export function useReportExport({ report, site, title }: { report: Report | null; site: string; title: string }) {
+export function useReportExport({ report, site, title, extras }: { report: Report | null; site: string; title: string; extras?: ReportExtras | null }) {
   const { company, sectionHref } = useCompanyPage()
   const { user } = useAuth()
   const emailReportsHref = `${companySettingsPath(company)}/notifications`
@@ -82,7 +83,7 @@ export function useReportExport({ report, site, title }: { report: Report | null
       const response = await fetch(`/api/google/website-analytics/reports/pdf?companyId=${encodeURIComponent(company.id)}`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ report, site, title, dashboardPath: sectionHref("analytics"), emailReportsPath: emailReportsHref }),
+        body: JSON.stringify({ report, site, title, extras, dashboardPath: sectionHref("analytics"), emailReportsPath: emailReportsHref }),
       })
       if (!response.ok) {
         const data = await response.json().catch(() => null)
@@ -115,11 +116,20 @@ const REPORT_SECTIONS = [
   { key: "pages", label: "Pages", icon: PanelTop },
 ] as const
 
-export function ReportSectionLinks({ sectionId }: { sectionId: (key: string) => string }) {
+const PART_LINKS = {
+  overview: { key: "overview", label: "Overview", icon: Gauge },
+  website: { key: "website", label: "Website", icon: PanelTop },
+  social: { key: "social", label: "Social", icon: Layers },
+}
+
+export function ReportSectionLinks({ sectionId, extras }: { sectionId: (key: string) => string; extras?: ReportExtras | null }) {
+  const links = extras?.overview || extras?.social
+    ? [...(extras.overview ? [PART_LINKS.overview] : []), PART_LINKS.website, ...(extras.social ? [PART_LINKS.social] : [])]
+    : REPORT_SECTIONS
   // One row; on phones it scrolls sideways instead of wrapping.
   return (
     <nav aria-label="Report sections" className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:px-0">
-      {REPORT_SECTIONS.map(({ key, label, icon: Icon }) => (
+      {links.map(({ key, label, icon: Icon }) => (
         <Button key={key} type="button" size="sm" variant="ghost" className="h-8 shrink-0 gap-1.5 px-2" onClick={() => document.getElementById(sectionId(key))?.scrollIntoView({ block: "start" })}>
           <Icon className="size-4" aria-hidden="true" />{label}
         </Button>
@@ -128,7 +138,65 @@ export function ReportSectionLinks({ sectionId }: { sectionId: (key: string) => 
   )
 }
 
-export function ReportExportPreview({ open, onOpenChange, report, title, site, emailReportsHref, busy, onDownload }: {
+function PartHeading({ id, title, period }: { id: string; title: string; period: string }) {
+  return (
+    <div id={id} className="flex items-baseline justify-between gap-3 pt-2">
+      <h2 className="text-2xl font-bold text-foreground">{title}</h2>
+      <span className="text-sm text-muted-foreground">{period}</span>
+    </div>
+  )
+}
+
+function OverviewPart({ overview }: { overview: ReportOverview }) {
+  return <>
+    <section className="rounded-xl bg-card p-6 shadow-sm">
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-base! text-muted-foreground">How people feel about you</p>
+        {overview.score && <span className="rounded-md bg-muted px-3 py-1.5 text-sm text-muted-foreground">Score {overview.score}</span>}
+      </div>
+      <p className="mt-1 text-4xl! font-bold text-foreground">{overview.mood}</p>
+      <p className="mt-2 text-base! text-foreground">{overview.summary}</p>
+    </section>
+    {overview.signals.length > 0 && <ul className="divide-y rounded-xl bg-card px-6 py-2.5 shadow-sm">
+      {overview.signals.map((signal, index) => (
+        <li key={index} className="flex gap-3 py-3.5">
+          <span aria-hidden="true" className="mt-2 size-2.5 shrink-0 rounded-[3px]" style={{ background: SENTIMENT_COLORS[signal.sentiment] }} />
+          <div className="min-w-0">
+            <p className="text-base! text-foreground">{signal.text}</p>
+            <p className="text-sm! text-muted-foreground">{signal.source}</p>
+          </div>
+        </li>
+      ))}
+    </ul>}
+  </>
+}
+
+function SocialPart({ social }: { social: ReportSocial }) {
+  return <>
+    {social.cards.length > 0 && <div className="grid grid-cols-2 gap-3">
+      {social.cards.map((card, index) => (
+        <section key={index} className="rounded-xl bg-card p-5 shadow-sm">
+          <h3 className="text-lg font-semibold text-foreground">{card.title}</h3>
+          <dl className="mt-3 grid grid-cols-2 gap-3">
+            {card.stats.map((stat) => <div key={stat.label}><dt className="text-sm text-muted-foreground">{stat.label}</dt><dd className="text-2xl font-bold text-foreground tabular-nums">{stat.value}</dd></div>)}
+          </dl>
+        </section>
+      ))}
+    </div>}
+    {social.posts.length > 0 && <section className="rounded-xl bg-card p-6 shadow-sm">
+      <table className="w-full text-sm">
+        <thead><tr><th scope="col" className="pb-3 text-left text-xl font-semibold text-foreground">Recent posts</th>{POST_COLUMNS.map((column) => <th key={column} scope="col" className="w-21 pb-3 text-right align-bottom font-normal text-muted-foreground">{column}</th>)}</tr></thead>
+        <tbody>{social.posts.map((post, index) => <tr key={index} className="border-t"><td className="py-3 pr-3 break-words">{post.title}</td>{post.values.map((value, n) => <td key={n} className="py-3 text-right font-semibold tabular-nums">{number(value)}</td>)}</tr>)}</tbody>
+      </table>
+    </section>}
+  </>
+}
+
+export function ReportExportPreview({ open, onOpenChange, report, title, site, emailReportsHref, busy, onDownload, extras, note }: {
+  /** The Overview and Social parts. Saved reports only hold website numbers, so they have none. */
+  extras?: ReportExtras | null
+  /** Shown beside the download button, e.g. while the other parts load. */
+  note?: string
   open: boolean
   onOpenChange: (open: boolean) => void
   report: Report
@@ -168,17 +236,27 @@ export function ReportExportPreview({ open, onOpenChange, report, title, site, e
           <header className="space-y-3 border-b border-border pb-3">
             <ReportMasthead title={title} period={period} site={site} />
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <ReportSectionLinks sectionId={sectionId} />
+              <ReportSectionLinks sectionId={sectionId} extras={extras} />
               <ReportDashboardLink />
             </div>
           </header>
+          {extras?.overview && <>
+            <PartHeading id={sectionId("overview")} title="Overview" period={extras.overview.period} />
+            <OverviewPart overview={extras.overview} />
+          </>}
+          {(extras?.overview || extras?.social) && <PartHeading id={sectionId("website")} title="Website" period={period} />}
           <ReportMetrics report={report} sectionId={sectionId} />
+          {extras?.social && <>
+            <PartHeading id={sectionId("social")} title="Social" period={extras.social.period} />
+            <SocialPart social={extras.social} />
+          </>}
           <EmailReportsFooter href={emailReportsHref} />
           <ReportFooterLinks />
           </div>
           </div>
         </div>
-        <DialogFooter className="flex-row flex-wrap justify-end border-t p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <DialogFooter className="flex-row flex-wrap items-center justify-end border-t p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          {note && <p role="status" className="mr-auto text-sm text-muted-foreground">{note}</p>}
           <Button type="button" disabled={busy} onClick={onDownload}><FileText />Download PDF</Button>
         </DialogFooter>
       </DialogContent>

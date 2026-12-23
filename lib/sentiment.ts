@@ -1,4 +1,4 @@
-/** How people feel about a company, from its comments, messages, reviews and mentions. Shared by the browser and the server. */
+/** How people feel about a company, from its website, social, business and ad numbers and what people write. Shared by the browser and the server. */
 
 import type { InboxItem, InboxKind } from "@/lib/social"
 
@@ -29,10 +29,26 @@ export type SentimentTopic = keyof typeof SENTIMENT_TOPICS
 
 export type TopicCount = { topic: SentimentTopic; count: number }
 
+export const MOODS = { positive: "Mostly positive", mixed: "Mixed", negative: "Mostly negative" } as const
+export type Mood = keyof typeof MOODS
+
+export const SIGNAL_SOURCES = { website: "Website", social: "Social", business: "Business", ads: "Ads", feedback: "Comments and reviews" } as const
+export type SignalSource = keyof typeof SIGNAL_SOURCES
+
+/** The AI's overall reading, pieced together from everything the company has connected. */
+export interface SentimentReading {
+  mood: Mood
+  summary: string
+  signals: { source: SignalSource; sentiment: Sentiment; text: string }[]
+}
+
 /** What GET /api/social/sentiment returns. */
 export interface SentimentReport {
-  /** The company has at least one social account or Google listing connected. */
+  /** The company has website analytics, a social account, a Google listing or Meta ads connected. */
   connected: boolean
+  /** There was something to read. When true and `reading` is null, the AI couldn't be reached. */
+  hasData: boolean
+  reading: SentimentReading | null
   counts: SentimentCounts
   /** Score for the same number of days before. Null when there was too little to compare with. */
   previousScore: number | null
@@ -69,5 +85,5 @@ export function sentimentScore(counts: SentimentCounts) {
 }
 
 export function moodLabel(score: number) {
-  return score >= 30 ? "Mostly positive" : score > -30 ? "Mixed" : "Mostly negative"
+  return MOODS[score >= 30 ? "positive" : score > -30 ? "mixed" : "negative"]
 }

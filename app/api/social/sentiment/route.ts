@@ -7,11 +7,11 @@ import type { InboxItem } from "@/lib/social"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
-export const maxDuration = 60
+export const maxDuration = 120
 
 /**
  * How people feel about a company.
- * - GET ?companyId=&days=7|30|90              the numbers, sorting anything new first
+ * - GET ?companyId=&days=7|30|90              the overall reading and the numbers, sorting anything new first
  * - PATCH { companyId, item, sentiment }      corrects one label
  */
 
@@ -24,9 +24,9 @@ export async function GET(request: NextRequest) {
   try {
     const companyId = request.nextUrl.searchParams.get("companyId")?.trim() || ""
     const days = Number(request.nextUrl.searchParams.get("days") || 30)
-    const { db } = await authorizeSocial(request, companyId)
+    const { db, org, role } = await authorizeSocial(request, companyId)
     if (!SENTIMENT_DAYS.includes(days as SentimentDays)) return NextResponse.json({ error: "Pick 7, 30 or 90 days." }, { status: 400 })
-    return NextResponse.json(await buildSentimentReport(db, companyId, days))
+    return NextResponse.json(await buildSentimentReport(db, companyId, org, role, days as SentimentDays))
   } catch (error) {
     return failure(error)
   }

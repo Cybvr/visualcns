@@ -2,15 +2,17 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { formatDistanceToNow } from "date-fns"
+import { LoaderCircle } from "lucide-react"
 import { toast } from "sonner"
 
 import { PluginSetupCard } from "@/components/company/plugin-setup-card"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+import { Trace, TraceIcon, TraceLine, TraceTitle } from "@/components/ui/trace"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
-import { countTotal, MIN_SENTIMENT_ITEMS, moodLabel, sentimentScore, sentimentShares, SENTIMENT_DAYS, SENTIMENT_TOPICS, SENTIMENTS, type Sentiment, type SentimentCounts, type SentimentReport, type TopicCount } from "@/lib/sentiment"
+import { countTotal, MIN_SENTIMENT_ITEMS, moodLabel, MOODS, sentimentScore, sentimentShares, SENTIMENT_DAYS, SENTIMENT_TOPICS, SENTIMENTS, SIGNAL_SOURCES, type Sentiment, type SentimentCounts, type SentimentReport, type TopicCount } from "@/lib/sentiment"
 import { platformLabel, type InboxItem, type InboxKind } from "@/lib/social"
 import { useSocialRequest } from "@/lib/social-client"
 
@@ -108,7 +110,25 @@ function ReplyRow({ item, sentiment, onLabel, onReply }: { item: InboxItem; sent
   )
 }
 
-/** How people feel about the company, from the comments, messages, reviews and mentions on its connected accounts. */
+/** Stands in until the first reading arrives, so the page is never blank. Everything is read at once, so no line finishes early. */
+function ReadingTrace() {
+  return (
+    <section role="status" aria-label="Working out how people feel about you" className={CARD}>
+      <h2 className="text-base font-semibold">How people feel about you</h2>
+      <Trace className="mt-3">
+        {["Reading website visits", "Reading social numbers", "Reading Google Business", "Reading ad results", "Reading comments, messages and reviews"].map((step) => (
+          <TraceLine key={step} status="running">
+            <TraceIcon><LoaderCircle className="animate-spin motion-reduce:animate-none" /></TraceIcon>
+            <TraceTitle>{step}</TraceTitle>
+          </TraceLine>
+        ))}
+        <TraceLine status="pending"><TraceIcon /><TraceTitle>Piecing it together</TraceTitle></TraceLine>
+      </Trace>
+    </section>
+  )
+}
+
+/** How people feel about the company, pieced together from its website, social, business and ad numbers and what people write. */
 export function SentimentOverview({ companyId, onConnect }: { companyId: string; onConnect: () => void }) {
   const request = useSocialRequest()
   const [days, setDays] = useState("30")
@@ -135,8 +155,8 @@ export function SentimentOverview({ companyId, onConnect }: { companyId: string;
   }, [load])
 
   if (error) return <div role="alert" className="rounded-lg border border-destructive/30 bg-card p-4 text-sm text-destructive">{error} <button type="button" className="ml-2 underline" onClick={() => void load()}>Try again</button></div>
-  if (!report) return <div role="status" aria-label="Reading comments, messages and reviews" className="h-72 animate-pulse rounded-xl bg-muted/60" />
-  if (!report.connected) return <PluginSetupCard plugin="social" description="See how people feel about you in comments, messages and reviews" onClick={onConnect} />
+  if (!report) return <ReadingTrace />
+  if (!report.connected) return <PluginSetupCard plugin="social" description="See how people feel about you" onClick={onConnect} />
 
   const total = countTotal(report.counts)
   const enough = total >= MIN_SENTIMENT_ITEMS
@@ -154,30 +174,46 @@ export function SentimentOverview({ companyId, onConnect }: { companyId: string;
               <SelectContent>{SENTIMENT_DAYS.map((value) => <SelectItem key={value} value={String(value)}>Last {value} days</SelectItem>)}</SelectContent>
             </Select>
           </div>
-          {enough ? (
-            <div className="mt-3 space-y-3">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <p className="text-2xl font-semibold">{moodLabel(score)}</p>
+          <div className="mt-3 space-y-3">
+            {report.reading ? (
+              <>
+                <div>
+                  <p className="text-2xl font-semibold">{MOODS[report.reading.mood]}</p>
+                  <p className="mt-1 text-sm">{report.reading.summary}</p>
+                </div>
+                {report.reading.signals.length > 0 && (
+                  <ul className="text-sm">
+                    {report.reading.signals.map((signal, index) => (
+                      <li key={index} className="flex gap-2.5 border-t py-2.5">
+                        <span role="img" aria-label={NAMES[signal.sentiment]} title={NAMES[signal.sentiment]} className={cn("mt-1.5 size-2.5 shrink-0 rounded-[3px]", FILLS[signal.sentiment])} />
+                        <div className="min-w-0">
+                          <p>{signal.text}</p>
+                          <p className="text-muted-foreground">{SIGNAL_SOURCES[signal.source]}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            ) : enough ? <p className="text-2xl font-semibold">{moodLabel(score)}</p>
+              : <p role="status" className="text-sm text-muted-foreground">{report.hasData ? <>Couldn&apos;t read your numbers just now. <button type="button" className="underline" onClick={() => void load()}>Try again</button></> : "Your connected accounts have no numbers yet."}</p>}
+            {enough && (
+              <div className="space-y-3 border-t pt-3">
                 <p className="text-sm">
                   <span className="font-semibold tabular-nums">Score {signed(score)}</span>
                   {change !== null && <span className="text-muted-foreground"> {change === 0 ? "Same as" : `${change > 0 ? "Up" : "Down"} ${Math.abs(change)} from`} the {days} days before</span>}
                 </p>
+                <div className="flex"><MoodBar counts={report.counts} /></div>
+                <Legend shares={sentimentShares(report.counts)} />
+                <p className="text-sm text-muted-foreground">Based on {total.toLocaleString()} comments, messages, reviews and mentions</p>
               </div>
-              <div className="flex"><MoodBar counts={report.counts} /></div>
-              <Legend shares={sentimentShares(report.counts)} />
-              <p className="text-sm text-muted-foreground">Based on {plural(total, "comment")}, messages, reviews and mentions</p>
-            </div>
-          ) : (
-            <div className="mt-3">
-              <p className="text-2xl font-semibold">Not enough yet</p>
-              <p className="mt-1 text-sm text-muted-foreground">{total === 0 ? "Nothing sorted" : `Only ${total} sorted`} in this period. A score needs at least {MIN_SENTIMENT_ITEMS} comments, messages, reviews or mentions.</p>
-            </div>
-          )}
+            )}
+          </div>
           {report.unsorted > 0 && <p role="status" className="mt-3 text-sm text-muted-foreground">{report.unsorted.toLocaleString()} not sorted yet. <button type="button" className="underline" onClick={() => void load()}>Try again</button></p>}
-          {report.partial && <p role="status" className="mt-3 text-sm text-muted-foreground">Some accounts couldn&apos;t be reached, so newer items may be missing.</p>}
+          {report.partial && <p role="status" className="mt-3 text-sm text-muted-foreground">Some accounts couldn&apos;t be reached, so something may be missing.</p>}
           <details className="mt-3 text-sm">
-            <summary className="cursor-pointer text-muted-foreground">How the score works</summary>
-            <p className="mt-2">AI reads each comment, message, review and mention and marks it positive, neutral or negative. The score is the positive share minus the negative share, from −100 to +100. AI can misread jokes and slang, so you can change the label on anything under Worth a reply.</p>
+            <summary className="cursor-pointer text-muted-foreground">How this works</summary>
+            <p className="mt-2">AI reads your website, social, business and ad numbers, plus any comments, messages, reviews and mentions, and works out how people feel. Numbers show what people do rather than what they say, so treat it as a guide. With {MIN_SENTIMENT_ITEMS} or more comments, messages, reviews or mentions you also get a score: the positive share minus the negative share, from −100 to +100.</p>
           </details>
         </section>
 

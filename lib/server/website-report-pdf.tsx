@@ -1,6 +1,8 @@
 import path from "node:path"
 import { Circle, Document, Font, Line, Link, Page, Path, Rect, StyleSheet, Svg, Text, View, renderToBuffer } from "@react-pdf/renderer"
 
+import { POST_COLUMNS, SENTIMENT_COLORS, type ReportExtras, type ReportOverview, type ReportSocial } from "@/lib/report-extras"
+
 type Row = { label: string; value: number }
 export type WebsiteReportPdfData = {
   title: string
@@ -13,6 +15,8 @@ export type WebsiteReportPdfData = {
   sources: Row[]
   pages: Row[]
   links: { dashboard: string; emailReports: string }
+  /** The Overview and Social pages. Left out of saved reports, which only hold website numbers. */
+  extras?: ReportExtras
 }
 
 // The preview sheet is 800px wide; the PDF uses the same layout scaled to fit A4.
@@ -104,6 +108,16 @@ const SECTIONS = [
   { key: "pages", label: "Pages" },
 ]
 
+/** With Overview or Social in the report, the links lead to each part instead of each website card. */
+function sectionsOf({ extras }: WebsiteReportPdfData) {
+  if (!extras?.overview && !extras?.social) return SECTIONS.map(section => ({ ...section, icon: section.key }))
+  return [
+    ...(extras.overview ? [{ key: "overview", label: "Overview", icon: "metrics" }] : []),
+    { key: "website", label: "Website", icon: "pages" },
+    ...(extras.social ? [{ key: "social", label: "Social", icon: "sources" }] : []),
+  ]
+}
+
 function Header({ report }: { report: WebsiteReportPdfData }) {
   return <View style={{ borderBottomWidth: 1, borderBottomColor: BORDER, paddingBottom: px(12), marginBottom: px(16) }}>
     <View style={[styles.row, { alignItems: "center" }]}>
@@ -118,8 +132,8 @@ function Header({ report }: { report: WebsiteReportPdfData }) {
     </View>
     <View style={[styles.row, { alignItems: "center", marginTop: px(12) }]}>
       <View style={{ flexDirection: "row", gap: px(8) }}>
-        {SECTIONS.map(s => <Link key={s.key} src={`#${s.key}`} style={{ flexDirection: "row", alignItems: "center", gap: px(6), height: px(32), paddingHorizontal: px(8), textDecoration: "none", color: TEXT }}>
-          <Icon name={s.key} />
+        {sectionsOf(report).map(s => <Link key={s.key} src={`#${s.key}`} style={{ flexDirection: "row", alignItems: "center", gap: px(6), height: px(32), paddingHorizontal: px(8), textDecoration: "none", color: TEXT }}>
+          <Icon name={s.icon} />
           <Text style={{ fontSize: px(14), fontWeight: 500, color: TEXT }}>{s.label}</Text>
         </Link>)}
       </View>
@@ -221,11 +235,76 @@ function ListCard({ id, title, unit, rows, bars, mono }: { id: string; title: st
   </View>
 }
 
+function SectionHeading({ id, title, period }: { id: string; title: string; period: string }) {
+  return <View id={id} wrap={false} style={[styles.row, { alignItems: "flex-end", marginBottom: px(16) }]}>
+    <Text style={{ fontSize: px(24), lineHeight: 1.2, fontWeight: 700 }}>{title}</Text>
+    <Text style={{ fontSize: px(14), color: MUTED }}>{period}</Text>
+  </View>
+}
+
+function OverviewCards({ overview }: { overview: ReportOverview }) {
+  return <>
+    <View style={[styles.card, { padding: px(24) }]} wrap={false}>
+      <View style={[styles.row, { alignItems: "flex-start" }]}>
+        <Text style={styles.label}>How people feel about you</Text>
+        {overview.score ? <Text style={{ backgroundColor: MUTED_BG, borderRadius: px(6), paddingHorizontal: px(12), paddingVertical: px(6), fontSize: px(14), color: MUTED }}>Score {overview.score}</Text> : null}
+      </View>
+      <Text style={{ marginTop: px(4), fontSize: px(36), lineHeight: 1.2, fontWeight: 700 }}>{overview.mood}</Text>
+      <Text style={{ marginTop: px(8), fontSize: px(16), lineHeight: 1.5 }}>{overview.summary}</Text>
+    </View>
+    {overview.signals.length ? <View style={[styles.card, { padding: px(24) }]}>
+      {overview.signals.map((signal, i) => <View key={i} wrap={false} style={{ flexDirection: "row", gap: px(12), paddingTop: i ? px(14) : 0, paddingBottom: i < overview.signals.length - 1 ? px(14) : 0, borderTopWidth: i ? 1 : 0, borderTopColor: BORDER }}>
+        <View style={{ width: px(10), height: px(10), borderRadius: px(3), marginTop: px(7), backgroundColor: SENTIMENT_COLORS[signal.sentiment] }} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: px(16), lineHeight: 1.5 }}>{signal.text}</Text>
+          <Text style={{ fontSize: px(14), color: MUTED }}>{signal.source}</Text>
+        </View>
+      </View>)}
+    </View> : null}
+  </>
+}
+
+function PostsCard({ posts }: { posts: ReportSocial["posts"] }) {
+  const cell = { width: px(84), textAlign: "right" as const, fontSize: px(14) }
+  const item = (post: ReportSocial["posts"][number], i: number) => <View key={i} wrap={false} style={{ flexDirection: "row", alignItems: "center", paddingVertical: px(12), borderTopWidth: 1, borderTopColor: BORDER }}>
+    <Text style={{ flex: 1, fontSize: px(14), paddingRight: px(12) }}>{post.title}</Text>
+    {post.values.map((value, n) => <Text key={n} style={[cell, { fontWeight: 600 }]}>{number(value)}</Text>)}
+  </View>
+  return <View style={[styles.card, { padding: px(24) }]}>
+    {/* The headings stay on the same page as the first post. */}
+    <View wrap={false}>
+      <View style={{ flexDirection: "row", alignItems: "flex-end", marginBottom: px(12) }}>
+        <Text style={{ flex: 1, fontSize: px(20), fontWeight: 600 }}>Recent posts</Text>
+        {POST_COLUMNS.map(column => <Text key={column} style={[cell, { color: MUTED }]}>{column}</Text>)}
+      </View>
+      {item(posts[0], 0)}
+    </View>
+    {posts.slice(1).map((post, i) => item(post, i + 1))}
+  </View>
+}
+
+function SocialCards({ social }: { social: ReportSocial }) {
+  const pairs = social.cards.flatMap((_, i) => i % 2 ? [] : [social.cards.slice(i, i + 2)])
+  return <>
+    {pairs.map((pair, i) => <View key={i} wrap={false} style={{ flexDirection: "row", gap: px(12), marginBottom: px(16) }}>
+      {pair.map((card, n) => <View key={n} style={[styles.card, { flex: 1, padding: px(20), marginBottom: 0 }]}>
+        <Text style={{ fontSize: px(18), fontWeight: 600 }}>{card.title}</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+          {card.stats.map(stat => <View key={stat.label} style={{ width: "50%", marginTop: px(14), paddingRight: px(8) }}>
+            <Text style={{ fontSize: px(14), color: MUTED }}>{stat.label}</Text>
+            <Text style={{ marginTop: px(2), fontSize: px(22), lineHeight: 1.2, fontWeight: 700 }}>{stat.value}</Text>
+          </View>)}
+        </View>
+      </View>)}
+    </View>)}
+    {social.posts.length ? <PostsCard posts={social.posts} /> : null}
+  </>
+}
+
 function WebsiteReportPdf({ report }: { report: WebsiteReportPdfData }) {
   const [visitors = 0, views = 0, events = 0] = report.current
-  return <Document title={report.title} author="VisualCNS">
-    <Page size="A4" style={styles.page}>
-      <Header report={report} />
+  const { overview, social } = report.extras ?? { overview: null, social: null }
+  const website = <>
       <VisitorsCard report={report} />
       <View id="metrics" style={{ flexDirection: "row", gap: px(12), marginBottom: px(16) }} wrap={false}>
         <StatCard title="Page views" value={views} note={visitors ? `${(views / visitors).toFixed(1)} per visitor` : "No visitors"} />
@@ -235,7 +314,8 @@ function WebsiteReportPdf({ report }: { report: WebsiteReportPdfData }) {
       </View>
       <ListCard id="sources" title="Sources" unit="Sessions" rows={report.sources} bars />
       <ListCard id="pages" title="Pages" unit="Views" rows={report.pages} mono />
-
+  </>
+  const footer = <>
       <View wrap={false} style={{ flexDirection: "row", alignItems: "center", gap: px(16), backgroundColor: PRIMARY_TINT, borderRadius: px(12), paddingHorizontal: px(16), paddingVertical: px(12), marginBottom: px(16) }}>
         <Icon name="star" size={20} color={PRIMARY} fill={PRIMARY} />
         <View style={{ flex: 1 }}>
@@ -250,7 +330,25 @@ function WebsiteReportPdf({ report }: { report: WebsiteReportPdfData }) {
         <Link src="https://visualcns.com" style={styles.body}>visualcns.com</Link>
         <Link src="https://visualcns.com/privacy" style={styles.body}>Privacy Policy</Link>
       </View>
+  </>
+  // Each part starts on its own page and runs onto the next when it's long.
+  return <Document title={report.title} author="VisualCNS">
+    {overview && <Page size="A4" style={styles.page}>
+      <Header report={report} />
+      <SectionHeading id="overview" title="Overview" period={overview.period} />
+      <OverviewCards overview={overview} />
+    </Page>}
+    <Page size="A4" style={styles.page}>
+      {!overview && <Header report={report} />}
+      {(overview || social) && <SectionHeading id="website" title="Website" period={rangeText(report.startDate, report.endDate)} />}
+      {website}
+      {!social && footer}
     </Page>
+    {social && <Page size="A4" style={styles.page}>
+      <SectionHeading id="social" title="Social" period={social.period} />
+      <SocialCards social={social} />
+      {footer}
+    </Page>}
   </Document>
 }
 

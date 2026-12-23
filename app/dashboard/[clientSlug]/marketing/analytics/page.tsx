@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils"
 import { AnalyticsSetupCard, PRESETS, presetRange, rangeText, RangeSheet, ReportMetrics, useAnalytics, type AnalyticsConnection, type Range, type Report } from "./report-ui"
 
 import { DEFAULT_REPORT_TITLE, ReportExportPreview, ReportSectionLinks, useReportExport } from "./report-export"
+import { useReportExtras } from "./use-report-extras"
 import { AiReferrals, type AiReferralData } from "./ai-referrals"
 import { SentimentOverview } from "./sentiment-overview"
 
@@ -26,7 +27,11 @@ type WebsiteReport = Report & { aiReferrals: AiReferralData | null }
 function WebsiteReportExport({ report, site }: { report: Report; site: string }) {
   const [open, setOpen] = useState(false)
   const title = DEFAULT_REPORT_TITLE
-  const { exporting, downloadReport, emailReportsHref } = useReportExport({ report, site, title })
+  const { company } = useCompanyPage()
+  // The Overview covers 7, 30 or 90 days, so the nearest one that fits the website's dates.
+  const length = Math.round((Date.parse(report.endDate) - Date.parse(report.startDate)) / 86_400_000) + 1
+  const { extras, missed, loading } = useReportExtras(company.id, length <= 7 ? 7 : length <= 31 ? 30 : 90, open)
+  const { exporting, downloadReport, emailReportsHref } = useReportExport({ report, site, title, extras })
 
   return (
     <>
@@ -38,7 +43,9 @@ function WebsiteReportExport({ report, site }: { report: Report; site: string })
         title={title}
         site={site}
         emailReportsHref={emailReportsHref}
-        busy={Boolean(exporting)}
+        busy={Boolean(exporting) || loading}
+        extras={extras}
+        note={loading ? "Adding Overview and Social…" : missed.length ? `Couldn't load ${missed.join(" and ")}, so it's left out.` : undefined}
         onDownload={downloadReport}
       />
     </>
