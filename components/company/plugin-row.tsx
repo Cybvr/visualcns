@@ -24,7 +24,7 @@ function PluginSlot({ slot, connected, children }: { slot: string; connected: bo
   return target ? createPortal(children, target) : null
 }
 
-const ROW = "relative px-4 py-4 sm:px-5 before:absolute before:-top-px before:left-[76px] before:right-0 before:h-px before:bg-border sm:before:left-[84px]"
+const ROW = "relative px-4 py-4 sm:px-5 before:absolute before:-top-px before:inset-x-0 before:h-px before:bg-border"
 
 /** One service on the Plugins page. `menu` holds its dropdown items, and `children` sits under the row. */
 export function PluginRow({ slot, icon, iconClassName, name, detail, status, action, menu, busy, children }: {
