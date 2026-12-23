@@ -29,17 +29,30 @@ export type SentimentTopic = keyof typeof SENTIMENT_TOPICS
 
 export type TopicCount = { topic: SentimentTopic; count: number }
 
-export const MOODS = { positive: "Mostly positive", mixed: "Mixed", negative: "Mostly negative" } as const
+export const MOODS = { positive: "Positive", mixed: "Mixed", negative: "Negative" } as const
 export type Mood = keyof typeof MOODS
 
 export const SIGNAL_SOURCES = { website: "Website", social: "Social", business: "Business", ads: "Ads", feedback: "Comments and reviews" } as const
 export type SignalSource = keyof typeof SIGNAL_SOURCES
 
+/** What a recommendation is about. At most one of each is given. */
+export const RECOMMENDATION_KINDS = ["website", "ads", "social", "email", "reviews"] as const
+export type RecommendationKind = (typeof RECOMMENDATION_KINDS)[number]
+
+/** One line: what to do, and the number behind it. */
+export interface Recommendation {
+  kind: RecommendationKind
+  text: string
+  reason: string
+}
+
 /** The AI's overall reading, pieced together from everything the company has connected. */
 export interface SentimentReading {
   mood: Mood
-  summary: string
+  /** One or two short paragraphs. */
+  summary: string[]
   signals: { source: SignalSource; sentiment: Sentiment; text: string }[]
+  recommendations: Recommendation[]
 }
 
 /** What GET /api/social/sentiment returns. */
@@ -93,6 +106,6 @@ export function sentimentScore(counts: SentimentCounts) {
   return shares.positive - shares.negative
 }
 
-export function moodLabel(score: number) {
-  return MOODS[score >= 30 ? "positive" : score > -30 ? "mixed" : "negative"]
+export function moodOf(score: number): Mood {
+  return score >= 30 ? "positive" : score > -30 ? "mixed" : "negative"
 }

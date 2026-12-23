@@ -2,7 +2,11 @@
 
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from "recharts"
 
+import { ChevronRight, Globe, Mail, Megaphone, Share2, Star } from "lucide-react"
+
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { cn } from "@/lib/utils"
+import type { Mood, Recommendation, RecommendationKind } from "@/lib/sentiment"
 import { SENTIMENT_COLORS, type SentimentView } from "@/lib/sentiment-view"
 
 const BOX = "min-w-0 rounded-lg border p-4"
@@ -32,18 +36,49 @@ function SentimentChart({ chart }: { chart: NonNullable<SentimentView["chart"]> 
   )
 }
 
-/** The mood, its bar, the line chart and the two boxes. On the Overview and in the export preview. */
-export function SentimentVisual({ view }: { view: SentimentView }) {
+const TONES: Record<Mood, string> = { positive: "bg-primary/10 text-primary", mixed: "bg-muted text-foreground", negative: "bg-destructive/10 text-destructive" }
+
+export function MoodLabel({ view }: { view: SentimentView }) {
+  return <span className={cn("shrink-0 rounded-md px-2.5 py-1 text-sm font-medium", TONES[view.tone])}>{view.mood}</span>
+}
+
+const ICONS: Record<RecommendationKind, typeof Globe> = { website: Globe, ads: Megaphone, social: Share2, email: Mail, reviews: Star }
+
+/** One line each. With `onPick`, a line opens the work. */
+function Recommendations({ items, onPick }: { items: Recommendation[]; onPick?: (item: Recommendation) => void }) {
+  return (
+    <section className={cn(BOX, "pb-1")}>
+      <h3 className="text-base font-semibold">Recommendations</h3>
+      <ul className="mt-2 text-sm">
+        {items.map((item) => {
+          const Icon = ICONS[item.kind]
+          const line = <>
+            <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span className="min-w-0 flex-1">{item.text}</span>
+            <span className="shrink-0 text-right text-muted-foreground max-sm:max-w-[40%]">{item.reason}</span>
+          </>
+          return (
+            <li key={item.kind} className="border-t">
+              {onPick
+                ? <button type="button" onClick={() => onPick(item)} className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-md px-2 py-2.5 text-left hover:bg-muted/50">{line}<ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /></button>
+                : <div className="flex items-center gap-3 py-2.5">{line}</div>}
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
+/** The summary, its bar, the line chart and the boxes, then what to do next. On the Overview and in the export preview. */
+export function SentimentVisual({ view, onPick }: { view: SentimentView; onPick?: (item: Recommendation) => void }) {
   return (
     <TooltipProvider>
       <div className="space-y-4">
-        <div>
-          <div className="flex flex-wrap items-baseline gap-x-3">
-            <div className="text-3xl font-semibold text-foreground">{view.mood}</div>
-            {view.basis && <p className="text-sm text-muted-foreground">{view.basis}</p>}
-          </div>
-          {view.summary && <p className="mt-1 text-sm">{view.summary}</p>}
-        </div>
+        {(view.summary.length > 0 || view.basis) && <div className="space-y-2">
+          {view.summary.map((paragraph) => <p key={paragraph} className="text-base! leading-relaxed">{paragraph}</p>)}
+          {view.basis && <p className="text-sm text-muted-foreground">{view.basis}</p>}
+        </div>}
         {view.bar.length > 0 && (
           <div className="space-y-2">
             <div aria-hidden="true" className="flex h-4 gap-0.5 overflow-hidden rounded">
@@ -69,13 +104,12 @@ export function SentimentVisual({ view }: { view: SentimentView }) {
         )}
         {view.chart && <SentimentChart chart={view.chart} />}
         {view.boxes.length > 0 && (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className={cn("grid gap-3", view.boxes.length > 1 && "sm:grid-cols-2")}>
             {view.boxes.map((box) => {
               const most = Math.max(1, ...box.rows.map((row) => row.size))
               return (
                 <section key={box.title} className={BOX}>
                   <h3 className="text-sm font-semibold">{box.title}</h3>
-                  {box.rows.length ? (
                     <ul className="mt-2 space-y-2 text-sm">
                       {box.rows.map((row) => (
                         <li key={row.label} className="grid grid-cols-[minmax(0,1fr)_5rem_3.5rem] items-center gap-3">
@@ -85,12 +119,12 @@ export function SentimentVisual({ view }: { view: SentimentView }) {
                         </li>
                       ))}
                     </ul>
-                  ) : <p className="mt-2 text-sm text-muted-foreground">{box.none}</p>}
                 </section>
               )
             })}
           </div>
         )}
+        {view.recommendations.length > 0 && <Recommendations items={view.recommendations} onPick={onPick} />}
       </div>
     </TooltipProvider>
   )

@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { POST_COLUMNS, type ReportExtras, type ReportSocial } from "@/lib/report-extras"
 import { number, rangeText, ReportMetrics, type Report } from "./report-ui"
-import { SentimentVisual } from "./sentiment-visual"
+import { MoodLabel, SentimentVisual } from "./sentiment-visual"
 
 export const DEFAULT_REPORT_TITLE = "Marketing Report"
 
@@ -223,12 +223,12 @@ export function ReportExportPreview({ open, onOpenChange, report, title, site, e
           {extras?.overview && <>
             <PartHeading id={sectionId("overview")} title="Overview" period={extras.overview.period} />
             <section className="rounded-xl bg-card p-6 shadow-sm">
-              <p className="mb-1 text-sm! text-muted-foreground">How people feel about you</p>
+              <div className="mb-3 flex items-center justify-between gap-3"><h3 className="text-lg font-semibold text-foreground">Summary</h3><MoodLabel view={extras.overview} /></div>
               <SentimentVisual view={extras.overview} />
             </section>
           </>}
           {(extras?.overview || extras?.ads || extras?.social) && <PartHeading id={sectionId("website")} title="Website" period={period} />}
-          <ReportMetrics report={report} sectionId={sectionId} />
+          <ReportMetrics report={report} sectionId={sectionId} exported />
           {extras?.ads && <>
             <PartHeading id={sectionId("ads")} title="Ads" period={`Last ${extras.ads.numbers.period} days`} />
             <h3 className="flex items-center gap-2 text-lg font-semibold text-foreground"><SiMeta className="size-5 shrink-0 text-[#0866FF]" aria-label="Meta Ads" />{extras.ads.brand}</h3>

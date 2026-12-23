@@ -2,6 +2,7 @@ import path from "node:path"
 import { Circle, Document, Font, Line, Link, Page, Path, Rect, StyleSheet, Svg, Text, View, renderToBuffer } from "@react-pdf/renderer"
 
 import { POST_COLUMNS, type ReportAds, type ReportExtras, type ReportOverview, type ReportSocial } from "@/lib/report-extras"
+import type { Mood, RecommendationKind } from "@/lib/sentiment"
 import { SENTIMENT_COLORS } from "@/lib/sentiment-view"
 
 type Row = { label: string; value: number }
@@ -75,6 +76,7 @@ function Icon({ name, size = 16, color = TEXT, fill }: { name: string; size?: nu
     sources: <>{["m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z", "m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65", "m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"].map(d => <Path key={d} d={d} {...stroke} />)}</>,
     pages: <><Rect width={18} height={18} x={3} y={3} rx={2} {...stroke} /><Path d="M3 9h18" {...stroke} /></>,
     ads: <>{["m3 11 18-5v12L3 14v-3z","M11.6 16.8a3 3 0 1 1-5.8-1.6"].map(d => <Path key={d} d={d} {...stroke} />)}</>,
+    mail: <><Rect width={20} height={16} x={2} y={4} rx={2} {...stroke} /><Path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" {...stroke} /></>,
     chevron: <Path d="m9 18 6-6-6-6" {...stroke} />,
     star: <Path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" {...stroke} fill={fill || "none"} />,
   }
@@ -111,8 +113,8 @@ const SECTIONS = [
 ]
 
 /** With Overview, Ads or Social in the report, the links lead to each part instead of each website card. */
-function sectionsOf({ extras }: WebsiteReportPdfData) {
-  if (!extras?.overview && !extras?.ads && !extras?.social) return SECTIONS.map(section => ({ ...section, icon: section.key }))
+function sectionsOf({ extras, sources, pages }: WebsiteReportPdfData) {
+  if (!extras?.overview && !extras?.ads && !extras?.social) return SECTIONS.filter(section => section.key === "sources" ? sources.length : section.key === "pages" ? pages.length : true).map(section => ({ ...section, icon: section.key }))
   return [
     ...(extras.overview ? [{ key: "overview", label: "Overview", icon: "metrics" }] : []),
     { key: "website", label: "Website", icon: "pages" },
@@ -148,9 +150,9 @@ function Header({ report }: { report: WebsiteReportPdfData }) {
   </View>
 }
 
-function TrafficChart({ data, suffix = "" }: { data: Row[]; suffix?: string }) {
-  // Matches the on-screen chart: 688px wide, 224px tall, same margins and scale.
-  const width = 688, height = 224, top = 24, side = 16, axis = 194
+function TrafficChart({ data, suffix = "", height = 224, gap = 24 }: { data: Row[]; suffix?: string; height?: number; gap?: number }) {
+  // Matches the on-screen chart: 688px wide, 224px tall, same margins and scale. The Overview's is shorter, to fit its page.
+  const width = 688, top = 24, side = 16, axis = height - 30
   const max = Math.max(4, Math.ceil(Math.max(...data.map(r => r.value)) * 1.15))
   const last = data.length - 1
   const x = (i: number) => last > 0 ? side + i * (width - side * 2) / last : side
@@ -163,7 +165,7 @@ function TrafficChart({ data, suffix = "" }: { data: Row[]; suffix?: string }) {
   }
   const value = { fontSize: px(14), fontWeight: 600 as const, color: TEXT }
   const tick = { fontSize: px(13), fontWeight: 400 as const, color: MUTED }
-  return <View style={{ marginTop: px(24), width: px(width), height: px(height), position: "relative" }}>
+  return <View style={{ marginTop: px(gap), width: px(width), height: px(height), position: "relative" }}>
     <Svg width={px(width)} height={px(height)} viewBox={`0 0 ${width} ${height}`}>
       {[0, 0.25, 0.5, 0.75].map(f => { const gy = top + (axis - top) * f; return <Line key={f} x1={side} x2={width - side} y1={gy} y2={gy} stroke={BORDER} strokeWidth={1} strokeDasharray="4 4" /> })}
       <Line x1={side} x2={width - side} y1={axis} y2={axis} stroke={BORDER} strokeWidth={1} />
@@ -191,20 +193,18 @@ function VisitorsCard({ report }: { report: WebsiteReportPdfData }) {
         <Text style={styles.label}>Visitors</Text>
         <Text style={{ marginTop: px(4), fontSize: px(48), lineHeight: 1, fontWeight: 700, letterSpacing: px(-1.2) }}>{number(visitors)}</Text>
       </View>
-      <Text style={{ backgroundColor: MUTED_BG, borderRadius: px(6), paddingHorizontal: px(12), paddingVertical: px(6), fontSize: px(14), color: MUTED }}>{change(visitors, report.previous[0])}</Text>
+      {report.previous[0] ? <Text style={{ backgroundColor: MUTED_BG, borderRadius: px(6), paddingHorizontal: px(12), paddingVertical: px(6), fontSize: px(14), color: MUTED }}>{change(visitors, report.previous[0])}</Text> : null}
     </View>
     {report.daily.length ? <TrafficChart data={report.daily} />
       : <Text style={{ paddingVertical: px(48), textAlign: "center", fontSize: px(14), color: MUTED }}>No visitor data for this period.</Text>}
   </View>
 }
 
-function StatCard({ title, value, note, noteLink }: { title: string; value: number; note: string; noteLink?: string }) {
+function StatCard({ title, value, note }: { title: string; value: number; note: string }) {
   return <View style={[styles.card, { flex: 1, padding: px(20), marginBottom: 0 }]}>
     <Text style={styles.label}>{title}</Text>
     <Text style={{ marginTop: px(8), fontSize: px(36), lineHeight: 1, fontWeight: 700 }}>{number(value)}</Text>
-    {noteLink
-      ? <Link src={noteLink} style={{ marginTop: px(8), fontSize: px(14), fontWeight: 500, color: BLUE, textDecoration: "none" }}>{note}</Link>
-      : <Text style={{ marginTop: px(8), fontSize: px(14), color: MUTED }}>{note}</Text>}
+    <Text style={{ marginTop: px(8), fontSize: px(14), color: MUTED }}>{note}</Text>
   </View>
 }
 
@@ -245,19 +245,28 @@ function SectionHeading({ id, title, period }: { id: string; title: string; peri
   </View>
 }
 
+const TONES: Record<Mood, { color: string; backgroundColor: string }> = {
+  positive: { color: PRIMARY, backgroundColor: PRIMARY_TINT },
+  mixed: { color: TEXT, backgroundColor: MUTED_BG },
+  negative: { color: "#dc2626", backgroundColor: "#fce9e9" },
+}
+const RECOMMENDATION_ICONS: Record<RecommendationKind, string> = { website: "pages", ads: "ads", social: "sources", email: "mail", reviews: "star" }
+
 function OverviewCards({ overview }: { overview: ReportOverview }) {
   const boxPairs = overview.boxes.flatMap((_, i) => i % 2 ? [] : [overview.boxes.slice(i, i + 2)])
   return <>
-    <View style={[styles.card, { padding: px(24) }]} wrap={false}>
-      <Text style={styles.label}>How people feel about you</Text>
-      <Text style={{ marginTop: px(4), fontSize: px(36), lineHeight: 1.2, fontWeight: 700 }}>{overview.mood}</Text>
-      {overview.basis ? <Text style={{ fontSize: px(14), color: MUTED }}>{overview.basis}</Text> : null}
-      {overview.summary ? <Text style={{ marginTop: px(8), fontSize: px(16), lineHeight: 1.5 }}>{overview.summary}</Text> : null}
+    <View style={[styles.card, { paddingHorizontal: px(24), paddingVertical: px(16), marginBottom: px(12) }]} wrap={false}>
+      <View style={[styles.row, { alignItems: "center" }]}>
+        <Text style={{ fontSize: px(18), fontWeight: 600 }}>Summary</Text>
+        <Text style={[{ borderRadius: px(6), paddingHorizontal: px(10), paddingVertical: px(4), fontSize: px(14) }, TONES[overview.tone]]}>{overview.mood}</Text>
+      </View>
+      {overview.summary.map((paragraph, i) => <Text key={i} style={{ marginTop: px(8), fontSize: px(15), lineHeight: 1.45 }}>{paragraph}</Text>)}
+      {overview.basis ? <Text style={{ marginTop: px(8), fontSize: px(14), color: MUTED }}>{overview.basis}</Text> : null}
       {overview.bar.length ? <>
-        <View style={{ flexDirection: "row", gap: px(3), marginTop: px(16), height: px(18) }}>
+        <View style={{ flexDirection: "row", gap: px(3), marginTop: px(12), height: px(14) }}>
           {overview.bar.map(part => <View key={part.sentiment} style={{ flexGrow: part.size, flexBasis: 0, borderRadius: px(3), backgroundColor: SENTIMENT_COLORS[part.sentiment] }} />)}
         </View>
-        <View style={{ flexDirection: "row", gap: px(20), marginTop: px(10) }}>
+        <View style={{ flexDirection: "row", gap: px(20), marginTop: px(8) }}>
           {overview.bar.map(part => <View key={part.sentiment} style={{ flexDirection: "row", alignItems: "center", gap: px(6) }}>
             <View style={{ width: px(10), height: px(10), borderRadius: px(3), backgroundColor: SENTIMENT_COLORS[part.sentiment] }} />
             <Text style={{ fontSize: px(14) }}><Text style={{ fontWeight: 700 }}>{part.value}</Text> {part.label}</Text>
@@ -265,28 +274,36 @@ function OverviewCards({ overview }: { overview: ReportOverview }) {
         </View>
       </> : null}
     </View>
-    {overview.chart && overview.chart.points.length > 1 ? <View style={[styles.card, { padding: px(24) }]} wrap={false}>
+    {overview.chart && overview.chart.points.length > 1 ? <View style={[styles.card, { paddingHorizontal: px(24), paddingVertical: px(16), marginBottom: px(12) }]} wrap={false}>
       <View style={[styles.row, { alignItems: "flex-end" }]}>
         <Text style={{ fontSize: px(18), fontWeight: 600 }}>{overview.chart.title}</Text>
         <Text style={{ fontSize: px(14), color: MUTED }}>{overview.chart.note}</Text>
       </View>
-      <TrafficChart data={overview.chart.points} suffix={overview.chart.suffix} />
+      <TrafficChart data={overview.chart.points} suffix={overview.chart.suffix} height={128} gap={0} />
     </View> : null}
-    {boxPairs.map((pair, i) => <View key={i} wrap={false} style={{ flexDirection: "row", gap: px(12), marginBottom: px(16) }}>
+    {boxPairs.map((pair, i) => <View key={i} wrap={false} style={{ flexDirection: "row", gap: px(12), marginBottom: px(12) }}>
       {pair.map(box => {
         const most = Math.max(1, ...box.rows.map(row => row.size))
-        return <View key={box.title} style={[styles.card, { flex: 1, padding: px(20), marginBottom: 0 }]}>
+        return <View key={box.title} style={[styles.card, { flex: 1, paddingHorizontal: px(20), paddingVertical: px(14), marginBottom: 0 }]}>
           <Text style={{ fontSize: px(18), fontWeight: 600 }}>{box.title}</Text>
-          {box.rows.length ? box.rows.map(row => <View key={row.label} style={{ flexDirection: "row", alignItems: "center", gap: px(12), marginTop: px(12) }}>
+          {box.rows.map(row => <View key={row.label} style={{ flexDirection: "row", alignItems: "center", gap: px(12), marginTop: px(8) }}>
             <Text style={{ flex: 1, fontSize: px(14) }}>{row.label}</Text>
             <View style={{ width: px(90), height: px(8), borderRadius: px(4), backgroundColor: MUTED_BG }}>
               <View style={{ width: `${Math.max(4, row.size / most * 100)}%`, height: px(8), borderRadius: px(4), backgroundColor: SENTIMENT_COLORS[box.sentiment] }} />
             </View>
             <Text style={{ width: px(56), textAlign: "right", fontSize: px(14), fontWeight: 600 }}>{row.value}</Text>
-          </View>) : <Text style={{ marginTop: px(12), fontSize: px(14), color: MUTED }}>{box.none}</Text>}
+          </View>)}
         </View>
       })}
     </View>)}
+    {overview.recommendations.length ? <View style={[styles.card, { paddingHorizontal: px(24), paddingTop: px(16), paddingBottom: px(4), marginBottom: 0 }]} wrap={false}>
+      <Text style={{ fontSize: px(18), fontWeight: 600, marginBottom: px(10) }}>Recommendations</Text>
+      {overview.recommendations.map(item => <View key={item.kind} style={{ flexDirection: "row", alignItems: "center", gap: px(12), paddingVertical: px(9), borderTopWidth: 1, borderTopColor: BORDER }}>
+        <Icon name={RECOMMENDATION_ICONS[item.kind]} size={18} color={MUTED} />
+        <Text style={{ flex: 1, fontSize: px(15) }}>{item.text}</Text>
+        <Text style={{ maxWidth: "40%", textAlign: "right", fontSize: px(14), color: MUTED }}>{item.reason}</Text>
+      </View>)}
+    </View> : null}
   </>
 }
 
@@ -394,10 +411,10 @@ function WebsiteReportPdf({ report }: { report: WebsiteReportPdfData }) {
         <StatCard title="Page views" value={views} note={visitors ? `${(views / visitors).toFixed(1)} per visitor` : "No visitors"} />
         {events
           ? <StatCard title="Key events" value={events} note={change(events, report.previous[2])} />
-          : <StatCard title="Key events" value={events} note="Configure key events" noteLink="https://support.google.com/analytics/answer/13128484" />}
+          : null}
       </View>
-      <ListCard id="sources" title="Sources" unit="Sessions" rows={report.sources} bars />
-      <ListCard id="pages" title="Pages" unit="Views" rows={report.pages} mono />
+      {report.sources.length ? <ListCard id="sources" title="Sources" unit="Sessions" rows={report.sources} bars /> : null}
+      {report.pages.length ? <ListCard id="pages" title="Pages" unit="Views" rows={report.pages} mono /> : null}
   </>
   const footer = <>
       <View wrap={false} style={{ flexDirection: "row", alignItems: "center", gap: px(16), backgroundColor: PRIMARY_TINT, borderRadius: px(12), paddingHorizontal: px(16), paddingVertical: px(12), marginBottom: px(16) }}>
@@ -417,7 +434,7 @@ function WebsiteReportPdf({ report }: { report: WebsiteReportPdfData }) {
   </>
   // Each part starts on its own page and runs onto the next when it's long.
   return <Document title={report.title} author="VisualCNS">
-    {overview && <Page size="A4" style={styles.page}>
+    {overview && <Page size="A4" style={[styles.page, { paddingBottom: px(14) }]}>
       <Header report={report} />
       <SectionHeading id="overview" title="Overview" period={overview.period} />
       <OverviewCards overview={overview} />

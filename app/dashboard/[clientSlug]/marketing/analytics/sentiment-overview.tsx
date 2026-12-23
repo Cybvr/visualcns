@@ -6,6 +6,7 @@ import { LoaderCircle } from "lucide-react"
 import { toast } from "sonner"
 
 import { RefreshButton } from "@/components/company/analytics-header"
+import { useCompanyGaia } from "@/components/company/ngai-panel"
 import { PluginSetupCard } from "@/components/company/plugin-setup-card"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -19,7 +20,7 @@ import { sentimentView } from "@/lib/sentiment-view"
 import { platformLabel, type InboxItem, type InboxKind } from "@/lib/social"
 import { useSocialRequest } from "@/lib/social-client"
 
-import { SentimentVisual } from "./sentiment-visual"
+import { MoodLabel, SentimentVisual } from "./sentiment-visual"
 
 const NAMES: Record<Sentiment, string> = { positive: "Positive", neutral: "Neutral", negative: "Negative" }
 const FILLS: Record<Sentiment, string> = { positive: "bg-chart-1", neutral: "bg-muted-foreground/40", negative: "bg-destructive" }
@@ -105,8 +106,8 @@ function ReadingTrace() {
   }, [])
 
   return (
-    <section role="status" aria-label="Working out how people feel about you" className={cn(CARD, "min-h-60")}>
-      <h2 className="text-base font-semibold">How people feel about you</h2>
+    <section role="status" aria-label="Writing your summary" className={cn(CARD, "min-h-60")}>
+      <h2 className="text-lg font-semibold">Summary</h2>
       {!slow ? <Skeleton className="mt-3 h-8 w-48" /> : <Trace className="mt-3">
         {["Reading website visits", "Reading social numbers", "Reading Google Business", "Reading ad results", "Reading comments, messages and reviews"].map((step) => (
           <TraceLine key={step} status="running">
@@ -114,7 +115,7 @@ function ReadingTrace() {
             <TraceTitle>{step}</TraceTitle>
           </TraceLine>
         ))}
-        <TraceLine status="pending"><TraceIcon /><TraceTitle>Piecing it together</TraceTitle></TraceLine>
+        <TraceLine status="pending"><TraceIcon /><TraceTitle>Writing the summary</TraceTitle></TraceLine>
       </Trace>}
     </section>
   )
@@ -123,6 +124,7 @@ function ReadingTrace() {
 /** How people feel about the company, pieced together from its website, social, business and ad numbers and what people write. */
 export function SentimentOverview({ companyId, onConnect }: { companyId: string; onConnect: () => void }) {
   const request = useSocialRequest()
+  const gaia = useCompanyGaia()
   const [days, setDays] = useState("30")
   const key = `${companyId}:${days}`
   const [loaded, setLoaded] = useState<{ key: string; report: SentimentReport } | null>(null)
@@ -173,7 +175,7 @@ export function SentimentOverview({ companyId, onConnect }: { companyId: string;
         <section aria-labelledby="mood-title" className={CARD}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
-              <h2 id="mood-title" className="text-base font-semibold">How people feel about you</h2>
+              <div className="flex items-center gap-2.5"><h2 id="mood-title" className="text-lg font-semibold">Summary</h2>{view && <MoodLabel view={view} />}</div>
               {refreshing && <p role="status" className="text-sm text-muted-foreground">Reading everything again. This can take a minute.</p>}
             </div>
             <div className="flex items-center gap-2">
@@ -185,7 +187,7 @@ export function SentimentOverview({ companyId, onConnect }: { companyId: string;
             </div>
           </div>
           <div className="mt-4 space-y-4">
-            {view ? <SentimentVisual view={view} />
+            {view ? <SentimentVisual view={view} onPick={gaia ? ({ text, reason }) => gaia.startChat(`Help me do this: ${text}. ${reason}, over the last ${days} days.`) : undefined} />
               : <p role="status" className="text-sm text-muted-foreground">{report.hasData ? <>Couldn&apos;t read your numbers just now. <button type="button" className="underline" disabled={refreshing} onClick={() => void load(true)}>Try again</button></> : "Your connected accounts have no numbers yet."}</p>}
             {report.recent.length > 0 && (
               <div>

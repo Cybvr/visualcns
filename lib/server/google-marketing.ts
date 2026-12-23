@@ -320,7 +320,8 @@ export async function ga4WebsiteReport(companyId: string, period: ReportPeriod, 
   const response = await fetch(url, {
     method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, cache: "no-store",
     body: JSON.stringify({ requests: [
-      { dateRanges: [range, previousRange], metrics },
+      // Time on site goes last, so the others keep their places.
+      { dateRanges: [range, previousRange], metrics: [...metrics, { name: "averageSessionDuration" }] },
       { ...report(["date"], [{ name: "totalUsers" }]), limit: String(days), orderBys: [{ dimension: { dimensionName: "date" } }] },
       { ...report(["sessionDefaultChannelGroup"], [{ name: "sessions" }]), orderBys: [{ metric: { metricName: "sessions" }, desc: true }], limit: "5" },
       { ...report(["pagePath"], [{ name: "screenPageViews" }]), orderBys: [{ metric: { metricName: "screenPageViews" }, desc: true }], limit: "5" },

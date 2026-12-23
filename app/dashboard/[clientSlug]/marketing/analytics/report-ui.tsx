@@ -191,24 +191,25 @@ export function useAnalytics() {
   return { request, api, reportsHref, createReport, creating, updateReport, loadConnection }
 }
 
-export function ReportMetrics({ report, sectionId }: { report: Report; sectionId?: (section: "metrics" | "traffic" | "sources" | "pages") => string }) {
+/** `exported` leaves out what the company has no numbers for, since a report is read by others. */
+export function ReportMetrics({ report, sectionId, exported = false }: { report: Report; exported?: boolean; sectionId?: (section: "metrics" | "traffic" | "sources" | "pages") => string }) {
   return <>
-    <VisitorsCard report={report} id={sectionId?.("traffic")} />
-    <div id={sectionId?.("metrics")} className="grid grid-cols-2 gap-3">
+    <VisitorsCard report={report} id={sectionId?.("traffic")} exported={exported} />
+    <div id={sectionId?.("metrics")} className={cn("grid gap-3", (!exported || report.current[2] > 0) && "grid-cols-2")}>
       <div className="rounded-xl bg-card p-5 shadow-sm">
         <p className="text-base! text-muted-foreground">Page views</p>
         <div className="mt-2 text-4xl leading-none font-bold text-foreground tabular-nums">{number(report.current[1])}</div>
         <p className="mt-2 text-sm! text-muted-foreground">{report.current[0] ? `${(report.current[1] / report.current[0]).toFixed(1)} per visitor` : "No visitors"}</p>
       </div>
-      <div className="rounded-xl bg-card p-5 shadow-sm">
+      {(!exported || report.current[2] > 0) && <div className="rounded-xl bg-card p-5 shadow-sm">
         <p className="text-base! text-muted-foreground">Key events</p>
         <div className="mt-2 text-4xl leading-none font-bold text-foreground tabular-nums">{number(report.current[2])}</div>
         {report.current[2] ? <p className="mt-2 text-sm! text-muted-foreground"><Change now={report.current[2]} before={report.previous[2]} /></p>
           : <a href="https://support.google.com/analytics/answer/13128484" target="_blank" rel="noreferrer" className="mt-2 inline-block text-sm! font-medium" style={{ color: BLUE }}>Configure key events</a>}
-      </div>
+      </div>}
     </div>
-    <ListCard id={sectionId?.("sources")} title="Sources" unit="Sessions" rows={report.sources} bars />
-    <ListCard id={sectionId?.("pages")} title="Pages" unit="Views" rows={report.pages} mono />
+    {(!exported || report.sources.length > 0) && <ListCard id={sectionId?.("sources")} title="Sources" unit="Sessions" rows={report.sources} bars />}
+    {(!exported || report.pages.length > 0) && <ListCard id={sectionId?.("pages")} title="Pages" unit="Views" rows={report.pages} mono />}
   </>
 }
 
@@ -218,7 +219,7 @@ function Change({ now, before }: { now: number; before?: number }) {
   return <>{pct >= 0 ? "+" : ""}{pct.toFixed(0)}% vs previous period</>
 }
 
-function VisitorsCard({ report, id }: { report: Report; id?: string }) {
+function VisitorsCard({ report, id, exported }: { report: Report; id?: string; exported: boolean }) {
   const data = report.daily
   const last = data.length - 1
   const before = report.previous[0]
@@ -228,7 +229,7 @@ function VisitorsCard({ report, id }: { report: Report; id?: string }) {
         <p className="text-base! text-muted-foreground">Visitors</p>
         <div className="mt-1 text-5xl leading-none font-bold tracking-tight text-foreground tabular-nums">{number(report.current[0])}</div>
       </div>
-      <span className="rounded-md bg-muted px-3 py-1.5 text-sm text-muted-foreground"><Change now={report.current[0]} before={before} /></span>
+      {(!exported || before > 0) && <span className="rounded-md bg-muted px-3 py-1.5 text-sm text-muted-foreground"><Change now={report.current[0]} before={before} /></span>}
     </div>
     {data.length ? <div className="mt-6 h-56 w-full">
       <ResponsiveContainer width="100%" height="100%">

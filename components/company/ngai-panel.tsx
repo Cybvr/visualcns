@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { useOptionalAgent } from "@/components/agent/agent-context"
 import { Gaia, useHasCompanyGaia } from "@/components/agent/ngai"
@@ -26,11 +27,16 @@ export function CompanyGaiaPanel({ desktopOpen, onToggle }: { desktopOpen: boole
   const gaia = useCompanyGaia()
   const { company } = useCompanyPage()
   const router = useRouter()
+  // A page that hands Gaia work opens the panel, also when it was hidden.
+  const opened = Boolean(gaia?.open)
+  const show = useRef(() => {})
+  show.current = () => { if (!desktopOpen) onToggle() }
+  useEffect(() => { if (opened) show.current() }, [opened])
   if (!gaia) return null
   const close = () => gaia.setOpen(false)
 
   return (
-    <GaiaPanelFrame mobileOpen={gaia.open} desktopOpen={desktopOpen} onToggle={onToggle}>
+    <GaiaPanelFrame mobileOpen={gaia.open} desktopOpen={desktopOpen} onToggle={() => { gaia.setOpen(false); onToggle() }}>
       <Gaia
         scope={{ kind: "company" }}
         layout="panel"

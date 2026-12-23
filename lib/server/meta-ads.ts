@@ -38,11 +38,12 @@ const count = (value: unknown) => typeof value === "number" && Number.isFinite(v
 /**
  * One ad account's results for the last days, from Zernio's synced daily rows, added up in the account's main currency.
  * `days` counts the rows, so 0 means no ads ran. Throws when Zernio can't be read, so that is never taken for no ads.
+ * `before` moves the days back, for the period before.
  * Reach isn't added, since it only de-duplicates within a day.
  */
-export async function metaAdsNumbers(accountId: string, adAccountId: string, days = 30) {
+export async function metaAdsNumbers(accountId: string, adAccountId: string, days = 30, before = 0) {
   const day = (offset: number) => new Date(Date.now() - offset * 86_400_000).toISOString().slice(0, 10)
-  const result = await zernio("/ads/timeline", { query: { accountId, adAccountId, fromDate: day(days - 1), toDate: day(0) } })
+  const result = await zernio("/ads/timeline", { query: { accountId, adAccountId, fromDate: day(before + days - 1), toDate: day(before) } })
   const rows = rowsOf(result)
   if (!rows.length) return { currency: "", spend: 0, impressions: 0, clicks: 0, conversions: 0, days: 0, daily: [] as { date: string; spend: number }[] }
   // A day can have one row per currency; keep the one most rows use.
@@ -52,7 +53,7 @@ export async function metaAdsNumbers(accountId: string, adAccountId: string, day
   const spent = new Map<string, number>()
   for (const row of kept) spent.set(text(row.date).slice(0, 10), (spent.get(text(row.date).slice(0, 10)) ?? 0) + count(row.spend))
   // Every day in the range, so days with no ads show as gaps.
-  const daily = Array.from({ length: days }, (_, index) => day(days - 1 - index)).map((date) => ({ date, spend: spent.get(date) ?? 0 }))
+  const daily = Array.from({ length: days }, (_, index) => day(before + days - 1 - index)).map((date) => ({ date, spend: spent.get(date) ?? 0 }))
   const total = (key: string) => kept.reduce((sum, row) => sum + count(row[key] ?? (row.metrics as Record<string, unknown> | undefined)?.[key]), 0)
   return { currency, spend: total("spend"), impressions: total("impressions"), clicks: total("clicks"), conversions: total("conversions"), days: kept.length, daily }
 }
