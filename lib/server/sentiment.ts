@@ -287,7 +287,10 @@ async function websiteEvidence(companyId: string, days: SentimentDays) {
 async function adsEvidence(org: Record<string, unknown>, days: number) {
   if (!text(org.zernioProfileId) || !(await zernioKey())) return null
   const account = await metaAdsConnection(org)
-  return account ? metaAdsNumbers(account.id, days) : null
+  if (!account) return null
+  // The totals are enough here; the daily spend is for the chart on the Ads tab.
+  const { daily: _daily, ...numbers } = await metaAdsNumbers(account.id, days)
+  return numbers
 }
 
 /** How people feel about a company, pieced together from its website, social, business and ad numbers and what people wrote. */

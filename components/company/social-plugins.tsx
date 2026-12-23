@@ -9,6 +9,7 @@ import { toast } from "sonner"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { GoogleBusinessLogo } from "@/components/company/google-business-logo"
 import { ConnectButton, DisconnectDialog, PluginError, PluginLoading, PluginRow } from "@/components/company/plugin-row"
+import { PluginSetupCard } from "@/components/company/plugin-setup-card"
 import { SocialIcon } from "@/components/company/social-icon"
 import { Button } from "@/components/ui/button"
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
@@ -34,12 +35,8 @@ const RETURN_ERRORS: Record<string, string> = {
   error: "Couldn't connect that account. Try again.",
 }
 
-/** Connects the company's Google listing (Marketing > Business) and its social accounts (Marketing > Social). */
-export function SocialPlugins() {
-  const { company, sectionHref } = useCompanyPage()
-  const { info, error, loading, reload, request } = useSocialAccounts(company.id)
-  const [busy, setBusy] = useState(false)
-  const [removing, setRemoving] = useState<SocialAccount | null>(null)
+/** Says how a sign-in went, back on the page it started from. `pending` is set when they still have to pick a business. */
+export function useSocialReturn() {
   const pathname = usePathname() ?? "/"
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -62,20 +59,52 @@ export function SocialPlugins() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result])
 
+  return { pending, clearPending: () => clearParams("connection") }
+}
+
+/** Opens a platform's sign-in, which comes back to the page it was started from. */
+function useSocialConnect(companyId: string) {
+  const request = useSocialRequest()
+  const pathname = usePathname() ?? "/"
+  const [connecting, setConnecting] = useState(false)
+
   async function connect(platform: string) {
-    setBusy(true)
+    setConnecting(true)
     try {
-      const { url } = await request<{ url: string }>("connect", { method: "POST", body: { companyId: company.id, platform, returnTo: pathname } })
+      const { url } = await request<{ url: string }>("connect", { method: "POST", body: { companyId, platform, returnTo: pathname } })
       window.location.assign(url)
     } catch (caught) {
       toast.error(caught instanceof Error ? caught.message : "Couldn't start connecting.")
-      setBusy(false)
+      setConnecting(false)
     }
   }
 
+  return { connect, connecting }
+}
+
+/** On Analytics > Business: connects the Google listing right there. `pending` comes from useSocialReturn on the page. */
+export function GoogleBusinessSetup({ companyId, pending, onDone }: { companyId: string; pending: string; onDone: () => void }) {
+  const { connect, connecting } = useSocialConnect(companyId)
+  return (
+    <div className="space-y-4">
+      <PluginSetupCard plugin="googlebusiness" busy={connecting} onClick={() => void connect("google")} />
+      {pending && <ChooseLocation companyId={companyId} connection={pending} onDone={onDone} />}
+    </div>
+  )
+}
+
+/** Connects the company's Google listing (Marketing > Business) and its social accounts (Marketing > Social). */
+export function SocialPlugins() {
+  const { company, sectionHref } = useCompanyPage()
+  const { info, error, loading, reload, request } = useSocialAccounts(company.id)
+  const { pending, clearPending } = useSocialReturn()
+  const { connect, connecting } = useSocialConnect(company.id)
+  const [disconnecting, setDisconnecting] = useState(false)
+  const busy = connecting || disconnecting
+  const [removing, setRemoving] = useState<SocialAccount | null>(null)
   async function disconnect() {
     if (!removing) return
-    setBusy(true)
+    setDisconnecting(true)
     try {
       await request("accounts", { method: "DELETE", body: { companyId: company.id, accountId: removing.id } })
       toast.success(`${platformLabel(removing.platform)} disconnected.`)
@@ -84,7 +113,7 @@ export function SocialPlugins() {
     } catch (caught) {
       toast.error(caught instanceof Error ? caught.message : "Couldn't disconnect.")
     } finally {
-      setBusy(false)
+      setDisconnecting(false)
     }
   }
 
@@ -128,7 +157,7 @@ export function SocialPlugins() {
               <DropdownMenuItem variant="destructive" onSelect={() => setRemoving(account)}>Disconnect</DropdownMenuItem>
             </>}
           >
-            {google && first && pending && <ChooseLocation companyId={company.id} connection={pending} onDone={() => { clearParams("connection"); void reload() }} />}
+            {google && first && pending && <ChooseLocation companyId={company.id} connection={pending} onDone={() => { clearPending(); void reload() }} />}
           </PluginRow>
         )
       })}

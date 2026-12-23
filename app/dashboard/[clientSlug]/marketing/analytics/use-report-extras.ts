@@ -11,7 +11,7 @@ import { useSocialRequest } from "@/lib/social-client"
 
 type Account = { platform: string; available: boolean; followers?: number | null; followerChange?: number | null; reach?: number | null; views?: number | null; interactions?: number | null }
 type Post = { title: string; likes: number; comments: number; shares: number; saves: number }
-type Ads = { currency: string; spend: number; impressions: number; clicks: number; conversions: number; days: number }
+type Ads = { currency: string; spend: number; impressions: number; clicks: number; conversions: number; days: number; period: number }
 
 const number = (value: number) => new Intl.NumberFormat("en-US").format(value)
 
@@ -27,7 +27,7 @@ function socialFrom(numbers: { accounts: Account[]; posts: Post[] } | null, ads:
     const money = (value: number) => ads.currency
       ? new Intl.NumberFormat("en-US", { style: "currency", currency: ads.currency, currencyDisplay: "code", maximumFractionDigits: value < 10 ? 2 : 0 }).format(value).replace(/\s/g, " ")
       : number(Math.round(value))
-    cards.push({ title: "Meta Ads", stats: [
+    cards.push({ title: ads.period === 30 ? "Meta Ads" : `Meta Ads, last ${ads.period} days`, stats: [
       { label: "Spent", value: money(ads.spend) },
       { label: "Seen", value: number(ads.impressions) },
       { label: "Clicks", value: number(ads.clicks) },
@@ -69,7 +69,9 @@ export function useReportExtras(companyId: string, days: number, enabled: boolea
     const readAds = async () => {
       const response = await fetch(`/api/meta-ads?companyId=${id}&numbers=1`, { headers: { Authorization: `Bearer ${await user.getIdToken()}` } })
       if (!response.ok) throw new Error(`Meta Ads request failed (${response.status})`)
-      return (await response.json()).numbers as Ads | null
+      const { account, numbers } = await response.json() as { account: unknown; numbers: Ads | null }
+      if (account && !numbers) throw new Error("Meta Ads results could not be read")
+      return numbers
     }
     void Promise.all([
       attempt("Overview", request<SentimentReport>(`sentiment?companyId=${id}&days=${days}`)),

@@ -94,9 +94,6 @@ function ReplyRow({ item, sentiment, onLabel, onReply }: { item: InboxItem; sent
   )
 }
 
-/** Results already shown since the app was opened, so switching tabs doesn't wait again. */
-const shown = new Map<string, SentimentReport>()
-
 /** Stands in until the first reading arrives, so the page is never blank. Everything is read at once, so no line finishes early. */
 function ReadingTrace() {
   // A saved result arrives almost at once, so the list only shows when there is real reading to do.
@@ -128,13 +125,14 @@ export function SentimentOverview({ companyId, onConnect }: { companyId: string;
   const [days, setDays] = useState("30")
   const key = `${companyId}:${days}`
   const [loaded, setLoaded] = useState<{ key: string; report: SentimentReport } | null>(null)
-  const report = loaded?.key === key ? loaded.report : shown.get(key) ?? null
+  const report = loaded?.key === key ? loaded.report : null
   const [error, setError] = useState("")
   const [refreshing, setRefreshing] = useState(false)
   const version = useRef(0)
+  const hasReading = useRef(false)
+  hasReading.current = Boolean(report?.reading)
 
   const keep = useCallback((next: SentimentReport) => {
-    shown.set(key, next)
     setLoaded({ key, report: next })
   }, [key])
 
@@ -145,13 +143,13 @@ export function SentimentOverview({ companyId, onConnect }: { companyId: string;
     try {
       const result = await request<SentimentReport>(`sentiment?companyId=${encodeURIComponent(companyId)}&days=${days}${refresh ? "&refresh=1" : ""}`)
       if (current !== version.current) return
-      if (refresh && result.hasData && !result.reading && shown.get(key)?.reading) toast.error("Couldn't refresh just now. Please try again.")
+      if (refresh && result.hasData && !result.reading && hasReading.current) toast.error("Couldn't refresh just now. Please try again.")
       else keep(result)
     } catch (caught) {
       if (current !== version.current) return
       const message = caught instanceof Error ? caught.message : "Couldn't load this."
       if (refresh) toast.error(message)
-      else { shown.delete(key); setLoaded(null); setError(message) }
+      else { setLoaded(null); setError(message) }
     } finally {
       if (current === version.current) setRefreshing(false)
     }

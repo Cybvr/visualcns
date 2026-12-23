@@ -1,8 +1,10 @@
 "use client"
 
-import { useEffect, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
+import { toast } from "sonner"
 import { SectionHeader } from "@/components/dashboard/section-header"
 
+import { UpdatedRow } from "@/components/company/updated-row"
 import { SocialIcon } from "@/components/company/social-icon"
 import { platformLabel } from "@/lib/social"
 import { useSocialRequest } from "@/lib/social-client"
@@ -17,6 +19,8 @@ type AccountNumbers = {
   views?: number | null
   interactions?: number | null
 }
+
+type SocialNumbers = { accounts: AccountNumbers[]; posts: PostNumbers[]; updatedAt: number }
 
 type PostNumbers = { creativeId: string; title: string; publishedAt: string; likes: number; comments: number; shares: number; saves: number }
 
@@ -43,23 +47,34 @@ function Stat({ label, value, signed = false }: { label: string; value?: number 
  */
 export function SocialAnalytics({ companyId, empty, title = true, only }: { companyId: string; empty?: (connected: boolean) => ReactNode; title?: boolean; only?: "business" | "social" }) {
   const request = useSocialRequest()
-  const [data, setData] = useState<{ accounts: AccountNumbers[]; posts: PostNumbers[] } | null>(null)
+  const [data, setData] = useState<SocialNumbers | null>(null)
+  const [refreshing, setRefreshing] = useState(false)
   const [loaded, setLoaded] = useState(false)
 
-  useEffect(() => {
-    let active = true
-    request<{ accounts: AccountNumbers[]; posts: PostNumbers[] }>(`analytics?companyId=${encodeURIComponent(companyId)}`)
-      .then((result) => {
-        if (!active) return
-        const isListing = (account: AccountNumbers) => account.platform === "google"
-        setData(only === "business" ? { accounts: result.accounts.filter(isListing), posts: [] }
-          : only === "social" ? { accounts: result.accounts.filter((account) => !isListing(account)), posts: result.posts }
-          : result)
-      })
-      .catch(() => { if (active) setData(null) })
-      .finally(() => { if (active) setLoaded(true) })
-    return () => { active = false }
+  const version = useRef(0)
+
+  /** Opens the saved numbers. With `refresh`, they are read again; the old ones stay up until then. */
+  const load = useCallback(async (refresh = false) => {
+    const current = ++version.current
+    setRefreshing(refresh)
+    try {
+      const result = await request<SocialNumbers>(`analytics?companyId=${encodeURIComponent(companyId)}${refresh ? "&refresh=1" : ""}`)
+      if (current !== version.current) return
+      const isListing = (account: AccountNumbers) => account.platform === "google"
+      setData(only === "business" ? { ...result, accounts: result.accounts.filter(isListing), posts: [] }
+        : only === "social" ? { ...result, accounts: result.accounts.filter((account) => !isListing(account)) }
+        : result)
+    } catch {
+      if (current !== version.current) return
+      if (refresh) toast.error("Couldn't get the latest numbers. Please try again.")
+      else setData(null)
+    }
+    setLoaded(true); setRefreshing(false)
   }, [companyId, request, only])
+  useEffect(() => {
+    void load()
+    return () => { version.current += 1 }
+  }, [load])
 
   const connected = Boolean(data?.accounts.length)
   const accounts = (empty ? data?.accounts.filter((account) => account.available) : data?.accounts) ?? []
@@ -68,6 +83,7 @@ export function SocialAnalytics({ companyId, empty, title = true, only }: { comp
   return (
     <section aria-labelledby={title ? "social-analytics-title" : undefined} aria-label={title ? undefined : "Social"} className="mb-8">
       {title && <SectionHeader id="social-analytics-title" title="Social" className="py-2" />}
+      <UpdatedRow updatedAt={data.updatedAt} refreshing={refreshing} onRefresh={() => void load(true)} />
       <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {accounts.map((account) => (
           <div key={account.id} className="rounded-lg border border-border p-4">

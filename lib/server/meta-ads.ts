@@ -21,17 +21,29 @@ const count = (value: unknown) => typeof value === "number" && Number.isFinite(v
 
 /**
  * The last days' results from Zernio's synced daily rows, added up in the account's main currency.
+ * `days` counts the rows, so 0 means no ads ran. Throws when Zernio can't be read, so that is never taken for no ads.
  * Reach isn't added, since it only de-duplicates within a day.
  */
 export async function metaAdsNumbers(accountId: string, days = 30) {
   const day = (offset: number) => new Date(Date.now() - offset * 86_400_000).toISOString().slice(0, 10)
-  const result = await zernio("/ads/timeline", { query: { accountId, fromDate: day(days - 1), toDate: day(0) } }).catch(() => null)
+  const result = await zernio("/ads/timeline", { query: { accountId, fromDate: day(days - 1), toDate: day(0) } })
   const rows = rowsOf(result)
-  if (!rows.length) return { currency: "", spend: 0, impressions: 0, clicks: 0, conversions: 0, days: 0 }
+  if (!rows.length) return { currency: "", spend: 0, impressions: 0, clicks: 0, conversions: 0, days: 0, daily: [] as { date: string; spend: number }[] }
   // A day can have one row per currency; keep the one most rows use.
   const currencies = rows.map((row) => text(row.currency)).filter(Boolean)
   const currency = currencies.sort((a, b) => currencies.filter((c) => c === b).length - currencies.filter((c) => c === a).length)[0] || ""
   const kept = currency ? rows.filter((row) => text(row.currency) === currency) : rows
+  const spent = new Map<string, number>()
+  for (const row of kept) spent.set(text(row.date).slice(0, 10), (spent.get(text(row.date).slice(0, 10)) ?? 0) + count(row.spend))
+  // Every day in the range, so days with no ads show as gaps.
+  const daily = Array.from({ length: days }, (_, index) => day(days - 1 - index)).map((date) => ({ date, spend: spent.get(date) ?? 0 }))
   const total = (key: string) => kept.reduce((sum, row) => sum + count(row[key] ?? (row.metrics as Record<string, unknown> | undefined)?.[key]), 0)
-  return { currency, spend: total("spend"), impressions: total("impressions"), clicks: total("clicks"), conversions: total("conversions"), days: kept.length }
+  return { currency, spend: total("spend"), impressions: total("impressions"), clicks: total("clicks"), conversions: total("conversions"), days: kept.length, daily }
+}
+
+/** The last 30 days, or the last 90 when no ads ran in those. `period` says which. */
+export async function recentMetaAdsNumbers(accountId: string) {
+  const month = await metaAdsNumbers(accountId, 30)
+  if (month.days) return { ...month, period: 30 }
+  return { ...await metaAdsNumbers(accountId, 90), period: 90 }
 }

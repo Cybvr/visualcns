@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { CalendarDays, ChevronDown, ChevronRight, Ellipsis, Download, Link2, RefreshCw } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { MetaAdsSetup } from "@/components/company/meta-ads-plugin"
 import { PluginSetupCard } from "@/components/company/plugin-setup-card"
+import { GoogleBusinessSetup, useSocialReturn } from "@/components/company/social-plugins"
 import { SocialAnalytics } from "@/components/company/social-analytics"
 import { PageActions, PageActionsHeading } from "@/components/company/page-actions"
 import { Button } from "@/components/ui/button"
@@ -55,6 +56,11 @@ function WebsiteReportExport({ report, site }: { report: Report; site: string })
 export default function WebsiteAnalyticsPage() {
   const { company, sectionHref } = useCompanyPage()
   const router = useRouter()
+  const searchParams = useSearchParams()
+  // A sign-in started from a tab comes back to that tab.
+  const [tab, setTab] = useState(() => searchParams.get("metaads") ? "ads" : searchParams.get("social") || searchParams.get("connection") ? "business" : searchParams.get("google") ? "websites" : "overview")
+  const { pending, clearPending } = useSocialReturn()
+  const [listingVersion, setListingVersion] = useState(0)
   const reportId = useId()
   const sectionId = (key: string) => `${reportId}-${key}`
   const { user } = useAuth()
@@ -69,16 +75,17 @@ export default function WebsiteAnalyticsPage() {
   const { request, reportsHref, loadConnection } = useAnalytics()
   const requestVersion = useRef(0)
 
-  const load = useCallback(async () => {
+  /** Opens the saved report for the dates. With `refresh`, it is read from Google again. */
+  const load = useCallback(async (refresh = false) => {
     const version = ++requestVersion.current
     if (!user) { setLoading(false); return }
-    setLoading(true); setError(""); setReport(null)
+    setLoading(true); setError(""); if (!refresh) setReport(null)
     try {
       const ga = await loadConnection()
       if (version !== requestVersion.current) return
       setConnection(ga)
       if (ga.ready) {
-        const result = await request(`/api/google/website-analytics?companyId=${encodeURIComponent(company.id)}&start=${range.start}&end=${range.end}&aiReferrals=1`)
+        const result = await request(`/api/google/website-analytics?companyId=${encodeURIComponent(company.id)}&start=${range.start}&end=${range.end}&aiReferrals=1${refresh ? "&refresh=1" : ""}`)
         if (version === requestVersion.current) setReport(result)
       }
     } catch (err) {
@@ -95,7 +102,7 @@ export default function WebsiteAnalyticsPage() {
   return <div className="-mx-4 mt-4 sm:-mx-6 lg:-mx-8">
     <PageActions heading={<PageActionsHeading title="Analytics" />}>
       {connection?.ready && <>
-        <Button variant="ghost" className="md:hidden" onClick={() => void load()}><RefreshCw aria-hidden />Refresh data</Button>
+        <Button variant="ghost" className="md:hidden" onClick={() => void load(true)}><RefreshCw aria-hidden />Refresh data</Button>
         {canManage && <Button asChild variant="ghost" className="md:hidden"><Link href={sectionHref("plugins")}><Link2 aria-hidden /><span className="flex-1 text-left">Manage connection</span><ChevronRight aria-hidden /></Link></Button>}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -104,7 +111,7 @@ export default function WebsiteAnalyticsPage() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => void load()}><RefreshCw aria-hidden />Refresh data</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void load(true)}><RefreshCw aria-hidden />Refresh data</DropdownMenuItem>
             {canManage && <DropdownMenuItem asChild><Link href={sectionHref("plugins")}><Link2 aria-hidden />Manage connection</Link></DropdownMenuItem>}
           </DropdownMenuContent>
         </DropdownMenu>
@@ -112,18 +119,18 @@ export default function WebsiteAnalyticsPage() {
       <Button asChild variant="outline"><Link href={reportsHref()}>Reports</Link></Button>
       {connection?.ready && canManage && report && !loading && <WebsiteReportExport report={report} site={site} />}
     </PageActions>
-    <Tabs defaultValue="overview" className="gap-0">
+    <Tabs value={tab} onValueChange={setTab} className="gap-0">
       <div className="border-b px-4 sm:px-6 lg:px-8">
       <TabsList variant="line" aria-label="Analytics sections" className="mx-auto flex h-auto! w-full max-w-3xl justify-start gap-5 overflow-x-auto p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>button]:h-10 [&>button]:flex-none [&>button]:px-0 [&>button]:after:bottom-0!">
         <TabsTrigger value="overview">Overview</TabsTrigger>
         <TabsTrigger value="websites">Websites</TabsTrigger>
-        <TabsTrigger value="social">Social</TabsTrigger>
+        <TabsTrigger value="ads">Ads</TabsTrigger>
         <TabsTrigger value="business">Business</TabsTrigger>
       </TabsList>
       </div>
       <div className="min-h-[60vh] px-4 pt-5 pb-10 sm:px-6 lg:px-8">
       <div className="mx-auto w-full max-w-3xl">
-      <TabsContent value="overview">
+      <TabsContent value="overview" forceMount className="data-[state=inactive]:hidden">
         <SentimentOverview companyId={company.id} onConnect={() => router.push(sectionHref("plugins"))} />
       </TabsContent>
       <TabsContent value="websites" className="space-y-4">
@@ -149,15 +156,16 @@ export default function WebsiteAnalyticsPage() {
 
         <RangeSheet open={rangeOpen} onOpenChange={setRangeOpen} value={range} onApply={(r) => { setRange(r); setRangeOpen(false) }} />
       </TabsContent>
-      <TabsContent value="social" className="space-y-3">
-        {/* The company's social numbers; until an account is connected, a card that leads to Plugins. */}
+      <TabsContent value="ads" forceMount className="space-y-3 data-[state=inactive]:hidden">
         {/* Meta Ads first, then the numbers of the accounts the company posts from, when there are any. */}
-        <MetaAdsSetup onConnect={() => router.push(sectionHref("plugins"))} />
+        <MetaAdsSetup />
         <SocialAnalytics companyId={company.id} only="social" title={false} empty={() => null} />
       </TabsContent>
-      <TabsContent value="business" className="space-y-3">
-        {/* The Google listing's numbers; until it's connected, a card that leads to Plugins. */}
-        <SocialAnalytics companyId={company.id} only="business" title={false} empty={(connected) => <PluginSetupCard plugin="googlebusiness" title={connected ? "Google Business connected" : undefined} description={connected ? "Numbers show here once Google has them" : undefined} onClick={() => router.push(sectionHref("plugins"))} />} />
+      <TabsContent value="business" forceMount className="space-y-3 data-[state=inactive]:hidden">
+        {/* The Google listing's numbers; until it's connected, a card that connects it right here. */}
+        <SocialAnalytics key={listingVersion} companyId={company.id} only="business" title={false} empty={(connected) => connected
+          ? <PluginSetupCard plugin="googlebusiness" title="Google Business connected" description="Numbers show here once Google has them" onClick={() => router.push(sectionHref("plugins"))} />
+          : <GoogleBusinessSetup companyId={company.id} pending={pending} onDone={() => { clearPending(); setListingVersion((version) => version + 1) }} />} />
       </TabsContent>
       </div>
       </div>
