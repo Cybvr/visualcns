@@ -1,7 +1,8 @@
 import path from "node:path"
 import { Circle, Document, Font, Line, Link, Page, Path, Rect, StyleSheet, Svg, Text, View, renderToBuffer } from "@react-pdf/renderer"
 
-import { POST_COLUMNS, SENTIMENT_COLORS, type ReportExtras, type ReportOverview, type ReportSocial } from "@/lib/report-extras"
+import { POST_COLUMNS, type ReportExtras, type ReportOverview, type ReportSocial } from "@/lib/report-extras"
+import { SENTIMENT_COLORS } from "@/lib/sentiment-view"
 
 type Row = { label: string; value: number }
 export type WebsiteReportPdfData = {
@@ -145,7 +146,7 @@ function Header({ report }: { report: WebsiteReportPdfData }) {
   </View>
 }
 
-function TrafficChart({ data }: { data: Row[] }) {
+function TrafficChart({ data, suffix = "" }: { data: Row[]; suffix?: string }) {
   // Matches the on-screen chart: 688px wide, 224px tall, same margins and scale.
   const width = 688, height = 224, top = 24, side = 16, axis = 194
   const max = Math.max(4, Math.ceil(Math.max(...data.map(r => r.value)) * 1.15))
@@ -171,10 +172,10 @@ function TrafficChart({ data }: { data: Row[] }) {
     </Svg>
     {last > 0
       ? <>
-        {label(x(0) + 12, y(data[0].value) + 24, number(data[0].value), false, value)}
-        {label(x(last) - 6, y(data[last].value) - 14, number(data[last].value), true, value)}
+        {label(x(0) + 12, y(data[0].value) + 24, number(data[0].value) + suffix, false, value)}
+        {label(x(last) - 6, y(data[last].value) - 14, number(data[last].value) + suffix, true, value)}
       </>
-      : label(x(0) - 6, y(data[0].value) - 14, number(data[0].value), false, value)}
+      : label(x(0) - 6, y(data[0].value) - 14, number(data[0].value) + suffix, false, value)}
     {label(x(0), axis + 22, shortDate(data[0].label), false, tick)}
     {last > 0 && label(x(last), axis + 22, shortDate(data[last].label), true, tick)}
   </View>
@@ -243,24 +244,47 @@ function SectionHeading({ id, title, period }: { id: string; title: string; peri
 }
 
 function OverviewCards({ overview }: { overview: ReportOverview }) {
+  const boxPairs = overview.boxes.flatMap((_, i) => i % 2 ? [] : [overview.boxes.slice(i, i + 2)])
   return <>
     <View style={[styles.card, { padding: px(24) }]} wrap={false}>
-      <View style={[styles.row, { alignItems: "flex-start" }]}>
-        <Text style={styles.label}>How people feel about you</Text>
-        {overview.score ? <Text style={{ backgroundColor: MUTED_BG, borderRadius: px(6), paddingHorizontal: px(12), paddingVertical: px(6), fontSize: px(14), color: MUTED }}>Score {overview.score}</Text> : null}
-      </View>
+      <Text style={styles.label}>How people feel about you</Text>
       <Text style={{ marginTop: px(4), fontSize: px(36), lineHeight: 1.2, fontWeight: 700 }}>{overview.mood}</Text>
-      <Text style={{ marginTop: px(8), fontSize: px(16), lineHeight: 1.5 }}>{overview.summary}</Text>
-    </View>
-    {overview.signals.length ? <View style={[styles.card, { padding: px(24) }]}>
-      {overview.signals.map((signal, i) => <View key={i} wrap={false} style={{ flexDirection: "row", gap: px(12), paddingTop: i ? px(14) : 0, paddingBottom: i < overview.signals.length - 1 ? px(14) : 0, borderTopWidth: i ? 1 : 0, borderTopColor: BORDER }}>
-        <View style={{ width: px(10), height: px(10), borderRadius: px(3), marginTop: px(7), backgroundColor: SENTIMENT_COLORS[signal.sentiment] }} />
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: px(16), lineHeight: 1.5 }}>{signal.text}</Text>
-          <Text style={{ fontSize: px(14), color: MUTED }}>{signal.source}</Text>
+      {overview.basis ? <Text style={{ fontSize: px(14), color: MUTED }}>{overview.basis}</Text> : null}
+      {overview.summary ? <Text style={{ marginTop: px(8), fontSize: px(16), lineHeight: 1.5 }}>{overview.summary}</Text> : null}
+      {overview.bar.length ? <>
+        <View style={{ flexDirection: "row", gap: px(3), marginTop: px(16), height: px(18) }}>
+          {overview.bar.map(part => <View key={part.sentiment} style={{ flexGrow: part.size, flexBasis: 0, borderRadius: px(3), backgroundColor: SENTIMENT_COLORS[part.sentiment] }} />)}
         </View>
-      </View>)}
+        <View style={{ flexDirection: "row", gap: px(20), marginTop: px(10) }}>
+          {overview.bar.map(part => <View key={part.sentiment} style={{ flexDirection: "row", alignItems: "center", gap: px(6) }}>
+            <View style={{ width: px(10), height: px(10), borderRadius: px(3), backgroundColor: SENTIMENT_COLORS[part.sentiment] }} />
+            <Text style={{ fontSize: px(14) }}><Text style={{ fontWeight: 700 }}>{part.value}</Text> {part.label}</Text>
+          </View>)}
+        </View>
+      </> : null}
+    </View>
+    {overview.chart && overview.chart.points.length > 1 ? <View style={[styles.card, { padding: px(24) }]} wrap={false}>
+      <View style={[styles.row, { alignItems: "flex-end" }]}>
+        <Text style={{ fontSize: px(18), fontWeight: 600 }}>{overview.chart.title}</Text>
+        <Text style={{ fontSize: px(14), color: MUTED }}>{overview.chart.note}</Text>
+      </View>
+      <TrafficChart data={overview.chart.points} suffix={overview.chart.suffix} />
     </View> : null}
+    {boxPairs.map((pair, i) => <View key={i} wrap={false} style={{ flexDirection: "row", gap: px(12), marginBottom: px(16) }}>
+      {pair.map(box => {
+        const most = Math.max(1, ...box.rows.map(row => row.size))
+        return <View key={box.title} style={[styles.card, { flex: 1, padding: px(20), marginBottom: 0 }]}>
+          <Text style={{ fontSize: px(18), fontWeight: 600 }}>{box.title}</Text>
+          {box.rows.length ? box.rows.map(row => <View key={row.label} style={{ flexDirection: "row", alignItems: "center", gap: px(12), marginTop: px(12) }}>
+            <Text style={{ flex: 1, fontSize: px(14) }}>{row.label}</Text>
+            <View style={{ width: px(90), height: px(8), borderRadius: px(4), backgroundColor: MUTED_BG }}>
+              <View style={{ width: `${Math.max(4, row.size / most * 100)}%`, height: px(8), borderRadius: px(4), backgroundColor: SENTIMENT_COLORS[box.sentiment] }} />
+            </View>
+            <Text style={{ width: px(56), textAlign: "right", fontSize: px(14), fontWeight: 600 }}>{row.value}</Text>
+          </View>) : <Text style={{ marginTop: px(12), fontSize: px(14), color: MUTED }}>{box.none}</Text>}
+        </View>
+      })}
+    </View>)}
   </>
 }
 

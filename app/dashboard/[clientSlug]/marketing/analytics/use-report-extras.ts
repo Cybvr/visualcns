@@ -4,7 +4,8 @@ import { useEffect, useState } from "react"
 
 import { useAuth } from "@/components/auth-provider"
 import type { ReportExtras, ReportOverview, ReportSocial } from "@/lib/report-extras"
-import { countTotal, MIN_SENTIMENT_ITEMS, MOODS, sentimentScore, SIGNAL_SOURCES, type SentimentReport } from "@/lib/sentiment"
+import type { SentimentReport } from "@/lib/sentiment"
+import { sentimentView } from "@/lib/sentiment-view"
 import { platformLabel } from "@/lib/social"
 import { useSocialRequest } from "@/lib/social-client"
 
@@ -15,15 +16,8 @@ type Ads = { currency: string; spend: number; impressions: number; clicks: numbe
 const number = (value: number) => new Intl.NumberFormat("en-US").format(value)
 
 function overviewFrom(report: SentimentReport, days: number): ReportOverview | null {
-  if (!report.reading) return null
-  const score = sentimentScore(report.counts)
-  return {
-    period: `Last ${days} days`,
-    mood: MOODS[report.reading.mood],
-    summary: report.reading.summary,
-    score: countTotal(report.counts) >= MIN_SENTIMENT_ITEMS ? `${score > 0 ? "+" : score < 0 ? "−" : ""}${Math.abs(score)}` : "",
-    signals: report.reading.signals.map(({ sentiment, text, source }) => ({ sentiment, text, source: SIGNAL_SOURCES[source] })),
-  }
+  const view = sentimentView(report)
+  return view && { ...view, period: `${days} days to ${new Date(report.updatedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` }
 }
 
 function socialFrom(numbers: { accounts: Account[]; posts: Post[] } | null, ads: Ads | null): ReportSocial | null {

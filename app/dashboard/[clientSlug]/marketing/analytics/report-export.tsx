@@ -11,8 +11,9 @@ import { useCompanyPage } from "@/components/company/company-page-context"
 import { companySettingsPath } from "@/components/company/settings-sidebar"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { POST_COLUMNS, SENTIMENT_COLORS, type ReportExtras, type ReportOverview, type ReportSocial } from "@/lib/report-extras"
+import { POST_COLUMNS, type ReportExtras, type ReportSocial } from "@/lib/report-extras"
 import { number, rangeText, ReportMetrics, type Report } from "./report-ui"
+import { SentimentVisual } from "./sentiment-visual"
 
 export const DEFAULT_REPORT_TITLE = "Marketing Report"
 
@@ -147,30 +148,6 @@ function PartHeading({ id, title, period }: { id: string; title: string; period:
   )
 }
 
-function OverviewPart({ overview }: { overview: ReportOverview }) {
-  return <>
-    <section className="rounded-xl bg-card p-6 shadow-sm">
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-base! text-muted-foreground">How people feel about you</p>
-        {overview.score && <span className="rounded-md bg-muted px-3 py-1.5 text-sm text-muted-foreground">Score {overview.score}</span>}
-      </div>
-      <p className="mt-1 text-4xl! font-bold text-foreground">{overview.mood}</p>
-      <p className="mt-2 text-base! text-foreground">{overview.summary}</p>
-    </section>
-    {overview.signals.length > 0 && <ul className="divide-y rounded-xl bg-card px-6 py-2.5 shadow-sm">
-      {overview.signals.map((signal, index) => (
-        <li key={index} className="flex gap-3 py-3.5">
-          <span aria-hidden="true" className="mt-2 size-2.5 shrink-0 rounded-[3px]" style={{ background: SENTIMENT_COLORS[signal.sentiment] }} />
-          <div className="min-w-0">
-            <p className="text-base! text-foreground">{signal.text}</p>
-            <p className="text-sm! text-muted-foreground">{signal.source}</p>
-          </div>
-        </li>
-      ))}
-    </ul>}
-  </>
-}
-
 function SocialPart({ social }: { social: ReportSocial }) {
   return <>
     {social.cards.length > 0 && <div className="grid grid-cols-2 gap-3">
@@ -242,7 +219,10 @@ export function ReportExportPreview({ open, onOpenChange, report, title, site, e
           </header>
           {extras?.overview && <>
             <PartHeading id={sectionId("overview")} title="Overview" period={extras.overview.period} />
-            <OverviewPart overview={extras.overview} />
+            <section className="rounded-xl bg-card p-6 shadow-sm">
+              <p className="mb-1 text-sm! text-muted-foreground">How people feel about you</p>
+              <SentimentVisual view={extras.overview} />
+            </section>
           </>}
           {(extras?.overview || extras?.social) && <PartHeading id={sectionId("website")} title="Website" period={period} />}
           <ReportMetrics report={report} sectionId={sectionId} />

@@ -121,7 +121,7 @@ export default function WebsiteAnalyticsPage() {
         <TabsTrigger value="business">Business</TabsTrigger>
       </TabsList>
       </div>
-      <div className="min-h-[60vh] bg-page px-4 pt-5 pb-10 sm:px-6 lg:px-8">
+      <div className="min-h-[60vh] px-4 pt-5 pb-10 sm:px-6 lg:px-8">
       <div className="mx-auto w-full max-w-3xl">
       <TabsContent value="overview">
         <SentimentOverview companyId={company.id} onConnect={() => router.push(sectionHref("plugins"))} />

@@ -44,6 +44,8 @@ export interface SentimentReading {
 
 /** What GET /api/social/sentiment returns. */
 export interface SentimentReport {
+  /** When everything was last read, in milliseconds. */
+  updatedAt: number
   /** The company has website analytics, a social account, a Google listing or Meta ads connected. */
   connected: boolean
   /** There was something to read. When true and `reading` is null, the AI couldn't be reached. */
@@ -56,6 +58,13 @@ export interface SentimentReport {
   likes: TopicCount[]
   dislikes: TopicCount[]
   replies: { item: InboxItem; sentiment: Sentiment }[]
+  /** The newest things people wrote. */
+  recent: { kind: InboxKind; sentiment: Sentiment; text: string }[]
+  /** Share of comments that were positive, in even steps across the period. Steps with none are left out. */
+  positiveTrend: { label: string; value: number }[]
+  visitors: { total: number; daily: { label: string; value: number }[] } | null
+  /** Numbers that can be compared with the period before. */
+  movers: { label: string; now: number; before: number }[]
   /** Items the AI hasn't sorted yet, left out of the numbers. */
   unsorted: number
   /** Some places couldn't be reached, so newer items may be missing. */

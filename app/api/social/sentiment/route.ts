@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 
-import { buildSentimentReport, correctSentiment } from "@/lib/server/sentiment"
+import { buildSentimentReport, correctSentiment, readSavedReport } from "@/lib/server/sentiment"
 import { authorizeSocial, socialFailure } from "@/lib/server/social-api"
 import { SENTIMENT_DAYS, SENTIMENTS, type Sentiment, type SentimentDays } from "@/lib/sentiment"
 import type { InboxItem } from "@/lib/social"
@@ -11,7 +11,8 @@ export const maxDuration = 120
 
 /**
  * How people feel about a company.
- * - GET ?companyId=&days=7|30|90              the overall reading and the numbers, sorting anything new first
+ * - GET ?companyId=&days=7|30|90              the saved result, or a new one when there is none yet
+ * - GET ?companyId=&days=&refresh=1           reads everything again and saves it
  * - PATCH { companyId, item, sentiment }      corrects one label
  */
 
@@ -26,7 +27,8 @@ export async function GET(request: NextRequest) {
     const days = Number(request.nextUrl.searchParams.get("days") || 30)
     const { db, org, role } = await authorizeSocial(request, companyId)
     if (!SENTIMENT_DAYS.includes(days as SentimentDays)) return NextResponse.json({ error: "Pick 7, 30 or 90 days." }, { status: 400 })
-    return NextResponse.json(await buildSentimentReport(db, companyId, org, role, days as SentimentDays))
+    const saved = request.nextUrl.searchParams.get("refresh") === "1" ? null : await readSavedReport(db, companyId, days as SentimentDays)
+    return NextResponse.json(saved ?? await buildSentimentReport(db, companyId, org, role, days as SentimentDays))
   } catch (error) {
     return failure(error)
   }

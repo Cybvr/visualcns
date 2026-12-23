@@ -1,17 +1,10 @@
-import type { Sentiment } from "@/lib/sentiment"
+import type { SentimentView } from "@/lib/sentiment-view"
 
 /**
  * The Overview and Social parts of an exported report, already worded for display,
  * so the preview and the PDF show exactly the same thing. Shared by the browser and the server.
  */
-export interface ReportOverview {
-  period: string
-  mood: string
-  summary: string
-  /** Empty when there were too few comments and reviews for a score. */
-  score: string
-  signals: { sentiment: Sentiment; text: string; source: string }[]
-}
+export type ReportOverview = SentimentView & { period: string }
 
 export interface ReportSocial {
   period: string
@@ -26,5 +19,3 @@ export interface ReportExtras {
 }
 
 export const POST_COLUMNS = ["Likes", "Comments", "Shares", "Saves"] as const
-
-export const SENTIMENT_COLORS: Record<Sentiment, string> = { positive: "#3f51f5", neutral: "#a3a3a3", negative: "#dc2626" }
