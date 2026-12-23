@@ -116,8 +116,8 @@ const REPORT_SECTIONS = [
 ] as const
 
 export function ReportSectionLinks({ sectionId }: { sectionId: (key: string) => string }) {
+  // One row; on phones it scrolls sideways instead of wrapping.
   return (
-    {/* One row; on phones it scrolls sideways instead of wrapping. */}
     <nav aria-label="Report sections" className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:px-0">
       {REPORT_SECTIONS.map(({ key, label, icon: Icon }) => (
         <Button key={key} type="button" size="sm" variant="ghost" className="h-8 shrink-0 gap-1.5 px-2" onClick={() => document.getElementById(sectionId(key))?.scrollIntoView({ block: "start" })}>
