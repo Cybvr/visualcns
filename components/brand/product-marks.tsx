@@ -81,6 +81,17 @@ export function ProjectsMark(props: MarkProps) {
   )
 }
 
+/** Library: books standing on a shelf, one leaning. */
+export function LibraryMark(props: MarkProps) {
+  return (
+    <Mark {...props}>
+      <rect x="12" y="16" width="20" height="70" rx="5" fill="#ff4f9a" style={blend} />
+      <rect x="28" y="24" width="20" height="62" rx="5" fill="#ffb21a" style={blend} />
+      <rect x="52" y="20" width="20" height="68" rx="5" transform="rotate(-16 62 54)" fill="#1f6bff" style={blend} />
+    </Mark>
+  )
+}
+
 export function CampaignsMark(props: MarkProps) {
   return (
     <Mark {...props}>
