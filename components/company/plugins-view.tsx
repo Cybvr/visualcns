@@ -6,6 +6,7 @@ import { useCompanyPage } from "@/components/company/company-page-context"
 import { GmailPlugin } from "@/components/company/gmail-plugin"
 import { GoogleWebsitePlugin } from "@/components/company/google-website-plugin"
 import { GoogleWorkspacePlugin } from "@/components/company/google-workspace-plugin"
+import { MetaAdsPlugin } from "@/components/company/meta-ads-plugin"
 import { PLUGIN_SLOTS, PluginSlotsContext } from "@/components/company/plugin-row"
 import { SocialPlugins } from "@/components/company/social-plugins"
 
@@ -48,6 +49,7 @@ export function PluginsView() {
           <GoogleWorkspacePlugin key={`${company.id}:drive`} service="drive" />
           <GoogleWorkspacePlugin key={`${company.id}:calendar`} service="calendar" />
           <SocialPlugins />
+          <MetaAdsPlugin />
         </>}
       </PluginSlotsContext.Provider>
     </div>
