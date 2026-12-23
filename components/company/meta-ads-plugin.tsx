@@ -129,22 +129,56 @@ export function MetaAdsPlugin() {
   )
 }
 
-/** On Analytics > Social: a card that leads to Plugins while Meta Ads is set up but not connected. */
+type Numbers = { currency: string; spend: number; impressions: number; clicks: number; conversions: number; days: number }
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="text-lg font-semibold tabular-nums">{value}</p>
+    </div>
+  )
+}
+
+/**
+ * On Analytics > Social: the last 30 days of Meta ads once connected, or the plugin card
+ * that leads to Plugins while it's set up but not connected.
+ */
 export function MetaAdsSetup({ onConnect }: { onConnect: () => void }) {
   const { company } = useCompanyPage()
   const { user } = useAuth()
-  const [show, setShow] = useState(false)
+  const [data, setData] = useState<(Status & { numbers: Numbers | null }) | null>(null)
 
   useEffect(() => {
     if (!user) return
     let active = true
     void (async () => {
-      const response = await fetch(`/api/meta-ads?companyId=${encodeURIComponent(company.id)}`, { headers: { Authorization: `Bearer ${await user.getIdToken()}` } }).catch(() => null)
-      const data = response?.ok ? await response.json().catch(() => null) as Status | null : null
-      if (active) setShow(Boolean(data?.configured && !data.account && data.canManage))
+      const response = await fetch(`/api/meta-ads?companyId=${encodeURIComponent(company.id)}&numbers=1`, { headers: { Authorization: `Bearer ${await user.getIdToken()}` } }).catch(() => null)
+      const result = response?.ok ? await response.json().catch(() => null) : null
+      if (active) setData(result)
     })()
     return () => { active = false }
   }, [company.id, user])
 
-  return show ? <PluginSetupCard plugin="metaads" onClick={onConnect} /> : null
+  if (!data?.configured) return null
+  if (!data.account) return data.canManage ? <PluginSetupCard plugin="metaads" onClick={onConnect} /> : null
+  const numbers = data.numbers
+  if (!numbers?.days) return <PluginSetupCard plugin="metaads" title="Meta Ads connected" description="Ad results show here once your ads run" onClick={onConnect} />
+
+  const whole = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 })
+  const money = (value: number) => numbers.currency
+    ? new Intl.NumberFormat(undefined, { style: "currency", currency: numbers.currency, maximumFractionDigits: value < 10 ? 2 : 0 }).format(value)
+    : whole.format(value)
+  return (
+    <div className="rounded-lg border border-border p-4">
+      <p className="flex items-center gap-2 text-sm font-medium"><SiMeta className="size-4 text-[#0866FF]" aria-hidden="true" />Meta Ads · last 30 days</p>
+      <div className="mt-3 grid grid-cols-2 gap-3">
+        <Stat label="Spent" value={money(numbers.spend)} />
+        <Stat label="Seen" value={whole.format(numbers.impressions)} />
+        <Stat label="Clicks" value={whole.format(numbers.clicks)} />
+        <Stat label="Cost per click" value={numbers.clicks ? money(numbers.spend / numbers.clicks) : "—"} />
+        <Stat label="Results" value={whole.format(numbers.conversions)} />
+      </div>
+    </div>
+  )
 }

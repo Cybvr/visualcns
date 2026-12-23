@@ -136,8 +136,9 @@ export default function WebsiteAnalyticsPage() {
       </TabsContent>
       <TabsContent value="social" className="space-y-3">
         {/* The company's social numbers; until an account is connected, a card that leads to Plugins. */}
-        <SocialAnalytics companyId={company.id} only="social" title={false} empty={(connected) => <PluginSetupCard plugin="social" title={connected ? "Social accounts connected" : undefined} description={connected ? "Numbers show here once they come in" : undefined} onClick={() => router.push(sectionHref("plugins"))} />} />
+        {/* Ads first: Meta Ads numbers once connected. Then the accounts the company posts from. */}
         <MetaAdsSetup onConnect={() => router.push(sectionHref("plugins"))} />
+        <SocialAnalytics companyId={company.id} only="social" title={false} empty={(connected) => <PluginSetupCard plugin="social" title={connected ? "Social accounts connected" : undefined} description={connected ? "Numbers show here once they come in" : "Link the Instagram, Facebook or LinkedIn accounts you post from"} onClick={() => router.push(sectionHref("plugins"))} />} />
       </TabsContent>
       <TabsContent value="business" className="space-y-3">
         {/* The Google listing's numbers; until it's connected, a card that leads to Plugins. */}
