@@ -79,7 +79,7 @@ export function PostCard({ post, noun = "post", icon: Icon = ImageIcon, actionLa
   }
 
   // The same rounded thumbnail as the phone lists (Competitors, Leads), so every list matches.
-  const mediaClass = "relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-muted text-muted-foreground ring-1 ring-border/60"
+  const mediaClass = "relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground ring-1 ring-border/60"
   const media = (
     <>
       {!post.mediaUrl ? (

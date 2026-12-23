@@ -147,7 +147,8 @@ export function CollectionView<T>({
   const [savedView, setSavedView] = useViewMode(viewKey, initialView)
   // Phones in list view get one row per item: thumbnail, title and details, and a menu.
   const phone = useIsMobile()
-  const view = fixedView ?? savedView
+  // Phones always get the list: no grid, and no switch between them.
+  const view = fixedView ?? (phone ? "list" : savedView)
   // Every list sorts. Pages that pass no sorts get Name, plus Date when rows have one.
   const builtInSorts: SortOption<T>[] = [
     ...(date ? [{ value: "date", label: "Date", get: (item: T) => { const value = date(item); return value instanceof Date ? value.getTime() : typeof value === "number" ? value : typeof value === "string" ? Date.parse(value) || value : undefined }, ascLabel: "Oldest", descLabel: "Newest" }] : []),
@@ -210,10 +211,10 @@ export function CollectionView<T>({
         <TableFilterBar
           {...bar}
           placeholder={searchPlaceholder}
-          controls={(filters || !fixedView) && (
+          controls={(filters || (!fixedView && !phone)) && (
             <>
               {filters}
-              {!fixedView && <ViewToggle view={view} onChange={setSavedView} />}
+              {!fixedView && !phone && <ViewToggle view={view} onChange={setSavedView} />}
             </>
           )}
           actions={actions}

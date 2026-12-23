@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { BadgeDollarSign, FileText, Image as ImageIcon, LibraryBig, Loader2, Mail, Share2, type LucideIcon } from "lucide-react"
+import { BadgeDollarSign, FileText, Image as ImageIcon, LibraryBig, Mail, Share2, type LucideIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { useOptionalAgent } from "@/components/agent/agent-context"
 import { useCompanyPage, useSectionCount } from "@/components/company/company-page-context"
 import { useCompanyCampaignMedia, useCompanyFiles } from "@/components/company/sections/files-section"
-import { StepPage, copy, useFlow } from "@/components/company/sections/marketing-flow"
+import { StepPage, copy } from "@/components/company/sections/marketing-flow"
 import { articleText, copyArticle, useArticles } from "@/components/company/sections/use-articles"
 import { CollectionView, type CollectionColumn } from "@/components/dashboard/collection-view"
 import { Button } from "@/components/ui/button"
@@ -40,7 +40,6 @@ function Library({ flow }: { flow: FlowState }) {
   const { company, sections, sectionHref } = useCompanyPage()
   const router = useRouter()
   const gaia = useOptionalAgent()
-  const { api, set } = useFlow()
   const { articles, error, change } = useArticles(flow.articles?.ids)
   const canSeePosts = sections.some((item) => item.key === "social")
   const [posts, setPosts] = useState<CampaignCreative[]>([])
@@ -48,7 +47,6 @@ function Library({ flow }: { flow: FlowState }) {
   const files = useCompanyFiles(campaignMedia.urls)
   const [tab, setTab] = useState<Kind | "all">("all")
   const [lightboxId, setLightboxId] = useState<string | null>(null)
-  const [writing, setWriting] = useState(false)
 
   useEffect(() => {
     if (!canSeePosts) return
@@ -65,38 +63,14 @@ function Library({ flow }: { flow: FlowState }) {
     ...media.map((entry): Item => ({ key: entry.key, id: entry.key, kind: "media", type: entry.lightbox!.type === "video" ? "Video" : "Image", title: entry.title, text: "", status: "", imageUrl: entry.imageUrl, updatedMs: entry.updatedMs, open: () => setLightboxId(entry.key) })),
   ]
   useSectionCount(items.length)
-  const count = (value: Kind | "all") => value === "all" ? items.length : items.filter((item) => item.kind === value).length
-
-  /** A new article opens on its own page, ready to type in. */
-  async function create() {
-    try {
-      const id = await change({ action: "save", title: "Untitled article" })
-      router.push(`${sectionHref("library")}/${id}`)
-    } catch (caught) {
-      toast.error(caught instanceof Error ? caught.message : "Couldn't start an article.")
-    }
-  }
-
-  async function write() {
-    if (writing) return
-    setWriting(true)
-    try {
-      set((await api({ action: "run", step: "articles" })).flow)
-      setTab("article")
-      toast.success("Articles written.")
-    } catch (caught) {
-      toast.error(caught instanceof Error ? caught.message : "Couldn't write the articles.")
-    } finally {
-      setWriting(false)
-    }
-  }
 
   return (
     <>
       <Tabs value={tab} onValueChange={(value) => setTab(value as Kind | "all")}>
-        <TabsList className="max-w-full justify-start overflow-x-auto [scrollbar-width:none]">
+        {/* The same underlined tabs as a project's page. */}
+        <TabsList variant="line" className="flex h-auto! w-full justify-start gap-5 overflow-x-auto p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {TABS.filter((item) => item.value !== "post" || canSeePosts).map(({ value, label }) => (
-            <TabsTrigger key={value} value={value}>{label} <span className="ml-1 text-xs text-muted-foreground">{count(value)}</span></TabsTrigger>
+            <TabsTrigger key={value} value={value} className="h-auto shrink-0 flex-none px-0 pb-2 group-data-[orientation=horizontal]/tabs:after:bottom-0">{label}</TabsTrigger>
           ))}
         </TabsList>
       </Tabs>
@@ -115,18 +89,13 @@ function Library({ flow }: { flow: FlowState }) {
           { value: "type", label: "Type", get: (item) => item.type, ascLabel: "A-Z", descLabel: "Z-A" },
         ]}
         defaultSort="updated"
-        actions={flow.research ? (
-          <Button type="button" variant="outline" size="sm" disabled={writing} onClick={() => void write()}>
-            {writing && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}{writing ? "Writing..." : "Write 3 articles"}
-          </Button>
-        ) : undefined}
-        createAction={{ label: "New article", onClick: () => void create() }}
+        // The line under each title is just when it last changed.
+        date={(item) => item.updatedMs || undefined}
         empty={{ icon: LibraryBig, title: "Nothing here yet", description: flow.research ? "Articles, emails, posts, ads and media show up here." : "Run Marketing and what it makes shows up here." }}
         card={(item) => {
           const Icon = ICONS[item.kind]
           return {
             title: item.title,
-            subtitle: [item.type, item.status].filter(Boolean).join(" · "),
             imageUrl: item.imageUrl,
             imageAlt: item.title,
             icon: <Icon className="size-4 text-muted-foreground" aria-hidden="true" />,
