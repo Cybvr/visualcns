@@ -1,4 +1,3 @@
-import { getPlatformSecret } from "@/lib/server/platform-secrets"
 import { SocialApiError } from "@/lib/server/social-api"
 
 /**
@@ -9,8 +8,9 @@ import { SocialApiError } from "@/lib/server/social-api"
 
 const BASE_URL = "https://zernio.com/api/v1"
 
+/** Set ZERNIO_API_KEY in the hosting environment, like the site's other keys. */
 export async function zernioKey() {
-  return getPlatformSecret("ZERNIO_API_KEY", process.env.ZERNIO_API_KEY || "")
+  return process.env.ZERNIO_API_KEY || ""
 }
 
 /** Calls Zernio with the platform's key. Throws SocialApiError with Zernio's own message. */

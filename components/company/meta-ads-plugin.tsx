@@ -8,11 +8,9 @@ import { toast } from "sonner"
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { ConnectButton, DisconnectDialog, PluginError, PluginLoading, PluginRow } from "@/components/company/plugin-row"
-import { Button } from "@/components/ui/button"
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
-import { Input } from "@/components/ui/input"
 
-type Status = { configured: boolean; canSetUp: boolean; canManage: boolean; account: { id: string; name: string } | null; adAccounts: string[] }
+type Status = { configured: boolean; canManage: boolean; account: { id: string; name: string } | null; adAccounts: string[] }
 
 /** What Zernio's sign-in sends back in ?error_reason= or ?error=, in plain words. */
 const ERRORS: Record<string, string> = {
@@ -34,8 +32,6 @@ export function MetaAdsPlugin() {
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
-  const [settingUp, setSettingUp] = useState(false)
-  const [apiKey, setApiKey] = useState("")
 
   const call = useCallback(async (init: { method?: string; body?: unknown } = {}) => {
     if (!user) throw new Error("Please sign in again.")
@@ -98,24 +94,10 @@ export function MetaAdsPlugin() {
     setBusy(false)
   }
 
-  async function saveKey() {
-    setBusy(true)
-    try {
-      await call({ method: "POST", body: { action: "setup", apiKey } })
-      setApiKey("")
-      setSettingUp(false)
-      toast.success("Zernio key saved.")
-      await load()
-    } catch (caught) {
-      toast.error(caught instanceof Error ? caught.message : "Couldn't save the key.")
-    }
-    setBusy(false)
-  }
-
   if (error) return <PluginError slot="metaads" error={error} onRetry={() => void load()} />
   if (!status) return <PluginLoading slot="metaads" />
-  // Not switched on for the platform yet: only the superadmin sees the row, to add the key.
-  if (!status.configured && !status.canSetUp) return null
+  // Hidden until ZERNIO_API_KEY is set on the server.
+  if (!status.configured) return null
 
   const connected = Boolean(status.account)
   const detail = connected
@@ -132,22 +114,13 @@ export function MetaAdsPlugin() {
         detail={detail}
         status={connected ? { label: "On", ok: true } : undefined}
         busy={busy}
-        action={!connected && (status.configured
-          ? status.canManage && <ConnectButton busy={busy} onClick={() => void connect()} />
-          : <ConnectButton busy={busy} onClick={() => setSettingUp((open) => !open)}>Set up</ConnectButton>)}
+        action={!connected && status.canManage && <ConnectButton busy={busy} onClick={() => void connect()} />}
         menu={connected && status.canManage && <>
           <DropdownMenuItem onSelect={() => void connect()}>Change ad accounts</DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" onSelect={() => setConfirming(true)}>Disconnect</DropdownMenuItem>
         </>}
-      >
-        {settingUp && (
-          <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); void saveKey() }}>
-            <Input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} placeholder="Zernio API key" aria-label="Zernio API key" autoComplete="off" className="h-10 rounded-full" />
-            <Button type="submit" disabled={busy || !apiKey.trim()} className="h-10 rounded-full px-5">Save</Button>
-          </form>
-        )}
-      </PluginRow>
+      />
       <DisconnectDialog name="Meta Ads" open={confirming} busy={busy} onOpenChange={setConfirming} onConfirm={() => void disconnect()}>
         {`VisualCNS stops managing ${company.name}'s Meta ads. Nothing is deleted in Meta, and you can connect again anytime.`}
       </DisconnectDialog>

@@ -1,8 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 
-import { adminServices } from "@/lib/firebase-admin"
-import { setPlatformSecret } from "@/lib/server/platform-secrets"
-import { authorizeSocial, listOf, socialFailure, SocialRefused, text } from "@/lib/server/social-api"
+import { authorizeSocial, listOf, socialFailure, text } from "@/lib/server/social-api"
 import { zernio, zernioId, zernioKey } from "@/lib/server/zernio"
 
 export const runtime = "nodejs"
@@ -13,19 +11,9 @@ export const dynamic = "force-dynamic"
  * - GET ?companyId=                      whether it's set up, and the connected ad accounts
  * - POST { companyId, action: "connect", returnTo }   Meta's sign-in page (Facebook Login for Business)
  * - POST { companyId, action: "disconnect" }          removes the connection
- * - POST { action: "setup", apiKey }                  saves the Zernio key (superadmin only)
  */
 
 type Org = Record<string, unknown>
-
-async function isSuperadmin(request: NextRequest) {
-  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "")
-  if (!token) return false
-  const { auth, db } = adminServices()
-  const decoded = await auth.verifyIdToken(token).catch(() => null)
-  if (!decoded) return false
-  return (await db.collection("users").doc(decoded.uid).get()).get("role") === "superadmin"
-}
 
 /** The company's Meta Ads connection on its Zernio profile, if any. */
 async function connection(org: Org) {
@@ -62,15 +50,14 @@ export async function GET(request: NextRequest) {
     const companyId = request.nextUrl.searchParams.get("companyId")?.trim() || ""
     const { org, role } = await authorizeSocial(request, companyId)
     const configured = Boolean(await zernioKey())
-    const canSetUp = !configured && await isSuperadmin(request)
-    if (!configured) return NextResponse.json({ configured, canSetUp, canManage: role === "manager", account: null, adAccounts: [] })
+    if (!configured) return NextResponse.json({ configured, canManage: role === "manager", account: null, adAccounts: [] })
     const account = await connection(org)
     let adAccounts: string[] = []
     if (account) {
       const result = await zernio("/ads/accounts", { query: { accountId: account.id } }).catch(() => ({}))
       adAccounts = listOf(result).map((item) => text(item.name) || text(item.id)).filter(Boolean)
     }
-    return NextResponse.json({ configured, canSetUp: false, canManage: role === "manager", account, adAccounts })
+    return NextResponse.json({ configured, canManage: role === "manager", account, adAccounts })
   } catch (error) {
     const { body, status } = socialFailure(error)
     return NextResponse.json(body, { status })
@@ -79,23 +66,8 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = (await request.json().catch(() => ({}))) as { companyId?: unknown; action?: unknown; returnTo?: unknown; apiKey?: unknown }
+    const body = (await request.json().catch(() => ({}))) as { companyId?: unknown; action?: unknown; returnTo?: unknown }
     const action = text(body.action)
-
-    if (action === "setup") {
-      if (!(await isSuperadmin(request))) throw new SocialRefused("Admin access required.")
-      const apiKey = typeof body.apiKey === "string" ? body.apiKey.trim() : ""
-      if (!apiKey) return NextResponse.json({ error: "Paste your Zernio API key." }, { status: 400 })
-      await setPlatformSecret("ZERNIO_API_KEY", apiKey)
-      // A wrong key is caught now rather than at the first connect.
-      try {
-        await zernio("/profiles")
-      } catch {
-        await setPlatformSecret("ZERNIO_API_KEY", "")
-        return NextResponse.json({ error: "Zernio didn't accept that key." }, { status: 400 })
-      }
-      return NextResponse.json({ ok: true })
-    }
 
     const companyId = typeof body.companyId === "string" ? body.companyId.trim() : ""
     const { db, org } = await authorizeSocial(request, companyId, { managerOnly: true })
