@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { useTheme } from "next-themes"
-import { ArrowLeft, ChevronsUpDown, Eye, LogOut, LifeBuoy, UserCog, X } from "lucide-react"
+import { ArrowLeft, ChevronsUpDown, Eye, LogOut, LifeBuoy, Moon, Sun, UserCog, X } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -13,7 +13,6 @@ import { cn } from "@/lib/utils"
 import { getOwnerOrganization, organizationRef } from "@/lib/organizations"
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -59,16 +58,16 @@ export function NavUser({ variant = "sidebar", accountLabel = "Account", account
 
   const menu = (
     <>
-      <DropdownMenuLabel className="p-0 font-normal">
-        <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
+      <DropdownMenuLabel className="p-0 font-normal text-(length:--surface-body-size) leading-(--surface-body-line-height)">
+        <div className="flex items-center gap-2 px-1 py-1.5 text-left">
           <Avatar className="h-8 w-8 rounded-lg bg-white">
             {photoURL && <AvatarImage src={photoURL} alt={name} referrerPolicy="no-referrer" />}
             <AvatarFallback className="rounded-lg">{initials}</AvatarFallback>
           </Avatar>
-          <div className="grid flex-1 text-left text-sm leading-tight">
+          <div className="grid flex-1 text-left">
             <span className="truncate font-medium">{name}</span>
-            <span className="truncate text-xs">{email}</span>
-            {roleLabel && <span className="truncate text-xs text-muted-foreground">{roleLabel}</span>}
+            <span className="truncate text-muted-foreground">{email}</span>
+            {roleLabel && <span className="truncate text-muted-foreground">{roleLabel}</span>}
             {isViewingAs && <span className="truncate text-[10px] text-amber-700">Viewing as {appUser?.role === "client" ? "client" : "admin"}</span>}
           </div>
         </div>
@@ -78,7 +77,7 @@ export function NavUser({ variant = "sidebar", accountLabel = "Account", account
         <DropdownMenuItem asChild>
           <Link href="/admin" onClick={stopViewingAs}>
             <ArrowLeft />
-            Admin Panel
+            Admin
           </Link>
         </DropdownMenuItem>
       )}
@@ -97,9 +96,11 @@ export function NavUser({ variant = "sidebar", accountLabel = "Account", account
         </Link>
       </DropdownMenuItem>
       {onHelp && <DropdownMenuItem onSelect={onHelp}><LifeBuoy />Help</DropdownMenuItem>}
-      <DropdownMenuCheckboxItem checked={resolvedTheme === "dark"} onCheckedChange={(checked) => setTheme(checked ? "dark" : "light")}>
-        Dark mode
-      </DropdownMenuCheckboxItem>
+      {/* A plain row with an icon, like the rest, so it matches their size. */}
+      <DropdownMenuItem onSelect={(event) => { event.preventDefault(); setTheme(resolvedTheme === "dark" ? "light" : "dark") }}>
+        {resolvedTheme === "dark" ? <Sun /> : <Moon />}
+        {resolvedTheme === "dark" ? "Light mode" : "Dark mode"}
+      </DropdownMenuItem>
       {onCloseGaia && <DropdownMenuItem className="md:hidden" onSelect={onCloseGaia}><X />Close Gaia</DropdownMenuItem>}
       <DropdownMenuSeparator />
       <DropdownMenuItem onClick={signOut}>
