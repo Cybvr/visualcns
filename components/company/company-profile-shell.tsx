@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, GalleryVerticalEnd, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, Package, PenSquare, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Users, UsersRound, Wallet, LibraryBig } from "lucide-react"
 
 import { CompanyGaiaProvider } from "@/components/agent/ngai"
-import { BookingsMark, CampaignsMark, SchedulesMark, ContactsMark, EcommerceMark, InboxMark, InsightsMark, MarketingMark, MarketResearchMark, PluginsMark, ProjectsMark, SitesMark } from "@/components/brand/product-marks"
+import { BookingsMark, CampaignsMark, SchedulesMark, ContactsMark, EcommerceMark, InboxMark, InsightsMark, MarketResearchMark, PluginsMark, ProjectsMark, SitesMark } from "@/components/brand/product-marks"
 import { useProjects } from "@/components/company/sections/use-projects"
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
@@ -171,10 +171,6 @@ const INBOX_FOLDERS = [
 /** The main menu headings and the pages each one opens to, in menu order. */
 const MENU_GROUPS = [
   { key: "websites", label: "Websites", icon: SitesMark, items: [{ key: "sites", label: "Sites" }, { key: "domains", label: "Domains" }] },
-  { key: "marketing", label: "Marketing", icon: MarketingMark, items: [
-    { key: "library", label: "Library" },
-    { key: "ads", label: "Ads" },
-  ] },
   { key: "insights", label: "Insights", icon: InsightsMark, items: [
     { key: "analytics", label: "Analytics" },
     { key: "marketing-reports", label: "Reports" },
@@ -334,7 +330,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   // Notifications and the old Security group are off the menu; Security pages stay addressable.
   // Research and Campaigns live inside each project and Business goes:
   // their pages still open from old links, they just leave the menu.
-  const inProjects = ["business", "keywords", "competitors", "audiences", "leads", "outreach", "social"]
+  const inProjects = ["business", "keywords", "competitors", "audiences", "leads", "outreach", "social", "ads"]
   const sidebarSections = sections.filter((item) => !["activity", "security-home", "visitors", ...inProjects].includes(item.key))
   const groupOf = (key: string) => MENU_GROUPS.find((group) => group.items.some((item) => item.key === key))
   // The page's breadcrumb trail: its group, then the page itself.
