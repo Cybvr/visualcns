@@ -1,3 +1,4 @@
+import { GoogleBusinessLogo } from "@/components/company/google-business-logo"
 import { SiGmail, SiGoogleanalytics, SiGooglecalendar, SiGoogledrive, SiInstagram, SiMeta } from "react-icons/si"
 
 export const PLUGINS = {
@@ -24,6 +25,12 @@ export const PLUGINS = {
     description: "View upcoming events",
     Icon: SiGooglecalendar,
     iconClassName: "size-5 text-[#4285F4]",
+  },
+  googlebusiness: {
+    name: "Google Business",
+    description: "See how people find and contact you on Google",
+    Icon: GoogleBusinessLogo,
+    iconClassName: "size-5",
   },
   social: {
     name: "social accounts",

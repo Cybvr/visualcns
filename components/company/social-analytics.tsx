@@ -36,8 +36,11 @@ function Stat({ label, value, signed = false }: { label: string; value?: number 
  * Followers, reach and engagement from the company's connected social
  * accounts, plus how its recent posts did. Shows nothing until an account is connected.
  */
-/** `empty` shows once loaded with nothing connected, `title` false drops the heading. */
-export function SocialAnalytics({ companyId, empty = null, title = true }: { companyId: string; empty?: ReactNode; title?: boolean }) {
+/**
+ * `empty` shows once loaded with nothing connected, `title` false drops the heading.
+ * `only` narrows it: "business" is the Google listing alone, "social" everything else and the posts.
+ */
+export function SocialAnalytics({ companyId, empty = null, title = true, only }: { companyId: string; empty?: ReactNode; title?: boolean; only?: "business" | "social" }) {
   const request = useSocialRequest()
   const [data, setData] = useState<{ accounts: AccountNumbers[]; posts: PostNumbers[] } | null>(null)
   const [loaded, setLoaded] = useState(false)
@@ -45,11 +48,17 @@ export function SocialAnalytics({ companyId, empty = null, title = true }: { com
   useEffect(() => {
     let active = true
     request<{ accounts: AccountNumbers[]; posts: PostNumbers[] }>(`analytics?companyId=${encodeURIComponent(companyId)}`)
-      .then((result) => { if (active) setData(result) })
+      .then((result) => {
+        if (!active) return
+        const isListing = (account: AccountNumbers) => account.platform === "google"
+        setData(only === "business" ? { accounts: result.accounts.filter(isListing), posts: [] }
+          : only === "social" ? { accounts: result.accounts.filter((account) => !isListing(account)), posts: result.posts }
+          : result)
+      })
       .catch(() => { if (active) setData(null) })
       .finally(() => { if (active) setLoaded(true) })
     return () => { active = false }
-  }, [companyId, request])
+  }, [companyId, request, only])
 
   if (!data || (!data.accounts.length && !data.posts.length)) return loaded ? <>{empty}</> : null
 

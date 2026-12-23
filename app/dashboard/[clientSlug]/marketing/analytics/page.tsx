@@ -108,6 +108,7 @@ export default function WebsiteAnalyticsPage() {
       <TabsList variant="line" aria-label="Analytics sections">
         <TabsTrigger value="websites">Websites</TabsTrigger>
         <TabsTrigger value="social">Social</TabsTrigger>
+        <TabsTrigger value="business">Business</TabsTrigger>
       </TabsList>
       <TabsContent value="websites" className="space-y-4">
         {site && <p className="surface-body truncate">{site}</p>}
@@ -135,8 +136,12 @@ export default function WebsiteAnalyticsPage() {
       </TabsContent>
       <TabsContent value="social" className="space-y-3">
         {/* The company's social numbers; until an account is connected, a card that leads to Plugins. */}
-        <SocialAnalytics companyId={company.id} title={false} empty={<PluginSetupCard plugin="social" onClick={() => router.push(sectionHref("plugins"))} />} />
+        <SocialAnalytics companyId={company.id} only="social" title={false} empty={<PluginSetupCard plugin="social" onClick={() => router.push(sectionHref("plugins"))} />} />
         <MetaAdsSetup onConnect={() => router.push(sectionHref("plugins"))} />
+      </TabsContent>
+      <TabsContent value="business" className="space-y-3">
+        {/* The Google listing's numbers; until it's connected, a card that leads to Plugins. */}
+        <SocialAnalytics companyId={company.id} only="business" title={false} empty={<PluginSetupCard plugin="googlebusiness" onClick={() => router.push(sectionHref("plugins"))} />} />
       </TabsContent>
     </Tabs>
   </div>
