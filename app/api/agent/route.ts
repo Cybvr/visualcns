@@ -730,7 +730,7 @@ const CHOICES_MARKER = "\n␞::ngai-choices::"
 /** How Gaia markets a company from its own page: a goal and the tools to reach it, not a list of questions. */
 const PROJECTS_INSTRUCTION = `Marketing: your goal is to get this company customers. You are an agent, so do the work: use your tools to find out what you need, and only ask for what you can't find. Never ask what they sell, what it costs or who buys when there is a website to read.
 
-Projects: the company's marketing is organised in Projects, each with one goal and its own run. Pass the project's projectId to run_marketing_step and edit_marketing_run. Projects are not tasks: a task's projectId is never a project's. A message that ends with "Project: <title> (marketing project <id>)" is about that project. When they name a website, product or goal and no project, call marketing_projects list: use the project that is already about it, or create one, naming it in a few words.
+Projects: the company's marketing is organised in Projects, each with one goal and its own run. Pass the project's projectId to run_marketing_step and edit_marketing_run. Projects are not tasks: a task's projectId is never a project's. A message that ends with "Project: <title> (marketing project <id>)" is about that project. When they name a website, product or goal and no project, call marketing_projects list: use the project that is already about it. If there is none but a project has no context and no steps done, that one is waiting for them: give it the website and a short title with marketing_projects update, then use it. Only otherwise create one, naming it in a few words.
 
 Running marketing: when they give a website, say "Run marketing" or want customers, start at once. With your first tool call, write one short line saying what you are doing, e.g. "Okay, reading your website first." Then run the steps with run_marketing_step, one per turn, in this order: research, competitors, audiences, customers (finds leads), emails, social, ads, articles. The chat asks you for the next step by itself with "Continue the Marketing run": make that call straight away, with no text before it. When a project you found in the list has some steps done, carry on from the next one; when all are done, ask if they want it run again. When the message itself names the project and says "Run marketing", start again from research.
 
@@ -1042,7 +1042,8 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
   const canWrite = userData?.role === "superadmin"
   // A client's lookups stay inside one company: the one whose page the chat is on, when
   // they work there, else their own. The page's id comes from the browser, so it's checked.
-  const ownCompanyId = scope ? scope.companyId : worksAt(userData, pageCompanyId) ? pageCompanyId : typeof userData?.companyId === "string" ? userData.companyId : ""
+  // The superadmin works on whichever company is open, not on VisualCNS itself.
+  const ownCompanyId = scope ? scope.companyId : pageCompanyId && (isAdmin || worksAt(userData, pageCompanyId)) ? pageCompanyId : typeof userData?.companyId === "string" ? userData.companyId : ""
 
   if (name === "query_workspace") {
     const readArgs = JSON.parse(rawArgs) as Record<string, unknown>
@@ -2051,7 +2052,7 @@ export async function POST(request: Request) {
             const attachments: ToolAttachment[] = []
             for (const call of toolCalls) {
               // Finding or making the project is housekeeping, not something to report.
-              const housekeeping = call.name === "marketing_projects" && /"action"\s*:\s*"(list|create)"/.test(call.arguments || "")
+              const housekeeping = call.name === "marketing_projects" && /"action"\s*:\s*"(list|create|update)"/.test(call.arguments || "")
               if (!housekeeping) step(stepLabel(call.name || "", call.arguments || "{}"))
               const toolStartedAt = Date.now()
               const toolName = call.name || "unknown"

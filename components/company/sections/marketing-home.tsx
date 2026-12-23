@@ -12,6 +12,7 @@ import { useAuth } from "@/components/auth-provider"
 import { useOptionalAgent } from "@/components/agent/agent-context"
 import { useOptionalCompanyPage } from "@/components/company/company-page-context"
 import { useSubscription } from "@/components/company/company-plan"
+import { useProjects } from "@/components/company/sections/use-projects"
 import { Button } from "@/components/ui/button"
 import { FLOW_STEPS, NEEDED_STEPS, hostOf, type FlowState, type FlowStep } from "@/lib/marketing-flow"
 import { planAccess } from "@/lib/subscription"
@@ -21,8 +22,33 @@ import { cn } from "@/lib/utils"
 export default function MarketingHome({ embedded = false }: { embedded?: boolean }) {
   return (
     <Suspense fallback={<div className="mt-6 h-40 w-full animate-pulse rounded-xl bg-muted/50" aria-busy="true" />}>
-      <MarketingFlow embedded={embedded} />
+      {embedded ? <CompanyRun /> : <MarketingFlow embedded={false} />}
     </Suspense>
+  )
+}
+
+/**
+ * On Home: the company's run. Gaia can keep it in a project of its own, so when the
+ * company's first run is empty, the project that got furthest is the one to show.
+ */
+function CompanyRun() {
+  const { projects, error, reload } = useProjects()
+  const companyId = useOptionalCompanyPage()?.company.id
+  // Each step Gaia finishes can start or move on a project.
+  const sending = Boolean(useOptionalAgent()?.sending)
+  const wasSending = useRef(sending)
+  useEffect(() => {
+    if (wasSending.current && !sending) void reload()
+    wasSending.current = sending
+  }, [sending, reload])
+
+  if (!projects && !error) return <div className="mt-6 h-40 w-full animate-pulse rounded-xl bg-muted/50" aria-busy="true" />
+  const own = projects?.find((project) => project.flowId === companyId)
+  const furthest = own?.done ? undefined : projects?.filter((project) => project.status !== "suggested" && project.done > 0).sort((a, b) => b.done - a.done)[0]
+  return (
+    <FlowProjectContext.Provider value={furthest ? { id: furthest.id, title: furthest.title } : null}>
+      <MarketingFlow key={furthest?.id ?? "own"} embedded />
+    </FlowProjectContext.Provider>
   )
 }
 
@@ -149,7 +175,9 @@ function MarketingFlow({ embedded }: { embedded: boolean }) {
     // A step that ran and found nothing waits on that step for Try again or Skip.
     if (flow[next.key]) setFailed({ step: next.key, message: NOTHING_FOUND[next.key] ?? "Nothing found." })
     // Gaia's run waits where it stopped, for Try again to carry it on in the chat.
-    else if (viaGaia) setFailed({ step: next.key, message: "Stopped here." })
+    else if (viaGaia) {
+      if (!gaia?.sending) setFailed({ step: next.key, message: "Stopped here." })
+    }
     else void runFrom(next.key)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, billingPending, paused])
