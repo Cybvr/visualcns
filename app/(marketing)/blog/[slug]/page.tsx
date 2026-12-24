@@ -54,7 +54,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
               <p className="text-xs uppercase tracking-[0.14em] text-primary">{post.categories.join(" · ")}</p>
               <h1 className="mt-3 text-5xl leading-[0.95] tracking-[-0.03em] md:text-7xl">{post.title}</h1>
               <p className="mt-6 text-xs uppercase tracking-[0.14em] text-muted-foreground">
-                {post.date}
+                {post.publishAt ? <time dateTime={post.publishAt}>{post.date}</time> : post.date}
                 {post.readTime ? ` · ${post.readTime}` : null}
               </p>
             </header>
