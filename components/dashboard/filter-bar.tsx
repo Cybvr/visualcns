@@ -113,7 +113,7 @@ export function MobileSearchBar({ query, onQueryChange, sorts, sortKey, onSortKe
   )
 
   return (
-    <div data-mobile-search className={cn("flex items-center gap-2", className)}>
+    <div data-mobile-search className={cn("flex items-center gap-2 pb-2", className)}>
       <div className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-2xl border border-border bg-card pr-0.5 pl-4">
         <Search className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
         <input
@@ -372,7 +372,7 @@ export function FilterBar({
         className="mb-4 sm:hidden"
       />
     )}
-    <div className={cn("mb-6 flex flex-wrap items-center gap-3", showSearch && mobileSearch && !leading && "max-sm:hidden", className)}>
+    <div className={cn("mb-6 flex flex-wrap items-center gap-3 pb-2", showSearch && mobileSearch && !leading && "max-sm:hidden", className)}>
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
       {leading}
       {sortMenu && <span className={cn(showSearch && "max-sm:hidden")}>{sortMenu}</span>}
