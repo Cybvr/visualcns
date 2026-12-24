@@ -25,12 +25,11 @@ export const metadata: Metadata = publicPageMetadata({
 type Integration = { name: string; description: string; logo: ReactNode; tag?: string }
 
 const LOGO = "size-6"
-const SOON = "Enterprise, coming soon"
 
 /**
  * Everything on this page, by type. The untagged ones connect from Plugins in the dashboard
- * (components/company/plugins-view.tsx); Slack and Teams from Pass. The ones marked SOON aren't
- * built yet: take the tag off when they are.
+ * (components/company/plugins-view.tsx), and so do the AI and web search ones on an Enterprise
+ * plan. Slack and Teams connect from Pass.
  */
 const GROUPS: { title: string; items: Integration[] }[] = [
   {
@@ -68,14 +67,14 @@ const GROUPS: { title: string; items: Integration[] }[] = [
   {
     title: "Web search",
     items: [
-      { name: "Exa", description: "Connect Exa and VisualCNS so Gaia can find companies and people", logo: <ExaLogo className={LOGO} />, tag: SOON },
-      { name: "Firecrawl", description: "Connect Firecrawl and VisualCNS so Gaia can read public websites", logo: <FirecrawlLogo className={LOGO} />, tag: SOON },
-      { name: "Parallel", description: "Connect Parallel and VisualCNS so Gaia can do deep research", logo: <ParallelLogo className={LOGO} />, tag: SOON },
+      { name: "Exa", description: "Connect Exa and VisualCNS so Gaia can find companies and people", logo: <ExaLogo className={LOGO} />, tag: "Enterprise" },
+      { name: "Firecrawl", description: "Connect Firecrawl and VisualCNS so Gaia can read public websites", logo: <FirecrawlLogo className={LOGO} />, tag: "Enterprise" },
+      { name: "Parallel", description: "Connect Parallel and VisualCNS so Gaia can do deep research", logo: <ParallelLogo className={LOGO} />, tag: "Enterprise" },
     ],
   },
   {
     title: "AI models",
-    items: [{ name: "OpenAI", description: "Run Gaia on your own OpenAI account", logo: <OpenAILogo className={LOGO} />, tag: SOON }],
+    items: [{ name: "OpenAI", description: "Run Gaia on your own OpenAI account", logo: <OpenAILogo className={LOGO} />, tag: "Enterprise" }],
   },
 ]
 

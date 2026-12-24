@@ -8,7 +8,9 @@ import mammoth from "mammoth"
 import { cert, getApps, initializeApp } from "firebase-admin/app"
 import { getAuth as getAdminAuth } from "firebase-admin/auth"
 import { FieldPath, FieldValue, getFirestore as getAdminFirestore } from "firebase-admin/firestore"
-import { getPlatformSecret, recordPlatformUsage } from "@/lib/server/platform-secrets"
+import type { OwnTool } from "@/lib/own-keys"
+import { aiKeysFor, findWithExa, ownKeyProblem, readWithFirecrawl, researchWithParallel, type OwnKeys } from "@/lib/server/own-keys"
+import { recordPlatformUsage } from "@/lib/server/platform-secrets"
 import { buildEmailComposeHref } from "@/lib/email-composer"
 import { POST as generateCampaignParts } from "@/app/api/campaigns/generate/route"
 import { AGENT_PROMPT_VERSION, AGENT_TOOL_MANIFEST, AGENT_TOOLSET_VERSION } from "@/lib/agent/registry"
@@ -717,6 +719,51 @@ const AGENT_TOOLS = [
 
 /** Read-only lookups plus the few writes a client is allowed to make in the portal. */
 const CLIENT_ACTION_TOOLS = ["run_marketing_step", "marketing_projects", "marketing_library", "update_automation", "offer_choices"]
+/** Offered only when the company has connected its own account for them. Key: the tool, value: whose account it runs on. */
+const OWN_KEY_TOOLS: Record<string, OwnTool> = { exa_search: "exa", read_web_page: "firecrawl", deep_research: "parallel" }
+const OWN_KEY_TOOL_SPECS = [
+  {
+    type: "function",
+    name: "exa_search",
+    description: "Find companies, people, news or web pages that match a description, with the company's own Exa account. Best for building lists, such as '50 private clinics in Lagos'. Give the link for anything you use.",
+    parameters: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "What to find, described in plain words." },
+        kind: { type: "string", enum: ["company", "people", "news", "any"], description: "What sort of result to return." },
+        limit: { type: ["number", "null"], description: "How many results, up to 50. Defaults to 10." },
+      },
+      required: ["query", "kind"],
+      additionalProperties: false,
+    },
+  },
+  {
+    type: "function",
+    name: "read_web_page",
+    description: "Read the text of one public web page, such as a competitor's price page, with the company's own Firecrawl account. Use it when you know the address.",
+    parameters: {
+      type: "object",
+      properties: { url: { type: "string", description: "The page's web address." } },
+      required: ["url"],
+      additionalProperties: false,
+    },
+  },
+  {
+    type: "function",
+    name: "deep_research",
+    description: "Research a market, company or question across many sources, with the company's own Parallel account. It can take a few minutes, so use it only when the person asks for research, not for quick facts. If it comes back unfinished, tell the person it is still running and give them the runId; when they ask again, call this with that runId.",
+    parameters: {
+      type: "object",
+      properties: {
+        question: { type: "string", description: "What to research, with any limits such as place or date." },
+        runId: { type: ["string", "null"], description: "The id of research already started, to pick up its answer." },
+      },
+      required: ["question"],
+      additionalProperties: false,
+    },
+  },
+]
+
 const PORTAL_TOOLS = AGENT_TOOLS.filter(
   (tool) => tool.name === "query_workspace" || tool.name === "workspace_summary" || CLIENT_ACTION_TOOLS.includes(tool.name),
 )
@@ -971,6 +1018,9 @@ function stepLabel(name: string, rawArgs: string): string {
     case "find_client": return `Looking up “${text("name")}”`
     case "client_overview": return text("client") ? `Reading ${text("client")}'s records` : "Reading the client's records"
     case "read_file": return "Opening a file"
+    case "exa_search": return "Searching with Exa"
+    case "read_web_page": return `Reading ${text("url").replace(/^https?:\/\/(www\.)?/, "").split("/")[0] || "a web page"}`
+    case "deep_research": return "Researching with Parallel. This can take a few minutes"
     case "query_workspace": return `Checking ${readable[text("collection")] ?? "records"}${text("search") ? ` for “${text("search")}”` : ""}`
     case "workspace_summary": return "Pulling together an overview"
     case "research_campaign_creators": return "Finding creators for the campaign"
@@ -1026,6 +1076,16 @@ function marketingSummary(saved: Record<string, unknown>) {
       articlesWritten: flow.articles?.ids.length ?? 0,
       skipped: flow.skipped ?? [],
     }
+}
+
+/** Runs a tool on the company's own account. These only read public information. */
+async function runOwnKeyTool(name: string, rawArgs: string, own: OwnKeys) {
+  const key = own[OWN_KEY_TOOLS[name]]
+  if (!key) throw new Error("That account isn't connected.")
+  const args = JSON.parse(rawArgs) as Record<string, unknown>
+  if (name === "exa_search") return { results: await findWithExa(key, requireText(args, "query"), optionalText(args, "kind"), Number(args.limit) || 10) }
+  if (name === "read_web_page") return readWithFirecrawl(key, requireText(args, "url"))
+  return researchWithParallel(key, requireText(args, "question"), optionalText(args, "runId"))
 }
 
 async function runAgentTool(name: string, rawArgs: string, uid: string, authorization: string, pageCompanyId = "", scope: AutomationScope | null = null) {
@@ -1836,7 +1896,9 @@ export async function POST(request: Request) {
       : automationInstruction
     const systemInstruction = `${runInstruction}\n\nWhen a user selects a campaign with the @ picker, the message contains its exact projectId and companyId. Treat that selected record as the campaign they mean, use projectId to scope query_workspace, and do not resolve it again from its display name.\n\nAgent prompt version: ${AGENT_PROMPT_VERSION}. Toolset version: ${AGENT_TOOLSET_VERSION}.`
 
-    const apiKey = await getPlatformSecret("OPENAI_API_KEY", process.env.OPENAI_API_KEY || "")
+    // The page's company comes from the browser, so its own keys are only used for people who work there.
+    const keyCompanyId = scope?.companyId || (companyId && (role === "superadmin" || worksAt(caller, companyId)) ? companyId : role !== "superadmin" ? String(caller.companyId || "") : "")
+    const { openai: apiKey, own } = await aiKeysFor(keyCompanyId)
     if (!apiKey) return new Response(JSON.stringify({ error: "The assistant is not configured yet." }), { status: 503, headers: { "content-type": "application/json" } })
     const client = new OpenAI({ apiKey })
     // Observability and shared memory are useful, but neither is allowed to
@@ -1893,7 +1955,7 @@ export async function POST(request: Request) {
         .filter((tool) => (tool.name !== "update_automation" && tool.name !== "offer_choices") || Boolean(automationId) || (tool.name === "offer_choices" && projectsOn))
         // Other companies and the platform's own settings stay with VisualCNS.
         .filter((tool) => role === "superadmin" || !MEMBER_HIDDEN_TOOLS.includes(tool.name))
-    let tools = [...baseTools, { type: "web_search" }] as any[]
+    let tools = [...baseTools, ...OWN_KEY_TOOL_SPECS.filter((tool) => own[OWN_KEY_TOOLS[tool.name]]), { type: "web_search" }] as any[]
     const [style, knowledge, memories] = await Promise.all([
       portal ? "" : platformStyle(),
       platformKnowledge().catch((error) => {
@@ -2003,7 +2065,7 @@ export async function POST(request: Request) {
                   for (const call of toolCalls.filter((item) => item !== choicesCall && item.name !== "offer_choices")) {
                     step(stepLabel(call.name || "", call.arguments || "{}"))
                     try {
-                      if (uid) await runAgentTool(call.name || "", call.arguments || "{}", uid, authorization, companyId, scope)
+                      if (uid && !((call.name || "") in OWN_KEY_TOOLS)) await runAgentTool(call.name || "", call.arguments || "{}", uid, authorization, companyId, scope)
                     } catch (error) {
                       console.error("Agent tool before choices failed", error)
                     }
@@ -2061,7 +2123,7 @@ export async function POST(request: Request) {
               let toolError = ""
               try {
                 if (!uid) throw new Error("Please sign in before using platform tools.")
-                if (scope) {
+                if (scope && !(toolName in OWN_KEY_TOOLS)) {
                   let parsed: Record<string, unknown> = {}
                   try { parsed = JSON.parse(call.arguments || "{}") } catch { /* checked as empty */ }
                   const law = checkTool(scope, toolName, parsed, done.length)
@@ -2070,7 +2132,9 @@ export async function POST(request: Request) {
                     throw new Error(`Blocked by this automation's laws: ${law.reason}`)
                   }
                 }
-                result = await runAgentTool(call.name || "", call.arguments || "{}", uid, authorization, companyId, scope)
+                result = toolName in OWN_KEY_TOOLS
+                  ? await runOwnKeyTool(toolName, call.arguments || "{}", own)
+                  : await runAgentTool(call.name || "", call.arguments || "{}", uid, authorization, companyId, scope)
                 if (scope && ["update_record", "create_document", "save_draft"].includes(toolName)) {
                   done.push(stepLabel(toolName, call.arguments || "{}"))
                 }
@@ -2148,7 +2212,8 @@ export async function POST(request: Request) {
           finish(answer, inferAgentOutcome(answer, false, false))
         } catch (error) {
           console.error("Agent request error:", error)
-          finish("Sorry, I couldn't finish that just now. Please try again.", "failed")
+          const problem = await ownKeyProblem(own, ["openai"]).catch(() => "")
+          finish(problem || "Sorry, I couldn't finish that just now. Please try again.", "failed")
         }
       },
     })

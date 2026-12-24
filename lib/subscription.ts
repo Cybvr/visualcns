@@ -179,6 +179,13 @@ export function hasEcommercePlan(billing: { growthTier?: string; paidUntil?: Sta
   return isEcommerceTier(billing?.growthTier)
 }
 
+/** Whether the company is on a paid Enterprise plan (Pro, Max or Ultra), or still in its grace days. */
+export function hasEnterprisePlan(billing: { growthTier?: string; paidUntil?: Stamp; trialEndsAt?: Stamp } | null | undefined, now = Date.now()) {
+  const access = planAccess(billing, now)
+  if (access.state !== "active" && access.state !== "grace") return false
+  return /^growth-(pro|max|ultra)\b/.test(billing?.growthTier ?? "")
+}
+
 /** The plan whose allowances apply now: the paid plan, or the trial plan. */
 export function currentPlan(billing: { plan?: string; paidUntil?: Stamp; trialEndsAt?: Stamp } | null | undefined, now = Date.now()): PlanKey {
   const access = planAccess(billing, now)

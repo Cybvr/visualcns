@@ -2,7 +2,8 @@ import { createHash } from "node:crypto"
 import { FieldValue } from "firebase-admin/firestore"
 import OpenAI from "openai"
 
-import { getPlatformSecret, recordPlatformUsage } from "@/lib/server/platform-secrets"
+import { aiKeysFor } from "@/lib/server/own-keys"
+import { recordPlatformUsage } from "@/lib/server/platform-secrets"
 import { ga4WebsiteReport, GoogleRefused } from "@/lib/server/google-marketing"
 import type { FlowState } from "@/lib/marketing-flow"
 import { PROJECTS_COLLECTION } from "@/lib/marketing-projects"
@@ -97,7 +98,7 @@ function readStars(rating: number): Reading {
   return { sentiment: rating >= 4 ? "positive" : rating >= 3 ? "neutral" : "negative", liked: [], disliked: [], needsReply: rating < 3 }
 }
 
-async function sortItems(items: InboxItem[]) {
+async function sortItems(companyId: string, items: InboxItem[]) {
   const readings = new Map<InboxItem, Reading>()
   const wordy: InboxItem[] = []
   for (const item of items) {
@@ -105,7 +106,7 @@ async function sortItems(items: InboxItem[]) {
     else if (item.rating) readings.set(item, readStars(item.rating))
   }
   if (!wordy.length) return readings
-  const apiKey = await getPlatformSecret("OPENAI_API_KEY", process.env.OPENAI_API_KEY || "")
+  const { openai: apiKey } = await aiKeysFor(companyId)
   if (!apiKey) return readings
   const client = new OpenAI({ apiKey, timeout: 45_000, maxRetries: 0 })
   const batches: InboxItem[][] = []
@@ -164,7 +165,7 @@ async function readFeedback(db: FirebaseFirestore.Firestore, companyId: string, 
   }
 
   const fresh = [...items].filter(([id, item]) => labels.get(id)?.textKey !== textKey(item)).map(([, item]) => item)
-  const readings = await sortItems(fresh)
+  const readings = await sortItems(companyId, fresh)
   report.unsorted = fresh.filter((item) => !readings.has(item) && item.at >= start).length
   if (readings.size) {
     const batch = db.batch()
@@ -264,9 +265,9 @@ const READING_SCHEMA = {
 type Evidence = Partial<Record<SignalSource | "emails", unknown>>
 
 /** Asks the AI for the overall reading. `possible` are the kinds of recommendation there is something behind. */
-async function readOverall(days: number, evidence: Evidence, possible: RecommendationKind[]): Promise<SentimentReading | null> {
+async function readOverall(companyId: string, days: number, evidence: Evidence, possible: RecommendationKind[]): Promise<SentimentReading | null> {
   try {
-    const apiKey = await getPlatformSecret("OPENAI_API_KEY", process.env.OPENAI_API_KEY || "")
+    const { openai: apiKey } = await aiKeysFor(companyId)
     if (!apiKey) return null
     const response = await new OpenAI({ apiKey, timeout: 45_000, maxRetries: 0 }).responses.create({
       model: MODEL,
@@ -391,7 +392,7 @@ export async function buildSentimentReport(db: FirebaseFirestore.Firestore, comp
   report.connected ||= Boolean(website || ads) || missed
   report.partial ||= missed
   report.hasData = hasNumbers
-  if (report.hasData) report.reading = await readOverall(days, { ...evidence, ...(Object.keys(changes).length ? { changesFromPeriodBefore: changes } : {}) } as Evidence, possible)
+  if (report.hasData) report.reading = await readOverall(companyId, days, { ...evidence, ...(Object.keys(changes).length ? { changesFromPeriodBefore: changes } : {}) } as Evidence, possible)
   // A failed reading isn't kept, so it's tried again and never replaces a good one.
   if (report.connected && (report.reading || !report.hasData)) {
     await savedOf(db, companyId).doc(String(days)).set({ version: SAVED_VERSION, report: JSON.stringify(report) }).catch((error) => console.error("Sentiment: the report could not be saved", error))

@@ -5,7 +5,8 @@ import { FieldValue } from "firebase-admin/firestore"
 
 import { adminServices } from "@/lib/firebase-admin"
 import { worksAt } from "@/lib/company-membership"
-import { getPlatformSecret, recordPlatformUsage } from "@/lib/server/platform-secrets"
+import { aiKeysFor, ownKeyProblem } from "@/lib/server/own-keys"
+import { recordPlatformUsage } from "@/lib/server/platform-secrets"
 import { ensureSubscription } from "@/lib/server/paystack"
 
 export const runtime = "nodejs"
@@ -195,13 +196,12 @@ export async function POST(request: Request) {
   const about = String(project.about || "").trim()
   if (!about) return json({ error: "Write the About first." }, 400)
 
-  const apiKey = await getPlatformSecret("OPENAI_API_KEY", process.env.OPENAI_API_KEY || "")
+  const { openai: apiKey, firecrawl: firecrawlKey, own } = await aiKeysFor(project.companyId)
   if (!apiKey) return json({ error: "Gaia isn't set up yet." }, 503)
 
   const openai = new OpenAI({ apiKey })
   let creatorEvidence: CreatorEvidence[] = []
   if (parts.includes("creatorSuggestions")) {
-    const firecrawlKey = await getPlatformSecret("FIRECRAWL_API_KEY", process.env.FIRECRAWL_API_KEY || "")
     if (!firecrawlKey) return json({ error: "Creator research isn't set up yet. Add a Firecrawl API key." }, 503)
     creatorEvidence = await discoverCreators(openai, firecrawlKey, project, about)
     if (!creatorEvidence.length) return json({ error: "No public creator accounts were found. Add more audience and location detail to About, then try again." }, 404)
@@ -226,7 +226,7 @@ export async function POST(request: Request) {
     result = JSON.parse(response.output_text || "{}")
   } catch (error) {
     console.error("Campaign generation failed", error)
-    return json({ error: "Gaia couldn't write it this time. Try again." }, 502)
+    return json({ error: (await ownKeyProblem(own, ["openai"])) || "Gaia couldn't write it this time. Try again." }, 502)
   }
 
   if (result.creatorSuggestions) {

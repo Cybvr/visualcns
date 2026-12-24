@@ -2,7 +2,8 @@ import OpenAI from "openai"
 import { cert, getApps, initializeApp } from "firebase-admin/app"
 import { getAuth as getAdminAuth } from "firebase-admin/auth"
 import { FieldValue, getFirestore as getAdminFirestore } from "firebase-admin/firestore"
-import { getPlatformSecret, recordPlatformUsage } from "@/lib/server/platform-secrets"
+import { aiKeysFor, ownKeyProblem } from "@/lib/server/own-keys"
+import { recordPlatformUsage } from "@/lib/server/platform-secrets"
 import { worksAt } from "@/lib/company-membership"
 
 export const runtime = "nodejs"
@@ -236,7 +237,7 @@ async function readStored(db: FirebaseFirestore.Firestore, companyId: string): P
 }
 
 async function buildAndStore(db: FirebaseFirestore.Firestore, companyId: string): Promise<Response> {
-  const apiKey = await getPlatformSecret("OPENAI_API_KEY", process.env.OPENAI_API_KEY || "")
+  const { openai: apiKey, own } = await aiKeysFor(companyId)
   if (!apiKey) return jsonResponse({ error: "The recommendations engine is not set up yet." }, 503)
 
   const { context, clientName } = await buildContext(db, companyId)
@@ -245,7 +246,7 @@ async function buildAndStore(db: FirebaseFirestore.Firestore, companyId: string)
     categories = await generate(apiKey, context, clientName)
   } catch (error) {
     console.error("Recommendations generation failed", error)
-    return jsonResponse({ error: "Could not put recommendations together right now." }, 502)
+    return jsonResponse({ error: (await ownKeyProblem(own, ["openai"])) || "Could not put recommendations together right now." }, 502)
   }
 
   const generatedAt = new Date().toISOString()

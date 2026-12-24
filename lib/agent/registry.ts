@@ -5,7 +5,7 @@
  * compared instead of disappearing into an unversioned route edit.
  */
 export const AGENT_PROMPT_VERSION = "2026-12-22.2"
-export const AGENT_TOOLSET_VERSION = "2026-12-22.2"
+export const AGENT_TOOLSET_VERSION = "2026-12-24.1"
 
 export type AgentToolRisk = "read" | "draft" | "write"
 
@@ -24,6 +24,9 @@ export const AGENT_TOOL_MANIFEST: Record<string, { risk: AgentToolRisk; idempote
   read_file: { risk: "read", idempotent: true, skill: "document-grounding" },
   open_item: { risk: "read", idempotent: true, skill: "document-grounding" },
   web_search: { risk: "read", idempotent: true, skill: "external-research" },
+  exa_search: { risk: "read", idempotent: true, skill: "external-research" },
+  read_web_page: { risk: "read", idempotent: true, skill: "external-research" },
+  deep_research: { risk: "read", idempotent: false, skill: "external-research" },
   collect_details: { risk: "read", idempotent: true, skill: "guided-creation" },
   propose_plan: { risk: "read", idempotent: true, skill: "guided-creation" },
   remember_style: { risk: "write", idempotent: false, skill: "platform-memory" },
@@ -60,5 +63,5 @@ export const AGENT_SKILLS: AgentSkillManifest[] = [
   { id: "campaign-research", version: "1.0.0", description: "Research and add public creator profiles to a campaign.", tools: ["research_campaign_creators"] },
   { id: "campaign-planning", version: "1.0.0", description: "Fill campaign briefs, create content drafts, set creator targets, and add execution tasks.", tools: ["generate_campaign_parts", "update_record"] },
   { id: "client-portal-actions", version: "1.0.0", description: "Perform the safe client portal actions.", tools: ["complete_task"] },
-  { id: "external-research", version: "1.0.0", description: "Search public sources when workspace data is insufficient.", tools: ["web_search"] },
+  { id: "external-research", version: "1.0.0", description: "Search public sources when workspace data is insufficient.", tools: ["web_search", "exa_search", "read_web_page", "deep_research"] },
 ]

@@ -29,7 +29,7 @@ export const blogPosts: BlogPost[] = [
   {
     slug: "connect-your-marketing-tools",
     title: "Connect Your Marketing Tools to VisualCNS",
-    excerpt: "Your website numbers, social pages, ads and email all live in different places. Here's what you can connect to VisualCNS today, and what's coming next.",
+    excerpt: "Your website numbers, social pages, ads and email all live in different places. Here's what you can connect to VisualCNS, and how.",
     categories: ["Product"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
@@ -46,7 +46,7 @@ export const blogPosts: BlogPost[] = [
         ],
       },
       {
-        heading: "What you can connect today",
+        heading: "What you can connect",
         paragraphs: [],
         list: [
           "Google Analytics: see who visits your website and where they come from.",
@@ -65,9 +65,9 @@ export const blogPosts: BlogPost[] = [
         ],
       },
       {
-        heading: "Coming soon: your own AI and research accounts",
+        heading: "Your own AI and research accounts",
         paragraphs: [
-          "Gaia, the assistant in VisualCNS, works without any setup. Some larger teams already pay for their own AI and research tools and want Gaia to use those. We're adding that to Enterprise plans.",
+          "Gaia, the assistant in VisualCNS, works without any setup. Some larger teams already pay for their own AI and research tools and want Gaia to use those. On an Enterprise plan, you can connect them in Plugins: make a key in your account, paste it in, and we check that it works.",
         ],
         list: [
           "OpenAI: run Gaia on your own account.",
@@ -78,7 +78,7 @@ export const blogPosts: BlogPost[] = [
       },
       {
         paragraphs: [
-          "If you connect one of these, that company will bill you directly for what Gaia uses. If you don't, nothing changes.",
+          "If you connect one of these, that company bills you directly for what Gaia uses. If you don't, nothing changes.",
         ],
       },
       {

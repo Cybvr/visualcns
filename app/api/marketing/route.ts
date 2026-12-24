@@ -2,6 +2,7 @@ import { FieldValue } from "firebase-admin/firestore"
 import { after } from "next/server"
 
 import { EMPTY_STEP, FLOW_STEPS, hostOf, isFlowStep, stepsAfter, type FlowState, type FlowStep } from "@/lib/marketing-flow"
+import { aiKeysFor, ownKeyProblem } from "@/lib/server/own-keys"
 import { getPlatformSecret, recordPlatformUsage } from "@/lib/server/platform-secrets"
 import { findEmails } from "@/lib/server/email-finder"
 import { addArticles, listArticles } from "@/lib/server/marketing-articles"
@@ -380,7 +381,7 @@ export async function POST(request: Request) {
     if (billing && !planAccess(billing as Parameters<typeof planAccess>[0]).allowed) {
       return json({ error: "Your plan is paused. Choose a plan to use Marketing again." }, 402)
     }
-    const openaiKey = await getPlatformSecret("OPENAI_API_KEY", process.env.OPENAI_API_KEY || "")
+    const { openai: openaiKey, own } = await aiKeysFor(companyId)
     if (!openaiKey) return json({ error: "The AI isn't set up yet. Add an OpenAI API key." }, 503)
     const business = flow.research?.name || hostOf(flow.website) || "the business"
     const summary = flow.research?.summary || ""
@@ -397,9 +398,9 @@ export async function POST(request: Request) {
     } catch (error) {
       console.error("Marketing image generation failed", error)
       const text = error instanceof Error ? error.message : ""
-      const message = /OpenAI API key/.test(text) ? text
+      const message = (await ownKeyProblem(own, ["openai"])) || (/OpenAI API key/.test(text) ? text
         : /quota|credit|billing|exceeded|RESOURCE_EXHAUSTED|429/i.test(text) ? "Out of image credits."
-        : "Couldn't generate the image."
+        : "Couldn't generate the image.")
       return json({ error: message }, 502)
     }
   }
@@ -411,9 +412,9 @@ export async function POST(request: Request) {
     if (billing && !planAccess(billing as Parameters<typeof planAccess>[0]).allowed) {
       return json({ error: "Your plan is paused. Choose a plan to use Marketing again." }, 402)
     }
-    const [hunter, firecrawl] = await Promise.all([
+    const [hunter, { firecrawl }] = await Promise.all([
       getPlatformSecret("HUNTER_API_KEY", process.env.HUNTER_API_KEY || ""),
-      getPlatformSecret("FIRECRAWL_API_KEY", process.env.FIRECRAWL_API_KEY || ""),
+      aiKeysFor(companyId),
     ])
     if (!hunter && !firecrawl) return json({ error: "Email finding isn't set up yet. Add a Hunter or Firecrawl API key." }, 503)
     const only = Array.isArray(body.ids) ? new Set(body.ids.map(String)) : null
@@ -436,9 +437,8 @@ export async function POST(request: Request) {
     if (billing && !planAccess(billing as Parameters<typeof planAccess>[0]).allowed) {
       return { error: json({ error: "Your plan is paused. Choose a plan to use Marketing again." }, 402) }
     }
-    const [firecrawl, openai, apollo, hunter] = await Promise.all([
-      getPlatformSecret("FIRECRAWL_API_KEY", process.env.FIRECRAWL_API_KEY || ""),
-      getPlatformSecret("OPENAI_API_KEY", process.env.OPENAI_API_KEY || ""),
+    const [{ firecrawl, openai }, apollo, hunter] = await Promise.all([
+      aiKeysFor(companyId),
       getPlatformSecret("APOLLO_API_KEY", process.env.APOLLO_API_KEY || ""),
       getPlatformSecret("HUNTER_API_KEY", process.env.HUNTER_API_KEY || ""),
     ])
@@ -556,10 +556,7 @@ export async function POST(request: Request) {
       }
     : null
 
-  const [firecrawl, openai] = await Promise.all([
-    getPlatformSecret("FIRECRAWL_API_KEY", process.env.FIRECRAWL_API_KEY || ""),
-    getPlatformSecret("OPENAI_API_KEY", process.env.OPENAI_API_KEY || ""),
-  ])
+  const { firecrawl, openai, own } = await aiKeysFor(companyId)
   if (!firecrawl && !profile) return json({ error: "Web research isn't set up yet. Add a Firecrawl API key." }, 503)
   if (!openai) return json({ error: "The AI isn't set up yet. Add an OpenAI API key." }, 503)
 
@@ -618,10 +615,10 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error(`Marketing step ${step} failed`, error)
     const text = error instanceof Error ? error.message : String(error ?? "")
-    const message = /website|first\.|found\.$/.test(text) ? text
+    const message = (await ownKeyProblem(own)) || (/website|first\.|found\.$/.test(text) ? text
       : /quota|credit|billing|insufficient/i.test(text) ? "Out of AI credits."
       : /fetch failed|network|timeout|timed out|ECONN|ENOTFOUND|socket/i.test(text) ? "Network error."
-      : "That step didn't finish."
+      : "That step didn't finish.")
     // Outside production, pass the raw error back so it shows in the browser Network tab and the UI.
     const detail = process.env.NODE_ENV === "production"
       ? undefined
