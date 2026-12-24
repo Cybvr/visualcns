@@ -1,4 +1,5 @@
 import { Compass, Gauge, Megaphone, Zap, type LucideIcon } from "lucide-react"
+import Image from "next/image"
 
 import { publicPageMetadata } from "@/lib/public-page-metadata"
 
@@ -98,6 +99,14 @@ export default function HomePage() {
 
         {/* The premise, then the tenets it rests on. */}
         <section aria-labelledby="home-intro" className="mx-auto max-w-7xl px-4 py-24 text-center sm:px-8 md:px-20 md:py-36">
+          <Image
+            src="/gaia-social.png"
+            alt="Gaia smiling and holding a phone with social media reactions"
+            width={1024}
+            height={1024}
+            sizes="(min-width: 768px) 112px, 96px"
+            className="mx-auto mb-5 size-24 rounded-lg object-cover md:size-28"
+          />
           <h2 id="home-intro" className="mx-auto max-w-4xl tracking-[-0.03em] text-foreground">
             Be the brand
             <br />
