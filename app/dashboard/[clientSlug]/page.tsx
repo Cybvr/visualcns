@@ -5,10 +5,9 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 
 import { isCompanySection, useCompanyPage } from "@/components/company/company-page-context"
+import { HomeHeading, HomeShortcut, HomeShortcuts, HomeStats } from "@/components/company/home-overview"
 import MarketingHome from "@/components/company/sections/marketing-home"
-import { AnalyticsSetupCard, number, useAnalytics, type AnalyticsConnection, type Report } from "./marketing/analytics/report-ui"
-
-const metrics = ["Visitors", "Page views", "Key events"]
+import { AnalyticsSetupCard, useAnalytics, type AnalyticsConnection, type Report } from "./marketing/analytics/report-ui"
 
 function HomeAnalytics() {
   const { company, sectionHref } = useCompanyPage()
@@ -43,20 +42,7 @@ function HomeAnalytics() {
     setRevision((value) => value + 1)
   }} />
 
-  return <section aria-labelledby="home-analytics-heading" className="rounded-lg border bg-card px-3 py-2.5">
-    <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-      <h2 id="home-analytics-heading" className="font-medium">Website analytics <span className="font-normal text-muted-foreground">· Last 30 days</span></h2>
-      <Link href={sectionHref("analytics")} className="text-sm font-medium hover:underline">View analytics</Link>
-    </div>
-    {current?.values ? (
-      <dl className="mt-2 grid grid-cols-3 gap-2 border-t pt-2">
-        {metrics.map((label, index) => <div key={label}>
-          <dt className="text-xs text-muted-foreground">{label}</dt>
-          <dd className="text-lg font-semibold tabular-nums">{number(current.values?.[index])}</dd>
-        </div>)}
-      </dl>
-    ) : <p role="status" className="mt-2 border-t pt-2 text-sm text-muted-foreground">{current?.message ?? "Loading website analytics…"}</p>}
-  </section>
+  return <HomeStats values={current?.values} message={current?.message} analyticsHref={sectionHref("analytics")} />
 }
 
 export default function CompanyHomePage() {
@@ -93,13 +79,21 @@ export default function CompanyHomePage() {
 
   if (legacySection || legacySettings) return null
 
+  const has = (key: string) => sections.some((section) => section.key === key)
+
   return (
-    <div className="mx-auto w-full max-w-5xl min-w-0 px-1 pt-4 sm:pt-6">
-      <div className="mx-auto max-w-3xl">
-        <h1 className="mb-3 text-base font-medium">Home</h1>
-        <HomeAnalytics />
+    <div className="mx-auto w-full max-w-5xl min-w-0 px-1 md:pt-6">
+      <div className="mx-auto max-w-3xl [&_*]:font-sans">
+        <HomeHeading />
+        <div className="space-y-4">
+          <HomeAnalytics />
+          <HomeShortcuts>
+            {has("email") && <HomeShortcut href={sectionHref("email")} label="Inbox" description="Check messages" />}
+            {has("projects") && <HomeShortcut href={sectionHref("projects")} label="Tasks" description="Plan your day" />}
+          </HomeShortcuts>
+        </div>
       </div>
-      {sections.some((section) => section.key === "marketing") && (
+      {has("marketing") && (
         <section aria-label="Marketing" className="mt-6 empty:hidden">
           <MarketingHome embedded />
         </section>

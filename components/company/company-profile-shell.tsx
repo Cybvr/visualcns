@@ -338,6 +338,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   // The icon beside the page label is the very icon the sidebar shows for that page:
   // the page's own submenu icon, else its group's mark, else the section's icon.
   const PageIcon = breadcrumbGroup?.icon ?? SUBMENU_ICONS[section] ?? sections.find((item) => item.key === section)?.icon
+  const isHome = onPage && section === "about"
   // Phones: the page's own header (as in Shopify) on every page but Home, which keeps its bar.
   const showPageHeader = (isSettingsPage || isCheckoutPage || isPricingPage || isCartPage || isBrandKitPage || section !== "about") && Boolean(pageLabel) && !hidePageTitle
   // The pages beside this one, for the title's dropdown on phones.
@@ -588,35 +589,36 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
         {/* The inset scrolls independently so its corners stay in place. */}
         <SidebarInset className={cn(dashboardInsetClass, dashboardChromeInset)}>
           {/* On desktop the header only holds the page's (screen-reader) title, so it takes no room. */}
-          <header className={cn("surface-nav sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 bg-sidebar px-4 text-foreground max-md:h-16 md:h-0 md:px-0 print:hidden", showPageHeader && "max-md:hidden")}>
-            <div className="flex w-12 shrink-0 items-center md:hidden">
+          <header className={cn("surface-nav sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 bg-sidebar px-4 text-foreground max-md:h-16 md:h-0 md:px-0 print:hidden", isHome && "max-md:h-[76px] max-md:bg-card max-md:px-5", showPageHeader && "max-md:hidden")}>
+            <div className={cn("flex w-12 shrink-0 items-center md:hidden", isHome && "[&_[data-slot=avatar]]:size-10 [&_button]:size-10")}>
               <PhoneHeaderAccount />
             </div>
             <div className="flex min-w-0 flex-1 items-center justify-center gap-1 md:justify-start md:gap-3">
               {/* Pages with their own phone header show the title there, not in this bar. */}
               <h1 className={cn("surface-title flex min-w-0 items-center gap-2 truncate max-md:[--surface-title-size:19px] md:sr-only", showPageHeader && "max-md:sr-only")}>
-                {onPage && section === "about" && company.logoUrl && (
+                {isHome && company.logoUrl && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={company.logoUrl} alt="" className="size-8 shrink-0 rounded-lg object-cover md:hidden" />
+                  <img src={company.logoUrl} alt="" className="size-6 shrink-0 rounded-sm object-contain md:hidden" />
                 )}
-                <span className="truncate">{onPage && section === "about" ? company.name : pageLabel ?? company.name}</span>
+                <span className={cn("truncate", isHome && "!font-pixel !font-normal")}>{isHome ? company.name : pageLabel ?? company.name}</span>
                 {pageLabel && section !== "about" && shownCount !== null && <span className="shrink-0 text-xs font-normal tabular-nums text-muted-foreground">{shownCount}</span>}
               </h1>
             </div>
-            <div className="flex w-12 shrink-0 items-center justify-end md:hidden">
+            <div className={cn("flex w-12 shrink-0 items-center justify-end md:hidden", isHome && "[&_svg]:size-6!")}>
               {user && <NotificationsButton activity={activity} hrefFor={activityHref} />}
             </div>
           </header>
           {/* The active section fills the content area below the header. */}
-          <div className={cn("flex min-w-0 flex-1", !showPageHeader && "max-md:bg-sidebar")}>
+          <div className={cn("flex min-w-0 flex-1", !showPageHeader && !isHome && "max-md:bg-sidebar")}>
             <main className={cn(
               "min-w-0 flex-1 bg-card px-4 sm:px-6 lg:px-8",
-              !showPageHeader && "max-md:rounded-t-[1.75rem]",
+              !showPageHeader && !isHome && "max-md:rounded-t-[1.75rem]",
               // With no bar above it, the page header clears the phone status bar.
               showPageHeader && "max-md:pt-[env(safe-area-inset-top)]",
               "pb-28 md:pb-24 has-[[data-gaia-page]]:pb-1 md:has-[[data-gaia-page]]:pb-1",
               // One top padding for every page, record or not, so pages line up under the breadcrumb.
               "pt-4 sm:pt-6 md:pt-0",
+              isHome && "max-md:pt-0",
             )}>
               {showPageHeader && (
                 <Breadcrumb className="-mx-4 -mb-1 flex items-center justify-between gap-3 bg-card px-4 pt-2 pb-1 max-md:mx-0 max-md:mb-2 max-md:px-0 max-md:pt-4 sm:-mx-6 sm:px-6 md:pt-0 lg:-mx-8 lg:px-8">
