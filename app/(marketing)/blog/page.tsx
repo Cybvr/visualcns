@@ -100,7 +100,7 @@ export default async function BlogPage({
                     <img src="/logoblue.svg" alt="" className="w-1/3 opacity-40" />
                   </div>
                 )}
-                <CardHeader className="py-6 text-left">
+                <CardHeader className="px-0 py-6 text-left">
                   <p className="text-xs uppercase tracking-[0.14em] text-primary">
                     {post.categories.join(" · ")}
                   </p>
