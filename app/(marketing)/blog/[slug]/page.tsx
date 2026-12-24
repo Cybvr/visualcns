@@ -19,9 +19,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   })
 }
 
-export function generateStaticParams() {
-  return getBlogPosts().map((post) => ({ slug: post.slug }))
-}
+// Rendered per request so a scheduled post opens the moment it is due, with no cached 404.
+export const dynamic = "force-dynamic"
 
 export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params

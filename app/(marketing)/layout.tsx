@@ -3,6 +3,9 @@ import Script from "next/script"
 import { MetaPixel } from "@/components/meta-pixel"
 import { VisitBeacon } from "@/components/visit-beacon"
 
+// Many of these pages list blog posts; refresh them so scheduled posts show up without a deploy.
+export const revalidate = 300
+
 export default function MarketingLayout({ children }: { children: ReactNode }) {
   return (
     <div className="marketing-surface">

@@ -8,8 +8,6 @@ import { Footer } from "@/components/footer"
 import { Card, CardHeader, CardTitle } from "@/components/ui/card"
 import { getBlogCategories, getBlogPosts } from "@/lib/blog"
 
-const posts = getBlogPosts()
-const categories = getBlogCategories()
 const PAGE_SIZE = 9
 
 type BlogParams = { category?: string | string[]; page?: string | string[] }
@@ -22,13 +20,15 @@ function blogHref(category?: string, page = 1) {
 }
 
 function blogPage({ category, page }: BlogParams) {
+  const posts = getBlogPosts()
+  const categories = getBlogCategories()
   const active = categories.find((item) => item === category)
   const filtered = active ? posts.filter((post) => post.categories.includes(active)) : posts
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const requestedPage = typeof page === "string" && /^\d+$/.test(page) ? Number(page) : 1
   const currentPage = Math.min(pageCount, Math.max(1, requestedPage))
   const start = (currentPage - 1) * PAGE_SIZE
-  return { active, currentPage, pageCount, visible: filtered.slice(start, start + PAGE_SIZE) }
+  return { active, categories, currentPage, pageCount, visible: filtered.slice(start, start + PAGE_SIZE) }
 }
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<BlogParams> }) {
@@ -45,7 +45,7 @@ export default async function BlogPage({
 }: {
   searchParams: Promise<BlogParams>
 }) {
-  const { active, currentPage, pageCount, visible } = blogPage(await searchParams)
+  const { active, categories, currentPage, pageCount, visible } = blogPage(await searchParams)
 
   return (
     <div className="min-h-screen bg-background text-foreground">

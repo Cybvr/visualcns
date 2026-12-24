@@ -15,6 +15,9 @@ export interface BlogPost {
   source: string
   author: string
   date: string
+  // When the post goes live, as an ISO time with offset. Until then it is left
+  // out of every list and its page returns a 404. Posts without it are live.
+  publishAt?: string
   readTime?: string
   url: string
   image?: string
@@ -28,12 +31,13 @@ export interface BlogPost {
 export const blogPosts: BlogPost[] = [
   {
     slug: "connect-your-marketing-tools",
-    title: "Connect Your Marketing Tools to VisualCNS",
+    title: "I Closed 10 Tabs and Ran My Marketing From One Dashboard",
     excerpt: "Your website numbers, social pages, ads and email all live in different places. Here's what you can connect to VisualCNS, and how.",
     categories: ["Product"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
-    date: "December 24, 2026",
+    date: "January 19, 2027",
+    publishAt: "2027-01-19T10:00:00+01:00",
     readTime: "2 min read",
     url: "/blog/connect-your-marketing-tools",
     image: "/blog/connect-your-marketing-tools.webp",
@@ -89,12 +93,13 @@ export const blogPosts: BlogPost[] = [
   },
   {
     slug: "buyers-ask-ai-first",
-    title: "Buyers Ask AI First: How to Make the Shortlist",
+    title: "Your Customers Ask AI Before They Ask You",
     excerpt: "Before people buy, they ask AI which option is best, what it costs and whether it fits. Here's how to make sure you're on the list it gives them.",
     categories: ["Digital marketing"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
-    date: "December 22, 2026",
+    date: "February 24, 2027",
+    publishAt: "2027-02-24T10:00:00+01:00",
     readTime: "3 min read",
     url: "/blog/buyers-ask-ai-first",
     image: "/blog/buyers-ask-ai-first.webp",
@@ -144,12 +149,13 @@ export const blogPosts: BlogPost[] = [
   },
   {
     slug: "video-is-not-enough",
-    title: "Video Is Not Enough: How to Get Found in AI Search",
+    title: "Your Videos Aren’t Getting Found. Here’s Why",
     excerpt: "Your customers ask AI tools what to buy. A good YouTube video helps, but on its own it often isn't enough. Here's how to make sure AI tools find you.",
     categories: ["Digital marketing"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
-    date: "December 22, 2026",
+    date: "February 21, 2027",
+    publishAt: "2027-02-21T10:00:00+01:00",
     readTime: "2 min read",
     url: "/blog/video-is-not-enough",
     image: "/blog/video-is-not-enough.webp",
@@ -194,12 +200,13 @@ export const blogPosts: BlogPost[] = [
   },
   {
     slug: "marketing-in-2027",
-    title: "Marketing in 2027: Win Over People and AI",
+    title: "Marketing in 2027 Is Not What You Think",
     excerpt: "In 2027 your marketing has two audiences: people, and the AI tools that help them decide what to see.",
     categories: ["Digital marketing"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
-    date: "December 22, 2026",
+    date: "February 18, 2027",
+    publishAt: "2027-02-18T10:00:00+01:00",
     readTime: "2 min read",
     url: "/blog/marketing-in-2027",
     image: "/blog/marketing-in-2027.webp",
@@ -214,7 +221,7 @@ export const blogPosts: BlogPost[] = [
         heading: "What the forecasts agree on",
         paragraphs: [],
         list: [
-          "Human-made content returns. Forrester thinks half of brands will put it back at the top of their list, and 71% of marketers in Brandwatch's survey ranked it first.",
+          "Human-made content returns. Forrester thinks half of brands will put it back at the top of their list, and 71% of marketers in Brandwatch's survey expect it to shape the year, more than any other trend.",
           "Showing up in AI answers matters more. Kantar found far more marketers raising spending here than cutting it.",
           "Proof beats big claims. Forrester expects unproven claims to cost two-thirds of B2B sellers some deals.",
           "Value for money counts. Rising prices are changing how people spend.",
@@ -232,15 +239,16 @@ export const blogPosts: BlogPost[] = [
     ],
   },
   {
-    slug: "stop-switching-apps-ask-ngai",
-    title: "You Switch Apps 1,200 Times a Day. Gaia Cuts That Down",
+    slug: "stop-switching-apps-ask-gaia",
+    title: "I Stopped Switching Apps. Here’s What Happened",
     excerpt: "Most small business owners don't need more apps. They need more hands. Gaia is the helper inside VisualCNS that does the work for you.",
     categories: ["Product"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
-    date: "December 16, 2026",
+    date: "January 4, 2027",
+    publishAt: "2027-01-04T10:00:00+01:00",
     readTime: "2 min read",
-    url: "/blog/stop-switching-apps-ask-ngai",
+    url: "/blog/stop-switching-apps-ask-gaia",
     image: "/blog/stop-switching-apps-ask-ngai.webp",
     imageAlt: "Gaia drafting an invoice in chat",
     body: [
@@ -267,12 +275,13 @@ export const blogPosts: BlogPost[] = [
   },
   {
     slug: "hand-your-routine-work-to-autopilot",
-    title: "Autopilot: Your Routine Work Done on Time",
+    title: "This Does My Boring Work While I Sleep",
     excerpt: "The work that eats your week is the work you repeat every week. Autopilot hands it to Gaia and runs it on a schedule.",
     categories: ["Product"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
-    date: "December 16, 2026",
+    date: "January 13, 2027",
+    publishAt: "2027-01-13T10:00:00+01:00",
     readTime: "2 min read",
     url: "/blog/hand-your-routine-work-to-autopilot",
     image: "/blog/hand-your-routine-work-to-autopilot.webp",
@@ -303,12 +312,13 @@ export const blogPosts: BlogPost[] = [
   },
   {
     slug: "reach-your-leads-first",
-    title: "78% of Customers Buy From Whoever Answers First",
+    title: "Why the First to Reply Wins 78% of the Time",
     excerpt: "Finding leads is half the job. Reaching them first is the other half.",
     categories: ["Product"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
-    date: "December 16, 2026",
+    date: "January 16, 2027",
+    publishAt: "2027-01-16T10:00:00+01:00",
     readTime: "2 min read",
     url: "/blog/reach-your-leads-first",
     image: "/blog/reach-your-leads-first.webp",
@@ -316,7 +326,7 @@ export const blogPosts: BlogPost[] = [
     body: [
       {
         paragraphs: [
-          "Sales research from InsideSales and Lead Connect found that 78% of customers buy from the first business that gets back to them. Not the cheapest. Not the biggest. The first.",
+          "A figure often quoted in sales says 78% of customers buy from the first business that gets back to them. Not the cheapest. Not the biggest. The first. The original study is hard to trace, so treat the number as a rule of thumb.",
           "That means a lead sitting in a spreadsheet for a week is a lead someone else has already called.",
         ],
       },
@@ -336,12 +346,13 @@ export const blogPosts: BlogPost[] = [
   },
   {
     slug: "find-local-customers",
-    title: "98% of People Check Reviews Before Choosing a Local Business. So Should You",
+    title: "Your Next Customers Are Just Down the Road",
     excerpt: "If your customers are shops, clinics or restaurants, VisualCNS now finds them for you, with their phone number and rating.",
     categories: ["Product"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
-    date: "December 16, 2026",
+    date: "February 6, 2027",
+    publishAt: "2027-02-06T10:00:00+01:00",
     readTime: "2 min read",
     url: "/blog/find-local-customers",
     image: "/blog/find-local-customers.webp",
@@ -370,12 +381,13 @@ export const blogPosts: BlogPost[] = [
   },
   {
     slug: "find-the-right-email",
-    title: "A Great Lead Is Worth Nothing Without the Right Email",
-    excerpt: "VisualCNS now finds the work email of the person who decides, using Data Legion, the top-ranked email finder on Firecrawl.",
+    title: "Stop Emailing info@. Do This Instead",
+    excerpt: "VisualCNS now finds the work email of the person who decides, using Data Legion, a top-ranked email finder on Firecrawl.",
     categories: ["Product"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
-    date: "December 16, 2026",
+    date: "February 9, 2027",
+    publishAt: "2027-02-09T10:00:00+01:00",
     readTime: "2 min read",
     url: "/blog/find-the-right-email",
     image: "/blog/find-the-right-email.webp",
@@ -389,7 +401,7 @@ export const blogPosts: BlogPost[] = [
       },
       {
         heading: "The right inbox, first try",
-        paragraphs: ["VisualCNS now looks up the work email of each decision maker with Data Legion, ranked first among more than 40 email finders on Firecrawl."],
+        paragraphs: ["VisualCNS now looks up the work email of each decision maker with Data Legion, which Firecrawl ranked first among more than 40 providers in early December 2026."],
         list: [
           "Get the founder's or owner's own email, not a general inbox",
           "See how sure we are about each address",
@@ -403,12 +415,13 @@ export const blogPosts: BlogPost[] = [
   },
   {
     slug: "see-your-competitors-ads",
-    title: "Your Competitors Already Paid to Test Their Ads. Learn From Them",
+    title: "I Looked at My Competitors’ Ads (Legally)",
     excerpt: "VisualCNS now shows the Facebook and Instagram ads your competitors are running, then writes yours to say something different.",
     categories: ["Product"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
-    date: "December 16, 2026",
+    date: "February 12, 2027",
+    publishAt: "2027-02-12T10:00:00+01:00",
     readTime: "2 min read",
     url: "/blog/see-your-competitors-ads",
     image: "/blog/see-your-competitors-ads.webp",
@@ -436,12 +449,13 @@ export const blogPosts: BlogPost[] = [
   },
   {
     slug: "get-found-on-google",
-    title: "The Top Google Result Gets About 27% of Clicks. Is It Yours?",
+    title: "Why Your Competitor Gets 27% of the Clicks",
     excerpt: "VisualCNS now shows how strong your website is in Google next to your competitors, and the searches that bring them customers.",
     categories: ["Product"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
-    date: "December 16, 2026",
+    date: "February 15, 2027",
+    publishAt: "2027-02-15T10:00:00+01:00",
     readTime: "2 min read",
     url: "/blog/get-found-on-google",
     image: "/blog/get-found-on-google.webp",
@@ -469,12 +483,13 @@ export const blogPosts: BlogPost[] = [
   },
   {
     slug: "email-outreach-still-works",
-    title: "Email Still Returns $36 for Every $1. Are You Sending Any?",
+    title: "The $36 Email Habit Nobody Talks About",
     excerpt: "Nobody buys from a business they've never heard from. Outreach in VisualCNS makes the first hello easy.",
     categories: ["Product"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
-    date: "December 16, 2026",
+    date: "January 7, 2027",
+    publishAt: "2027-01-07T10:00:00+01:00",
     readTime: "2 min read",
     url: "/blog/email-outreach-still-works",
     image: "/blog/email-outreach-still-works.webp",
@@ -502,12 +517,13 @@ export const blogPosts: BlogPost[] = [
   },
   {
     slug: "answer-customers-faster",
-    title: "You Spend 28% of Your Week on Email. Make It Count",
+    title: "You’re Losing Sales in Your Inbox (Here’s the Fix)",
     excerpt: "A slow reply loses more sales than a high price. The VisualCNS inbox helps you answer faster.",
     categories: ["Product"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
-    date: "December 16, 2026",
+    date: "January 10, 2027",
+    publishAt: "2027-01-10T10:00:00+01:00",
     readTime: "2 min read",
     url: "/blog/answer-customers-faster",
     image: "/blog/answer-customers-faster.webp",
@@ -515,7 +531,7 @@ export const blogPosts: BlogPost[] = [
     body: [
       {
         paragraphs: [
-          "McKinsey found the average professional spends about 28% of the workweek on email. Yet customers still wait days for an answer.",
+          "McKinsey found in 2012 that the average office worker spends about 28% of the workweek on email. Yet customers still wait days for an answer.",
           "The problem is not effort. It is context. You read an email then go looking for the order or the invoice or the last conversation before you can reply.",
         ],
       },
@@ -532,12 +548,13 @@ export const blogPosts: BlogPost[] = [
   },
   {
     slug: "show-up-every-week",
-    title: "A Post You Never Publish Reaches 0 People",
+    title: "Posting Once a Month? Watch This First",
     excerpt: "Posting once a month is the same as not posting at all. Plan your posts and ads in one place.",
     categories: ["Product"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
-    date: "December 16, 2026",
+    date: "January 22, 2027",
+    publishAt: "2027-01-22T10:00:00+01:00",
     readTime: "2 min read",
     url: "/blog/show-up-every-week",
     image: "/blog/show-up-every-week.webp",
@@ -565,12 +582,13 @@ export const blogPosts: BlogPost[] = [
   },
   {
     slug: "look-like-yourself-everywhere",
-    title: "Consistent Brands Earn Up to 23% More. Here's the Easy Part",
+    title: "The 23% Revenue Boost Hiding in Your Logo",
     excerpt: "People trust what looks the same every time they see it. The brand kit keeps your business looking like you.",
     categories: ["Product"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
-    date: "December 16, 2026",
+    date: "January 25, 2027",
+    publishAt: "2027-01-25T10:00:00+01:00",
     readTime: "2 min read",
     url: "/blog/look-like-yourself-everywhere",
     image: "/blog/look-like-yourself-everywhere.webp",
@@ -578,7 +596,7 @@ export const blogPosts: BlogPost[] = [
     body: [
       {
         paragraphs: [
-          "Research from Marq (formerly Lucidpress) links consistent branding to up to 23% more revenue. People trust what they recognise.",
+          "In a 2016 survey by Demand Metric and Lucidpress (now Marq), companies with inconsistent branding estimated that fixing it would bring in 23% more revenue on average. People trust what they recognise.",
           "Most small brands are not inconsistent on purpose. The logo is in one folder. The colours are in someone's head. The fonts change with whoever made the last flyer.",
         ],
       },
@@ -595,12 +613,13 @@ export const blogPosts: BlogPost[] = [
   },
   {
     slug: "own-your-online-store",
-    title: "Sell $1,000 on a Marketplace and $150 Can Go on Fees",
+    title: "Stop Handing Marketplaces $150 of Every $1,000",
     excerpt: "If you only sell on someone else's platform you're building their business. Your own storefront keeps your customers yours.",
     categories: ["Product"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
-    date: "December 16, 2026",
+    date: "January 28, 2027",
+    publishAt: "2027-01-28T10:00:00+01:00",
     readTime: "2 min read",
     url: "/blog/own-your-online-store",
     image: "/blog/own-your-online-store.webp",
@@ -628,12 +647,13 @@ export const blogPosts: BlogPost[] = [
   },
   {
     slug: "get-paid-on-time",
-    title: "56% of Small Businesses Are Owed Money. Don't Be One of Them",
+    title: "Small Businesses Are Owed $17,500. Are You?",
     excerpt: "You haven't been paid until the money is in the bank. Invoices in VisualCNS help you get paid on time.",
     categories: ["Product"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
-    date: "December 16, 2026",
+    date: "January 31, 2027",
+    publishAt: "2027-01-31T10:00:00+01:00",
     readTime: "2 min read",
     url: "/blog/get-paid-on-time",
     image: "/blog/get-paid-on-time.webp",
@@ -661,12 +681,13 @@ export const blogPosts: BlogPost[] = [
   },
   {
     slug: "your-website-is-your-first-impression",
-    title: "75% of People Judge Your Business by Its Website",
+    title: "75% of Customers Judge You by This One Thing",
     excerpt: "If people can't find you online they find someone else. Build your website and connect your own domain.",
     categories: ["Product"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
-    date: "December 16, 2026",
+    date: "February 3, 2027",
+    publishAt: "2027-02-03T10:00:00+01:00",
     readTime: "2 min read",
     url: "/blog/your-website-is-your-first-impression",
     image: "/blog/your-website-is-your-first-impression.webp",
@@ -674,7 +695,7 @@ export const blogPosts: BlogPost[] = [
     body: [
       {
         paragraphs: [
-          "Stanford's web credibility research found 75% of people judge how far to trust a business by its website. It is often the first thing a new customer sees.",
+          "A widely shared figure says 75% of people judge how far to trust a business by its website. It is usually credited to Stanford, though we couldn't find it in the original research. Your website is often the first thing a new customer sees.",
           "Many small businesses still have no website at all or one that has not changed in years.",
         ],
       },
@@ -1418,16 +1439,21 @@ export const blogPosts: BlogPost[] = [
   },
 ]
 
+function isPublished(post: BlogPost): boolean {
+  return !post.publishAt || Date.parse(post.publishAt) <= Date.now()
+}
+
+/** Published posts, newest first. Call while rendering, not at module level, so scheduled posts appear on time. */
 export function getBlogPosts(): BlogPost[] {
-  return [...blogPosts].sort(
+  return blogPosts.filter(isPublished).sort(
     (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
   )
 }
 
 export function getBlogPostBySlug(slug: string): BlogPost | undefined {
-  return blogPosts.find((post) => post.slug === slug)
+  return blogPosts.find((post) => post.slug === slug && isPublished(post))
 }
 
 export function getBlogCategories(): string[] {
-  return [...new Set(blogPosts.flatMap((post) => post.categories))].sort()
+  return [...new Set(getBlogPosts().flatMap((post) => post.categories))].sort()
 }

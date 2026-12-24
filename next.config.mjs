@@ -12,6 +12,7 @@ const nextConfig = {
       { source: "/dashboard/:clientSlug/schedules", destination: "/dashboard/:clientSlug/tasks", permanent: true },
       { source: "/dashboard/:clientSlug/marketing", destination: "/dashboard/:clientSlug", permanent: true },
       { source: "/share/autopilot/:id", destination: "/share/schedules/:id", permanent: true },
+      { source: "/blog/stop-switching-apps-ask-ngai", destination: "/blog/stop-switching-apps-ask-gaia", permanent: true },
       // Services became Pricing; old links still land in the right place.
       { source: "/services", destination: "/pricing", permanent: true },
       { source: "/marketing", destination: "/products/marketing", permanent: true },
