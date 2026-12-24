@@ -482,7 +482,7 @@ export function EmailComposer({
               {designed ? (
                 <iframe title="Email" srcDoc={composerPreviewHtml()} sandbox="allow-same-origin" onLoad={(event) => openEmailLinksInNewTab(event.currentTarget)} className="min-h-0 w-full flex-1 border-0 bg-[#f3f4f7]" />
               ) : (
-                <RichTextEditor value={body} onChange={setBody} placeholder="Write your message" scrollable compact borderless allowHtml toolbar={formattingOpen ? "bottom" : "hidden"} className="min-h-0 flex-1 bg-transparent [&_.ProseMirror]:px-5 [&_.ProseMirror]:text-[15px]! [&_.ProseMirror]:text-foreground! [&_.ProseMirror_p]:my-3.5! [&_.ProseMirror_p]:leading-6! [&_.ProseMirror_p]:text-foreground!" />
+                <RichTextEditor value={body} onChange={setBody} placeholder="Write your message" scrollable compact borderless allowHtml toolbar={formattingOpen ? "bottom" : "hidden"} className="min-h-0 flex-1 bg-transparent [&_.ProseMirror]:px-5 [&_.ProseMirror]:[font-size:var(--surface-body-size)]! [&_.ProseMirror]:leading-(--surface-body-line-height)! [&_.ProseMirror]:text-foreground! [&_.ProseMirror_p]:my-3.5! [&_.ProseMirror_p]:leading-(--surface-body-line-height)! [&_.ProseMirror_p]:text-foreground!" />
               )}
 
               {(attachments.length > 0 || preparingAttachments) && (
