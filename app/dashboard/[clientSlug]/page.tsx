@@ -82,7 +82,7 @@ export default function CompanyHomePage() {
   const has = (key: string) => sections.some((section) => section.key === key)
 
   return (
-    <div className="mx-auto w-full max-w-5xl min-w-0 px-1 md:pt-6">
+    <div className="mx-auto w-full max-w-5xl min-w-0 px-1 pt-4 sm:pt-6">
       <div className="mx-auto max-w-3xl [&_*]:font-sans">
         <HomeHeading />
         <div className="space-y-4">

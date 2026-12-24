@@ -147,7 +147,6 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-dashboard: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-eb-garamond), ui-serif, Georgia, serif;
-  --font-pixel: var(--font-geist-pixel), ui-monospace, monospace;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --font-poppins: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
   --color-background: var(--background);
