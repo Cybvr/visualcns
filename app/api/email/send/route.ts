@@ -12,7 +12,7 @@ import { styleEmailButtons } from "@/lib/email-buttons"
 import { emailFooterAddress } from "@/lib/email-footer"
 import { fitEmailImages } from "@/lib/email-images"
 import { MAX_EMAIL_ATTACHMENTS, MAX_EMAIL_ATTACHMENT_BYTES, MAX_EMAIL_ATTACHMENT_MEGABYTES, type EmailAttachment, type EmailAttachmentInfo, type StoredEmailAttachment } from "@/lib/email-attachments"
-import { SITE_ORIGIN, X_URL, LINKEDIN_URL, absoluteWebUrl, brandedEmail, escapeHtml, extractEmailAddress, normalizeEmailAddress, safeBrandValue } from "@/lib/server/email-branding"
+import { SITE_ORIGIN, X_URL, LINKEDIN_URL, INSTAGRAM_URL, absoluteWebUrl, brandedEmail, escapeHtml, extractEmailAddress, normalizeEmailAddress, safeBrandValue } from "@/lib/server/email-branding"
 import { getGmailMessage, gmailSenders, hasGmailConnection, sendGmailMessage } from "@/lib/server/google-gmail"
 import { releaseEmails, reserveEmails } from "@/lib/server/email-limits"
 import { worksAt } from "@/lib/company-membership"
@@ -728,7 +728,7 @@ export async function POST(request: Request) {
     const plainHtml = `${messageContent}${unsubscribeLink ? `<p style="font-size:12px;color:#6d7280">This email was sent to ${escapeHtml(unsubscribeEmail || "")} because you agreed to receive news, offers and updates from ${escapeHtml(brandName)}. If you don't want these emails, <a href="${escapeHtml(unsubscribeLink)}">unsubscribe here</a>.</p>` : ""}`
     const html = useBrandedLayout ? brandedEmail(messageContent, subject, payload.brand, from, payload.cta, unsubscribeLink, unsubscribeEmail) : plainHtml
     const brandedText = useBrandedLayout
-      ? `${text}${ctaUrl ? `\n\n${ctaText}: ${ctaUrl}` : ""}\n\n---\n${footerText}\nX: ${X_URL}\nLinkedIn: ${LINKEDIN_URL}\nHelp center: ${SITE_ORIGIN}/help\nTerms of use: ${SITE_ORIGIN}/terms${unsubscribeLink ? `\n\n${sentToText} ${unsubscribeLink}` : ""}`
+      ? `${text}${ctaUrl ? `\n\n${ctaText}: ${ctaUrl}` : ""}\n\n---\n${footerText}\nX: ${X_URL}\nLinkedIn: ${LINKEDIN_URL}\nInstagram: ${INSTAGRAM_URL}\nHelp center: ${SITE_ORIGIN}/help\nTerms of use: ${SITE_ORIGIN}/terms${unsubscribeLink ? `\n\n${sentToText} ${unsubscribeLink}` : ""}`
       : `${text}${unsubscribeLink ? `\n\n${sentToText} ${unsubscribeLink}` : ""}`
     if (useGmail) {
       const result = await sendGmailMessage({ from, to, cc: copy, replyTo, subject, text: brandedText, html, attachments, ...threading }, gmailScopeCompanyId)

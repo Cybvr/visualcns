@@ -2,7 +2,7 @@
 
 import { emailFooterHtml } from "@/lib/email-footer"
 
-export { X_URL, LINKEDIN_URL } from "@/lib/email-footer"
+export { X_URL, LINKEDIN_URL, INSTAGRAM_URL } from "@/lib/email-footer"
 export const SITE_ORIGIN = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "https://www.visualcns.com"
 
 export function normalizeEmailAddress(value: string) {

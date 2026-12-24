@@ -2,6 +2,7 @@
 
 export const X_URL = "https://x.com/visualcns"
 export const LINKEDIN_URL = "https://www.linkedin.com/company/visualng"
+export const INSTAGRAM_URL = "https://www.instagram.com/visual.cns/"
 export const OFFICE_ADDRESS = "Plot 1 Block, Marwa Bus Stop, 128 Remi Olowude St, Lekki Phase I, Lekki 105102, Lagos, Nigeria"
 
 function escapeHtml(value: string) {
@@ -29,7 +30,7 @@ export function emailFooterHtml({ origin, name, address, website, websiteUrl, no
   const fullAddress = emailFooterAddress(address, website)
   // The logo already names VisualCNS, so only another company's name is written out.
   const showName = fullAddress !== OFFICE_ADDRESS && name !== "VisualCNS"
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${icon(LINKEDIN_URL, "linkedin.png", "LinkedIn")}${icon(X_URL, "x.png", "X")}</tr></table>`
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${icon(LINKEDIN_URL, "linkedin.png", "LinkedIn")}${icon(INSTAGRAM_URL, "instagram.png", "Instagram")}${icon(X_URL, "x.png", "X")}</tr></table>`
     + `<div style="margin-top:18px;">`
     + (showName ? `<div style="font-weight:700;">${escapeHtml(name)}</div>` : "")
     + (website ? `<div><a href="${escapeHtml(websiteUrl)}" style="${link}">${escapeHtml(website)}</a></div>` : "")
