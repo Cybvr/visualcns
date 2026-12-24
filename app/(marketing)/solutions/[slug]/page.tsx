@@ -69,7 +69,7 @@ export default async function SolutionDetailPage({ params }: { params: Promise<{
         </section>
 
         {/* Products */}
-        <ProductCarousel title="Platform" items={stageProducts} />
+        <ProductCarousel heading="Platform" slugs={stageProducts.map((product) => product.slug)} />
 
         <NewsSection posts={getBlogPosts().slice(0, 4)} />
       </main>
