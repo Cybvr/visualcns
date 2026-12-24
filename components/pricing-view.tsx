@@ -26,6 +26,8 @@ const FEATURED_IDS = new Set(["plan-growth", "growth-max"])
 /** Features per card on the home page; the rest are behind "+N more". */
 const HOME_FEATURES = 6
 
+const PLAN_COLORS = ["bg-[#fff4ed]", "bg-[#f5f4f0]", "bg-[#f9ffdf]", "bg-[#effcfe]"]
+
 /** One line under each tab that explains it. */
 const TAB_INTROS: Record<string, string> = {
   [PLANS_GROUP]: "Find leads, write emails and ads, and run your website.",
@@ -39,7 +41,7 @@ const TRIGGER = "h-9 shrink-0 flex-none rounded-full px-4 text-muted-foreground 
  * Everything VisualCNS sells, as cards that go in the cart: the plans (Marketing, Sites and eCommerce in one),
  * Enterprise plans (which include Pass, Pulse, Gaia and support), and development work.
  */
-export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTab, showCompare = true, compact = false, only, tabs }: {
+export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTab, showCompare = true, compact = false, pastelPlans = false, only, tabs }: {
   cartHref: string
   freeHref: string
   /** Offset for the comparison table's sticky header. */
@@ -52,6 +54,8 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
   showCompare?: boolean
   /** Home page version: no cart bar or custom quote box, and the cards swipe sideways on phones. The monthly/yearly switch still shows. */
   compact?: boolean
+  /** Soft plan colors, including when shown on the dark home page. */
+  pastelPlans?: boolean
   /** Show just this tab, with no tab list, e.g. "Marketing" on the Marketing Suite page. */
   only?: string
   /** The tabs to offer, in order, when a page sells a subset of everything, e.g. Enterprise and Development on /enterprise. Omit for all of them. */
@@ -124,12 +128,18 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
     return { href: cartHref, onClick: buy(service.id), label: label(service.id) }
   }
 
-  function card(listed: CartService) {
+  function planCardClass(index: number) {
+    if (!pastelPlans && (basePath !== "/pricing" || compact)) return undefined
+    return cn(PLAN_COLORS[index % PLAN_COLORS.length], "border-0 text-black shadow-none [&_h3]:text-black [&_.text-muted-foreground]:text-black/60 [&_ul]:divide-y-0 [&_a]:shadow-none [&_button]:shadow-none [&_[data-slot=button]]:bg-black [&_[data-slot=button]]:text-white [&_[data-slot=button]:hover]:bg-black/85")
+  }
+
+  function card(listed: CartService, index: number) {
     const service = serviceFor(listed, interval)
     const recurring = service.price.suffix === "/mo" || service.price.suffix === "/yr"
     return (
       <OfferCard
         key={listed.id}
+        className={planCardClass(index)}
         badge={FEATURED_IDS.has(listed.id) ? "Most popular" : undefined}
         title={service.name}
         price={formatPrice(service.price, currency)}
@@ -195,6 +205,7 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
               {LISTED_SERVICES.filter((service) => service.group === group).map(card)}
               {group === PLANS_GROUP && (
                 <OfferCard
+                  className={planCardClass(LISTED_SERVICES.filter((service) => service.group === group).length)}
                   title={enterprisePlan.title}
                   description={enterprisePlan.description}
                   features={enterprisePlan.features}

@@ -192,6 +192,10 @@
 }
 
 @layer base {
+  /* Public pages also use Space Grotesk for headings and font-sans utilities. */
+  .marketing-surface {
+    --font-inter: var(--font-space-grotesk);
+  }
   * {
     @apply border-border;
   }

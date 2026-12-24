@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useRef, useState, type ComponentType } from "react"
-import { ArrowRight, ChevronDown, CircleUserRound, Menu, Phone, X } from "lucide-react"
+import { ChevronDown, CircleUserRound, Menu, Phone, X } from "lucide-react"
 import { onAuthStateChanged, type User } from "firebase/auth"
 import { BrandLockup } from "@/components/brand-lockup"
 import { Button } from "@/components/ui/button"
@@ -167,27 +167,14 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
     // flex child instead of chasing the bar's height with a hard-coded offset.
     <header
       ref={headerRef}
-      className={`z-50 flex flex-col ${
-        open ? "fixed inset-x-0 top-0" : pinned ? "fixed inset-x-0 top-0" : "relative"
+      className={`z-50 mx-auto flex max-w-7xl flex-col ${
+        open || pinned ? "fixed inset-x-3 top-3 md:inset-x-6 md:top-4" : "relative mx-3 mt-3 md:mx-6 md:mt-4 xl:mx-auto"
       }`}
     >
-      {/* Holiday offer, above the bar, on the home page only. */}
-      {pathname === "/" && (
-      <Link
-        href="/pricing"
-        className="group block shrink-0 bg-foreground px-4 py-2 text-center text-xs text-background outline-none transition-colors hover:bg-foreground/90 focus-visible:underline sm:text-sm"
-      >
-        Happy Holidays. 10% off December plans.
-        <span className="ml-2 inline-flex items-center gap-1 font-semibold underline-offset-4 group-hover:underline">
-          Start now
-          <ArrowRight className="size-3.5" aria-hidden="true" />
-        </span>
-      </Link>
-      )}
       <div
-        className="shrink-0 border-b border-border bg-background/90 text-foreground backdrop-blur-md"
+        className="shrink-0 rounded-lg border border-border bg-background/90 text-foreground backdrop-blur-md"
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2.5 sm:px-8 md:px-20 md:py-3">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2.5 sm:px-6 md:py-3">
           <div className="flex items-center gap-3 md:gap-5">
             <Link href="/" aria-label="VisualCNS home" className="order-2 inline-flex shrink-0 items-center lg:order-none">
               <BrandLockup logoSize={28} gapClassName="gap-1.5" wordmarkScale={0.82} wordmarkWeight={600} />
@@ -290,7 +277,7 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
                 <Phone aria-hidden="true" />
               </Link>
             </Button>
-            <Button asChild size="lg" className="hidden px-3 lg:inline-flex">
+            <Button asChild size="lg" className="hidden rounded-md bg-black px-3 text-white hover:bg-black/85 lg:inline-flex">
               <Link href="/contact">Talk to sales</Link>
             </Button>
           </div>
@@ -306,7 +293,7 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
           role="dialog"
           aria-modal="true"
           aria-label={`${MENU_TITLES[activeMenu]} navigation`}
-          className="hdr-panel max-h-[calc(100svh-4rem)] shrink-0 overflow-y-auto bg-background shadow-[0_24px_48px_rgba(15,23,42,0.08)]"
+          className="hdr-panel mt-2 max-h-[calc(100svh-9rem)] shrink-0 overflow-y-auto rounded-lg border border-border bg-background"
         >
           <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8 md:px-20 md:py-10">
                 {activeMenu === "more" ? (
