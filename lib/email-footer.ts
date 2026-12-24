@@ -38,5 +38,5 @@ export function emailFooterHtml({ origin, name, address, website, websiteUrl, no
     + `<div><a href="${origin}/help" style="${link}">Help center</a> &middot; <a href="${origin}/terms" style="${link}">Terms of use</a></div>`
     + (note ? `<div style="margin-top:12px;">${note}</div>` : "")
     + `</div>`
-    + `<img src="${origin}/email/logo-grey.png" width="120" alt="VisualCNS" style="display:block;width:120px;height:auto;margin-top:28px;border:0;">`
+    + `<div style="margin-top:28px;line-height:0;"><a href="${origin}" style="display:inline-block;text-decoration:none;"><img src="${origin}/email/logo-grey.png" width="120" alt="VisualCNS" style="display:block;width:120px;height:auto;border:0;"></a></div>`
 }

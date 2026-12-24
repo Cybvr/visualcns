@@ -104,7 +104,7 @@ export function brandedEmail(rawContent: string, subject: string, input: unknown
             <tr>
               <td class="email-pad" style="padding:22px 28px;">
                 <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-                  <td style="vertical-align:middle;line-height:0;"><img src="${escapeHtml(brand.logoUrl)}" width="140" alt="${escapeHtml(brand.name)}" style="display:block;width:140px;max-width:100%;height:auto;object-fit:contain;object-position:left center;border:0;"></td>
+                  <td style="vertical-align:middle;line-height:0;"><a href="${SITE_ORIGIN}" style="display:inline-block;text-decoration:none;"><img src="${escapeHtml(brand.logoUrl)}" width="140" alt="${escapeHtml(brand.name)}" style="display:block;width:140px;max-width:100%;height:auto;object-fit:contain;object-position:left center;border:0;"></a></td>
                 </tr></table>
               </td>
             </tr>
