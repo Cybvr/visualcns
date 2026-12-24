@@ -1,8 +1,9 @@
 // The branded email layout, shared by the send route and the daily reminder job.
 
+import { emailFooterHtml } from "@/lib/email-footer"
+
+export { X_URL, LINKEDIN_URL } from "@/lib/email-footer"
 export const SITE_ORIGIN = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "https://www.visualcns.com"
-export const X_URL = "https://x.com/visualcns"
-export const LINKEDIN_URL = "https://www.linkedin.com/company/visualng"
 
 export function normalizeEmailAddress(value: string) {
   const normalized = value
@@ -86,12 +87,8 @@ export function brandedEmail(rawContent: string, subject: string, input: unknown
               </td>
             </tr>`
     : ""
-  const contactItems = brand.address ? escapeHtml(brand.address) : ""
-  const websiteLink = brand.website
-    ? `<a href="${escapeHtml(websiteUrl)}" style="color:#5f6472;text-decoration:underline;">${escapeHtml(brand.website)}</a>`
-    : ""
   const unsubscribeMarkup = unsubscribeLink
-    ? `<div style="margin-top:12px;">${recipientAddress ? `This email was sent to ${escapeHtml(recipientAddress)} because you agreed to receive news, offers and updates from ${escapeHtml(brand.name)}. ` : ""}If you don't want these emails, <a href="${escapeHtml(unsubscribeLink)}" style="color:#5f6472;text-decoration:underline;">unsubscribe here</a>.</div>`
+    ? `${recipientAddress ? `This email was sent to ${escapeHtml(recipientAddress)} because you agreed to receive news, offers and updates from ${escapeHtml(brand.name)}. ` : ""}If you don't want these emails, <a href="${escapeHtml(unsubscribeLink)}" style="color:#5f6472;text-decoration:underline;">unsubscribe here</a>.`
     : ""
   const preheader = escapeHtml(subject).slice(0, 140)
 
@@ -116,23 +113,7 @@ export function brandedEmail(rawContent: string, subject: string, input: unknown
             </tr>
             ${ctaMarkup}
             <tr>
-              <td class="email-pad" style="padding:20px 28px;background:#f8f8fa;border-top:1px solid #e7e8ec;font-size:12px;line-height:1.6;color:#6d7280;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-                  <tr>
-                    <td style="vertical-align:top;text-align:left;">
-                      <div style="font-weight:700;color:#303440;">${escapeHtml(brand.name)}</div>
-                      ${contactItems ? `<div style="margin-top:4px;">${contactItems}</div>` : ""}
-                      ${websiteLink ? `<div style="margin-top:4px;">${websiteLink}</div>` : ""}
-                      <div style="margin-top:4px;"><a href="${SITE_ORIGIN}/help" style="color:#5f6472;text-decoration:underline;">Help center</a> &middot; <a href="${SITE_ORIGIN}/terms" style="color:#5f6472;text-decoration:underline;">Terms of use</a></div>
-                      ${unsubscribeMarkup}
-                    </td>
-                    <td style="vertical-align:top;text-align:right;white-space:nowrap;">
-                      <a href="${X_URL}" aria-label="X" style="display:inline-block;margin-left:12px;color:#303440;font-weight:700;text-decoration:none;">X</a>
-                      <a href="${LINKEDIN_URL}" aria-label="LinkedIn" style="display:inline-block;margin-left:12px;color:#303440;font-weight:700;text-decoration:none;">in</a>
-                    </td>
-                  </tr>
-                </table>
-              </td>
+              <td class="email-pad" style="padding:24px 28px 32px;font-size:13px;line-height:1.6;color:#6d7280;">${emailFooterHtml({ origin: SITE_ORIGIN, name: brand.name, address: brand.address, website: brand.website, websiteUrl, note: unsubscribeMarkup })}</td>
             </tr>
           </table>
         </td>

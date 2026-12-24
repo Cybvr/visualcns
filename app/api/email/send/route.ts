@@ -9,6 +9,7 @@ import { getPlatformSecret, getCompanySecret, recordPlatformUsage } from "@/lib/
 import { parseEmailList } from "@/lib/email-composer"
 import { CLIENT_REPORT } from "@/lib/report-extras"
 import { styleEmailButtons } from "@/lib/email-buttons"
+import { emailFooterAddress } from "@/lib/email-footer"
 import { fitEmailImages } from "@/lib/email-images"
 import { MAX_EMAIL_ATTACHMENTS, MAX_EMAIL_ATTACHMENT_BYTES, MAX_EMAIL_ATTACHMENT_MEGABYTES, type EmailAttachment, type EmailAttachmentInfo, type StoredEmailAttachment } from "@/lib/email-attachments"
 import { SITE_ORIGIN, X_URL, LINKEDIN_URL, absoluteWebUrl, brandedEmail, escapeHtml, extractEmailAddress, normalizeEmailAddress, safeBrandValue } from "@/lib/server/email-branding"
@@ -713,7 +714,7 @@ export async function POST(request: Request) {
     : ""
   const footerText = [
     safeBrandValue(brandSource.name, "VisualCNS") || "VisualCNS",
-    safeBrandValue(brandSource.address, "Lagos, Nigeria"),
+    emailFooterAddress(safeBrandValue(brandSource.address, "Lagos, Nigeria"), safeBrandValue(brandSource.website, "visualcns.com")),
     extractEmailAddress(from),
     safeBrandValue(brandSource.phone),
     safeBrandValue(brandSource.website, "visualcns.com"),
