@@ -67,7 +67,7 @@ import { contextualEmailBody, plainTextToEditorHtml, readEmailComposeContext, si
 import { emailButtonHtml, withEmailButton } from "@/lib/email-buttons"
 import { getBusinessProfile, type BusinessProfile } from "@/lib/business-profile"
 import { deleteEmailTemplate, getEmailTemplates, saveEmailTemplate } from "@/lib/email-templates-store"
-import { getUsers } from "@/lib/users"
+import { createUser, getUsers } from "@/lib/users"
 import { cn } from "@/lib/utils"
 import { useSidebarTakeover } from "@/components/company/sidebar-takeover"
 import { useIsMobile } from "@/hooks/use-mobile"
@@ -1713,6 +1713,19 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
     setListNotice({ tone: "success", text: "List created." })
   }
 
+  /** Saves emails typed on the admin list page as contacts, so they can be emailed. Returns false when any could not be saved. */
+  async function createContacts(emails: string[]) {
+    const known = new Set(contacts.map((contact) => contact.email))
+    const results = await Promise.allSettled(emails.filter((email) => !known.has(email)).map(async (email): Promise<EmailContact> => {
+      const uid = crypto.randomUUID()
+      await createUser(uid, { email, displayName: "", company: "", companyId: "", photoURL: "", role: "client" })
+      return { email, label: email, name: email.split("@")[0], companyId: uid }
+    }))
+    const created = results.flatMap((result) => result.status === "fulfilled" ? [result.value] : [])
+    if (created.length) setContacts((current) => [...created, ...current])
+    return created.length === results.length
+  }
+
   /** Saves a change made on the admin list page straight away. Returns false when it could not be saved. */
   async function updateList(list: ContactList, changes: Partial<Pick<ContactList, "name" | "contactEmails">>) {
     const updated: ContactList = { ...list, ...changes, updatedAt: new Date().toISOString() }
@@ -1983,6 +1996,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
               contacts={contacts}
               onBack={resetListEditor}
               onUpdate={(changes) => updateList(openList, changes)}
+              onCreateContacts={createContacts}
               onExport={exportList ? () => exportList(openList) : undefined}
               resolveName={resolveName}
               contactInitials={contactInitials}

@@ -15,6 +15,8 @@ type EmailListDetailProps = {
   onBack: () => void
   /** Saves straight away. Resolves false when the change could not be saved. */
   onUpdate: (changes: Partial<Pick<ContactList, "name" | "contactEmails">>) => Promise<boolean>
+  /** Saves emails that are not contacts yet. Resolves false when they could not be saved. */
+  onCreateContacts: (emails: string[]) => Promise<boolean>
   onExport?: () => void
   resolveName: (email: string) => string
   contactInitials: (name: string, email: string) => string
@@ -30,6 +32,7 @@ type Toast = {
 }
 
 const EMAIL_PATTERN = /[^\s,;"'<>()]+@[^\s,;"'<>()@]+\.[^\s,;"'<>()@.]+/g
+const SINGLE_EMAIL = new RegExp(`^${EMAIL_PATTERN.source}$`)
 // Plain buttons: the dashboard squares off the shared Button's corners.
 const ROUND_BUTTON = "flex size-11 shrink-0 items-center justify-center rounded-full bg-muted text-foreground outline-none transition-colors hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
 const PILL_BUTTON = "flex h-13 items-center justify-center gap-2 rounded-full bg-button px-6 text-button-foreground outline-none transition-colors hover:bg-button/90 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
@@ -44,7 +47,7 @@ function peopleCount(count: number) {
 }
 
 /** One list on the admin Email page: who is on it, with adding, removing, importing and exporting. */
-export function EmailListDetail({ list, contacts, onBack, onUpdate, onExport, resolveName, contactInitials, contactAvatarTone }: EmailListDetailProps) {
+export function EmailListDetail({ list, contacts, onBack, onUpdate, onCreateContacts, onExport, resolveName, contactInitials, contactAvatarTone }: EmailListDetailProps) {
   const [name, setName] = useState(list.name)
   const [query, setQuery] = useState("")
   const [adding, setAdding] = useState(false)
@@ -88,6 +91,15 @@ export function EmailListDetail({ list, contacts, onBack, onUpdate, onExport, re
       return
     }
     void save([...added, ...emails], { text: `Added ${peopleCount(added.length)}`, added })
+  }
+
+  async function addFromSheet(people: string[], newContacts: string[]) {
+    setAdding(false)
+    if (newContacts.length && !await onCreateContacts(newContacts)) {
+      setToast({ text: "The new contact could not be saved, so no one was added.", error: true })
+      return
+    }
+    addPeople(people)
   }
 
   function removePerson(person: { email: string; name: string }) {
@@ -190,7 +202,8 @@ export function EmailListDetail({ list, contacts, onBack, onUpdate, onExport, re
       <BottomSheet open={adding} onOpenChange={setAdding} title={`Add to ${list.name}`} className="company-shell">
         <AddPeople
           contacts={contacts.filter((contact) => !emails.includes(contact.email))}
-          onAdd={(people) => { setAdding(false); addPeople(people) }}
+          members={emails}
+          onAdd={(people, newContacts) => void addFromSheet(people, newContacts)}
           contactInitials={contactInitials}
           contactAvatarTone={contactAvatarTone}
         />
@@ -212,18 +225,49 @@ function PersonSummary({ name, email, initials, tone }: { name: string; email: s
 }
 
 /** The Add people sheet. Mounted only while open, so it starts clean each time. */
-function AddPeople({ contacts, onAdd, contactInitials, contactAvatarTone }: Pick<EmailListDetailProps, "contacts" | "contactInitials" | "contactAvatarTone"> & { onAdd: (emails: string[]) => void }) {
+function AddPeople({ contacts, members, onAdd, contactInitials, contactAvatarTone }: Pick<EmailListDetailProps, "contacts" | "contactInitials" | "contactAvatarTone"> & { members: string[]; onAdd: (emails: string[], newContacts: string[]) => void }) {
   const [query, setQuery] = useState("")
   const [picked, setPicked] = useState<string[]>([])
+  // Typed emails that aren't contacts yet.
+  const [newEmails, setNewEmails] = useState<string[]>([])
+  const searchRef = useRef<HTMLInputElement>(null)
   const term = query.trim().toLowerCase()
-  const visible = contacts.filter((contact) => !term || [contact.name, contact.label, contact.email].some((value) => value.toLowerCase().includes(term)))
+  const onList = members.includes(term)
+  const typedEmail = SINGLE_EMAIL.test(term) && !onList && !newEmails.includes(term) && !contacts.some((contact) => contact.email === term) ? term : ""
+  const people = [...newEmails.map((email) => ({ email, name: email.split("@")[0], label: "" })), ...contacts]
+
+  function addTyped() {
+    if (!typedEmail) return
+    setNewEmails((current) => [typedEmail, ...current])
+    setPicked((current) => [...current, typedEmail])
+    setQuery("")
+    searchRef.current?.focus()
+  }
+
+  const visible = people.filter((contact) => !term || [contact.name, contact.label, contact.email].some((value) => value.toLowerCase().includes(term)))
 
   return (
     <div className="flex flex-col gap-4">
-      <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search your contacts" aria-label="Search your contacts" className={cn(SEARCH_FIELD, "pl-5")} />
+      <div className="relative">
+        <input ref={searchRef} type="search" inputMode="email" autoCapitalize="none" autoComplete="off" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") addTyped() }} placeholder="Search or type an email" aria-label="Search your contacts or type an email" className={cn(SEARCH_FIELD, "pr-12 pl-5")} />
+        {query && (
+          <button type="button" onClick={() => { setQuery(""); searchRef.current?.focus() }} aria-label="Clear" className="absolute top-1/2 right-1 flex size-10 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+            <X className="size-4" aria-hidden="true" />
+          </button>
+        )}
+      </div>
       <div className="h-[50dvh] overflow-y-auto">
-        {visible.length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm text-muted-foreground">{contacts.length ? "No contacts match your search." : "No more contacts to add."}</p>
+        {typedEmail && (
+          <button type="button" onClick={addTyped} className="mb-3 flex w-full items-center gap-3 rounded-3xl border border-border bg-card px-3 py-3 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary" aria-hidden="true"><Plus className="size-5" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-base font-medium text-primary [overflow-wrap:anywhere]">Add {typedEmail}</span>
+              <span className="block text-sm text-muted-foreground">New contact</span>
+            </span>
+          </button>
+        )}
+        {visible.length === 0 ? typedEmail ? null : (
+          <p className="px-4 py-10 text-center text-sm text-muted-foreground">{onList ? "Already on this list." : term ? "No contacts match. Type a full email to add someone new." : "Type an email to add someone new."}</p>
         ) : (
           <ul className="divide-y divide-border overflow-hidden rounded-3xl border border-border bg-card">
             {visible.map((contact) => {
@@ -241,7 +285,7 @@ function AddPeople({ contacts, onAdd, contactInitials, contactAvatarTone }: Pick
           </ul>
         )}
       </div>
-      <button type="button" className={cn(PILL_BUTTON, "w-full")} disabled={!picked.length} onClick={() => onAdd(picked)}>{picked.length ? `Add ${picked.length}` : "Add"}</button>
+      <button type="button" className={cn(PILL_BUTTON, "w-full disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100")} disabled={!picked.length} onClick={() => onAdd(picked, newEmails.filter((email) => picked.includes(email)))}>{picked.length ? `Add ${picked.length}` : "Add"}</button>
     </div>
   )
 }
