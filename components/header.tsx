@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { auth } from "@/lib/firebase"
 import { consultingNavItems, customerNavItems, helpNavItems, trailingNavItems } from "@/lib/navigation"
-import { industries } from "@/lib/industries"
+import { solutions } from "@/lib/solutions"
 import { stageProducts } from "@/lib/products"
 
 import "./header.css"
@@ -34,11 +34,8 @@ const helpLinks: MenuLink[] = helpNavItems.map((item) => ({ title: item.name, hr
 /** Solutions opens on two stacks: who we build it for, and who we have built it for. */
 const solutionGroups: Array<{ title: string; links: MenuLink[] }> = [
   {
-    title: "By Industry",
-    links: [
-      { title: "All Industries", href: "/industries" },
-      ...industries.map((industry) => ({ title: industry.name, href: `/industries/${industry.slug}` })),
-    ],
+    title: "For Teams",
+    links: solutions.map((solution) => ({ title: solution.name, href: `/solutions/${solution.slug}`, description: solution.description })),
   },
   {
     title: "Customers",
@@ -216,7 +213,7 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
                 aria-expanded={activeMenu === "solutions"}
                 aria-controls="site-menu"
                 className={`inline-flex items-center gap-1 outline-none transition-colors hover:text-primary focus-visible:text-primary ${NAV_LABEL} ${
-                  activeMenu === "solutions" || isCurrent("/capabilities") || isCurrent("/industries") || isCurrent("/stories") || isCurrent("/case-studies") ? "text-primary" : ""
+                  activeMenu === "solutions" || isCurrent("/solutions") || isCurrent("/capabilities") || isCurrent("/stories") || isCurrent("/case-studies") ? "text-primary" : ""
                 }`}
               >
                 Solutions

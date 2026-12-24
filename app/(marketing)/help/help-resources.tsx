@@ -5,7 +5,7 @@ const RESOURCES = [
   { name: "Company", href: "/about", description: "Our story, values, and team." },
   { name: "News", href: "/blog", description: "Updates, guides, and announcements." },
   { name: "VisualHQ", href: "/visualhq", description: "Who we are and what we do." },
-  { name: "Industries", href: "/industries", description: "The markets and sectors we build for." },
+  { name: "Solutions", href: "/solutions", description: "Solutions for SMBs, AEO, content, brand teams, and agencies." },
   { name: "Careers", href: "https://pasive.co/jobs", description: "Open roles across the team." },
 ]
 

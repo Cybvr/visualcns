@@ -1,9 +1,9 @@
 import Link from "next/link"
 import { Linkedin, Twitter, type LucideIcon } from "lucide-react"
 import { BrandLockup } from "@/components/brand-lockup"
-import { industries } from "@/lib/industries"
 import { consultingNavItems, customerNavItems, helpNavItems, trailingNavItems } from "@/lib/navigation"
 import { stageProducts } from "@/lib/products"
+import { solutions } from "@/lib/solutions"
 
 const footerGroups = [
   {
@@ -15,8 +15,7 @@ const footerGroups = [
     number: "02",
     title: "Solutions",
     links: [
-      { name: "All Industries", href: "/industries" },
-      ...industries.map((industry) => ({ name: industry.name, href: `/industries/${industry.slug}` })),
+      ...solutions.map((solution) => ({ name: solution.name, href: `/solutions/${solution.slug}` })),
       ...customerNavItems.map((item) => ({ name: item.name, href: item.href })),
     ],
   },
