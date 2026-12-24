@@ -97,6 +97,7 @@ import type {
 import { EmailLabelsDialog } from "@/components/dashboard/email/email-labels"
 import { QuickEmailComposer } from "@/components/dashboard/email/quick-email-composer"
 import { useRecordTitle } from "@/components/dashboard/page-title-context"
+import { EmailListDetail } from "@/components/dashboard/email/email-list-detail"
 import { EmailListPicker, EmailLists } from "@/components/dashboard/email/email-lists"
 import { EmailMessageSurfaces } from "@/components/dashboard/email/email-message-surfaces"
 import { EmailBin, type EmailBinItem } from "@/components/dashboard/email/email-bin"
@@ -1712,6 +1713,21 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
     setListNotice({ tone: "success", text: "List created." })
   }
 
+  /** Saves a change made on the admin list page straight away. Returns false when it could not be saved. */
+  async function updateList(list: ContactList, changes: Partial<Pick<ContactList, "name" | "contactEmails">>) {
+    const updated: ContactList = { ...list, ...changes, updatedAt: new Date().toISOString() }
+    setLists((current) => current.map((item) => item.id === list.id ? updated : item))
+    try {
+      await saveEmailList({ ...updated, companyId: list.companyId || workspaceId, createdBy: list.createdBy || user?.uid || "" })
+      return true
+    } catch {
+      // Show what is really stored, since later changes may have saved.
+      const stored = await getEmailLists(workspaceId, showOpsDetail).catch(() => null)
+      setLists((current) => stored ?? current.map((item) => item.id === list.id ? list : item))
+      return false
+    }
+  }
+
   async function deleteList(listId: string) {
     setLists((current) => current.filter((list) => list.id !== listId))
     try {
@@ -1722,6 +1738,8 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
     }
   }
 
+  // Admin opens a saved list on its own page; companies keep the picker.
+  const openList = !companyScope && tab === "lists" && listPickerOpen ? lists.find((list) => list.id === editingListId) ?? null : null
   const mobileReaderOpen = mobileMessageView === "reader" && (((tab === "inbox" || tab === "updates") && Boolean(selectedReceived)) || (tab === "messages" && Boolean(selectedSent)))
   const searchPlaceholder = tab === "inbox" ? "Search inbox" : tab === "updates" ? "Search updates" : tab === "drafts" ? "Search drafts" : tab === "messages" ? "Search sent" : tab === "bin" ? "Search bin" : tab === "templates" ? "Search templates" : "Search lists"
   const activeReceivedSort = receivedFilterBar.sorts.find((option) => option.value === receivedFilterBar.sortKey)
@@ -1768,7 +1786,9 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
 
   return (
     <main className={cn(
-      "mx-auto flex min-h-0 w-full min-w-0 max-w-6xl flex-1 flex-col overflow-visible px-0 pt-3 pb-5 sm:px-6 sm:pt-4 sm:pb-6 lg:flex-row lg:gap-6 lg:overflow-hidden",
+      "mx-auto flex min-h-0 w-full min-w-0 max-w-6xl flex-1 flex-col overflow-visible pt-3 pb-5 sm:px-6 sm:pt-4 sm:pb-6 lg:flex-row lg:gap-6 lg:overflow-hidden",
+      // The company shell pads its pages on phones; the admin shell leaves that to each page.
+      companyScope ? "px-0" : "px-4",
       receivedRouteId && (tab === "inbox" || tab === "updates") && "max-w-none px-0 pt-0 pb-0 sm:px-0 sm:pt-0 sm:pb-0 lg:gap-0",
       mobileReaderOpen && "max-sm:px-0 max-sm:pt-0 max-sm:pb-0",
     )}>
@@ -1803,7 +1823,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
           </div>
         )}
         {/* Mobile search is hidden while reading a message. */}
-        {!mobileReaderOpen && (
+        {!mobileReaderOpen && !openList && (
           <div className="sm:hidden">
             <MobileSearchBar
               {...activeFilterBar}
@@ -1822,7 +1842,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
           sorts={tab === "inbox" || tab === "updates" ? [] : activeFilterBar.sorts}
           mobileVariant="drawer"
           mobileSearch={false}
-          className={cn("mb-2 max-sm:hidden", receivedRouteId && "hidden")}
+          className={cn("mb-2 max-sm:hidden", (receivedRouteId || openList) && "hidden")}
           placeholder={searchPlaceholder}
           searchClassName={tab === "messages" || tab === "inbox" || tab === "updates" || tab === "bin" ? "sm:max-w-[16rem]" : undefined}
           actions={
@@ -1956,7 +1976,19 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
         )}
 
         {tab === "lists" && (
-          listPickerOpen ? (
+          openList ? (
+            <EmailListDetail
+              key={openList.id}
+              list={openList}
+              contacts={contacts}
+              onBack={resetListEditor}
+              onUpdate={(changes) => updateList(openList, changes)}
+              onExport={exportList ? () => exportList(openList) : undefined}
+              resolveName={resolveName}
+              contactInitials={contactInitials}
+              contactAvatarTone={contactAvatarTone}
+            />
+          ) : listPickerOpen ? (
             <EmailListPicker
               open={listPickerOpen}
               onClose={() => setListPickerOpen(false)}
