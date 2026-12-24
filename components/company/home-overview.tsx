@@ -17,7 +17,7 @@ const PILL = "inline-flex h-11 items-center gap-1.5 rounded-full px-[18px] font-
 const format = (value = 0) => new Intl.NumberFormat("en-US").format(value)
 
 /** Today's date over the page's title. The date waits for the browser, whose day can differ from the server's. */
-export function HomeHeading() {
+export function HomeHeading({ title = "Your website this month" }: { title?: string }) {
   const [today, setToday] = useState("")
   useEffect(() => {
     const now = new Date()
@@ -27,7 +27,7 @@ export function HomeHeading() {
   return (
     <div className="mb-5">
       <div className="min-h-5 text-xs leading-5 font-normal uppercase tracking-[0.18em] text-muted-foreground">{today}</div>
-      <h2 className="mt-1 text-[32px] leading-10 text-foreground"><span className={SERIF}>Your website this month</span></h2>
+      <h2 className="mt-1 text-[32px] leading-10 text-foreground"><span className={SERIF}>{title}</span></h2>
     </div>
   )
 }

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { useAuth } from "@/components/auth-provider"
+import { HomeHeading, HomeShortcut, HomeShortcuts } from "@/components/company/home-overview"
 import { ActivityFeed } from "@/components/dashboard/activity-feed"
 import { CompactListSkeleton } from "@/components/dashboard/compact-list-row"
 import { NewProjectDialog } from "@/components/dashboard/new-project-dialog"
@@ -65,6 +66,14 @@ export default function DashboardPage() {
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 pb-10 pt-4 sm:px-6">
+      {/* Phones open on the same heading and shortcuts as a company's dashboard. */}
+      <div className="mb-6 md:hidden [&_*]:font-sans">
+        <HomeHeading title="Your work today" />
+        <HomeShortcuts>
+          <HomeShortcut href="/admin/email/inbox" label="Inbox" description="Check messages" />
+          <HomeShortcut href="/admin/projects" label="Tasks" description="Plan your day" />
+        </HomeShortcuts>
+      </div>
       {error ? (
         <p className="mt-10 text-sm text-destructive">{error}</p>
       ) : (

@@ -99,7 +99,7 @@ export function dashboardPageTitle(pathname: string, searchParams?: SearchParams
   // A company's own dashboard: /dashboard/{company}/{section}.
   if (segments[0] === "dashboard") return companySectionTitle(record, "Home")
 
-  if (!section) return "New"
+  if (!section) return "Home"
 
   if (section === "account") {
     const accountTitles: Record<string, string> = {

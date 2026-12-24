@@ -186,8 +186,9 @@ export function AppSidebar({
                         className={mobileNavButton}
                         onClick={() => {
                           reset()
-                          handleNavigate(link.adminOnly)
-                          if (pathname !== link.href) router.push(link.href)
+                          // Phones have no docked Gaia panel, so a new chat opens over the page.
+                          handleNavigate(link.adminOnly, isMobile)
+                          if (!isMobile && pathname !== link.href) router.push(link.href)
                         }}
                       >
                         <link.icon className="h-4 w-4" />

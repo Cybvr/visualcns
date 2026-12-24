@@ -13,6 +13,7 @@ import { TableFilterBar } from "@/components/dashboard/table-filter-bar"
 import { useFilterBar, type SortOption } from "@/components/dashboard/filter-bar"
 import { TableBulkBar } from "@/components/dashboard/table-bulk-bar"
 import { Checkbox } from "@/components/ui/checkbox"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { useRowSelection } from "@/hooks/use-row-selection"
 import { DropdownMenuCheckboxItem } from "@/components/ui/dropdown-menu"
 import type { ItemActions } from "@/components/dashboard/item-menu"
@@ -45,7 +46,8 @@ export default function AllChatsPage() {
   const router = useRouter()
   const [bulkDeleting, setBulkDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
-  const { conversations, conversationsLoading, activeConversationId, selectConversation, reset, deleteConversations } = useAgent()
+  const { conversations, conversationsLoading, activeConversationId, selectConversation, reset, deleteConversations, setOpen } = useAgent()
+  const isMobile = useIsMobile()
   const { results: visibleChats, bar } = useFilterBar({
     items: conversations,
     search: searchChat,
@@ -95,7 +97,9 @@ export default function AllChatsPage() {
 
   function startChat() {
     reset()
-    router.push("/admin")
+    // Phones have no docked Gaia panel, so a new chat opens over the page.
+    if (isMobile) setOpen(true)
+    else router.push("/admin")
   }
 
   return (

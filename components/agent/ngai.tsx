@@ -19,6 +19,7 @@ import { GaiaWelcomeHeading } from "@/components/agent/gaia-welcome-heading"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { cn } from "@/lib/utils"
 import { worksAt } from "@/lib/company-membership"
 
@@ -362,14 +363,18 @@ export function DeleteChatDialog({ chat, onClose }: { chat: GaiaChatRef | null; 
 }
 
 export function GaiaConversation({ layout, startingOptions, onOpenArtifact, activeArtifactId, minimalWelcome, welcomeContent }: { layout: GaiaLayout; startingOptions?: string[]; onOpenArtifact: (artifact: ArtifactRef) => void; activeArtifactId?: string; minimalWelcome?: boolean; welcomeContent?: ReactNode }) {
-  const { messages, conversations, activeConversationId, sending, send, rateResponse, reset, selectConversation, conversationContext, firstName } = useAgent()
+  const { messages, conversations, activeConversationId, sending, send, rateResponse, reset, selectConversation, conversationContext, firstName, setOpen } = useAgent()
   const pathname = usePathname()
   const router = useRouter()
+  const isMobile = useIsMobile()
   const page = useOptionalCompanyPage()
 
   function startNewChat() {
     reset()
-    if (/^\/admin\/chat\/[^/]+$/.test(pathname ?? "")) router.push("/admin")
+    if (/^\/admin\/chat\/[^/]+$/.test(pathname ?? "")) {
+      if (isMobile) setOpen(true)
+      router.push("/admin")
+    }
   }
 
   // Items Gaia made, or the one a chat started beside, show as cards in the conversation.
