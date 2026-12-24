@@ -47,7 +47,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: [
     { media: "(display-mode: standalone)", color: "#ffffff" },
-    { media: "(display-mode: browser)", color: "#110e2c" },
+    // The blue of the VisualCNS logo.
+    { media: "(display-mode: browser)", color: "#0E32FC" },
   ],
 }
 
