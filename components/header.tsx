@@ -217,7 +217,7 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2.5 sm:px-8 md:px-20 md:py-3">
           <div className="flex items-center gap-3 md:gap-5">
-            <Link href="/" aria-label="VisualCNS home" className="order-2 lg:order-none">
+            <Link href="/" aria-label="VisualCNS home" className="order-2 inline-flex shrink-0 items-center lg:order-none">
               <BrandLockup logoSize={28} gapClassName="gap-1.5" wordmarkScale={0.82} wordmarkWeight={600} />
             </Link>
 
