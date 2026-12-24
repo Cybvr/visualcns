@@ -24,6 +24,7 @@ const footerGroups = [
       { name: "FAQ", href: "/faq" },
       { name: "Careers", href: "https://pasive.co/jobs" },
       { name: "Contact", href: "/contact" },
+      { name: "Integrations", href: "/integrations" },
       { name: "Enterprise", href: "/enterprise" },
       { name: "Pricing", href: "/pricing" },
     ],

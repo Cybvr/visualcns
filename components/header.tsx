@@ -35,8 +35,9 @@ const consultingNavItems = [
 ]
 
 // Rendered after the Resources dropdown so the order reads:
-// Platform, Solutions, Resources, Enterprise, Pricing.
+// Platform, Solutions, Resources, Integrations, Enterprise, Pricing.
 const trailingNavItems = [
+  { name: "Integrations", href: "/integrations" },
   { name: "Enterprise", href: "/enterprise" },
   { name: "Pricing", href: "/pricing" },
 ]

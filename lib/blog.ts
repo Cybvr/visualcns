@@ -27,6 +27,67 @@ export interface BlogPost {
 
 export const blogPosts: BlogPost[] = [
   {
+    slug: "connect-your-marketing-tools",
+    title: "Connect Your Marketing Tools to VisualCNS",
+    excerpt: "Your website numbers, social pages, ads and email all live in different places. Here's what you can connect to VisualCNS today, and what's coming next.",
+    categories: ["Product"],
+    source: "VisualCNS",
+    author: "VisualCNS Editorial",
+    date: "December 24, 2026",
+    readTime: "2 min read",
+    url: "/blog/connect-your-marketing-tools",
+    image: "/blog/connect-your-marketing-tools.webp",
+    imageAlt: "Connect your marketing tools",
+    body: [
+      {
+        paragraphs: [
+          "Checking how your marketing is doing often means opening five tabs. Website visits are in one, ad results in another, and your posts, reviews and email each have their own.",
+          "You can connect those accounts to VisualCNS and see them in one dashboard. Our new Integrations page lists all of them.",
+        ],
+      },
+      {
+        heading: "What you can connect today",
+        paragraphs: [],
+        list: [
+          "Google Analytics: see who visits your website and where they come from.",
+          "Meta Ads: see what your Facebook and Instagram ads bring in.",
+          "Instagram, Facebook, LinkedIn and X: post from one place and see how each account is doing.",
+          "Google Business: manage your listing and reviews.",
+          "Gmail: send email from your own address.",
+          "Google Drive and Google Calendar: bring in files and see upcoming events.",
+          "Slack and Microsoft Teams, on Enterprise plans: get a message when a visitor signs in with Pass.",
+        ],
+      },
+      {
+        heading: "How to connect one",
+        paragraphs: [
+          "Open Plugins in your dashboard, pick the tool and sign in to your account. You can disconnect it at any time. Slack and Teams are set up in Pass instead.",
+        ],
+      },
+      {
+        heading: "Coming soon: your own AI and research accounts",
+        paragraphs: [
+          "Gaia, the assistant in VisualCNS, works without any setup. Some larger teams already pay for their own AI and research tools and want Gaia to use those. We're adding that to Enterprise plans.",
+        ],
+        list: [
+          "OpenAI: run Gaia on your own account.",
+          "Exa: find companies and people.",
+          "Firecrawl: read public websites, such as a competitor's price page.",
+          "Parallel: research a market or company in depth.",
+        ],
+      },
+      {
+        paragraphs: [
+          "If you connect one of these, that company will bill you directly for what Gaia uses. If you don't, nothing changes.",
+        ],
+      },
+      {
+        heading: "Missing a tool?",
+        paragraphs: ["Tell us which one. There's a short form at the bottom of the Integrations page, at visualcns.com/integrations."],
+      },
+    ],
+  },
+  {
     slug: "buyers-ask-ai-first",
     title: "Buyers Ask AI First: How to Make the Shortlist",
     excerpt: "Before people buy, they ask AI which option is best, what it costs and whether it fits. Here's how to make sure you're on the list it gives them.",
