@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 
 import { adminServices } from "@/lib/firebase-admin"
+import { OFFICE_ADDRESS } from "@/lib/email-footer"
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -46,7 +47,7 @@ function resetEmailHtml(resetUrl: string) {
                 <p style="margin:18px 0 0;font-size:13px;line-height:1.6;color:#6d7280;">This link expires after a limited time. If you did not request a password reset, you can ignore this email.</p>
               </td>
             </tr>
-            <tr><td style="padding:20px 28px;background:#f8f8fa;border-top:1px solid #e7e8ec;font-size:12px;line-height:1.6;color:#6d7280;">VisualCNS · Lagos, Nigeria</td></tr>
+            <tr><td style="padding:20px 28px;background:#f8f8fa;border-top:1px solid #e7e8ec;font-size:12px;line-height:1.6;color:#6d7280;">VisualCNS · ${OFFICE_ADDRESS}</td></tr>
           </table>
         </td>
       </tr>

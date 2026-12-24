@@ -3,7 +3,7 @@
 export const X_URL = "https://x.com/visualcns"
 export const LINKEDIN_URL = "https://www.linkedin.com/company/visualng"
 export const INSTAGRAM_URL = "https://www.instagram.com/visual.cns/"
-export const OFFICE_ADDRESS = "Plot 1 Block, Marwa Bus Stop, 128 Remi Olowude St, Lekki Phase I, Lekki 105102, Lagos, Nigeria"
+export const OFFICE_ADDRESS = "30 N Gould St Ste R, Sheridan, WY 82801, USA"
 
 function escapeHtml(value: string) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;")
