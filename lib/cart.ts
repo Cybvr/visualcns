@@ -1,5 +1,5 @@
 import { ECOMMERCE_TIER_PREFIX, PLAN_TIER_PREFIX, type PlanKey } from "@/lib/subscription"
-import { BUILD_FEATURES, customDevelopmentRows, ecommercePlanRows, growthPlanRows, marketingPlanRows, planRows, sitesPlanRows, ngnToUsd, platformRows, retainers, type Currency, type Price, type ServiceRow } from "@/lib/plans"
+import { BUILD_FEATURES, customDevelopmentRows, ecommercePlanRows, growthPlanRows, marketingPlanRows, oldPlanRows, planRows, sitesPlanRows, ngnToUsd, platformRows, retainers, type Currency, type Price, type ServiceRow } from "@/lib/plans"
 
 /**
  * The services someone can buy from the dashboard checkout. Prices
@@ -83,6 +83,9 @@ export const LISTED_SERVICES: CartService[] = [
   ...fromRows(ENTERPRISE_GROUP, growthPlanRows, "growth"),
 ]
 
+/** The plans sold now (Starter, Growth, Scale), cheapest first, billed monthly. */
+export const PLAN_TIERS: CartService[] = LISTED_SERVICES.filter((service) => service.group === PLANS_GROUP)
+
 /**
  * The retired G&D Support tiers. Support is now part of every Enterprise plan, so these
  * aren't listed, but companies already paying for one still renew and see it.
@@ -103,8 +106,16 @@ export const LEGACY_SUPPORT_TIERS: CartService[] = retainers.map((tier) => ({
 export type BillingInterval = "monthly" | "yearly"
 
 const YEARLY = "-yearly"
-/** Paying yearly costs 10 months: 2 months free. */
+/** Paying yearly for one of the plans sold now takes 20% off. */
+export const YEARLY_SAVING = 0.2
+/** For everything else, including the retired plans, a year costs 10 months. */
 const MONTHS_PER_YEARLY_PRICE = 10
+
+function yearlyPrice(service: CartService): CartService["price"] {
+  const { amount, usd } = service.price
+  const year = (monthly: number) => PLAN_TIERS.includes(service) ? Math.round(monthly * 12 * (1 - YEARLY_SAVING)) : monthly * MONTHS_PER_YEARLY_PRICE
+  return { ...service.price, amount: year(amount), ...(usd ? { usd: year(usd) } : {}), suffix: "/yr" }
+}
 
 /** The yearly version of a monthly service's id, and back. */
 export function yearlyId(id: string) {
@@ -118,10 +129,11 @@ export function isYearly(service: CartService) {
 }
 
 /**
- * The retired Marketing, Sites and eCommerce plans. Not shown for sale anywhere,
+ * The retired plans: Basic, Grow and Advanced, and the separate Marketing, Sites and eCommerce ones. Not shown for sale anywhere,
  * but kept so companies already on one still renew, and their plan still shows.
  */
 export const LEGACY_PLAN_TIERS: CartService[] = [
+  ...fromRows(PLANS_GROUP, oldPlanRows, PLAN_TIER_PREFIX),
   ...fromRows("Marketing", marketingPlanRows),
   ...fromRows("Sites", sitesPlanRows),
   ...fromRows(ECOMMERCE_GROUP, ecommercePlanRows, ECOMMERCE_TIER_PREFIX),
@@ -130,7 +142,7 @@ export const LEGACY_PLAN_TIERS: CartService[] = [
 /** Each monthly service can also be paid a year at a time. */
 const YEARLY_SERVICES: CartService[] = [...LISTED_SERVICES, ...LEGACY_PLAN_TIERS, ...LEGACY_SUPPORT_TIERS]
   .filter((service) => service.price.suffix === "/mo")
-  .map((service) => ({ ...service, id: yearlyId(service.id), price: { ...service.price, amount: service.price.amount * MONTHS_PER_YEARLY_PRICE, ...(service.price.usd ? { usd: service.price.usd * MONTHS_PER_YEARLY_PRICE } : {}), suffix: "/yr" } }))
+  .map((service) => ({ ...service, id: yearlyId(service.id), price: yearlyPrice(service) }))
 
 /** Every service the cart and checkout accept: the listed ones, the retired plans, and their yearly versions. */
 export const CART_SERVICES: CartService[] = [...LISTED_SERVICES, ...LEGACY_PLAN_TIERS, ...LEGACY_SUPPORT_TIERS, ...YEARLY_SERVICES]
@@ -142,10 +154,14 @@ export function serviceFor(service: CartService, interval: BillingInterval) {
 
 /** The app plan (Pass, Pulse and Gaia allowances) a paid plan unlocks, cheapest first. */
 export const GROWTH_APP_PLAN: Record<string, PlanKey> = {
-  // The plans sold now. Each one opens Marketing, Sites and eCommerce.
+  // Retired, kept for companies already on them.
   "plan-basic": "starter",
   "plan-grow": "business",
   "plan-advanced": "business",
+  // The plans sold now. Each one opens Marketing, Sites and eCommerce.
+  "plan-starter": "starter",
+  "plan-growth": "business",
+  "plan-scale": "pro",
   // Retired, kept for companies already on them.
   "sites-starter": "starter",
   "sites-pro": "starter",
@@ -164,9 +180,6 @@ export const GROWTH_APP_PLAN: Record<string, PlanKey> = {
 
 /** The Enterprise plans someone can buy, cheapest first, billed monthly. */
 export const GROWTH_TIERS: CartService[] = LISTED_SERVICES.filter((service) => service.group === ENTERPRISE_GROUP)
-
-/** The plans sold now (Basic, Grow, Advanced), cheapest first, billed monthly. */
-export const PLAN_TIERS: CartService[] = LISTED_SERVICES.filter((service) => service.group === PLANS_GROUP)
 
 /** The groups that hold plans which renew, as opposed to one-off builds and support. Includes the retired ones, which still renew. */
 export const PLAN_GROUPS = [PLANS_GROUP, ENTERPRISE_GROUP, "Marketing", "Sites", ECOMMERCE_GROUP]

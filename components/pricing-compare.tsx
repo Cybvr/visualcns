@@ -5,16 +5,16 @@ import Link from "next/link"
 import { Check, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { freePlan, PLANS_COMPARISON, planRows, type ComparisonCell } from "@/lib/plans"
+import { enterprisePlan, PLANS_COMPARISON, planRows, type ComparisonCell } from "@/lib/plans"
 import { cn } from "@/lib/utils"
 
 /** The table's columns, in the same order as each row's cells. */
 const PLANS = [
-  { name: freePlan.title, description: freePlan.description },
   ...planRows.map((row) => ({ name: row.service, description: row.description ?? "" })),
+  { name: enterprisePlan.title, description: enterprisePlan.description },
 ]
 /** The column whose button is filled in, to match the "Most popular" card. */
-const POPULAR = "Grow"
+const POPULAR = "Growth"
 
 function Cell({ value }: { value: ComparisonCell }) {
   if (value === true) return <Check className="mx-auto size-5 text-emerald-600" aria-label="Included" />
@@ -23,7 +23,7 @@ function Cell({ value }: { value: ComparisonCell }) {
 }
 
 /**
- * Free, Basic, Grow and Advanced side by side, section by section. The plan names
+ * Starter, Growth, Scale and Enterprise side by side, section by section. The plan names
  * and buttons stay at the top while the table scrolls under them.
  */
 export function PricingCompare({ ctaFor, stickyTop = "top-20" }: {

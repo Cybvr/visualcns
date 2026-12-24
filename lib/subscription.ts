@@ -1,5 +1,7 @@
 import type { Timestamp } from "firebase/firestore"
 
+import { PLAN_LIMITS, type PlanLimits } from "@/lib/plans"
+
 /**
  * The one VisualCNS subscription: three tiers, paid monthly or yearly, per
  * company. It covers everything sold in the app: Pass (visitor sign-in),
@@ -107,8 +109,10 @@ export function planForStaff(count: number): PlanKey {
   return PLAN_KEYS.find((key) => count <= PLANS[key].staff) ?? "pro"
 }
 
-export const TRIAL_DAYS = 30
-/** During the free trial a company gets the Business allowances. */
+export const TRIAL_DAYS = 7
+/** The plan a new free trial runs on. */
+export const TRIAL_TIER = "plan-starter"
+/** Trials started before the current plans have no trialTier, and keep the Business allowances they began with. */
 export const TRIAL_PLAN: PlanKey = "business"
 /** Pass staff on the free plan, once the trial is over. Pass and Gaia keep working; Pulse needs a plan. */
 export const FREE_STAFF = 5
@@ -132,6 +136,8 @@ export interface Subscription {
   interval?: PlanInterval
   /** The Growth plan bought through the cart, e.g. "growth-max". */
   growthTier?: string
+  /** The plan the free trial runs on. Missing on trials from before the current plans. */
+  trialTier?: string
   /** Set when the plan was bought in dollars through Polar. */
   polarCustomerId?: string
   polarSubscriptionId?: string
@@ -162,7 +168,7 @@ export function planAccess(billing: { trialEndsAt?: Stamp; paidUntil?: Stamp } |
 export const ECOMMERCE_TIER_PREFIX = "ecommerce"
 
 /**
- * The id prefix of the plans sold now (plan-basic, plan-grow, plan-advanced):
+ * The id prefix of the plans sold now (plan-starter, plan-growth, plan-scale):
  * one plan that covers Marketing, Sites and eCommerce together.
  */
 export const PLAN_TIER_PREFIX = "plan"
@@ -193,10 +199,19 @@ export function currentPlan(billing: { plan?: string; paidUntil?: Stamp; trialEn
   return TRIAL_PLAN
 }
 
+/** The limits of the plan a company is on now, or null on an older plan, which keeps its own rules, and when nothing is running. */
+export function planLimits(billing: { growthTier?: string; trialTier?: string; paidUntil?: Stamp; trialEndsAt?: Stamp } | null | undefined, now = Date.now()): PlanLimits | null {
+  const access = planAccess(billing, now)
+  if (access.state === "paused") return null
+  return PLAN_LIMITS[(access.state === "trial" ? billing?.trialTier : billing?.growthTier) ?? ""] ?? null
+}
+
 /** How many Pass staff a company may have right now. */
-export function staffLimit(billing: { plan?: string; growthTier?: string; paidUntil?: Stamp; trialEndsAt?: Stamp } | null | undefined, now = Date.now()): number {
+export function staffLimit(billing: { plan?: string; growthTier?: string; trialTier?: string; paidUntil?: Stamp; trialEndsAt?: Stamp } | null | undefined, now = Date.now()): number {
   const access = planAccess(billing, now)
   if (access.state === "paused") return FREE_STAFF
+  const limits = planLimits(billing, now)
+  if (limits) return limits.seats
   const staff = PLANS[currentPlan(billing, now)].staff
   if ((access.state === "active" || access.state === "grace") && billing?.growthTier === "growth-max") return Math.min(staff, GROWTH_MAX_STAFF)
   return staff

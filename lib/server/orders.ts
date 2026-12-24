@@ -1,6 +1,6 @@
 import { FieldValue, Timestamp, type Firestore } from "firebase-admin/firestore"
 
-import { baseServiceId, GROWTH_APP_PLAN } from "@/lib/cart"
+import { baseServiceId, GROWTH_APP_PLAN, LEGACY_PLAN_TIERS } from "@/lib/cart"
 import { countDiscountUse } from "@/lib/server/discounts"
 import { startGrowthSubscription } from "@/lib/server/growth-subscriptions"
 import { PLAN_KEYS, type PlanKey } from "@/lib/subscription"
@@ -76,7 +76,9 @@ export async function grantGrowthAccess(db: Firestore, order: Record<string, any
     // Within one family, buying a smaller plan never downgrades the bigger one it already has.
     const familyOf = (id?: string) => String(id || "").split("-")[0]
     const sameFamily = Boolean(current.growthTier) && familyOf(current.growthTier) === familyOf(tier)
-    const keep = stillPaid && sameFamily && (PLAN_KEYS.indexOf(current.plan) > PLAN_KEYS.indexOf(plan) || tierIds.indexOf(current.growthTier) > tierIds.indexOf(tier))
+    // Moving off a retired plan always switches: the plan just paid for is the one they get.
+    const retired = LEGACY_PLAN_TIERS.some((item) => item.id === current.growthTier) && !LEGACY_PLAN_TIERS.some((item) => item.id === tier)
+    const keep = stillPaid && sameFamily && !retired && (PLAN_KEYS.indexOf(current.plan) > PLAN_KEYS.indexOf(plan) || tierIds.indexOf(current.growthTier) > tierIds.indexOf(tier))
     tx.set(ref, {
       companyId,
       status: "active",

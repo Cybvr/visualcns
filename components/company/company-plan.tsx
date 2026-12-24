@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { useAuth } from "@/components/auth-provider"
 import { Button } from "@/components/ui/button"
 import { activeGrowthTier, PlanPricing } from "@/components/company/plan-pricing"
+import { PlanUsage } from "@/components/company/plan-usage"
 import { useLocalCurrency } from "@/components/use-local-currency"
 import { serviceFor } from "@/lib/cart"
 import { formatPrice } from "@/lib/plans"
@@ -169,9 +170,10 @@ export function CompanyPlan({ companyId, billing, seats = null, className, expan
           </div>
         </div>
       )}
+      {showSummary && <PlanUsage companyId={companyId} />}
       {showPlans && (plansOpen || expanded) && (
         <div className="mt-5">
-          <PlanPricing companyId={companyId} billing={billing} seats={seats} showFreeTier={expanded} />
+          <PlanPricing companyId={companyId} billing={billing} seats={seats} />
         </div>
       )}
     </div>

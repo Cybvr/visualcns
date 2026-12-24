@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import Link from "next/link"
 
 import { OfferCard } from "@/components/offer-card"
+import { useOptionalAuth } from "@/components/auth-provider"
 import { PLAN_CARD_ROW } from "@/components/plan-card-row"
 import { PricingCompare } from "@/components/pricing-compare"
 import { useCart } from "@/components/dashboard/use-cart"
@@ -13,21 +14,21 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useLocalCurrency } from "@/components/use-local-currency"
 import { usePolarCheckout } from "@/components/use-polar-checkout"
 import { usePaystackCheckout } from "@/components/use-paystack-checkout"
-import { cartService, ENTERPRISE_GROUP, isPlanService, LISTED_SERVICES, PLANS_GROUP, PRICING_TABS, serviceFor, type BillingInterval, type CartService } from "@/lib/cart"
-import { formatPrice, freePlan } from "@/lib/plans"
-import { PLAN_TIER_PREFIX } from "@/lib/subscription"
+import { cartService, ENTERPRISE_GROUP, isPlanService, LISTED_SERVICES, PLANS_GROUP, PRICING_TABS, serviceFor, YEARLY_SAVING, type BillingInterval, type CartService } from "@/lib/cart"
+import { enterprisePlan, formatPrice } from "@/lib/plans"
+import { PLAN_TIER_PREFIX, TRIAL_DAYS, TRIAL_TIER } from "@/lib/subscription"
 import { cn } from "@/lib/utils"
 
 const GROUPS = Object.values(PRICING_TABS)
 const TAB_SLUG: Record<string, string> = Object.fromEntries(Object.entries(PRICING_TABS).map(([slug, group]) => [group, slug]))
 /** The "Most popular" plan in each tab. */
-const FEATURED_IDS = new Set(["plan-grow", "growth-max"])
+const FEATURED_IDS = new Set(["plan-growth", "growth-max"])
 /** Features per card on the home page; the rest are behind "+N more". */
 const HOME_FEATURES = 6
 
 /** One line under each tab that explains it. */
 const TAB_INTROS: Record<string, string> = {
-  [PLANS_GROUP]: "Your website, store and marketing, in one plan.",
+  [PLANS_GROUP]: "Find leads, write emails and ads, and run your website.",
   [ENTERPRISE_GROUP]: "Our team runs your marketing and keeps everything running for you.",
   Development: "We build the site or app you've been putting off.",
 }
@@ -57,6 +58,7 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
   tabs?: string[]
 }) {
   const { items, add, has } = useCart()
+  const signedIn = Boolean(useOptionalAuth()?.user)
   const currency = useLocalCurrency()
   const groups = only ? [only] : tabs && tabs.length > 0 ? tabs : GROUPS
   const [tab, setTab] = useState<string>(only ?? PRICING_TABS[initialTab ?? ""] ?? groups[0])
@@ -104,6 +106,10 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
     }
   }
 
+  /** Someone new starts Starter with its free trial; anyone signed in has had theirs and buys the plan. */
+  const startsTrial = (listed: CartService) => listed.id === TRIAL_TIER && !signedIn
+  const trialLabel = `Start ${TRIAL_DAYS}-day trial`
+
   function label(serviceId: string) {
     if (dollars) return polar.opening === serviceId ? "Opening checkout…" : "Get started"
     if (paystack.opening === serviceId) return "Opening checkout…"
@@ -112,7 +118,8 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
 
   function ctaFor(plan: string) {
     const listed = LISTED_SERVICES.find((service) => service.id === `${PLAN_TIER_PREFIX}-${plan.toLowerCase()}`)
-    if (!listed) return { href: freeHref, label: "Start free" }
+    if (!listed) return { href: "/contact", label: "Contact sales" }
+    if (startsTrial(listed)) return { href: freeHref, label: trialLabel }
     const service = serviceFor(listed, interval)
     return { href: cartHref, onClick: buy(service.id), label: label(service.id) }
   }
@@ -127,17 +134,17 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
         title={service.name}
         price={formatPrice(service.price, currency)}
         description={service.description ?? service.scope}
-        features={listed.group === ENTERPRISE_GROUP ? ["Includes Advanced plan websites and marketing", ...(service.features ?? [])] : recurring || !service.timeline ? service.features ?? [] : [...(service.features ?? []), `Delivery: ${service.timeline}`]}
-        ctaLabel={label(service.id)}
-        ctaHref={cartHref}
-        onCtaClick={buy(service.id)}
+        features={listed.group === ENTERPRISE_GROUP ? ["Includes Scale plan websites and marketing", ...(service.features ?? [])] : recurring || !service.timeline ? service.features ?? [] : [...(service.features ?? []), `Delivery: ${service.timeline}`]}
+        ctaLabel={startsTrial(listed) ? trialLabel : label(service.id)}
+        ctaHref={startsTrial(listed) ? freeHref : cartHref}
+        onCtaClick={startsTrial(listed) ? undefined : buy(service.id)}
         maxFeatures={compact ? HOME_FEATURES : undefined}
         moreHref={compact ? (listed.group === PLANS_GROUP ? "/pricing" : "/enterprise") : undefined}
       />
     )
   }
 
-  /** A row of cards: four across for the plans (with Free), three for Growth and Development; swipeable on phones on the home page. */
+  /** A row of cards: four across for the plans (with Enterprise), three for Growth and Development; swipeable on phones on the home page. */
   function rowClass(group: string) {
     return cn(
       "grid grid-cols-1 gap-6 pt-3 md:grid-cols-2",
@@ -174,7 +181,7 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
                   onClick={() => setInterval(option)}
                   className={cn("rounded-full px-[14px] py-[6px] text-xs font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring", interval === option ? "bg-primary text-primary-foreground" : "text-muted-foreground")}
                 >
-                  {option === "monthly" ? "Monthly" : "Yearly"}
+                  {option === "monthly" ? "Monthly" : tab === PLANS_GROUP ? `Yearly (save ${YEARLY_SAVING * 100}%)` : "Yearly"}
                 </button>
               ))}
             </div>
@@ -185,18 +192,21 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
           <TabsContent key={group} value={group}>
             {!compact && TAB_INTROS[group] && <p className="max-w-2xl text-base text-muted-foreground">{TAB_INTROS[group]}</p>}
             <div className={rowClass(group)}>
+              {LISTED_SERVICES.filter((service) => service.group === group).map(card)}
               {group === PLANS_GROUP && (
                 <OfferCard
-                  title={freePlan.title}
-                  description={freePlan.description}
-                  features={freePlan.features}
-                  price="Free"
-                  ctaLabel="Start free"
-                  ctaHref={freeHref}
+                  title={enterprisePlan.title}
+                  description={enterprisePlan.description}
+                  features={enterprisePlan.features}
+                  price={formatPrice(enterprisePlan.price, currency)}
+                  ctaLabel="Contact sales"
+                  ctaHref="/contact"
+                  maxFeatures={compact ? HOME_FEATURES : undefined}
+                  moreHref={compact ? "/pricing" : undefined}
                 />
               )}
-              {LISTED_SERVICES.filter((service) => service.group === group).map(card)}
             </div>
+            {group === PLANS_GROUP && !compact && <p className="mt-6 text-center text-sm text-muted-foreground">30-day money-back guarantee. Cancel or upgrade whenever you want.</p>}
             {group === PLANS_GROUP && showCompare &&<div className="mt-16"><PricingCompare ctaFor={ctaFor} stickyTop={stickyTop} /></div>}
           </TabsContent>
         ))}

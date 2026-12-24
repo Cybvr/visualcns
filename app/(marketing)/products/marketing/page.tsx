@@ -31,12 +31,12 @@ const STEPS = [
 ]
 
 const FAQS = [
-  { question: "How does the free trial work?", answer: `You get ${TRIAL_DAYS} days of every Marketing feature without entering a card, and you can pick a plan at any point to keep going after that.` },
+  { question: "How does the free trial work?", answer: `You get ${TRIAL_DAYS} days on the Starter plan without entering a card, and you can pick a plan at any point to keep going after that.` },
   { question: "Do I need to know marketing?", answer: "No, because AI does the work and explains each step in plain words, and you decide how much of it you want to approve before it goes out." },
   { question: "Does AI post without asking me?", answer: "Only if you allow it, since you can choose to approve every post and reply yourself or let AI publish on its own schedule." },
-  { question: "Which plan is right for me?", answer: "Basic covers social media and SEO, Grow adds your reviews, and Advanced adds Google Ads. Every plan also includes your website and store, so you can start small and move up as your business grows." },
+  { question: "Which plan is right for me?", answer: "Starter has 1 project and 250 AI credits a month, Growth has 5 projects and 2,500 credits, and Scale has 15 projects and 10,000 credits. You can start small and move up as your business grows." },
   { question: "How does ad spend work?", answer: "Your plan pays for the tools, while the money spent on the ads themselves goes to Google separately on a budget that you set." },
-  { question: "Can your team do it for me instead?", answer: "Yes, our Enterprise plans put our team in charge of your marketing, and every Enterprise plan includes the Advanced plan." },
+  { question: "Can your team do it for me instead?", answer: "Yes, our Enterprise plans put our team in charge of your marketing, and every Enterprise plan includes the Scale plan." },
 ]
 
 export default function MarketingSuitePage() {

@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto"
 import { FieldValue, Timestamp, type Firestore } from "firebase-admin/firestore"
 
-import { isPlanInterval, isPlanKey, PLAN_INTERVALS, PLAN_KEYS, PLANS, planPrice, TRIAL_DAYS, type PlanInterval, type PlanKey } from "@/lib/subscription"
+import { isPlanInterval, isPlanKey, PLAN_INTERVALS, PLAN_KEYS, PLANS, planPrice, TRIAL_DAYS, TRIAL_TIER, type PlanInterval, type PlanKey } from "@/lib/subscription"
 
 /**
  * Paystack for the VisualCNS subscription: one Paystack plan per tier and
@@ -78,6 +78,7 @@ export async function ensureSubscription(db: Firestore, companyId: string) {
   const record = {
     companyId,
     status: "trialing",
+    trialTier: TRIAL_TIER,
     trialEndsAt: Timestamp.fromMillis(Date.now() + TRIAL_DAYS * DAY_MS),
     paidUntil: null,
     createdAt: FieldValue.serverTimestamp(),

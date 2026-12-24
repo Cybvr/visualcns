@@ -14,7 +14,9 @@ import { generateMarketingImage } from "@/lib/server/marketing-image"
 import { AD_VIDEO_JOBS, adVideoJob, processAdVideo, retryAdVideo } from "@/lib/server/marketing-video"
 import { GUEST_COLLECTION, GUEST_FRESH_FOR_MS, guestDocId, type GuestRun } from "@/lib/server/marketing-guest"
 import { ensureSubscription } from "@/lib/server/paystack"
-import { currentPlan, PLANS, planAccess } from "@/lib/subscription"
+import { CREDIT_COSTS } from "@/lib/plans"
+import { holdCredits, type CreditHold } from "@/lib/server/credits"
+import { currentPlan, PLANS, planAccess, planLimits } from "@/lib/subscription"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -31,6 +33,13 @@ function json(body: unknown, status = 200) {
 const withoutUndefined = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 
 const thisMonth = () => new Date().toISOString().slice(0, 7)
+
+/** The most companies one search adds. */
+const LEADS_PER_SEARCH = 24
+/** The most emails the emails step writes. */
+const EMAILS_PER_RUN = 3
+
+type Billing = Parameters<typeof planLimits>[0]
 
 type Stored = { flow?: FlowState; runMonth?: string; runsThisMonth?: number; socialCopied?: string[] }
 
@@ -383,6 +392,8 @@ export async function POST(request: Request) {
     }
     const { openai: openaiKey, own } = await aiKeysFor(companyId)
     if (!openaiKey) return json({ error: "The AI isn't set up yet. Add an OpenAI API key." }, 503)
+    const hold = await holdCredits(db, companyId, billing as Billing, CREDIT_COSTS.image)
+    if (!hold.ok) return json({ error: hold.error }, 402)
     const business = flow.research?.name || hostOf(flow.website) || "the business"
     const summary = flow.research?.summary || ""
     const audience = forAds ? flow.audiences?.find((item) => item.id === row.audienceId)?.name : ""
@@ -397,6 +408,7 @@ export async function POST(request: Request) {
       return json({ flow })
     } catch (error) {
       console.error("Marketing image generation failed", error)
+      await hold.giveBack(hold.taken)
       const text = error instanceof Error ? error.message : ""
       const message = (await ownKeyProblem(own, ["openai"])) || (/OpenAI API key/.test(text) ? text
         : /quota|credit|billing|exceeded|RESOURCE_EXHAUSTED|429/i.test(text) ? "Out of image credits."
@@ -419,9 +431,21 @@ export async function POST(request: Request) {
     if (!hunter && !firecrawl) return json({ error: "Email finding isn't set up yet. Add a Hunter or Firecrawl API key." }, 503)
     const only = Array.isArray(body.ids) ? new Set(body.ids.map(String)) : null
     // Asking again for one person looks again, even if the last look found nothing.
-    const targets = flow.people.filter((person) => (only ? only.has(person.id) : !person.email && person.emailSource !== "none"))
+    const wanted = flow.people.filter((person) => (only ? only.has(person.id) : !person.email && person.emailSource !== "none"))
+    if (!wanted.length) return json({ flow })
+    // One credit for each address found; looking and finding nothing is free.
+    const hold = await holdCredits(db, companyId, billing as Billing, wanted.length * CREDIT_COSTS.lead, CREDIT_COSTS.lead)
+    if (!hold.ok) return json({ error: hold.error }, 402)
+    const targets = wanted.slice(0, hold.taken)
     const fresh = targets.map(({ email: _email, emailSource: _source, emailScore: _score, ...person }) => person)
-    const found = await findEmails({ hunter, firecrawl }, fresh, flow.customers ?? [])
+    let found: Awaited<ReturnType<typeof findEmails>>
+    try {
+      found = await findEmails({ hunter, firecrawl }, fresh, flow.customers ?? [])
+    } catch (error) {
+      await hold.giveBack(hold.taken)
+      throw error
+    }
+    await hold.giveBack(hold.taken - found.filter((person) => person.email).length)
     // An address found before is kept when a second look finds nothing.
     flow.people = flow.people.map((person) => {
       const update = found.find((item) => item.id === person.id)
@@ -444,7 +468,7 @@ export async function POST(request: Request) {
     ])
     if (!firecrawl) return { error: json({ error: "Web research isn't set up yet. Add a Firecrawl API key." }, 503) }
     if (!openai) return { error: json({ error: "The AI isn't set up yet. Add an OpenAI API key." }, 503) }
-    return { firecrawl, openai, apollo, hunter }
+    return { firecrawl, openai, apollo, hunter, billing: billing as Billing }
   }
 
   // find-contacts: look up decision makers (and their emails) for companies without one yet. ids limits it to specific companies.
@@ -453,10 +477,20 @@ export async function POST(request: Request) {
     const tools = await loadLeadTools()
     if ("error" in tools) return tools.error
     const only = Array.isArray(body.ids) ? new Set(body.ids.map(String)) : null
-    const targets = flow.customers.filter((customer) => (!only || only.has(customer.id)) && !flow.people?.some((person) => person.customerId === customer.id))
-    if (!targets.length) return json({ flow })
-    const found = await runDecisionMakers(tools, { ...flow, customers: targets })
-    const withEmail = await findEmails({ hunter: tools.hunter, firecrawl: tools.firecrawl }, found, targets)
+    const wanted = flow.customers.filter((customer) => (!only || only.has(customer.id)) && !flow.people?.some((person) => person.customerId === customer.id))
+    if (!wanted.length) return json({ flow })
+    const hold = await holdCredits(db, companyId, tools.billing, wanted.length * CREDIT_COSTS.lead, CREDIT_COSTS.lead)
+    if (!hold.ok) return json({ error: hold.error }, 402)
+    const targets = wanted.slice(0, hold.taken)
+    let withEmail: NonNullable<FlowState["people"]>
+    try {
+      const found = await runDecisionMakers(tools, { ...flow, customers: targets })
+      withEmail = await findEmails({ hunter: tools.hunter, firecrawl: tools.firecrawl }, found, targets)
+    } catch (error) {
+      await hold.giveBack(hold.taken)
+      throw error
+    }
+    await hold.giveBack(hold.taken - withEmail.length)
     if (!withEmail.length) return json({ flow })
     flow.people = [...(flow.people ?? []), ...withEmail]
     await ref.set({ flow: withoutUndefined({ ...flow, updatedAt: new Date().toISOString() }) }, { merge: true })
@@ -471,6 +505,8 @@ export async function POST(request: Request) {
     const tools = await loadLeadTools()
     if ("error" in tools) return tools.error
     const { firecrawl, openai, apollo, hunter } = tools
+    const hold = await holdCredits(db, companyId, tools.billing, LEADS_PER_SEARCH * CREDIT_COSTS.lead, CREDIT_COSTS.lead)
+    if (!hold.ok) return json({ error: hold.error }, 402)
     const key = (customer: { url: string; name: string }) => hostOf(customer.url) || customer.name.toLowerCase()
     const known = new Set((flow.customers ?? []).map(key))
     // A fresh search of the same audiences; "No companies found" just means nothing new.
@@ -480,13 +516,21 @@ export async function POST(request: Request) {
     } catch (error) {
       if (!/found\.$/.test(error instanceof Error ? error.message : "")) {
         console.error("Marketing find-more failed", error)
+        await hold.giveBack(hold.taken)
         return json({ error: "Couldn't find more leads." }, 502)
       }
     }
-    const added = fresh.filter((customer) => !known.has(key(customer))).slice(0, 24)
+    const added = fresh.filter((customer) => !known.has(key(customer))).slice(0, hold.taken)
+    await hold.giveBack(hold.taken - added.length)
     if (!added.length) return json({ flow })
-    const found = await runDecisionMakers({ firecrawl, openai, hunter, apollo }, { ...flow, customers: added })
-    const withEmail = await findEmails({ hunter, firecrawl }, found, added)
+    let withEmail: NonNullable<FlowState["people"]>
+    try {
+      const found = await runDecisionMakers({ firecrawl, openai, hunter, apollo }, { ...flow, customers: added })
+      withEmail = await findEmails({ hunter, firecrawl }, found, added)
+    } catch (error) {
+      await hold.giveBack(added.length)
+      throw error
+    }
     const next: FlowState = withoutUndefined({
       ...flow,
       customers: [...(flow.customers ?? []), ...added],
@@ -538,7 +582,8 @@ export async function POST(request: Request) {
   if (step === "research") {
     const website = String(body.website || (described ? "" : flow.website) || "").trim().slice(0, 300)
     if (!described && (!website || !/^[^\s]+\.[^\s]+$/.test(website.replace(/^https?:\/\//, "")))) return json({ error: "Enter your website address." }, 400)
-    if (billing) {
+    // Plans with AI credits count those instead of runs.
+    if (billing && !planLimits(billing as Billing)) {
       const plan = PLANS[currentPlan(billing as Parameters<typeof currentPlan>[0])]
       if (runs >= plan.pulseScans) {
         return json({ error: `Your ${plan.name} plan includes ${plan.pulseScans} ${plan.pulseScans === 1 ? "run" : "runs"} a month. Upgrade your plan for more.` }, 402)
@@ -568,18 +613,33 @@ export async function POST(request: Request) {
         getPlatformSecret("HUNTER_API_KEY", process.env.HUNTER_API_KEY || ""),
       ])
     : ["", ""]
+  // The ads step also makes one video, once video is set up.
+  const withVideo = step === "ads" && Boolean(await getPlatformSecret("META_MODEL_API_KEY", process.env.META_MODEL_API_KEY || ""))
+  const cost = step === "customers" ? LEADS_PER_SEARCH * CREDIT_COSTS.lead
+    : step === "emails" ? EMAILS_PER_RUN * CREDIT_COSTS.email
+    : CREDIT_COSTS.step + (withVideo ? CREDIT_COSTS.video : 0)
+  // Leads are found up to the credits left; everything else needs its full cost.
+  const hold: CreditHold = profile
+    ? { ok: true, taken: 0, giveBack: async () => undefined }
+    : await holdCredits(db, companyId, billing as Billing, cost, step === "customers" ? CREDIT_COSTS.lead : cost)
+  if (!hold.ok) return json({ error: hold.error }, 402)
+  let kept = hold.taken
+  let saved = false
   try {
-    const result = profile ?? (step === "articles"
+    let result = profile ?? (step === "articles"
       ? { ids: await addArticles(db, companyId, await writeArticles({ firecrawl, openai }, flow, (await listArticles(db, companyId)).map((item) => item.title))) }
       : await runFlowStep({ firecrawl, openai, hunter, apollo }, step, flow))
     // Find leads also finds the contact at each company, with their email where one
     // can be found. No contact found is fine: the company is still a lead.
     let people: NonNullable<FlowState["people"]> | undefined
     if (step === "customers") {
-      const customers = result as NonNullable<FlowState["customers"]>
+      const customers = (result as NonNullable<FlowState["customers"]>).slice(0, hold.taken)
+      result = customers
+      kept = customers.length * CREDIT_COSTS.lead
       const found = await runDecisionMakers({ firecrawl, openai, hunter, apollo }, { ...flow, customers })
       people = await findEmails({ hunter, firecrawl }, found, customers)
     }
+    if (step === "emails") kept = Math.min(hold.taken, (result as NonNullable<FlowState["emails"]>).length * CREDIT_COSTS.email)
     const next: FlowState = withoutUndefined({
       ...flow,
       [step]: result,
@@ -603,6 +663,8 @@ export async function POST(request: Request) {
     batch.set(ref, { companyId, ...(project ? { projectId: project.id } : {}), flow: next, runMonth: thisMonth(), runsThisMonth: runs, updatedAt: FieldValue.serverTimestamp() })
     if (separate) batch.set(counter, { runMonth: thisMonth(), runsThisMonth: runs }, { merge: true })
     await batch.commit()
+    await hold.giveBack(hold.taken - kept).catch((error) => console.error("Returning unused credits failed", error))
+    saved = true
     if (videoRef) after(async () => {
       await processAdVideo(videoRef).catch((error) => console.error("Starting Marketing video failed", error))
     })
@@ -614,6 +676,8 @@ export async function POST(request: Request) {
     return json({ flow: next })
   } catch (error) {
     console.error(`Marketing step ${step} failed`, error)
+    // Nothing was saved, so nothing is charged.
+    if (!saved) await hold.giveBack(hold.taken).catch(() => undefined)
     const text = error instanceof Error ? error.message : String(error ?? "")
     const message = (await ownKeyProblem(own)) || (/website|first\.|found\.$/.test(text) ? text
       : /quota|credit|billing|insufficient/i.test(text) ? "Out of AI credits."

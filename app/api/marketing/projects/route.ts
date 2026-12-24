@@ -3,6 +3,9 @@ import { FieldValue } from "firebase-admin/firestore"
 import type { FlowState } from "@/lib/marketing-flow"
 import { PROJECTS_COLLECTION, isProjectPriority, isProjectStatus, stepsDone, type MarketingProject, type ProjectListItem } from "@/lib/marketing-projects"
 import { resolveCaller } from "@/lib/server/marketing-caller"
+import { projectLimitProblem } from "@/lib/server/credits"
+import { ensureSubscription } from "@/lib/server/paystack"
+import { planLimits } from "@/lib/subscription"
 import { FLOWS_COLLECTION, listProjects, loadProject } from "@/lib/server/marketing-projects"
 
 export const runtime = "nodejs"
@@ -47,7 +50,13 @@ export async function POST(request: Request) {
   }
   const caller = await resolveCaller(request, String(body.companyId || ""))
   if ("error" in caller) return caller.error
-  const { db, companyId } = caller
+  const { db, companyId, isAdmin } = caller
+  /** The refusal to send when the plan has no room for another open project, or null. */
+  const noRoom = async () => {
+    if (isAdmin) return null
+    const problem = await projectLimitProblem(db, companyId, planLimits(await ensureSubscription(db, companyId) as Parameters<typeof planLimits>[0]))
+    return problem ? json({ error: problem }, 402) : null
+  }
 
   if (body.action === "duplicate" || body.action === "delete") {
     const project = await loadProject(db, companyId, String(body.id || ""))
@@ -55,6 +64,10 @@ export async function POST(request: Request) {
     if (body.action === "delete") {
       await db.collection(PROJECTS_COLLECTION).doc(project.id).update({ status: "dismissed", updatedAt: new Date().toISOString() })
       return json({ project })
+    }
+    if (project.status === "active" || project.status === "paused") {
+      const refused = await noRoom()
+      if (refused) return refused
     }
     const ref = db.collection(PROJECTS_COLLECTION).doc()
     const now = new Date().toISOString()
@@ -97,6 +110,11 @@ export async function POST(request: Request) {
     const description = text(body.description, 2000)
     if (!title) return json({ error: "Give the project a name." }, 400)
     if (!website && !description) return json({ error: "Add a website or a description." }, 400)
+    // A suggestion only takes a place once the company accepts it.
+    if (body.status !== "suggested") {
+      const refused = await noRoom()
+      if (refused) return refused
+    }
     const ref = db.collection(PROJECTS_COLLECTION).doc()
     const now = new Date().toISOString()
     const project: Omit<MarketingProject, "id"> = {
@@ -134,6 +152,11 @@ export async function POST(request: Request) {
     if (body.description !== undefined) patch.description = text(body.description, 2000)
     if (body.status !== undefined) {
       if (!isProjectStatus(body.status)) return json({ error: "Unknown status." }, 400)
+      const opening = (status: string) => status === "active" || status === "paused"
+      if (opening(body.status) && !opening(project.status)) {
+        const refused = await noRoom()
+        if (refused) return refused
+      }
       patch.status = body.status
     }
     if (body.priority !== undefined) {

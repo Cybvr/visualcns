@@ -3,6 +3,8 @@ import Link from "next/link"
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { growthPlanRows } from "@/lib/plans"
+import { PLAN_TIERS, YEARLY_SAVING } from "@/lib/cart"
+import { enterprisePlan } from "@/lib/plans"
 import { naira, TRIAL_DAYS } from "@/lib/subscription"
 
 /** Growth plan prices in Naira, from the pricing page. */
@@ -14,7 +16,7 @@ export type Faq = { question: string; answer: ReactNode }
 export const PRODUCT_FAQS: Faq[] = [
   {
     question: "What plans do you have?",
-    answer: `Growth comes in four plans: Free, Pro (${naira(GROWTH_NGN.pro)} a month), Max (${naira(GROWTH_NGN.max)} a month) and Ultra (${naira(GROWTH_NGN.ultra)} a month). Every paid plan includes Pass, Pulse and Gaia, and Free starts with a ${TRIAL_DAYS}-day trial.`,
+    answer: `${PLAN_TIERS.map((plan) => `${plan.name} is $${plan.price.usd} a month`).join(", ")}, and Enterprise starts at $${enterprisePlan.price.usd}. Paying yearly saves ${YEARLY_SAVING * 100}%. New companies get a ${TRIAL_DAYS}-day free trial of Starter.`,
   },
   {
     question: "What is Pass?",

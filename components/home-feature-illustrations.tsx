@@ -104,7 +104,7 @@ export function VisitorScene(props: Props) {
       ))}
 
       <Tick cx={182} cy={160} r={9} />
-      <Badge x={14} y={176} w={92} h={30}>Free for 30 days</Badge>
+      <Badge x={14} y={176} w={92} h={30}>Free for 7 days</Badge>
     </Scene>
   )
 }

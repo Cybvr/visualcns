@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto"
 
-import { cartService, isYearly, type CartService } from "@/lib/cart"
+import { baseServiceId, cartService, isYearly, PLAN_TIERS, servicePrice, type CartService } from "@/lib/cart"
 
 /**
  * Polar takes dollar payments: one product per item, each bought on its own
@@ -40,7 +40,7 @@ export async function polar<T = Record<string, unknown>>(path: string, init: { m
   return payload as T
 }
 
-type Product = { id: string; name: string; is_archived?: boolean; recurring_interval?: string | null; metadata?: Record<string, unknown> }
+type Product = { id: string; name: string; is_archived?: boolean; recurring_interval?: string | null; metadata?: Record<string, unknown>; prices?: { amount_type?: string; price_amount?: number; price_currency?: string; is_archived?: boolean }[] }
 
 /**
  * The Growth plan products made in Polar. Each id is checked against the
@@ -64,6 +64,22 @@ export async function polarProduct(service: CartService): Promise<Product | null
   }
   const { items = [] } = await polar<{ items?: Product[] }>("/products/?limit=100&is_archived=false")
   const live = items.filter((product) => !product.is_archived)
+  // The plans sold now must match by id and price, never by name: an old product may share a name at
+  // another price. One that isn't in Polar yet is made there.
+  if (PLAN_TIERS.some((tier) => tier.id === baseServiceId(service.id))) {
+    const cents = servicePrice(service, "USD") * 100
+    const costs = (product: Product) => product.prices?.some((price) => !price.is_archived && price.amount_type === "fixed" && price.price_amount === cents && (price.price_currency ?? "usd").toLowerCase() === "usd")
+    return live.find((product) => String(product.metadata?.service_id || "") === service.id && product.recurring_interval === wanted && costs(product))
+      ?? polar<Product>("/products/", {
+        method: "POST",
+        body: {
+          name: `VisualCNS ${service.name}`,
+          recurring_interval: wanted,
+          prices: [{ amount_type: "fixed", price_amount: cents, price_currency: "usd" }],
+          metadata: { service_id: service.id },
+        },
+      })
+  }
   const byId = live.find((product) => String(product.metadata?.service_id || "") === service.id)
   if (byId) return byId
   const interval = isYearly(service) ? "year" : service.price.suffix === "/mo" ? "month" : null

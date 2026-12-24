@@ -136,64 +136,149 @@ export const platformRows: ServiceRow[] = [
 /** A cell in the plan comparison: a tick, a cross, or a short tag like "5 hrs a month". */
 export type ComparisonCell = boolean | string
 
-/** The plan comparison table, one cell per plan in order: Free, Basic, Grow, Advanced. Free is Grow for 30 days. */
+/** The plan comparison table, one cell per plan in order: Starter, Growth, Scale, Enterprise. */
 export const PLANS_COMPARISON: { title: string; rows: { label: string; cells: [ComparisonCell, ComparisonCell, ComparisonCell, ComparisonCell] }[] }[] = [
   {
-    title: "Websites",
+    title: "Projects and AI",
     rows: [
-      { label: "Websites, built and edited with AI", cells: ["30-day trial", "1", "3", "10"] },
-      { label: "Your own domain", cells: ["30-day trial", false, true, true] },
+      { label: "Business and website projects", cells: ["1", "5", "15", "Custom"] },
+      { label: "AI credits a month", cells: ["250", "2,500", "10,000", "25,000+"] },
+      { label: "Leads and email drafts", cells: [true, true, true, true] },
+      { label: "Ads with images and video", cells: [true, true, true, true] },
+      { label: "Articles and social posts", cells: [true, true, true, true] },
     ],
   },
   {
-    title: "Store",
+    title: "Website and reports",
     rows: [
-      { label: "Products", cells: ["30-day trial", "Up to 25", "Unlimited", "Unlimited"] },
-      { label: "Courses and memberships", cells: ["30-day trial", false, true, true] },
-      { label: "Transaction fees", cells: ["0%", "0%", "0%", "0%"] },
-      { label: "Automatic payouts every week", cells: [false, false, false, true] },
+      { label: "Website, built and edited with AI", cells: [true, true, true, true] },
+      { label: "Your own domain", cells: [true, true, true, true] },
+      { label: "Website and social analytics", cells: [true, true, true, true] },
+      { label: "Integrations and repeat tasks", cells: [true, true, true, true] },
     ],
   },
   {
-    title: "Marketing",
+    title: "Team and support",
     rows: [
-      { label: "Social accounts", cells: ["30-day trial", "2", "3", "5"] },
-      { label: "Posts written with AI", cells: ["30-day trial", true, true, true] },
-      { label: "Step-by-step SEO and keyword tracking", cells: ["30-day trial", true, true, true] },
-      { label: "Google and Facebook reviews in one place", cells: ["30-day trial", false, true, true] },
-      { label: "Google Ads tracking and suggestions", cells: [false, false, false, true] },
-    ],
-  },
-  {
-    title: "Free for good",
-    rows: [
-      { label: "Pass visitor sign-in for 5 staff", cells: [true, true, true, true] },
-      { label: "Gaia assistant", cells: [true, true, true, true] },
-    ],
-  },
-  {
-    title: "Integrations",
-    rows: [
-      { label: "Use your own OpenAI, Exa, Firecrawl and Parallel accounts", cells: ["Enterprise", "Enterprise", "Enterprise", "Enterprise"] },
-    ],
-  },
-  {
-    title: "Support",
-    rows: [
-      { label: "Priority support", cells: [false, false, false, true] },
+      { label: "Team seats", cells: ["5", "5", "5", "Custom"] },
+      { label: "Priority support", cells: [false, true, true, true] },
+      { label: "Account manager", cells: [false, false, false, true] },
     ],
   },
 ]
 
+/** What each plan sold now allows, by its id. Older plans aren't listed: they keep the rules they were sold with. */
+export type PlanLimits = {
+  /** Projects open at once. */
+  projects: number
+  /** AI credits a month. */
+  credits: number
+  /** People on the team. */
+  seats: number
+}
+export const PLAN_LIMITS: Record<string, PlanLimits> = {
+  "plan-starter": { projects: 1, credits: 250, seats: 5 },
+  "plan-growth": { projects: 5, credits: 2500, seats: 5 },
+  "plan-scale": { projects: 15, credits: 10000, seats: 5 },
+}
+
+/** What AI work costs in credits. */
+export const CREDIT_COSTS = {
+  /** One company found, with its contact. */
+  lead: 1,
+  /** One email written. */
+  email: 1,
+  /** One picture for a post or ad. */
+  image: 5,
+  /** One video ad. */
+  video: 20,
+  /** Any other step of a project: research, competitors, audiences, posts, ads or articles. */
+  step: 5,
+} as const
+
 /**
- * The one set of do-it-yourself plans: Marketing, Sites and eCommerce together.
- * Each tier includes everything in the one before it, and any of them opens all
- * three areas. Ids come out as plan-basic, plan-grow and plan-advanced.
- *
- * The cards show the short list below; the comparison table above holds the full
- * matrix, and every row in it is covered by one of these lines.
+ * The plans sold now. Ids come out as plan-starter, plan-growth and plan-scale.
+ * What they allow is in PLAN_LIMITS; keep the two in step.
  */
 export const planRows: ServiceRow[] = [
+  {
+    service: "Starter",
+    scope: "One project",
+    description: "For solo founders",
+    price: { amount: 53000, suffix: "/mo", usd: 39 },
+    timeline: "Monthly",
+    included: "1 project, 250 AI credits and a website",
+    icon: "globe",
+    features: [
+      "1 business and website project",
+      "250 AI credits a month for leads, email drafts and ads",
+      "Website and analytics audit",
+      "Email writing and templates",
+      "Website, built and edited with AI",
+      "Your own domain",
+      "Integrations and repeat tasks",
+      "Email support",
+    ],
+  },
+  {
+    service: "Growth",
+    scope: "Five projects",
+    description: "For teams growing their sales",
+    price: { amount: 175000, suffix: "/mo", usd: 129 },
+    timeline: "Monthly",
+    included: "5 projects, 2,500 AI credits, priority support",
+    icon: "trending",
+    features: [
+      "5 business and website projects",
+      "2,500 AI credits a month for leads, emails and ads",
+      "Ads for each audience, with images and video",
+      "Analytics advice and article ideas",
+      "Multi-page website on your own domain",
+      "Integrations and repeat tasks",
+      "Priority email support",
+    ],
+  },
+  {
+    service: "Scale",
+    scope: "Fifteen projects",
+    description: "For businesses with several brands",
+    price: { amount: 406000, suffix: "/mo", usd: 299 },
+    timeline: "Monthly",
+    included: "15 projects, 10,000 AI credits, priority support",
+    icon: "rocket",
+    features: [
+      "15 business and website projects",
+      "10,000 AI credits a month",
+      "Campaigns by email, social and ads",
+      "Detailed advice and action plans",
+      "Your own domains",
+      "Team of up to 5",
+      "Priority support and shared tasks",
+    ],
+  },
+]
+
+/** The last card beside the plans. Agreed with our team, so its button goes to Contact. */
+export const enterprisePlan = {
+  title: "Enterprise",
+  description: "For agencies and large organizations",
+  price: { amount: 815000, usd: 599, suffix: "+/mo" } satisfies Price,
+  features: [
+    "Separate workspaces for your clients",
+    "25,000+ shared AI credits a month",
+    "Custom webhooks and integrations",
+    "Custom domain hosting",
+    "More team seats and permissions",
+    "Account manager and agreed response times",
+    "AI set up for your business",
+  ],
+}
+
+/*
+ * Retired: Basic, Grow and Advanced, replaced by planRows. No longer sold, but
+ * companies already on one keep it and still renew.
+ */
+export const oldPlanRows: ServiceRow[] = [
   {
     service: "Basic",
     scope: "Site, store and marketing",
@@ -244,18 +329,6 @@ export const planRows: ServiceRow[] = [
     ],
   },
 ]
-
-/** The free way in, shown as the first card beside the plans. It starts the 30-day trial. */
-export const freePlan = {
-  title: "Free",
-  description: "For solo entrepreneurs",
-  features: [
-    "Everything in Grow for 30 days",
-    "No card needed",
-    "Pass visitor sign-in for 5 staff, free for good",
-    "Gaia assistant, free for good",
-  ],
-}
 
 /*
  * Retired: the separate Marketing, Sites and eCommerce plans, replaced by planRows.
@@ -391,7 +464,7 @@ export const growthPlanRows: GrowthPlan[] = [
     price: "free",
     timeline: "One-off",
     included: "Brand health check, Pass for 5 staff, Gaia",
-    features: ["Brand health check across search, social and reviews", "Pass visitor sign-in for up to 5 staff", "Gaia assistant", "30-day free trial of Marketing", "1 newsletter a month, written for you", "1 brand campaign a month, built for you", "100 emails a month"],
+    features: ["Brand health check across search, social and reviews", "Pass visitor sign-in for up to 5 staff", "Gaia assistant", "Free trial of Marketing", "1 newsletter a month, written for you", "1 brand campaign a month, built for you", "100 emails a month"],
   },
   {
     service: "Pro",

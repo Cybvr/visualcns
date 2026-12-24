@@ -2,6 +2,7 @@ import { FieldValue, Timestamp } from "firebase-admin/firestore"
 import { NextResponse } from "next/server"
 
 import { adminServices } from "@/lib/firebase-admin"
+import { TRIAL_TIER } from "@/lib/subscription"
 
 export const runtime = "nodejs"
 
@@ -29,7 +30,7 @@ export async function POST(request: Request) {
         companyId,
         trialEndsAt: Timestamp.fromMillis(endDate),
         updatedAt: FieldValue.serverTimestamp(),
-        ...(!current ? { status: "trialing", paidUntil: null, createdAt: FieldValue.serverTimestamp() } : {}),
+        ...(!current ? { status: "trialing", trialTier: TRIAL_TIER, paidUntil: null, createdAt: FieldValue.serverTimestamp() } : {}),
       }, { merge: true })
       return endDate
     })
