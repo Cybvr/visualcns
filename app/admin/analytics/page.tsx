@@ -18,6 +18,7 @@ import { ChartContainer } from "@/components/ui/chart"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { formatMoney, getInvoices, type Invoice } from "@/lib/billing"
 
 function positiveAmount(value: number | undefined) {
@@ -93,6 +94,9 @@ function AnalyticsTabs() {
 }
 
 function FinanceAnalytics() {
+  const isMobile = useIsMobile()
+  // Phones fit the whole chart on screen, with fewer dates under it.
+  const maxLabels = isMobile ? 4 : 12
   const [invoices, setInvoices] = useState<Invoice[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [currency, setCurrency] = useState("")
@@ -221,10 +225,10 @@ function FinanceAnalytics() {
                 {chartData.length ? (
                   <>
                     <div className="mt-6 overflow-x-auto">
-                      <ChartContainer config={{ collected: { label: "Collected", color: "var(--chart-1)" }, outstanding: { label: "Outstanding", color: "var(--chart-3)" } }} className="surface-caption h-64 aspect-auto w-full" style={{ minWidth: Math.max(520, chartData.length * 54) }}>
+                      <ChartContainer config={{ collected: { label: "Collected", color: "var(--chart-1)" }, outstanding: { label: "Outstanding", color: "var(--chart-3)" } }} className="surface-caption h-64 aspect-auto w-full" style={{ minWidth: isMobile ? 0 : Math.max(520, chartData.length * 54) }}>
                         <BarChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} accessibilityLayer>
                           <CartesianGrid vertical={false} strokeDasharray="3 3" />
-                          <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={10} interval={chartData.length > 12 ? Math.ceil(chartData.length / 12) - 1 : 0} />
+                          <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={10} interval={chartData.length > maxLabels ? Math.ceil(chartData.length / maxLabels) - 1 : 0} />
                           <YAxis tickLine={false} axisLine={false} width={64} tickFormatter={(value: number) => compactMoney(value, selectedCurrency)} />
                           <Tooltip cursor={{ fill: "var(--muted)" }} content={({ active, payload, label }) => active && payload?.length ? <div className="rounded-lg border border-border bg-card surface-caption px-3 py-2 shadow-sm"><p className="surface-title mb-1">{label}</p>{payload.map((item) => <p key={String(item.dataKey)} className="flex justify-between gap-4"><span>{item.dataKey === "collected" ? "Collected" : "Outstanding"}</span><strong className="tabular-nums">{formatMoney(Number(item.value) || 0, selectedCurrency)}</strong></p>)}</div> : null} />
                           <Bar dataKey="collected" stackId="invoice" fill="var(--chart-1)" maxBarSize={36} />

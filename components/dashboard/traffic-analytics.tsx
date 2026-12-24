@@ -9,6 +9,7 @@ import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts"
 import { ChartContainer } from "@/components/ui/chart"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { getRecentSiteVisits, type SiteVisit } from "@/lib/site-visits"
 import { tsToMillis } from "@/lib/timestamps"
 
@@ -56,7 +57,7 @@ function TrafficLoading() {
 function ListCard({ title, note, rows, empty, format }: { title: string; note: string; rows: [string, number][]; empty: string; format?: (key: string) => string }) {
   const max = rows.length ? rows[0][1] : 0
   return (
-    <section className="rounded-2xl border border-border p-5 sm:p-6">
+    <section className="min-w-0 rounded-2xl border border-border p-5 sm:p-6">
       <h2 className="surface-section-label">{title}</h2>
       <p className="mt-1 surface-body">{note}</p>
       {rows.length ? (
@@ -78,6 +79,9 @@ function ListCard({ title, note, rows, empty, format }: { title: string; note: s
 
 /** Every public page view the site has logged, with the busy pages, referrers and countries behind them. */
 export function TrafficAnalytics() {
+  const isMobile = useIsMobile()
+  // Phones fit the whole chart on screen, with fewer dates under it.
+  const maxLabels = isMobile ? 5 : 16
   const [visits, setVisits] = useState<SiteVisit[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [range, setRange] = useState<AnalyticsDateRange>(DEFAULT_ANALYTICS_DATE_RANGE)
@@ -177,10 +181,10 @@ export function TrafficAnalytics() {
               <section aria-labelledby="views-heading" className="rounded-2xl border border-border p-5 sm:p-6">
                 <h2 id="views-heading" className="surface-section-label">Views over time</h2>
                 <div className="mt-6 overflow-x-auto">
-                  <ChartContainer config={{ count: { label: "Views", color: "var(--chart-1)" } }} className="surface-caption h-64 aspect-auto w-full" style={{ minWidth: Math.max(520, series.length * 36) }}>
+                  <ChartContainer config={{ count: { label: "Views", color: "var(--chart-1)" } }} className="surface-caption h-64 aspect-auto w-full" style={{ minWidth: isMobile ? 0 : Math.max(520, series.length * 36) }}>
                     <BarChart data={series} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} accessibilityLayer>
                       <CartesianGrid vertical={false} strokeDasharray="3 3" />
-                      <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={10} interval={series.length > 16 ? Math.ceil(series.length / 16) - 1 : 0} />
+                      <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={10} interval={series.length > maxLabels ? Math.ceil(series.length / maxLabels) - 1 : 0} />
                       <YAxis tickLine={false} axisLine={false} width={44} allowDecimals={false} />
                       <Tooltip cursor={{ fill: "var(--muted)" }} content={({ active, payload, label }) => active && payload?.length ? <div className="rounded-lg border border-border bg-card surface-caption px-3 py-2 shadow-sm"><p className="surface-title mb-1">{label}</p><p className="tabular-nums">{nf.format(Number(payload[0].value) || 0)} views</p></div> : null} />
                       <Bar dataKey="count" fill="var(--chart-1)" maxBarSize={36} radius={[3, 3, 0, 0]} />

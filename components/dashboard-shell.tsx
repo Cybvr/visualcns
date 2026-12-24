@@ -56,9 +56,9 @@ function DashboardMobileNav({ rootHref, unreadEmailCount, searchOpen, onSearchCh
   )
 }
 
-/** Phones: the menu button while a campaign has taken over the sidebar (its sheet holds the way back), otherwise whatever the page normally shows. */
-function TakeoverMenuButton({ children }: { children: ReactNode }) {
-  return useSidebarTakeoverState() ? <SidebarTrigger className="-ml-1" /> : <>{children}</>
+/** Phones without the bar at the foot: the menu button while a campaign has taken over the sidebar (its sheet holds the way back). Otherwise whatever the page normally shows. */
+function TakeoverMenuButton({ barHidden, children }: { barHidden: boolean; children: ReactNode }) {
+  return useSidebarTakeoverState() && barHidden ? <SidebarTrigger className="-ml-1" /> : <>{children}</>
 }
 
 /**
@@ -169,7 +169,7 @@ export function DashboardShell({
           >
             <div className={cn("flex shrink-0 items-center gap-2 empty:hidden md:hidden", isHome && "w-12")}>
               {/* While a campaign has taken over the sidebar, its back link lives in the sheet, so phones get the menu button. */}
-              <TakeoverMenuButton>
+              <TakeoverMenuButton barHidden={hideMobileFooter}>
               {isBackDetailRoute ? (
                 <button
                   type="button"
