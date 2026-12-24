@@ -81,19 +81,22 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
               <p className="text-xl leading-8 text-foreground">{post.excerpt}</p>
               {post.body ? (
                 <div className="mt-10">
-                  {post.body.map((section, i) => (
+                  {post.body.map((section, i) => {
+                    const List = section.ordered ? "ol" : "ul"
+                    return (
                     <section key={i} className="mt-10 first:mt-0">
                       {section.heading ? <h2 className="mb-4 tracking-[-0.02em]">{section.heading}</h2> : null}
                       {section.paragraphs.map((paragraph, j) => (
                         <p key={j} className="mt-4 leading-7 text-muted-foreground first:mt-0">{paragraph}</p>
                       ))}
                       {section.list ? (
-                        <ul className="mt-4 list-disc space-y-2 pl-5 leading-7 text-muted-foreground">
+                        <List className={`mt-4 ${section.ordered ? "list-decimal" : "list-disc"} space-y-2 pl-5 leading-7 text-muted-foreground`}>
                           {section.list.map((item, j) => <li key={j}>{item}</li>)}
-                        </ul>
+                        </List>
                       ) : null}
                     </section>
-                  ))}
+                    )
+                  })}
                 </div>
               ) : (
                 <a

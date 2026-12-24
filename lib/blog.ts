@@ -5,6 +5,8 @@ export interface BlogSection {
   paragraphs: string[]
   // Bullet points shown after the paragraphs.
   list?: string[]
+  // Numbers the list instead of bulleting it.
+  ordered?: boolean
 }
 
 export interface BlogPost {
@@ -29,6 +31,74 @@ export interface BlogPost {
 }
 
 export const blogPosts: BlogPost[] = [
+  {
+    slug: "the-citation-mix",
+    title: "The Citation Mix: Why \"Get More Backlinks\" Is the Wrong AEO Strategy",
+    excerpt: "Every AI answer is assembled from somewhere. Before you optimize anything, you need to know which \"somewheres\" your industry's models actually trust — and where your brand is invisible.",
+    categories: ["Digital marketing"],
+    source: "VisualCNS",
+    author: "VisualCNS Editorial",
+    date: "December 24, 2026",
+    readTime: "4 min read",
+    url: "/blog/the-citation-mix",
+    image: "/blog/the-citation-mix.webp",
+    imageAlt: "The citation mix: three bars showing how the mix of brand, earned and social citations differs by industry",
+    body: [
+      {
+        paragraphs: [
+          "Most teams asking us at VisualCNS want the same thing: how do we show up more in AI answers than our competitors? Fair question. But it's the second question. The first one is: where is the AI getting its information about your category, and are you even in that room?",
+          "We used AI research tools to review what's been published about where answer engines get their sources. The headline finding is counterintuitive to anyone trained on traditional SEO: the largest bucket of citations is not media coverage, not Reddit, not YouTube — it's company websites. Corporate sites, product pages, docs, and brand blogs account for the majority of citations globally.",
+          "But the headline is not the strategy. The strategy is in the variance.",
+        ],
+      },
+      {
+        heading: "Three buckets, wildly different proportions",
+        paragraphs: ["Every citation rolls up into one of three buckets:"],
+        list: [
+          "Brand — a company's own web properties (not just yours; competitors and adjacent companies count too)",
+          "Earned — third-party editorial, institutional sources, press coverage",
+          "Social — Reddit, YouTube, and other user-generated platforms",
+        ],
+      },
+      {
+        paragraphs: [
+          "Across the corpus, brand sites dominate in most industries. But the median hides extremes. Some industries — heavily regulated ones like pharma and biotech — rely on earned media for well over half their citations. The reason is practical, not philosophical: when every claim needs legal and compliance review, owned content ships slowly, and AI fills the gap with external publishers. Meanwhile, software companies with fast-moving docs and changelogs sit at the opposite end, with earned media making up barely a tenth of their citations.",
+          "The takeaway: your industry's content supply chain is the baseline. If you're a pharma brand benchmarking against a SaaS competitor's citation mix, you're measuring yourself against the wrong ruler.",
+        ],
+      },
+      {
+        heading: "Models are not interchangeable",
+        paragraphs: [
+          "The second layer of variance is the engine itself. Each major answer engine draws from a different universe of information, partly by search preference and partly by data access — licensing deals, partnerships, crawl relationships. The practical result is that citation profiles differ sharply model to model.",
+          "One model may lean heavily on company sites; another may cite third-party coverage far more. Social platforms can be a meaningful citation source on one engine and nearly invisible on another. You cannot cite what you cannot see — and every engine sees a different web. A single \"AEO strategy\" applied uniformly across models is a strategy optimized for none of them.",
+        ],
+      },
+      {
+        heading: "The real question: where's your gap?",
+        paragraphs: [
+          "Here's how we frame it for clients at VisualCNS. Industry medians tell you the shape of the room; your own numbers tell you where you're standing in it.",
+          "A worked example: a brand in a high-earned-media industry sitting at 30% earned share has real ground to cover against a 55%+ median — that's an opportunity, but also a warning that competitors are being cited through channels you're absent from. The same 30% in a low-earned-media industry would mean you're already ahead of peers, and your marginal dollar probably belongs in owned content or social instead.",
+          "The spread within a single industry is enormous — the gap between top-quartile and bottom-quartile companies on earned share can exceed 40 percentage points. That spread is your realistic upside. It tells you how much room actually exists to shift your mix.",
+        ],
+      },
+      {
+        heading: "What to do about it",
+        paragraphs: [],
+        list: [
+          "Benchmark your citation mix against your industry, not against generic AEO advice.",
+          "Break it down by model. The engine that matters most to your pipeline may have a completely different citation profile than the one making headlines.",
+          "Invest where the gap is. If your industry runs on earned media and you're invisible there, that's your lever. If your peers win on owned docs, ship content.",
+          "Remember the ceiling is yours to set. Industry norms are a starting line, not a finish line.",
+        ],
+        ordered: true,
+      },
+      {
+        paragraphs: [
+          "Want your own citation mix mapped against your industry and the models you care about? That's what we do at VisualCNS — get in touch and we'll show you where you're being cited, where you're not, and where the gap is worth closing.",
+        ],
+      },
+    ],
+  },
   {
     slug: "connect-your-marketing-tools",
     title: "I Closed 10 Tabs and Ran My Marketing From One Dashboard",
