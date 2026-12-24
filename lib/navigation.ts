@@ -18,3 +18,34 @@ export function companyPath(company: string): string {
 export function companyDocumentPath(company: string, kind: "invoice" | "contract" | "document", id: string): string {
   return `${companyPath(company)}/documents?doc=${encodeURIComponent(`${kind}:${id}`)}`
 }
+
+export type NavItem = {
+  name: string
+  href: string
+  description?: string
+}
+
+export const customerNavItems: NavItem[] = [
+  { name: "Stories", href: "/stories", description: "What our work looks like in the world." },
+  { name: "Case Studies", href: "/case-studies", description: "Explore our work and client projects." },
+]
+
+export const consultingNavItems: NavItem[] = [
+  { name: "VisualHQ", href: "/visualhq", description: "Who we are and what we do." },
+  { name: "About", href: "/about", description: "Our story, values, and team." },
+  { name: "FAQ", href: "/faq", description: "Answers about VisualCNS and our services." },
+]
+
+// Rendered after the Resources dropdown so the order reads:
+// Platform, Solutions, Resources, Integrations, Enterprise, Pricing.
+export const trailingNavItems: NavItem[] = [
+  { name: "Integrations", href: "/integrations" },
+  { name: "Enterprise", href: "/enterprise" },
+  { name: "Pricing", href: "/pricing" },
+]
+
+export const helpNavItems: NavItem[] = [
+  { name: "Ask Gaia", href: "/help", description: "Ask a question and get an answer." },
+  { name: "FAQs", href: "/help?tab=faqs", description: "The questions we get most." },
+  { name: "Blog", href: "/blog", description: "Articles and updates from VisualCNS." },
+]

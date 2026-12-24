@@ -1,43 +1,39 @@
 import Link from "next/link"
 import { Linkedin, Twitter, type LucideIcon } from "lucide-react"
 import { BrandLockup } from "@/components/brand-lockup"
-import { capabilities } from "@/lib/capabilities"
-import { products } from "@/lib/products"
+import { industries } from "@/lib/industries"
+import { consultingNavItems, customerNavItems, helpNavItems, trailingNavItems } from "@/lib/navigation"
+import { stageProducts } from "@/lib/products"
 
 const footerGroups = [
   {
     number: "01",
-    title: "Product",
-    links: products.map((product) => ({ name: product.name, href: product.href })),
+    title: "Platform",
+    links: stageProducts.map((product) => ({ name: product.name, href: product.href })),
   },
   {
     number: "02",
     title: "Solutions",
-    links: [{ name: "All Solutions", href: "/capabilities" }, ...capabilities.map((capability) => ({ name: capability.title, href: `/capabilities/${capability.slug}` }))],
+    links: [
+      { name: "All Industries", href: "/industries" },
+      ...industries.map((industry) => ({ name: industry.name, href: `/industries/${industry.slug}` })),
+      ...customerNavItems.map((item) => ({ name: item.name, href: item.href })),
+    ],
   },
   {
     number: "03",
     title: "Company",
     links: [
-      { name: "About", href: "/about" },
-      { name: "Case Studies", href: "/case-studies" },
-      { name: "FAQ", href: "/faq" },
+      ...consultingNavItems.map((item) => ({ name: item.name, href: item.href })),
       { name: "Careers", href: "https://pasive.co/jobs" },
       { name: "Contact", href: "/contact" },
-      { name: "Integrations", href: "/integrations" },
-      { name: "Enterprise", href: "/enterprise" },
-      { name: "Pricing", href: "/pricing" },
+      ...trailingNavItems.map((item) => ({ name: item.name, href: item.href })),
     ],
   },
   {
     number: "04",
     title: "Resources",
-    links: [
-      { name: "Ask Gaia", href: "/help" },
-      { name: "FAQs", href: "/help?tab=faqs" },
-      { name: "Guides", href: "/help?tab=resources" },
-      { name: "Growth", href: "/help?tab=workflows" },
-    ],
+    links: helpNavItems.map((item) => ({ name: item.name, href: item.href })),
   },
 ]
 

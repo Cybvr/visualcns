@@ -9,6 +9,7 @@ import { BrandLockup } from "@/components/brand-lockup"
 import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { auth } from "@/lib/firebase"
+import { consultingNavItems, customerNavItems, helpNavItems, trailingNavItems } from "@/lib/navigation"
 import { industries } from "@/lib/industries"
 import { stageProducts } from "@/lib/products"
 
@@ -22,32 +23,6 @@ const platformLinks: MenuLink[] = stageProducts.map((product) => ({
   description: product.blurb,
   logo: product.logo,
 }))
-
-const customerNavItems = [
-  { name: "Stories", href: "/stories", description: "What our work looks like in the world." },
-  { name: "Case Studies", href: "/case-studies", description: "Explore our work and client projects." },
-]
-
-const consultingNavItems = [
-  { name: "VisualHQ", href: "/visualhq", description: "Who we are and what we do." },
-  { name: "About", href: "/about", description: "Our story, values, and team." },
-  { name: "FAQ", href: "/faq", description: "Answers about VisualCNS and our services." },
-]
-
-// Rendered after the Resources dropdown so the order reads:
-// Platform, Solutions, Resources, Integrations, Enterprise, Pricing.
-const trailingNavItems = [
-  { name: "Integrations", href: "/integrations" },
-  { name: "Enterprise", href: "/enterprise" },
-  { name: "Pricing", href: "/pricing" },
-]
-
-const helpNavItems = [
-  { name: "Ask Gaia", href: "/help", description: "Ask a question and get an answer." },
-  { name: "FAQs", href: "/help?tab=faqs", description: "The questions we get most." },
-  { name: "Guides", href: "/help?tab=resources", description: "Guides and templates to get started." },
-  { name: "Growth", href: "/help?tab=workflows", description: "Workflows for growing your business." },
-]
 
 type MenuLink = { title: string; href: string; description?: string; logo?: ComponentType<{ className?: string }> }
 type MenuGroup = { title: string; items: Array<{ name: string; href: string }> }
