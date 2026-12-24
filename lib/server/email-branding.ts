@@ -57,6 +57,9 @@ export function absoluteWebUrl(value: string, fallback: string) {
   }
 }
 
+/** On phones the email runs edge to edge with slimmer side padding. Shared with the preview's markup in email-preview.ts. */
+const PHONE_STYLES = "<style>@media only screen and (max-width:600px){.email-outer{padding:0!important}.email-pad{padding-left:16px!important;padding-right:16px!important}}</style>"
+
 export function brandedEmail(rawContent: string, subject: string, input: unknown, senderAddress: string, ctaInput: unknown, unsubscribeLink = "", recipientAddress = "") {
   // A designed email's <style> blocks (its phone layout) go in the head, where email apps read them.
   const styles = Array.from(rawContent.matchAll(/<style\b[^>]*>[\s\S]*?<\/style>/gi), (match) => match[0]).join("")
@@ -78,7 +81,7 @@ export function brandedEmail(rawContent: string, subject: string, input: unknown
   const ctaUrl = hasCta ? absoluteWebUrl(safeBrandValue(ctaSource.url), `${SITE_ORIGIN}/`) : ""
   const ctaMarkup = hasCta
     ? `<tr>
-              <td style="padding:0 28px 30px;">
+              <td class="email-pad" style="padding:0 28px 30px;">
                 <a href="${escapeHtml(ctaUrl)}" style="display:inline-block;background:#111318;border-radius:999px;color:#ffffff;padding:12px 20px;font-size:14px;font-weight:700;line-height:20px;text-decoration:none;">${escapeHtml(ctaText)}</a>
               </td>
             </tr>`
@@ -94,26 +97,26 @@ export function brandedEmail(rawContent: string, subject: string, input: unknown
 
   return `<!doctype html>
 <html lang="en">
-  <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${styles}</head>
+  <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${PHONE_STYLES}${styles}</head>
   <body style="margin:0;padding:0;background:#f3f4f7;color:#20232d;font-family:Arial,Helvetica,sans-serif;">
     <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${preheader}</div>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background:#f3f4f7;">
       <tr>
-        <td align="center" style="padding:28px 12px;">
+        <td class="email-outer" align="center" style="padding:28px 12px;">
           <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border:0;border-radius:0;overflow:visible;">
             <tr>
-              <td style="padding:22px 28px;">
+              <td class="email-pad" style="padding:22px 28px;">
                 <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
                   <td style="vertical-align:middle;line-height:0;"><img src="${escapeHtml(brand.logoUrl)}" width="140" alt="${escapeHtml(brand.name)}" style="display:block;width:140px;max-width:100%;height:auto;object-fit:contain;object-position:left center;border:0;"></td>
                 </tr></table>
               </td>
             </tr>
             <tr>
-              <td style="padding:8px 28px 12px;font-size:15px;line-height:1.65;color:#303440;overflow-wrap:anywhere;">${content}</td>
+              <td class="email-pad" style="padding:8px 28px 12px;font-size:15px;line-height:1.65;color:#303440;overflow-wrap:anywhere;">${content}</td>
             </tr>
             ${ctaMarkup}
             <tr>
-              <td style="padding:20px 28px;background:#f8f8fa;border-top:1px solid #e7e8ec;font-size:12px;line-height:1.6;color:#6d7280;">
+              <td class="email-pad" style="padding:20px 28px;background:#f8f8fa;border-top:1px solid #e7e8ec;font-size:12px;line-height:1.6;color:#6d7280;">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                   <tr>
                     <td style="vertical-align:top;text-align:left;">
