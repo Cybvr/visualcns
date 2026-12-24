@@ -13,6 +13,7 @@ import { useCompanyPage } from "@/components/company/company-page-context"
 import { useSubscription } from "@/components/company/company-plan"
 import { CompanySearch } from "@/components/company/company-search"
 import { SETTINGS_PAGES } from "@/components/company/company-settings-layout"
+import { MobileMenuBar } from "@/components/company/mobile-menu-bar"
 import { MobileNav } from "@/components/company/mobile-nav"
 import { OrganizationSwitcher } from "@/components/company/organization-switcher"
 import { CompanyGaiaPanel } from "@/components/company/ngai-panel"
@@ -202,32 +203,6 @@ function CompanySidebarLink({ onClick, ...props }: ComponentProps<typeof Link>) 
         setOpenMobile(false)
       }}
     />
-  )
-}
-
-/** The foot of the full-screen menu on phones: Settings, a new order, and close. */
-function MobileMenuBar({ settingsHref, newOrderHref }: { settingsHref: string; newOrderHref?: string }) {
-  const { setOpenMobile, isMobile } = useSidebar()
-  if (!isMobile) return null
-  const circle = "flex size-14 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
-  return (
-    <div className="flex shrink-0 items-center justify-center gap-3 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
-      <CompanySidebarLink href={settingsHref} aria-label="Settings" className={circle}>
-        <Settings className="size-6" aria-hidden="true" />
-      </CompanySidebarLink>
-      {newOrderHref && (
-        <CompanySidebarLink
-          href={newOrderHref}
-          className="flex h-14 items-center gap-2.5 rounded-full bg-[linear-gradient(120deg,#1e3fd0,#14209a)] px-6 text-lg font-medium text-white outline-none shadow-[0_8px_24px_rgba(30,63,208,0.35)] focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <span className="flex size-7 items-center justify-center rounded-full bg-white text-[#1e3fd0]"><Plus className="size-4" strokeWidth={3} aria-hidden="true" /></span>
-          New
-        </CompanySidebarLink>
-      )}
-      <button type="button" onClick={() => setOpenMobile(false)} aria-label="Close menu" className={circle}>
-        <X className="size-6" aria-hidden="true" />
-      </button>
-    </div>
   )
 }
 
