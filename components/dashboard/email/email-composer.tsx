@@ -1,17 +1,13 @@
 "use client"
 
-import { ArrowLeft, ChevronDown, Clock, Eye, FileText, MoreVertical, Paperclip, Trash2, Users, X } from "lucide-react"
+import { ALargeSmall, ChevronDown, Clock, Eye, FileText, Minus, MoreVertical, Paperclip, Trash2, Users, X } from "lucide-react"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { IoSend } from "react-icons/io5"
 
 import { RichTextEditor } from "@/components/dashboard/rich-text-editor"
-import { ReactIcon } from "@/components/react-icon"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import type { EmailDraftRecord } from "@/lib/email-drafts"
 import type { ContactList, EmailContact, EmailMessageKind, EmailTemplate } from "./types"
@@ -27,6 +23,17 @@ function matchingContacts(contacts: EmailContact[], query: string): EmailContact
     .filter((contact) => `${contact.name} ${contact.email} ${contact.label}`.toLowerCase().includes(search))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }))
     .slice(0, 6)
+}
+
+const FIELD_LABEL = "w-12 shrink-0 text-[15px] text-muted-foreground"
+const FIELD_INPUT = "h-8 w-auto min-w-32 flex-1 border-0 px-0 text-[15px] shadow-none focus-visible:ring-0"
+const TOOL_BUTTON = "inline-flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 aria-pressed:bg-muted aria-pressed:text-foreground data-[state=open]:bg-muted data-[state=open]:text-foreground"
+const MENU = "rounded-2xl p-1.5 shadow-xl"
+const MENU_ITEM = "gap-3 rounded-xl px-3 py-2.5 text-[15px] data-[variant=default]:text-foreground!"
+
+/** "Jide Pinheiro" from "Jide Pinheiro <jide@...>", or the address when there's no name. */
+function senderName(display: string) {
+  return display.replace(/<[^>]*>/, "").replace(/"/g, "").trim() || display
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -61,8 +68,6 @@ function EmailChip({ email, contacts, onRemove, onEdit }: { email: string; conta
 
 export type EmailComposerProps = {
   composeOpen: boolean
-  /** Drafts open as a full page; new-mail compose stays a docked popup. */
-  fullPage: boolean
   /** The Compose page: sits in the page itself, with no popup header. */
   inline?: boolean
   composeMinimized: boolean
@@ -122,7 +127,6 @@ export type EmailComposerProps = {
 
 export function EmailComposer({
   composeOpen,
-  fullPage,
   inline = false,
   composeMinimized,
   setComposeMinimized,
@@ -181,6 +185,8 @@ export function EmailComposer({
   const [activeRecipientIndex, setActiveRecipientIndex] = useState(0)
   const [ccSuggestionsOpen, setCcSuggestionsOpen] = useState(false)
   const [activeCcIndex, setActiveCcIndex] = useState(0)
+  const [ccOpen, setCcOpen] = useState(false)
+  const [formattingOpen, setFormattingOpen] = useState(false)
   const attachmentInputRef = useRef<HTMLInputElement>(null)
 
   // To is kept like Cc, "a@x.com, b@y.com, draft": finished addresses are badges and
@@ -259,51 +265,27 @@ export function EmailComposer({
     setCcSuggestionsOpen(false)
   }
 
+  const showCc = messageKind === "transactional" && (ccOpen || Boolean(cc.trim()))
+  const designed = isDesignedEmailHtml(body)
+  const sortedTemplates = [...templates].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }))
+
   if (!composeOpen) return null
 
   return (
     <>
-      <div className={inline ? "flex w-full" : fullPage ? "fixed inset-0 z-40 flex" : "fixed inset-x-0 bottom-0 z-40 flex justify-center sm:inset-x-auto sm:right-6 sm:justify-end"}>
+      <div className={inline ? "flex w-full" : "fixed inset-x-0 bottom-0 z-40 flex justify-center sm:inset-x-auto sm:right-6 sm:justify-end"}>
         <div className={inline
-          ? "flex h-[calc(100svh-9rem)] min-h-[28rem] w-full flex-col overflow-hidden rounded-md border border-border bg-card"
-          : fullPage
-          ? "flex h-full w-full flex-col overflow-hidden bg-background"
-          : cn("flex w-full flex-col overflow-hidden border border-border bg-card shadow-2xl sm:w-[512px] sm:max-w-[calc(100vw-3rem)] sm:rounded-t-xl", composeMinimized ? "h-auto" : "h-[100svh] sm:h-[560px] sm:max-h-[calc(100svh-2rem)]")}>
-          {inline ? null : fullPage ? (
-            /* Drafts: a full-page surface with a back arrow — not a popup. */
-            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-3 py-2.5 text-foreground">
-              <button type="button" onClick={closeCompose} aria-label="Back" className="-ml-1 flex size-8 shrink-0 items-center justify-center rounded outline-none transition-colors hover:bg-muted"><ArrowLeft className="size-5" aria-hidden="true" /></button>
-              <div className="flex shrink-0 items-center gap-1">
-                <Button type="button" onClick={sendEmail} size="icon" variant="ghost" aria-label={scheduleEnabled ? "Schedule email" : "Send email"} title={scheduleEnabled ? "Schedule email" : "Send email"} disabled={sendDisabled}>
-                  {sending ? <Skeleton className="size-4 rounded-sm" aria-hidden="true" /> : scheduleEnabled ? <Clock className="size-4" aria-hidden="true" /> : <ReactIcon icon={IoSend} className="size-4" aria-hidden="true" />}
-                </Button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button type="button" variant="ghost" size="icon" aria-label="More email actions" title="More email actions"><MoreVertical className="size-5" aria-hidden="true" /></Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-56">
-                    <DropdownMenuItem onSelect={() => setComposerPreviewOpen(true)}><Eye aria-hidden="true" />Preview</DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuLabel>Templates</DropdownMenuLabel>
-                    <DropdownMenuItem onSelect={() => applyTemplate("")}><FileText aria-hidden="true" />Start without a template</DropdownMenuItem>
-                    {[...templates].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" })).map((template) => (
-                      <DropdownMenuItem key={template.id} onSelect={() => applyTemplate(template.id)}><FileText aria-hidden="true" /><span className="truncate">{template.name}</span></DropdownMenuItem>
-                    ))}
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem variant="destructive" onSelect={() => { if (editingDraftId) void removeDraft(editingDraftId); clearComposer(); closeCompose() }}><Trash2 aria-hidden="true" />Delete draft</DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-            </div>
-          ) : (
-            /* New mail: the docked compose popup. */
-            <div className="flex shrink-0 items-center justify-between gap-2 bg-neutral-800 px-4 py-2 text-white dark:bg-neutral-900">
-              <button type="button" onClick={() => setComposeMinimized(!composeMinimized)} className="min-w-0 flex-1 truncate text-left text-sm font-medium outline-none" title={composeMinimized ? "Expand" : "Minimize"}>{subject.trim() || "New message"}</button>
-              <div className="flex shrink-0 items-center gap-1"><button type="button" onClick={() => setComposeMinimized(!composeMinimized)} aria-label={composeMinimized ? "Expand" : "Minimize"} className="flex size-7 items-center justify-center rounded text-white/80 outline-none transition-colors hover:bg-white/15 hover:text-white"><ChevronDown className={cn("size-4 transition-transform", composeMinimized && "rotate-180")} aria-hidden="true" /></button><button type="button" onClick={closeCompose} aria-label="Close" className="flex size-7 items-center justify-center rounded text-white/80 outline-none transition-colors hover:bg-white/15 hover:text-white"><X className="size-4" aria-hidden="true" /></button></div>
+          ? "flex h-[calc(100svh-9rem)] min-h-[28rem] w-full flex-col overflow-hidden border-border bg-card sm:rounded-2xl sm:border"
+          : cn("flex w-full flex-col overflow-hidden border-border bg-card shadow-2xl sm:w-[512px] sm:max-w-[calc(100vw-3rem)] sm:rounded-t-2xl sm:border", composeMinimized ? "h-auto border-t" : "h-[100svh] sm:h-[600px] sm:max-h-[calc(100svh-2rem)]")}>
+          {!inline && (
+            <div className={cn("flex shrink-0 items-center gap-2 py-2 pl-5 pr-3", !composeMinimized && "border-b border-border")}>
+              <button type="button" onClick={() => setComposeMinimized(!composeMinimized)} className="min-w-0 flex-1 truncate text-left text-base font-semibold text-foreground! outline-none focus-visible:ring-2 focus-visible:ring-ring" title={composeMinimized ? "Expand" : "Minimize"}>{subject.trim() || "New message"}</button>
+              <button type="button" onClick={() => setComposeMinimized(!composeMinimized)} aria-label={composeMinimized ? "Expand" : "Minimize"} className={TOOL_BUTTON}>{composeMinimized ? <ChevronDown className="size-5 rotate-180" aria-hidden="true" /> : <Minus className="size-5" aria-hidden="true" />}</button>
+              <button type="button" onClick={closeCompose} aria-label="Close" className={TOOL_BUTTON}><X className="size-5" aria-hidden="true" /></button>
             </div>
           )}
 
-          {(fullPage || inline || !composeMinimized) && (
+          {(inline || !composeMinimized) && (
             <form
               id="email-compose-form"
               autoComplete="off"
@@ -312,11 +294,40 @@ export function EmailComposer({
               onKeyDown={(event) => { if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault() }}
               className="flex min-h-0 flex-1 flex-col overflow-hidden"
             >
-              <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_9rem] items-center border-b border-border"><div className="flex min-w-0 items-center gap-2 px-4 py-2"><span className="shrink-0 text-xs font-medium text-muted-foreground">From</span>{senderOptions.length > 1 ? <Select value={senderAddress} onValueChange={setSenderAddress}><SelectTrigger aria-label="Sender address" className="h-7 min-w-0 flex-1 border-0 bg-transparent px-0 text-left text-sm shadow-none hover:bg-transparent data-[state=open]:bg-transparent"><SelectValue /></SelectTrigger><SelectContent align="start" className="w-72">{senderOptions.map((sender) => <SelectItem key={sender} value={sender}>{cleanSenderDisplay(sender)}</SelectItem>)}</SelectContent></Select> : <p className="min-w-0 truncate text-sm">{cleanSenderDisplay(senderAddress || (showOpsDetail ? "Not configured" : "Not available yet"))}</p>}</div><div className="px-3 py-1"><Select value={messageKind} onValueChange={(value) => setMessageKind(value as EmailMessageKind)}><SelectTrigger aria-label="Message type" className="h-7 w-full border-0 bg-transparent px-1 text-xs shadow-none hover:bg-transparent data-[state=open]:bg-transparent"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="transactional">Service message</SelectItem><SelectItem value="marketing">Marketing email</SelectItem></SelectContent></Select></div></div>
+              <div className="mx-5 flex min-h-12 shrink-0 items-center gap-2 border-b border-border">
+                <span className={FIELD_LABEL}>From</span>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button type="button" aria-label="Sender and message type" className="flex min-h-9 min-w-0 items-center gap-1.5 rounded-md text-left text-[15px] font-medium text-foreground! outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <span className="min-w-0 truncate">{senderAddress ? senderName(cleanSenderDisplay(senderAddress)) : showOpsDetail ? "Not configured" : "Not available yet"}</span>
+                      {messageKind === "marketing" && <span className="shrink-0 font-normal text-muted-foreground">· Marketing</span>}
+                      <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className={cn(MENU, "w-72 max-w-[calc(100vw-2rem)]")}>
+                    {senderOptions.length > 0 && (
+                      <>
+                        <DropdownMenuLabel>Send from</DropdownMenuLabel>
+                        <DropdownMenuRadioGroup value={senderAddress} onValueChange={setSenderAddress}>
+                          {senderOptions.map((sender) => <DropdownMenuRadioItem key={sender} value={sender} className="py-2"><span className="min-w-0 break-words">{cleanSenderDisplay(sender)}</span></DropdownMenuRadioItem>)}
+                        </DropdownMenuRadioGroup>
+                        <DropdownMenuSeparator />
+                      </>
+                    )}
+                    <DropdownMenuLabel>Message type</DropdownMenuLabel>
+                    <DropdownMenuRadioGroup value={messageKind} onValueChange={(value) => setMessageKind(value as EmailMessageKind)}>
+                      <DropdownMenuRadioItem value="transactional" className="py-2">Service message</DropdownMenuRadioItem>
+                      <DropdownMenuRadioItem value="marketing" className="py-2">Marketing email</DropdownMenuRadioItem>
+                    </DropdownMenuRadioGroup>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuCheckboxItem checked={brandedEmail} onCheckedChange={(checked) => setBrandedEmail(checked === true)} className="py-2">Logo and footer</DropdownMenuCheckboxItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
 
               {/* To: addresses and a contact list together, as badges, like Cc. Typing (or just clicking in) suggests lists and contacts. */}
-              <div className="relative flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-border px-4 py-1.5" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setRecipientSuggestionsOpen(false) }}>
-                <label htmlFor="email-to" className="shrink-0 text-xs font-medium text-muted-foreground">To</label>
+              <div className="relative mx-5 flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-border py-1.5" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setRecipientSuggestionsOpen(false) }}>
+                <label htmlFor="email-to" className={FIELD_LABEL}>To</label>
                 {selectedList && (
                   <span className="inline-flex h-6 min-w-0 max-w-full shrink-0 items-center gap-1 rounded-full bg-primary/10 py-0.5 pl-2.5 pr-1 text-xs font-medium text-foreground" title={`${selectedList.contactEmails.length} contacts`}>
                     <Users className="size-3 shrink-0" aria-hidden="true" />
@@ -367,10 +378,13 @@ export function EmailComposer({
                     if (event.key === "Escape") { event.preventDefault(); setRecipientSuggestionsOpen(false) }
                   }}
                   placeholder={toChips.length || selectedList ? "" : "Add emails or a list"}
-                  className="h-8 w-auto min-w-32 flex-1 border-0 px-0 shadow-none focus-visible:ring-0"
+                  className={FIELD_INPUT}
                 />
+                {messageKind === "transactional" && !showCc && (
+                  <button type="button" onClick={() => { setCcOpen(true); requestAnimationFrame(() => ccInputRef.current?.focus()) }} className="-mr-2 min-h-9 shrink-0 rounded-md px-2 text-[15px] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">Cc</button>
+                )}
                 {recipientSuggestionsOpen && toSuggestions.length > 0 && (
-                  <div id="email-to-suggestions" role="listbox" aria-label="Lists and contacts" className="absolute left-4 right-4 top-full z-50 mt-1 max-h-64 overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-lg">
+                  <div id="email-to-suggestions" role="listbox" aria-label="Lists and contacts" className="absolute inset-x-0 top-full z-50 mt-1 max-h-64 overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-lg">
                     {toSuggestions.map((suggestion, index) => (
                       <button
                         key={suggestion.kind === "list" ? `list-${suggestion.list.id}` : suggestion.contact.email}
@@ -399,9 +413,9 @@ export function EmailComposer({
                 )}
               </div>
 
-              {messageKind === "transactional" && (
-                <div className="relative flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-border px-4 py-1.5" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setCcSuggestionsOpen(false) }}>
-                  <label htmlFor="email-cc" className="shrink-0 text-xs font-medium text-muted-foreground">Cc</label>
+              {showCc && (
+                <div className="relative mx-5 flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-border py-1.5" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setCcSuggestionsOpen(false) }}>
+                  <label htmlFor="email-cc" className={FIELD_LABEL}>Cc</label>
                   {ccChips.map((email, index) => (
                     <EmailChip key={`${email}-${index}`} email={email} contacts={contacts} onRemove={() => writeCc(ccChips.filter((_, i) => i !== index), ccDraft)} />
                   ))}
@@ -440,10 +454,10 @@ export function EmailComposer({
                       if (event.key === "Escape") { event.preventDefault(); setCcSuggestionsOpen(false) }
                     }}
                     placeholder={ccChips.length ? "" : "Add emails"}
-                    className="h-8 w-auto min-w-32 flex-1 border-0 px-0 shadow-none focus-visible:ring-0"
+                    className={FIELD_INPUT}
                   />
                   {ccSuggestionsOpen && ccQuery && (
-                    <div id="email-cc-suggestions" role="listbox" aria-label="Matching Cc contacts" className="absolute left-4 right-4 top-full z-50 mt-1 max-h-64 overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-lg">
+                    <div id="email-cc-suggestions" role="listbox" aria-label="Matching Cc contacts" className="absolute inset-x-0 top-full z-50 mt-1 max-h-64 overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-lg">
                       {ccMatches.length ? ccMatches.map((contact, index) => (
                         <button
                           key={contact.email}
@@ -463,59 +477,60 @@ export function EmailComposer({
                   )}
                 </div>
               )}
-              <div className="shrink-0 border-b border-border px-4 py-1.5"><Input id="email-subject" name="message-subject" aria-label="Subject" autoComplete="off" value={subject} onChange={(event) => setSubject(event.target.value)} maxLength={200} placeholder="Subject" className="h-8 border-0 px-0 shadow-none focus-visible:ring-0" required /></div>
-              {messageKind === "marketing" && <p className="shrink-0 border-b border-border px-4 py-1.5 text-xs leading-5 text-muted-foreground">Only subscribed contacts will receive this. An unsubscribe link is added automatically.</p>}
-              {isDesignedEmailHtml(body) ? (
-                <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-                  <iframe title="Email" srcDoc={composerPreviewHtml()} sandbox="allow-same-origin" onLoad={(event) => openEmailLinksInNewTab(event.currentTarget)} className="min-h-0 w-full flex-1 border-0 bg-[#f3f4f7]" />
-                </div>
+              <div className="flex min-h-12 shrink-0 items-center border-b border-border px-5"><Input id="email-subject" name="message-subject" aria-label="Subject" autoComplete="off" value={subject} onChange={(event) => setSubject(event.target.value)} maxLength={200} placeholder="Subject" className="h-9 border-0 px-0 text-[15px] font-semibold text-foreground! shadow-none placeholder:font-normal focus-visible:ring-0" required /></div>
+              {messageKind === "marketing" && <p className="shrink-0 border-b border-border px-5 py-2 text-xs leading-5 text-muted-foreground">Only subscribed contacts will receive this. An unsubscribe link is added automatically.</p>}
+              {designed ? (
+                <iframe title="Email" srcDoc={composerPreviewHtml()} sandbox="allow-same-origin" onLoad={(event) => openEmailLinksInNewTab(event.currentTarget)} className="min-h-0 w-full flex-1 border-0 bg-[#f3f4f7]" />
               ) : (
-                <div className="min-h-0 flex-1 overflow-hidden px-2 py-2"><RichTextEditor value={body} onChange={setBody} placeholder="Write your message" scrollable compact flat allowHtml className="h-full min-h-0" /></div>
+                <RichTextEditor value={body} onChange={setBody} placeholder="Write your message" scrollable compact borderless allowHtml toolbar={formattingOpen ? "bottom" : "hidden"} className="min-h-0 flex-1 bg-transparent [&_.ProseMirror]:px-5 [&_.ProseMirror]:text-[15px]! [&_.ProseMirror]:text-foreground! [&_.ProseMirror_p]:my-3.5! [&_.ProseMirror_p]:leading-6! [&_.ProseMirror_p]:text-foreground!" />
               )}
 
-              <div className="flex min-w-0 shrink-0 items-center gap-2 border-t border-border px-3 py-2">
-                <input ref={attachmentInputRef} type="file" multiple className="sr-only" tabIndex={-1} aria-label="Choose email attachments" onChange={(event) => { addAttachments(Array.from(event.target.files || [])); event.target.value = "" }} />
-                <button type="button" onClick={() => attachmentInputRef.current?.click()} disabled={sending || preparingAttachments} className="inline-flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-2 text-sm text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"><Paperclip className="size-4 shrink-0" aria-hidden="true" />{preparingAttachments ? "Optimizing…" : "Attach files"}</button>
-                {attachments.length > 0 && (
-                  <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [scrollbar-width:none]">
-                    {attachments.map((file, index) => (
-                      <span key={`${file.name}-${index}`} className="inline-flex max-w-full min-w-0 shrink-0 items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs">
-                        <span className="min-w-0 truncate" title={file.name}>{file.name}</span>
-                        <button type="button" onClick={() => removeAttachment(index)} disabled={sending} aria-label={`Remove ${file.name}`} className="shrink-0 rounded p-0.5 text-muted-foreground hover:text-foreground disabled:opacity-50"><X className="size-3" aria-hidden="true" /></button>
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {!fullPage && (
-                <div className="flex min-w-0 shrink-0 flex-nowrap items-center gap-1 overflow-x-auto border-t border-border px-2 py-2 [scrollbar-width:none]">
-                  <div className="flex shrink-0 items-center gap-1">
-                    <div className="inline-flex items-stretch">
-                      <Button type="button" onClick={sendEmail} className="rounded-r-none" disabled={sendDisabled}>{sending ? <Skeleton className="mr-1 size-4 rounded-sm bg-primary-foreground/30" aria-hidden="true" /> : scheduleEnabled ? <Clock aria-hidden="true" /> : <ReactIcon icon={IoSend} aria-hidden="true" />}{sending ? (scheduleEnabled ? "Scheduling" : "Sending") : scheduleEnabled ? "Schedule" : "Send"}</Button>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild><Button type="button" aria-label="Choose send action" title="Choose send action" className="rounded-l-none border-l border-primary-foreground/25 px-2" disabled={sending}><ChevronDown aria-hidden="true" /></Button></DropdownMenuTrigger>
-                        <DropdownMenuContent align="start">{scheduleEnabled ? <DropdownMenuItem onSelect={() => { setScheduleEnabled(false); setScheduleAt("") }}><ReactIcon icon={IoSend} aria-hidden="true" />Send now</DropdownMenuItem> : <DropdownMenuItem onSelect={() => setScheduleEnabled(true)}><Clock aria-hidden="true" />Schedule</DropdownMenuItem>}</DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                  </div>
-                  {scheduleEnabled && <Input type="datetime-local" aria-label="Schedule date and time" value={scheduleAt} min={scheduleMin || undefined} onChange={(event) => setScheduleAt(event.target.value)} className="h-9 w-36 shrink-0" />}
-                  <div className="ml-auto flex shrink-0 items-center gap-1">
-                    {draftStatus !== "idle" && <span className="hidden whitespace-nowrap px-1 text-xs text-muted-foreground sm:inline">{draftStatus === "saving" || savingDraft ? "Saving…" : draftStatus === "saved" ? "Saved" : "Not saved"}</span>}
-                    <label className="hidden items-center gap-1 whitespace-nowrap px-1 text-xs text-muted-foreground sm:flex" title="Add the VisualCNS header, footer and CTA">
-                      <input type="checkbox" checked={brandedEmail} onChange={(event) => setBrandedEmail(event.target.checked)} className="size-3.5 accent-primary" />
-                      Branded
-                    </label>
-                    <Button type="button" variant="outline" size="icon" aria-label="Preview email" title="Preview email" onClick={() => setComposerPreviewOpen(true)}><Eye aria-hidden="true" /></Button>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon" aria-label={selectedTemplate ? `Template: ${selectedTemplate.name}` : "Choose template"} title={selectedTemplate?.name || "Choose template"}><FileText aria-hidden="true" /></Button></DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-72"><DropdownMenuItem onSelect={() => applyTemplate("")}>Start without a template</DropdownMenuItem>{[...templates].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" })).map((template) => <DropdownMenuItem key={template.id} onSelect={() => applyTemplate(template.id)}><span className="truncate">{template.name}</span></DropdownMenuItem>)}</DropdownMenuContent>
-                    </DropdownMenu>
-                    <button type="button" onClick={() => { if (editingDraftId) void removeDraft(editingDraftId); clearComposer(); closeCompose() }} aria-label="Discard draft" title="Discard" className="flex size-9 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-destructive/10 hover:text-destructive"><Trash2 className="size-4" aria-hidden="true" /></button>
-                  </div>
+              {(attachments.length > 0 || preparingAttachments) && (
+                <div className="flex min-w-0 shrink-0 items-center gap-1.5 overflow-x-auto border-t border-border px-5 py-2 [scrollbar-width:none]">
+                  {attachments.map((file, index) => (
+                    <span key={`${file.name}-${index}`} className="inline-flex min-w-0 max-w-48 shrink-0 items-center gap-1 rounded-full bg-muted py-1 pl-3 pr-1.5 text-xs">
+                      <span className="min-w-0 truncate" title={file.name}>{file.name}</span>
+                      <button type="button" onClick={() => removeAttachment(index)} disabled={sending} aria-label={`Remove ${file.name}`} className="shrink-0 rounded-full p-1 text-muted-foreground hover:text-foreground disabled:opacity-50"><X className="size-3" aria-hidden="true" /></button>
+                    </span>
+                  ))}
+                  {preparingAttachments && <span className="shrink-0 text-xs text-muted-foreground" role="status">Adding files…</span>}
                 </div>
               )}
-              {sendNotice && sendNotice.tone === "error" && <div className="shrink-0 border-t border-border px-4 py-2 text-sm text-destructive" aria-live="polite">{sendNotice.text}</div>}
+              {scheduleEnabled && (
+                <div className="flex shrink-0 items-center gap-2 border-t border-border py-1.5 pl-5 pr-3">
+                  <Clock className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <Input type="datetime-local" aria-label="Schedule date and time" value={scheduleAt} min={scheduleMin || undefined} onChange={(event) => setScheduleAt(event.target.value)} className="h-9 min-w-0 flex-1 border-0 text-[15px]" />
+                  <button type="button" onClick={() => { setScheduleEnabled(false); setScheduleAt("") }} aria-label="Remove schedule" title="Remove schedule" className={TOOL_BUTTON}><X className="size-4" aria-hidden="true" /></button>
+                </div>
+              )}
+              {sendNotice && sendNotice.tone === "error" && <div className="shrink-0 border-t border-border px-5 py-2 text-sm text-destructive" aria-live="polite">{sendNotice.text}</div>}
+
+              <div className="flex shrink-0 items-center gap-1 border-t border-border px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+                <input ref={attachmentInputRef} type="file" multiple className="sr-only" tabIndex={-1} aria-label="Choose email attachments" onChange={(event) => { addAttachments(Array.from(event.target.files || [])); event.target.value = "" }} />
+                <button type="button" onClick={() => attachmentInputRef.current?.click()} disabled={sending || preparingAttachments} aria-label="Attach files" title="Attach files" className={TOOL_BUTTON}><Paperclip className="size-5" aria-hidden="true" /></button>
+                <button type="button" onClick={() => setFormattingOpen((current) => !current)} disabled={designed} aria-label="Text formatting" title="Text formatting" aria-pressed={formattingOpen && !designed} className={TOOL_BUTTON}><ALargeSmall className="size-6" aria-hidden="true" /></button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild><button type="button" aria-label={selectedTemplate ? `Template: ${selectedTemplate.name}` : "Choose template"} title={selectedTemplate?.name || "Choose template"} className={TOOL_BUTTON}><FileText className="size-5" aria-hidden="true" /></button></DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" side="top" className={cn(MENU, "w-72 max-w-[calc(100vw-2rem)]")}>
+                    <DropdownMenuItem className={MENU_ITEM} onSelect={() => applyTemplate("")}>Start without a template</DropdownMenuItem>
+                    {sortedTemplates.map((template) => <DropdownMenuItem key={template.id} className={MENU_ITEM} onSelect={() => applyTemplate(template.id)}><span className="truncate">{template.name}</span></DropdownMenuItem>)}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild><button type="button" aria-label="More email actions" title="More email actions" className={TOOL_BUTTON}><MoreVertical className="size-5" aria-hidden="true" /></button></DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" side="top" className={cn(MENU, "w-52")}>
+                    <DropdownMenuItem className={MENU_ITEM} onSelect={() => setComposerPreviewOpen(true)}><Eye className="size-5" aria-hidden="true" />Preview</DropdownMenuItem>
+                    {scheduleEnabled
+                      ? <DropdownMenuItem className={MENU_ITEM} onSelect={() => { setScheduleEnabled(false); setScheduleAt("") }}><Clock className="size-5" aria-hidden="true" />Send now instead</DropdownMenuItem>
+                      : <DropdownMenuItem className={MENU_ITEM} onSelect={() => setScheduleEnabled(true)}><Clock className="size-5" aria-hidden="true" />Schedule</DropdownMenuItem>}
+                    <DropdownMenuItem variant="destructive" className={MENU_ITEM} onSelect={() => { if (editingDraftId) void removeDraft(editingDraftId); clearComposer(); closeCompose() }}><Trash2 className="size-5" aria-hidden="true" />Delete draft</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <div className="ml-auto flex min-w-0 items-center gap-3">
+                  {draftStatus !== "idle" && <span className={cn("shrink-0 text-xs text-muted-foreground", scheduleEnabled && "hidden sm:inline")} role="status">{draftStatus === "saving" || savingDraft ? "Saving…" : draftStatus === "saved" ? "Saved" : "Not saved"}</span>}
+                  <Button type="button" onClick={sendEmail} disabled={sendDisabled} className="h-10 px-5 text-[15px] disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100">{sending ? (scheduleEnabled ? "Scheduling…" : "Sending…") : scheduleEnabled ? "Schedule" : "Send"}</Button>
+                </div>
+              </div>
             </form>
           )}
         </div>

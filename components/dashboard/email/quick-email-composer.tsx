@@ -5,6 +5,7 @@ import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
 import { EmailComposer } from "@/components/dashboard/email/email-composer"
+import { fillFirstName } from "@/lib/email-first-name"
 import { useHideMobileFooter } from "@/components/dashboard/page-title-context"
 import { getBusinessProfile, type BusinessProfile } from "@/lib/business-profile"
 import { MAX_EMAIL_ATTACHMENTS, MAX_EMAIL_ATTACHMENT_BYTES, MAX_EMAIL_ATTACHMENT_MEGABYTES, type StoredEmailAttachment } from "@/lib/email-attachments"
@@ -606,7 +607,6 @@ export function QuickEmailComposer({
   return (
     <EmailComposer
       composeOpen={open}
-      fullPage={false}
       inline={inline}
       composeMinimized={composeMinimized}
       setComposeMinimized={setComposeMinimized}
@@ -658,7 +658,7 @@ export function QuickEmailComposer({
       clearComposer={clearComposer}
       htmlToText={htmlToText}
       composerPreviewOpen={composerPreviewOpen}
-      composerPreviewHtml={() => composedEmailPreview({ subject, body, branded: brandedEmail, brand: businessProfile, ctaText: composeContext?.ctaText, ctaUrl: composeContext?.ctaUrl, marketingRecipient: messageKind === "marketing" ? (parseEmailList(to).valid[0] || "the recipient's email") : undefined })}
+      composerPreviewHtml={() => composedEmailPreview({ subject, body: recipientName ? fillFirstName(body, recipientName) : body, branded: brandedEmail, brand: businessProfile, ctaText: composeContext?.ctaText, ctaUrl: composeContext?.ctaUrl, marketingRecipient: messageKind === "marketing" ? (parseEmailList(to).valid[0] || "the recipient's email") : undefined })}
       sendNotice={sendNotice}
     />
   )

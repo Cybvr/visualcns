@@ -189,6 +189,7 @@ export function RichTextEditor({
   compact = false,
   flat = false,
   borderless = false,
+  toolbar = "top",
   fitContent = false,
   autoFocus = false,
   allowHtml = false,
@@ -207,6 +208,8 @@ export function RichTextEditor({
   compact?: boolean
   flat?: boolean
   borderless?: boolean
+  /** Where the formatting buttons sit, or "hidden" for none. */
+  toolbar?: "top" | "bottom" | "hidden"
   /** No minimum height: the text area is as tall as its content (one block of a template). */
   fitContent?: boolean
   /** Put the caret at the end once the editor is ready. */
@@ -569,7 +572,7 @@ export function RichTextEditor({
       borderless ? "rounded-none border-0" : flat ? "rounded-none border-x-0 border-t-0 border-b border-input" : "rounded-[10px] border border-input",
       className,
     )}>
-      <div className={cn("flex min-w-0 items-center gap-1 px-2 py-1.5", !borderless && "border-b border-input")}>
+      <div className={cn("flex min-w-0 shrink-0 items-center gap-1 px-2 py-1.5", toolbar === "hidden" && "hidden", toolbar === "bottom" ? "order-last border-t border-border sm:overflow-x-auto sm:[scrollbar-width:none]" : !borderless && "border-b border-input")}>
         <div className="flex shrink-0 items-center gap-1 sm:hidden">
           {(BUTTONS[0] ?? []).map(renderToolbarButton)}
           {renderLinkButton()}
