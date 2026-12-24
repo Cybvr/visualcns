@@ -26,7 +26,7 @@ function matchingContacts(contacts: EmailContact[], query: string): EmailContact
 }
 
 const FIELD_LABEL = "w-12 shrink-0 text-[15px] text-muted-foreground"
-const FIELD_INPUT = "h-8 w-auto min-w-32 flex-1 border-0 px-0 text-[15px] shadow-none focus-visible:ring-0"
+const FIELD_INPUT = "h-8 w-auto min-w-12 flex-1 border-0 px-0 text-[15px] shadow-none focus-visible:ring-0"
 const TOOL_BUTTON = "inline-flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 aria-pressed:bg-muted aria-pressed:text-foreground data-[state=open]:bg-muted data-[state=open]:text-foreground"
 const MENU = "rounded-2xl p-1.5 shadow-xl"
 const MENU_ITEM = "gap-3 rounded-xl px-3 py-2.5 text-[15px] data-[variant=default]:text-foreground!"
@@ -326,7 +326,7 @@ export function EmailComposer({
               </div>
 
               {/* To: addresses and a contact list together, as badges, like Cc. Typing (or just clicking in) suggests lists and contacts. */}
-              <div className="relative mx-5 flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-border py-1.5" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setRecipientSuggestionsOpen(false) }}>
+              <div className={cn("relative mx-5 flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-border py-1.5", messageKind === "transactional" && !showCc && "pr-10")} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setRecipientSuggestionsOpen(false) }}>
                 <label htmlFor="email-to" className={FIELD_LABEL}>To</label>
                 {selectedList && (
                   <span className="inline-flex h-6 min-w-0 max-w-full shrink-0 items-center gap-1 rounded-full bg-primary/10 py-0.5 pl-2.5 pr-1 text-xs font-medium text-foreground" title={`${selectedList.contactEmails.length} contacts`}>
@@ -381,7 +381,7 @@ export function EmailComposer({
                   className={FIELD_INPUT}
                 />
                 {messageKind === "transactional" && !showCc && (
-                  <button type="button" onClick={() => { setCcOpen(true); requestAnimationFrame(() => ccInputRef.current?.focus()) }} className="-mr-2 min-h-9 shrink-0 rounded-md px-2 text-[15px] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">Cc</button>
+                  <button type="button" onClick={() => { setCcOpen(true); requestAnimationFrame(() => ccInputRef.current?.focus()) }} className="absolute -right-2 top-1.5 min-h-9 rounded-md px-2 text-[15px] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">Cc</button>
                 )}
                 {recipientSuggestionsOpen && toSuggestions.length > 0 && (
                   <div id="email-to-suggestions" role="listbox" aria-label="Lists and contacts" className="absolute inset-x-0 top-full z-50 mt-1 max-h-64 overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-lg">

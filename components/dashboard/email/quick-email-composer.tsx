@@ -363,14 +363,13 @@ export function QuickEmailComposer({
     const template = templates.find((item) => item.id === id)
     if (!template) return
     setSubject(template.subject)
-    setBody(personalizeGreeting(withMessageImage(template.body, template.imageUrl, template.imageAlt), recipientName))
+    setBody(withMessageImage(template.body, template.imageUrl, template.imageAlt))
     setSendNotice(null)
   }
 
   function handleRecipientChange(value: string) {
+    // The name is filled in on sending, not here, so changing the recipient can't leave the last person's name behind.
     setTo(value)
-    const contact = contacts.find((item) => item.email === recipientEmail(value))
-    if (contact) setBody((current) => personalizeGreeting(current, contact.name))
   }
 
   useEffect(() => {
@@ -658,7 +657,7 @@ export function QuickEmailComposer({
       clearComposer={clearComposer}
       htmlToText={htmlToText}
       composerPreviewOpen={composerPreviewOpen}
-      composerPreviewHtml={() => composedEmailPreview({ subject, body: recipientName ? fillFirstName(body, recipientName) : body, branded: brandedEmail, brand: businessProfile, ctaText: composeContext?.ctaText, ctaUrl: composeContext?.ctaUrl, marketingRecipient: messageKind === "marketing" ? (parseEmailList(to).valid[0] || "the recipient's email") : undefined })}
+      composerPreviewHtml={() => composedEmailPreview({ subject, body: recipientName ? fillFirstName(personalizeGreeting(body, recipientName), recipientName) : body, branded: brandedEmail, brand: businessProfile, ctaText: composeContext?.ctaText, ctaUrl: composeContext?.ctaUrl, marketingRecipient: messageKind === "marketing" ? (parseEmailList(to).valid[0] || "the recipient's email") : undefined })}
       sendNotice={sendNotice}
     />
   )

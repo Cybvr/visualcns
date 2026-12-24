@@ -14,7 +14,7 @@ import { emailFooterAddress } from "@/lib/email-footer"
 import { fitEmailImages } from "@/lib/email-images"
 import { MAX_EMAIL_ATTACHMENTS, MAX_EMAIL_ATTACHMENT_BYTES, MAX_EMAIL_ATTACHMENT_MEGABYTES, type EmailAttachment, type EmailAttachmentInfo, type StoredEmailAttachment } from "@/lib/email-attachments"
 import { SITE_ORIGIN, X_URL, LINKEDIN_URL, INSTAGRAM_URL, absoluteWebUrl, brandedEmail, escapeHtml, extractEmailAddress, normalizeEmailAddress, safeBrandValue } from "@/lib/server/email-branding"
-import { getGmailMessage, gmailSenders, hasGmailConnection, sendGmailMessage } from "@/lib/server/google-gmail"
+import { getGmailMessage, gmailSenders, hasGmailConnection, hasStoredGmailConnection, sendGmailMessage } from "@/lib/server/google-gmail"
 import { releaseEmails, reserveEmails } from "@/lib/server/email-limits"
 import { worksAt } from "@/lib/company-membership"
 
@@ -295,6 +295,17 @@ async function releaseWelcomeEmail(claim: WelcomeClaim) {
   await claim.db.collection("users").doc(claim.uid).set({ welcomeEmailClaimedAt: FieldValue.delete() }, { merge: true })
 }
 
+/** The connected Gmail and the addresses it can send from. A failed connection is tried once more, since Google sometimes drops a request. */
+async function loadGmailMailbox(companyId?: string) {
+  const connected = await hasGmailConnection(companyId) || (await hasStoredGmailConnection(companyId) && await hasGmailConnection(companyId))
+  if (!connected) {
+    return { connected, email: "", senders: [] as Awaited<ReturnType<typeof gmailSenders>>, listFailed: false, unreachable: await hasStoredGmailConnection(companyId) }
+  }
+  const email = normalizeEmailAddress(companyId ? await getCompanySecret(companyId, "GMAIL_CONNECTED_EMAIL", "") : await getPlatformSecret("GMAIL_CONNECTED_EMAIL", ""))
+  const senders = await gmailSenders(companyId).catch(() => null)
+  return { connected, email, senders: senders ?? [], listFailed: !senders, unreachable: false }
+}
+
 export async function GET(request: Request) {
   const from = normalizeEmailAddress(process.env.EMAIL_FROM || "")
   const replyTo = normalizeEmailAddress(process.env.EMAIL_REPLY_TO || "") || from
@@ -566,31 +577,42 @@ export async function POST(request: Request) {
   const resendFrom = normalizeEmailAddress(await getPlatformSecret("EMAIL_FROM", from))
   from = resendFrom
   const companyReplyTo = scopedCompanyId ? normalizeEmailAddress(String(caller.data.email || scopedOrg?.email || "")) : ""
-  const configuredReplyTo = companyReplyTo || normalizeEmailAddress(await getPlatformSecret("EMAIL_REPLY_TO", process.env.EMAIL_REPLY_TO || ""))
-  replyTo = configuredReplyTo || from
-  const gmailScopeCompanyId = scopedCompanyId || undefined
-  const gmailConnected = await hasGmailConnection(gmailScopeCompanyId)
-  let gmailAvailableSenders: Awaited<ReturnType<typeof gmailSenders>> = []
-  if (gmailConnected) {
-    try { gmailAvailableSenders = await gmailSenders(gmailScopeCompanyId) } catch { gmailAvailableSenders = [] }
-  }
+  const platformReplyTo = normalizeEmailAddress(await getPlatformSecret("EMAIL_REPLY_TO", process.env.EMAIL_REPLY_TO || ""))
+  let configuredReplyTo = companyReplyTo || platformReplyTo
   const history = payload.history && typeof payload.history === "object" ? payload.history : {}
-  const gmailConnectedEmail = gmailConnected
-    ? normalizeEmailAddress(gmailScopeCompanyId ? await getCompanySecret(gmailScopeCompanyId, "GMAIL_CONNECTED_EMAIL", "") : await getPlatformSecret("GMAIL_CONNECTED_EMAIL", ""))
-    : ""
-  if (!from) from = gmailAvailableSenders[0]?.display || gmailConnectedEmail
+  let gmailScopeCompanyId = scopedCompanyId || undefined
+  let mailbox = await loadGmailMailbox(gmailScopeCompanyId)
+  if (!from) from = mailbox.senders[0]?.display || mailbox.email
   replyTo = configuredReplyTo || from
-  const gmailSenderEmails = new Set(gmailAvailableSenders.map((item) => extractEmailAddress(item.display).toLowerCase()))
   // A company may only use its own Gmail or the single default sender, never the platform's other addresses.
-  const resendAvailableSenders = scopedCompanyId ? [resendFrom || from].filter(Boolean) : senderOptions(resendFrom || from)
-  const allAvailableSenders = [...new Map([...gmailAvailableSenders.map((item) => item.display), ...resendAvailableSenders].map((value) => [extractEmailAddress(value).toLowerCase(), value])).values()]
+  let resendAvailableSenders = scopedCompanyId ? [resendFrom || from].filter(Boolean) : senderOptions(resendFrom || from)
   const requestedSender = typeof payload.from === "string" ? normalizeEmailAddress(payload.from) : ""
-  let useGmail = gmailConnected && !scheduledAtIso && (!from || gmailSenderEmails.has(extractEmailAddress(from).toLowerCase()))
+  const requestedAddress = extractEmailAddress(requestedSender).toLowerCase()
+  const findRequestedSender = () => [...mailbox.senders.map((item) => item.display), ...resendAvailableSenders]
+    .findLast((candidate) => extractEmailAddress(candidate).toLowerCase() === requestedAddress)
+  const sendsFromGmail = (address: string) => mailbox.connected && !scheduledAtIso && mailbox.senders.some((item) => extractEmailAddress(item.display).toLowerCase() === extractEmailAddress(address).toLowerCase())
+  let useGmail = mailbox.connected && !scheduledAtIso && (!from || sendsFromGmail(from))
   if (requestedSender) {
-    const selectedSender = allAvailableSenders.find((candidate) => extractEmailAddress(candidate).toLowerCase() === extractEmailAddress(requestedSender).toLowerCase())
-    if (!selectedSender) return NextResponse.json({ error: "That sender address is not configured for this workspace." }, { status: 400 })
+    let selectedSender = findRequestedSender()
+    // VisualCNS staff can email about a company from VisualCNS's own addresses, which that company doesn't have.
+    if (!selectedSender && callerIsAdmin && scopedCompanyId) {
+      gmailScopeCompanyId = undefined
+      mailbox = await loadGmailMailbox()
+      resendAvailableSenders = senderOptions(resendFrom || from)
+      configuredReplyTo = platformReplyTo
+      selectedSender = findRequestedSender()
+    }
+    // Gmail is connected but its address list didn't load. Gmail only sends as addresses the mailbox owns, so staff can go ahead.
+    if (!selectedSender && callerIsAdmin && !gmailScopeCompanyId && mailbox.listFailed && EMAIL_PATTERN.test(requestedAddress)) {
+      mailbox.senders = [{ email: requestedAddress, display: requestedSender }]
+      selectedSender = requestedSender
+    }
+    if (!selectedSender && mailbox.unreachable) {
+      return NextResponse.json({ error: "Gmail didn't respond, so this wasn't sent. Try again in a minute. If it keeps happening, reconnect Gmail." }, { status: 503 })
+    }
+    if (!selectedSender) return NextResponse.json({ error: `This email can't be sent from ${requestedAddress}. Pick another address next to From.` }, { status: 400 })
     from = selectedSender
-    useGmail = gmailConnected && !scheduledAtIso && gmailSenderEmails.has(extractEmailAddress(selectedSender).toLowerCase())
+    useGmail = sendsFromGmail(selectedSender)
     replyTo = configuredReplyTo || from
   }
   // Gmail can't hold a message for later, so a scheduled send goes through Resend, which only
@@ -728,8 +750,10 @@ export async function POST(request: Request) {
   }))
 
   async function sendOne(to: string[], unsubscribeEmail?: string, copy: string[] = []) {
-    // "{first name}" becomes the person's own name, or "there" when several people share one email.
-    const personName = to.length === 1 ? recipientNames.get(to[0].toLowerCase()) : undefined
+    // "{first name}" becomes the person's own name, or "there" when it isn't known or several people share one email.
+    const savedName = to.length === 1 ? recipientNames.get(to[0].toLowerCase()) : undefined
+    // A contact with no saved name is listed under the start of their address, which isn't a name to greet them by.
+    const personName = savedName?.trim().toLowerCase() === to[0].split("@")[0].toLowerCase() ? undefined : savedName
     const personalSubject = fillFirstName(subject, personName)
     const personalContent = fillFirstName(messageContent, personName ? escapeHtml(personName) : undefined)
     const personalText = fillFirstName(text, personName)
