@@ -15,7 +15,7 @@ export interface BlogPost {
   source: string
   author: string
   date: string
-  // Exact publish time (Europe/Tirane). Marks up the date; it does not hide the post before then.
+  // Exact publish time, when one is set. Used for ordering; it does not hide the post before then.
   publishAt?: string
   readTime?: string
   url: string
@@ -1440,7 +1440,7 @@ export const blogPosts: BlogPost[] = [
 
 export function getBlogPosts(): BlogPost[] {
   return [...blogPosts].sort(
-    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
+    (a, b) => new Date(b.publishAt ?? b.date).getTime() - new Date(a.publishAt ?? a.date).getTime(),
   )
 }
 
