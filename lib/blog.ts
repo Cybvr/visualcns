@@ -1446,7 +1446,7 @@ function isPublished(post: BlogPost): boolean {
 /** Published posts, newest first. Call while rendering, not at module level, so scheduled posts appear on time. */
 export function getBlogPosts(): BlogPost[] {
   return blogPosts.filter(isPublished).sort(
-    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
+    (a, b) => new Date(b.publishAt ?? b.date).getTime() - new Date(a.publishAt ?? a.date).getTime(),
   )
 }
 
