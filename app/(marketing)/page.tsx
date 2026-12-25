@@ -135,9 +135,9 @@ export default async function HomePage() {
           <p className="mx-auto mt-4 max-w-2xl text-muted-foreground">
             VisualCNS learns what your customers are looking for, measures where your brand shows up, creates the content that brings them to you, and advertises where you can&apos;t win yet.
           </p>
-          <ul className="mt-10 flex flex-wrap justify-center gap-x-10 gap-y-6">
+          <ul className="mt-10 grid grid-cols-4 gap-x-1 sm:flex sm:justify-center sm:gap-x-10">
             {TENETS.map(({ name, icon: Icon }) => (
-              <li key={name} className="flex w-20 flex-col items-center gap-2">
+              <li key={name} className="flex min-w-0 flex-col items-center gap-2 sm:w-20">
                 <span className="flex size-14 items-center justify-center rounded-full border border-border bg-card shadow-sm">
                   <Icon className="size-6 text-primary" aria-hidden="true" />
                 </span>
