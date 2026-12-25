@@ -15,7 +15,7 @@ import { fitEmailImages } from "@/lib/email-images"
 import { MAX_EMAIL_ATTACHMENTS, MAX_EMAIL_ATTACHMENT_BYTES, MAX_EMAIL_ATTACHMENT_MEGABYTES, type EmailAttachment, type EmailAttachmentInfo, type StoredEmailAttachment } from "@/lib/email-attachments"
 import { PREVIEW_TEXT_MAX } from "@/lib/email-preview-text"
 import { SITE_ORIGIN, X_URL, LINKEDIN_URL, INSTAGRAM_URL, absoluteWebUrl, brandedEmail, escapeHtml, extractEmailAddress, normalizeEmailAddress, previewTextHtml, safeBrandValue } from "@/lib/server/email-branding"
-import { getGmailMessage, gmailSenders, hasGmailConnection, hasStoredGmailConnection, sendGmailMessage } from "@/lib/server/google-gmail"
+import { getGmailMessage, gmailSenders, hasGmailConnection, hasStoredGmailConnection, sendGmailMessage, senderDisplay } from "@/lib/server/google-gmail"
 import { releaseEmails, reserveEmails } from "@/lib/server/email-limits"
 import { worksAt } from "@/lib/company-membership"
 
@@ -606,8 +606,8 @@ export async function POST(request: Request) {
     }
     // Gmail is connected but its address list didn't load. Gmail only sends as addresses the mailbox owns, so staff can go ahead.
     if (!selectedSender && callerIsAdmin && !gmailScopeCompanyId && mailbox.listFailed && EMAIL_PATTERN.test(requestedAddress)) {
-      mailbox.senders = [{ email: requestedAddress, display: requestedSender }]
-      selectedSender = requestedSender
+      selectedSender = requestedSender.includes("<") ? requestedSender : senderDisplay(requestedAddress, undefined, "VisualCNS")
+      mailbox.senders = [{ email: requestedAddress, display: selectedSender }]
     }
     if (!selectedSender && mailbox.unreachable) {
       return NextResponse.json({ error: "Gmail didn't respond, so this wasn't sent. Try again in a minute. If it keeps happening, reconnect Gmail." }, { status: 503 })

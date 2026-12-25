@@ -200,15 +200,29 @@ export async function gmailProfile(companyId?: string) {
   return gmailFetch<{ emailAddress?: string; messagesTotal?: number; threadsTotal?: number }>(token, "/profile")
 }
 
-function senderDisplay(email: string, name?: string) {
-  return name?.trim() ? `${name.trim()} <${email}>` : email
+/** Addresses a business shares, as opposed to one person's own. */
+const SHARED_ADDRESSES = new Set(["info", "hello", "contact", "enquiries", "support", "help", "sales", "marketing", "team", "office", "admin", "billing", "accounts", "visitors", "noreply", "no-reply"])
+
+/**
+ * The sender as inboxes show it. A shared address like info@ with no name of its own, or named
+ * just "info", goes out under the business's name; a person's address is left as Gmail has it.
+ */
+export function senderDisplay(email: string, name: string | undefined, business: string) {
+  const local = email.split("@")[0].toLowerCase()
+  const own = name?.trim() ?? ""
+  const unnamed = !own || [local, email.toLowerCase()].includes(own.toLowerCase())
+  // Characters that would break the From line are dropped.
+  const shown = unnamed && SHARED_ADDRESSES.has(local) ? business.replace(/[<>"\\,;:@()[\]\r\n]/g, "").trim() : own
+  return shown ? `${shown} <${email}>` : email
 }
 
 export async function gmailSenders(companyId?: string): Promise<GmailSender[]> {
   // Company connections can't read Gmail settings; they send as the address they connected.
   if (companyId) {
     const email = (await getCompanySecret(companyId, "GMAIL_CONNECTED_EMAIL", "")).trim()
-    return email ? [{ email, display: email }] : []
+    if (!email) return []
+    const company = await adminServices().db.collection("organizations").doc(companyId).get().catch(() => null)
+    return [{ email, display: senderDisplay(email, undefined, String(company?.data()?.name || "")) }]
   }
   const token = await googleAccessToken(companyId)
   if (!token) return []
@@ -222,7 +236,7 @@ export async function gmailSenders(companyId?: string): Promise<GmailSender[]> {
   }>(token, "/settings/sendAs")
   return (result.sendAs || [])
     .filter((item) => item.sendAsEmail && (!item.verificationStatus || item.verificationStatus === "accepted"))
-    .map((item) => ({ email: item.sendAsEmail as string, name: item.displayName, display: senderDisplay(item.sendAsEmail as string, item.displayName) }))
+    .map((item) => ({ email: item.sendAsEmail as string, name: item.displayName, display: senderDisplay(item.sendAsEmail as string, item.displayName, "VisualCNS") }))
     .sort((a, b) => a.email.localeCompare(b.email))
 }
 
@@ -234,12 +248,18 @@ function encodedSubject(subject: string) {
   return `=?UTF-8?B?${Buffer.from(subject, "utf8").toString("base64")}?=`
 }
 
+/** Names with accents or other non-English letters have to be encoded in a From line. */
+function encodedSender(from: string) {
+  const match = from.match(/^(.*?)\s*(<[^<>]+>)$/)
+  return match && /[^\x20-\x7e]/.test(match[1]) ? `${encodedSubject(match[1])} ${match[2]}` : from
+}
+
 type GmailMessageInput = { from: string; to: string[]; cc?: string[]; replyTo?: string; inReplyTo?: string; references?: string[]; subject: string; text: string; html?: string; attachments?: EmailAttachment[] }
 
 function buildGmailMimeMessage(input: GmailMessageInput) {
   const hasAttachments = Boolean(input.attachments?.length)
   const headers = [
-    mimeHeader("From", input.from),
+    mimeHeader("From", encodedSender(input.from)),
     mimeHeader("To", input.to.join(", ")),
     ...(input.cc?.length ? [mimeHeader("Cc", input.cc.join(", "))] : []),
     ...(input.replyTo ? [mimeHeader("Reply-To", input.replyTo)] : []),
