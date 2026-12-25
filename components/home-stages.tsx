@@ -85,18 +85,19 @@ export function HomeStages() {
 
   return (
     <section aria-label="Explore, measure, act, advertise" className="mx-auto max-w-7xl px-4 py-8 sm:px-8 md:px-20 md:py-10">
-      <div className="flex flex-col gap-2 md:h-[30rem] md:flex-row">
+      <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-8 sm:scroll-px-8 sm:px-8 md:mx-0 md:h-[30rem] md:gap-2 md:overflow-visible md:px-0">
         {/*
           Every stage stays mounted so the row can animate: the open one grows to
           fill the space while the others shrink to a narrow tab, and the open
-          one's content fades in once it has room. Phones stack every stage, open.
+          one's content fades in once it has room. Phones swipe through the stages,
+          each open, with the next one peeking in.
         */}
         {STAGES.map((stage) => {
           const open = stage.key === active
           return (
             <div
               key={stage.key}
-              className={`relative min-w-0 overflow-hidden rounded-md transition-[flex-grow,flex-basis,background-color] duration-500 ease-out motion-reduce:transition-none ${
+              className={`relative w-[85%] min-w-0 shrink-0 snap-start overflow-hidden md:w-auto rounded-md transition-[flex-grow,flex-basis,background-color] duration-500 ease-out motion-reduce:transition-none ${
                 open ? "bg-primary/10 md:flex-[1_1_0%]" : "bg-primary/10 md:flex-[0_0_4rem] md:bg-muted md:hover:bg-primary/10"
               }`}
             >
@@ -116,7 +117,7 @@ export function HomeStages() {
 
               {/* Open: the stage in full. */}
               <div
-                className={`grid h-full grid-cols-1 gap-8 p-6 transition-opacity duration-300 md:grid-cols-2 md:p-10 ${
+                className={`grid h-full grid-cols-1 gap-8 p-6 max-md:grid-rows-[1fr_auto] transition-opacity duration-300 md:grid-cols-2 md:p-10 ${
                   open ? "opacity-100 delay-300" : "md:pointer-events-none md:invisible md:opacity-0"
                 }`}
               >
