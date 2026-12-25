@@ -21,6 +21,19 @@ import { worksAt } from "@/lib/company-membership"
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MAX_CC = 20
+export const maxDuration = 300
+
+/** The most people in one email they all share. */
+const MAX_GROUP_RECIPIENTS = 50
+/** The most people one send emails separately. Free Gmail accounts allow about this many a day. */
+const MAX_SEPARATE_RECIPIENTS = 500
+/** Stop starting new emails here, so the reply gets back before the server's own limit. */
+const SEND_TIME_BUDGET_MS = 250_000
+/** With no progress for this long, an earlier send of the same email has stopped. */
+const SEND_STALLED_MS = 60_000
+/** Sending the same email to the same people again within this time is taken as a repeat tap. */
+const SEND_REPEAT_MS = 10 * 60_000
+
 const VISUALCNS_SENDER_LOCALS = ["jide", "hello", "info", "visitors"]
 
 /** Turns web addresses in already-escaped plain text into links, so a pasted URL is clickable. */
@@ -497,8 +510,9 @@ export async function POST(request: Request) {
   if (recipients.length === 0 || recipients.some((recipient) => !EMAIL_PATTERN.test(recipient))) {
     return NextResponse.json({ error: "Enter a valid recipient email address or choose a contact list." }, { status: 400 })
   }
-  if (recipients.length > 50) {
-    return NextResponse.json({ error: "A contact list can contain no more than 50 recipients per send." }, { status: 400 })
+  const maxRecipients = messageKind === "marketing" || payload.separately === true ? MAX_SEPARATE_RECIPIENTS : MAX_GROUP_RECIPIENTS
+  if (recipients.length > maxRecipients) {
+    return NextResponse.json({ error: `You can email up to ${maxRecipients} people at a time.` }, { status: 400 })
   }
   if (ccInput.invalid.length) {
     return NextResponse.json({ error: `Check the Cc addresses: ${ccInput.invalid.join(", ")}` }, { status: 400 })
@@ -811,9 +825,22 @@ export async function POST(request: Request) {
     const progressRef = caller.db.collection("emailSendProgress").doc(
       createHash("sha256").update(JSON.stringify([caller.uid, subject, text, scheduledAtIso, [...recipients].sort()])).digest("hex"),
     )
-    const progress = (await progressRef.get()).data()
-    const progressFresh = progress && Date.now() - Date.parse(String(progress.updatedAt || "")) < 24 * 60 * 60 * 1000
-    const sent: Array<{ email: string; id: string }> = progressFresh && Array.isArray(progress.sent) ? progress.sent : []
+    // Claimed in a transaction, so a second tap can't email people the first is still working through.
+    const claim = await caller.db.runTransaction(async (transaction) => {
+      const progress = (await transaction.get(progressRef)).data()
+      const age = Date.now() - Date.parse(String(progress?.updatedAt || ""))
+      if (progress?.done && age < SEND_REPEAT_MS) return "done" as const
+      if (progress?.running && age < SEND_STALLED_MS) return "running" as const
+      const already: Array<{ email: string; id: string }> = progress && !progress.done && age < 24 * 60 * 60 * 1000 && Array.isArray(progress.sent) ? progress.sent : []
+      transaction.set(progressRef, { sent: already, running: true, done: false, updatedAt: new Date().toISOString() })
+      return already
+    }).catch(() => null)
+    if (!claim) return NextResponse.json({ error: "This email could not be started. Try again." }, { status: 503 })
+    if (claim === "done") return NextResponse.json({ error: "This email has already been sent to everyone on the list." }, { status: 409 })
+    if (claim === "running") return NextResponse.json({ error: "This email is still being sent. Wait a few minutes before trying again." }, { status: 409 })
+    const sent = claim
+    const saveProgress = (state: { running: boolean; done?: boolean }) =>
+      progressRef.set({ sent, done: false, ...state, updatedAt: new Date().toISOString() }).catch(() => undefined)
     const alreadySent = new Set(sent.map((item) => item.email))
     let content: { html: string; text: string } | null = null
     // Anyone copied gets one copy, with the first email.
@@ -823,30 +850,45 @@ export async function POST(request: Request) {
     let unsentCount = recipients.filter((recipient) => !alreadySent.has(recipient)).length + copyFirst.length
     if (countedCompany && unsentCount) {
       const allowance = await reserveEmails(caller.db, countedCompany, unsentCount).catch(() => null)
+      if (!allowance?.ok) await saveProgress({ running: false })
       if (!allowance) return NextResponse.json({ error: "Your email allowance could not be checked. Try again." }, { status: 503 })
       if (!allowance.ok) return NextResponse.json({ error: `You've used ${allowance.used.toLocaleString("en-US")} of your ${allowance.limit.toLocaleString("en-US")} emails this month and this send needs ${unsentCount}. Upgrade your plan on the Pricing page to send more.` }, { status: 429 })
     }
-    for (const recipient of recipients) {
-      if (alreadySent.has(recipient)) continue
-      const copy: string[] = content ? [] : copyFirst
-      const attempt = await sendOne([recipient], marketing ? recipient : undefined, copy).catch(() => null)
-      if (!attempt?.response.ok || !attempt.result.id) {
+    // A few at a time, no faster than about two a second, which Gmail and Resend both accept.
+    const waiting = recipients.filter((recipient) => !alreadySent.has(recipient))
+    const batchSize = useGmail ? 3 : 1
+    const startedAt = Date.now()
+    for (let index = 0; index < waiting.length; index += batchSize) {
+      const batchStartedAt = Date.now()
+      const outOfTime = batchStartedAt - startedAt > SEND_TIME_BUDGET_MS
+      const batch = outOfTime ? [] : waiting.slice(index, index + batchSize)
+      const attempts = await Promise.all(batch.map(async (recipient, position) => {
+        const copy = index === 0 && position === 0 ? copyFirst : []
+        const attempt = await sendOne([recipient], marketing ? recipient : undefined, copy).catch(() => null)
+        return { recipient, copy, attempt }
+      }))
+      for (const { recipient, copy, attempt } of attempts) {
+        if (!attempt?.response.ok || !attempt.result.id) continue
+        sent.push({ email: recipient, id: attempt.result.id })
+        content = { html: attempt.html, text: attempt.brandedText }
+        unsentCount -= 1 + copy.length
+      }
+      const failed = attempts.find(({ attempt }) => !attempt?.response.ok || !attempt.result.id)
+      if (failed || outOfTime) {
+        await saveProgress({ running: false })
         if (countedCompany) await releaseEmails(caller.db, countedCompany, unsentCount).catch(() => undefined)
-        const providerMessage = attempt?.result.error?.message || attempt?.result.message
+        const providerMessage = failed?.attempt?.result.error?.message || failed?.attempt?.result.message
+        const reason = failed ? `The email could not be sent to ${failed.recipient}${providerMessage ? `: ${providerMessage}` : ""}.` : "This list takes more than one go."
         return NextResponse.json(
-          {
-            error: providerMessage || `The email could not be sent to ${recipient}. ${sent.length} email${sent.length === 1 ? "" : "s"} already sent; sending again skips them.`,
-            sentCount: sent.length,
-          },
-          { status: attempt && attempt.response.status >= 400 ? attempt.response.status : 502 },
+          { error: `${reason} ${sent.length} of ${recipients.length} sent. Tap Send again to send the rest.`, sentCount: sent.length },
+          { status: failed?.attempt && failed.attempt.response.status >= 400 ? failed.attempt.response.status : 502 },
         )
       }
-      sent.push({ email: recipient, id: attempt.result.id })
-      content = { html: attempt.html, text: attempt.brandedText }
-      unsentCount -= 1 + copy.length
-      await progressRef.set({ sent, updatedAt: new Date().toISOString() }).catch(() => undefined)
+      await saveProgress({ running: true })
+      const rest = batchSize * 500 - (Date.now() - batchStartedAt)
+      if (rest > 0 && index + batchSize < waiting.length) await new Promise((resolve) => setTimeout(resolve, rest))
     }
-    await progressRef.delete().catch(() => undefined)
+    await saveProgress({ running: false, done: true })
     if (!content) return NextResponse.json({ error: "This email has already been sent to everyone on the list." }, { status: 409 })
     await removeStoredAttachments()
     if (caller && context.documentId && !scheduledAtIso) {
