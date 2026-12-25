@@ -488,7 +488,6 @@ export function EmailComposer({
               )}
               <div className="flex min-h-12 shrink-0 items-center border-b border-border px-5"><Input id="email-subject" name="message-subject" aria-label="Subject" autoComplete="off" value={subject} onChange={(event) => setSubject(event.target.value)} maxLength={200} placeholder="Subject" className="h-9 border-0 px-0 text-[15px] font-semibold text-foreground! shadow-none placeholder:font-normal focus-visible:ring-0" required /></div>
               <div className="flex min-h-12 shrink-0 items-center border-b border-border px-5"><Input id="email-preview-text" name="message-preview-text" aria-label="Preview text" autoComplete="off" value={previewText} onChange={(event) => setPreviewText(event.target.value)} maxLength={PREVIEW_TEXT_MAX} placeholder="Preview text" className="h-9 border-0 px-0 text-[15px] text-foreground! shadow-none focus-visible:ring-0" /></div>
-              {messageKind === "marketing" && <p className="shrink-0 border-b border-border px-5 py-2 text-xs leading-5 text-muted-foreground">Only subscribed contacts will receive this. An unsubscribe link is added automatically.</p>}
               {designed ? (
                 <iframe title="Email" srcDoc={composerPreviewHtml()} sandbox="allow-same-origin" onLoad={(event) => openEmailLinksInNewTab(event.currentTarget)} className="min-h-0 w-full flex-1 border-0 bg-[#f3f4f7]" />
               ) : (
