@@ -5,6 +5,7 @@ import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
 import { EmailComposer } from "@/components/dashboard/email/email-composer"
+import { emailPreviewText } from "@/lib/email-preview-text"
 import { fillFirstName } from "@/lib/email-first-name"
 import { useHideMobileFooter } from "@/components/dashboard/page-title-context"
 import { getBusinessProfile, type BusinessProfile } from "@/lib/business-profile"
@@ -40,9 +41,9 @@ export type EmailThreading = {
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /** The message as words and addresses only, so "a@b.com" and the "a@b.com, " its badge leaves behind compare the same. */
-function draftKey(to: string, cc: string, listId: string, subject: string, body: string) {
+function draftKey(to: string, cc: string, listId: string, subject: string, previewText: string, body: string) {
   const addresses = (value: string) => value.split(/[,;]/).map((item) => item.trim().toLowerCase()).filter(Boolean).join(",")
-  return JSON.stringify([addresses(to), addresses(cc), listId, subject.trim(), htmlToText(body).trim()])
+  return JSON.stringify([addresses(to), addresses(cc), listId, subject.trim(), previewText.trim(), htmlToText(body).trim()])
 }
 
 function datetimeLocalMin() {
@@ -118,6 +119,7 @@ export function QuickEmailComposer({
     : plainTextToEditorHtml(email ? `Hi ${firstName},\n\n` : "")
   const [composeMinimized, setComposeMinimized] = useState(false)
   const [subject, setSubject] = useState(initialSubject)
+  const [previewText, setPreviewText] = useState("")
   const [senderConfigured, setSenderConfigured] = useState(false)
   const [senderAddress, setSenderAddress] = useState("")
   const [senderOptions, setSenderOptions] = useState<string[]>([])
@@ -168,12 +170,13 @@ export function QuickEmailComposer({
   useEffect(() => {
     if (!open) return
     const start = draft
-      ? { to: draft.to || "", cc: draft.cc || "", listId: draft.listId || "", subject: draft.subject || "", body: draft.body || "" }
-      : { to: email, cc: initialCc, listId: "", subject: initialSubject, body: startingBody }
+      ? { to: draft.to || "", cc: draft.cc || "", listId: draft.listId || "", subject: draft.subject || "", previewText: draft.previewText || "", body: draft.body || "" }
+      : { to: email, cc: initialCc, listId: "", subject: initialSubject, previewText: "", body: startingBody }
     setTo(start.to)
     setCc(start.cc)
     setSelectedListId(start.listId)
     setSubject(start.subject)
+    setPreviewText(start.previewText)
     setBody(start.body)
     setAttachments(draft ? [] : initialAttachments)
     if (draft) {
@@ -186,7 +189,7 @@ export function QuickEmailComposer({
     setDraftStatus(draft ? "saved" : "idle")
     draftIdRef.current = draft?.id ?? null
     draftCompanyRef.current = draft?.companyId || workspaceId
-    startingRef.current = draftKey(start.to, start.cc, start.listId, start.subject, start.body)
+    startingRef.current = draftKey(start.to, start.cc, start.listId, start.subject, start.previewText, start.body)
     // Only on opening; the props are the starting point, not live values.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
@@ -306,6 +309,8 @@ export function QuickEmailComposer({
       cc: cc.trim() || undefined,
       listId: selectedListId || undefined,
       subject: subject.trim() || undefined,
+      // Kept when empty, so clearing it clears the saved one.
+      previewText: previewText.trim(),
       body: body || undefined,
       messageKind,
       brandedEmail,
@@ -333,7 +338,7 @@ export function QuickEmailComposer({
   useEffect(() => {
     if (!open || !user?.uid) return
     const empty = !subject.trim() && !htmlToText(body).trim() && !to.trim() && !selectedListId
-    const untouched = draftKey(to, cc, selectedListId, subject, body) === startingRef.current
+    const untouched = draftKey(to, cc, selectedListId, subject, previewText, body) === startingRef.current
     if (empty || untouched) {
       if (!draftIdRef.current) setDraftStatus("idle")
       return
@@ -343,7 +348,7 @@ export function QuickEmailComposer({
     return () => window.clearTimeout(timer)
     // saveDraft reads the latest values when the timer fires.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [body, brandedEmail, cc, messageKind, open, selectedListId, subject, to, user?.uid])
+  }, [body, brandedEmail, cc, messageKind, open, previewText, selectedListId, subject, to, user?.uid])
 
   async function removeDraft(id: string) {
     const trashedAt = new Date().toISOString()
@@ -353,7 +358,7 @@ export function QuickEmailComposer({
       setSendNotice({ tone: "error", text: "The draft could not be moved to Bin." })
       return
     }
-    onDraftTrashed?.({ id, companyId: draftCompanyRef.current, createdBy: user?.uid || "", subject: subject.trim() || undefined, to: to.trim() || undefined, body, updatedAt: trashedAt, trashedAt })
+    onDraftTrashed?.({ id, companyId: draftCompanyRef.current, createdBy: user?.uid || "", subject: subject.trim() || undefined, previewText: previewText.trim(), to: to.trim() || undefined, body, updatedAt: trashedAt, trashedAt })
     setDraftId(null)
     draftIdRef.current = null
   }
@@ -417,6 +422,7 @@ export function QuickEmailComposer({
 
   function clearComposer() {
     setSubject("")
+    setPreviewText("")
     setTo("")
     setCc("")
     setSelectedListId("")
@@ -520,6 +526,7 @@ export function QuickEmailComposer({
           intent: composeContext?.intent,
           type: messageKind,
           subject: trimmedSubject,
+          previewText: previewText.trim() || undefined,
           text,
           html,
           branded: brandedEmail,
@@ -612,6 +619,9 @@ export function QuickEmailComposer({
       closeCompose={close}
       subject={subject}
       setSubject={setSubject}
+      previewText={previewText}
+      setPreviewText={setPreviewText}
+      shownPreviewText={() => fillFirstName(emailPreviewText(previewText, recipientName ? personalizeGreeting(body, recipientName) : body), recipientName)}
       senderAddress={senderAddress}
       senderOptions={senderOptions}
       setSenderAddress={setSenderAddress}

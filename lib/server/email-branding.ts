@@ -1,5 +1,6 @@
 // The branded email layout, shared by the send route and the daily reminder job.
 
+import { emailPreviewText } from "@/lib/email-preview-text"
 import { emailFooterHtml } from "@/lib/email-footer"
 
 export { X_URL, LINKEDIN_URL, INSTAGRAM_URL } from "@/lib/email-footer"
@@ -61,7 +62,12 @@ export function absoluteWebUrl(value: string, fallback: string) {
 /** On phones the email runs edge to edge with slimmer side padding. Shared with the preview's markup in email-preview.ts. */
 const PHONE_STYLES = "<style>@media only screen and (max-width:600px){.email-outer{padding:0!important}.email-pad{padding-left:16px!important;padding-right:16px!important}}</style>"
 
-export function brandedEmail(rawContent: string, subject: string, input: unknown, senderAddress: string, ctaInput: unknown, unsubscribeLink = "", recipientAddress = "") {
+/** Hidden text at the top of an email that inboxes show after the subject. The blanks after it keep the message itself out of that line. */
+export function previewTextHtml(text: string) {
+  return `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escapeHtml(text)}${"&#847;&zwnj;&nbsp;".repeat(80)}</div>`
+}
+
+export function brandedEmail(rawContent: string, subject: string, input: unknown, senderAddress: string, ctaInput: unknown, unsubscribeLink = "", recipientAddress = "", previewText = "") {
   // A designed email's <style> blocks (its phone layout) go in the head, where email apps read them.
   const styles = Array.from(rawContent.matchAll(/<style\b[^>]*>[\s\S]*?<\/style>/gi), (match) => match[0]).join("")
   const content = styles ? rawContent.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "") : rawContent
@@ -90,13 +96,12 @@ export function brandedEmail(rawContent: string, subject: string, input: unknown
   const unsubscribeMarkup = unsubscribeLink
     ? `${recipientAddress ? `This email was sent to ${escapeHtml(recipientAddress)} because you agreed to receive news, offers and updates from ${escapeHtml(brand.name)}. ` : ""}If you don't want these emails, <a href="${escapeHtml(unsubscribeLink)}" style="color:#5f6472;text-decoration:underline;">unsubscribe here</a>.`
     : ""
-  const preheader = escapeHtml(subject).slice(0, 140)
 
   return `<!doctype html>
 <html lang="en">
   <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${PHONE_STYLES}${styles}</head>
   <body style="margin:0;padding:0;background:#f3f4f7;color:#20232d;font-family:Arial,Helvetica,sans-serif;">
-    <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${preheader}</div>
+    ${previewTextHtml(emailPreviewText(previewText, content) || subject)}
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background:#f3f4f7;">
       <tr>
         <td class="email-outer" align="center" style="padding:28px 12px;">

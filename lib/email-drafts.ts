@@ -13,6 +13,8 @@ export type EmailDraftRecord = {
   cc?: string
   listId?: string
   subject?: string
+  /** The line inboxes show after the subject. */
+  previewText?: string
   body?: string
   messageKind?: "transactional" | "marketing"
   brandedEmail?: boolean

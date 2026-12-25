@@ -8,6 +8,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
+import { PREVIEW_TEXT_MAX } from "@/lib/email-preview-text"
 import { cn } from "@/lib/utils"
 import type { EmailDraftRecord } from "@/lib/email-drafts"
 import type { ContactList, EmailContact, EmailMessageKind, EmailTemplate } from "./types"
@@ -75,6 +76,11 @@ export type EmailComposerProps = {
   closeCompose: () => void
   subject: string
   setSubject: (value: string) => void
+  /** The line inboxes show after the subject, as written. */
+  previewText: string
+  setPreviewText: (value: string) => void
+  /** What inboxes will show: the written line, or the start of the message. */
+  shownPreviewText: () => string
   senderAddress: string
   senderOptions: string[]
   setSenderAddress: (value: string) => void
@@ -133,6 +139,9 @@ export function EmailComposer({
   closeCompose,
   subject,
   setSubject,
+  previewText,
+  setPreviewText,
+  shownPreviewText,
   senderAddress,
   senderOptions,
   setSenderAddress,
@@ -478,6 +487,7 @@ export function EmailComposer({
                 </div>
               )}
               <div className="flex min-h-12 shrink-0 items-center border-b border-border px-5"><Input id="email-subject" name="message-subject" aria-label="Subject" autoComplete="off" value={subject} onChange={(event) => setSubject(event.target.value)} maxLength={200} placeholder="Subject" className="h-9 border-0 px-0 text-[15px] font-semibold text-foreground! shadow-none placeholder:font-normal focus-visible:ring-0" required /></div>
+              <div className="flex min-h-12 shrink-0 items-center border-b border-border px-5"><Input id="email-preview-text" name="message-preview-text" aria-label="Preview text" autoComplete="off" value={previewText} onChange={(event) => setPreviewText(event.target.value)} maxLength={PREVIEW_TEXT_MAX} placeholder="Preview text" className="h-9 border-0 px-0 text-[15px] text-foreground! shadow-none focus-visible:ring-0" /></div>
               {messageKind === "marketing" && <p className="shrink-0 border-b border-border px-5 py-2 text-xs leading-5 text-muted-foreground">Only subscribed contacts will receive this. An unsubscribe link is added automatically.</p>}
               {designed ? (
                 <iframe title="Email" srcDoc={composerPreviewHtml()} sandbox="allow-same-origin" onLoad={(event) => openEmailLinksInNewTab(event.currentTarget)} className="min-h-0 w-full flex-1 border-0 bg-[#f3f4f7]" />
@@ -536,7 +546,7 @@ export function EmailComposer({
         </div>
       </div>
 
-      {composerPreviewOpen && <div className="fixed inset-0 z-50 flex flex-col bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Email preview" onClick={() => setComposerPreviewOpen(false)}><div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3 text-white sm:px-6" onClick={(event) => event.stopPropagation()}><div className="min-w-0"><p className="text-sm font-semibold">Email preview</p><p className="truncate text-xs text-white/70">{subject || "(No subject)"}</p></div><button type="button" onClick={() => setComposerPreviewOpen(false)} aria-label="Close email preview" className="flex size-9 items-center justify-center rounded-full text-white/80 outline-none transition-colors hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60"><X className="size-5" aria-hidden="true" /></button></div><div className="min-h-0 flex-1 overflow-hidden px-2 pb-6 sm:px-6" onClick={(event) => event.stopPropagation()}><iframe title="Email preview" srcDoc={composerPreviewHtml()} sandbox="allow-same-origin" onLoad={(event) => openEmailLinksInNewTab(event.currentTarget)} className="h-full w-full border-0 bg-[#f3f4f7]" /></div></div>}
+      {composerPreviewOpen && <div className="fixed inset-0 z-50 flex flex-col bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Email preview" onClick={() => setComposerPreviewOpen(false)}><div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3 text-white sm:px-6" onClick={(event) => event.stopPropagation()}><div className="min-w-0"><p className="text-sm font-semibold">Email preview</p><p className="truncate text-xs text-white/70">{subject || "(No subject)"}</p>{shownPreviewText() && <p className="truncate text-xs text-white/70">{shownPreviewText()}</p>}</div><button type="button" onClick={() => setComposerPreviewOpen(false)} aria-label="Close email preview" className="flex size-9 items-center justify-center rounded-full text-white/80 outline-none transition-colors hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60"><X className="size-5" aria-hidden="true" /></button></div><div className="min-h-0 flex-1 overflow-hidden px-2 pb-6 sm:px-6" onClick={(event) => event.stopPropagation()}><iframe title="Email preview" srcDoc={composerPreviewHtml()} sandbox="allow-same-origin" onLoad={(event) => openEmailLinksInNewTab(event.currentTarget)} className="h-full w-full border-0 bg-[#f3f4f7]" /></div></div>}
     </>
   )
 }
