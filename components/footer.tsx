@@ -79,9 +79,9 @@ export function Footer() {
 
         <div className="my-8 border-t border-border" />
 
-        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:gap-8 lg:grid-cols-4">
           {footerGroups.map((group) => (
-            <div key={group.title}>
+            <div key={group.title} className="min-w-0">
               <h3 className="mb-4 flex items-baseline gap-2 text-xs uppercase tracking-[0.18em] text-foreground">
                 <span className="font-mono text-xs text-primary">{group.number}</span>
                 <span>{group.title}</span>
