@@ -162,7 +162,7 @@ export function QuickEmailComposer({
 
   // A greeting is only personalised when the message goes to one person.
   const toEmails = to.split(/[,;]/).map((value) => value.trim()).filter(Boolean)
-  const recipientName = (toEmails.length === 1 ? contacts.find((contact) => contact.email === recipientEmail(toEmails[0]))?.name : undefined)
+  const recipientName = selectedListId ? undefined : (toEmails.length === 1 ? contacts.find((contact) => contact.email === recipientEmail(toEmails[0]))?.name : undefined)
     || name?.trim()
     || composeContext?.recipientName
 
@@ -287,6 +287,19 @@ export function QuickEmailComposer({
   }, [companyScope])
 
   const selectedList = lists.find((list) => list.id === selectedListId) ?? null
+  /** The message as one person will get it: the recipient, or the first named person on the list. Unchanged until someone is picked. */
+  function asReceived(value: string) {
+    if (!toEmails.length && !selectedList) return recipientName ? fillFirstName(value, recipientName) : value
+    // A contact with no saved name is listed under the start of their address, which isn't a name to greet them by.
+    const realName = (address: string) => {
+      const saved = contacts.find((contact) => contact.email === recipientEmail(address))?.name?.trim()
+      return saved && saved.toLowerCase() !== recipientEmail(address).split("@")[0] ? saved : undefined
+    }
+    const named = selectedList
+      ? selectedList.contactEmails.map(realName).find(Boolean)
+      : toEmails.length === 1 && recipientName?.toLowerCase() !== recipientEmail(toEmails[0]).split("@")[0] ? recipientName : undefined
+    return fillFirstName(personalizeGreeting(value, recipientName), named)
+  }
 
   async function saveDraft() {
     if (!user) return
@@ -525,6 +538,7 @@ export function QuickEmailComposer({
           cc: ccList.valid.length ? ccList.valid : undefined,
           intent: composeContext?.intent,
           type: messageKind,
+          separately: Boolean(selectedList),
           subject: trimmedSubject,
           previewText: previewText.trim() || undefined,
           text,
@@ -621,7 +635,7 @@ export function QuickEmailComposer({
       setSubject={setSubject}
       previewText={previewText}
       setPreviewText={setPreviewText}
-      shownPreviewText={() => fillFirstName(emailPreviewText(previewText, recipientName ? personalizeGreeting(body, recipientName) : body), recipientName)}
+      shownPreviewText={() => asReceived(emailPreviewText(previewText, body))}
       senderAddress={senderAddress}
       senderOptions={senderOptions}
       setSenderAddress={setSenderAddress}
@@ -667,7 +681,7 @@ export function QuickEmailComposer({
       clearComposer={clearComposer}
       htmlToText={htmlToText}
       composerPreviewOpen={composerPreviewOpen}
-      composerPreviewHtml={() => composedEmailPreview({ subject, body: recipientName ? fillFirstName(personalizeGreeting(body, recipientName), recipientName) : body, branded: brandedEmail, brand: businessProfile, ctaText: composeContext?.ctaText, ctaUrl: composeContext?.ctaUrl, marketingRecipient: messageKind === "marketing" ? (parseEmailList(to).valid[0] || "the recipient's email") : undefined })}
+      composerPreviewHtml={() => composedEmailPreview({ subject, body: asReceived(body), branded: brandedEmail, brand: businessProfile, ctaText: composeContext?.ctaText, ctaUrl: composeContext?.ctaUrl, marketingRecipient: messageKind === "marketing" ? (parseEmailList(to).valid[0] || "the recipient's email") : undefined })}
       sendNotice={sendNotice}
     />
   )

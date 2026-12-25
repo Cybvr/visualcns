@@ -400,7 +400,7 @@ export async function POST(request: Request) {
   let from = normalizeEmailAddress(process.env.EMAIL_FROM || "")
   let replyTo = normalizeEmailAddress(process.env.EMAIL_REPLY_TO || "") || from
 
-  let payload: { to?: unknown; cc?: unknown; from?: unknown; intent?: unknown; subject?: unknown; previewText?: unknown; text?: unknown; html?: unknown; imageUrl?: unknown; brand?: unknown; cta?: unknown; branded?: unknown; type?: unknown; welcome?: unknown; templateId?: unknown; companyId?: unknown; projectId?: unknown; documentType?: unknown; documentId?: unknown; scheduledAt?: unknown; history?: EmailHistoryInput; attachments?: unknown; threading?: unknown }
+  let payload: { to?: unknown; cc?: unknown; from?: unknown; intent?: unknown; subject?: unknown; previewText?: unknown; text?: unknown; html?: unknown; imageUrl?: unknown; brand?: unknown; cta?: unknown; branded?: unknown; type?: unknown; welcome?: unknown; templateId?: unknown; companyId?: unknown; projectId?: unknown; documentType?: unknown; documentId?: unknown; scheduledAt?: unknown; separately?: unknown; history?: EmailHistoryInput; attachments?: unknown; threading?: unknown }
   try {
     payload = (await request.json()) as typeof payload
   } catch {
@@ -804,7 +804,9 @@ export async function POST(request: Request) {
     return { response, result, html, brandedText }
   }
 
-  if (messageKind === "marketing") {
+  // Marketing, and anything sent to a contact list, goes to each person on their own, so nobody sees the others' addresses.
+  if (messageKind === "marketing" || (payload.separately === true && recipients.length > 1)) {
+    const marketing = messageKind === "marketing"
     // Who this message has reached so far, so retrying after a failure skips them. Cleared once everyone has it.
     const progressRef = caller.db.collection("emailSendProgress").doc(
       createHash("sha256").update(JSON.stringify([caller.uid, subject, text, scheduledAtIso, [...recipients].sort()])).digest("hex"),
@@ -814,14 +816,26 @@ export async function POST(request: Request) {
     const sent: Array<{ email: string; id: string }> = progressFresh && Array.isArray(progress.sent) ? progress.sent : []
     const alreadySent = new Set(sent.map((item) => item.email))
     let content: { html: string; text: string } | null = null
+    // Anyone copied gets one copy, with the first email.
+    const copyFirst: string[] = marketing || sent.length ? [] : cc
+    // Counted against the company's monthly allowance, as a single email would be.
+    const countedCompany = !marketing && !callerIsAdmin ? scopedCompanyId : ""
+    let unsentCount = recipients.filter((recipient) => !alreadySent.has(recipient)).length + copyFirst.length
+    if (countedCompany && unsentCount) {
+      const allowance = await reserveEmails(caller.db, countedCompany, unsentCount).catch(() => null)
+      if (!allowance) return NextResponse.json({ error: "Your email allowance could not be checked. Try again." }, { status: 503 })
+      if (!allowance.ok) return NextResponse.json({ error: `You've used ${allowance.used.toLocaleString("en-US")} of your ${allowance.limit.toLocaleString("en-US")} emails this month and this send needs ${unsentCount}. Upgrade your plan on the Pricing page to send more.` }, { status: 429 })
+    }
     for (const recipient of recipients) {
       if (alreadySent.has(recipient)) continue
-      const attempt = await sendOne([recipient], recipient).catch(() => null)
+      const copy: string[] = content ? [] : copyFirst
+      const attempt = await sendOne([recipient], marketing ? recipient : undefined, copy).catch(() => null)
       if (!attempt?.response.ok || !attempt.result.id) {
+        if (countedCompany) await releaseEmails(caller.db, countedCompany, unsentCount).catch(() => undefined)
         const providerMessage = attempt?.result.error?.message || attempt?.result.message
         return NextResponse.json(
           {
-            error: providerMessage || `The marketing email could not be sent to ${recipient}. ${sent.length} email${sent.length === 1 ? "" : "s"} already sent; sending again skips them.`,
+            error: providerMessage || `The email could not be sent to ${recipient}. ${sent.length} email${sent.length === 1 ? "" : "s"} already sent; sending again skips them.`,
             sentCount: sent.length,
           },
           { status: attempt && attempt.response.status >= 400 ? attempt.response.status : 502 },
@@ -829,6 +843,7 @@ export async function POST(request: Request) {
       }
       sent.push({ email: recipient, id: attempt.result.id })
       content = { html: attempt.html, text: attempt.brandedText }
+      unsentCount -= 1 + copy.length
       await progressRef.set({ sent, updatedAt: new Date().toISOString() }).catch(() => undefined)
     }
     await progressRef.delete().catch(() => undefined)
@@ -841,7 +856,7 @@ export async function POST(request: Request) {
     try {
       await saveEmailHistory(caller, sent[0].id, history, {
         to: recipients,
-        cc: [],
+        cc: marketing ? [] : cc,
         subject,
         from,
         replyTo,
@@ -865,6 +880,7 @@ export async function POST(request: Request) {
       replyTo: replyTo || null,
       threadId: threading.threadId || null,
       suppressedCount: suppressedRecipients.length,
+      cc: marketing ? undefined : cc,
       scheduledAt: scheduledAtIso || null,
       historySaved,
     })
