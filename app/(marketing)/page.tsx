@@ -1,6 +1,7 @@
 import { Compass, Gauge, Megaphone, Zap, type LucideIcon } from "lucide-react"
 import Image from "next/image"
 
+import { adminServices } from "@/lib/firebase-admin"
 import { publicPageMetadata } from "@/lib/public-page-metadata"
 
 import { EmailStartForm } from "@/components/email-start-form"
@@ -48,7 +49,22 @@ const HERO_WORDS = [
  * and what each does, the four stages they move you through (explore, measure,
  * act, advertise), proof it works, the plans, one ask.
  */
-export default function HomePage() {
+export const revalidate = 3600
+
+async function getUserCount() {
+  try {
+    // Match the admin users list without reading individual profiles.
+    const { db } = adminServices()
+    const snapshot = await db.collection("users").where("role", ">", "").count().get()
+    return snapshot.data().count
+  } catch {
+    console.warn("Homepage user count unavailable")
+    return null
+  }
+}
+
+export default async function HomePage() {
+  const userCount = await getUserCount()
   return (
     <PwaRedirect>
       {/* The home page is always dark, whatever the visitor's theme. */}
@@ -86,6 +102,11 @@ export default function HomePage() {
                 className="mt-6 border-white/30 bg-white/10 backdrop-blur-sm"
                 inputClassName="text-white placeholder:text-white/60"
               />
+              <p className="mt-4 flex flex-wrap items-center gap-x-2 text-sm text-white/80">
+                <span aria-hidden="true" className="tracking-wider text-emerald-400">★★★★<span className="inline-block bg-linear-to-r from-emerald-400 from-50% to-white/30 to-50% bg-clip-text text-transparent">★</span></span>
+                <span>Excellent · 4.5 / 5</span>
+                {userCount !== null && <span>· {userCount.toLocaleString("en-US")} {userCount === 1 ? "user" : "users"}</span>}
+              </p>
             </div>
           </div>
         </section>
