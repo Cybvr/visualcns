@@ -1,17 +1,22 @@
-import { ArrowUp, Bell, Check, ChevronDown, ChevronRight, House, PanelLeft, Plus, Search, SquarePen, UserRound } from "lucide-react"
+import { ArrowUp, Bell, Check, ChevronDown, ChevronRight, GalleryVerticalEnd, House, PanelLeft, Plus, Search, SquarePen, UserRound } from "lucide-react"
 
-import { ContactsMark, EcommerceMark, InboxMark, MarketingMark, PluginsMark, SchedulesMark, SitesMark } from "@/components/brand/product-marks"
+import { EcommerceMark, InboxMark, InsightsMark, LibraryMark, PluginsMark, ProjectsMark, SchedulesMark, SitesMark } from "@/components/brand/product-marks"
 import { FLOW_STEPS } from "@/lib/marketing-flow"
 
+/** The sample project the picture has open. */
+const PROJECT = "Catering run"
+
+/** The company dashboard's own menu, in the order company-profile-shell shows it. */
 const navigation = [
   { label: "Home", icon: House },
   { label: "Tasks", icon: SchedulesMark },
+  { label: "Projects", icon: ProjectsMark, items: [{ label: "All projects", icon: ProjectsMark }, { label: PROJECT, icon: GalleryVerticalEnd }] },
   { label: "Email", icon: InboxMark },
-  { label: "Websites", icon: SitesMark },
-  { label: "Marketing", icon: MarketingMark },
-  { label: "eCommerce", icon: EcommerceMark },
-  { label: "Customers", icon: ContactsMark },
+  { label: "Insights", icon: InsightsMark },
+  { label: "Library", icon: LibraryMark },
   { label: "Plugins", icon: PluginsMark },
+  { label: "Websites", icon: SitesMark, more: true },
+  { label: "eCommerce", icon: EcommerceMark },
 ]
 
 const stepResults = ["Website researched", "6 competitors found", "3 audiences defined", "24 companies · 18 people", "18 drafts ready", "6 posts ready", "3 ads ready", "2 drafts ready"]
@@ -58,16 +63,29 @@ export function HomeDashboardPreview() {
             <div className="mb-2 flex items-center gap-2 rounded-md border border-border px-2 py-1.5 text-xs text-muted-foreground">
               <Search className="size-3.5" /> Search
             </div>
-            {navigation.map(({ label, icon: Icon }) => (
-              <div key={label} className={`flex items-center gap-2 rounded-full px-2 py-1.5 text-xs ${label === "Marketing" ? "bg-white/10 font-medium text-foreground" : "text-muted-foreground"}`}>
-                <Icon className="size-4 shrink-0" />
-                {label}
+            {navigation.map(({ label, icon: Icon, items, more }) => (
+              <div key={label}>
+                {more && <p className="px-2 pb-1 pt-3 text-[10px] uppercase tracking-wide text-muted-foreground">More</p>}
+                <div className="flex items-center gap-2 rounded-full px-2 py-1.5 text-xs text-muted-foreground">
+                  <Icon className="size-4 shrink-0" />
+                  {label}
+                </div>
+                {items && (
+                  <div className="ml-4 border-l border-border pl-1.5">
+                    {items.map(({ label: name, icon: ItemIcon }) => (
+                      <div key={name} className={`flex items-center gap-1.5 rounded-full px-2 py-1.5 text-xs ${name === PROJECT ? "bg-white/10 font-medium text-foreground" : "text-muted-foreground"}`}>
+                        <ItemIcon className="size-3.5 shrink-0" />
+                        <span className="min-w-0 truncate">{name}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             ))}
           </aside>
           <div className="min-w-0 flex-1 px-7 pb-6 pt-10">
             <PanelLeft className="absolute right-3 top-3 size-4 text-muted-foreground" />
-            <p className="font-medium">Marketing</p>
+            <p className="font-medium">{PROJECT}</p>
             <p className="mt-1 text-xs text-muted-foreground">Your Bakery · Sample run</p>
             <div className="mt-4 overflow-hidden rounded-lg border border-border divide-y divide-border">
               {FLOW_STEPS.map((step, index) => (
