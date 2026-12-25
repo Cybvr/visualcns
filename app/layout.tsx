@@ -27,9 +27,8 @@ const FAVICON_URL = "/visualhqlogo.svg"
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://visualcns.com"),
-  title: "VisualCNS - Dream. Execute.",
-  description:
-    "VisualCNS builds software systems, product businesses, and AI-enabled tools from Lagos for modern teams.",
+  title: "VisualCNS is a marketing automation platform for small businesses.",
+  description: "VisualCNS is a marketing automation platform for small businesses.",
   keywords: ["software development", "AI", "VisualHQ", "VisualCNS", "Lagos", "Nigeria", "product company"],
   applicationName: "Gaia",
   appleWebApp: {

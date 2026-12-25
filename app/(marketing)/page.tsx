@@ -19,9 +19,8 @@ import { getBlogPosts } from "@/lib/blog"
 import "./home.css"
 
 export const metadata = publicPageMetadata({
-  title: "VisualCNS - Dream. Execute.",
-  description:
-    "AEO/SEO, content, social, growth, PR, product marketing and brand tools that explore your market, measure where you stand, act on it and advertise what works.",
+  title: "VisualCNS is a marketing automation platform for small businesses.",
+  description: "VisualCNS is a marketing automation platform for small businesses.",
   path: "/",
 })
 
@@ -80,7 +79,7 @@ export default function HomePage() {
             </h1>
             <div className="home-rise home-rise-3 mt-4 max-w-lg">
               <p className="text-base text-white/80 md:text-lg">
-                Here&apos;s how. Give us your website. We explore your market, measure where you stand, act on it and advertise what works.
+                VisualCNS is a marketing automation platform for small businesses.
               </p>
               <EmailStartForm
                 id="hero-email"

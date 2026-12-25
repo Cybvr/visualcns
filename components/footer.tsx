@@ -69,11 +69,10 @@ export function Footer() {
             <Link href="/" className="group inline-flex items-center gap-4" aria-label="VisualCNS home">
               <BrandLockup logoSize={32} gapClassName="gap-1.5" wordmarkScale={0.85} wordmarkWeight={600} />
             </Link>
-            <p className="text-lg font-medium tracking-tight text-foreground md:text-xl">Dream.Execute</p>
           </div>
 
           <p className="max-w-md text-sm leading-6 text-foreground/70 md:ml-auto md:text-right md:text-base">
-            Business Growth software for modern brands.
+            VisualCNS is a marketing automation platform for small businesses.
           </p>
         </div>
 

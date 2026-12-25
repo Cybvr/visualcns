@@ -12,7 +12,7 @@ export interface Solution {
 }
 
 const solutionOutro = {
-  body: "VisualCNS brings research, measurement, execution, and ads into one place so your team spends less time switching tools and more time driving growth. Dream. Execute.",
+  body: "VisualCNS brings research, measurement, execution, and ads into one place so your team spends less time switching tools and more time driving growth.",
   ctaLabel: "Book a demo",
   ctaHref: "/contact",
 }
