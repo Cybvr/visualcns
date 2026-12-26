@@ -286,19 +286,24 @@
     --button: #000000;
     --button-foreground: #ffffff;
   }
-  /* Dashboard buttons: black with white text, fully rounded, words only.
-     Icon-only buttons (square sizes or a label for screen readers) keep their icon; delete buttons stay red. */
-  .dashboard-body [data-slot="button"] {
+  /* Dashboard buttons with words on them: black with white text, words only, fully rounded on phones
+     and slightly rounded on larger screens. Icon buttons (a row's ⋮ menu, close) keep their own look; delete stays red. */
+  .dashboard-body [data-slot="button"]:not([class~="size-6"], [class~="size-7"], [class~="size-8"], [class~="size-9"], [class~="size-10"], [class~="size-11"], [class~="size-12"], [aria-label]) {
     border-radius: 9999px !important;
   }
-  .dashboard-body [data-slot="button"]:not([class~="size-6"], [class~="size-7"], [class~="size-8"], [class~="size-9"], [class~="size-10"], [class~="size-11"], [class~="size-12"], [aria-label], [class~="bg-destructive"]) {
+  @media (min-width: 768px) {
+    .dashboard-body [data-slot="button"]:not([class~="size-6"], [class~="size-7"], [class~="size-8"], [class~="size-9"], [class~="size-10"], [class~="size-11"], [class~="size-12"], [aria-label]) {
+      border-radius: var(--radius) !important;
+    }
+  }
+  .dashboard-body [data-slot="button"]:not([class~="size-6"], [class~="size-7"], [class~="size-8"], [class~="size-9"], [class~="size-10"], [class~="size-11"], [class~="size-12"], [aria-label]):not([class~="bg-destructive"]) {
     background-color: #000000 !important;
     color: #ffffff !important;
     border-color: transparent !important;
     box-shadow: none !important;
     text-decoration: none !important;
   }
-  .dashboard-body [data-slot="button"]:not([class~="size-6"], [class~="size-7"], [class~="size-8"], [class~="size-9"], [class~="size-10"], [class~="size-11"], [class~="size-12"], [aria-label], [class~="bg-destructive"]):hover {
+  .dashboard-body [data-slot="button"]:not([class~="size-6"], [class~="size-7"], [class~="size-8"], [class~="size-9"], [class~="size-10"], [class~="size-11"], [class~="size-12"], [aria-label]):not([class~="bg-destructive"]):hover {
     background-color: #262626 !important;
   }
   .dashboard-body [data-slot="button"]:not([class~="size-6"], [class~="size-7"], [class~="size-8"], [class~="size-9"], [class~="size-10"], [class~="size-11"], [class~="size-12"], [aria-label]) svg {
