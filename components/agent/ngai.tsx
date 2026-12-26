@@ -68,7 +68,7 @@ const roundButton = "flex size-9 shrink-0 items-center justify-center rounded-fu
 const titleToggleButton = "flex min-w-0 max-w-full items-center gap-1 rounded-full px-2 py-1 text-foreground outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
 
 /** New chat, past chats and (in a panel) close. The same buttons on every Gaia. */
-export function GaiaHeader({ layout, onClose, closeControl, heading, actions, onShowHistory }: { layout: GaiaLayout; onClose?: () => void; closeControl?: ReactNode; heading?: ReactNode; actions?: ReactNode; /** Opens the Conversations screen in place of the history menu. */ onShowHistory?: () => void }) {
+export function GaiaHeader({ layout, onClose, closeControl, heading, actions, onShowHistory, historyInSidebar }: { layout: GaiaLayout; onClose?: () => void; closeControl?: ReactNode; heading?: ReactNode; actions?: ReactNode; historyInSidebar?: boolean; /** Opens the Conversations screen in place of the history menu. */ onShowHistory?: () => void }) {
   const { conversations, activeConversationId, sending, reset, selectConversation } = useAgent()
   const chatted = conversations.filter((conversation) => conversation.messages.length > 0)
   const activeChat = chatted.find((conversation) => conversation.id === activeConversationId)
@@ -125,7 +125,9 @@ export function GaiaHeader({ layout, onClose, closeControl, heading, actions, on
             ))}
           </div>
           <div className="flex min-w-0 justify-center">
-            {onShowHistory ? (
+            {historyInSidebar ? (
+              <span className="truncate">{title}</span>
+            ) : onShowHistory ? (
               <button
                 type="button"
                 onClick={onShowHistory}
@@ -601,7 +603,7 @@ export function Gaia({ scope, layout = "page", onClose, closeControl, menuInSide
     <GaiaConversations layout={layout} onBack={() => setShowHistory(false)} onClose={onClose} closeControl={closeControl} />
   ) : (
     <div className="flex min-h-0 flex-1 flex-col">
-      {!chatsInSidebar && <GaiaHeader layout={layout} onClose={onClose} closeControl={closeControl} heading={heading} actions={headerActions} onShowHistory={heading ? undefined : () => setShowHistory(true)} />}
+      {!chatsInSidebar && <GaiaHeader layout={layout} historyInSidebar={scope.kind === "company" && !!sharedCompanyChat} onClose={onClose} closeControl={closeControl} heading={heading} actions={headerActions} onShowHistory={heading ? undefined : () => setShowHistory(true)} />}
       <GaiaConversation layout={layout} startingOptions={startingOptions} onOpenArtifact={(item) => setArtifactId(item.id)} activeArtifactId={artifactId} minimalWelcome={scope.kind === "document" || scope.kind === "invoice"} welcomeContent={welcomeContent} />
     </div>
   )

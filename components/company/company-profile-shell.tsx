@@ -38,6 +38,7 @@ import {
   SidebarGroup,
   SidebarHeader,
   SidebarInset,
+  SidebarTrigger,
   SidebarMenu,
   SidebarMenuAction,
   SidebarMenuButton,
@@ -296,7 +297,6 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   const inSettings = pathname === settingsBase || pathname.startsWith(`${settingsBase}/`)
   // The sidebar's own open state; settings force it to the icon rail without changing it.
   const [sidebarOpen, setSidebarOpen] = useState(true)
-  const [gaiaOpen, setGaiaOpen] = useState(true)
   const sectionLabel = sections.find((item) => item.key === section)?.label
   const settingsPageLabel = !settingsSubpage ? "Settings" : SETTINGS_PAGES.find(([path]) => path === settingsSubpage)?.[1]
     ?? (settingsSubpage === "social" ? "Social" : settingsSubpage === "analytics" ? "Analytics" : "Organisation")
@@ -538,22 +538,22 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
     <SidebarTakeoverProvider>
     <ItemActionsProvider>
     <div className="company-shell dashboard-body flex h-svh flex-col overflow-hidden bg-background md:flex-row md:bg-[var(--shell-frame)]">
-      <CompanyGaiaPanel desktopOpen={gaiaOpen} onToggle={() => setGaiaOpen((open) => !open)} />
       {/* In settings the main menu shrinks to its icon rail and the settings menu opens beside it, as in Shopify. */}
       <DashboardSidebarFrame
         open={inSettings ? false : sidebarOpen}
         onOpenChange={(next) => { if (!inSettings) setSidebarOpen(next) }}
-        className={cn("[--sidebar:var(--card)]", !gaiaOpen && "md:ml-2")}
+        className="[--sidebar:var(--card)] md:ml-2 md:gap-2 md:rounded-none md:bg-[var(--shell-frame)] md:[clip-path:none]"
       >
         {/* On phones the sidebar is the full-screen menu: no brand or search (the bar has its own), a bar of actions at the foot. */}
-        <Sidebar collapsible="icon" className="dashboard-sidebar bg-sidebar text-muted-foreground group-data-[side=left]:!border-r-0 max-md:!w-full max-md:!max-w-none md:absolute md:!h-full print:hidden">
+        <Sidebar collapsible="icon" className="dashboard-sidebar bg-sidebar text-muted-foreground group-data-[side=left]:!border-r-0 max-md:!w-full max-md:!max-w-none md:absolute md:!h-full md:overflow-hidden md:rounded-xl print:hidden">
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden text-muted-foreground">
             <SidebarHeader className="gap-0.5 max-md:hidden group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2 !pb-1">
-              <div className="flex h-9 items-center gap-1 group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:justify-center">
+              <div className="flex h-10 items-center gap-1 group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:justify-center">
                 <div className="flex min-w-0 flex-1 items-center group-data-[collapsible=icon]:hidden">
                   <OrganizationSwitcher />
                 </div>
                 {inSettings && <OrganizationSwitcher iconOnly className="hidden md:flex" />}
+                <SidebarTrigger className="shrink-0" />
               </div>
               <CompanySearch />
             </SidebarHeader>
@@ -592,43 +592,24 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                 </SidebarMenu>
               </SidebarGroup>
             </SidebarContent>
-            {/* The rail's foot while settings are open: Settings itself, lit. */}
-            {inSettings && (
-              <div className="mt-auto hidden flex-col items-center gap-1 px-2 pb-3 pt-2 md:flex">
-                <SidebarMenu className="items-center">
-                  <SidebarMenuItem>
-                    <SidebarMenuButton asChild isActive tooltip="Settings" className="size-9 justify-center p-0 [&>svg]:size-[18px]">
-                      <Link href={settingsBase} aria-current="page"><Settings className="h-4 w-4" aria-hidden="true" /><span className="sr-only">Settings</span></Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                </SidebarMenu>
-              </div>
-            )}
-            {!inSettings && (
-              <nav aria-label="Settings and plan" className="mt-auto flex items-center justify-between gap-2 border-t border-border px-4 py-3 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:px-0">
-                {/* Phones have Settings in the bar at the foot. */}
-                <CompanySidebarLink href={settingsBase} className="surface-caption underline-offset-4 hover:underline max-md:hidden">Settings</CompanySidebarLink>
-                <span className="surface-caption md:hidden">{planStatus}</span>
-                {/* An ended plan says so here; otherwise it is just the way to the plans. The icon rail only has room for Upgrade. */}
-                <CompanySidebarLink href={pricingHref} aria-label={`${planStatus} · Upgrade`} title={planStatus} className="surface-caption underline-offset-4 hover:underline">
-                  {planState === "paused" || planState === "grace" ? (
-                    <>
-                      <span className="max-md:hidden group-data-[collapsible=icon]:hidden">{planStatus}</span>
-                      <span className="md:hidden group-data-[collapsible=icon]:inline">Upgrade</span>
-                    </>
-                  ) : "Upgrade"}
-                </CompanySidebarLink>
-              </nav>
-            )}
+            <nav aria-label="Profile and plan" className="mt-auto flex items-center justify-between gap-2 border-t border-border px-3 py-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+              <PhoneHeaderAccount />
+              <CompanySidebarLink href={pricingHref} aria-label={`${planStatus} · Upgrade`} title={planStatus} className="surface-caption text-right underline-offset-4 hover:underline group-data-[collapsible=icon]:hidden">
+                {planStatus}
+              </CompanySidebarLink>
+            </nav>
           </div>
           <MobileMenuBar settingsHref={settingsBase} newOrderHref={sections.some((item) => item.key === "orders") ? `${sectionHref("orders")}/new` : undefined} />
         </Sidebar>
 
         {inSettings && <SettingsPanel />}
 
+        <div className="contents md:relative md:flex md:min-w-0 md:flex-1 md:gap-4 md:overflow-hidden md:rounded-2xl md:bg-[#f0f0f0] md:p-4 dark:md:bg-[#202020] md:[&>aside]:m-0 md:[&>aside]:rounded-2xl md:[&>aside]:shadow-sm">
+        <CompanyGaiaPanel />
+
         {/* The inset scrolls independently so its corners stay in place. */}
-        {/* --shell-gap is this top gap plus the 16px around the frame. */}
-        <SidebarInset className={cn(dashboardInsetClass, "md:!mt-6 md:[--shell-gap:40px] print:!mt-0")}>
+        {/* Account for the outer frame (16px), workspace padding (32px) and toolbar inset (12px). */}
+        <SidebarInset className={cn(dashboardInsetClass, "min-w-0 md:!rounded-2xl md:pt-3 md:!shadow-sm md:[--shell-gap:60px] print:!pt-0")}>
           {/* On desktop the header only holds the page's (screen-reader) title, so it takes no room. */}
           <header className={cn("surface-nav sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 bg-sidebar px-4 text-foreground max-md:h-16 md:h-0 md:px-0 print:hidden", (showPageHeader || hideHeader) && "max-md:hidden")}>
             <div className="flex min-w-0 flex-1 items-center justify-center gap-1 md:justify-start md:gap-3">
@@ -803,6 +784,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
           {/* Phones get the floating bar instead of the sidebar rail. */}
           <MobileNav />
         </SidebarInset>
+        </div>
       </DashboardSidebarFrame>
     </div>
     </ItemActionsProvider>

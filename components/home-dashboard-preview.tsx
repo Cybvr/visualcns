@@ -26,8 +26,8 @@ export function HomeDashboardPreview() {
   return (
     <section aria-label="Marketing flow preview showing audience research, leads and content drafts" className="mx-auto max-w-7xl overflow-hidden px-4 pt-8 sm:px-8 md:px-20 md:pt-10">
       <div className="dark h-64 w-[560px] md:h-auto md:w-full">
-      <div aria-hidden="true" className="grid min-h-[32rem] w-[1120px] origin-top-left scale-50 grid-cols-[minmax(0,26fr)_minmax(0,74fr)] gap-2 overflow-hidden rounded-xl border border-white/15 bg-[#161616] p-2 text-sm text-foreground md:w-full md:scale-100">
-        <aside className="flex min-w-0 flex-col rounded-lg bg-card">
+      <div aria-hidden="true" className="grid min-h-[32rem] w-[1120px] origin-top-left scale-50 grid-cols-[11rem_minmax(0,26fr)_minmax(0,58fr)] gap-2 overflow-hidden rounded-xl border border-white/15 bg-[#161616] p-2 text-sm text-foreground md:w-full md:scale-100">
+        <aside className="order-2 flex min-w-0 flex-col rounded-lg bg-card">
           <div className="flex items-center gap-2 border-b border-border px-3 py-3">
             <span className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground"><UserRound className="size-3.5" /></span>
             <span className="flex min-w-0 flex-1 items-center justify-center gap-1">Gaia <ChevronDown className="size-3 text-muted-foreground" /></span>
@@ -54,8 +54,8 @@ export function HomeDashboardPreview() {
             <span className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground"><ArrowUp className="size-4" /></span>
           </div>
         </aside>
-        <div className="relative flex min-w-0 overflow-hidden rounded-lg bg-card">
-          <aside className="flex w-44 shrink-0 flex-col bg-muted p-2">
+        <div className="contents">
+          <aside className="order-1 flex min-w-0 flex-col rounded-lg bg-muted p-2">
             <div className="flex items-center gap-1 px-2 py-2">
               <span className="min-w-0 flex-1 truncate">Your Bakery</span>
               <Bell className="size-4 shrink-0" />
@@ -83,7 +83,7 @@ export function HomeDashboardPreview() {
               </div>
             ))}
           </aside>
-          <div className="min-w-0 flex-1 px-7 pb-6 pt-10">
+          <div className="relative order-3 min-w-0 rounded-lg bg-card px-7 pb-6 pt-10">
             <PanelLeft className="absolute right-3 top-3 size-4 text-muted-foreground" />
             <p>{PROJECT}</p>
             <p className="mt-1 text-xs text-muted-foreground">Your Bakery · Sample run</p>

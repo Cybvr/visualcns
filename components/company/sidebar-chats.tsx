@@ -37,9 +37,9 @@ export function SidebarNewChat() {
   if (!chat) return null
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton type="button" tooltip="New conversation" disabled={chat.gaia.sending} className={ROW} onClick={() => { chat.gaia.reset(); chat.open() }}>
+      <SidebarMenuButton type="button" tooltip="New Chat" disabled={chat.gaia.sending} className={ROW} onClick={() => { chat.gaia.reset(); chat.open() }}>
         <SquarePen className="h-4 w-4" aria-hidden="true" />
-        <span className="sidebar-nav-label">New conversation</span>
+        <span className="sidebar-nav-label">New Chat</span>
       </SidebarMenuButton>
     </SidebarMenuItem>
   )
