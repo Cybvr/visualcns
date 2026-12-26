@@ -198,10 +198,6 @@ const INBOX_FOLDERS = [
 /** The main menu headings and the pages each one opens to, in menu order. */
 const MENU_GROUPS = [
   { key: "websites", label: "Websites", icon: SitesMark, items: [{ key: "sites", label: "Sites" }, { key: "domains", label: "Domains" }] },
-  { key: "insights", label: "Insights", icon: InsightsMark, items: [
-    { key: "analytics", label: "Analytics" },
-    { key: "marketing-reports", label: "Reports" },
-  ] },
   { key: "research", label: "Research", icon: MarketResearchMark, items: [
     { key: "business", label: "Business" },
     { key: "keywords", label: "Keywords" },
@@ -408,12 +404,9 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
     if (group.key === "contacts") return false
     return group.items.find((entry) => sidebarSections.some((s) => s.key === entry.key))?.key === item.key
   })
-  // The pages everyone works from, in this order. Every other page is a tool under More, Insights first, which people can pin.
-  const mainSections = ["about", "projects", "marketing-projects", "library"]
+  const mainSections = ["about", "analytics", "projects", "marketing-projects", "library"]
     .flatMap((key) => menuSections.filter((item) => item.key === key))
-  const isInsights = (item: SectionItem) => groupOf(item.key)?.key === "insights"
-  const otherSections = menuSections.filter((item) => !mainSections.includes(item))
-  const toolSections = [...otherSections.filter(isInsights), ...otherSections.filter((item) => !isInsights(item))]
+  const toolSections = menuSections.filter((item) => !mainSections.includes(item))
   const { pins, toggle: togglePin } = useSidebarPins(company.id)
   const pinFor = (key: string): PinControl | undefined => togglePin && { pinned: pins.includes(key), onToggle: () => togglePin(key) }
   const toolPin = (item: SectionItem) => `tool:${groupOf(item.key)?.key ?? item.key}`
@@ -448,6 +441,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   function renderItem(item: SectionItem) {
     const isActive = onPage && section === item.key
     const source = item
+    if (item.key === "analytics") item = { ...item, label: "Stats", icon: InsightsMark } as SectionItem
     // Tasks is a plain link, with how many have something new; the Tasks page lists them.
     if (item.key === "projects") item = { ...item, label: "Tasks", icon: SchedulesMark } as SectionItem
     if (item.key === "marketing-projects") {
@@ -579,7 +573,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                     {/* Its own row rather than inside More's, so hovering one tool doesn't show every tool's pin. */}
                     {moreOpen && openTools.length > 0 && (
                       <li className="list-none">
-                        <ul className="ml-3.5 flex min-w-0 flex-col border-l border-sidebar-border pl-2 max-md:gap-1.5 group-data-[collapsible=icon]:ml-0 group-data-[collapsible=icon]:border-l-0 group-data-[collapsible=icon]:pl-0">
+                        <ul className="ml-3.5 flex min-w-0 flex-col border-l border-border pl-2 max-md:gap-1.5 group-data-[collapsible=icon]:ml-0 group-data-[collapsible=icon]:border-l-0 group-data-[collapsible=icon]:pl-0">
                           {openTools.map(renderItem)}
                         </ul>
                       </li>
@@ -727,7 +721,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                           <BreadcrumbPage className={cn("truncate", recordTitle && "text-muted-foreground")}>{pageLabel}</BreadcrumbPage>
                         )}
                       </BreadcrumbItem>
-                      {recordTitle && (section === "marketing" || section === "marketing-projects") && (
+                      {recordTitle && (section === "marketing" || section === "marketing-projects" || section === "documents") && (
                         <>
                           <BreadcrumbSeparator />
                           <BreadcrumbItem className="min-w-0">

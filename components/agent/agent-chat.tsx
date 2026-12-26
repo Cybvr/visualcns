@@ -40,7 +40,20 @@ import "./agent-chat.css"
  */
 function ChatLink({ href, children }: { href: string; children: ReactNode }) {
   const openInPlace = useContext(GaiaOpenItemContext)
-  const item = openInPlace ? itemFromHref(href) : null
+  const page = useOptionalCompanyPage()
+  const agent = useOptionalAgent()
+  const item = openInPlace || page ? itemFromHref(href) : null
+  if (page && !openInPlace && item?.kind === "document") {
+    return (
+      <Link
+        href={page.sectionHref("documents", { doc: `document:${item.id}` })}
+        onNavigate={() => agent?.setOpen(false)}
+        className="underline underline-offset-4"
+      >
+        {children}
+      </Link>
+    )
+  }
   return (
     <a
       href={href}

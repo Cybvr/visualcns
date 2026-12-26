@@ -100,6 +100,7 @@ export function DocumentArtifact({
   onClose,
   className,
   layout = "pane",
+  hasBreadcrumb = false,
 }: {
   artifact: ArtifactRef
   record?: CompanyDocument | Invoice | Contract
@@ -112,6 +113,7 @@ export function DocumentArtifact({
   onClose: () => void
   className?: string
   layout?: "pane" | "page"
+  hasBreadcrumb?: boolean
 }) {
   const [loaded, setLoaded] = useState<ArtifactRecord | null>(record ? ({ kind: artifact.kind, record } as ArtifactRecord) : null)
   const [failed, setFailed] = useState(false)
@@ -160,7 +162,7 @@ export function DocumentArtifact({
 
   return (
     <section aria-label={title} className={cn(page ? "min-w-0" : "flex h-full min-h-0 flex-col overflow-hidden bg-card", className, !page && expanded && "fixed inset-0 z-[60] h-svh w-full border-0 md:w-full md:border-0")}>
-      {page && (
+      {page && !hasBreadcrumb && (
         <Button type="button" variant="ghost" onClick={onClose} className="mb-2 -ml-3 gap-2 print:hidden">
           <ArrowLeft className="size-4" aria-hidden="true" />
           Back to Library

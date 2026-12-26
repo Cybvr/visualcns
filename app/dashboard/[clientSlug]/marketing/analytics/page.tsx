@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { CalendarDays, ChevronDown, ChevronRight, Ellipsis, Download, Link2 } from "lucide-react"
+import { CalendarDays, ChevronDown, ChevronRight, EllipsisVertical, Download, Link2 } from "lucide-react"
 import { SiGoogleanalytics } from "react-icons/si"
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
@@ -74,7 +74,7 @@ export default function WebsiteAnalyticsPage() {
   const [loading, setLoading] = useState(true)
   const [rangeOpen, setRangeOpen] = useState(false)
 
-  const { request, reportsHref, loadConnection } = useAnalytics()
+  const { request, loadConnection } = useAnalytics()
   const requestVersion = useRef(0)
 
   /** Opens the saved report for the dates. With `refresh`, it is read from Google again. */
@@ -103,12 +103,13 @@ export default function WebsiteAnalyticsPage() {
 
   return <div className="-mx-4 mt-4 sm:-mx-6 lg:-mx-8">
     <PageActions heading={<PageActionsHeading title="Analytics" />}>
+      {connection?.ready && canManage && report && !loading && <WebsiteReportExport report={report} site={site} />}
       {connection?.ready && canManage && <>
         <Button asChild variant="ghost" className="md:hidden"><Link href={sectionHref("plugins")}><Link2 aria-hidden /><span className="flex-1 text-left">Manage connection</span><ChevronRight aria-hidden /></Link></Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button type="button" variant="ghost" className="max-md:hidden md:size-9 md:px-0" aria-label="More options" title="More options">
-              <Ellipsis className="size-4" aria-hidden="true" />
+              <EllipsisVertical className="size-4" aria-hidden="true" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -116,8 +117,6 @@ export default function WebsiteAnalyticsPage() {
           </DropdownMenuContent>
         </DropdownMenu>
       </>}
-      <Button asChild variant="outline"><Link href={reportsHref()}>Reports</Link></Button>
-      {connection?.ready && canManage && report && !loading && <WebsiteReportExport report={report} site={site} />}
     </PageActions>
     <Tabs value={tab} onValueChange={setTab} className="gap-0">
       <div className="border-b px-4 sm:px-6 lg:px-8">

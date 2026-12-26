@@ -1,7 +1,8 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
+import { useRecordTitle } from "@/components/dashboard/page-title-context"
 
 import { CompanyDocuments, type CompanyDocumentKind, type ExtraDocumentEntry } from "@/components/company/company-documents"
 import { MediaLightbox, type MediaLightboxItem } from "@/components/ui/media-lightbox"
@@ -38,7 +39,7 @@ export function DocumentsSection({ view = "documents" }: { view?: "documents" | 
   const assets = view === "assets"
   // Artifacts (the dashboard's company tab): documents, invoices, files and media together.
   const artifacts = view === "artifacts"
-  const { company, projects, invoices, contracts, documents, admin, isAdmin, canEditDocuments, updateParams, setRecordOpen } = useCompanyPage()
+  const { company, projects, invoices, contracts, documents, admin, isAdmin, canEditDocuments, updateParams, setRecordOpen, mode } = useCompanyPage()
   const router = useRouter()
   const searchParams = useSearchParams()
   const [issuer, setIssuer] = useState<BusinessProfile | null>(null)
@@ -64,6 +65,14 @@ export function DocumentsSection({ view = "documents" }: { view?: "documents" | 
     if (docKind === "document") return documents.find((d) => d.id === docId) ? { kind: "document" as const, id: docId } : null
     return null
   }, [docKind, docId, invoices, contracts, documents])
+
+  // Gaia can create a draft after the dashboard loaded its document list.
+  const refreshedDoc = useRef("")
+  useEffect(() => {
+    if (docKind !== "document" || !docId || selected || !admin?.reload || refreshedDoc.current === docId) return
+    refreshedDoc.current = docId
+    void admin.reload()
+  }, [admin, docKind, docId, selected])
 
   useEffect(() => {
     setIssuer(null)
@@ -92,6 +101,8 @@ export function DocumentsSection({ view = "documents" }: { view?: "documents" | 
     : undefined
 
   const documentOpen = Boolean(selected && selectedRecord)
+  const hasBreadcrumb = mode === "routes" && view === "documents"
+  useRecordTitle(hasBreadcrumb && selected && selectedRecord ? selectedRecord.title?.trim() || KIND_LABELS[selected.kind] : null)
   useEffect(() => {
     setRecordOpen(documentOpen)
     return () => setRecordOpen(false)
@@ -102,6 +113,7 @@ export function DocumentsSection({ view = "documents" }: { view?: "documents" | 
       {selected && selectedRecord ? (
         <DocumentArtifact
           layout="page"
+          hasBreadcrumb={hasBreadcrumb}
           artifact={selected}
           record={selectedRecord}
           issuer={issuer}

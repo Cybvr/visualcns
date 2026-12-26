@@ -389,8 +389,12 @@ export function GaiaConversation({ layout, startingOptions, onOpenArtifact, acti
   const openItem = useCallback((artifact: ArtifactRef) => {
     onOpenArtifact(artifact)
     if (openInPlace) openInPlace(artifact)
+    else if (page && artifact.kind === "document") {
+      if (isMobile) setOpen(false)
+      router.push(page.sectionHref("documents", { doc: `document:${artifact.id}` }))
+    }
     else router.push(artifactPageHref(artifact, activeConversationId || undefined))
-  }, [activeConversationId, onOpenArtifact, openInPlace, router])
+  }, [activeConversationId, onOpenArtifact, openInPlace, router, page, isMobile, setOpen])
 
   // In the workspace, an item Gaia just made, opened or changed opens beside the chat by itself.
   // Only the reply being written now counts; items in older messages wait to be clicked.
