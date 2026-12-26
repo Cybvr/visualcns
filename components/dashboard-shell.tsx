@@ -33,7 +33,7 @@ import {
 import { cn } from "@/lib/utils"
 
 import { AppSwitcher } from "@/components/dashboard/app-switcher"
-import { DashboardSidebarFrame, dashboardChromeInset, dashboardInsetClass } from "@/components/dashboard/sidebar-frame"
+import { DashboardSidebarFrame, dashboardSidebarClass, dashboardWorkspaceClass, dashboardPanelClass, dashboardInsetClass } from "@/components/dashboard/sidebar-frame"
 
 export type { NavLink }
 
@@ -98,7 +98,6 @@ export function DashboardShell({
   // Invoice, contract and document pages (and their editors), not their lists or the New screens.
   const isRecordDetailRoute = /^\/admin\/(?:invoices|contracts|documents)\/(?!new(?:\/|$))[^/]+/.test(pathname ?? "")
   const [sidebarOpen, setSidebarOpen] = useState(!isDocumentRoute)
-  const [gaiaOpen, setGaiaOpen] = useState(true)
   const isMobile = useIsMobile()
   const unreadEmailCount = useUnreadEmailCount()
   const navCounts = useNavCounts()
@@ -124,17 +123,9 @@ export function DashboardShell({
       <SidebarTakeoverProvider>
       <ItemActionsProvider>
       <div className="flex min-h-0 flex-1">
-      {!hasGaiaWorkspace && (
-        <GaiaPanelFrame desktopOpen={gaiaOpen} onToggle={() => setGaiaOpen((open) => !open)}>
-          <GaiaOpenItemContext.Provider value={isHome ? openHomeArtifact : null}>
-            <Gaia scope={{ kind: "app" }} layout="panel" className="min-h-0 flex-1" closeControl={<NavUser variant="header" accountLabel="Settings" />} />
-          </GaiaOpenItemContext.Provider>
-        </GaiaPanelFrame>
-      )}
       <DashboardSidebarFrame
         open={sidebarOpen}
         onOpenChange={setSidebarOpen}
-        className={hasGaiaWorkspace || !gaiaOpen ? "md:ml-2" : undefined}
       >
         <AppSidebar
           navLinks={navLinks}
@@ -145,15 +136,24 @@ export function DashboardShell({
           navCounts={navCounts}
           onSearch={openSearch}
           // Phones: a full-screen menu with Settings and close at its foot, as on a company's dashboard.
-          className="max-md:!w-full max-md:!max-w-none"
-          footer={isMobile ? <MobileMenuBar settingsHref="/admin/account" /> : <div className="flex px-2 pb-2 pt-2 group-data-[collapsible=icon]:justify-center"><AppSwitcher /></div>}
+          className={dashboardSidebarClass}
+          headerActions={<SidebarTrigger className="hidden shrink-0 md:flex" />}
+          footer={isMobile ? <MobileMenuBar settingsHref="/admin/account" /> : <div className="flex items-center justify-between border-t border-border px-3 py-2 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:px-0"><NavUser variant="header" accountLabel="Settings" /><AppSwitcher /></div>}
         />
+        <div className={dashboardWorkspaceClass}>
+          {!hasGaiaWorkspace && (
+            <GaiaPanelFrame>
+              <GaiaOpenItemContext.Provider value={isHome ? openHomeArtifact : null}>
+                <Gaia scope={{ kind: "app" }} layout="panel" className="min-h-0 flex-1" />
+              </GaiaOpenItemContext.Provider>
+            </GaiaPanelFrame>
+          )}
         {/* overflow-y-auto: this column is the scroll container, not the body */}
         <SidebarInset
           className={cn(
             dashboardInsetClass,
-            hasGaiaWorkspace ? "md:!mt-0" : dashboardChromeInset,
-            banner && (hasGaiaWorkspace ? "md:[--shell-gap:56px]" : "md:[--shell-gap:96px]"),
+            hasGaiaWorkspace ? "min-w-0 md:!mt-0 md:bg-transparent md:[--shell-gap:48px]" : dashboardPanelClass,
+            banner && (hasGaiaWorkspace ? "md:[--shell-gap:88px]" : "md:[--shell-gap:100px]"),
             isChatRoute && "md:overflow-hidden",
             !hideMobileFooter && "max-md:pb-[calc(5.5rem+env(safe-area-inset-bottom))]",
             isEmailRoute && "lg:overflow-hidden",
@@ -246,8 +246,9 @@ export function DashboardShell({
             isHome && "max-md:rounded-t-[1.75rem]",
             // relative keeps absolutely placed bits inside the panel (hidden file inputs, screen-reader text) so they can't push the page longer than the card.
             "relative flex min-h-0 flex-1 flex-col bg-card",
+            hasGaiaWorkspace && "md:bg-transparent md:pb-0",
             // The panel stays fitted to the screen and its content scrolls inside it. Chat and email manage their own scrolling.
-            !isChatRoute && !isEmailRoute && "md:overflow-y-auto md:pb-6",
+            !hasGaiaWorkspace && !isEmailRoute && "md:overflow-y-auto md:pb-6",
             (isChatRoute || isEmailRoute) && "lg:overflow-hidden",
             // An open document or invoice fills the panel edge to edge; on desktop only its panels scroll, never the panel.
             pageHidesHeader && "md:pb-0 lg:overflow-hidden",
@@ -256,6 +257,7 @@ export function DashboardShell({
           </div>
           </div>
         </SidebarInset>
+        </div>
         {!hideMobileFooter && <DashboardMobileNav rootHref={rootHref} unreadEmailCount={unreadEmailCount} searchOpen={searchOpen} onSearchChange={setSearchOpen} />}
       </DashboardSidebarFrame>
       </div>

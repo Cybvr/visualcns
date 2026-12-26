@@ -11,6 +11,7 @@ import { DocumentArtifact, type ArtifactRef } from "@/components/dashboard/docum
 import { useHideHeader, useHideMobileFooter } from "@/components/dashboard/page-title-context"
 import { ShareDialog } from "@/components/dashboard/share-dialog"
 import { NavUser } from "@/components/nav-user"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { deleteInvoice, updateInvoice } from "@/lib/billing"
 import { updateCompanyDocument } from "@/lib/company-documents"
 import { deleteNote, setNoteShared } from "@/lib/notes"
@@ -100,6 +101,7 @@ export function GaiaWorkspace({ initial }: { initial?: ArtifactRef }) {
 
   // The panel's title: the open item, or else the chat itself.
   const chat = conversations.find((entry) => entry.id === activeConversationId && entry.messages.length > 0)
+  const isMobile = useIsMobile()
   const heading = item ? (
     <>
       <ArtifactTitleMenu
@@ -128,6 +130,8 @@ export function GaiaWorkspace({ initial }: { initial?: ArtifactRef }) {
         className={cn(
           // From under the header to the bottom of the screen; the panes scroll inside.
           "relative grid h-[calc(100dvh-var(--shell-header-h,0px))] w-full min-h-0 overflow-hidden md:h-[calc(100dvh-var(--shell-header-h,0px)-var(--shell-gap,12px))]",
+          "md:bg-card md:rounded-2xl md:shadow-sm",
+          item && !expanded && "lg:gap-4 lg:bg-transparent lg:shadow-none",
           item ? "grid-rows-[auto_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]" : "grid-rows-[minmax(0,1fr)]",
           !item || expanded ? "grid-cols-[minmax(0,1fr)]" : "grid-cols-[minmax(0,1fr)] lg:grid-cols-[20rem_minmax(0,1fr)]",
         )}
@@ -154,10 +158,10 @@ export function GaiaWorkspace({ initial }: { initial?: ArtifactRef }) {
         )}
         {/* The chat panel: the same at any width. Beside an item it is the left column. */}
         <aside className={cn(
-          "relative min-h-0 flex-col overflow-hidden",
-          item ? cn("border-r border-border lg:flex", mobileChat ? "flex" : "hidden", expanded && "lg:hidden") : "flex",
+          "relative min-h-0 flex-col overflow-hidden lg:rounded-2xl lg:bg-card lg:shadow-sm",
+          item ? cn("lg:flex", mobileChat ? "flex" : "hidden", expanded && "lg:hidden") : "flex",
         )}>
-          <GaiaHeader layout="panel" heading={heading} closeControl={<NavUser variant="header" accountLabel="Settings" />} />
+          <GaiaHeader layout="panel" heading={heading} closeControl={isMobile ? <NavUser variant="header" accountLabel="Settings" /> : undefined} />
           <GaiaConversation
             layout={item ? "panel" : "page"}
             onOpenArtifact={() => {}}
@@ -168,7 +172,7 @@ export function GaiaWorkspace({ initial }: { initial?: ArtifactRef }) {
 
         {item && (
           <>
-            <section className={cn("relative flex min-h-0 min-w-0 flex-col overflow-hidden", mobileChat && "max-lg:hidden")}>
+            <section className={cn("relative flex min-h-0 min-w-0 flex-col overflow-hidden lg:rounded-2xl lg:bg-card lg:shadow-sm", mobileChat && "max-lg:hidden")}>
               {isDocument ? (
                 <DocumentPane key={`${item.id}-${revision}`} id={item.id} controls={controls} onInfo={setInfo} onShare={() => setSharing(true)} onDelete={() => void remove()} />
               ) : isInvoice ? (

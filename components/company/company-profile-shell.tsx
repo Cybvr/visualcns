@@ -23,7 +23,7 @@ import { SidebarNewChat, SidebarPinnedChat, SidebarPinnedHeading, SidebarRecentC
 import { useSidebarPins } from "@/components/company/use-sidebar-pins"
 import { SidebarTakeoverMenu, SidebarTakeoverProvider } from "@/components/company/sidebar-takeover"
 import { companySettingsPath, SettingsPanel } from "@/components/company/settings-sidebar"
-import { DashboardSidebarFrame, dashboardInsetClass } from "@/components/dashboard/sidebar-frame"
+import { DashboardSidebarFrame, dashboardSidebarClass, dashboardWorkspaceClass, dashboardPanelClass, dashboardInsetClass } from "@/components/dashboard/sidebar-frame"
 import { usePageHeaderOverride } from "@/components/dashboard/page-title-context"
 import { NavUser } from "@/components/nav-user"
 
@@ -537,10 +537,9 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
       <DashboardSidebarFrame
         open={inSettings ? false : sidebarOpen}
         onOpenChange={(next) => { if (!inSettings) setSidebarOpen(next) }}
-        className="[--sidebar:var(--card)] md:ml-2 md:gap-2 md:rounded-none md:bg-[var(--shell-frame)] md:[clip-path:none]"
       >
         {/* On phones the sidebar is the full-screen menu: no brand or search (the bar has its own), a bar of actions at the foot. */}
-        <Sidebar collapsible="icon" className="dashboard-sidebar bg-sidebar text-muted-foreground group-data-[side=left]:!border-r-0 max-md:!w-full max-md:!max-w-none md:absolute md:!h-full md:overflow-hidden md:[--sidebar:transparent] md:[--foreground:#fff] md:[--muted-foreground:#ccc] md:[--muted:#292929] md:[--border:#393939] md:[--sidebar-accent:#333] md:[--sidebar-accent-foreground:#fff] print:hidden">
+        <Sidebar collapsible="icon" className={dashboardSidebarClass}>
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden text-muted-foreground">
             <SidebarHeader className="gap-0.5 max-md:hidden group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2 !pb-1">
               <div className="flex h-10 items-center gap-1 group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:justify-center">
@@ -597,12 +596,12 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
 
         {inSettings && <SettingsPanel />}
 
-        <div className="contents md:relative md:flex md:min-w-0 md:flex-1 md:gap-4 md:overflow-hidden md:rounded-2xl md:bg-[#f0f0f0] md:p-4 dark:md:bg-[#202020] md:[&>aside]:m-0 md:[&>aside]:rounded-2xl md:[&>aside]:shadow-sm">
+        <div className={dashboardWorkspaceClass}>
         <CompanyGaiaPanel />
 
         {/* The inset scrolls independently so its corners stay in place. */}
         {/* Account for the outer frame (16px), workspace padding (32px) and toolbar inset (12px). */}
-        <SidebarInset className={cn(dashboardInsetClass, "min-w-0 md:!rounded-2xl md:pt-3 md:!shadow-sm md:[--shell-gap:60px] print:!pt-0")}>
+        <SidebarInset className={cn(dashboardInsetClass, dashboardPanelClass)}>
           {/* On desktop the header only holds the page's (screen-reader) title, so it takes no room. */}
           <header className={cn("surface-nav sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 bg-sidebar px-4 text-foreground max-md:h-16 md:h-0 md:px-0 print:hidden", (isDashboardHome || showPageHeader || hideHeader) && "max-md:hidden")}>
             <div className="flex min-w-0 flex-1 items-center justify-center gap-1 md:justify-start md:gap-3">
