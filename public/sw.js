@@ -81,8 +81,8 @@ self.addEventListener("notificationclick", (event) => {
     )
     return
   }
-  const url = new URL(event.notification.data?.url || "/dashboard/email", self.location.origin)
-  if (url.origin !== self.location.origin || url.pathname !== "/dashboard/email") return
+  const url = new URL(event.notification.data?.url || "/admin/email/inbox", self.location.origin)
+  if (url.origin !== self.location.origin || url.pathname !== "/admin/email/inbox") return
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clients) => {
       const existing = clients.find((client) => new URL(client.url).origin === self.location.origin)
