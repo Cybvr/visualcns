@@ -3,14 +3,14 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
-import { MoreVertical } from "lucide-react"
+import { Copy, MessageCircle, MoreVertical } from "lucide-react"
 import { toast } from "sonner"
 
 import { useOptionalAgent } from "@/components/agent/agent-context"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { PageActions } from "@/components/company/page-actions"
 import { articleText, copyArticle, useArticles, type ArticleRequest } from "@/components/company/sections/use-articles"
-import { ItemActionsMenu } from "@/components/dashboard/item-menu"
+import { ItemActionsMenu, ItemActionsRows } from "@/components/dashboard/item-menu"
 import { useRecordTitle } from "@/components/dashboard/page-title-context"
 import { RichTextEditor } from "@/components/dashboard/rich-text-editor"
 import { Button } from "@/components/ui/button"
@@ -110,7 +110,7 @@ function ArticleEditor({ article, request }: { article: Article; request: Articl
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button type="button" variant="ghost" size="icon" className="size-8" aria-label="More"><MoreVertical className="size-4" aria-hidden="true" /></Button>
+            <Button type="button" variant="ghost" size="icon" className="size-8 max-md:hidden" aria-label="More"><MoreVertical className="size-4" aria-hidden="true" /></Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <ItemActionsMenu actions={{
@@ -126,6 +126,16 @@ function ArticleEditor({ article, request }: { article: Article; request: Articl
             }} />
           </DropdownMenuContent>
         </DropdownMenu>
+        {/* Phones: the same options as rows of the ⋮ sheet. */}
+        <ItemActionsRows
+          actions={{ noun: "article", name: title || "Untitled article", onDelete: remove }}
+          extra={
+            <>
+              {gaia && <Button type="button" variant="ghost" className="md:hidden" onClick={() => void useInGaia()}><MessageCircle aria-hidden="true" />Use in Gaia</Button>}
+              <Button type="button" variant="ghost" className="md:hidden" onClick={() => copyArticle(title, body)}><Copy aria-hidden="true" />Copy</Button>
+            </>
+          }
+        />
       </PageActions>
       <RichTextEditor
         value={body}

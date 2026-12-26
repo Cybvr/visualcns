@@ -318,6 +318,36 @@
   .dashboard-body [data-slot="button"]:not([class~="size-6"], [class~="size-7"], [class~="size-8"], [class~="size-9"], [class~="size-10"], [class~="size-11"], [class~="size-12"], [aria-label]) svg {
     display: none !important;
   }
+  /* In the phone's ⋮ sheet the same buttons are rows of a list, not black pills. */
+  @media (max-width: 767.98px) {
+    .dashboard-body #company-title-actions > [data-slot="button"] {
+      min-height: 3.5rem !important;
+      padding-inline: 1rem !important;
+      border-radius: 0 !important;
+      border-color: var(--background) !important;
+      background-color: color-mix(in oklab, var(--muted) 60%, transparent) !important;
+      color: var(--foreground) !important;
+      font-size: var(--surface-body-size) !important;
+      line-height: var(--surface-body-line-height) !important;
+    }
+    .dashboard-body #company-title-actions > [data-slot="button"]:hover {
+      background-color: var(--muted) !important;
+    }
+    .dashboard-body #company-title-actions > [data-slot="button"] svg {
+      display: block !important;
+    }
+    .dashboard-body #company-title-actions > [data-slot="button"][data-destructive] {
+      color: var(--destructive) !important;
+    }
+    .dashboard-body #company-title-actions > [data-slot="button"]:is(:first-child, .max-md\:hidden:first-child + *, [data-destructive]) {
+      border-top-left-radius: 1rem !important;
+      border-top-right-radius: 1rem !important;
+    }
+    .dashboard-body #company-title-actions > [data-slot="button"]:is(:last-child, :has(+ [data-destructive])) {
+      border-bottom-left-radius: 1rem !important;
+      border-bottom-right-radius: 1rem !important;
+    }
+  }
   .dashboard-body:not([data-slot="dialog-content"]) :where(p, a, button, label, input, textarea, select, option, th, td, [data-slot="dropdown-menu-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):not(.surface-caption, .surface-title, .surface-section-label, .surface-table-header, .surface-metric, .surface-record-title, .surface-nav) {
     font-family: inherit;
     font-size: inherit !important;

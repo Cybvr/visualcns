@@ -2,6 +2,8 @@
 
 import { createContext, useContext, useState, type FormEvent, type ReactNode } from "react"
 
+import { Archive, ArchiveRestore, Copy, Pencil, Trash2 } from "lucide-react"
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -154,6 +156,24 @@ export function ItemActionsMenu({ actions, beforeDialog }: { actions: ItemAction
           <DropdownMenuItem variant="destructive" onSelect={() => { beforeDialog?.(); dialogs?.remove(actions) }}>{actions.deleteLabel ?? "Delete"}</DropdownMenuItem>
         </>
       )}
+    </>
+  )
+}
+
+/**
+ * The same actions as plain buttons, one row each, for the phone's ⋮ sheet, which can't hold a menu of its own.
+ * Hidden on larger screens, where the page shows ItemActionsMenu instead. `extra` takes the page's own rows as Buttons.
+ */
+export function ItemActionsRows({ actions, extra }: { actions: Omit<ItemActions, "extra">; extra?: ReactNode }) {
+  const dialogs = useContext(ItemActionsContext)
+  return (
+    <>
+      {actions.onRename && dialogs && <Button type="button" variant="ghost" className="md:hidden" onClick={() => dialogs.rename(actions)}><Pencil aria-hidden="true" />Rename</Button>}
+      {actions.onDuplicate && <Button type="button" variant="ghost" className="md:hidden" onClick={() => void actions.onDuplicate?.()}><Copy aria-hidden="true" />Duplicate</Button>}
+      {actions.onArchive && <Button type="button" variant="ghost" className="md:hidden" onClick={() => void actions.onArchive?.()}><Archive aria-hidden="true" />Archive</Button>}
+      {actions.onRestore && <Button type="button" variant="ghost" className="md:hidden" onClick={() => void actions.onRestore?.()}><ArchiveRestore aria-hidden="true" />Restore</Button>}
+      {extra}
+      {actions.onDelete && dialogs && <Button type="button" variant="ghost" data-destructive className="text-destructive md:hidden" onClick={() => dialogs.remove(actions)}><Trash2 aria-hidden="true" />{actions.deleteLabel ?? "Delete"}</Button>}
     </>
   )
 }

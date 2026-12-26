@@ -4,7 +4,7 @@ import { useRef, useState, type FormEvent, type ReactNode } from "react"
 import Link from "next/link"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { toast } from "sonner"
-import { Download, ExternalLink, Play, Trash2, X } from "lucide-react"
+import { ExternalLink, Play, Trash2, X } from "lucide-react"
 
 import { ProjectActions } from "@/components/company/project-actions"
 import { PageActions } from "@/components/company/page-actions"
@@ -62,7 +62,6 @@ export default function ProjectPage() {
 
 function Project({ project, save }: { project: MarketingProject; save: ReturnType<typeof useProjects>["save"] }) {
   const gaia = useOptionalAgent()
-  const { flow } = useFlow()
   const router = useRouter()
   const params = useSearchParams()
   const tabs = TABS
@@ -70,16 +69,6 @@ function Project({ project, save }: { project: MarketingProject; save: ReturnTyp
   const ask = (text: string) => {
     gaia?.startChat(`${text}\n\nProject: ${project.title} (marketing project ${project.id})`)
   }
-  const exportProject = () => {
-    const slug = (project.title || "project").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "project"
-    const url = URL.createObjectURL(new Blob([JSON.stringify({ project, flow }, null, 2)], { type: "application/json" }))
-    const link = document.createElement("a")
-    link.href = url
-    link.download = `${slug}.json`
-    link.click()
-    URL.revokeObjectURL(url)
-  }
-
   const change = (field: "status" | "priority") => (value: string) => {
     void save({ action: "update", id: project.id, [field]: value }).catch((caught) => toast.error(caught instanceof Error ? caught.message : "Couldn't save that."))
   }
@@ -125,7 +114,7 @@ function Project({ project, save }: { project: MarketingProject; save: ReturnTyp
   return (
     <div className="mt-6">
       <PageActions>
-        <ProjectActions project={project} save={save} shareButton exportAction={<Button variant="ghost" size="sm" onClick={exportProject}><Download className="size-4" aria-hidden="true" />Export</Button>} />
+        <ProjectActions project={project} save={save} inPageHeader />
       </PageActions>
       <div>
         <div className="min-w-0 space-y-6">
