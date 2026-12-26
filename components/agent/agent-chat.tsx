@@ -581,6 +581,16 @@ function campaignMentionAt(value: string, cursor: number): MentionTrigger | null
  * The agent conversation surface, shared by the full-page route and the
  * dashboard dock. `compact` tightens spacing for the narrow docked panel.
  */
+/** Typing "/" in the message box offers these. Picking one starts the message; you finish it and send. */
+const SLASH_COMMANDS = [
+  { label: "Create campaign", description: "Plan a campaign with a goal and posts", text: "Create a campaign for " },
+  { label: "Start task", description: "Set up a task I run for you", text: "Start a task to " },
+  { label: "Draft ad", description: "Write an ad for a product or offer", text: "Draft an ad for " },
+  { label: "Draft email", description: "Write an email to a person or a list", text: "Draft an email to " },
+  { label: "Draft articles", description: "Write articles for your website", text: "Draft articles about " },
+  { label: "Draft social media posts", description: "Write posts for your social accounts", text: "Draft social media posts about " },
+]
+
 export function AgentChat({
   messages,
   conversations,
@@ -640,6 +650,11 @@ export function AgentChat({
   const agent = useOptionalAgent()
   const [mentionTrigger, setMentionTrigger] = useState<MentionTrigger | null>(null)
   const [activeMentionIndex, setActiveMentionIndex] = useState(0)
+  // "/" on its own (or "/dra") opens the command list; Escape closes it until the text changes.
+  const [slashIndex, setSlashIndex] = useState(0)
+  const [slashClosed, setSlashClosed] = useState(false)
+  const slashQuery = /^\/(\S*)$/.exec(input)?.[1]
+  const slashMatches = slashQuery === undefined || slashClosed ? [] : SLASH_COMMANDS.filter((command) => command.label.toLowerCase().replace(/\s+/g, "").includes(slashQuery.toLowerCase()))
   const fileInput = useRef<HTMLInputElement>(null)
   const textInput = useRef<HTMLTextAreaElement>(null)
   const dragDepth = useRef(0)
@@ -803,6 +818,15 @@ export function AgentChat({
     setActiveMentionIndex(0)
   }
 
+  function selectSlashCommand(command: (typeof SLASH_COMMANDS)[number]) {
+    setInput(command.text)
+    setSlashIndex(0)
+    requestAnimationFrame(() => {
+      textInput.current?.focus()
+      textInput.current?.setSelectionRange(command.text.length, command.text.length)
+    })
+  }
+
   function selectCampaignMention(campaign: AgentMention) {
     if (!mentionTrigger) return
     const token = `@${campaign.label}`
@@ -839,6 +863,23 @@ export function AgentChat({
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (slashMatches.length > 0) {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault()
+        setSlashIndex((current) => (current + (event.key === "ArrowDown" ? 1 : -1) + slashMatches.length) % slashMatches.length)
+        return
+      }
+      if (event.key === "Enter" || event.key === "Tab") {
+        event.preventDefault()
+        selectSlashCommand(slashMatches[slashIndex] ?? slashMatches[0])
+        return
+      }
+      if (event.key === "Escape") {
+        event.preventDefault()
+        setSlashClosed(true)
+        return
+      }
+    }
     if (mentionTrigger && matchingCampaigns.length > 0) {
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault()
@@ -923,6 +964,31 @@ export function AgentChat({
           )}
           <div className="relative flex items-end gap-2">
             <input ref={fileInput} type="file" accept={ACCEPT_ATTR} multiple onChange={handleFiles} className="hidden" />
+            {slashMatches.length > 0 && (
+              <div
+                id="gaia-commands"
+                role="listbox"
+                aria-label="Commands"
+                className="absolute inset-x-0 bottom-full z-20 mb-2 max-h-72 overflow-y-auto rounded-[1.5rem] border border-border bg-popover p-1.5 text-popover-foreground shadow-[0_12px_32px_rgba(15,23,42,0.16)]"
+              >
+                {slashMatches.map((command, index) => (
+                  <button
+                    key={command.label}
+                    id={`gaia-command-${index}`}
+                    type="button"
+                    role="option"
+                    aria-selected={index === slashIndex}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => selectSlashCommand(command)}
+                    onMouseEnter={() => setSlashIndex(index)}
+                    className={cn("flex w-full min-w-0 flex-col rounded-[1rem] px-4 py-2.5 text-left outline-none", index === slashIndex && "bg-muted")}
+                  >
+                    <span className="text-foreground">/{command.label}</span>
+                    <span className="surface-caption">{command.description}</span>
+                  </button>
+                ))}
+              </div>
+            )}
             {mentionTrigger && campaignMentions && (
               <div
                 id="gaia-campaign-mentions"
@@ -972,13 +1038,13 @@ export function AgentChat({
             <Textarea
               ref={textInput}
               value={input}
-              onChange={(event) => updateInput(event.target.value, event.target.selectionStart ?? event.target.value.length)}
+              onChange={(event) => { setSlashClosed(false); setSlashIndex(0); updateInput(event.target.value, event.target.selectionStart ?? event.target.value.length) }}
               onKeyDown={handleKeyDown}
               onClick={(event) => setMentionTrigger(availableMentionTrigger(event.currentTarget.value, event.currentTarget.selectionStart ?? event.currentTarget.value.length))}
               onBlur={() => setMentionTrigger(null)}
               onPaste={allowAttachments ? handlePaste : undefined}
               rows={1}
-              placeholder="Message"
+              placeholder="Type / for commands"
               aria-label="Message Gaia"
               aria-autocomplete={campaignMentions ? "list" : undefined}
               aria-expanded={campaignMentions ? Boolean(mentionTrigger) : undefined}

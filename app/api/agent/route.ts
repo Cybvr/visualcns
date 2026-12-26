@@ -22,6 +22,7 @@ import { markdownToHtml } from "@/lib/markdown"
 import { didLabels, doingLabel, runCard, type RunCard } from "@/lib/agent/marketing-trail"
 import { FLOW_STEPS, isFlowStep, type Article, type FlowState } from "@/lib/marketing-flow"
 import { canOpenTask, TASKS } from "@/lib/server/tasks"
+import { AUTOMATION_STATES, automationState } from "@/lib/automations"
 import { checkTool, lawsText, AUTOMATION_TOOL_NAMES, type AutomationScope } from "@/lib/server/automation-laws"
 
 export const runtime = "nodejs"
@@ -219,9 +220,9 @@ const AGENT_TOOLS = [
       properties: {
         collection: {
           type: "string",
-          enum: ["organizations", "projects", "invoices", "contracts", "companyDocuments", "documents", "users", "campaignPeople", "customers", "leads", "campaignCreatives", "storeProducts", "storeOrders"],
+          enum: ["organizations", "tasks", "projects", "invoices", "contracts", "companyDocuments", "documents", "users", "campaignPeople", "customers", "leads", "campaignCreatives", "storeProducts", "storeOrders"],
           description:
-            "Which records to read. organizations = client companies, projects = campaigns and projects, invoices/contracts = billing documents, companyDocuments = written company documents, documents = uploaded/shared files, users = people, campaignPeople = creators on campaigns, customers = a company's customers, leads = the platform's sales leads, campaignCreatives = campaign posts and media, storeProducts/storeOrders = a company's store products and orders.",
+            "Which records to read. organizations = client companies, tasks = the company's tasks (the Tasks page: each task's title, what it does, and whether it is running, paused or not set up), projects = older campaign records (not the Projects in the menu: read those with marketing_projects list), invoices/contracts = billing documents, companyDocuments = written company documents, documents = uploaded/shared files, users = people, campaignPeople = creators on campaigns, customers = a company's customers, leads = the platform's sales leads, campaignCreatives = campaign posts and media, storeProducts/storeOrders = a company's store products and orders.",
         },
         limit: { type: ["number", "null"], description: "Maximum records to return. Defaults to 100, capped at 300." },
         companyId: { type: ["string", "null"], description: "Only return records for this client company (id from find_client). Admins only." },
@@ -777,7 +778,7 @@ const CHOICES_MARKER = "\n␞::ngai-choices::"
 /** How Gaia markets a company from its own page: a goal and the tools to reach it, not a list of questions. */
 const PROJECTS_INSTRUCTION = `Marketing: your goal is to get this company customers. You are an agent, so do the work: use your tools to find out what you need, and only ask for what you can't find. Never ask what they sell, what it costs or who buys when there is a website to read.
 
-Projects: the company's marketing is organised in Projects, each with one goal and its own run. Pass the project's projectId to run_marketing_step and edit_marketing_run. Projects are not tasks: a task's projectId is never a project's. A message that ends with "Project: <title> (marketing project <id>)" is about that project. When they name a website, product or goal and no project, call marketing_projects list: use the project that is already about it. If there is none but a project has no context and no steps done, that one is waiting for them: give it the website and a short title with marketing_projects update, then use it. Only otherwise create one, naming it in a few words.
+Projects: the company's marketing is organised in Projects, each with one goal and its own run. When they ask about their projects, read them with marketing_projects list, never query_workspace "projects", which holds older campaign records. When they ask about tasks, read query_workspace "tasks". Pass the project's projectId to run_marketing_step and edit_marketing_run. Projects are not tasks: a task's projectId is never a project's. A message that ends with "Project: <title> (marketing project <id>)" is about that project. When they name a website, product or goal and no project, call marketing_projects list: use the project that is already about it. If there is none but a project has no context and no steps done, that one is waiting for them: give it the website and a short title with marketing_projects update, then use it. Only otherwise create one, naming it in a few words.
 
 Running marketing: when they give a website, say "Run marketing" or want customers, start at once. With your first tool call, write one short line saying what you are doing, e.g. "Okay, reading your website first." Then run the steps with run_marketing_step, one per turn, in this order: research, competitors, audiences, customers (finds leads), emails, social, ads, articles. The chat asks you for the next step by itself with "Continue the Marketing run": make that call straight away, with no text before it. When a project you found in the list has some steps done, carry on from the next one; when all are done, ask if they want it run again. When the message itself names the project and says "Run marketing", start again from research.
 
@@ -804,6 +805,7 @@ const COLLECTION_ITEM_KINDS: Record<string, string> = { invoices: "invoice", con
 
 const READABLE_COLLECTIONS = [
   "organizations",
+  "tasks",
   "projects",
   "invoices",
   "contracts",
@@ -1112,6 +1114,25 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
       throw new Error(`"${collectionName}" is not a readable collection.`)
     }
     const limit = Math.min(Math.max(Number(readArgs.limit) || 100, 1), 300)
+
+    // Tasks live with the chats, one record each; you see your own and the ones shared with the team.
+    if (collectionName === "tasks") {
+      const taskCompany = (isAdmin ? optionalText(readArgs, "companyId") : "") || ownCompanyId
+      if (!taskCompany) throw new Error("Open a company first, so I know whose tasks to read.")
+      const found = await db.collection(TASKS).where("companyId", "==", taskCompany).get()
+      const search = optionalText(readArgs, "search").toLowerCase()
+      const viewer = { uid, data: userData, superadmin: userData.role === "superadmin" }
+      const records = found.docs
+        .filter((task) => canOpenTask(task, viewer))
+        .filter((task) => !search || String(task.get("title") || "").toLowerCase().includes(search))
+        .slice(0, limit)
+        .map((task) => {
+          const data = task.data()
+          const state = automationState({ description: data.description, status: data.status, isArchived: data.isArchived, automation: data.automation, automationStats: data.automationStats })
+          return { id: task.id, title: String(data.title || "Untitled task"), instruction: String(data.description || "").slice(0, 400), state: AUTOMATION_STATES[state].label, shared: data.shared === true, archived: data.isArchived === true }
+        })
+      return { type: "records", collection: "tasks", count: records.length, scope: "this company's tasks you can open", records }
+    }
 
     // The superadmin reads every collection. Everyone else is pinned to their own
     // company, so a client can ask about their own work and nothing else.
