@@ -7,11 +7,10 @@ import { toast } from "sonner"
 
 import { CompanyPageContext } from "@/components/company/company-page-context"
 import { PublishPostDialog } from "@/components/company/publish-post-dialog"
-import { EditAdDialog, brandOf, copy, type Act } from "@/components/company/sections/marketing-flow"
-import { EmailDraftDialog } from "@/components/dashboard/email/email-draft-dialog"
-import { QuickEmailComposer } from "@/components/dashboard/email/quick-email-composer"
+import { copy, type Act } from "@/components/company/sections/marketing-flow"
+import { SendEmailComposer } from "@/components/company/sections/send-email-composer"
+import { useOpenItem } from "@/components/company/use-open-item"
 import { PostCard } from "@/components/dashboard/post-card"
-import { SocialPostDialog } from "@/components/social/social-post-editor"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
@@ -23,7 +22,7 @@ import type { Ad, Email, FlowState, SocialPlan } from "@/lib/marketing-flow"
 export function EmailPostCard({ email, index, flow, act }: { email: Email; index?: number; flow: FlowState; act: Act }) {
   const company = useContext(CompanyPageContext)?.company
   const [sending, setSending] = useState(false)
-  const [editing, setEditing] = useState(false)
+  const openItem = useOpenItem()
   const person = flow.people?.find((item) => item.id === email.personId)
   const recipient = person?.name || email.to
   return (
@@ -34,7 +33,7 @@ export function EmailPostCard({ email, index, flow, act }: { email: Email; index
         icon={Mail}
         actionLabel={email.sent ? "Send again" : "Send"}
         onAction={company ? () => setSending(true) : undefined}
-        onEdit={() => setEditing(true)}
+        onEdit={openItem ? () => openItem("outreach", email.id) : undefined}
         onDelete={() => act({ action: "remove", step: "emails", id: email.id })}
         menu={<DropdownMenuItem onSelect={() => copy(`${email.subject}\n\n${email.body}`)}>Copy</DropdownMenuItem>}
         post={{
@@ -43,20 +42,7 @@ export function EmailPostCard({ email, index, flow, act }: { email: Email; index
           note: recipient ? `To: ${recipient}` : "Email",
         }}
       />
-      <EditEmailDialog email={email} flow={flow} act={act} open={editing} onOpenChange={setEditing} />
-      {company && sending && (
-        <QuickEmailComposer
-          open
-          onOpenChange={setSending}
-          email={person?.email || email.to || ""}
-          name={person?.name}
-          companyName={person?.company}
-          initialSubject={email.subject}
-          initialBody={email.body}
-          companyScope={{ id: company.id, name: company.name, logoUrl: company.logoUrl, website: company.website, address: company.address, phone: company.phone }}
-          onSent={() => { if (!email.sent) void act({ action: "email", id: email.id, sent: true }) }}
-        />
-      )}
+      {sending && <SendEmailComposer email={email} person={person} act={act} onClose={() => setSending(false)} />}
     </>
   )
 }
@@ -68,7 +54,7 @@ export function EmailPostCard({ email, index, flow, act }: { email: Email; index
 export function SocialPostCard({ post, copied, index, flow, act }: { post: SocialPlan["posts"][number]; copied?: CampaignCreative; index: number; flow: FlowState; act: Act }) {
   const page = useContext(CompanyPageContext)
   const [scheduling, setScheduling] = useState(false)
-  const [editing, setEditing] = useState(false)
+  const openItem = useOpenItem()
   const text = copied?.body ?? post.text
   const image = copied ? copied.mediaUrl : post.image
   const publish = copied?.publish
@@ -89,7 +75,7 @@ export function SocialPostCard({ post, copied, index, flow, act }: { post: Socia
         openOnClick
         actionLabel={out ? "View post" : "Schedule"}
         onAction={copied && page ? () => setScheduling(true) : undefined}
-        onEdit={() => setEditing(true)}
+        onEdit={openItem ? () => openItem("social", copied?.id ?? post.id) : undefined}
         menu={(
           <>
             {copied && !out && copied.status !== "Approved" && <DropdownMenuItem onSelect={() => void approve()}>Approve</DropdownMenuItem>}
@@ -105,19 +91,6 @@ export function SocialPostCard({ post, copied, index, flow, act }: { post: Socia
           href: page?.sectionHref("social"),
         }}
       />
-      <SocialPostDialog
-        open={editing}
-        onOpenChange={setEditing}
-        title="Edit Post"
-        initial={{ text, image }}
-        brand={brandOf(flow)}
-        onSave={async (draft) => {
-          const newImage = (draft.image ?? "") !== (image ?? "")
-          if (copied) await updateCampaignCreative(copied.id, { body: draft.text, ...(newImage ? { mediaUrl: draft.image ?? "", mediaType: "image" as const } : {}) })
-          await act({ action: "social", id: post.id, text: draft.text })
-          if (newImage) await act({ action: "image", step: "social", id: post.id, url: draft.image ?? "" })
-        }}
-      />
       {page && copied && <PublishPostDialog post={copied} companyId={page.company.id} open={scheduling} onOpenChange={setScheduling} />}
     </>
   )
@@ -125,17 +98,9 @@ export function SocialPostCard({ post, copied, index, flow, act }: { post: Socia
 
 export function AdPostCard({ ad, index, flow, act }: { ad: Ad; index?: number; flow: FlowState; act: Act }) {
   const [launching, setLaunching] = useState(false)
-  const [editing, setEditing] = useState(false)
-  const [busy, setBusy] = useState(false)
+  const openItem = useOpenItem()
   const audience = flow.audiences?.find((item) => item.id === ad.audienceId)?.name
   const words = [ad.headline, ad.text].filter(Boolean).join("\n\n")
-
-  async function setLaunched(done: boolean) {
-    setBusy(true)
-    await act({ action: "review", step: "ads", id: ad.id, done })
-    setBusy(false)
-    setLaunching(false)
-  }
 
   return (
     <>
@@ -144,12 +109,12 @@ export function AdPostCard({ ad, index, flow, act }: { ad: Ad; index?: number; f
         noun="ad"
         actionLabel="Launch"
         onAction={ad.launched ? undefined : () => setLaunching(true)}
-        onEdit={() => setEditing(true)}
+        onEdit={openItem ? () => openItem("ads", ad.id) : undefined}
         onDelete={() => act({ action: "remove", step: "ads", id: ad.id })}
         menu={(
           <>
             <DropdownMenuItem onSelect={() => copy(words)}>Copy</DropdownMenuItem>
-            {ad.launched && <DropdownMenuItem onSelect={() => void setLaunched(false)}>Mark as not launched</DropdownMenuItem>}
+            {ad.launched && <DropdownMenuItem onSelect={() => void act({ action: "review", step: "ads", id: ad.id, done: false })}>Mark as not launched</DropdownMenuItem>}
           </>
         )}
         post={{
@@ -160,45 +125,39 @@ export function AdPostCard({ ad, index, flow, act }: { ad: Ad; index?: number; f
           note: audience ? `Audience: ${audience}` : "Ad",
         }}
       />
-      <EditAdDialog ad={ad} flow={flow} act={act} open={editing} onOpenChange={setEditing} />
-      <Dialog open={launching} onOpenChange={setLaunching}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Launch this ad</DialogTitle>
-            <DialogDescription>Ads run from your own ads account. Copy the words and picture there, then mark the ad as launched here.</DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" onClick={() => copy(words)}>Copy words</Button>
-            {ad.image && <Button asChild variant="outline"><a href={ad.image} target="_blank" rel="noreferrer">Open picture</a></Button>}
-          </div>
-          <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => setLaunching(false)}>Cancel</Button>
-            <Button type="button" disabled={busy} onClick={() => void setLaunched(true)}>{busy ? "Saving..." : "Mark as launched"}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <LaunchAdDialog ad={ad} act={act} open={launching} onOpenChange={setLaunching} />
     </>
   )
 }
 
+/** Ads run from the company's own ads account, so launching is copying it there and ticking it off here. */
+export function LaunchAdDialog({ ad, act, open, onOpenChange }: { ad: Ad; act: Act; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const [busy, setBusy] = useState(false)
+  const words = [ad.headline, ad.text, ad.link].filter(Boolean).join("\n\n")
 
-export function EditEmailDialog({ email, flow, act, open, onOpenChange }: {
-  email: Email
-  flow: FlowState
-  act: Act
-  open: boolean
-  onOpenChange: (open: boolean) => void
-}) {
-  const person = flow.people?.find(item => item.id === email.personId)
+  async function markLaunched() {
+    setBusy(true)
+    await act({ action: "review", step: "ads", id: ad.id, done: true })
+    setBusy(false)
+    onOpenChange(false)
+  }
+
   return (
-    <EmailDraftDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title="Edit email"
-      person={person}
-      initial={{ to: email.to ?? "", subject: email.subject, body: email.body }}
-      submitLabel="Save"
-      onSubmit={(values) => act({ action: "email", id: email.id, ...values })}
-    />
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Launch this ad</DialogTitle>
+          <DialogDescription>Ads run from your own ads account. Copy the words and picture there, then mark the ad as launched here.</DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" onClick={() => copy(words)}>Copy words</Button>
+          {ad.image && <Button asChild variant="outline"><a href={ad.image} target="_blank" rel="noreferrer">Open picture</a></Button>}
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button type="button" disabled={busy} onClick={() => void markLaunched()}>{busy ? "Saving..." : "Mark as launched"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }

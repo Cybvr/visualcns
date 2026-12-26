@@ -1,7 +1,7 @@
 import { FieldValue } from "firebase-admin/firestore"
 import { after } from "next/server"
 
-import { EMPTY_STEP, FLOW_STEPS, hostOf, isFlowStep, stepsAfter, type FlowState, type FlowStep } from "@/lib/marketing-flow"
+import { EMPTY_STEP, FLOW_STEPS, hostOf, isFlowStep, stepsAfter, type Ad, type Email, type FlowState, type FlowStep } from "@/lib/marketing-flow"
 import { aiKeysFor, ownKeyProblem } from "@/lib/server/own-keys"
 import { getPlatformSecret, recordPlatformUsage } from "@/lib/server/platform-secrets"
 import { findEmails } from "@/lib/server/email-finder"
@@ -16,6 +16,7 @@ import { GUEST_COLLECTION, GUEST_FRESH_FOR_MS, guestDocId, type GuestRun } from 
 import { ensureSubscription } from "@/lib/server/paystack"
 import { CREDIT_COSTS } from "@/lib/plans"
 import { holdCredits, type CreditHold } from "@/lib/server/credits"
+import { createShare, removeShare, SHARES_COLLECTION } from "@/lib/server/marketing-shares"
 import { currentPlan, PLANS, planAccess, planLimits } from "@/lib/subscription"
 
 export const runtime = "nodejs"
@@ -56,7 +57,7 @@ async function runRef(db: FirebaseFirestore.Firestore, companyId: string, projec
 }
 
 /** Marketing's social posts go into the company's Posts as drafts, once each. */
-async function copySocialPosts(db: FirebaseFirestore.Firestore, ref: FirebaseFirestore.DocumentReference, companyId: string, flow: FlowState, copied: string[]) {
+async function copySocialPosts(db: FirebaseFirestore.Firestore, ref: FirebaseFirestore.DocumentReference, companyId: string, flow: FlowState, copied: string[], projectId = "") {
   const fresh = (flow.social?.posts ?? []).filter((post) => !copied.includes(post.id))
   if (!fresh.length) return
   const batch = db.batch()
@@ -64,6 +65,7 @@ async function copySocialPosts(db: FirebaseFirestore.Firestore, ref: FirebaseFir
     batch.set(db.collection("campaignCreatives").doc(), {
       companyId, projectId: "", title: post.title || "Post", url: "", type: "text", kind: "content",
       body: post.text, postedBy: "Founder", status: "Draft", marketingPostId: post.id,
+      ...(projectId ? { marketingProjectId: projectId } : {}),
       ...(post.image ? { mediaUrl: post.image, mediaType: "image" } : {}),
       createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
     })
@@ -79,11 +81,11 @@ export async function GET(request: Request) {
   if ("error" in target) return target.error
   const { ref } = target
   const stored = (await ref.get()).data() as Stored | undefined
-  if (stored?.flow?.social) await copySocialPosts(caller.db, ref, caller.companyId, stored.flow, stored.socialCopied ?? []).catch((error) => console.error("Copying social posts failed", error))
+  if (stored?.flow?.social) await copySocialPosts(caller.db, ref, caller.companyId, stored.flow, stored.socialCopied ?? [], target.project?.id).catch((error) => console.error("Copying social posts failed", error))
   return json({ flow: stored?.flow ?? { website: target.project ? target.project.website ?? "" : caller.website } })
 }
 
-type Body = { previewOnly?: boolean; companyId?: string; projectId?: string; action?: string; step?: string; website?: string; id?: string; ids?: unknown[]; url?: string; subject?: string; body?: string; to?: string; keywords?: unknown[]; name?: string; audienceId?: string; headline?: string; text?: string; cta?: string; sent?: boolean; done?: boolean; scheduledAt?: string; description?: string; country?: string; industry?: string; contactName?: string; contactTitle?: string; contactEmail?: string; contactLinkedin?: string }
+type Body = { personId?: string; title?: string; image?: string; previewText?: string; listId?: string; link?: string; toProjectId?: string; anyone?: boolean; previewOnly?: boolean; companyId?: string; projectId?: string; action?: string; step?: string; website?: string; id?: string; ids?: unknown[]; url?: string; subject?: string; body?: string; to?: string; keywords?: unknown[]; name?: string; audienceId?: string; headline?: string; text?: string; cta?: string; sent?: boolean; done?: boolean; scheduledAt?: string; description?: string; country?: string; industry?: string; contactName?: string; contactTitle?: string; contactEmail?: string; contactLinkedin?: string }
 
 const REMOVABLE = ["customers", "people", "emails", "competitors", "ads"] as const
 const adFields = (body: Body, flow: FlowState) => ({
@@ -91,7 +93,22 @@ const adFields = (body: Body, flow: FlowState) => ({
   text: String(body.text ?? "").trim().slice(0, 300),
   cta: clip(body.cta, 20) || "Learn more",
   audienceId: flow.audiences?.some((item) => item.id === body.audienceId) ? String(body.audienceId) : "",
+  ...(body.link !== undefined ? { link: siteUrl(body.link) || undefined } : {}),
+  ...imageField(body.image),
 })
+/** What the email editor saves beside the words. Fields that weren't sent are left as they are. */
+const emailExtras = (body: Body) => ({
+  ...(body.previewText !== undefined ? { previewText: clip(body.previewText, 200) || undefined } : {}),
+  ...(body.listId !== undefined ? { listId: clip(body.listId, 100) || undefined } : {}),
+  ...imageField(body.image),
+})
+const UPLOADED = /^https:\/\/firebasestorage\.googleapis\.com\//
+/** An uploaded picture, or an empty one to clear it. */
+const imageField = (value: unknown) => {
+  if (value === undefined) return {}
+  const url = String(value || "").trim().slice(0, 2000)
+  return { image: UPLOADED.test(url) ? url : undefined }
+}
 const newId = () => Math.random().toString(36).slice(2, 10)
 const clip = (value: unknown, max: number) => String(value ?? "").trim().replace(/\s+/g, " ").slice(0, max)
 const siteUrl = (value: unknown) => {
@@ -105,6 +122,7 @@ const siteUrl = (value: unknown) => {
  * email: save an edited email.
  * review: tick off (or untick) one ad as launched, or the audiences as checked.
  * keywords: save the keywords the company added itself.
+ * duplicate: copy an email or ad. move: take one to another project. share: switch its public link on or off.
  * add: add the company's own competitor, audience, lead or email.
  */
 export async function POST(request: Request) {
@@ -248,6 +266,63 @@ export async function POST(request: Request) {
     return json({ flow })
   }
 
+  // One email or ad, whichever the page has open.
+  if (body.action === "duplicate" || body.action === "move" || body.action === "share") {
+    const step = body.step === "emails" || body.step === "ads" ? body.step : null
+    const rows = (step ? flow[step] ?? [] : []) as (Email | Ad)[]
+    const row = rows.find((item) => item.id === body.id)
+    if (!step || !row) return json({ error: "That doesn't exist any more." }, 404)
+
+    if (body.action === "duplicate") {
+      const copy = { ...row, id: newId() } as Partial<Email & Ad>
+      for (const key of ["sent", "launched", "videoId", "shareId"] as const) delete copy[key]
+      ;(flow as Record<string, unknown>)[step] = [...rows, copy]
+      await ref.set({ flow: withoutUndefined({ ...flow, updatedAt: new Date().toISOString() }) }, { merge: true })
+      return json({ flow })
+    }
+
+    if (body.action === "share") {
+      const kind = step === "emails" ? "email" as const : "ad" as const
+      if (body.anyone === true) row.shareId ??= await createShare(db, { companyId, kind, path: ref.path, itemId: row.id })
+      else if (row.shareId) {
+        await removeShare(db, row.shareId)
+        delete row.shareId
+      }
+      await ref.set({ flow: withoutUndefined({ ...flow, updatedAt: new Date().toISOString() }) }, { merge: true })
+      return json({ flow })
+    }
+
+    const destination = await runRef(db, companyId, String(body.toProjectId || ""))
+    if ("error" in destination) return destination.error
+    if (!destination.project) return json({ error: "Pick a project." }, 400)
+    if (destination.ref.path === ref.path) return json({ flow })
+    const to = destination.project
+    const moved = await db.runTransaction(async (tx) => {
+      const [fromDoc, toDoc] = await Promise.all([tx.get(ref), tx.get(destination.ref)])
+      const from = fromDoc.data()?.flow as FlowState | undefined
+      const current = (from?.[step] ?? []).find((item) => item.id === row.id) as Partial<Email & Ad> | undefined
+      if (!from || !current) return null
+      const next = { ...current }
+      // The person and the audience belong to the project it leaves; the address goes with it.
+      if (step === "emails") {
+        next.to = next.to || from.people?.find((item) => item.id === next.personId)?.email
+        next.personId = ""
+        delete next.audienceId
+      } else next.audienceId = ""
+      const target = (toDoc.data()?.flow as FlowState | undefined) ?? { website: to.website ?? "" }
+      const now = new Date().toISOString()
+      const video = next.videoId ? db.collection(AD_VIDEO_JOBS).doc(next.videoId) : null
+      const videoExists = video ? (await tx.get(video)).exists : false
+      const left = { ...from, [step]: (from[step] ?? []).filter((item) => item.id !== row.id), updatedAt: now }
+      tx.set(ref, { flow: withoutUndefined(left) }, { merge: true })
+      tx.set(destination.ref, { companyId, projectId: to.id, flow: withoutUndefined({ ...target, [step]: [...(target[step] ?? []), next], updatedAt: now }) }, { merge: true })
+      if (video && videoExists) tx.update(video, { flowPath: destination.ref.path })
+      if (next.shareId) tx.set(db.collection(SHARES_COLLECTION).doc(next.shareId), { path: destination.ref.path }, { merge: true })
+      return left
+    })
+    return moved ? json({ flow: moved }) : json({ error: "That doesn't exist any more." }, 404)
+  }
+
   if (body.action === "add") {
     const name = clip(body.name, 80)
     if (body.step === "competitors") {
@@ -291,11 +366,11 @@ export async function POST(request: Request) {
     } else if (body.step === "emails") {
       const subject = clip(body.subject, 120)
       const text = String(body.body ?? "").trim().slice(0, 4000)
-      if (!subject && !text) return json({ error: "Write the email first." }, 400)
-      flow.emails = [...(flow.emails ?? []), { id: newId(), personId: "", to: clip(body.to, 200) || undefined, subject, body: text }]
+      if (!subject && !text && !body.image) return json({ error: "Write the email first." }, 400)
+      flow.emails = [...(flow.emails ?? []), { id: newId(), personId: "", to: clip(body.to, 200) || undefined, subject, body: text, ...emailExtras(body) }]
     } else if (body.step === "ads") {
       const ad = adFields(body, flow)
-      if (!ad.headline && !ad.text) return json({ error: "Write the ad first." }, 400)
+      if (!ad.headline && !ad.text && !ad.image) return json({ error: "Write the ad first." }, 400)
       flow.ads = [...(flow.ads ?? []), { id: newId(), jobTitles: [], ...ad }]
     } else {
       return json({ error: "That can't be added." }, 400)
@@ -367,6 +442,8 @@ export async function POST(request: Request) {
     const post = flow.social?.posts.find((item) => item.id === body.id)
     if (!post) return json({ error: "That post doesn't exist." }, 404)
     post.text = String(body.text ?? post.text).trim().slice(0, 3000)
+    if (body.title !== undefined) post.title = clip(body.title, 200)
+    Object.assign(post, imageField(body.image))
     if (body.scheduledAt !== undefined) {
       const scheduledAt = String(body.scheduledAt).trim().slice(0, 40)
       // Moving a post back to drafts clears its slot.
@@ -399,14 +476,16 @@ export async function POST(request: Request) {
     email.body = String(body.body ?? email.body).trim().slice(0, 4000)
     if (body.to !== undefined) email.to = String(body.to).trim().slice(0, 200) || undefined
     if (typeof body.sent === "boolean") email.sent = body.sent
-    await ref.set({ flow: { ...flow, updatedAt: new Date().toISOString() } }, { merge: true })
+    if (body.personId === "") email.personId = ""
+    Object.assign(email, emailExtras(body))
+    await ref.set({ flow: withoutUndefined({ ...flow, updatedAt: new Date().toISOString() }) }, { merge: true })
     return json({ flow })
   }
 
   // image: set (or clear, with an empty url) the uploaded image on a post or an ad.
   if (body.action === "image") {
     const url = String(body.url || "").trim()
-    if (url && !/^https:\/\/firebasestorage\.googleapis\.com\//.test(url)) return json({ error: "Upload the file first." }, 400)
+    if (url && !UPLOADED.test(url)) return json({ error: "Upload the file first." }, 400)
     const rows: { id: string; image?: string }[] | undefined = body.step === "social" ? flow.social?.posts : body.step === "ads" ? flow.ads : undefined
     const row = rows?.find((item) => item.id === body.id)
     if (!row) return json({ error: "That post or ad doesn't exist." }, 404)
@@ -698,7 +777,7 @@ export async function POST(request: Request) {
     if (step === "research" && !caller.website && flow.website) {
       await db.collection("organizations").doc(companyId).set({ website: flow.website }, { merge: true })
     }
-    if (step === "social") await copySocialPosts(db, ref, companyId, next, []).catch((error) => console.error("Copying social posts failed", error))
+    if (step === "social") await copySocialPosts(db, ref, companyId, next, [], project?.id).catch((error) => console.error("Copying social posts failed", error))
     void recordPlatformUsage("marketingFlowSteps").catch(() => undefined)
     return json({ flow: next })
   } catch (error) {

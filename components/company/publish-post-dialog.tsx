@@ -56,7 +56,7 @@ export function PublishPostDialog({ post, companyId, open, onOpenChange }: { pos
   const requested = post?.request
   useEffect(() => {
     if (!open) return
-    setSelected(requested?.accountIds ?? [])
+    setSelected(requested?.accountIds ?? post?.plannedAccountIds ?? [])
     const asked = requested?.scheduledAt
       ? new Date(requested.scheduledAt)
       : post?.plannedPublishAt

@@ -9,11 +9,13 @@ import { cn } from "@/lib/utils"
  * Menu drawer: slides up from the bottom on phones with a grab handle,
  * and shows as a centered panel on larger screens.
  */
-export function BottomSheet({ open, onOpenChange, title, description, children, className }: {
+export function BottomSheet({ open, onOpenChange, title, description, leading, children, className }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   title: ReactNode
   description?: ReactNode
+  /** Shown before the title, like the item's picture. */
+  leading?: ReactNode
   children: ReactNode
   className?: string
 }) {
@@ -32,7 +34,8 @@ export function BottomSheet({ open, onOpenChange, title, description, children, 
         >
           <div aria-hidden className="mx-auto mb-4 h-1.5 w-10 shrink-0 rounded-full bg-muted-foreground/25 sm:hidden" />
           <div className="flex items-start justify-between gap-3 px-1">
-            <div className="min-w-0">
+            {leading}
+            <div className="min-w-0 flex-1">
               <DialogPrimitive.Title className="truncate text-xl text-foreground">{title}</DialogPrimitive.Title>
               {description ? <DialogPrimitive.Description className="mt-0.5 text-sm! text-muted-foreground">{description}</DialogPrimitive.Description> : <DialogPrimitive.Description className="sr-only">{title}</DialogPrimitive.Description>}
             </div>

@@ -1,30 +1,25 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
-import { ChevronLeft, ImageIcon, ImagePlus, Loader2, X } from "lucide-react"
+import { useContext, useEffect, useMemo, useState } from "react"
+import { ChevronLeft, ImageIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage, useSectionCount } from "@/components/company/company-page-context"
-import { formatWhen, PlatformPreviews, PublishPostDialog } from "@/components/company/publish-post-dialog"
+import { formatWhen, PublishPostDialog } from "@/components/company/publish-post-dialog"
+import { FlowProjectContext } from "@/components/company/sections/marketing-flow"
+import { useOpenItem } from "@/components/company/use-open-item"
 import { postLabel, postMediaType } from "@/components/dashboard/campaign-creatives"
 import { CollectionView } from "@/components/dashboard/collection-view"
 import { PostCard as QueuePostCard } from "@/components/dashboard/post-card"
-import { SocialPostDialog } from "@/components/social/social-post-editor"
 import { thumbnailIcon } from "@/components/dashboard/grid-card"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
 import { VideoThumbnail } from "@/components/ui/video-thumbnail"
 import { useIsMobile } from "@/hooks/use-mobile"
-import { addCampaignCreative, creativeStatus, deleteCampaignCreative, READY_FOR_REVIEW, updateCampaignCreative, watchCompanyCampaignCreatives, type CampaignCreative } from "@/lib/campaign-creatives"
-import { uploadFileToStorage } from "@/lib/documents"
-import { mediaKindForFile } from "@/lib/media"
-import { platformLabel, PUBLISH_LABELS, type SocialAccount, type SocialAccountsInfo } from "@/lib/social"
+import { addCampaignCreative, creativeStatus, READY_FOR_REVIEW, updateCampaignCreative, watchCompanyCampaignCreatives, type CampaignCreative } from "@/lib/campaign-creatives"
+import { PUBLISH_LABELS } from "@/lib/social"
 import { useSocialAccounts } from "@/lib/social-client"
 import { tsToMillis } from "@/lib/timestamps"
 import { cn } from "@/lib/utils"
@@ -33,10 +28,6 @@ type AccountNumbers = { id: string; followers?: number | null; posts?: number | 
 type PostNumbers = { creativeId: string; likes: number; comments: number; shares: number; saves: number }
 
 const compact = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 })
-
-// Same limits as campaign posts and the storage rules.
-const MAX_IMAGE_BYTES = 12 * 1024 * 1024
-const MAX_VIDEO_BYTES = 20 * 1024 * 1024
 
 /** A post belongs on the Social page once it is headed for, or on, social accounts. */
 function isSocialPost(post: CampaignCreative) {
@@ -150,11 +141,11 @@ export function PillFilter<T extends string>({ options, value, onChange }: { opt
 export function SocialOverview() {
   const { company } = useCompanyPage()
   const { user, appUser } = useAuth()
-  const { info, reload, request } = useSocialAccounts(company.id)
+  const { info, request } = useSocialAccounts(company.id)
   const [numbers, setNumbers] = useState<{ accounts: AccountNumbers[]; posts: PostNumbers[] }>({ accounts: [], posts: [] })
   const [posts, setPosts] = useState<CampaignCreative[]>([])
-  const [writing, setWriting] = useState(false)
-  const [openId, setOpenId] = useState<string | null>(null)
+  const openItem = useOpenItem()
+  const projectId = useContext(FlowProjectContext)?.id
   const [publishingId, setPublishingId] = useState<string | null>(null)
   const [loaded, setLoaded] = useState(false)
   // The post opened from the grid: the feed starts there, with the other posts below.
@@ -185,8 +176,8 @@ export function SocialOverview() {
   }, [accountKey, company.id, request])
 
   const allPosts = useMemo(
-    () => posts.filter((post) => isSocialPost(post) || isCampaignContent(post)).sort((a, b) => postTime(b) - postTime(a)),
-    [posts],
+    () => posts.filter((post) => (isSocialPost(post) || isCampaignContent(post)) && (!projectId || !post.marketingProjectId || post.marketingProjectId === projectId)).sort((a, b) => postTime(b) - postTime(a)),
+    [posts, projectId],
   )
   useSectionCount(loaded ? allPosts.length : null)
   const postNumbers = new Map(numbers.posts.map((item) => [item.creativeId, item]))
@@ -194,7 +185,7 @@ export function SocialOverview() {
   const canEdit = info?.role === "manager"
   const canReview = info?.role === "client"
 
-  const openPost = (post: CampaignCreative) => ({ onClick: () => setOpenId(post.id) })
+  const openPost = (post: CampaignCreative) => ({ onClick: () => openItem?.("social", post.id) })
   const statsLine = (post: CampaignCreative) => {
     const stats = postNumbers.get(post.id)
     return stats ? `${compact.format(stats.likes)} likes · ${compact.format(stats.comments)} comments · ${compact.format(stats.shares)} shares` : undefined
@@ -206,6 +197,7 @@ export function SocialOverview() {
       await addCampaignCreative(
         { companyId: post.companyId, projectId: post.projectId },
         {
+          marketingProjectId: post.marketingProjectId,
           title: post.title || "Post",
           url: "",
           type: "text",
@@ -233,10 +225,10 @@ export function SocialOverview() {
 
   async function removePost(id: string) {
     try {
-      await deleteCampaignCreative(id)
+      await request("posts", { method: "DELETE", body: { companyId: company.id, creativeId: id, remove: true } })
     } catch (error) {
       console.error("Error deleting post:", error)
-      toast.error("Couldn't delete that post.")
+      toast.error(error instanceof Error ? error.message : "Couldn't delete that post.")
     }
   }
 
@@ -246,7 +238,7 @@ export function SocialOverview() {
     return {
       noun: "post",
       name: postLabel(post),
-      onOpen: () => setOpenId(post.id),
+      onOpen: () => openItem?.("social", post.id),
       onDuplicate: canEdit ? () => duplicatePost(post) : undefined,
       extra: (canEdit || canReview) ? (
         <>
@@ -268,11 +260,8 @@ export function SocialOverview() {
 
   const feedStart = feedFromId ? allPosts.find((post) => post.id === feedFromId) : undefined
   const feed = feedStart ? [feedStart, ...allPosts.filter((post) => post.id !== feedStart.id)] : []
-  const editingPost = openId ? allPosts.find((post) => post.id === openId) : undefined
-  // The same editor the marketing steps use, so a post is edited the same way everywhere.
   const viewers = (
     <>
-      <EditSocialPostDialog editingPost={editingPost} onClose={() => setOpenId(null)} />
       <PublishPostDialog post={allPosts.find((post) => post.id === publishingId) ?? null} companyId={company.id} open={publishingId !== null} onOpenChange={(open) => { if (!open) setPublishingId(null) }} />
     </>
   )
@@ -288,7 +277,7 @@ export function SocialOverview() {
         </div>
         <div className="space-y-10">
           {feed.map((post) => (
-            <PostCard key={post.id} post={post} name={profileName} when={formatWhen(new Date(postTime(post)).toISOString())} onOpen={() => setOpenId(post.id)} />
+            <PostCard key={post.id} post={post} name={profileName} when={formatWhen(new Date(postTime(post)).toISOString())} onOpen={() => openItem?.("social", post.id)} />
           ))}
         </div>
         {viewers}
@@ -324,7 +313,7 @@ export function SocialOverview() {
           gridClassName="w-full grid-cols-3 gap-0.5 sm:grid-cols-4 sm:gap-1 lg:grid-cols-6"
           gridItem={(post) => <PostTile post={post} onOpen={() => openFeed(post.id)} />}
           loading={!loaded}
-          createAction={{ label: "New post", onClick: () => setWriting(true) }}
+          createAction={{ label: "New post", onClick: () => openItem?.("social", "new") }}
           empty={{ icon: ImageIcon, title: allPosts.length ? "No posts here" : "No posts yet" }}
           card={(post) => ({
             title: postLabel(post),
@@ -341,7 +330,7 @@ export function SocialOverview() {
                 openOnClick
                 actionLabel={post.publish && post.publish.state !== "failed" && post.publish.state !== "cancelled" ? "View post" : "Schedule"}
                 onAction={() => setPublishingId(post.id)}
-                onEdit={() => setOpenId(post.id)}
+                onEdit={() => openItem?.("social", post.id)}
                 onDuplicate={canEdit ? () => duplicatePost(post) : undefined}
                 onDelete={canEdit ? () => removePost(post.id) : undefined}
                 menu={canReview && creativeStatus(post) !== "Approved" ? <DropdownMenuItem onSelect={() => void updatePostStatus(post.id, "Approved")}>Approve</DropdownMenuItem> : undefined}
@@ -360,203 +349,7 @@ export function SocialOverview() {
         )}
       </section>
 
-      <NewPostDialog open={writing} onOpenChange={setWriting} info={info} accounts={accounts} onSent={reload} />
       {viewers}
     </div>
-  )
-}
-
-/** "2026-10-18T14:30" for a datetime-local input, in the viewer's own time. */
-function localInputValue(date: Date) {
-  const pad = (value: number) => String(value).padStart(2, "0")
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
-}
-
-/**
- * Write a post: words, a picture or video, the accounts and when. It goes out
- * as set when the writer may post; otherwise it goes to the company admin to approve.
- */
-function NewPostDialog({ open, onOpenChange, info, accounts, onSent }: { open: boolean; onOpenChange: (open: boolean) => void; info: SocialAccountsInfo | null; accounts: SocialAccount[]; onSent: () => Promise<void> }) {
-  const { company } = useCompanyPage()
-  const { request } = useSocialAccounts(company.id, false)
-  const [body, setBody] = useState("")
-  const [media, setMedia] = useState<{ url: string; type: "image" | "video" } | null>(null)
-  const [uploading, setUploading] = useState(false)
-  const [selected, setSelected] = useState<string[]>([])
-  const [when, setWhen] = useState<"now" | "later">("later")
-  const [at, setAt] = useState("")
-  const [busy, setBusy] = useState(false)
-  const fileInput = useRef<HTMLInputElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    setBody("")
-    setMedia(null)
-    setSelected(accounts.length === 1 ? [accounts[0].id] : [])
-    setWhen("later")
-    setAt(localInputValue(new Date(Date.now() + 60 * 60 * 1000)))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open])
-
-  const sendsNow = Boolean(info?.configured && info.canPublish && accounts.length)
-  const chosen = accounts.filter((account) => selected.includes(account.id))
-
-  async function upload(file: File | undefined) {
-    if (!file) return
-    const kind = mediaKindForFile(file)
-    if (kind !== "image" && kind !== "video") return toast.error("Choose an image or video.")
-    if (file.size > (kind === "video" ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES)) return toast.error("That file is too big. Images up to 12 MB, videos up to 20 MB.")
-    setUploading(true)
-    try {
-      setMedia({ url: await uploadFileToStorage(file), type: kind })
-    } catch (error) {
-      console.error("Error uploading post media:", error)
-      toast.error("It didn't upload.")
-    } finally {
-      setUploading(false)
-    }
-  }
-
-  async function submit(event: FormEvent) {
-    event.preventDefault()
-    setBusy(true)
-    try {
-      const result = await request<{ queued?: boolean }>("posts", {
-        method: "POST",
-        body: {
-          companyId: company.id,
-          post: { body, mediaUrl: media?.url ?? "", mediaType: media?.type ?? "image" },
-          accountIds: selected,
-          scheduledAt: when === "later" && at ? new Date(at).toISOString() : undefined,
-        },
-      })
-      toast.success(result.queued ? "Sent to your company admin for approval." : when === "later" ? "Post scheduled." : "Posting now.")
-      onOpenChange(false)
-      await onSent()
-    } catch (caught) {
-      toast.error(caught instanceof Error ? caught.message : "Couldn't send the post.")
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>New post</DialogTitle>
-          <DialogDescription className="sr-only">Write a post</DialogDescription>
-        </DialogHeader>
-        <form onSubmit={submit} className="space-y-5">
-          <div className="space-y-2">
-            <Label htmlFor="new-social-post">Post</Label>
-            <Textarea id="new-social-post" value={body} onChange={(event) => setBody(event.target.value)} rows={5} placeholder="What do you want to say?" />
-          </div>
-
-          <div>
-            {media ? (
-              <div className="relative inline-block">
-                <div className="size-28 overflow-hidden rounded-lg bg-muted">
-                  {media.type === "video"
-                    ? <VideoThumbnail src={media.url} />
-                    // eslint-disable-next-line @next/next/no-img-element
-                    : <img src={media.url} alt="" className="size-full object-cover" />}
-                </div>
-                <button type="button" onClick={() => setMedia(null)} aria-label="Remove picture" className="absolute -right-2 -top-2 grid size-6 place-items-center rounded-full bg-foreground text-background">
-                  <X className="size-3.5" aria-hidden="true" />
-                </button>
-              </div>
-            ) : (
-              <Button type="button" variant="outline" size="sm" disabled={uploading} onClick={() => fileInput.current?.click()}>
-                {uploading ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <ImagePlus className="size-4" aria-hidden="true" />}
-                {uploading ? "Uploading" : "Add picture or video"}
-              </Button>
-            )}
-            <input ref={fileInput} type="file" accept="image/*,video/*" className="hidden" onChange={(event) => { void upload(event.target.files?.[0]); event.target.value = "" }} />
-          </div>
-
-          {accounts.length > 0 && (
-            <fieldset className="space-y-2">
-              <legend>Post to</legend>
-              {accounts.map((account) => (
-                <label key={account.id} className="flex cursor-pointer items-center gap-3 rounded-lg border border-border px-3 py-2.5">
-                  <input
-                    type="checkbox"
-                    checked={selected.includes(account.id)}
-                    onChange={(event) => { const checked = event.target.checked; setSelected((current) => checked ? [...current, account.id] : current.filter((id) => id !== account.id)) }}
-                    className="size-4"
-                  />
-                  <span className="min-w-0 flex-1 truncate">{account.name || account.username || platformLabel(account.platform)}</span>
-                  <span className="shrink-0 surface-caption text-muted-foreground">{platformLabel(account.platform)}</span>
-                </label>
-              ))}
-            </fieldset>
-          )}
-
-          <fieldset className="space-y-2">
-            <legend>When</legend>
-            <div className="flex flex-wrap items-center gap-3">
-              <label className="flex items-center gap-2"><input type="radio" name="new-post-when" checked={when === "later"} onChange={() => setWhen("later")} />Later</label>
-              <label className="flex items-center gap-2"><input type="radio" name="new-post-when" checked={when === "now"} onChange={() => setWhen("now")} />{sendsNow ? "Now" : "As soon as it's approved"}</label>
-              {when === "later" && (
-                <>
-                  <Label htmlFor="new-post-at" className="sr-only">Date and time</Label>
-                  <Input id="new-post-at" type="datetime-local" value={at} min={localInputValue(new Date())} onChange={(event) => setAt(event.target.value)} className="h-9 w-auto" required />
-                </>
-              )}
-            </div>
-          </fieldset>
-
-          {chosen.length > 0 && <PlatformPreviews post={{ body, mediaUrl: media?.url, mediaType: media?.type }} accounts={chosen} />}
-
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={busy || uploading || (!body.trim() && !media) || (sendsNow && !chosen.length)}>
-              {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-              {!sendsNow ? "Send for approval" : when === "later" ? "Schedule" : "Post now"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-
-export function EditSocialPostDialog({ editingPost, onClose }: { editingPost?: CampaignCreative; onClose: () => void }) {
-  const { company } = useCompanyPage()
-  const { user, appUser } = useAuth()
-  return (
-    <SocialPostDialog
-      open={Boolean(editingPost)}
-      onOpenChange={(open) => { if (!open) onClose() }}
-      title="Edit Post"
-      initial={{ text: editingPost?.body ?? "", image: editingPost?.mediaUrl }}
-      brand={{ name: appUser?.displayName || user?.displayName || company.name, logoUrl: appUser?.photoURL || user?.photoURL || company.logoUrl }}
-      scheduledAt={editingPost?.plannedPublishAt ?? ""}
-      onScheduledAtChange={(value) => {
-        if (!editingPost) return
-        void updateCampaignCreative(editingPost.id, { plannedPublishAt: value })
-      }}
-      footerStart={(
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="text-muted-foreground"
-          onClick={() => {
-            if (!editingPost) return
-            void updateCampaignCreative(editingPost.id, { plannedPublishAt: "" })
-            onClose()
-          }}
-        >
-          Move to Drafts
-        </Button>
-      )}
-      onSave={async (draft) => {
-        if (!editingPost) return
-        await updateCampaignCreative(editingPost.id, { body: draft.text, mediaUrl: draft.image ?? "" })
-      }}
-    />
   )
 }

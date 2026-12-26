@@ -3,18 +3,18 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
-import { Copy, MessageCircle, MoreVertical } from "lucide-react"
+import { Copy, Ellipsis, FileCheck, MessageCircle, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
 import { useOptionalAgent } from "@/components/agent/agent-context"
 import { useCompanyPage } from "@/components/company/company-page-context"
-import { PageActions } from "@/components/company/page-actions"
+import { ItemHeader, SheetRows } from "@/components/company/item-page"
 import { articleText, copyArticle, useArticles, type ArticleRequest } from "@/components/company/sections/use-articles"
-import { ItemActionsMenu, ItemActionsRows } from "@/components/dashboard/item-menu"
-import { useRecordTitle } from "@/components/dashboard/page-title-context"
+import { useItemActionDialogs } from "@/components/dashboard/item-menu"
+import { useHideHeader, useHideMobileFooter, useRecordTitle } from "@/components/dashboard/page-title-context"
 import { RichTextEditor } from "@/components/dashboard/rich-text-editor"
+import { BottomSheet, SheetAction } from "@/components/ui/bottom-sheet"
 import { Button } from "@/components/ui/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import type { Article } from "@/lib/marketing-flow"
 
 /** One article from the Library, on its own page. */
@@ -46,7 +46,11 @@ function ArticleEditor({ article, request }: { article: Article; request: Articl
   const [body, setBody] = useState(article.body)
   const [status, setStatus] = useState(article.status)
   const [note, setNote] = useState("")
+  const [menu, setMenu] = useState(false)
+  const dialogs = useItemActionDialogs()
   useRecordTitle(title || "Untitled article")
+  useHideHeader(true)
+  useHideMobileFooter(true)
 
   // Saves a moment after typing stops, and at once when leaving, so nothing has to be pressed.
   const latest = useRef({ title, body, status })
@@ -103,61 +107,38 @@ function ArticleEditor({ article, request }: { article: Article; request: Articl
   }
 
   return (
-    <div className="mx-auto mt-2 w-full min-w-0 max-w-3xl">
-      <PageActions>
-        <Button type="button" variant="outline" size="sm" onClick={() => setStatus(status === "Published" ? "Draft" : "Published")}>
-          {status === "Published" ? "Mark as draft" : "Mark as published"}
-        </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button type="button" variant="ghost" size="icon" className="size-8 max-md:hidden" aria-label="More"><MoreVertical className="size-4" aria-hidden="true" /></Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <ItemActionsMenu actions={{
-              noun: "article",
-              name: title || "Untitled article",
-              extra: (
-                <>
-                  {gaia && <DropdownMenuItem onSelect={() => void useInGaia()}>Use in Gaia</DropdownMenuItem>}
-                  <DropdownMenuItem onSelect={() => copyArticle(title, body)}>Copy</DropdownMenuItem>
-                </>
-              ),
-              onDelete: remove,
-            }} />
-          </DropdownMenuContent>
-        </DropdownMenu>
-        {/* Phones: the same options as rows of the ⋮ sheet. */}
-        <ItemActionsRows
-          actions={{ noun: "article", name: title || "Untitled article", onDelete: remove }}
-          extra={
-            <>
-              {gaia && <Button type="button" variant="ghost" className="md:hidden" onClick={() => void useInGaia()}><MessageCircle aria-hidden="true" />Use in Gaia</Button>}
-              <Button type="button" variant="ghost" className="md:hidden" onClick={() => copyArticle(title, body)}><Copy aria-hidden="true" />Copy</Button>
-            </>
-          }
-        />
-      </PageActions>
+    <div className="flex min-h-full min-w-0 flex-1 flex-col">
+      <ItemHeader label={[note === "Not saved" ? note : status, `${wordCount(body)} words`].join(" · ")} onBack={() => router.push(sectionHref("library"))}>
+        <Button type="button" variant="ghost" size="icon" className="size-10" aria-label="More" onClick={() => setMenu(true)}><Ellipsis className="size-5" aria-hidden="true" /></Button>
+      </ItemHeader>
       <RichTextEditor
         value={body}
         onChange={setBody}
-        documentLayout
+        toolbar="page"
         ariaLabel="Article"
-        placeholder="Write the article"
+        placeholder="Start writing"
         aboveContent={
-          <div className="px-5 pt-5 sm:px-8">
-            <p className="text-muted-foreground" aria-live="polite">{[status, `${wordCount(body)} words`, note].filter(Boolean).join(" · ")}</p>
+          <h1 className="pt-4 text-foreground">
             <textarea
               value={title}
               onChange={(event) => setTitle(event.target.value.replace(/\n/g, " "))}
-              placeholder="Title"
+              placeholder="Add a title"
               aria-label="Title"
               maxLength={200}
               rows={1}
-              className="mt-2 w-full resize-none bg-transparent text-foreground outline-none [field-sizing:content] placeholder:text-muted-foreground"
+              className="block w-full resize-none bg-transparent outline-none [field-sizing:content] placeholder:text-muted-foreground"
             />
-          </div>
+          </h1>
         }
       />
+      <BottomSheet open={menu} onOpenChange={setMenu} title="Article">
+        <SheetRows>
+          <SheetAction icon={<FileCheck aria-hidden="true" />} onClick={() => { setStatus(status === "Published" ? "Draft" : "Published"); setMenu(false) }}>{status === "Published" ? "Mark as draft" : "Mark as published"}</SheetAction>
+          {gaia && <SheetAction icon={<MessageCircle aria-hidden="true" />} onClick={() => { setMenu(false); void useInGaia() }}>Use in Gaia</SheetAction>}
+          <SheetAction icon={<Copy aria-hidden="true" />} onClick={() => { copyArticle(title, body); setMenu(false) }}>Copy</SheetAction>
+          {dialogs && <SheetAction icon={<Trash2 aria-hidden="true" />} destructive onClick={() => { setMenu(false); dialogs.remove({ noun: "article", name: title || "Untitled article", onDelete: remove }) }}>Delete</SheetAction>}
+        </SheetRows>
+      </BottomSheet>
     </div>
   )
 }

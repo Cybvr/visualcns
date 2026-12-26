@@ -67,11 +67,20 @@ export type Person = {
 }
 
 /** personId is empty on a draft written for an audience, before anyone is found; `to` is the address the company typed in. */
-export type Email = { id: string; personId: string; audienceId?: string; to?: string; subject: string; body: string; sent?: boolean }
+export type Email = {
+  id: string; personId: string; audienceId?: string; to?: string; subject: string; body: string; sent?: boolean
+  image?: string
+  /** The line inboxes show after the subject. */
+  previewText?: string
+  /** Goes to a saved email list instead of one person. */
+  listId?: string
+  /** Set while anyone with the link can open it: the id of its share page. */
+  shareId?: string
+}
 
 export type SocialPlan = { posts: { id: string; title: string; text: string; image?: string; scheduledAt?: string }[] }
 
-export type Ad = { id: string; audienceId: string; headline: string; text: string; cta: string; jobTitles: string[]; image?: string; videoId?: string; /** Ticked off by the company once the ad is live in its own ads account. */ launched?: boolean }
+export type Ad = { id: string; audienceId: string; headline: string; text: string; cta: string; jobTitles: string[]; image?: string; videoId?: string; /** Where its button goes. */ link?: string; /** Set while anyone with the link can open it. */ shareId?: string; /** Ticked off by the company once the ad is live in its own ads account. */ launched?: boolean }
 
 /**
  * An article draft. Each is its own record rather than part of the run, so running

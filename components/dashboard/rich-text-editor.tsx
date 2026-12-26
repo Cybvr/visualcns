@@ -209,7 +209,8 @@ export function RichTextEditor({
   flat?: boolean
   borderless?: boolean
   /** Where the formatting buttons sit, or "hidden" for none. */
-  toolbar?: "top" | "bottom" | "hidden"
+  /** "page" is for a page of its own: the words sit straight on it, with the buttons along the bottom of the screen. */
+  toolbar?: "top" | "bottom" | "hidden" | "page"
   /** No minimum height: the text area is as tall as its content (one block of a template). */
   fitContent?: boolean
   /** Put the caret at the end once the editor is ready. */
@@ -321,7 +322,7 @@ export function RichTextEditor({
         return insertImageFiles(Array.from(event.dataTransfer.files), at)
       },
       attributes: {
-        class: documentLayout ? cn(
+        class: documentLayout || toolbar === "page" ? cn(
           "doc-editor-content min-h-[50vh] break-words px-5 pb-8 pt-2 text-foreground/80 outline-none cursor-text sm:px-8",
           "[&_h1]:mb-3 [&_h1]:mt-6 [&_h2]:mb-2 [&_h2]:mt-8 [&_h3]:mb-1 [&_h3]:mt-6 [&_p]:my-3 [&_ul]:my-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-1 [&_strong]:text-foreground [&_blockquote]:my-4 [&_blockquote]:border-l-2 [&_blockquote]:border-border [&_blockquote]:pl-4 [&_blockquote]:italic",
           "[&_ul[data-type=taskList]]:list-none [&_ul[data-type=taskList]]:pl-0 [&_ul[data-type=taskList]_li]:flex [&_ul[data-type=taskList]_li]:items-start [&_ul[data-type=taskList]_li]:gap-2 [&_ul[data-type=taskList]_li>label]:flex [&_ul[data-type=taskList]_li>label]:h-[1lh] [&_ul[data-type=taskList]_li>label]:items-center [&_ul[data-type=taskList]_li>label]:shrink-0 [&_ul[data-type=taskList]_li>div]:min-w-0 [&_ul[data-type=taskList]_li>div]:flex-1 [&_ul[data-type=taskList]_li[data-checked=true]>div]:text-muted-foreground [&_ul[data-type=taskList]_li[data-checked=true]>div]:line-through [&_ul[data-type=taskList]_li>div>p]:my-0 [&_input[type=checkbox]]:size-4 [&_input[type=checkbox]]:cursor-pointer [&_input[type=checkbox]]:accent-primary [&_a]:break-all [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-2 [&_img]:max-w-full [&_table]:my-4 [&_table]:w-full [&_table]:table-fixed [&_table]:border-collapse [&_td]:border [&_td]:border-border [&_td]:p-2 [&_td]:align-top [&_th]:border [&_th]:border-border [&_th]:bg-muted [&_th]:p-2 [&_th]:text-left [&_.selectedCell]:bg-muted/60 [&_.ProseMirror-selectednode]:outline [&_.ProseMirror-selectednode]:outline-2 [&_.ProseMirror-selectednode]:outline-ring",
@@ -486,6 +487,38 @@ export function RichTextEditor({
       </DialogContent>
     </Dialog>
   )
+
+  if (toolbar === "page") {
+    const [bold, italic, strike] = BUTTONS[0]
+    const [heading, subheading] = BUTTONS[1]
+    const [bullets, checklist, ...blocks] = BUTTONS[2]
+    const [undo, redo] = BUTTONS[4]
+    return (
+      <div className={cn("flex min-w-0 flex-1 flex-col", className)}>
+        <div className="mx-auto w-full max-w-3xl flex-1 px-4 pb-8 sm:px-6 [&_.ProseMirror]:px-0 [&_.ProseMirror]:text-foreground">
+          {aboveContent}
+          <div className="relative">
+            {placeholder && currentEditor.isEmpty && <p aria-hidden="true" className="pointer-events-none absolute left-0 top-5">{placeholder}</p>}
+            <EditorContent editor={editor} />
+          </div>
+        </div>
+        <div className="sticky bottom-0 z-30 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]">
+          <div className="mx-auto flex w-full max-w-3xl items-center justify-between px-3 py-3 text-foreground sm:px-6 [&_button]:text-foreground">
+            {[bold, italic, strike].map(renderToolbarButton)}
+            {renderLinkButton()}
+            {[{ ...heading, icon: Heading }, bullets, checklist, undo, redo].map(renderToolbarButton)}
+            {/* Phones keep to the row above; there is room for the rest here. */}
+            <span className="contents max-sm:hidden">
+              {[subheading, ...blocks, ...BUTTONS[3]].map(renderToolbarButton)}
+              <button type="button" onClick={() => setImageDialogOpen(true)} aria-label={imageSelected ? "Replace image" : "Insert image"} className="inline-flex size-8 shrink-0 items-center justify-center rounded-md outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"><ImagePlus className="size-4" aria-hidden="true" /></button>
+            </span>
+          </div>
+        </div>
+        <ImagePickerDialog open={imageDialogOpen} onOpenChange={setImageDialogOpen} onSelect={handleImageSelected} />
+        {linkDialog}
+      </div>
+    )
+  }
 
   if (documentLayout) {
     const groups = [BUTTONS[0], [BUTTONS[1][0], ...BUTTONS[2].slice(0, 2)], BUTTONS[4]]

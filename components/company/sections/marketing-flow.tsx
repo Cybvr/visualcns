@@ -12,10 +12,7 @@ import { CompanyPageContext, useSectionCount } from "@/components/company/compan
 import { SocialIcon } from "@/components/company/social-icon"
 import { GaiaMark } from "@/components/agent/ngai-mark"
 import { CollectionView, type CollectionColumn } from "@/components/dashboard/collection-view"
-import { EmailDraftDialog } from "@/components/dashboard/email/email-draft-dialog"
-import { QuickEmailComposer } from "@/components/dashboard/email/quick-email-composer"
 import { SocialDraftCard } from "@/components/social/social-draft-card"
-import { SocialPostDialog } from "@/components/social/social-post-editor"
 import { Button } from "@/components/ui/button"
 import { CREDIT_COSTS } from "@/lib/plans"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -26,6 +23,8 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { useArticles } from "@/components/company/sections/use-articles"
 import { FLOW_STEPS, hostOf, type Ad, type AdVideo, type Audience, type Customer, type Email, type FlowState, type FlowStep, type Person } from "@/lib/marketing-flow"
+import { SendEmailComposer } from "@/components/company/sections/send-email-composer"
+import { useOpenItem } from "@/components/company/use-open-item"
 import { cn } from "@/lib/utils"
 
 /*
@@ -60,7 +59,7 @@ function useFlowApi(companyId: string) {
   }, [companyId, projectId])
 }
 
-function AdMediaTools({ ad, act, selected, select, dirty, drawing, setDrawing }: {
+export function AdMediaTools({ ad, act, selected, select, dirty, drawing, setDrawing }: {
   ad: Ad; act: Act; selected?: string; select: (url: string) => void; dirty: boolean
   drawing: boolean; setDrawing: (busy: boolean) => void
 }) {
@@ -222,8 +221,23 @@ export const NOTHING_FOUND: Partial<Record<FlowStep, string>> = { customers: "No
 const flows = new Map<string, FlowState>()
 const listeners = new Set<() => void>()
 const loading = new Map<string, Promise<void>>()
+/** The first project and the company share one run, so a change to either shows in both. */
+function twinOf(key: string) {
+  const [companyId, projectId] = key.split(":")
+  return !projectId ? `${companyId}:${firstProjectId(companyId)}` : projectId === firstProjectId(companyId) ? companyId : null
+}
+const firstProjectId = (companyId: string) => `first-${companyId}`
+/** Loads a project's run again the next time it is opened, after something was moved into it. */
+export function forgetFlow(companyId: string, projectId: string) {
+  const key = `${companyId}:${projectId}`
+  const twin = twinOf(key)
+  flows.delete(key)
+  if (twin) flows.delete(twin)
+}
 function setStored(companyId: string, flow: FlowState) {
   flows.set(companyId, flow)
+  const twin = twinOf(companyId)
+  if (twin && flows.has(twin)) flows.set(twin, flow)
   listeners.forEach((listener) => listener())
 }
 function subscribe(listener: () => void) {
@@ -788,13 +802,6 @@ function PersonEmail({ person, act }: { person: Person; act: Act }) {
   return <FindEmailsButton act={act} ids={[person.id]} label="Find email" />
 }
 
-export const adFields = (flow: FlowState): Field[] => [
-  { name: "text", placeholder: "Ad text", multiline: true, required: true },
-  { name: "headline", placeholder: "Headline" },
-  { name: "cta", placeholder: "Button text" },
-  ...((flow.audiences ?? []).length ? [{ name: "audienceId", placeholder: "No audience", options: flow.audiences!.map((item) => ({ value: item.id, label: item.name })) }] : []),
-]
-
 function EmailsStep({ flow, act }: { flow: FlowState; act: Act }) {
   const emails = flow.emails!
   if (!emails.length) return <Card><p className="text-muted-foreground">No emails yet.</p></Card>
@@ -807,7 +814,7 @@ function EmailsStep({ flow, act }: { flow: FlowState; act: Act }) {
 
 export function EmailCard({ email, person, act }: { email: NonNullable<FlowState["emails"]>[number]; person?: NonNullable<FlowState["people"]>[number]; act: Act }) {
   const company = useContext(CompanyPageContext)?.company
-  const [editing, setEditing] = useState(false)
+  const openItem = useOpenItem()
   const [sending, setSending] = useState(false)
   const address = person?.email || email.to
   const recipient = person ? [person.name, person.email].filter(Boolean).join(" · ") : email.to
@@ -824,14 +831,14 @@ export function EmailCard({ email, person, act }: { email: NonNullable<FlowState
         {recipient ? (
           <p className="mt-3 truncate text-muted-foreground">{recipient}</p>
         ) : (
-          <button type="button" onClick={() => setEditing(true)} className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-dashed border-border px-3.5 py-1.5 text-primary hover:bg-muted">
+          <button type="button" onClick={() => openItem?.("outreach", email.id)} className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-dashed border-border px-3.5 py-1.5 text-primary hover:bg-muted">
             <Plus className="size-4" aria-hidden="true" /> Add recipient
           </button>
         )}
         <p className="mt-3 line-clamp-3 whitespace-pre-line text-muted-foreground">{email.body}</p>
       </div>
       <div className="flex items-center gap-1 border-t border-border px-3 py-3">
-        <button type="button" className={iconButton} aria-label="Edit" title="Edit" onClick={() => setEditing(true)}><Pencil className="size-5" aria-hidden="true" /></button>
+        <button type="button" className={iconButton} aria-label="Edit" title="Edit" onClick={() => openItem?.("outreach", email.id)}><Pencil className="size-5" aria-hidden="true" /></button>
         <button type="button" className={iconButton} aria-label="Copy" title="Copy" onClick={() => copy(`${email.subject}\n\n${email.body}`)}><Copy className="size-5" aria-hidden="true" /></button>
         <button type="button" className={iconButton} aria-label="Delete" title="Delete" onClick={() => void act({ action: "remove", step: "emails", id: email.id })}><Trash2 className="size-5" aria-hidden="true" /></button>
         {company ? (
@@ -844,28 +851,7 @@ export function EmailCard({ email, person, act }: { email: NonNullable<FlowState
           </Button>
         )}
       </div>
-      <EmailDraftDialog
-        open={editing}
-        onOpenChange={setEditing}
-        title="Edit email"
-        person={person}
-        initial={{ to: email.to ?? "", subject: email.subject, body: email.body }}
-        submitLabel="Save"
-        onSubmit={(values) => act({ action: "email", id: email.id, ...values })}
-      />
-      {company && sending && (
-        <QuickEmailComposer
-          open
-          onOpenChange={setSending}
-          email={address || ""}
-          name={person?.name}
-          companyName={person?.company}
-          initialSubject={email.subject}
-          initialBody={email.body}
-          companyScope={{ id: company.id, name: company.name, logoUrl: company.logoUrl, website: company.website, address: company.address, phone: company.phone }}
-          onSent={() => { if (!email.sent) void act({ action: "email", id: email.id, sent: true }) }}
-        />
-      )}
+      {sending && <SendEmailComposer email={email} person={person} act={act} onClose={() => setSending(false)} />}
     </Card>
   )
 }
@@ -880,19 +866,10 @@ function DraftsListHeader({ label, items }: { label: string; items: { image?: st
   )
 }
 
-/** The business as a draft's preview shows it: its name, with the site's favicon for the avatar. */
-export function brandOf(flow: FlowState) {
-  const host = hostOf(flow.research?.website || flow.website || "")
-  return {
-    name: flow.research?.name || host || "Your business",
-    logoUrl: host ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64` : undefined,
-  }
-}
-
 function SocialStep({ flow, act }: { flow: FlowState; act: Act }) {
   const people = flow.people ?? []
   const posts = flow.social!.posts
-  const [editing, setEditing] = useState<(typeof posts)[number] | null>(null)
+  const openItem = useOpenItem()
 
   return (
     <div className="space-y-8">
@@ -924,14 +901,14 @@ function SocialStep({ flow, act }: { flow: FlowState; act: Act }) {
               title={post.title}
               image={post.image}
               act={act}
-              onEdit={() => setEditing(post)}
+              onEdit={() => openItem?.("social", post.id)}
               headerAction={(
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0 rounded-full" aria-label="Post options"><MoreHorizontal className="size-4" aria-hidden="true" /></Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    <DropdownMenuItem onSelect={() => setEditing(post)}>Edit</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => openItem?.("social", post.id)}>Edit</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               )}
@@ -940,35 +917,6 @@ function SocialStep({ flow, act }: { flow: FlowState; act: Act }) {
         </ul>
       </div>
 
-      <SocialPostDialog
-        open={editing !== null}
-        onOpenChange={(open) => { if (!open) setEditing(null) }}
-        title="Edit Post"
-        initial={{ text: editing?.text ?? "", image: editing?.image }}
-        brand={brandOf(flow)}
-        scheduledAt={editing?.scheduledAt ?? ""}
-        onScheduledAtChange={(value) => { if (editing) void act({ action: "social", id: editing.id, scheduledAt: value }) }}
-        footerStart={(
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="text-muted-foreground"
-            onClick={() => {
-              if (!editing) return
-              void act({ action: "social", id: editing.id, scheduledAt: "" })
-              setEditing(null)
-            }}
-          >
-            Move to Drafts
-          </Button>
-        )}
-        onSave={async (draft) => {
-          if (!editing) return
-          await act({ action: "social", id: editing.id, text: draft.text })
-          if ((draft.image ?? "") !== (editing.image ?? "")) await act({ action: "image", step: "social", id: editing.id, url: draft.image ?? "" })
-        }}
-      />
     </div>
   )
 }
@@ -1074,30 +1022,8 @@ function AdOptionsMenu({
   )
 }
 
-export function EditAdDialog({ ad, flow, act, open, onOpenChange }: { ad: Ad; flow: FlowState; act: Act; open: boolean; onOpenChange: (open: boolean) => void }) {
-  const company = useContext(CompanyPageContext)?.company
-  return (
-    <SocialPostDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title="Edit Ad"
-      mediaTools={company ? (selected, select, dirty, drawing, setDrawing) => (
-        <AdMediaTools key={JSON.stringify([company.id, ad.id, ad.videoId])} ad={ad} act={act} selected={selected} select={select} dirty={dirty} drawing={drawing} setDrawing={setDrawing} />
-      ) : undefined}
-      kind="ad"
-      initial={{ text: ad.text, headline: ad.headline, cta: ad.cta, audienceId: ad.audienceId, image: ad.image }}
-      brand={brandOf(flow)}
-      audiences={(flow.audiences ?? []).map((audience) => ({ id: audience.id, name: audience.name }))}
-      onSave={async (draft) => {
-        await act({ action: "ad", id: ad.id, text: draft.text, headline: draft.headline ?? "", cta: draft.cta ?? "", audienceId: draft.audienceId ?? "" })
-        if ((draft.image ?? "") !== (ad.image ?? "")) await act({ action: "image", step: "ads", id: ad.id, url: draft.image ?? "" })
-      }}
-    />
-  )
-}
-
 function AdRow({ ad, flow, act }: { ad: Ad; flow: FlowState; act: Act }) {
-  const [editing, setEditing] = useState(false)
+  const openItem = useOpenItem()
   const audience = flow.audiences?.find((item) => item.id === ad.audienceId)
   const companies = (flow.customers ?? []).filter((item) => ad.audienceId && item.audienceId === ad.audienceId)
   return (
@@ -1108,14 +1034,14 @@ function AdRow({ ad, flow, act }: { ad: Ad; flow: FlowState; act: Act }) {
         title={ad.headline || "Untitled ad"}
         image={ad.image}
         act={act}
-        onEdit={() => setEditing(true)}
+        onEdit={() => openItem?.("ads", ad.id)}
         headerAction={(
           <AdOptionsMenu
             ad={ad}
             audience={audience}
             companies={companies}
             act={act}
-            onEdit={() => setEditing(true)}
+            onEdit={() => openItem?.("ads", ad.id)}
             onRemoveImage={() => void act({ action: "image", step: "ads", id: ad.id, url: "" })}
           />
         )}
@@ -1127,13 +1053,12 @@ function AdRow({ ad, flow, act }: { ad: Ad; flow: FlowState; act: Act }) {
           </div>
         ) : undefined}
       />
-      <EditAdDialog ad={ad} flow={flow} act={act} open={editing} onOpenChange={setEditing} />
     </>
   )
 }
 
 export function AdCard({ ad, flow, act }: { ad: NonNullable<FlowState["ads"]>[number]; flow: FlowState; act: Act }) {
-  const [editing, setEditing] = useState(false)
+  const openItem = useOpenItem()
   const name = flow.research?.name || hostOf(flow.website) || "Your business"
   const audience = flow.audiences?.find((item) => item.id === ad.audienceId)
   const companies = (flow.customers ?? []).filter((item) => ad.audienceId && item.audienceId === ad.audienceId)
@@ -1141,7 +1066,7 @@ export function AdCard({ ad, flow, act }: { ad: NonNullable<FlowState["ads"]>[nu
     <Card>
       <div className="flex items-center justify-between gap-3">
         <Label className="min-w-0 truncate">{audience?.name}</Label>
-        <AdOptionsMenu ad={ad} audience={audience} companies={companies} act={act} onEdit={() => setEditing(true)} />
+        <AdOptionsMenu ad={ad} audience={audience} companies={companies} act={act} onEdit={() => openItem?.("ads", ad.id)} />
       </div>
       <div className="mt-3 overflow-hidden rounded-lg border border-border">
         <div className="flex items-center gap-2 px-4 pt-3">
@@ -1153,7 +1078,7 @@ export function AdCard({ ad, flow, act }: { ad: NonNullable<FlowState["ads"]>[nu
         </div>
         <p className="whitespace-pre-line px-4 py-3">{ad.text}</p>
         {ad.image && (
-          <button type="button" className="block w-full" aria-label="Edit ad media" onClick={() => setEditing(true)}>
+          <button type="button" className="block w-full" aria-label="Edit ad media" onClick={() => openItem?.("ads", ad.id)}>
             {mediaKindForUrl(ad.image) === "video" ? (
               <video muted playsInline src={ad.image} className="aspect-square w-full object-cover" />
             ) : (
@@ -1167,7 +1092,6 @@ export function AdCard({ ad, flow, act }: { ad: NonNullable<FlowState["ads"]>[nu
           <span className="shrink-0 rounded-full border border-border px-3 py-1 surface-caption">{ad.cta}</span>
         </div>
       </div>
-      <EditAdDialog ad={ad} flow={flow} act={act} open={editing} onOpenChange={setEditing} />
     </Card>
   )
 }

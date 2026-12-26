@@ -5,10 +5,10 @@ import { Mail } from "lucide-react"
 
 import { CompanyPageContext, useSectionCount } from "@/components/company/company-page-context"
 import { EmailCard, FlowProjectContext, StepPage, copy, type Act } from "@/components/company/sections/marketing-flow"
+import { useOpenItem } from "@/components/company/use-open-item"
 import { EmailPostCard } from "@/components/company/sections/marketing-cards"
 import { CollectionView } from "@/components/dashboard/collection-view"
-import { EmailDraftDialog } from "@/components/dashboard/email/email-draft-dialog"
-import { QuickEmailComposer } from "@/components/dashboard/email/quick-email-composer"
+import { SendEmailComposer } from "@/components/company/sections/send-email-composer"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { Email, FlowState } from "@/lib/marketing-flow"
@@ -24,8 +24,8 @@ function OutreachList({ flow, act }: { flow: FlowState; act: Act }) {
   const company = useContext(CompanyPageContext)?.company
   const inProject = Boolean(useContext(FlowProjectContext))
   const [filter, setFilter] = useState<EmailFilter>("all")
-  const [adding, setAdding] = useState(false)
-  const [editing, setEditing] = useState<Email | null>(null)
+  const openItem = useOpenItem()
+  const open = (id: string) => openItem?.("outreach", id)
   const [sending, setSending] = useState<Email | null>(null)
   const all = flow.emails ?? []
   useSectionCount(all.length)
@@ -41,8 +41,6 @@ function OutreachList({ flow, act }: { flow: FlowState; act: Act }) {
     window.location.href = mailtoOf(email)
     if (!email.sent) void act({ action: "email", id: email.id, sent: true })
   }
-  const editingPerson = editing ? personOf(editing) : undefined
-  const sendingPerson = sending ? personOf(sending) : undefined
   return (
     <>
       {!inProject && (
@@ -68,7 +66,7 @@ function OutreachList({ flow, act }: { flow: FlowState; act: Act }) {
         ]}
         defaultSort="subject"
         defaultDirection="asc"
-        createAction={{ label: "New draft", onClick: () => setAdding(true) }}
+        createAction={{ label: "New draft", onClick: () => open("new") }}
         empty={{ icon: Mail, title: "No emails yet", description: "Write a draft to reach the people you found." }}
         gridItem={(email) => <EmailCard email={email} person={personOf(email)} act={act} />}
         gridClassName="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
@@ -76,17 +74,17 @@ function OutreachList({ flow, act }: { flow: FlowState; act: Act }) {
           title: email.subject || "No subject",
           icon: <Mail className="size-4 text-muted-foreground" aria-hidden="true" />,
           placeholder: <Mail className="size-8 text-muted-foreground/60" aria-hidden="true" />,
-          onClick: () => setEditing(email),
+          onClick: () => open(email.id),
           ariaLabel: `Edit ${email.subject || "email"}`,
         })}
         row={(email) => ({ subtitle: recipientOf(email) })}
         itemActions={(email) => ({
           noun: "email",
           name: email.subject || "No subject",
-          onOpen: () => setEditing(email),
+          onOpen: () => open(email.id),
           extra: (
             <>
-              <DropdownMenuItem onSelect={() => setEditing(email)}>Edit</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => open(email.id)}>Edit</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => copy(`${email.subject}\n\n${email.body}`)}>Copy</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => sendEmail(email)}>{company ? "Send email" : "Open in email"}</DropdownMenuItem>
             </>
@@ -96,29 +94,7 @@ function OutreachList({ flow, act }: { flow: FlowState; act: Act }) {
         })}
         listItem={(email) => <div className="mx-auto max-w-3xl pt-3"><EmailPostCard email={email} flow={flow} act={act} /></div>}
       />
-      <EmailDraftDialog open={adding} onOpenChange={setAdding} title="New draft" submitLabel="Add" onSubmit={(values) => act({ action: "add", step: "emails", ...values })} />
-      <EmailDraftDialog
-        open={editing !== null}
-        onOpenChange={(open) => { if (!open) setEditing(null) }}
-        title="Edit email"
-        person={editingPerson}
-        initial={editing ? { to: editing.to ?? "", subject: editing.subject, body: editing.body } : undefined}
-        submitLabel="Save"
-        onSubmit={(values) => act({ action: "email", id: editing!.id, ...values })}
-      />
-      {company && sending && (
-        <QuickEmailComposer
-          open
-          onOpenChange={(open) => { if (!open) setSending(null) }}
-          email={sendingPerson?.email || sending.to || ""}
-          name={sendingPerson?.name}
-          companyName={sendingPerson?.company}
-          initialSubject={sending.subject}
-          initialBody={sending.body}
-          companyScope={{ id: company.id, name: company.name, logoUrl: company.logoUrl, website: company.website, address: company.address, phone: company.phone }}
-          onSent={() => { if (!sending.sent) void act({ action: "email", id: sending.id, sent: true }) }}
-        />
-      )}
+      {sending && <SendEmailComposer email={sending} person={personOf(sending)} act={act} onClose={() => setSending(null)} />}
     </>
   )
 }

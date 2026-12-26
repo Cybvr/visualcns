@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server"
 import { FieldValue } from "firebase-admin/firestore"
 
 import { authorizeSocial, canPublish, companyAccountIds, listOf, socialApi, SocialApiError, socialApiKey, socialFailure, text } from "@/lib/server/social-api"
+import { createShare, removeShare } from "@/lib/server/marketing-shares"
+import { loadProject } from "@/lib/server/marketing-projects"
 import { publishStateFrom, type PostPublish } from "@/lib/social"
 
 export const runtime = "nodejs"
@@ -14,6 +16,8 @@ export const dynamic = "force-dynamic"
  *                                                              a new post; sent for approval when the writer can't post
  * - GET ?companyId=&creativeId=                               refresh its status from SocialAPI
  * - DELETE { companyId, creativeId }                           cancel a scheduled post
+ * - DELETE { companyId, creativeId, remove: true }             delete a post that isn't scheduled
+ * - PATCH { companyId, creativeId?, ... }                      save a post from its page; without an id, start one
  */
 
 function failure(error: unknown) {
@@ -154,12 +158,89 @@ export async function GET(request: NextRequest) {
   }
 }
 
+/** Saves what a post's own page edits. Only the fields sent change. */
+export async function PATCH(request: NextRequest) {
+  try {
+    const body = (await request.json().catch(() => ({}))) as Record<string, unknown>
+    const companyId = text(body.companyId).trim()
+    const { db, uid } = await authorizeSocial(request, companyId)
+    const existing = text(body.creativeId) ? await loadCreative(db, companyId, text(body.creativeId)) : null
+    const ref = existing?.ref ?? db.collection("campaignCreatives").doc()
+    const patch: Record<string, unknown> = {}
+
+    if (["title", "body", "mediaUrl"].some((key) => key in body)) {
+      const state = (existing?.creative.publish as PostPublish | undefined)?.state
+      if (state && ["scheduled", "publishing", "published", "partial"].includes(state)) {
+        return NextResponse.json({ error: state === "scheduled" ? "This post is scheduled. Cancel it first to change it." : "This post has already gone out." }, { status: 409 })
+      }
+    }
+    if ("title" in body) patch.title = text(body.title).trim().slice(0, 200)
+    if ("body" in body) patch.body = text(body.body).trim().slice(0, 10_000)
+    if ("mediaUrl" in body) {
+      const url = text(body.mediaUrl)
+      if (url && !/^https:\/\//.test(url)) return NextResponse.json({ error: "Upload the file first." }, { status: 400 })
+      patch.mediaUrl = url || FieldValue.delete()
+      patch.mediaType = !url ? FieldValue.delete() : body.mediaType === "video" ? "video" : "image"
+    }
+    if ("plannedPublishAt" in body) patch.plannedPublishAt = text(body.plannedPublishAt).slice(0, 40)
+    if ("plannedAccountIds" in body) {
+      const linked = new Set((await companyAccountIds(db, companyId)).map((account) => account.id))
+      patch.plannedAccountIds = Array.isArray(body.plannedAccountIds) ? body.plannedAccountIds.filter((id) => typeof id === "string" && linked.has(id)) : []
+    }
+    if (body.marketingProjectId) {
+      const project = await loadProject(db, companyId, text(body.marketingProjectId))
+      if (!project) return NextResponse.json({ error: "Project not found." }, { status: 404 })
+      patch.marketingProjectId = project.id
+    }
+    // For someone who can't post themselves: hand it to the company admin with the accounts and time picked.
+    if (body.askApproval === true && existing) {
+      const at = new Date(text(body.scheduledAt))
+      patch.request = {
+        accountIds: Array.isArray(existing.creative.plannedAccountIds) ? existing.creative.plannedAccountIds : [],
+        ...(Number.isNaN(at.getTime()) ? {} : { scheduledAt: at.toISOString() }),
+        by: uid,
+      }
+    }
+    if (typeof body.anyone === "boolean" && existing) {
+      const shareId = text(existing.creative.shareId)
+      if (body.anyone && !shareId) patch.shareId = await createShare(db, { companyId, kind: "post", path: ref.path, itemId: ref.id })
+      if (!body.anyone && shareId) {
+        await removeShare(db, shareId)
+        patch.shareId = FieldValue.delete()
+      }
+    }
+
+    if (existing) {
+      await ref.update({ ...patch, updatedAt: FieldValue.serverTimestamp() })
+    } else {
+      if (!patch.title && !patch.body && !text(body.mediaUrl)) return NextResponse.json({ error: "Write something or add a picture." }, { status: 400 })
+      const fields = Object.fromEntries(Object.entries(patch).filter(([, value]) => !(value instanceof FieldValue)))
+      await ref.set({
+        projectId: "", url: "", type: "text", kind: "content", postedBy: "Founder", status: "Draft",
+        ...fields, companyId,
+        createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
+      })
+    }
+    return NextResponse.json({ creativeId: ref.id })
+  } catch (error) {
+    return failure(error)
+  }
+}
+
 export async function DELETE(request: NextRequest) {
   try {
-    const body = (await request.json().catch(() => ({}))) as { companyId?: unknown; creativeId?: unknown }
+    const body = (await request.json().catch(() => ({}))) as { companyId?: unknown; creativeId?: unknown; remove?: unknown }
     const companyId = typeof body.companyId === "string" ? body.companyId.trim() : ""
     const creativeId = typeof body.creativeId === "string" ? body.creativeId.trim() : ""
     const { db, org, role } = await authorizeSocial(request, companyId)
+    if (body.remove === true) {
+      if (role !== "manager") return NextResponse.json({ error: "Only a company admin can delete posts." }, { status: 403 })
+      const { ref, creative } = await loadCreative(db, companyId, creativeId)
+      if ((creative.publish as PostPublish | undefined)?.state === "scheduled") return NextResponse.json({ error: "This post is scheduled. Cancel it first." }, { status: 409 })
+      if (creative.shareId) await removeShare(db, text(creative.shareId))
+      await ref.delete()
+      return NextResponse.json({ ok: true })
+    }
     if (!canPublish(role, org)) return NextResponse.json({ error: "Ask your company admin to cancel this post." }, { status: 403 })
     const { ref, creative } = await loadCreative(db, companyId, creativeId)
     const current = creative.publish as PostPublish | undefined

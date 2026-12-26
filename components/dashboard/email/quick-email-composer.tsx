@@ -68,6 +68,8 @@ export function QuickEmailComposer({
   initialSubject = "",
   initialBody,
   initialCc = "",
+  initialPreviewText = "",
+  initialListId = "",
   initialAttachments = [],
   initialMessageKind = "transactional",
   context,
@@ -92,6 +94,9 @@ export function QuickEmailComposer({
   initialSubject?: string
   initialBody?: string
   initialCc?: string
+  initialPreviewText?: string
+  /** A saved list to send to instead of an address. */
+  initialListId?: string
   /** Files supplied by the opening page, such as a generated invoice PDF. */
   initialAttachments?: File[]
   initialMessageKind?: EmailMessageKind
@@ -172,7 +177,7 @@ export function QuickEmailComposer({
     if (!open) return
     const start = draft
       ? { to: draft.to || "", cc: draft.cc || "", listId: draft.listId || "", subject: draft.subject || "", previewText: draft.previewText || "", body: draft.body || "" }
-      : { to: email, cc: initialCc, listId: "", subject: initialSubject, previewText: "", body: startingBody }
+      : { to: email, cc: initialCc, listId: initialListId, subject: initialSubject, previewText: initialPreviewText, body: startingBody }
     setTo(start.to)
     setCc(start.cc)
     setSelectedListId(start.listId)
