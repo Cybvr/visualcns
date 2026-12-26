@@ -37,8 +37,15 @@ export async function applyOrderCharge(db: Firestore, charge: Charge) {
   const order = (await ref.get()).data()
   if (!order || order.reference !== charge.reference) return ""
   if (Math.round(Number(order.total) * 100) !== charge.amount || (charge.currency && charge.currency !== (order.currency || "NGN"))) return ""
-  if (order.status !== "paid") {
-    await ref.set({ status: "paid", paidAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
+  // The webhook and the payer's return can arrive together: only one marks it paid,
+  // and bought credits are added in the same write so they can't be added twice.
+  const first = await db.runTransaction(async (tx) => {
+    if ((await tx.get(ref)).data()?.status === "paid") return false
+    tx.set(ref, { status: "paid", paidAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
+    if (order.credits && order.companyId) tx.set(db.collection("creditBalance").doc(String(order.companyId)), { extra: FieldValue.increment(Number(order.credits)), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
+    return true
+  })
+  if (first) {
     await countDiscountUse(db, String(order.discount?.code || "")).catch((error) => console.error("Discount count failed", error))
     const growth = await grantGrowthAccess(db, order).catch((error) => { console.error("Growth access grant failed", error); return null })
     // Growth plans paid in Naira then renew on their own through Paystack.

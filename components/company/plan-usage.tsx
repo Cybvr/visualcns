@@ -9,6 +9,14 @@ import { useAuth } from "@/components/auth-provider"
 export function useUsage(companyId: string) {
   const { user } = useAuth()
   const [usage, setUsage] = useState<Usage | null | undefined>(undefined)
+  const [paid, setPaid] = useState(0)
+
+  // A payment just confirmed on this page changes the numbers.
+  useEffect(() => {
+    const reload = () => setPaid((count) => count + 1)
+    window.addEventListener("payment-received", reload)
+    return () => window.removeEventListener("payment-received", reload)
+  }, [])
 
   useEffect(() => {
     setUsage(undefined)
@@ -20,7 +28,7 @@ export function useUsage(companyId: string) {
       .then((body: { usage: Usage | null }) => { if (live) setUsage(body.usage) })
       .catch(() => undefined)
     return () => { live = false }
-  }, [user, companyId])
+  }, [user, companyId, paid])
 
   return usage
 }

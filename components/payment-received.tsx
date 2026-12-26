@@ -37,6 +37,7 @@ export function PaymentReceived({ user, loading }: { user: User | null; loading:
         const body = (await response.json().catch(() => ({}))) as { error?: string }
         if (!response.ok) throw new Error(body.error || "We couldn't confirm the payment.")
         toast.success("Payment received.")
+        window.dispatchEvent(new Event("payment-received"))
       } catch (reason) {
         toast.error(reason instanceof Error ? reason.message : "We couldn't confirm the payment.")
       }

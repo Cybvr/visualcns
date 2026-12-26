@@ -8,6 +8,8 @@ import { planLimits } from "@/lib/subscription"
 /**
  * AI credits and project limits for the plans sold now. Credits are counted per
  * company per calendar month in creditUsage/{companyId}_{YYYY-MM} (server only).
+ * Bought credits sit in creditBalance/{companyId}.extra, are used once the
+ * month's own run out, and don't expire.
  * Older plans have no limits here: `limits` is null and nothing is counted.
  */
 
@@ -19,13 +21,24 @@ export async function creditsUsed(db: Firestore, companyId: string) {
   return Number((await usageRef(db, companyId).get()).data()?.count || 0)
 }
 
-async function takeCredits(tx: FirebaseFirestore.Transaction, ref: FirebaseFirestore.DocumentReference, companyId: string, limits: PlanLimits, count: number, atLeast: number) {
+const balanceRef = (db: Firestore, companyId: string) => db.collection("creditBalance").doc(companyId)
+
+/** Bought credits not yet used. */
+export async function extraCredits(db: Firestore, companyId: string) {
+  return Number((await balanceRef(db, companyId).get()).data()?.extra || 0)
+}
+
+async function takeCredits(tx: FirebaseFirestore.Transaction, ref: FirebaseFirestore.DocumentReference, balance: FirebaseFirestore.DocumentReference, companyId: string, limits: PlanLimits, count: number, atLeast: number) {
   const used = Number((await tx.get(ref)).data()?.count || 0)
-  const left = Math.max(0, limits.credits - used)
-  if (left < atLeast) return -left - 1
+  const extra = Math.max(0, Number((await tx.get(balance)).data()?.extra || 0))
+  const monthLeft = Math.max(0, limits.credits - used)
+  const left = monthLeft + extra
+  if (left < atLeast) return { ok: false as const, left }
   const take = Math.min(count, left)
-  tx.set(ref, { companyId, month: ref.id.slice(-7), count: used + take, updatedAt: FieldValue.serverTimestamp() }, { merge: true })
-  return take
+  const month = Math.min(take, monthLeft)
+  tx.set(ref, { companyId, month: ref.id.slice(-7), count: used + month, updatedAt: FieldValue.serverTimestamp() }, { merge: true })
+  if (take > month) tx.set(balance, { extra: extra - (take - month), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
+  return { ok: true as const, month, extra: take - month }
 }
 
 export type CreditHold = { ok: true; taken: number; giveBack: (count: number) => Promise<void> } | { ok: false; error: string }
@@ -40,17 +53,24 @@ export async function holdCredits(db: Firestore, companyId: string, billing: Bil
   if (!limits) return { ok: true, taken: count, giveBack: async () => undefined }
   // Work that started in one month gives back to that month.
   const ref = usageRef(db, companyId)
-  const reserve = (transaction: FirebaseFirestore.Transaction) => takeCredits(transaction, ref, companyId, limits, count, atLeast)
+  const balance = balanceRef(db, companyId)
+  const reserve = (transaction: FirebaseFirestore.Transaction) => takeCredits(transaction, ref, balance, companyId, limits, count, atLeast)
   const taken = transaction ? await reserve(transaction) : await db.runTransaction(reserve)
-  if (taken < 0) {
-    const left = -taken - 1
-    return { ok: false, error: `This needs ${atLeast} AI ${atLeast === 1 ? "credit" : "credits"} and you have ${left} left this month. Upgrade your plan for more.` }
+  if (!taken.ok) {
+    return { ok: false, error: `This needs ${atLeast} AI ${atLeast === 1 ? "credit" : "credits"} and you have ${taken.left} left. Buy more or upgrade your plan.` }
   }
+  let { month, extra } = taken
   return {
     ok: true,
-    taken,
+    taken: month + extra,
+    // Bought credits go back first.
     giveBack: async (unused) => {
-      if (unused > 0) await ref.set({ count: FieldValue.increment(-Math.min(unused, taken)), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
+      const toExtra = Math.max(0, Math.min(unused, extra))
+      const toMonth = Math.max(0, Math.min(unused - toExtra, month))
+      extra -= toExtra
+      month -= toMonth
+      if (toExtra) await balance.set({ extra: FieldValue.increment(toExtra), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
+      if (toMonth) await ref.set({ count: FieldValue.increment(-toMonth), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
     },
   }
 }
