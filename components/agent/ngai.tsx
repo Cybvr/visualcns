@@ -64,7 +64,7 @@ const STARTING_OPTIONS: Record<Exclude<GaiaScope["kind"], "app">, string[]> = {
   ],
 }
 
-const roundButton = "flex size-9 shrink-0 items-center justify-center rounded-full text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+const roundButton = "flex size-9 max-md:size-11 shrink-0 items-center justify-center rounded-full text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
 const titleToggleButton = "flex min-w-0 max-w-full items-center gap-1 rounded-full px-2 py-1 text-foreground outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
 
 /** New chat, past chats and (in a panel) close. The same buttons on every Gaia. */
@@ -117,10 +117,10 @@ export function GaiaHeader({ layout, onClose, closeControl, heading, actions, on
           <div className="flex flex-1 basis-0 items-center">
             {closeControl ?? (onClose ? (
               <button type="button" onClick={onClose} aria-label="Close Gaia" title="Close Gaia" className={roundButton}>
-                <X className="size-4" aria-hidden="true" />
+                <X className="size-dashboard-icon" aria-hidden="true" />
               </button>
             ) : (
-              <span className="size-9 shrink-0" aria-hidden="true" />
+              <span className="size-9 shrink-0 max-md:size-11" aria-hidden="true" />
             ))}
           </div>
           <div className="flex min-w-0 justify-center">
@@ -151,13 +151,13 @@ export function GaiaHeader({ layout, onClose, closeControl, heading, actions, on
           <div className="flex flex-1 basis-0 items-center justify-end gap-1.5">
             {actions}
             <button type="button" onClick={reset} disabled={sending} aria-label="New chat" title="New chat" className={roundButton}>
-              <SquarePen className="size-4" aria-hidden="true" />
+              <SquarePen className="size-dashboard-icon" aria-hidden="true" />
             </button>
             <GaiaPanelToggle />
             {/* When the avatar holds the left corner, phones still get a plain close button here. */}
             {closeControl && onClose && (
               <button type="button" onClick={onClose} aria-label="Close Gaia" title="Close Gaia" className={cn(roundButton, "md:hidden")}>
-                <X className="size-4" aria-hidden="true" />
+                <X className="size-dashboard-icon" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -189,13 +189,13 @@ export function GaiaHeader({ layout, onClose, closeControl, heading, actions, on
               </button>,
             )}
             <button type="button" onClick={reset} disabled={sending} aria-label="New chat" title="New chat" className={roundButton}>
-              <SquarePen className="size-4" aria-hidden="true" />
+              <SquarePen className="size-dashboard-icon" aria-hidden="true" />
             </button>
           </>
         )}
         {onClose && (
           <button type="button" onClick={onClose} aria-label="Close Gaia" title="Close Gaia" className={roundButton}>
-            <X className="size-4" aria-hidden="true" />
+            <X className="size-dashboard-icon" aria-hidden="true" />
           </button>
         )}
       </div>
@@ -253,11 +253,11 @@ export function GaiaConversations({ layout, onBack, onClose, closeControl }: { l
         <div className="flex flex-1 basis-0 items-center">
           {closeControl ?? (onClose ? (
             <button type="button" onClick={onClose} aria-label="Close Gaia" title="Close Gaia" className={roundButton}>
-              <X className="size-4" aria-hidden="true" />
+              <X className="size-dashboard-icon" aria-hidden="true" />
             </button>
           ) : (
             <button type="button" onClick={onBack} aria-label="Back to chat" title="Back" className={roundButton}>
-              <ChevronLeft className="size-4" aria-hidden="true" />
+              <ChevronLeft className="size-dashboard-icon" aria-hidden="true" />
             </button>
           ))}
         </div>
@@ -276,11 +276,11 @@ export function GaiaConversations({ layout, onBack, onClose, closeControl }: { l
         </div>
         <div className="flex flex-1 basis-0 items-center justify-end gap-1.5">
           <button type="button" onClick={() => { reset(); onBack() }} aria-label="New chat" title="New chat" className={roundButton}>
-            <SquarePen className="size-4" aria-hidden="true" />
+            <SquarePen className="size-dashboard-icon" aria-hidden="true" />
           </button>
           {closeControl && onClose && (
             <button type="button" onClick={onClose} aria-label="Close Gaia" title="Close Gaia" className={cn(roundButton, "md:hidden")}>
-              <X className="size-4" aria-hidden="true" />
+              <X className="size-dashboard-icon" aria-hidden="true" />
             </button>
           )}
         </div>
@@ -658,12 +658,12 @@ function GaiaHeaderStatic({ onClose }: { onClose: () => void }) {
       <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 rounded-full bg-muted-foreground/25 md:hidden" />
       <div className="flex h-14 items-center justify-between gap-2 px-3">
         <button type="button" onClick={onClose} aria-label="Close Gaia" title="Close Gaia" className={roundButton}>
-          <X className="size-4" aria-hidden="true" />
+          <X className="size-dashboard-icon" aria-hidden="true" />
         </button>
         <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
           Gaia
         </div>
-        <span className="size-9 shrink-0" aria-hidden="true" />
+        <span className="size-9 shrink-0 max-md:size-11" aria-hidden="true" />
       </div>
     </div>
   )

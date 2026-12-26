@@ -685,7 +685,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                       if (!toList && !toSettings && !inReports) return null
                       return (
                       <Link href={inReports ? reportParent : toSettings ? settingsBase : sectionHref(section)} aria-label={inReports ? `Back to ${reportParentLabel}` : toSettings ? "Back to Settings" : `Back to ${pageLabel}`} className="-ml-2 flex size-10 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                        <ArrowLeft className="size-5" aria-hidden="true" />
+                        <ArrowLeft className="size-dashboard-icon" aria-hidden="true" />
                       </Link>
                       )
                     })()}
@@ -714,12 +714,12 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                       <div id={PHONE_SEARCH_SLOT} className="contents" />
                       {phoneActions.primary && (
                         <button type="button" aria-label="New" onClick={runPrimary} className="flex size-11 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                          <CirclePlus className="size-6" aria-hidden="true" />
+                          <CirclePlus className="size-dashboard-icon" aria-hidden="true" />
                         </button>
                       )}
                       {phoneActions.others && (
                         <button type="button" aria-label="More actions" aria-expanded={actionsOpen} onClick={() => setActionsOpen(true)} className="flex size-11 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                          <MoreVertical className="size-6" aria-hidden="true" />
+                          <MoreVertical className="size-dashboard-icon" aria-hidden="true" />
                         </button>
                       )}
                     </div>

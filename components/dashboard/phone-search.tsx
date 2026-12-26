@@ -153,7 +153,7 @@ export function MobileSearchBar({ query, onQueryChange, sorts, sortKey, onSortKe
 
   const filterButton = hasPanel && (
     <button type="button" onClick={() => setFiltering(true)} aria-label={narrowed ? "Filters, on" : "Filters"} aria-haspopup="dialog" className={ICON_BUTTON}>
-      <ListFilter className="size-5" aria-hidden="true" />
+      <ListFilter className="size-dashboard-icon" aria-hidden="true" />
       {narrowed && <span className="absolute right-2 top-2 size-2 rounded-full bg-primary" aria-hidden="true" />}
     </button>
   )
@@ -207,7 +207,7 @@ export function MobileSearchBar({ query, onQueryChange, sorts, sortKey, onSortKe
       ) : (
         <>
           <button ref={searchButton} type="button" onClick={() => setSearching(true)} aria-label={placeholder} className={ICON_BUTTON}>
-            <Search className="size-5" aria-hidden="true" />
+            <Search className="size-dashboard-icon" aria-hidden="true" />
           </button>
           {filterButton}
           {/* The page's own buttons drop their fill to sit with the icons. */}

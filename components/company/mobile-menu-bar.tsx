@@ -14,7 +14,7 @@ export function MobileMenuBar({ settingsHref, newOrderHref }: { settingsHref: st
   return (
     <div className="flex shrink-0 items-center justify-center gap-3 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
       <Link href={settingsHref} onClick={close} aria-label="Settings" className={circle}>
-        <Settings className="size-6" aria-hidden="true" />
+        <Settings className="size-dashboard-icon" aria-hidden="true" />
       </Link>
       {newOrderHref && (
         <Link
@@ -27,7 +27,7 @@ export function MobileMenuBar({ settingsHref, newOrderHref }: { settingsHref: st
         </Link>
       )}
       <button type="button" onClick={close} aria-label="Close menu" className={circle}>
-        <X className="size-6" aria-hidden="true" />
+        <X className="size-dashboard-icon" aria-hidden="true" />
       </button>
     </div>
   )

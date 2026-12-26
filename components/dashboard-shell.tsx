@@ -185,7 +185,7 @@ export function DashboardShell({
                   title="Back to projects"
                   className="flex size-8 items-center justify-center rounded-md text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <ArrowLeft className="size-5" aria-hidden="true" />
+                  <ArrowLeft className="size-dashboard-icon" aria-hidden="true" />
                 </button>
               ) : backAction ? (
                 <button
@@ -195,7 +195,7 @@ export function DashboardShell({
                   title={backAction.label}
                   className="flex size-8 items-center justify-center rounded-md text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <ArrowLeft className="size-5" aria-hidden="true" />
+                  <ArrowLeft className="size-dashboard-icon" aria-hidden="true" />
                 </button>
               ) : isHome ? (
                 <NavUser variant="header" accountLabel="Settings" />
@@ -227,7 +227,7 @@ export function DashboardShell({
                   title="Home"
                   className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground max-md:text-foreground"
                 >
-                  <Home className="size-4 max-md:size-5" aria-hidden="true" />
+                  <Home className="size-dashboard-icon" aria-hidden="true" />
                 </Link>
               )}
               <h1 className={cn("surface-title min-w-0 truncate max-md:[--surface-title-size:19px]", titleNode && "flex-1", !titleNode && "md:sr-only")}>

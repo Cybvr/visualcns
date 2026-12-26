@@ -138,7 +138,7 @@ export function MobileSearch({ open, onClose, results }: { open: boolean; onClos
           aria-label="Close search"
           className="flex size-14 shrink-0 items-center justify-center rounded-full border border-border bg-card shadow-[0_6px_20px_rgba(15,23,42,0.08)] outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <X className="size-6" aria-hidden="true" />
+          <X className="size-dashboard-icon" aria-hidden="true" />
         </button>
       </div>
 

@@ -38,7 +38,7 @@ export function MobileNavBar({ homeHref, homeActive, items, searchOpen, onSearch
         aria-current={!searchOpen && homeActive ? "page" : undefined}
         className={cn(CIRCLE, !searchOpen && homeActive ? "bg-muted" : "text-muted-foreground hover:text-foreground")}
       >
-        <House className="size-6" aria-hidden="true" />
+        <House className="size-dashboard-icon" aria-hidden="true" />
       </Link>
 
       <div className="flex items-center gap-1 rounded-full border border-border bg-card/95 p-1.5 shadow-[0_6px_20px_rgba(15,23,42,0.12)] backdrop-blur">
@@ -49,7 +49,7 @@ export function MobileNavBar({ homeHref, homeActive, items, searchOpen, onSearch
           aria-pressed={searchOpen}
           className={cn(ITEM, searchOpen ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground")}
         >
-          <Search className="size-6" aria-hidden="true" />
+          <Search className="size-dashboard-icon" aria-hidden="true" />
         </button>
         {items.map(({ key, label, icon: Icon, href, badge = 0, ...item }) => {
           const active = !searchOpen && item.active
@@ -62,7 +62,7 @@ export function MobileNavBar({ homeHref, homeActive, items, searchOpen, onSearch
               aria-current={active ? "page" : undefined}
               className={cn(ITEM, "relative", active ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground")}
             >
-              <Icon className="size-6" aria-hidden="true" />
+              <Icon className="size-dashboard-icon" aria-hidden="true" />
               {badge > 0 && <span className="absolute right-0 top-0.5 min-w-4 rounded-full bg-button px-1 text-center surface-caption tabular-nums text-button-foreground" aria-hidden="true">{badge > 99 ? "99+" : badge}</span>}
             </Link>
           )
@@ -73,7 +73,7 @@ export function MobileNavBar({ homeHref, homeActive, items, searchOpen, onSearch
           aria-label="Open menu"
           className={cn(ITEM, "text-muted-foreground hover:text-foreground")}
         >
-          <Menu className="size-6" aria-hidden="true" />
+          <Menu className="size-dashboard-icon" aria-hidden="true" />
         </button>
       </div>
 
@@ -85,7 +85,7 @@ export function MobileNavBar({ homeHref, homeActive, items, searchOpen, onSearch
           title="New chat with Gaia"
           className={CIRCLE}
         >
-          <GaiaMark className="size-6" />
+          <GaiaMark className="size-dashboard-icon" />
         </button>
       )}
     </nav>

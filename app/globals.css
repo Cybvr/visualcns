@@ -138,7 +138,21 @@
   border-color: var(--border);
 }
 
+/*
+ * The one icon size for the dashboard: 24px on phones (as in the footer bar), 16px on larger screens.
+ * Use size-dashboard-icon on icons in buttons, never a size of your own.
+ */
+:root {
+  --dashboard-icon: 1.5rem;
+}
+@media (min-width: 768px) {
+  :root {
+    --dashboard-icon: 1rem;
+  }
+}
+
 @theme inline {
+  --spacing-dashboard-icon: var(--dashboard-icon);
   /* optional: --font-sans, --font-serif, --font-mono if they are applied in the layout.tsx */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-dashboard: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
@@ -642,6 +656,18 @@
     font-size: var(--surface-nav-size) !important;
     line-height: var(--surface-nav-line-height) !important;
     font-weight: 400 !important;
+  }
+
+  /*
+   * Phones: every icon in a button, link or menu row is the footer bar's size, whatever size it asks for.
+   * Arrows and ticks beside words, and icons in tiny round badges, stay small.
+   */
+  @media (max-width: 767px) {
+    .dashboard-body :is(button, a, [role="menuitem"]):not([class~="size-4"], [class~="size-5"], [class~="size-6"], [class~="size-7"])
+      > svg:is(.lucide, [class~="size-4"], [class~="size-5"], [class~="size-[18px]"], [class~="size-[22px]"], [class~="h-4"], [class~="h-5"]):not([class*="lucide-chevron"], .lucide-check, [class~="size-3"], [class~="size-3.5"], [class~="size-8"], [class~="size-10"]) {
+      width: var(--dashboard-icon) !important;
+      height: var(--dashboard-icon) !important;
+    }
   }
 
   .dashboard-sidebar .surface-section-label {

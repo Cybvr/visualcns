@@ -109,7 +109,7 @@ function ArticleEditor({ article, request }: { article: Article; request: Articl
   return (
     <div className="flex min-h-full min-w-0 flex-1 flex-col">
       <ItemHeader label={[note === "Not saved" ? note : status, `${wordCount(body)} words`].join(" · ")} onBack={() => router.push(sectionHref("library"))}>
-        <Button type="button" variant="ghost" size="icon" className="size-10" aria-label="More" onClick={() => setMenu(true)}><Ellipsis className="size-5" aria-hidden="true" /></Button>
+        <Button type="button" variant="ghost" size="icon" className="size-10" aria-label="More" onClick={() => setMenu(true)}><Ellipsis className="size-dashboard-icon" aria-hidden="true" /></Button>
       </ItemHeader>
       <RichTextEditor
         value={body}

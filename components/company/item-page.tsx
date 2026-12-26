@@ -59,7 +59,7 @@ export function ItemHeader({ onBack, label, children }: { onBack: () => void; la
   return (
     <header className="sticky top-0 z-30 bg-card pt-[env(safe-area-inset-top)]">
       <div className="mx-auto grid h-16 w-full max-w-3xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 sm:px-6">
-        <Button type="button" variant="ghost" size="icon" className="-ml-2 size-10 text-foreground" aria-label="Back" onClick={onBack}><ArrowLeft className="size-5" aria-hidden="true" /></Button>
+        <Button type="button" variant="ghost" size="icon" className="-ml-2 size-10 text-foreground" aria-label="Back" onClick={onBack}><ArrowLeft className="size-dashboard-icon" aria-hidden="true" /></Button>
         <p className="truncate" aria-live="polite">{label}</p>
         <div className="-mr-2 flex justify-end gap-1 text-foreground">{children}</div>
       </div>
@@ -247,8 +247,8 @@ export function ItemPage({
   return (
     <div className="flex min-h-full min-w-0 flex-1 flex-col">
       <ItemHeader label={`${noun} · ${status}`} onBack={() => (dirty && !empty ? setLeaving(true) : router.push(route.back))}>
-        <Button type="button" variant="ghost" size="icon" className="size-10" aria-label="Share" disabled={working} onClick={() => void openShare()}><Share className="size-5" aria-hidden="true" /></Button>
-        <Button type="button" variant="ghost" size="icon" className="size-10" aria-label="More" onClick={() => setSheet("menu")}><Ellipsis className="size-5" aria-hidden="true" /></Button>
+        <Button type="button" variant="ghost" size="icon" className="size-10" aria-label="Share" disabled={working} onClick={() => void openShare()}><Share className="size-dashboard-icon" aria-hidden="true" /></Button>
+        <Button type="button" variant="ghost" size="icon" className="size-10" aria-label="More" onClick={() => setSheet("menu")}><Ellipsis className="size-dashboard-icon" aria-hidden="true" /></Button>
       </ItemHeader>
 
       <div className="mx-auto w-full max-w-3xl flex-1 px-4 pb-8 pt-2 sm:px-6">
@@ -302,7 +302,7 @@ export function ItemPage({
         <Button type="button" className="w-full" onClick={() => { setSheet(null); main.onClick() }}>{main.label}</Button>
         <div className="my-5 grid grid-cols-4 text-center text-foreground">
           {places.map(({ label, icon: Icon, href, onClick }) => {
-            const inside = <><span className={round}><Icon className="size-5" aria-hidden="true" /></span><span className="surface-caption">{label}</span></>
+            const inside = <><span className={round}><Icon className="size-dashboard-icon" aria-hidden="true" /></span><span className="surface-caption">{label}</span></>
             const className = "group flex flex-col items-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
             return href
               ? <a key={label} href={href} target={href.startsWith("https") ? "_blank" : undefined} rel="noreferrer" className={className}>{inside}</a>

@@ -40,7 +40,7 @@ export function BottomSheet({ open, onOpenChange, title, description, leading, c
               {description ? <DialogPrimitive.Description className="mt-0.5 text-sm! text-muted-foreground">{description}</DialogPrimitive.Description> : <DialogPrimitive.Description className="sr-only">{title}</DialogPrimitive.Description>}
             </div>
             <DialogPrimitive.Close className="grid size-10 shrink-0 place-items-center rounded-full bg-muted text-foreground/80 transition-colors hover:bg-muted/70 focus-visible:outline-2 focus-visible:outline-ring">
-              <XIcon className="size-5" />
+              <XIcon className="size-dashboard-icon" />
               <span className="sr-only">Close</span>
             </DialogPrimitive.Close>
           </div>
