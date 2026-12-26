@@ -600,6 +600,8 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
           <div className={cn("flex min-w-0 flex-1", isDashboardHome && "max-md:pt-[env(safe-area-inset-top)]", !isDashboardHome && !showPageHeader && !hideHeader && "max-md:bg-sidebar")}>
             <main className={cn(
               "min-w-0 flex-1 bg-card px-4 sm:px-6 md:px-4",
+              // On phones Home is the Gaia chat: its grey (muted at half over the background) carries on behind the floating bar.
+              isDashboardHome && "max-md:has-[[data-gaia-page]]:bg-[color-mix(in_srgb,var(--muted)_50%,var(--background))]",
               !isDashboardHome && !showPageHeader && !hideHeader && "max-md:rounded-t-[1.75rem]",
               // With no bar above it, the page header clears the phone status bar.
               showPageHeader && "max-md:pt-[env(safe-area-inset-top)]",
