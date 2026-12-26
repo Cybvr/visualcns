@@ -283,6 +283,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   const segments = pathname.split("/").filter(Boolean)
   const baseIndex = segments[0] === "dashboard" ? 2 : 1
   const pageSegment = segments[baseIndex]
+  const isDashboardHome = segments[0] === "dashboard" && !pageSegment
   const settingsSubpage = segments[baseIndex + 1]
   const isSettingsPage = pageSegment === "settings"
   const isCheckoutPage = pageSegment === "checkout"
@@ -597,7 +598,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               </CompanySidebarLink>
             </nav>
           </div>
-          <MobileMenuBar settingsHref={settingsBase} newOrderHref={sections.some((item) => item.key === "orders") ? `${sectionHref("orders")}/new` : undefined} />
+          <MobileMenuBar settingsHref={settingsBase} />
         </Sidebar>
 
         {inSettings && <SettingsPanel />}
@@ -609,7 +610,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
         {/* Account for the outer frame (16px), workspace padding (32px) and toolbar inset (12px). */}
         <SidebarInset className={cn(dashboardInsetClass, "min-w-0 md:!rounded-2xl md:pt-3 md:!shadow-sm md:[--shell-gap:60px] print:!pt-0")}>
           {/* On desktop the header only holds the page's (screen-reader) title, so it takes no room. */}
-          <header className={cn("surface-nav sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 bg-sidebar px-4 text-foreground max-md:h-16 md:h-0 md:px-0 print:hidden", (showPageHeader || hideHeader) && "max-md:hidden")}>
+          <header className={cn("surface-nav sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 bg-sidebar px-4 text-foreground max-md:h-16 md:h-0 md:px-0 print:hidden", (isDashboardHome || showPageHeader || hideHeader) && "max-md:hidden")}>
             <div className="flex min-w-0 flex-1 items-center justify-center gap-1 md:justify-start md:gap-3">
               {/* Pages with their own phone header show the title there, not in this bar. */}
               <h1 className={cn("surface-title flex min-w-0 items-center gap-2 truncate max-md:[--surface-title-size:19px] md:sr-only", showPageHeader && "max-md:sr-only")}>
@@ -623,10 +624,10 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
             </div>
           </header>
           {/* The active section fills the content area below the header. */}
-          <div className={cn("flex min-w-0 flex-1", !showPageHeader && !hideHeader && "max-md:bg-sidebar")}>
+          <div className={cn("flex min-w-0 flex-1", isDashboardHome && "max-md:pt-[env(safe-area-inset-top)]", !isDashboardHome && !showPageHeader && !hideHeader && "max-md:bg-sidebar")}>
             <main className={cn(
               "min-w-0 flex-1 bg-card px-4 sm:px-6 md:px-4",
-              !showPageHeader && !hideHeader && "max-md:rounded-t-[1.75rem]",
+              !isDashboardHome && !showPageHeader && !hideHeader && "max-md:rounded-t-[1.75rem]",
               // With no bar above it, the page header clears the phone status bar.
               showPageHeader && "max-md:pt-[env(safe-area-inset-top)]",
               "pb-28 md:pb-24 has-[[data-gaia-page]]:pb-1 md:has-[[data-gaia-page]]:pb-1",

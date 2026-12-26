@@ -4,9 +4,10 @@ import Link from "next/link"
 import { Plus, Settings, X } from "lucide-react"
 
 import { useSidebar } from "@/components/ui/sidebar"
+import { useOpenGaia } from "@/components/company/sidebar-chats"
 
-/** The foot of the full-screen menu on phones: Settings, a new order, and close. */
-export function MobileMenuBar({ settingsHref, newOrderHref }: { settingsHref: string; newOrderHref?: string }) {
+export function MobileMenuBar({ settingsHref }: { settingsHref: string }) {
+  const chat = useOpenGaia()
   const { setOpenMobile, isMobile } = useSidebar()
   if (!isMobile) return null
   const close = () => setOpenMobile(false)
@@ -16,15 +17,16 @@ export function MobileMenuBar({ settingsHref, newOrderHref }: { settingsHref: st
       <Link href={settingsHref} onClick={close} aria-label="Settings" className={circle}>
         <Settings className="size-6" aria-hidden="true" />
       </Link>
-      {newOrderHref && (
-        <Link
-          href={newOrderHref}
-          onClick={close}
-          className="flex h-14 items-center gap-2.5 rounded-full bg-[linear-gradient(120deg,#1e3fd0,#14209a)] px-6 text-white outline-none shadow-[0_8px_24px_rgba(30,63,208,0.35)] focus-visible:ring-2 focus-visible:ring-ring"
+      {chat && (
+        <button
+          type="button"
+          disabled={chat.gaia.sending}
+          onClick={() => { chat.gaia.reset(); chat.open() }}
+          className="flex h-14 items-center gap-2 whitespace-nowrap rounded-full bg-[linear-gradient(120deg,#1e3fd0,#14209a)] px-3 text-white outline-none shadow-[0_8px_24px_rgba(30,63,208,0.35)] focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 min-[360px]:px-5"
         >
           <span className="flex size-7 items-center justify-center rounded-full bg-white text-[#1e3fd0]"><Plus className="size-4" strokeWidth={3} aria-hidden="true" /></span>
-          New
-        </Link>
+          New Chat
+        </button>
       )}
       <button type="button" onClick={close} aria-label="Close menu" className={circle}>
         <X className="size-6" aria-hidden="true" />
