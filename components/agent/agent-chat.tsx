@@ -3,7 +3,7 @@
 import { useContext, useEffect, useRef, useState, type ChangeEvent, type ClipboardEvent, type DragEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react"
 import Link from "next/link"
 import { PLUGINS, type PluginKey } from "@/lib/plugins"
-import { Camera, ChevronRight, Library, FolderKanban, Sparkles, UserRoundPlus, type LucideIcon } from "lucide-react"
+import { Camera, ChevronRight, Library, FolderKanban } from "lucide-react"
 import { ArrowUp, Check, ChevronDown, CircleAlert, CircleCheck, Copy, Ellipsis, FileText, ListChecks, Loader2, Megaphone, MessageSquare, Mic, Plus, Receipt, RotateCcw, SlidersHorizontal, ThumbsDown, ThumbsUp, UploadCloud, X } from "lucide-react"
 import { toast } from "sonner"
 
@@ -12,6 +12,7 @@ import type { AgentArtifact, AgentChoices, AgentConversation, AgentFile, AgentFo
 import { MarketingCard, MarketingTrail, TrailThinking } from "@/components/agent/marketing-trail"
 import { useOptionalCompanyPage } from "@/components/company/company-page-context"
 import { FLOW_STEPS } from "@/lib/marketing-flow"
+import { CampaignsMark, ContactsMark, InsightsMark } from "@/components/brand/product-marks"
 import { ArtifactCard } from "@/components/dashboard/document-artifact"
 import { GaiaOpenItemContext, itemFromHref } from "@/components/agent/open-item-context"
 import { uploadFileToStorage } from "@/lib/documents"
@@ -172,12 +173,11 @@ function formatInline(text: string, keyPrefix: string): ReactNode[] {
   return nodes
 }
 
-/** The markdown the agent actually returns: paragraphs, bullet and numbered lists. */
-/** The icon, colour and description shown on each of Gaia's opening suggestions. */
-const PROMPT_DETAILS: Record<string, { icon: LucideIcon; tone: string; detail: string }> = {
-  "Find new customers": { icon: UserRoundPlus, tone: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-400", detail: "Look for people who may need you" },
-  "Improve AI visibility": { icon: Sparkles, tone: "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-400", detail: "Help AI tools find and mention you" },
-  "Create a campaign": { icon: Megaphone, tone: "bg-pink-100 text-pink-700 dark:bg-pink-950 dark:text-pink-400", detail: "Plan emails, posts and ads together" },
+/** The sidebar mark and description shown on each of Gaia's opening suggestions. */
+const PROMPT_DETAILS: Record<string, { icon: typeof ContactsMark; detail: string }> = {
+  "Find new customers": { icon: ContactsMark, detail: "Look for people who may need you" },
+  "Improve AI visibility": { icon: InsightsMark, detail: "Help AI tools find and mention you" },
+  "Create a campaign": { icon: CampaignsMark, detail: "Plan emails, posts and ads together" },
 }
 
 function PromptCard({ prompt, disabled, onSelect }: { prompt: string; disabled: boolean; onSelect: () => void }) {
@@ -191,8 +191,8 @@ function PromptCard({ prompt, disabled, onSelect }: { prompt: string; disabled: 
       className="flex w-full items-center gap-3 rounded-[1.25rem] border border-border bg-card p-3 pr-4 text-left text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
     >
       {Icon && (
-        <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-xl", details.tone)}>
-          <Icon className="size-5" strokeWidth={1.75} aria-hidden="true" />
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-muted">
+          <Icon className="size-6" />
         </span>
       )}
       <span className="min-w-0 flex-1">
@@ -204,6 +204,7 @@ function PromptCard({ prompt, disabled, onSelect }: { prompt: string; disabled: 
   )
 }
 
+/** The markdown the agent actually returns: paragraphs, bullet and numbered lists. */
 function AgentMarkdown({ content, tight = false }: { content: string; tight?: boolean }) {
   const blocks: ReactNode[] = []
   let bullets: string[] = []
@@ -1137,8 +1138,8 @@ export function AgentChat({
                 )}
               </div>
             )}
-            {/* The message field: a rounded pill with attach and voice inside, the round send button beside it. */}
-            <div className={cn("flex min-h-10 min-w-0 flex-1 items-end gap-1 rounded-[1.5rem] border border-border bg-card px-1 py-[3px] max-md:min-h-13 max-md:rounded-[1.625rem] max-md:py-[9px]", compact && "shadow-sm")}>
+            {/* The message field: a rounded pill with attach, voice and send inside. */}
+            <div className={cn("flex min-h-10 min-w-0 flex-1 items-end gap-1 rounded-[1.5rem] border border-border bg-card px-1 py-[3px] max-md:min-h-13 max-md:rounded-[1.625rem] max-md:px-2 max-md:py-[9px]", compact && "shadow-sm")}>
             {allowAttachments ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -1195,16 +1196,16 @@ export function AgentChat({
                 <Mic className={cn("size-4", listening && "animate-pulse")} aria-hidden="true" />
               </Button>
             )}
-            </div>
             <Button
               type="submit"
               size="icon"
               aria-label="Send message"
               disabled={!canSend}
-              className={cn("size-10 shrink-0 rounded-full bg-foreground text-background hover:bg-foreground/90 disabled:opacity-40 max-md:size-13", compact && "shadow-sm")}
+              className="size-8 shrink-0 rounded-full bg-foreground text-background hover:bg-foreground/90 disabled:opacity-40"
             >
               <ArrowUp className="size-4" aria-hidden="true" />
             </Button>
+            </div>
           </div>
           {attachError && <p role="alert" className="px-1 surface-caption text-destructive">{attachError}</p>}
         </form>
