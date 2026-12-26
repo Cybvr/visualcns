@@ -2,6 +2,8 @@
 
 import { useContext, useEffect, useRef, useState, type ChangeEvent, type ClipboardEvent, type DragEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react"
 import Link from "next/link"
+import { PLUGINS, type PluginKey } from "@/lib/plugins"
+import { Camera, Library, FolderKanban } from "lucide-react"
 import { ArrowUp, Check, ChevronDown, CircleAlert, CircleCheck, Copy, Ellipsis, FileText, ListChecks, Loader2, Megaphone, MessageSquare, Mic, Plus, Receipt, RotateCcw, SlidersHorizontal, ThumbsDown, ThumbsUp, UploadCloud, X } from "lucide-react"
 import { toast } from "sonner"
 
@@ -26,6 +28,8 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Textarea } from "@/components/ui/textarea"
@@ -33,6 +37,67 @@ import { useAuth } from "@/components/auth-provider"
 import { cn } from "@/lib/utils"
 
 import "./agent-chat.css"
+
+// Mounted only while the Add menu is open. Failed checks never count as missing.
+function MissingPlugins() {
+  const page = useOptionalCompanyPage()
+  const agent = useOptionalAgent()
+  const { user } = useAuth()
+  const id = page?.company.id
+  const canSeeVisitors = page?.canSeeVisitors
+  const [missing, setMissing] = useState<PluginKey[] | null>(null)
+  useEffect(() => {
+    if (!id || !user) return
+    const controller = new AbortController()
+    const { signal } = controller
+    const query = "companyId=" + encodeURIComponent(id)
+    async function check() {
+      const token = await user!.getIdToken()
+      async function status(path: string, params = "") {
+        const response = await fetch("/api/" + path + "?" + query + params, {
+          signal, cache: "no-store", headers: { Authorization: "Bearer " + token },
+        })
+        if (!response.ok) throw new Error("Plugin status unavailable")
+        return response.json()
+      }
+      const checks: Promise<PluginKey[]>[] = [
+        status("google/resources").then(({ connections }) =>
+          connections.some((c: { service: string; connected: boolean }) => c.service === "ga4" && c.connected) ? [] : ["ga4"]),
+      ]
+      if (canSeeVisitors) {
+        checks.push(
+          status("email/google/status").then(s => s.configured === false && !s.needsReconnect ? ["gmail"] : []),
+          status("google/workspace", "&service=drive").then(s => s.connected === false ? ["drive"] : []),
+          status("google/workspace", "&service=calendar").then(s => s.connected === false ? ["calendar"] : []),
+          status("social/accounts").then(({ accounts }) => {
+            const keys: PluginKey[] = []
+            if (!accounts.some((a: { platform: string }) => a.platform === "google")) keys.push("googlebusiness")
+            if (!accounts.some((a: { platform: string }) => a.platform !== "google")) keys.push("social")
+            return keys
+          }),
+          status("meta-ads").then(s => s.account === null ? ["metaads"] : []),
+        )
+      }
+      const results = await Promise.allSettled(checks)
+      if (!signal.aborted) setMissing(results.flatMap(r => r.status === "fulfilled" ? r.value : []).slice(0, 4))
+    }
+    void check().catch(() => { if (!signal.aborted) setMissing([]) })
+    return () => controller.abort()
+  }, [id, user, canSeeVisitors])
+  if (!page || !user || !missing?.length) return null
+  return <>
+    <DropdownMenuSeparator />
+    <DropdownMenuLabel className="surface-caption">Plugins</DropdownMenuLabel>
+    {missing.map(key => {
+      const { name, Icon, iconClassName } = PLUGINS[key]
+      return <DropdownMenuItem key={key} asChild>
+        <Link href={page.sectionHref("plugins", { plugin: key })} onNavigate={() => agent?.setOpen(false)}>
+          <Icon className={iconClassName} />{name}
+        </Link>
+      </DropdownMenuItem>
+    })}
+  </>
+}
 
 /**
  * A link in a reply to somewhere in the dashboard. A document or invoice opens beside
@@ -669,6 +734,13 @@ export function AgentChat({
   const slashQuery = /^\/(\S*)$/.exec(input)?.[1]
   const slashMatches = slashQuery === undefined || slashClosed ? [] : SLASH_COMMANDS.filter((command) => command.label.toLowerCase().replace(/\s+/g, "").includes(slashQuery.toLowerCase()))
   const fileInput = useRef<HTMLInputElement>(null)
+  const cameraInput = useRef<HTMLInputElement>(null)
+  const workspace = useOptionalCompanyPage()
+  const shortcuts = [
+    { label: "Library", icon: Library, href: workspace?.sectionHref("library") ?? "/admin/artifacts" },
+    { label: "Tasks", icon: ListChecks, href: workspace?.sectionHref("projects") },
+    { label: "Projects", icon: FolderKanban, href: workspace?.sectionHref("marketing-projects") ?? "/admin/projects" },
+  ]
   const textInput = useRef<HTMLTextAreaElement>(null)
   const dragDepth = useRef(0)
   const transcriptEnd = useRef<HTMLDivElement>(null)
@@ -977,6 +1049,7 @@ export function AgentChat({
           )}
           <div className="relative flex items-end gap-2">
             <input ref={fileInput} type="file" accept={ACCEPT_ATTR} multiple onChange={handleFiles} className="hidden" />
+            <input ref={cameraInput} type="file" accept="image/*" capture="environment" onChange={handleFiles} className="hidden" />
             {slashMatches.length > 0 && (
               <div
                 id="gaia-commands"
@@ -1034,19 +1107,28 @@ export function AgentChat({
               </div>
             )}
             {/* The message field: a rounded pill with attach and voice inside, the round send button beside it. */}
-            <div className={cn("flex min-h-10 min-w-0 flex-1 items-end gap-1 rounded-[1.5rem] border border-border bg-card px-1 py-[3px]", compact && "shadow-sm")}>
+            <div className={cn("flex min-h-10 min-w-0 flex-1 items-end gap-1 rounded-[1.5rem] border border-border bg-card px-1 py-[3px] max-md:min-h-13 max-md:rounded-[1.625rem] max-md:py-[9px]", compact && "shadow-sm")}>
             {allowAttachments ? (
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                aria-label="Attach file"
-                disabled={uploading || streaming}
-                onClick={() => fileInput.current?.click()}
-                className="size-8 shrink-0 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
-              >
-                <Plus className="size-4" aria-hidden="true" />
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button type="button" size="icon" variant="ghost" aria-label="Add to Gaia" disabled={uploading || streaming}
+                    className="size-8 shrink-0 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground">
+                    <Plus className="size-4" aria-hidden="true" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent side="top" align="start" sideOffset={12} collisionPadding={12} className="z-[120] w-60 max-h-[min(320px,var(--radix-dropdown-menu-content-available-height,100dvh))] overflow-y-auto overscroll-contain rounded-xl p-1 [&_[role=menuitem]]:min-h-8 [&_[role=menuitem]]:py-1 max-md:[&_[role=menuitem]]:min-h-9">
+                  <DropdownMenuItem className="md:hidden" onSelect={() => cameraInput.current?.click()}><Camera />Camera</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => fileInput.current?.click()}><UploadCloud />Upload</DropdownMenuItem>
+                  {shortcuts.map(({ label, icon: Icon, href }) => href ? (
+                    <DropdownMenuItem key={label} asChild>
+                      <Link href={href} onNavigate={() => agent?.setOpen(false)}><Icon />{label}</Link>
+                    </DropdownMenuItem>
+                  ) : (
+                    <DropdownMenuItem key={label} onSelect={() => applyQuickAction([input.trim(), "Show me my tasks."].filter(Boolean).join("\n"))}><Icon />{label}</DropdownMenuItem>
+                  ))}
+                  {workspace && <MissingPlugins key={workspace.company.id} />}
+                </DropdownMenuContent>
+              </DropdownMenu>
             ) : null}
             <Textarea
               ref={textInput}
@@ -1088,7 +1170,7 @@ export function AgentChat({
               size="icon"
               aria-label="Send message"
               disabled={!canSend}
-              className={cn("size-10 shrink-0 rounded-full bg-foreground text-background hover:bg-foreground/90 disabled:opacity-40", compact && "shadow-sm")}
+              className={cn("size-10 shrink-0 rounded-full bg-foreground text-background hover:bg-foreground/90 disabled:opacity-40 max-md:size-13", compact && "shadow-sm")}
             >
               <ArrowUp className="size-4" aria-hidden="true" />
             </Button>

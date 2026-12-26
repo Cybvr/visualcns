@@ -2,6 +2,8 @@
 
 import { createContext, useContext, type ReactNode } from "react"
 import { createPortal } from "react-dom"
+import { useSearchParams } from "next/navigation"
+import { useEffect, useRef } from "react"
 import { MoreHorizontal } from "lucide-react"
 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
@@ -40,9 +42,16 @@ export function PluginRow({ slot, icon, iconClassName, name, detail, status, act
   busy?: boolean
   children?: ReactNode
 }) {
+  const plugin = useSearchParams().get("plugin")
+  const selected = (plugin === "ga4" ? "ga" : plugin === "googlebusiness" ? "google" : plugin === "social" ? "instagram" : plugin) === slot
+  const row = useRef<HTMLDivElement>(null)
+  const targets = useContext(PluginSlotsContext)
+  useEffect(() => {
+    if (selected) row.current?.scrollIntoView({ block: "center" })
+  }, [selected, targets])
   return (
     <PluginSlot slot={slot} connected={Boolean(status)}>
-      <div role="listitem" className={ROW}>
+      <div ref={row} role="listitem" className={cn(ROW, selected && "bg-accent")}>
         <div className="flex items-center gap-4">
           <span className={cn("grid size-11 shrink-0 place-items-center rounded-2xl sm:size-12", iconClassName)} aria-hidden="true">{icon}</span>
           <div className="min-w-0 flex-1">
