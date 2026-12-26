@@ -439,32 +439,12 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   }
 
   function renderItem(item: SectionItem) {
-    const isActive = onPage && section === item.key
+    // An open campaign that is pinned lights up its own pinned row instead of Campaigns.
+    const isActive = onPage && section === item.key && !(item.key === "marketing-projects" && pins.includes(`project:${openProjectId}`))
     const source = item
     if (item.key === "analytics") item = { ...item, label: "Stats", icon: InsightsMark } as SectionItem
     // Tasks is a plain link, with how many have something new; the Tasks page lists them.
     if (item.key === "projects") item = { ...item, label: "Tasks", icon: SchedulesMark } as SectionItem
-    if (item.key === "marketing-projects") {
-      const projectItems: MenuGroupItem[] = [
-        { key: "all", label: "All campaigns", href: projectsBase, icon: ProjectsMark },
-        ...ownProjects.map((project) => ({
-          key: project.id,
-          label: project.title || "Untitled campaign",
-          href: `${projectsBase}/${encodeURIComponent(project.id)}`,
-          icon: GalleryVerticalEnd,
-          pin: pinFor(`project:${project.id}`),
-        })),
-      ]
-      return (
-        <MenuGroup
-          key="marketing-projects"
-          icon={ProjectsMark}
-          label={item.label}
-          items={projectItems}
-          active={onPage && section === "marketing-projects" && !pins.includes(`project:${openProjectId}`) ? (openProjectId ?? "all") : null}
-        />
-      )
-    }
     // Inbox opens to its folders, like the other groups, rather than taking over the sidebar.
     if (item.key === "email") {
       const inboxBase = sectionHref("email")

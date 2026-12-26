@@ -32,11 +32,12 @@ export function useOpenGaia() {
   }
 }
 
+/** Larger screens only: on phones the bar at the foot of the menu has New Chat. */
 export function SidebarNewChat() {
   const chat = useOpenGaia()
   if (!chat) return null
   return (
-    <SidebarMenuItem>
+    <SidebarMenuItem className="max-md:hidden">
       <SidebarMenuButton type="button" tooltip="New Chat" disabled={chat.gaia.sending} className={ROW} onClick={() => { chat.gaia.reset(); chat.open() }}>
         <SquarePen className="h-4 w-4" aria-hidden="true" />
         <span className="sidebar-nav-label">New Chat</span>
