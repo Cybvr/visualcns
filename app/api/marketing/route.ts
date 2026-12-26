@@ -83,7 +83,7 @@ export async function GET(request: Request) {
   return json({ flow: stored?.flow ?? { website: target.project ? target.project.website ?? "" : caller.website } })
 }
 
-type Body = { companyId?: string; projectId?: string; action?: string; step?: string; website?: string; id?: string; ids?: unknown[]; url?: string; subject?: string; body?: string; to?: string; keywords?: unknown[]; name?: string; audienceId?: string; headline?: string; text?: string; cta?: string; sent?: boolean; done?: boolean; scheduledAt?: string; description?: string; country?: string; industry?: string; contactName?: string; contactTitle?: string; contactEmail?: string; contactLinkedin?: string }
+type Body = { previewOnly?: boolean; companyId?: string; projectId?: string; action?: string; step?: string; website?: string; id?: string; ids?: unknown[]; url?: string; subject?: string; body?: string; to?: string; keywords?: unknown[]; name?: string; audienceId?: string; headline?: string; text?: string; cta?: string; sent?: boolean; done?: boolean; scheduledAt?: string; description?: string; country?: string; industry?: string; contactName?: string; contactTitle?: string; contactEmail?: string; contactLinkedin?: string }
 
 const REMOVABLE = ["customers", "people", "emails", "competitors", "ads"] as const
 const adFields = (body: Body, flow: FlowState) => ({
@@ -406,7 +406,7 @@ export async function POST(request: Request) {
   // image: set (or clear, with an empty url) the uploaded image on a post or an ad.
   if (body.action === "image") {
     const url = String(body.url || "").trim()
-    if (url && !/^https:\/\/firebasestorage\.googleapis\.com\//.test(url)) return json({ error: "Upload the image first." }, 400)
+    if (url && !/^https:\/\/firebasestorage\.googleapis\.com\//.test(url)) return json({ error: "Upload the file first." }, 400)
     const rows: { id: string; image?: string }[] | undefined = body.step === "social" ? flow.social?.posts : body.step === "ads" ? flow.ads : undefined
     const row = rows?.find((item) => item.id === body.id)
     if (!row) return json({ error: "That post or ad doesn't exist." }, 404)
@@ -439,9 +439,11 @@ export async function POST(request: Request) {
       : `social media post titled "${row.title ?? ""}". ${row.text ?? ""}`
     const prompt = `A clean, modern, professional marketing image for ${business}${summary ? ` (${summary})` : ""}. It accompanies a ${subject} Tasteful composition and lighting, brand-neutral. Avoid long text, watermarks, logos or gibberish lettering.`.slice(0, 1800)
     try {
-      row.image = await generateMarketingImage(openaiKey, prompt, `marketing/${companyId}/${forAds ? "ads" : "social"}`)
-      await ref.set({ flow: withoutUndefined({ ...flow, updatedAt: new Date().toISOString() }) }, { merge: true })
+      const image = await generateMarketingImage(openaiKey, prompt, `marketing/${companyId}/${forAds ? "ads" : "social"}`)
       void recordPlatformUsage("marketingImages").catch(() => undefined)
+      if (forAds && body.previewOnly === true) return json({ image })
+      row.image = image
+      await ref.set({ flow: withoutUndefined({ ...flow, updatedAt: new Date().toISOString() }) }, { merge: true })
       return json({ flow })
     } catch (error) {
       console.error("Marketing image generation failed", error)

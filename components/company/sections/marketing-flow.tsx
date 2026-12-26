@@ -1,8 +1,9 @@
 "use client"
 
+import { mediaKindForUrl } from "@/lib/media"
 import Link from "next/link"
-import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type DragEvent, type FormEvent, type ReactNode } from "react"
-import { ArrowRight, ArrowUp, ArrowUpRight, Check, ChevronDown, Copy, Download, ImageIcon, Loader2, Mail, MoreHorizontal, Pencil, Plus, RotateCcw, Search, Sparkles, Swords, Tag, Trash2, Users, X } from "lucide-react"
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react"
+import { ArrowRight, ArrowUp, ArrowUpRight, Check, ChevronDown, Copy, Download, Loader2, Mail, MoreHorizontal, Pencil, Plus, RotateCcw, Search, Swords, Tag, Trash2, Users, X } from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { toast } from "sonner"
 
@@ -23,7 +24,6 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
-import { CLIENT_FILE_MAX_BYTES, uploadFileToStorage } from "@/lib/documents"
 import { useArticles } from "@/components/company/sections/use-articles"
 import { FLOW_STEPS, hostOf, type Ad, type AdVideo, type Audience, type Customer, type Email, type FlowState, type FlowStep, type Person } from "@/lib/marketing-flow"
 import { cn } from "@/lib/utils"
@@ -60,7 +60,21 @@ function useFlowApi(companyId: string) {
   }, [companyId, projectId])
 }
 
-function AdVideoEditor({ ad, act }: { ad: Ad; act: Act }) {
+function AdMediaTools({ ad, act, selected, select, dirty, drawing, setDrawing }: {
+  ad: Ad; act: Act; selected?: string; select: (url: string) => void; dirty: boolean
+  drawing: boolean; setDrawing: (busy: boolean) => void
+}) {
+  async function draw() {
+    setDrawing(true)
+    try {
+      const result = await api<{ image: string }>({ action: "generate-image", step: "ads", id: ad.id, previewOnly: true })
+      select(result.image)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't generate the image.")
+    } finally {
+      setDrawing(false)
+    }
+  }
   const adId = ad.id
   const [missing, setMissing] = useState(!ad.videoId)
   const [generating, setGenerating] = useState(false)
@@ -121,17 +135,24 @@ function AdVideoEditor({ ad, act }: { ad: Ad; act: Act }) {
 
   if (!companyId) return null
   return (
-    <div className="flex flex-col items-center gap-4 overflow-y-auto p-6 text-sm">
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      {dirty ? <p className="text-muted-foreground">Save ad changes before generating media.</p> : (
+        <Button type="button" size="sm" variant="outline" disabled={drawing || generating} onClick={draw}>
+          {drawing ? "Generating image…" : `Generate image · ${CREDIT_COSTS.image} credits`}
+        </Button>
+      )}
       {missing ? (
-        <>
-          <p>Generate a video from the saved ad “{ad.headline || "Untitled ad"}”.</p>
-          <Button type="button" disabled={generating} onClick={generate}>
-            {generating ? "Queuing video…" : `Generate video · ${CREDIT_COSTS.video} credits`}
-          </Button>
-        </>
+        !dirty && <Button type="button" size="sm" variant="outline" disabled={generating || drawing} onClick={generate}>
+          {generating ? "Queuing video…" : `Generate video · ${CREDIT_COSTS.video} credits`}
+        </Button>
       ) : video.status === "ready" ? (
         <>
-          <video controls playsInline src={video.url} aria-label="Video ad preview" className="max-h-[55dvh] w-full rounded-lg bg-black" />
+          {selected !== video.url && (
+            <>
+              <video controls playsInline src={video.url} aria-label="Generated video" className="max-h-48 w-full rounded-lg bg-black" />
+              <Button type="button" size="sm" variant="outline" disabled={drawing} onClick={() => select(video.url)}>Use video</Button>
+            </>
+          )}
           <Button asChild variant="outline">
             <a href={video.url} download="marketing-ad.mp4"><Download className="size-4" aria-hidden="true" />Download MP4</a>
           </Button>
@@ -618,21 +639,6 @@ function FindMoreButton({ act }: { act: Act }) {
   )
 }
 
-/** Generate an image for a post or ad; running it again retries. */
-export function GenerateImageButton({ act, step, id, hasImage, variant = "outline", className }: { act: Act; step: "social" | "ads"; id: string; hasImage: boolean; variant?: "outline" | "default"; className?: string }) {
-  const [busy, setBusy] = useState(false)
-  async function run() {
-    setBusy(true)
-    await act({ action: "generate-image", step, id })
-    setBusy(false)
-  }
-  return (
-    <Button type="button" variant={variant} size="sm" className={className} disabled={busy} onClick={() => void run()}>
-      {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Sparkles className="size-4" aria-hidden="true" />} {busy ? "Generating..." : hasImage ? "Regenerate" : "Generate image"}
-    </Button>
-  )
-}
-
 function AudiencesStep({ flow }: { flow: FlowState }) {
   return (
     <Card className="p-0">
@@ -999,62 +1005,9 @@ function DraftMediaRow({
         headerAction={headerAction}
         onEdit={onEdit}
         onPublish={publish}
-        onImageChange={(url) => act({ action: "image", step, id, url })}
+        onImageChange={step === "ads" ? undefined : (url) => act({ action: "image", step, id, url })}
       />
     </li>
-  )
-}
-
-/** The ad's image: a drop area to choose or drag one in, then the image with a remove button. */
-function AdImageDrop({ image, alt, onChange }: { image?: string; alt: string; onChange: (url: string) => Promise<void> }) {
-  const input = useRef<HTMLInputElement>(null)
-  const [busy, setBusy] = useState(false)
-  const [dragging, setDragging] = useState(false)
-
-  async function upload(file: File | undefined) {
-    if (!file) return
-    if (!file.type.startsWith("image/")) return toast.error("Choose an image.")
-    if (file.size > CLIENT_FILE_MAX_BYTES) return toast.error("That image is too large.")
-    setBusy(true)
-    try {
-      await onChange(await uploadFileToStorage(file))
-    } catch {
-      toast.error("Couldn't upload that image.")
-    } finally {
-      setBusy(false)
-      if (input.current) input.current.value = ""
-    }
-  }
-
-  const dropProps = {
-    onDragOver: (event: DragEvent) => { event.preventDefault(); setDragging(true) },
-    onDragLeave: () => setDragging(false),
-    onDrop: (event: DragEvent) => { event.preventDefault(); setDragging(false); void upload(event.dataTransfer.files[0]) },
-  }
-
-  return (
-    <div className="relative aspect-square w-full bg-muted/40 p-2" {...dropProps}>
-      {image ? (
-        <>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={image} alt={alt} className="size-full rounded-md object-cover" />
-          <button type="button" aria-label="Remove image" title="Remove image" disabled={busy} onClick={() => void onChange("")} className="absolute right-4 top-4 flex size-8 items-center justify-center rounded-full bg-background/90 text-foreground shadow">
-            <X className="size-4" aria-hidden="true" />
-          </button>
-        </>
-      ) : (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => input.current?.click()}
-          className={cn("flex size-full flex-col items-center justify-center gap-4 rounded-md border-2 border-dashed text-muted-foreground transition-colors", dragging ? "border-foreground bg-muted" : "border-border hover:border-muted-foreground")}
-        >
-          {busy ? <Loader2 className="size-10 animate-spin" aria-hidden="true" /> : <Download className="size-10" aria-hidden="true" />}
-          <span><span className="text-foreground">Choose a file</span> or drag it here.</span>
-        </button>
-      )}
-      <input ref={input} type="file" accept="image/*" className="hidden" onChange={(event) => void upload(event.target.files?.[0])} />
-    </div>
   )
 }
 
@@ -1113,7 +1066,7 @@ function AdOptionsMenu({
           <DropdownMenuItem onSelect={() => download(`${(audience?.name || "companies").toLowerCase().replace(/\W+/g, "-")}.csv`, csv([["companyname", "companywebsite"], ...companies.map((item) => [item.name, item.url])]))}>Download company list</DropdownMenuItem>
         )}
         {onRemoveImage && ad.image && (
-          <DropdownMenuItem onSelect={onRemoveImage}>Remove image</DropdownMenuItem>
+          <DropdownMenuItem onSelect={onRemoveImage}>Remove media</DropdownMenuItem>
         )}
         <DropdownMenuItem className="text-destructive" onSelect={() => void act({ action: "remove", step: "ads", id: ad.id })}>Delete</DropdownMenuItem>
       </DropdownMenuContent>
@@ -1128,7 +1081,9 @@ export function EditAdDialog({ ad, flow, act, open, onOpenChange }: { ad: Ad; fl
       open={open}
       onOpenChange={onOpenChange}
       title="Edit Ad"
-      videoPanel={company && <AdVideoEditor key={JSON.stringify([company.id, ad.id, ad.videoId])} ad={ad} act={act} />}
+      mediaTools={company ? (selected, select, dirty, drawing, setDrawing) => (
+        <AdMediaTools key={JSON.stringify([company.id, ad.id, ad.videoId])} ad={ad} act={act} selected={selected} select={select} dirty={dirty} drawing={drawing} setDrawing={setDrawing} />
+      ) : undefined}
       kind="ad"
       initial={{ text: ad.text, headline: ad.headline, cta: ad.cta, audienceId: ad.audienceId, image: ad.image }}
       brand={brandOf(flow)}
@@ -1197,13 +1152,21 @@ export function AdCard({ ad, flow, act }: { ad: NonNullable<FlowState["ads"]>[nu
           </div>
         </div>
         <p className="whitespace-pre-line px-4 py-3">{ad.text}</p>
-        <AdImageDrop image={ad.image} alt={ad.headline} onChange={(url) => act({ action: "image", step: "ads", id: ad.id, url })} />
+        {ad.image && (
+          <button type="button" className="block w-full" aria-label="Edit ad media" onClick={() => setEditing(true)}>
+            {mediaKindForUrl(ad.image) === "video" ? (
+              <video muted playsInline src={ad.image} className="aspect-square w-full object-cover" />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={ad.image} alt={ad.headline} className="aspect-square w-full object-cover" />
+            )}
+          </button>
+        )}
         <div className="flex items-center justify-between gap-3 bg-muted/60 px-4 py-3">
           <p className="min-w-0">{ad.headline}</p>
           <span className="shrink-0 rounded-full border border-border px-3 py-1 surface-caption">{ad.cta}</span>
         </div>
       </div>
-      <div className="mt-3"><GenerateImageButton act={act} step="ads" id={ad.id} hasImage={Boolean(ad.image)} /></div>
       <EditAdDialog ad={ad} flow={flow} act={act} open={editing} onOpenChange={setEditing} />
     </Card>
   )

@@ -1,5 +1,6 @@
 "use client"
 
+import { mediaKindForUrl } from "@/lib/media"
 import { useRef, useState, type ReactNode } from "react"
 import { toast } from "sonner"
 
@@ -16,7 +17,7 @@ export type SocialDraftCardProps = {
   /** Publishes the draft; without it the card has no Publish button. */
   onPublish?: () => void
   /** Save a new image on the draft; an empty URL clears it. */
-  onImageChange: (url: string) => Promise<void>
+  onImageChange?: (url: string) => Promise<void>
   /** Told when someone wants the words changed, so their step can open an editor. */
   onEdit?: () => void
 }
@@ -36,7 +37,7 @@ export function SocialDraftCard({ title, image, meta, headerAction, onPublish, o
     if (file.size > CLIENT_FILE_MAX_BYTES) return toast.error("That image is too large.")
     setBusy(true)
     try {
-      await onImageChange(await uploadFileToStorage(file))
+      await onImageChange?.(await uploadFileToStorage(file))
     } catch {
       toast.error("Couldn't upload that image.")
     } finally {
@@ -52,13 +53,13 @@ export function SocialDraftCard({ title, image, meta, headerAction, onPublish, o
         headerAction={headerAction}
         // A draft has not gone anywhere yet, so it only offers Schedule when one was given.
         onAction={onPublish}
-        onMediaClick={() => input.current?.click()}
+        onMediaClick={onImageChange ? () => input.current?.click() : onEdit}
         mediaBusy={busy}
         post={{
           title,
           note: meta,
           mediaUrl: image,
-          mediaType: "image",
+          mediaType: image ? mediaKindForUrl(image) : "image",
         }}
       />
       <input ref={input} type="file" accept="image/*" className="hidden" onChange={(event) => void upload(event.target.files?.[0])} />

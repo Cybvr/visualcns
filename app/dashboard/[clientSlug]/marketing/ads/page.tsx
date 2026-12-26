@@ -1,5 +1,6 @@
 "use client"
 
+import { mediaKindForUrl } from "@/lib/media"
 import { useState } from "react"
 import { ImageIcon } from "lucide-react"
 
@@ -44,7 +45,7 @@ function AdsList({ flow, act }: { flow: FlowState; act: Act }) {
         gridClassName="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
         card={(ad) => ({
           title: ad.headline || ad.text,
-          imageUrl: ad.image,
+          imageUrl: ad.image && mediaKindForUrl(ad.image) === "image" ? ad.image : undefined,
           imageAlt: ad.headline,
           icon: <ImageIcon className="size-4 text-muted-foreground" aria-hidden="true" />,
           placeholder: <ImageIcon className="size-8 text-muted-foreground/60" aria-hidden="true" />,

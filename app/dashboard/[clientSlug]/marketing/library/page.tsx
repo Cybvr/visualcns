@@ -1,5 +1,6 @@
 "use client"
 
+import { mediaKindForUrl } from "@/lib/media"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { BadgeDollarSign, FileText, Image as ImageIcon, LibraryBig, Mail, Share2, type LucideIcon } from "lucide-react"
@@ -121,7 +122,7 @@ function Library({ flow }: { flow: FlowState }) {
       ...(run.ads ?? []).map((ad): Item => ({
         key: `ad-${id}-${ad.id}`, id: ad.id, kind: "ad", type: "Ad", project: title,
         title: ad.headline || "Ad", text: ad.text, status: ad.launched ? "Launched" : "Draft",
-        imageUrl: ad.image, updatedMs, open: () => setEditing({ kind: "ad", id: ad.id, project }),
+        imageUrl: ad.image && mediaKindForUrl(ad.image) === "image" ? ad.image : undefined, updatedMs, open: () => setEditing({ kind: "ad", id: ad.id, project }),
       })),
     ]
   })

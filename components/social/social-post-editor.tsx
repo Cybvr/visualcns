@@ -40,6 +40,7 @@ type SocialPostEditorProps = {
   /** Ads only: the audiences the ad can aim at. */
   audiences?: { id: string; name: string }[]
   /** The row's own actions (delete, move to drafts), shown bottom left. */
+  mediaTools?: ReactNode
   footerStart?: ReactNode
   /** The date-and-time field's value, when the surface should offer one. */
   scheduledAt?: string
@@ -61,6 +62,7 @@ export function SocialPostEditor({
   brand,
   platform = "linkedin",
   audiences = [],
+  mediaTools,
   footerStart,
   scheduledAt,
   onScheduledAtChange,
@@ -76,15 +78,19 @@ export function SocialPostEditor({
   const ready = value.text.trim().length > 0 && !over
   const label = platformLabel(platform)
 
+  const latest = useRef(value)
+  latest.current = value
+  const ad = kind === "ad"
   async function upload(file: File | undefined) {
-    if (!file) return
-    if (!file.type.startsWith("image/")) return toast.error("Choose an image.")
-    if (file.size > CLIENT_FILE_MAX_BYTES) return toast.error("That image is too large.")
+    if (!file || uploading || saving) return
+    if (!file.type.startsWith("image/") && !(ad && file.type.startsWith("video/") && mediaKindForUrl(file.name) === "video")) return toast.error(ad ? "Choose an image or a video such as MP4 or WebM." : "Choose an image.")
+    if (file.size > CLIENT_FILE_MAX_BYTES) return toast.error("Choose a file up to 20 MB.")
     setUploading(true)
     try {
-      onChange({ ...value, image: await uploadFileToStorage(file) })
+      const image = await uploadFileToStorage(file)
+      onChange({ ...latest.current, image })
     } catch {
-      toast.error("Couldn't upload that image.")
+      toast.error("Couldn't upload that file.")
     } finally {
       setUploading(false)
       if (input.current) input.current.value = ""
@@ -152,8 +158,12 @@ export function SocialPostEditor({
             </div>
           )}
 
-          {/* The media, square and small, with a tile to swap it. */}
-          <div className="flex flex-wrap items-start gap-3">
+          {ad && <p className="surface-caption text-muted-foreground">Media</p>}
+          <div
+            className="flex flex-wrap items-start gap-3"
+            onDragOver={event => event.preventDefault()}
+            onDrop={event => { event.preventDefault(); void upload(event.dataTransfer.files[0]) }}
+          >
             {value.image && (
               <div className="relative">
                 <div className="aspect-square w-40 overflow-hidden rounded-lg border border-border bg-muted">
@@ -175,8 +185,8 @@ export function SocialPostEditor({
                 </button>
                 <button
                   type="button"
-                  aria-label="Remove image"
-                  title="Remove image"
+                  aria-label="Remove media"
+                  title="Remove media"
                   onClick={() => onChange({ ...value, image: undefined })}
                   className="absolute -right-2 -top-2 grid size-7 place-items-center rounded-full bg-foreground text-background"
                 >
@@ -186,21 +196,21 @@ export function SocialPostEditor({
             )}
             <button
               type="button"
-              disabled={uploading}
+              disabled={uploading || saving}
               onClick={() => input.current?.click()}
               className="flex aspect-square w-40 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-border bg-muted/30 px-2 text-center text-muted-foreground transition-colors hover:bg-muted/50"
             >
               {uploading ? <Loader2 className="size-5 animate-spin" aria-hidden="true" /> : <ImagePlus className="size-5" aria-hidden="true" />}
-              <span className="surface-caption">{uploading ? "Uploading" : "Drag & drop or select a file"}</span>
+              <span className="surface-caption">{uploading ? "Uploading" : ad ? "Upload image or video" : "Select an image"}</span>
             </button>
           </div>
-          <input ref={input} type="file" accept="image/*" className="hidden" onChange={(event) => void upload(event.target.files?.[0])} />
+          <input ref={input} type="file" accept={ad ? "image/*,video/*" : "image/*"} className="hidden" onChange={(event) => { void upload(event.target.files?.[0]); event.target.value = "" }} />
 
-          <div className="flex items-center justify-between gap-3 pt-1">
-            <div className="flex items-center gap-1">
-              <Button type="button" variant="ghost" size="icon" disabled={uploading} onClick={() => input.current?.click()} aria-label="Add a file" title="Add a file">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div className="flex min-w-0 items-center gap-1">
+              {ad ? (uploading ? null : mediaTools) : <Button type="button" variant="ghost" size="icon" disabled={uploading || saving} onClick={() => input.current?.click()} aria-label="Add a file" title="Add a file">
                 <Plus className="size-4" aria-hidden="true" />
-              </Button>
+              </Button>}
             </div>
             <p className={cn("surface-caption tabular-nums", over ? "text-destructive" : "text-muted-foreground")}>
               {value.text.length.toLocaleString()}{Number.isFinite(limit) ? ` / ${limit.toLocaleString()}` : ""}
@@ -264,7 +274,7 @@ export function SocialPostEditor({
               />
             </>
           )}
-          <Button type="button" onClick={() => void save()} disabled={!ready || saving}>
+          <Button type="button" onClick={() => void save()} disabled={!ready || saving || uploading}>
             {saving && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
             {saveLabel ?? "Save"}
           </Button>
@@ -273,7 +283,7 @@ export function SocialPostEditor({
 
       {/* The picture at full size, from the corner of its square. */}
       <MediaLightbox
-        items={value.image ? [{ id: "draft-media", title: "Post image", url: value.image, type: mediaKindForUrl(value.image) }] : []}
+        items={value.image ? [{ id: "draft-media", title: ad ? "Ad media" : "Post image", url: value.image, type: mediaKindForUrl(value.image) }] : []}
         activeId={lightbox && value.image ? "draft-media" : null}
         onChange={(id) => setLightbox(Boolean(id))}
       />
@@ -294,7 +304,7 @@ export function SocialPostDialog({
   brand,
   platform,
   audiences,
-  videoPanel,
+  mediaTools,
   footerStart,
   scheduledAt,
   onScheduledAtChange,
@@ -310,7 +320,7 @@ export function SocialPostDialog({
   brand: SocialEditorBrand
   platform?: string
   audiences?: { id: string; name: string }[]
-  videoPanel?: ReactNode
+  mediaTools?: (selected: string | undefined, select: (url: string) => void, dirty: boolean, busy: boolean, setBusy: (busy: boolean) => void) => ReactNode
   footerStart?: ReactNode
   /** When it goes out, in the datetime-local shape. Passing a handler shows the picker. */
   scheduledAt?: string
@@ -319,14 +329,13 @@ export function SocialPostDialog({
   onSave: (draft: SocialDraft) => void | Promise<void>
   onDelete?: () => void
 }) {
-  const [showVideo, setShowVideo] = useState(false)
   const [draft, setDraft] = useState<SocialDraft>(initial)
   const [saving, setSaving] = useState(false)
+  const [mediaBusy, setMediaBusy] = useState(false)
   const initialKey = JSON.stringify(initial)
 
   // Opening the window starts again from the draft it was given.
   useEffect(() => {
-    setShowVideo(false)
     if (open) {
       setDraft(JSON.parse(initialKey) as SocialDraft)
       setSaving(false)
@@ -359,32 +368,27 @@ export function SocialPostDialog({
           )}
         </DialogHeader>
         <DialogDescription className="sr-only">{title}</DialogDescription>
-        {videoPanel && (
-          <div className="flex gap-2 border-b px-5 py-2">
-            <Button type="button" size="sm" variant={showVideo ? "ghost" : "secondary"} aria-pressed={!showVideo} onClick={() => setShowVideo(false)}>Ad</Button>
-            <Button type="button" size="sm" variant={showVideo ? "secondary" : "ghost"} aria-pressed={showVideo} disabled={saving} onClick={() => setShowVideo(true)}>Video</Button>
-          </div>
-        )}
-        {open && showVideo && videoPanel ? (
-          JSON.stringify(draft) === initialKey ? videoPanel : (
-            <p className="p-6 text-sm">Save your changes in the Ad tab before working on the video.</p>
-          )
-        ) : (
-          <SocialPostEditor
-            kind={kind}
-            value={draft}
-            onChange={setDraft}
-            brand={brand}
-            platform={platform}
-            audiences={audiences}
-            footerStart={footerStart}
-            scheduledAt={scheduledAt}
-            onScheduledAtChange={onScheduledAtChange}
-            onSave={save}
-            saving={saving}
-            saveLabel={saveLabel}
-          />
-        )}
+        <SocialPostEditor
+          kind={kind}
+          value={draft}
+          onChange={setDraft}
+          brand={brand}
+          platform={platform}
+          audiences={audiences}
+          mediaTools={open && mediaTools?.(
+            draft.image,
+            image => setDraft(current => ({ ...current, image })),
+            JSON.stringify({ ...draft, image: undefined }) !== JSON.stringify({ ...initial, image: undefined }),
+            mediaBusy,
+            setMediaBusy,
+          )}
+          footerStart={footerStart}
+          scheduledAt={scheduledAt}
+          onScheduledAtChange={onScheduledAtChange}
+          onSave={save}
+          saving={saving || mediaBusy}
+          saveLabel={saveLabel}
+        />
       </DialogContent>
     </Dialog>
   )

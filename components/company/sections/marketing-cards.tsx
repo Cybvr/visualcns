@@ -1,5 +1,6 @@
 "use client"
 
+import { mediaKindForUrl } from "@/lib/media"
 import { useContext, useState } from "react"
 import { Mail } from "lucide-react"
 import { toast } from "sonner"
@@ -125,16 +126,10 @@ export function SocialPostCard({ post, copied, index, flow, act }: { post: Socia
 export function AdPostCard({ ad, index, flow, act }: { ad: Ad; index?: number; flow: FlowState; act: Act }) {
   const [launching, setLaunching] = useState(false)
   const [editing, setEditing] = useState(false)
-  const [drawing, setDrawing] = useState(false)
   const [busy, setBusy] = useState(false)
   const audience = flow.audiences?.find((item) => item.id === ad.audienceId)?.name
   const words = [ad.headline, ad.text].filter(Boolean).join("\n\n")
 
-  async function draw() {
-    setDrawing(true)
-    await act({ action: "generate-image", step: "ads", id: ad.id })
-    setDrawing(false)
-  }
   async function setLaunched(done: boolean) {
     setBusy(true)
     await act({ action: "review", step: "ads", id: ad.id, done })
@@ -151,10 +146,8 @@ export function AdPostCard({ ad, index, flow, act }: { ad: Ad; index?: number; f
         onAction={ad.launched ? undefined : () => setLaunching(true)}
         onEdit={() => setEditing(true)}
         onDelete={() => act({ action: "remove", step: "ads", id: ad.id })}
-        mediaBusy={drawing}
         menu={(
           <>
-            <DropdownMenuItem disabled={drawing} onSelect={() => void draw()}>{ad.image ? "Make a new image" : "Generate image"}</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => copy(words)}>Copy</DropdownMenuItem>
             {ad.launched && <DropdownMenuItem onSelect={() => void setLaunched(false)}>Mark as not launched</DropdownMenuItem>}
           </>
@@ -163,7 +156,7 @@ export function AdPostCard({ ad, index, flow, act }: { ad: Ad; index?: number; f
           label: index === undefined ? "Ad" : `Ad ${index + 1}`,
           title: ad.headline || "Untitled ad",
           mediaUrl: ad.image,
-          mediaType: "image",
+          mediaType: ad.image ? mediaKindForUrl(ad.image) : "image",
           note: audience ? `Audience: ${audience}` : "Ad",
         }}
       />
