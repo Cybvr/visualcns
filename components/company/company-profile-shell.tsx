@@ -518,12 +518,12 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               <CompanySearch />
             </SidebarHeader>
             <SidebarContent className="max-md:pt-[max(0.75rem,env(safe-area-inset-top))]">
-              {/* Phones: your profile and alerts sit at the top of the menu, not in the page header. */}
-              <div className="flex items-center justify-between gap-2 px-2 pb-2 md:hidden">
+              {/* Phones: one row at the top of the menu, your profile, the company picker, then alerts. */}
+              <div className="flex items-center gap-2 px-2 md:hidden">
                 <PhoneHeaderAccount />
+                <div className="min-w-0 flex-1"><OrganizationSwitcher className="h-11" /></div>
                 {user && <NotificationsButton activity={activity} hrefFor={activityHref} />}
               </div>
-              <div className="px-2 md:hidden"><OrganizationSwitcher className="h-11" /></div>
               <SidebarGroup className="group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2 !pt-1">
                 <SidebarMenu className="gap-0 max-md:gap-0.5 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:gap-1">
                   <SidebarTakeoverMenu sections={<>

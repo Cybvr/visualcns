@@ -14,7 +14,7 @@ import { useAuth } from "@/components/auth-provider"
 import { useOptionalCompanyPage } from "@/components/company/company-page-context"
 import { ArtifactCard, artifactPageHref, type ArtifactRef } from "@/components/dashboard/document-artifact"
 import { GaiaLoginDialog } from "@/components/company/ngai-login-dialog"
-import { GaiaWelcome } from "@/components/company/gaia-welcome"
+import { GaiaOpening } from "@/components/company/gaia-opening"
 import { GaiaWelcomeHeading } from "@/components/agent/gaia-welcome-heading"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
@@ -364,7 +364,7 @@ export function DeleteChatDialog({ chat, onClose }: { chat: GaiaChatRef | null; 
 }
 
 export function GaiaConversation({ layout, startingOptions, onOpenArtifact, activeArtifactId, minimalWelcome, welcomeContent }: { layout: GaiaLayout; startingOptions?: string[]; onOpenArtifact: (artifact: ArtifactRef) => void; activeArtifactId?: string; minimalWelcome?: boolean; welcomeContent?: ReactNode }) {
-  const { messages, conversations, activeConversationId, sending, send, rateResponse, reset, selectConversation, conversationContext, firstName, setOpen } = useAgent()
+  const { messages, conversations, activeConversationId, sending, send, rateResponse, reset, selectConversation, conversationContext, firstName, setOpen, opening } = useAgent()
   const pathname = usePathname()
   const router = useRouter()
   const isMobile = useIsMobile()
@@ -417,7 +417,8 @@ export function GaiaConversation({ layout, startingOptions, onOpenArtifact, acti
     )}
     <AgentChat
       className={cn("h-0 min-h-0 flex-1", layout === "page" && "mx-auto w-full max-w-4xl")}
-      messages={messages}
+      // A new chat shows Gaia's opening message, which joins the chat when you reply.
+      messages={messages.length || !opening ? messages : [opening]}
       conversations={conversations}
       activeConversationId={activeConversationId}
       sending={sending}
@@ -587,8 +588,8 @@ export function Gaia({ scope, layout = "page", onClose, closeControl, menuInSide
     </div>
   )
 
-  // The company chat opens with Gaia's message about your day, as a panel and as the phone's Home.
-  const welcomeContent = scope.kind === "company" ? <GaiaWelcome /> : layout === "panel" && (
+  // The company chat opens with Gaia's message about your day (GaiaOpening), so its empty screen stays blank meanwhile.
+  const welcomeContent = scope.kind === "company" ? <div /> : layout === "panel" && (
     scope.kind === "app" ? (
       <section className="mx-auto w-full max-w-xl"><GaiaWelcomeHeading detail="How can I help?" /></section>
     ) : null
@@ -636,7 +637,7 @@ export function Gaia({ scope, layout = "page", onClose, closeControl, menuInSide
   }
 
   // In the company dashboard the chat is already provided by the shell: join it.
-  if (scope.kind === "company" && sharedCompanyChat) return frame(chat(STARTING_OPTIONS.company))
+  if (scope.kind === "company" && sharedCompanyChat) return frame(<><GaiaOpening />{chat(STARTING_OPTIONS.company)}</>)
 
   return (
     <AgentProvider

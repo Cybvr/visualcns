@@ -74,6 +74,10 @@ export type AgentMessage = {
   author?: { uid: string; name: string }
   /** A button under the message that opens a page, e.g. Open in Marketing. */
   link?: { label: string; href: string }
+  /** Buttons under the message that open pages; `external` ones open in a new tab. */
+  links?: { label: string; href: string; external?: boolean }[]
+  /** Gaia's opening message, which starts the chat: no rating or retry under it. */
+  intro?: boolean
 }
 
 /** A document Gaia made, which opens beside the chat like an artifact. */
@@ -261,7 +265,10 @@ interface AgentContextValue {
   activeConversationId: string
   sending: boolean
   firstName: string
-  send: (text: string, images?: string[], files?: AgentFile[], mentions?: AgentMention[], options?: { hidden?: boolean }) => void
+  send: (text: string, images?: string[], files?: AgentFile[], mentions?: AgentMention[], options?: { hidden?: boolean; skipOpening?: boolean }) => void
+  /** Gaia's first message for a new chat. Shown while the chat is empty, and saved as the chat's first message once you reply. */
+  opening: AgentMessage | null
+  setOpening: (message: AgentMessage | null) => void
   rateResponse: (messageId: string, feedback: AgentMessage["feedback"] | null) => void
   reset: () => void
   selectConversation: (id: string) => void
@@ -351,6 +358,7 @@ export function AgentProvider({
   const { appUser, user } = useAuth()
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState<AgentMessage[]>([])
+  const [opening, setOpening] = useState<AgentMessage | null>(null)
   const [conversations, setConversations] = useState<AgentConversation[]>([])
   const [conversationsLoading, setConversationsLoading] = useState(true)
   const [activeConversationId, setActiveConversationId] = useState("")
@@ -512,7 +520,7 @@ export function AgentProvider({
   onAnsweredRef.current = taskChat?.onAnswered
 
   const send = useCallback(
-    (text: string, images?: string[], files?: AgentFile[], mentions?: AgentMention[], options?: { hidden?: boolean }) => {
+    (text: string, images?: string[], files?: AgentFile[], mentions?: AgentMention[], options?: { hidden?: boolean; skipOpening?: boolean }) => {
       const content = text.trim()
       const attachments = (images ?? []).filter((url) => typeof url === "string" && url)
       const fileAttachments = (files ?? []).filter((file) => file && typeof file.url === "string" && file.url && typeof file.name === "string")
@@ -531,7 +539,9 @@ export function AgentProvider({
         ...(options?.hidden ? { hidden: true } : {}),
       }
       const assistantId = messageId(nextId)
-      const history = [...messages, userMessage]
+      // A new chat starts with Gaia's opening message, so it stays at the top and Gaia knows what it said.
+      const lead = !messages.length && opening && !options?.hidden && !options?.skipOpening ? [opening] : []
+      const history = [...lead, ...messages, userMessage]
       const conversationId = activeConversationId || messageId(nextId)
       const existing = conversations.find((conversation) => conversation.id === conversationId)
       const fallbackTitle = content.slice(0, 56) || (fileAttachments.length ? fileAttachments[0].name : "Shared a file")
@@ -556,12 +566,13 @@ export function AgentProvider({
 
       // A plan lives outside the text, so spell it out for the model to follow on "go ahead".
       // Documents it made are named too, so "change that document" finds the right one.
-      const payload = history.map(({ id, role, content: c, images: im, files: fl, mentions: mn, plan, marketingRun, artifacts: made, note }) => ({
+      const payload = history.map(({ id, role, content: c, images: im, files: fl, mentions: mn, plan, marketingRun, artifacts: made, note, links }) => ({
         role,
         content: [
           note ? (id.startsWith("run-") ? c : `Settings change: ${c}`) : plan ? `${c}\n\nProposed plan: ${plan.title}\n${plan.steps.map((item, index) => `${index + 1}. ${item}`).join("\n")}` : c,
           marketingRun ? `Offered a Marketing run for ${marketingRun.website}, with a Start button that opens the Marketing page to run it.` : "",
           made?.length ? `Created: ${made.map((item) => `${item.kind} "${item.title}" (id ${item.id})`).join(", ")}` : "",
+          links?.length ? `Buttons under this message: ${links.map((item) => item.label).join(", ")}.` : "",
         ].filter(Boolean).join("\n\n"),
         ...(im?.length ? { images: im } : {}),
         ...(fl?.length ? { files: fl } : {}),
@@ -622,7 +633,7 @@ export function AgentProvider({
         }
       })()
     },
-    [messages, sending, firstName, activeConversationId, conversations, rememberConversation, user, surface, companyContext, campaignContext, documentContext, invoiceContext, automationContext, trackEvent],
+    [messages, opening, sending, firstName, activeConversationId, conversations, rememberConversation, user, surface, companyContext, campaignContext, documentContext, invoiceContext, automationContext, trackEvent],
   )
 
   const addNotes = useCallback((lines: Pick<AgentMessage, "role" | "content" | "note">[]) => {
@@ -720,7 +731,7 @@ export function AgentProvider({
   useEffect(() => {
     if (!queuedText || sending || conversationsLoading || activeConversationId) return
     setQueuedText("")
-    send(queuedText)
+    send(queuedText, undefined, undefined, undefined, { skipOpening: true })
   }, [queuedText, sending, conversationsLoading, activeConversationId, send])
   // Carries a Marketing run on, while its chat is still the open one.
   useEffect(() => {
@@ -739,7 +750,7 @@ export function AgentProvider({
   useEffect(() => {
     if (!startingTask?.text || sending || conversationsLoading || automationContext?.id !== startingTask.id) return
     setStartingTask({ id: startingTask.id, text: "" })
-    send(startingTask.text)
+    send(startingTask.text, undefined, undefined, undefined, { skipOpening: true })
   }, [startingTask, sending, conversationsLoading, automationContext, send])
   const toggle = useCallback(() => setOpen((current) => !current), [])
   const renameConversation = useCallback((id: string, title: string) => {
@@ -766,8 +777,8 @@ export function AgentProvider({
   }, [automationContext, documentContext, invoiceContext, conversations, activeConversationId])
 
   const value = useMemo(
-    () => ({ open, setOpen, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, rateResponse, reset, selectConversation, deleteConversations, conversationContext, setItemContext, renameConversation, addNotes, appendToConversation, setTaskContext, startTaskChat, startChat }),
-    [open, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, rateResponse, reset, selectConversation, deleteConversations, conversationContext, renameConversation, addNotes, appendToConversation, startTaskChat, startChat],
+    () => ({ open, setOpen, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, opening, setOpening, rateResponse, reset, selectConversation, deleteConversations, conversationContext, setItemContext, renameConversation, addNotes, appendToConversation, setTaskContext, startTaskChat, startChat }),
+    [open, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, opening, rateResponse, reset, selectConversation, deleteConversations, conversationContext, renameConversation, addNotes, appendToConversation, startTaskChat, startChat],
   )
 
   return <AgentContext.Provider value={value}>{children}</AgentContext.Provider>

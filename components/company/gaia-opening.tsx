@@ -1,13 +1,10 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import Link from "next/link"
 
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { useWebsiteSummary, type WebsiteSummary } from "@/components/company/use-website-summary"
 import { useAgent } from "@/components/agent/agent-context"
-import { Button } from "@/components/ui/button"
-import { useIsMobile } from "@/hooks/use-mobile"
 import { automationState } from "@/lib/automations"
 import { invoiceIsOpen, invoiceIsOverdue } from "@/lib/invoice-reminders"
 import { tsToMillis } from "@/lib/timestamps"
@@ -42,23 +39,14 @@ function websiteLine(summary: WebsiteSummary) {
     + (keyEvents ? `Visitors did ${plural(keyEvents, "key event")}, like sign-ups or contact clicks.` : "You aren't tracking sign-ups or contact clicks yet.")
 }
 
-/** A button under Gaia's message, the chat's own small button. */
-function Action({ href, label, external = false }: { href: string; label: string; external?: boolean }) {
-  return (
-    <Button asChild size="sm">
-      {external ? <a href={href} target="_blank" rel="noreferrer">{label}</a> : <Link href={href}>{label}</Link>}
-    </Button>
-  )
-}
-
 /**
- * Gaia's first message on the company dashboard: one reply that sums up your day
- * and asks what you'd like to do, with up to three buttons for the next steps.
+ * Gaia's opening message for a new company chat: one reply that sums up your day and
+ * asks what you'd like to do, with up to three buttons. It is a real chat message,
+ * shown while the chat is empty and saved as its first message when you reply.
  */
-export function GaiaWelcome() {
+export function GaiaOpening() {
   const { tasks, invoices, sections, sectionHref } = useCompanyPage()
-  const { firstName, setOpen } = useAgent()
-  const isMobile = useIsMobile()
+  const { firstName, setOpening } = useAgent()
   const greeting = useGreeting()
   const summary = useWebsiteSummary()
   const has = (key: string) => sections.some((item) => item.key === key)
@@ -84,13 +72,18 @@ export function GaiaWelcome() {
     ? `${unpaid.length === 1 ? "1 invoice is" : `${count(unpaid.length)} invoices are`} unpaid${overdue ? `, ${count(overdue)} overdue` : ""}.`
     : ""
 
-  const website = websiteLine(summary)
-  const lines = [website, taskLine, invoiceLine].filter((line): line is string => Boolean(line))
+  const lines = [websiteLine(summary), taskLine, invoiceLine].filter((line): line is string => Boolean(line))
+  const content = [
+    `${greeting}${firstName ? `, ${firstName}` : ""}.`,
+    ...(summary.state === "loading" ? ["Checking your website…"] : []),
+    ...lines,
+    lines.length ? "What would you like to do?" : "How can I help?",
+  ].join("\n\n")
 
   // The most useful next steps first, three at most.
   const fixable = [...broken, ...notSetUp, ...idle]
   const fixHref = fixable.length === 1 ? sectionHref("projects", { automation: fixable[0].id }) : sectionHref("projects")
-  const actions: { href: string; label: string; external?: boolean }[] = [
+  const links: { label: string; href: string; external?: boolean }[] = [
     ...(notSetUp.length ? [{ href: fixHref, label: notSetUp.length === 1 && !broken.length ? "Set up my task" : "Set up my tasks" }]
       : broken.length ? [{ href: fixHref, label: broken.length === 1 ? "Fix my task" : "Fix my tasks" }] : []),
     ...(unpaid.length ? [{ href: sectionHref("invoices"), label: "See unpaid invoices" }] : []),
@@ -98,26 +91,13 @@ export function GaiaWelcome() {
       : summary.state === "ready" || summary.state === "error" ? [{ href: sectionHref("analytics"), label: "View analytics" }] : []),
     ...(summary.state === "ready" && !summary.keyEvents ? [{ href: KEY_EVENTS_HELP, label: "Track sign-ups", external: true }] : []),
   ].slice(0, 3)
+  const linksKey = JSON.stringify(links)
 
-  return (
-    <div className="flex w-full items-start" onClick={(event) => {
-      // In the full-screen chat on a phone, a link leaves the chat for its page.
-      if (isMobile && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && (event.target as Element).closest("a")) setOpen(false)
-    }}>
-      <div className="max-w-[88%]">
-        {/* The same white bubble as Gaia's replies. */}
-        <div className="space-y-3 rounded-[1.5rem] border border-border bg-card px-5 py-3 text-foreground">
-          <p>{greeting}{firstName ? `, ${firstName}` : ""}.</p>
-          {summary.state === "loading" && <p className="text-muted-foreground" aria-busy="true">Checking your website…</p>}
-          {lines.map((line) => <p key={line}>{line}</p>)}
-          <p>{lines.length ? "What would you like to do?" : "How can I help?"}</p>
-        </div>
-        {actions.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-2">
-            {actions.map((action) => <Action key={action.label} {...action} />)}
-          </div>
-        )}
-      </div>
-    </div>
-  )
+  useEffect(() => {
+    const parsed = JSON.parse(linksKey) as typeof links
+    setOpening({ id: "gaia-opening", role: "assistant", content, intro: true, ...(parsed.length ? { links: parsed } : {}) })
+  }, [content, linksKey, setOpening])
+  useEffect(() => () => setOpening(null), [setOpening])
+
+  return null
 }

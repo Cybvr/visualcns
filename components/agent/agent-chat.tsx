@@ -637,6 +637,7 @@ export function AgentChat({
   const [dragging, setDragging] = useState(false)
   const [selectedMentions, setSelectedMentions] = useState<AgentMention[]>([])
   const { user } = useAuth()
+  const agent = useOptionalAgent()
   const [mentionTrigger, setMentionTrigger] = useState<MentionTrigger | null>(null)
   const [activeMentionIndex, setActiveMentionIndex] = useState(0)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -1168,6 +1169,18 @@ export function AgentChat({
                   {message.marketingRun && (
                     <MarketingRunCard run={message.marketingRun} active={messageIndex === messages.length - 1} />
                   )}
+                  {message.links && message.links.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {message.links.map((item) => (
+                        <Button key={item.label} asChild size="sm">
+                          {item.external
+                            ? <a href={item.href} target="_blank" rel="noreferrer">{item.label}</a>
+                            // On a phone the chat covers the page, so it closes to show where the button went.
+                            : <Link href={item.href} onClick={() => { if (window.matchMedia("(max-width: 767px)").matches) agent?.setOpen(false) }}>{item.label}</Link>}
+                        </Button>
+                      ))}
+                    </div>
+                  )}
                   {message.link && (
                     <Link href={message.link.href} className="mt-2 inline-flex h-8 items-center rounded-full border border-border bg-card px-3 text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
                       {message.link.label}
@@ -1185,7 +1198,7 @@ export function AgentChat({
                       ))}
                     </div>
                   ) : null}
-                  {message.role === "assistant" && message.content && !(sending && messageIndex === messages.length - 1) && !(message.trail && messages[messageIndex + 1]?.hidden) && (
+                  {message.role === "assistant" && message.content && !message.intro && !(sending && messageIndex === messages.length - 1) && !(message.trail && messages[messageIndex + 1]?.hidden) && (
                     <ResponseActions
                       message={message}
                       latest={messageIndex === messages.length - 1}
