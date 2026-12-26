@@ -66,13 +66,13 @@ export function HtmlCodeEditor({ value, onChange, ariaLabel }: { value: string; 
   const highlighted = useMemo(() => highlightHtml(value), [value])
 
   return (
-    <div className="min-h-0 flex-1 overflow-auto bg-[#0f172a] font-mono text-[13px] leading-6 text-neutral-100 [scrollbar-width:thin]">
+    <div className="min-h-0 flex-1 overflow-auto bg-[#0f172a] text-neutral-100 [scrollbar-width:thin]">
       <div className="flex min-h-full w-max min-w-full">
         <div aria-hidden="true" className="sticky left-0 z-10 shrink-0 select-none border-r border-white/10 bg-[#0f172a] py-4 pl-3 pr-3 text-right text-neutral-500">
           {lines.map((_, index) => <div key={index}>{index + 1}</div>)}
         </div>
         <div className="relative flex-1 py-4">
-          <pre aria-hidden="true" className="m-0 whitespace-pre px-4 font-mono" dangerouslySetInnerHTML={{ __html: `${highlighted}\n` }} />
+          <pre aria-hidden="true" className="m-0 whitespace-pre px-4" dangerouslySetInnerHTML={{ __html: `${highlighted}\n` }} />
           <textarea
             aria-label={ariaLabel}
             value={value}
@@ -84,7 +84,7 @@ export function HtmlCodeEditor({ value, onChange, ariaLabel }: { value: string; 
             wrap="off"
             rows={lines.length}
             style={{ width: `calc(${longest + 2}ch + 2rem)` }}
-            className="absolute inset-y-4 left-0 min-w-full resize-none overflow-hidden whitespace-pre bg-transparent px-4 font-mono text-transparent caret-white outline-none selection:bg-sky-400/30"
+            className="absolute inset-y-4 left-0 min-w-full resize-none overflow-hidden whitespace-pre bg-transparent px-4 text-transparent caret-white outline-none selection:bg-sky-400/30"
           />
         </div>
       </div>

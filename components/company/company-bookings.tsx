@@ -128,15 +128,15 @@ export function CompanyBookings({ companyId, canCancel = false }: { companyId: s
       {cards ? <div className="flex items-center justify-between gap-3"><SectionHeader title="Upcoming bookings" />{newButton}</div> : (
         <div className="mb-3 flex items-center gap-2">
           <CalendarDays className="size-4 text-muted-foreground" aria-hidden="true" />
-          <h2 className="flex-1 font-semibold">Upcoming bookings</h2>
+          <h2 className="flex-1">Upcoming bookings</h2>
           {newButton}
         </div>
       )}
       <SectionBody>
       {loading ? (
-        <p className="text-sm text-muted-foreground">Loading bookings…</p>
+        <p className="text-muted-foreground">Loading bookings…</p>
       ) : bookings.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No upcoming bookings.</p>
+        <p className="text-muted-foreground">No upcoming bookings.</p>
       ) : (
         <div className="space-y-2">
           {bookings.map((booking) => (

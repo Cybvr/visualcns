@@ -70,11 +70,11 @@ export function SearchTrigger({ onOpen }: { onOpen: () => void }) {
         type="button"
         onClick={onOpen}
         aria-label="Search"
-        className="relative flex h-9 w-full items-center gap-2 rounded-md border border-input bg-muted px-3 text-sm text-muted-foreground transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-data-[collapsible=icon]:hidden"
+        className="relative flex h-9 w-full items-center gap-2 rounded-md border border-input bg-muted px-3 text-muted-foreground transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-data-[collapsible=icon]:hidden"
       >
         <Search className="size-4 shrink-0" aria-hidden="true" />
-        <span className="font-medium">Search</span>
-        <kbd className="pointer-events-none ml-auto hidden select-none items-center rounded border border-border bg-muted px-1.5 font-mono text-[10px] text-muted-foreground sm:inline-flex">
+        <span>Search</span>
+        <kbd className="pointer-events-none ml-auto hidden select-none items-center rounded border border-border bg-muted px-1.5 surface-caption text-muted-foreground sm:inline-flex">
           {hint}
         </kbd>
       </button>
@@ -167,7 +167,7 @@ export function GlobalSearchDialog({
                         <div className="flex min-w-0 flex-col">
                           <span className="truncate">{item.label}</span>
                           {item.sublabel && (
-                            <span className="truncate text-xs text-muted-foreground">{item.sublabel}</span>
+                            <span className="truncate surface-caption text-muted-foreground">{item.sublabel}</span>
                           )}
                         </div>
                       </CommandItem>

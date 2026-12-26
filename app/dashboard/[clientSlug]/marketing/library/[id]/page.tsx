@@ -24,11 +24,11 @@ export default function ArticlePage() {
   const { articles, error, request } = useArticles()
   const article = articles?.find((item) => item.id === id)
 
-  if (error && !article) return <p role="alert" className="mt-6 text-sm text-destructive">{error}</p>
+  if (error && !article) return <p role="alert" className="mt-6 text-destructive">{error}</p>
   if (!articles) return <div className="mt-6 h-96 w-full animate-pulse rounded-xl bg-muted/50" aria-busy="true" />
   if (!article) {
     return (
-      <div className="mt-10 text-center text-sm">
+      <div className="mt-10 text-center">
         <p className="text-muted-foreground">This article isn&apos;t in the Library.</p>
         <Button asChild variant="outline" className="mt-4"><Link href={sectionHref("library")}>Back to Library</Link></Button>
       </div>
@@ -135,7 +135,7 @@ function ArticleEditor({ article, request }: { article: Article; request: Articl
         placeholder="Write the article"
         aboveContent={
           <div className="px-5 pt-5 sm:px-8">
-            <p className="text-sm text-muted-foreground" aria-live="polite">{[status, `${wordCount(body)} words`, note].filter(Boolean).join(" · ")}</p>
+            <p className="text-muted-foreground" aria-live="polite">{[status, `${wordCount(body)} words`, note].filter(Boolean).join(" · ")}</p>
             <textarea
               value={title}
               onChange={(event) => setTitle(event.target.value.replace(/\n/g, " "))}
@@ -143,7 +143,7 @@ function ArticleEditor({ article, request }: { article: Article; request: Articl
               aria-label="Title"
               maxLength={200}
               rows={1}
-              className="mt-2 w-full resize-none bg-transparent !text-3xl font-semibold !leading-tight text-foreground outline-none [field-sizing:content] placeholder:text-muted-foreground"
+              className="mt-2 w-full resize-none bg-transparent text-foreground outline-none [field-sizing:content] placeholder:text-muted-foreground"
             />
           </div>
         }

@@ -11,5 +11,5 @@ export default function StorefrontPage() {
   const { company } = useCompanyPage()
   const href = `/${encodeURIComponent(company.slug || company.id)}/store`
   useEffect(() => { router.replace(href) }, [router, href])
-  return <p className="mt-6 text-sm text-muted-foreground">Opening your storefront...</p>
+  return <p className="mt-6 text-muted-foreground">Opening your storefront...</p>
 }

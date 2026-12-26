@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils"
 const DOMAIN = "visualcns.com/"
 
 function GroupLabel({ children }: { children: ReactNode }) {
-  return <h2 className="px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{children}</h2>
+  return <h2 className="px-1 surface-caption text-muted-foreground">{children}</h2>
 }
 
 function ActionButton({ label, icon, onClick, primary = false }: { label: string; icon: ReactNode; onClick: () => void; primary?: boolean }) {
@@ -26,7 +26,7 @@ function ActionButton({ label, icon, onClick, primary = false }: { label: string
       )}>
         {icon}
       </span>
-      <span className="text-sm font-medium">{label}</span>
+      <span>{label}</span>
     </button>
   )
 }
@@ -138,12 +138,12 @@ export function CompanyProfileSettings({ extra }: { extra?: ReactNode } = {}) {
             {uploading ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Camera className="size-4" aria-hidden="true" />}
           </button>
         </div>
-        <p className="mt-4 text-xl font-semibold">{savedName || "Unnamed company"}</p>
+        <p className="mt-4">{savedName || "Unnamed company"}</p>
         <a
           href={publicPath}
           target="_blank"
           rel="noreferrer"
-          className="mt-2 inline-flex max-w-full items-center gap-2 rounded-full bg-background/60 px-3 py-1 text-sm text-muted-foreground hover:text-foreground"
+          className="mt-2 inline-flex max-w-full items-center gap-2 rounded-full bg-background/60 px-3 py-1 text-muted-foreground hover:text-foreground"
         >
           <span className="size-2 shrink-0 rounded-full bg-green-500" aria-hidden="true" />
           <span className="truncate">{DOMAIN}{publicSlug}</span>
@@ -164,30 +164,30 @@ export function CompanyProfileSettings({ extra }: { extra?: ReactNode } = {}) {
               <ImageIcon className="size-5" aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="font-medium">Logo</p>
-              <p className="text-sm text-muted-foreground">Square image recommended</p>
+              <p>Logo</p>
+              <p className="text-muted-foreground">Square image recommended</p>
             </div>
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
               disabled={uploading}
-              className="shrink-0 rounded-full bg-background px-4 py-2 text-sm font-semibold outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+              className="shrink-0 rounded-full bg-background px-4 py-2 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
             >
               Change
             </button>
           </div>
           <label className="block py-4">
-            <span className="text-sm text-muted-foreground">Name</span>
+            <span className="text-muted-foreground">Name</span>
             <input
               value={name}
               onChange={(event) => setName(event.target.value)}
               placeholder="Company name"
-              className="mt-1 block w-full bg-transparent text-lg outline-none placeholder:text-muted-foreground"
+              className="mt-1 block w-full bg-transparent outline-none placeholder:text-muted-foreground"
             />
           </label>
           <label className="block py-4">
-            <span className="text-sm text-muted-foreground">Public URL</span>
-            <span className="mt-1 flex items-center text-lg">
+            <span className="text-muted-foreground">Public URL</span>
+            <span className="mt-1 flex items-center">
               <span className="shrink-0 text-muted-foreground">{DOMAIN}</span>
               <input
                 value={slug}
@@ -196,16 +196,16 @@ export function CompanyProfileSettings({ extra }: { extra?: ReactNode } = {}) {
                 className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
               />
             </span>
-            <span className="mt-1 block text-xs text-muted-foreground">Changing the URL moves your public page to the new address.</span>
+            <span className="mt-1 block surface-caption text-muted-foreground">Changing the URL moves your public page to the new address.</span>
           </label>
           <label className="block py-4">
-            <span className="text-sm text-muted-foreground">Description</span>
+            <span className="text-muted-foreground">Description</span>
             <textarea
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               placeholder="Tell people what the company does"
               rows={5}
-              className="mt-1 block w-full resize-none bg-transparent text-base leading-7 outline-none placeholder:text-muted-foreground"
+              className="mt-1 block w-full resize-none bg-transparent outline-none placeholder:text-muted-foreground"
             />
           </label>
         </div>
@@ -218,7 +218,7 @@ export function CompanyProfileSettings({ extra }: { extra?: ReactNode } = {}) {
           type="button"
           onClick={() => void save()}
           disabled={!dirty || saving}
-          className="pointer-events-auto h-14 w-full rounded-full bg-foreground text-base font-semibold text-background shadow-lg outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+          className="pointer-events-auto h-14 w-full rounded-full bg-foreground text-background shadow-lg outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
         >
           {saving ? "Saving…" : "Save changes"}
         </button>

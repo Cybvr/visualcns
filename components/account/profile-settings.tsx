@@ -114,7 +114,7 @@ export function ProfileSettings({ showBackLink = true, embedded = false }: { sho
 
       {/* The photo in the middle, the email under it, and one button to change it. */}
       <div className="mt-4 flex flex-col items-center text-center">
-        <span className="flex size-28 items-center justify-center overflow-hidden rounded-full bg-primary text-4xl font-semibold text-primary-foreground">
+        <span className="flex size-28 items-center justify-center overflow-hidden rounded-full bg-primary text-primary-foreground">
           {photoURL ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={photoURL} alt="" referrerPolicy="no-referrer" className="size-full object-cover" />
@@ -126,7 +126,7 @@ export function ProfileSettings({ showBackLink = true, embedded = false }: { sho
           type="button"
           disabled={uploading}
           onClick={() => photoInput.current?.click()}
-          className="mt-3 inline-flex h-11 items-center gap-2 rounded-full bg-muted px-5 font-medium text-foreground outline-none transition-colors hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+          className="mt-3 inline-flex h-11 items-center gap-2 rounded-full bg-muted px-5 text-foreground outline-none transition-colors hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
         >
           {uploading && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
           {photoURL ? "Edit photo" : "Add photo"}

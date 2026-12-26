@@ -48,7 +48,7 @@ function OutreachList({ flow, act }: { flow: FlowState; act: Act }) {
         <Tabs value={filter} onValueChange={(value) => setFilter(value as EmailFilter)}>
           <TabsList>
             {([["all", "All"], ["drafts", "Drafts"], ["sent", "Sent"]] as const).map(([value, label]) => (
-              <TabsTrigger key={value} value={value}>{label} <span className="ml-1 text-xs text-muted-foreground">{counts[value]}</span></TabsTrigger>
+              <TabsTrigger key={value} value={value}>{label} <span className="ml-1 surface-caption text-muted-foreground">{counts[value]}</span></TabsTrigger>
             ))}
           </TabsList>
         </Tabs>

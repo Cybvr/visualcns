@@ -117,7 +117,7 @@ function MarketingTabSection() {
       <TasksPage />
       {canSeeVisitors && !recordOpen && (
         <section aria-labelledby="marketing-social-heading" className="mt-10">
-          <h2 id="marketing-social-heading" className="text-base font-semibold">Social media</h2>
+          <h2 id="marketing-social-heading">Social media</h2>
           <SocialPage />
         </section>
       )}

@@ -50,7 +50,7 @@ export default function ReportsPage() {
 
   return <div className="space-y-4">
     {connection && !connection.ready && <AnalyticsSetupCard connection={connection} request={request} onReady={() => setConnection({ ...connection, ready: true })} />}
-    {connectionError && !error && <p role="status" className="text-sm text-muted-foreground">Couldn’t check the Google Analytics connection.</p>}
+    {connectionError && !error && <p role="status" className="text-muted-foreground">Couldn’t check the Google Analytics connection.</p>}
     {error ? <p role="alert">{error}</p> : <CollectionView
       items={items}
       loading={loading}
@@ -77,7 +77,7 @@ export default function ReportsPage() {
       columns={[
         { header: "Report", cell: item => <div className="max-w-xs truncate">
           {item.name || period(item)}
-          {item.name && <div className="text-xs text-muted-foreground">{period(item)}</div>}
+          {item.name && <div className="surface-caption text-muted-foreground">{period(item)}</div>}
         </div> },
         { header: "Website", cell: item => item.site },
         { header: "Visitors", align: "right", cell: item => number(item.current[0]) },

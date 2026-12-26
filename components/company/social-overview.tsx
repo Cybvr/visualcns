@@ -98,12 +98,12 @@ function PostCard({ post, name, when, onOpen }: { post: CampaignCreative; name: 
           {post.mediaUrl ? <PostMedia post={post} /> : thumbnailIcon(ImageIcon)}
         </button>
       )}
-      <p className="mt-2 whitespace-pre-line text-sm leading-relaxed">
-        <span className="font-semibold">{name}</span>{" "}
+      <p className="mt-2 whitespace-pre-line">
+        <span>{name}</span>{" "}
         {long && !expanded ? `${caption.slice(0, 90).trimEnd()}…` : caption}
         {long && !expanded && <>{" "}<button type="button" onClick={() => setExpanded(true)} className="text-muted-foreground">more</button></>}
       </p>
-      <p className="mt-1 text-xs text-muted-foreground">{when}</p>
+      <p className="mt-1 surface-caption text-muted-foreground">{when}</p>
     </article>
   )
 }
@@ -133,7 +133,7 @@ export function PillFilter<T extends string>({ options, value, onChange }: { opt
           onClick={() => onChange(option.value)}
           aria-pressed={value === option.value}
           className={cn(
-            "shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+            "shrink-0 rounded-full px-3.5 py-1.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
             value === option.value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
           )}
         >
@@ -316,7 +316,7 @@ export function SocialOverview() {
           <Button type="button" variant="ghost" size="icon" onClick={() => openFeed(null)} aria-label="Back to all posts">
             <ChevronLeft className="size-5" aria-hidden="true" />
           </Button>
-          <h2 className="text-base font-semibold">Posts</h2>
+          <h2>Posts</h2>
         </div>
         <div className="space-y-10">
           {feed.map((post) => (
@@ -331,7 +331,7 @@ export function SocialOverview() {
   return (
     <div className="min-w-0 space-y-8">
       {info && !info.configured ? (
-        <p className="rounded-lg bg-muted/50 px-4 py-3 text-sm text-muted-foreground">
+        <p className="rounded-lg bg-muted/50 px-4 py-3 text-muted-foreground">
           Posting isn&apos;t switched on yet. You can still write posts.
         </p>
       ) : null}
@@ -340,12 +340,11 @@ export function SocialOverview() {
         {/* Nothing posted and nothing connected: accounts connect from Plugins. */}
         {loaded && allPosts.length === 0 && accounts.length === 0 && info?.configured ? (
           <div className="rounded-2xl border border-dashed border-border p-8 text-center">
-            <p className="text-sm text-muted-foreground">No social accounts connected yet.</p>
+            <p className="text-muted-foreground">No social accounts connected yet.</p>
             <Button size="sm" className="mt-4" asChild><Link href={`/dashboard/${encodeURIComponent(company.slug || company.id)}/plugins`}>Connect in Plugins</Link></Button>
           </div>
         ) : (
         <CollectionView
-          className=""
           items={allPosts}
           getKey={(post) => post.id}
           searchFields={searchPost}
@@ -513,9 +512,9 @@ function NewPostDialog({ open, onOpenChange, info, accounts, onSent }: { open: b
 
           {accounts.length > 0 && (
             <fieldset className="space-y-2">
-              <legend className="text-sm font-medium">Post to</legend>
+              <legend>Post to</legend>
               {accounts.map((account) => (
-                <label key={account.id} className="flex cursor-pointer items-center gap-3 rounded-lg border border-border px-3 py-2.5 text-sm">
+                <label key={account.id} className="flex cursor-pointer items-center gap-3 rounded-lg border border-border px-3 py-2.5">
                   <input
                     type="checkbox"
                     checked={selected.includes(account.id)}
@@ -523,17 +522,17 @@ function NewPostDialog({ open, onOpenChange, info, accounts, onSent }: { open: b
                     className="size-4"
                   />
                   <span className="min-w-0 flex-1 truncate">{account.name || account.username || platformLabel(account.platform)}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground">{platformLabel(account.platform)}</span>
+                  <span className="shrink-0 surface-caption text-muted-foreground">{platformLabel(account.platform)}</span>
                 </label>
               ))}
             </fieldset>
           )}
 
           <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">When</legend>
+            <legend>When</legend>
             <div className="flex flex-wrap items-center gap-3">
-              <label className="flex items-center gap-2 text-sm"><input type="radio" name="new-post-when" checked={when === "later"} onChange={() => setWhen("later")} />Later</label>
-              <label className="flex items-center gap-2 text-sm"><input type="radio" name="new-post-when" checked={when === "now"} onChange={() => setWhen("now")} />{sendsNow ? "Now" : "As soon as it's approved"}</label>
+              <label className="flex items-center gap-2"><input type="radio" name="new-post-when" checked={when === "later"} onChange={() => setWhen("later")} />Later</label>
+              <label className="flex items-center gap-2"><input type="radio" name="new-post-when" checked={when === "now"} onChange={() => setWhen("now")} />{sendsNow ? "Now" : "As soon as it's approved"}</label>
               {when === "later" && (
                 <>
                   <Label htmlFor="new-post-at" className="sr-only">Date and time</Label>

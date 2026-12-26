@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils"
 function BillingCard({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
   return (
     <section className={cn("rounded-2xl border border-border bg-card p-5", className)}>
-      <h3 className="surface-caption uppercase">{title}</h3>
+      <h3 className="surface-caption">{title}</h3>
       <div className="mt-3">{children}</div>
     </section>
   )
@@ -60,7 +60,7 @@ export default function CompanyBillingPage() {
       <div className="min-w-0 space-y-8">
         <BillingCard title="Billing details">
           <div className="space-y-1">
-            <p className="surface-body font-medium text-foreground">{company.name}</p>
+            <p className="surface-body text-foreground">{company.name}</p>
             {contactName && <p className="surface-body">{contactName}</p>}
             {contactEmail && <p className="surface-body">{contactEmail}</p>}
           </div>

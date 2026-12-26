@@ -150,7 +150,7 @@ export function CompanyCreateSheet({
               />
             </div>
 
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            {error && <p className="text-destructive">{error}</p>}
           </div>
 
           <div className="flex justify-end gap-3 border-t border-border p-4">

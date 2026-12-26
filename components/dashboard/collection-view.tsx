@@ -273,7 +273,7 @@ export function CollectionView<T>({
       )}
       {!phone && view === "list" && selection && canSelect && !loading && results.length > 0 && (
         <>
-          <label className="flex min-h-12 items-center gap-3 border-b border-border px-3 text-sm text-muted-foreground">
+          <label className="flex min-h-12 items-center gap-3 border-b border-border px-3 text-muted-foreground">
             <Checkbox aria-label={`Select all ${selection.noun}s`} checked={selected.allSelected} indeterminate={selected.someSelected} onChange={selected.toggleAll} />
             {selected.selectedCount ? `${selected.selectedCount} selected` : `${results.length} ${selection.noun}${results.length === 1 ? "" : "s"}`}
           </label>
@@ -284,7 +284,7 @@ export function CollectionView<T>({
       ) : isEmpty ? (
         <CompanyEmptyState {...empty} />
       ) : results.length === 0 && !(view === "grid" && cardsAfter && hasExtraCards) ? (
-        <p className="px-3 py-8 text-center text-sm text-muted-foreground">{query.trim() ? "Nothing matches your search." : "Nothing matches these filters."}</p>
+        <p className="px-3 py-8 text-center text-muted-foreground">{query.trim() ? "Nothing matches your search." : "Nothing matches these filters."}</p>
       ) : phone && view === "list" && !(keepTableOnMobile && columns) && !(cardsOnMobile && listItem) ? (
         <div className="flex flex-col">
           {results.map((item) => {
@@ -317,7 +317,7 @@ export function CollectionView<T>({
           {cardsAfter?.(query)}
         </div>
       ) : view === "list" && columns ? (
-        <Table className={["mt-2 text-sm", tableClassName].filter(Boolean).join(" ")}>
+        <Table className={["mt-2", tableClassName].filter(Boolean).join(" ")}>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               {columns.map((column) => (

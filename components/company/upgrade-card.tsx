@@ -57,16 +57,16 @@ export function UpgradeCard() {
         <div className="pointer-events-none absolute -right-8 -top-10 size-32 rounded-full bg-[radial-gradient(circle,rgba(124,58,237,0.75)_0%,rgba(76,29,149,0.35)_45%,transparent_70%)]" aria-hidden="true" />
         <Tile icon={ScanLine} className="right-9 top-2 -rotate-12" />
         <Tile icon={Sparkles} className="right-2 top-4 rotate-12" />
-        <div className="relative pr-16 text-sm font-semibold leading-snug text-white">Get Marketing and more Pass staff</div>
+        <div className="relative pr-16 text-white">Get Marketing and more Pass staff</div>
         <div className="relative mt-2.5 flex items-center justify-between gap-2">
           <div className="flex items-baseline gap-1 text-white">
-            <span className="text-base font-bold tracking-tight">{formatPrice(GROWTH_PRO_PRICE, currency).replace(/\/mo$/, "")}</span>
-            <span className="text-xs text-white/60">/mo</span>
+            <span>{formatPrice(GROWTH_PRO_PRICE, currency).replace(/\/mo$/, "")}</span>
+            <span className="surface-caption text-white/60">/mo</span>
           </div>
           <Link
             href={servicesHref}
             onClick={closeMenu}
-            className="flex h-8 items-center shrink-0 rounded-full bg-white px-4 text-sm font-semibold text-neutral-900 outline-none transition-colors hover:bg-white/90 focus-visible:ring-2 focus-visible:ring-violet-400"
+            className="flex h-8 items-center shrink-0 rounded-full bg-white px-4 text-neutral-900 outline-none transition-colors hover:bg-white/90 focus-visible:ring-2 focus-visible:ring-violet-400"
           >
             Upgrade
           </Link>

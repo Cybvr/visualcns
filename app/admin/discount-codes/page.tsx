@@ -100,13 +100,13 @@ export default function DiscountCodesPage() {
     }
   }
 
-  if (loading || (busy && role === "superadmin")) return <main className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6"><AccountNav /><h1 className="mt-7 text-xl font-semibold">Discount codes</h1><div className="mt-6"><MobileCardsSkeleton rows={4} /></div></main>
-  if (role !== "superadmin") return <main className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6"><AccountNav /><p className="mt-6 text-sm text-muted-foreground">This area is restricted to platform operations.</p></main>
+  if (loading || (busy && role === "superadmin")) return <main className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6"><AccountNav /><h1 className="mt-7">Discount codes</h1><div className="mt-6"><MobileCardsSkeleton rows={4} /></div></main>
+  if (role !== "superadmin") return <main className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6"><AccountNav /><p className="mt-6 text-muted-foreground">This area is restricted to platform operations.</p></main>
 
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6">
       <AccountNav />
-      <h1 className="mt-7 text-xl font-semibold">Discount codes</h1>
+      <h1 className="mt-7">Discount codes</h1>
 
       <form onSubmit={create} className="mt-6 grid gap-4 rounded-2xl bg-muted/50 p-5 sm:grid-cols-2">
         <div className="space-y-1.5">
@@ -147,7 +147,7 @@ export default function DiscountCodesPage() {
         </div>
       </form>
 
-      {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
+      {error && <p className="mt-4 text-destructive">{error}</p>}
       <div className="mt-6 space-y-2">
         {codes.map((code) => (
           <MobileDataCard
@@ -172,7 +172,7 @@ export default function DiscountCodesPage() {
             }}
           />
         ))}
-        {!codes.length && !error && <p className="py-4 text-sm text-muted-foreground">No codes yet.</p>}
+        {!codes.length && !error && <p className="py-4 text-muted-foreground">No codes yet.</p>}
       </div>
     </main>
   )

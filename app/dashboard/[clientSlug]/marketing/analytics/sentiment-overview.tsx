@@ -47,7 +47,7 @@ function MoodBar({ counts }: { counts: SentimentCounts }) {
 
 function Legend() {
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+    <ul className="flex flex-wrap gap-x-4 gap-y-1">
       {SENTIMENTS.map((key) => (
         <li key={key} className="flex items-center gap-1.5">
           <span aria-hidden="true" className={cn("size-2.5 rounded-[3px]", FILLS[key])} />
@@ -71,8 +71,8 @@ function ReplyRow({ item, sentiment, onLabel, onReply }: { item: InboxItem; sent
   return (
     <li className="space-y-3 border-t py-4 last:pb-0">
       <div>
-        <p className="line-clamp-4 break-words text-sm">“{item.text}”</p>
-        <p className="mt-0.5 text-sm text-muted-foreground">
+        <p className="line-clamp-4 break-words">“{item.text}”</p>
+        <p className="mt-0.5 text-muted-foreground">
           {item.authorName}, {platformLabel(item.platform)} {KINDS[item.kind]}{item.rating ? `, ${plural(item.rating, "star")}` : ""}, {formatDistanceToNow(item.at, { addSuffix: true })}
         </p>
       </div>
@@ -107,7 +107,7 @@ function ReadingTrace() {
 
   return (
     <section role="status" aria-label="Writing your summary" className={cn(CARD, "min-h-60")}>
-      <h2 className="text-lg font-semibold">Summary</h2>
+      <h2>Summary</h2>
       {!slow ? <Skeleton className="mt-3 h-8 w-48" /> : <Trace className="mt-3">
         {["Reading website visits", "Reading social numbers", "Reading Google Business", "Reading ad results", "Reading comments, messages and reviews"].map((step) => (
           <TraceLine key={step} status="running">
@@ -162,7 +162,7 @@ export function SentimentOverview({ companyId, onConnect }: { companyId: string;
     return () => { version.current += 1 }
   }, [load])
 
-  if (error) return <div role="alert" className="rounded-lg border border-destructive/30 bg-card p-4 text-sm text-destructive">{error} <button type="button" className="ml-2 underline" onClick={() => void load()}>Try again</button></div>
+  if (error) return <div role="alert" className="rounded-lg border border-destructive/30 bg-card p-4 text-destructive">{error} <button type="button" className="ml-2 underline" onClick={() => void load()}>Try again</button></div>
   if (!report) return <ReadingTrace />
   if (!report.connected) return <PluginSetupCard plugin="social" description="See how people feel about you" onClick={onConnect} />
 
@@ -175,8 +175,8 @@ export function SentimentOverview({ companyId, onConnect }: { companyId: string;
         <section aria-labelledby="mood-title" className={CARD}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
-              <div className="flex items-center gap-2.5"><h2 id="mood-title" className="text-lg font-semibold">Summary</h2>{view && <MoodLabel view={view} />}</div>
-              {refreshing && <p role="status" className="text-sm text-muted-foreground">Reading everything again. This can take a minute.</p>}
+              <div className="flex items-center gap-2.5"><h2 id="mood-title">Summary</h2>{view && <MoodLabel view={view} />}</div>
+              {refreshing && <p role="status" className="text-muted-foreground">Reading everything again. This can take a minute.</p>}
             </div>
             <div className="flex items-center gap-2">
             <Select value={days} onValueChange={setDays}>
@@ -188,25 +188,25 @@ export function SentimentOverview({ companyId, onConnect }: { companyId: string;
           </div>
           <div className="mt-4 space-y-4">
             {view ? <SentimentVisual view={view} onPick={gaia ? ({ text, reason }) => gaia.startChat(`Help me do this: ${text}. ${reason}, over the last ${days} days.`) : undefined} />
-              : <p role="status" className="text-sm text-muted-foreground">{report.hasData ? <>Couldn&apos;t read your numbers just now. <button type="button" className="underline" disabled={refreshing} onClick={() => void load(true)}>Try again</button></> : "Your connected accounts have no numbers yet."}</p>}
+              : <p role="status" className="text-muted-foreground">{report.hasData ? <>Couldn&apos;t read your numbers just now. <button type="button" className="underline" disabled={refreshing} onClick={() => void load(true)}>Try again</button></> : "Your connected accounts have no numbers yet."}</p>}
             {report.recent.length > 0 && (
               <div>
-                <h3 className="pb-2 text-sm font-semibold">Recent comments</h3>
-                <ul className="text-sm">
+                <h3 className="pb-2">Recent comments</h3>
+                <ul>
                   {report.recent.map((row, index) => (
                     <li key={index} className="flex items-center gap-3 border-t py-2">
                       <span className="flex w-20 shrink-0 items-center gap-1.5"><span aria-hidden="true" className={cn("size-2.5 rounded-[3px]", FILLS[row.sentiment])} />{NAMES[row.sentiment]}</span>
                       <span className="min-w-0 flex-1 truncate" title={row.text}>{row.text}</span>
-                      <span className="shrink-0 text-muted-foreground first-letter:uppercase">{KINDS[row.kind]}</span>
+                      <span className="shrink-0 text-muted-foreground">{KINDS[row.kind]}</span>
                     </li>
                   ))}
                 </ul>
               </div>
             )}
           </div>
-          {report.unsorted > 0 && <p role="status" className="mt-3 text-sm text-muted-foreground">{report.unsorted.toLocaleString()} not sorted yet. <button type="button" className="underline" disabled={refreshing} onClick={() => void load(true)}>Try again</button></p>}
-          {report.partial && <p role="status" className="mt-3 text-sm text-muted-foreground">Some accounts couldn&apos;t be reached, so something may be missing.</p>}
-          <details className="mt-3 text-sm">
+          {report.unsorted > 0 && <p role="status" className="mt-3 text-muted-foreground">{report.unsorted.toLocaleString()} not sorted yet. <button type="button" className="underline" disabled={refreshing} onClick={() => void load(true)}>Try again</button></p>}
+          {report.partial && <p role="status" className="mt-3 text-muted-foreground">Some accounts couldn&apos;t be reached, so something may be missing.</p>}
+          <details className="mt-3">
             <summary className="cursor-pointer text-muted-foreground">How this works</summary>
             <p className="mt-2">AI reads your website, social, business and ad numbers, plus any comments, messages, reviews and mentions, and works out how people feel. Numbers show what people do rather than what they say, so treat it as a guide. The bar counts good and bad signs in your numbers. With {MIN_SENTIMENT_ITEMS} or more comments, messages, reviews or mentions, it counts those instead and you also get a score: the positive share minus the negative share, from −100 to +100.</p>
           </details>
@@ -214,22 +214,22 @@ export function SentimentOverview({ companyId, onConnect }: { companyId: string;
 
         {total > 0 && (
           <section aria-labelledby="sources-title" className={CARD}>
-            <h2 id="sources-title" className="pb-2 text-base font-semibold">By source</h2>
+            <h2 id="sources-title" className="pb-2">By source</h2>
             <Legend />
             <ul className="mt-2">
               {report.sources.map(({ kind, counts }) => (
-                <li key={kind} className="flex items-center gap-3 py-2 text-sm">
+                <li key={kind} className="flex items-center gap-3 py-2">
                   <span className="w-20 shrink-0">{SOURCES[kind]}</span>
                   <MoodBar counts={counts} />
                   <span className="w-12 shrink-0 text-right tabular-nums text-muted-foreground">{countTotal(counts).toLocaleString()}</span>
                 </li>
               ))}
             </ul>
-            <details className="mt-2 text-sm">
+            <details className="mt-2">
               <summary className="cursor-pointer text-muted-foreground">Show the numbers</summary>
               <table className="mt-2 w-full tabular-nums">
-                <thead className="text-muted-foreground"><tr><th scope="col" className="py-1.5 text-left font-normal">Source</th>{SENTIMENTS.map((key) => <th key={key} scope="col" className="py-1.5 text-right font-normal">{NAMES[key]}</th>)}</tr></thead>
-                <tbody>{report.sources.map(({ kind, counts }) => <tr key={kind} className="border-t"><th scope="row" className="py-1.5 text-left font-normal">{SOURCES[kind]}</th>{SENTIMENTS.map((key) => <td key={key} className="py-1.5 text-right">{counts[key].toLocaleString()}</td>)}</tr>)}</tbody>
+                <thead className="text-muted-foreground"><tr><th scope="col" className="py-1.5 text-left">Source</th>{SENTIMENTS.map((key) => <th key={key} scope="col" className="py-1.5 text-right">{NAMES[key]}</th>)}</tr></thead>
+                <tbody>{report.sources.map(({ kind, counts }) => <tr key={kind} className="border-t"><th scope="row" className="py-1.5 text-left">{SOURCES[kind]}</th>{SENTIMENTS.map((key) => <td key={key} className="py-1.5 text-right">{counts[key].toLocaleString()}</td>)}</tr>)}</tbody>
               </table>
             </details>
           </section>
@@ -237,8 +237,8 @@ export function SentimentOverview({ companyId, onConnect }: { companyId: string;
 
         {report.replies.length > 0 && (
           <section aria-labelledby="replies-title" className={CARD}>
-            <h2 id="replies-title" className="text-base font-semibold">Worth a reply</h2>
-            <p className="mb-3 text-sm text-muted-foreground">Questions and complaints with no answer yet</p>
+            <h2 id="replies-title">Worth a reply</h2>
+            <p className="mb-3 text-muted-foreground">Questions and complaints with no answer yet</p>
             <ul>
               {report.replies.map(({ item, sentiment }) => (
                 <ReplyRow

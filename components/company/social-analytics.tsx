@@ -32,8 +32,8 @@ function Stat({ label, value, signed = false }: { label: string; value?: number 
   if (value === null || value === undefined) return null
   return (
     <div>
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="text-lg font-semibold tabular-nums">{signed && value > 0 ? "+" : ""}{number.format(value)}</p>
+      <p className="surface-caption text-muted-foreground">{label}</p>
+      <p className="tabular-nums">{signed && value > 0 ? "+" : ""}{number.format(value)}</p>
     </div>
   )
 }
@@ -100,7 +100,7 @@ export function SocialAnalytics({ companyId, empty, title = true, only }: { comp
       <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {accounts.map((account) => (
           <div key={account.id} className="rounded-lg border border-border p-4">
-            <p className="flex items-center gap-2 text-sm font-medium"><SocialIcon platform={account.platform} />{platformLabel(account.platform)}</p>
+            <p className="flex items-center gap-2"><SocialIcon platform={account.platform} />{platformLabel(account.platform)}</p>
             {account.available ? (
               <div className="mt-3 grid grid-cols-2 gap-3">
                 <Stat label="Followers" value={account.followers} />
@@ -110,7 +110,7 @@ export function SocialAnalytics({ companyId, empty, title = true, only }: { comp
                 <Stat label="Engagement (30 days)" value={account.interactions} />
               </div>
             ) : (
-              <p className="mt-2 text-xs text-muted-foreground">No numbers yet.</p>
+              <p className="mt-2 surface-caption text-muted-foreground">No numbers yet.</p>
             )}
           </div>
         ))}
@@ -118,14 +118,14 @@ export function SocialAnalytics({ companyId, empty, title = true, only }: { comp
 
       {data.posts.length > 0 && (
         <div className="mt-4 overflow-x-auto rounded-lg border border-border">
-          <table className="w-full min-w-[32rem] text-sm">
-            <thead className="bg-muted/40 text-xs text-muted-foreground">
+          <table className="w-full min-w-[32rem]">
+            <thead className="bg-muted/40 surface-caption text-muted-foreground">
               <tr>
-                <th scope="col" className="px-4 py-2 text-left font-medium">Recent posts</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Likes</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Comments</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Shares</th>
-                <th scope="col" className="px-4 py-2 text-right font-medium">Saves</th>
+                <th scope="col" className="px-4 py-2 text-left">Recent posts</th>
+                <th scope="col" className="px-3 py-2 text-right">Likes</th>
+                <th scope="col" className="px-3 py-2 text-right">Comments</th>
+                <th scope="col" className="px-3 py-2 text-right">Shares</th>
+                <th scope="col" className="px-4 py-2 text-right">Saves</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">

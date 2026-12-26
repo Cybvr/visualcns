@@ -147,7 +147,7 @@ export function EmailTemplates({
           <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-3 py-2.5 text-foreground">
             <div className="flex min-w-0 items-center gap-2">
               <button type="button" onClick={closeTemplate} aria-label="Back to templates" className="-ml-1 flex size-8 shrink-0 items-center justify-center rounded outline-none transition-colors hover:bg-muted"><ArrowLeft className="size-5" aria-hidden="true" /></button>
-              <p className="truncate text-base font-semibold">{templateName.trim() || (editingTemplateId ? "Edit template" : "New template")}</p>
+              <p className="truncate">{templateName.trim() || (editingTemplateId ? "Edit template" : "New template")}</p>
             </div>
             <div className="flex shrink-0 items-center gap-1">
               <Button type="button" variant="ghost" onClick={openTest} className="gap-1.5 px-3 text-muted-foreground hover:text-foreground"><Send className="size-4" aria-hidden="true" /><span className="max-sm:sr-only">Test</span></Button>
@@ -165,12 +165,12 @@ export function EmailTemplates({
               )}
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-1.5"><span className="shrink-0 text-xs font-medium text-muted-foreground">Name</span><Input id="template-name" aria-label="Template name" autoComplete="off" value={templateName} onChange={(event) => setTemplateName(event.target.value)} maxLength={80} placeholder="Template name" className="h-8 border-0 px-0 shadow-none focus-visible:ring-0" required /></div>
+          <div className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-1.5"><span className="shrink-0 surface-caption text-muted-foreground">Name</span><Input id="template-name" aria-label="Template name" autoComplete="off" value={templateName} onChange={(event) => setTemplateName(event.target.value)} maxLength={80} placeholder="Template name" className="h-8 border-0 px-0 shadow-none focus-visible:ring-0" required /></div>
           <div className="shrink-0 border-b border-border px-4 py-1.5"><Input id="template-subject" aria-label="Subject" autoComplete="off" value={templateSubject} onChange={(event) => setTemplateSubject(event.target.value)} maxLength={200} placeholder="Subject" className="h-8 border-0 px-0 shadow-none focus-visible:ring-0" required /></div>
           <div className="shrink-0 border-b border-border px-3 py-2">
             <div role="tablist" aria-label="Template view" className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
               {TEMPLATE_VIEWS.map((item) => (
-                <button key={item.key} type="button" role="tab" aria-selected={view === item.key} onClick={() => openView(item.key)} className={cn("h-9 rounded-lg text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", view === item.key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>{item.label}</button>
+                <button key={item.key} type="button" role="tab" aria-selected={view === item.key} onClick={() => openView(item.key)} className={cn("h-9 rounded-lg outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", view === item.key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>{item.label}</button>
               ))}
             </div>
           </div>
@@ -187,7 +187,7 @@ export function EmailTemplates({
               <div className="flex shrink-0 justify-center px-3 pt-3">
                 <div role="radiogroup" aria-label="Preview width" className="inline-flex gap-1 rounded-xl border border-border bg-background p-1">
                   {PREVIEW_DEVICES.map((item) => (
-                    <button key={item.key} type="button" role="radio" aria-checked={device === item.key} onClick={() => setDevice(item.key)} className={cn("flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", device === item.key ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>
+                    <button key={item.key} type="button" role="radio" aria-checked={device === item.key} onClick={() => setDevice(item.key)} className={cn("flex h-8 items-center gap-1.5 rounded-lg px-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", device === item.key ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>
                       <item.icon className="size-4" aria-hidden="true" />{item.label} <span className="hidden sm:inline">({item.width}px)</span>
                     </button>
                   ))}
@@ -198,7 +198,7 @@ export function EmailTemplates({
               </div>
             </div>
           )}
-          {templateNotice && <div aria-live="polite" className={cn("shrink-0 border-t border-border px-4 py-2 text-sm", templateNotice.tone === "success" ? "text-emerald-700 dark:text-emerald-300" : "text-destructive")}>{templateNotice.text}</div>}
+          {templateNotice && <div aria-live="polite" className={cn("shrink-0 border-t border-border px-4 py-2", templateNotice.tone === "success" ? "text-emerald-700 dark:text-emerald-300" : "text-destructive")}>{templateNotice.text}</div>}
           <Sheet open={testOpen} onOpenChange={setTestOpen}>
             <SheetContent side="bottom" className="mx-auto max-w-lg rounded-t-2xl">
               <SheetHeader>
@@ -206,12 +206,12 @@ export function EmailTemplates({
                 <SheetDescription className="truncate">Subject: {templateSubject.trim() || "(No subject)"}</SheetDescription>
               </SheetHeader>
               <div className="flex flex-col gap-2 px-4">
-                <label htmlFor="template-test-to" className="text-sm font-medium">Recipient email address</label>
+                <label htmlFor="template-test-to">Recipient email address</label>
                 <Input id="template-test-to" type="email" inputMode="email" autoComplete="email" value={testTo} onChange={(event) => setTestTo(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void sendTest() } }} placeholder="name@company.com" />
                 {testEmailSuggestion && testTo.trim() !== testEmailSuggestion && (
-                  <div className="flex items-center gap-2 text-sm"><span className="text-muted-foreground">Quick fill:</span><button type="button" onClick={() => setTestTo(testEmailSuggestion)} className="rounded-full bg-muted px-3 py-1 hover:bg-muted/70">{testEmailSuggestion}</button></div>
+                  <div className="flex items-center gap-2"><span className="text-muted-foreground">Quick fill:</span><button type="button" onClick={() => setTestTo(testEmailSuggestion)} className="rounded-full bg-muted px-3 py-1 hover:bg-muted/70">{testEmailSuggestion}</button></div>
                 )}
-                {testNotice && <p aria-live="polite" className={cn("text-sm", testNotice.tone === "success" ? "text-emerald-700 dark:text-emerald-300" : "text-destructive")}>{testNotice.text}</p>}
+                {testNotice && <p aria-live="polite" className={cn("", testNotice.tone === "success" ? "text-emerald-700 dark:text-emerald-300" : "text-destructive")}>{testNotice.text}</p>}
               </div>
               <SheetFooter className="flex-row justify-end gap-2">
                 <Button type="button" variant="ghost" onClick={() => setTestOpen(false)}>Cancel</Button>

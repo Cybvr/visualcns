@@ -24,7 +24,7 @@ export function CampaignGroupHeader({ project }: { project: Project }) {
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
-        <h2 className="min-w-0 truncate text-base font-semibold">{project.title || "Untitled automation"}</h2>
+        <h2 className="min-w-0 truncate">{project.title || "Untitled automation"}</h2>
         <button
           type="button"
           onClick={() => setOpen((current) => !current)}
@@ -38,7 +38,7 @@ export function CampaignGroupHeader({ project }: { project: Project }) {
         </button>
       </div>
       {open && (
-        <div id={id} className="mt-2 max-w-3xl space-y-2 text-sm text-muted-foreground">
+        <div id={id} className="mt-2 max-w-3xl space-y-2 text-muted-foreground">
           {paragraphs.length ? paragraphs.map((text, index) => <p key={index}>{text}</p>) : <p>No description yet.</p>}
         </div>
       )}

@@ -135,12 +135,12 @@ export function TeamSection() {
           description: admin?.onAddExistingContact ? "Add an existing contact or enter an email address above." : canManageTeam ? "Enter an email address above to add someone." : undefined,
         }}
         columns={[
-          { header: "Name", cell: (person) => <span className="font-medium">{person.name}{person.id === user?.uid && <span className="ml-2 text-muted-foreground">(you)</span>}</span> },
+          { header: "Name", cell: (person) => <span>{person.name}{person.id === user?.uid && <span className="ml-2 text-muted-foreground">(you)</span>}</span> },
           { header: "Email", cell: (person) => person.email || "No email on file" },
           { header: "Role", cell: (person) => teamSeats.info?.canEditRoles && person.id !== user?.uid && !person.roleLocked ? (
             <select
               aria-label={`Company role for ${person.name}`}
-              className="rounded-md border border-input bg-background px-2 py-1 text-sm"
+              className="rounded-md border border-input bg-background px-2 py-1"
               value={person.companyRole}
               disabled={editingRole !== null}
               onChange={(event) => void changeCompanyRole(person, event.target.value)}
@@ -196,14 +196,14 @@ export function TeamSection() {
                 aria-label="Search contacts"
               />
               {matchingContacts.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-sm text-muted-foreground">
+                <p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-muted-foreground">
                   {availableContacts.length ? "No contacts match your search." : "No unassigned contacts available."}
                 </p>
               ) : (
                 <div className="max-h-72 overflow-y-auto rounded-xl border border-border p-2">
                   <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
                     {matchingContacts.map((person) => (
-                      <label key={person.id} className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-muted">
+                      <label key={person.id} className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-muted">
                         <Checkbox
                           checked={contactIds.includes(person.id)}
                           disabled={saving}
@@ -216,8 +216,8 @@ export function TeamSection() {
                           aria-label={`Add ${person.name} to the client team`}
                         />
                         <span className="min-w-0">
-                          <span className="block truncate font-medium">{person.name}</span>
-                          {person.email && <span className="block truncate text-xs text-muted-foreground">{person.email}</span>}
+                          <span className="block truncate">{person.name}</span>
+                          {person.email && <span className="block truncate surface-caption text-muted-foreground">{person.email}</span>}
                         </span>
                       </label>
                     ))}
@@ -226,7 +226,7 @@ export function TeamSection() {
               )}
             </div>
 
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            {error && <p className="text-destructive">{error}</p>}
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>Cancel</Button>

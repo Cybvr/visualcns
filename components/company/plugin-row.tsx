@@ -46,12 +46,12 @@ export function PluginRow({ slot, icon, iconClassName, name, detail, status, act
         <div className="flex items-center gap-4">
           <span className={cn("grid size-11 shrink-0 place-items-center rounded-2xl sm:size-12", iconClassName)} aria-hidden="true">{icon}</span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-base font-semibold text-foreground">{name}</p>
-            <p className="mt-0.5 truncate text-sm text-muted-foreground">{detail}</p>
+            <p className="truncate text-foreground">{name}</p>
+            <p className="mt-0.5 truncate text-muted-foreground">{detail}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1">
             {status && (
-              <span className={cn("flex items-center gap-1.5 pr-1 text-sm font-medium", status.ok ? "text-emerald-700" : "text-amber-700")}>
+              <span className={cn("flex items-center gap-1.5 pr-1", status.ok ? "text-emerald-700" : "text-amber-700")}>
                 <span className={cn("size-2 rounded-full", status.ok ? "bg-emerald-500" : "bg-amber-500")} aria-hidden="true" />
                 {status.label}
               </span>
@@ -77,7 +77,7 @@ export function PluginRow({ slot, icon, iconClassName, name, detail, status, act
 
 /** The round outline button that connects a plugin. */
 export function ConnectButton({ busy, onClick, children = "Connect" }: { busy?: boolean; onClick: () => void; children?: ReactNode }) {
-  return <Button type="button" variant="outline" disabled={busy} onClick={onClick} className="h-10 rounded-full px-5 text-sm font-semibold">{children}</Button>
+  return <Button type="button" variant="outline" disabled={busy} onClick={onClick} className="h-10 rounded-full px-5">{children}</Button>
 }
 
 /** Holds a plugin's place in "Available plugins" while it loads. */
@@ -93,7 +93,7 @@ export function PluginLoading({ slot }: { slot: string }) {
 export function PluginError({ slot, error, onRetry }: { slot: string; error: string; onRetry: () => void }) {
   return (
     <PluginSlot slot={slot} connected={false}>
-      <div role="listitem" className={cn(ROW, "text-sm text-destructive")}>
+      <div role="listitem" className={cn(ROW, "text-destructive")}>
         <span role="alert">{error}</span> <button type="button" className="ml-2 underline" onClick={onRetry}>Try again</button>
       </div>
     </PluginSlot>

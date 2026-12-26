@@ -85,7 +85,7 @@ export function EditorToolbar({
       flush ? "h-14 shrink-0 bg-background px-3 lg:px-4" : "-mx-2 -mt-2 bg-card px-2 py-2 sm:-mx-4 sm:-mt-3 sm:rounded-t-2xl sm:px-4",
     )}>
       {leading}
-      {status && <span className={cn("shrink-0 rounded-full px-3 py-1 font-medium", status.className)}>{status.label}</span>}
+      {status && <span className={cn("shrink-0 rounded-full px-3 py-1", status.className)}>{status.label}</span>}
       <div className="ml-auto flex min-w-0 items-center gap-1.5 overflow-x-auto [scrollbar-width:none]">
         {deleteAction}
         {tools}
@@ -207,7 +207,7 @@ export function EditorToggle<T extends string>({
           onClick={() => onChange(option.value)}
           aria-pressed={value === option.value}
           className={cn(
-            "rounded-full px-3.5 py-1 font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+            "rounded-full px-3.5 py-1 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
             value === option.value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
           )}
         >

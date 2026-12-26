@@ -162,7 +162,7 @@ export function CompanyIdMigration() {
   return (
     <Card className="mt-8 border-amber-200 bg-amber-50/50 dark:border-amber-900 dark:bg-amber-950/20">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
+        <CardTitle className="flex items-center gap-2">
           <Database className="size-4" aria-hidden="true" />
           Company ID migration
         </CardTitle>
@@ -191,19 +191,19 @@ export function CompanyIdMigration() {
         </div>
 
         {message && (
-          <p className="mt-3 flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-400">
+          <p className="mt-3 flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
             <CheckCircle2 className="size-4" aria-hidden="true" />
             {message}
           </p>
         )}
         {error && (
-          <p className="mt-3 flex items-center gap-2 text-sm text-destructive">
+          <p className="mt-3 flex items-center gap-2 text-destructive">
             <AlertTriangle className="size-4" aria-hidden="true" />
             {error}
           </p>
         )}
         {result && pending === 0 && !message && (
-          <p className="mt-3 text-sm text-muted-foreground">No records need migration.</p>
+          <p className="mt-3 text-muted-foreground">No records need migration.</p>
         )}
       </CardContent>
     </Card>

@@ -209,14 +209,14 @@ export function AppSidebar({
                       <SidebarMenuButton asChild isActive={isActive(pathname, link.href, rootHref, link.alsoActive)} tooltip={link.label} className={mobileNavButton}>
                         <Link href={link.href} onClick={() => handleNavigate(link.adminOnly)} className={link.href === "/admin/email/inbox" ? "relative" : undefined} aria-label={link.href === "/admin/email/inbox" && unreadEmailCount > 0 ? `${link.label}, ${unreadEmailCount} unread` : undefined}>
                           <link.icon className="h-4 w-4" />
-                          <span className={cn("sidebar-nav-label", link.href === "/admin/email/inbox" && unreadEmailCount > 0 && "font-semibold")}>{link.label}</span>
+                          <span className={cn("sidebar-nav-label", link.href === "/admin/email/inbox" && unreadEmailCount > 0 && "")}>{link.label}</span>
                           {link.href === "/admin/email/inbox" && unreadEmailCount > 0 && (
-                            <span className="ml-auto rounded-full bg-button px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums text-button-foreground group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:-right-1 group-data-[collapsible=icon]:-top-1" aria-hidden="true">
+                            <span className="ml-auto rounded-full bg-button px-1.5 py-0.5 surface-caption tabular-nums text-button-foreground group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:-right-1 group-data-[collapsible=icon]:-top-1" aria-hidden="true">
                               {unreadEmailCount > 99 ? "99+" : unreadEmailCount}
                             </span>
                           )}
                           {navCounts[link.href] !== undefined && (
-                            <span className="ml-auto text-xs tabular-nums text-muted-foreground group-data-[collapsible=icon]:hidden">{navCounts[link.href].toLocaleString()}</span>
+                            <span className="ml-auto surface-caption tabular-nums text-muted-foreground group-data-[collapsible=icon]:hidden">{navCounts[link.href].toLocaleString()}</span>
                           )}
                         </Link>
                       </SidebarMenuButton>

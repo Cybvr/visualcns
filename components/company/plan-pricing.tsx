@@ -89,7 +89,7 @@ export function PlanPricing({ billing, seats = null, free, onBeforeSubscribe, he
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           {header}
-          <div className="inline-flex shrink-0 rounded-lg bg-muted p-0.5 text-xs font-medium" role="tablist" aria-label="Plan type">
+          <div className="inline-flex shrink-0 rounded-lg bg-muted p-0.5 surface-caption" role="tablist" aria-label="Plan type">
             {FAMILIES.map((option) => (
               <button
                 key={option}
@@ -104,7 +104,7 @@ export function PlanPricing({ billing, seats = null, free, onBeforeSubscribe, he
             ))}
           </div>
         </div>
-        <div className="inline-flex shrink-0 rounded-lg bg-muted p-0.5 text-xs font-medium" role="group" aria-label="Billing">
+        <div className="inline-flex shrink-0 rounded-lg bg-muted p-0.5 surface-caption" role="group" aria-label="Billing">
           {(["monthly", "yearly"] as const).map((option) => (
             <button
               key={option}

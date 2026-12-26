@@ -135,15 +135,15 @@ export default function WebsiteAnalyticsPage() {
       </TabsContent>
       <TabsContent value="websites" className="space-y-4">
         <AnalyticsHeader icon={<SiGoogleanalytics className="size-5 shrink-0 text-[#E37400]" aria-label="Google Analytics" />} title={site || "Website"} refreshing={loading} onRefresh={connection?.ready ? () => void load(true) : undefined}>
-          {(report || connection?.ready) && <button type="button" disabled={loading} onClick={() => setRangeOpen(true)} className="flex h-9 min-w-0 items-center gap-2 rounded-lg border bg-card px-3 text-sm transition-colors hover:bg-muted/50">
+          {(report || connection?.ready) && <button type="button" disabled={loading} onClick={() => setRangeOpen(true)} className="flex h-9 min-w-0 items-center gap-2 rounded-lg border bg-card px-3 transition-colors hover:bg-muted/50">
             <CalendarDays className="size-4 shrink-0" aria-hidden />
-            <span className="shrink-0 font-medium text-foreground">{rangeLabel}</span>
+            <span className="shrink-0 text-foreground">{rangeLabel}</span>
             <span className="truncate text-muted-foreground">{rangeText(range.start, range.end)}</span>
             <ChevronDown className="size-4 shrink-0" aria-hidden />
           </button>}
         </AnalyticsHeader>
 
-        {error && <div role="alert" className="rounded-lg border border-destructive/30 bg-card p-4 text-sm text-destructive">{error} <button className="ml-2 underline" onClick={() => void load()}>Try again</button></div>}
+        {error && <div role="alert" className="rounded-lg border border-destructive/30 bg-card p-4 text-destructive">{error} <button className="ml-2 underline" onClick={() => void load()}>Try again</button></div>}
 
         {loading && !report ? <div aria-busy="true" className="h-72 animate-pulse rounded-xl bg-muted/60" />
           : !error && connection && !connection.ready ? <AnalyticsSetupCard connection={connection} request={request} onReady={() => void load()} />

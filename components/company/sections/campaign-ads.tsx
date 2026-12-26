@@ -19,7 +19,7 @@ export function CampaignAds() {
   const agent = useOptionalAgent()
   const companyPage = useOptionalCompanyPage()
 
-  if (error) return <p className="py-6 text-sm text-destructive">{error}</p>
+  if (error) return <p className="py-6 text-destructive">{error}</p>
   if (!flow) return <div className="h-32 w-full animate-pulse rounded-xl bg-muted/50" aria-busy="true" />
 
   const ads = flow.ads ?? []
@@ -28,8 +28,8 @@ export function CampaignAds() {
     <div className="space-y-3">
       {ads.length === 0 ? (
         <div className="rounded-xl border border-border p-5">
-          <p className="text-sm font-medium text-foreground">No ads yet</p>
-          <p className="mt-1 text-sm text-muted-foreground">Ads written for this automation will show here.</p>
+          <p className="text-foreground">No ads yet</p>
+          <p className="mt-1 text-muted-foreground">Ads written for this automation will show here.</p>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <Button type="button" size="sm" onClick={() => agent?.setOpen(true)}>Write ads with Gaia</Button>
             {companyPage && (

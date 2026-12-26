@@ -43,11 +43,11 @@ export default function ProjectPage() {
   const project = projects?.find((item) => item.id === id)
   useRecordTitle(project?.title)
 
-  if (error && !projects) return <p role="alert" className="mt-6 text-sm text-destructive">{error}</p>
+  if (error && !projects) return <p role="alert" className="mt-6 text-destructive">{error}</p>
   if (!projects) return <div className="mt-6 h-96 w-full animate-pulse rounded-xl bg-muted/50" aria-busy="true" />
   if (!project) {
     return (
-      <div className="mt-10 text-center text-sm">
+      <div className="mt-10 text-center">
         <p className="text-muted-foreground">This project wasn&apos;t found.</p>
         <Button asChild variant="outline" className="mt-4"><Link href={sectionHref("marketing-projects")}>Back to Projects</Link></Button>
       </div>
@@ -87,7 +87,7 @@ function Project({ project, save }: { project: MarketingProject; save: ReturnTyp
   const websiteHref = project.website ? (/^https?:\/\//.test(project.website) ? project.website : `https://${project.website}`) : ""
   // Everything here uses the dashboard body size, which is larger on phones. surface-body-field gives the text box the same.
   const details = (
-    <div className="w-full max-w-lg space-y-6 text-(length:--surface-body-size) leading-(--surface-body-line-height) text-foreground [overflow-wrap:anywhere]">
+    <div className="w-full max-w-lg space-y-6 text-foreground [overflow-wrap:anywhere]">
       <div className="divide-y divide-border">
         <DetailRow label="Name">
           <AutoSaveText key={project.title} label="Name" value={project.title} placeholder="Add a name" onSave={async (title) => { if (!title) throw new Error("Give the project a name."); await save({ action: "update", id: project.id, title }) }} />
@@ -248,7 +248,7 @@ function InlineTextEditor({ open, onOpenChange, title, label, value, onSave, onD
     <section hidden={!open} className="space-y-3">
       <div className="space-y-3">
         <header>
-          <h3 className="font-medium">{title}</h3>
+          <h3>{title}</h3>
         </header>
         <form onSubmit={submit} className="space-y-4">
           <Input
@@ -306,7 +306,7 @@ function KeywordsPanel() {
       <section className="space-y-3">
         <div className="space-y-3">
           <header>
-            <h3 className="font-medium">Keywords</h3>
+            <h3>Keywords</h3>
             <p className="text-muted-foreground">Add comma-separated keywords or remove existing ones.</p>
           </header>
           <form onSubmit={addKeywords} className="flex gap-2">
@@ -374,7 +374,7 @@ function AudiencesPanel() {
       <section className="space-y-3">
         <div className="space-y-3">
           <header>
-            <h3 className="font-medium">Audiences</h3>
+            <h3>Audiences</h3>
             <p className="text-muted-foreground">Add target audiences or click one to rename or remove it.</p>
           </header>
           <form onSubmit={addAudience} className="flex gap-2">
@@ -476,7 +476,7 @@ function SkippedTasks({ onStart, project, save }: { onStart: (title: string) => 
       <section className="space-y-3">
         <div className="space-y-3">
           <header>
-            <h3 className="font-medium">Tasks</h3>
+            <h3>Tasks</h3>
             <p className="text-muted-foreground">Add, check off, edit, or run project tasks.</p>
           </header>
           <form onSubmit={addTask} className="flex gap-2">

@@ -188,7 +188,7 @@ export default function CompaniesPage() {
   return (
     <main className="w-full px-4 pb-12 pt-4 sm:px-6">
       {error && (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-destructive">
           <p>{error}</p>
           <Button variant="outline" size="sm" onClick={() => void fetchCompanies()}>
             Try again

@@ -192,7 +192,7 @@ export default function LeadsPage() {
       />
 
       {error ? (
-        <p role="alert" className="mt-10 text-sm text-destructive">Leads unavailable. Refresh to try again.</p>
+        <p role="alert" className="mt-10 text-destructive">Leads unavailable. Refresh to try again.</p>
       ) : view === "list" ? (
         <LeadsTable leads={visibleLeads} loading={leads === null} onOpen={setEditing} onDelete={removeLead} />
       ) : (
@@ -215,7 +215,7 @@ export default function LeadsPage() {
       )}
 
       {leads?.length === 0 && !error && (
-        <p className="mt-2 text-sm text-muted-foreground">
+        <p className="mt-2 text-muted-foreground">
           No leads yet.
         </p>
       )}
@@ -322,7 +322,7 @@ function LeadsTable({ leads, loading, onOpen, onDelete }: { leads: Lead[]; loadi
         </Select>
       </TableBulkBar>
       {leads.length === 0 ? (
-        <p className="py-8 text-center text-sm text-muted-foreground sm:hidden">No leads.</p>
+        <p className="py-8 text-center text-muted-foreground sm:hidden">No leads.</p>
       ) : (
         <ul className={cn(MOBILE_LIST_CARD, "sm:hidden")}>
           {leads.map((lead) => {
@@ -353,8 +353,8 @@ function LeadsTable({ leads, loading, onOpen, onDelete }: { leads: Lead[]; loadi
         </ul>
       )}
       <div className="hidden space-y-2 sm:block">
-        {leads.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">No leads.</p> : <>
-          <label className="flex items-center gap-2 px-3 py-1 text-sm text-muted-foreground">
+        {leads.length === 0 ? <p className="py-8 text-center text-muted-foreground">No leads.</p> : <>
+          <label className="flex items-center gap-2 px-3 py-1 text-muted-foreground">
             <Checkbox aria-label="Select all leads" checked={selection.allSelected} indeterminate={selection.someSelected} onChange={selection.toggleAll} />
             Select all leads
           </label>
@@ -397,10 +397,10 @@ function StageColumn({ stage, label, count, total, loading, children }: { stage:
       )}
     >
       <header className="flex items-baseline justify-between gap-2 px-1.5 pt-1 pb-2">
-        <h2 className="text-sm font-medium text-foreground">
-          {label} <span className="font-normal text-muted-foreground">{count}</span>
+        <h2 className="text-foreground">
+          {label} <span className="text-muted-foreground">{count}</span>
         </h2>
-        {total > 0 && <span className="text-xs text-muted-foreground">{formatValue(total)}</span>}
+        {total > 0 && <span className="surface-caption text-muted-foreground">{formatValue(total)}</span>}
       </header>
       <div className="flex min-h-24 flex-1 flex-col gap-2">
         {loading ? (
@@ -434,8 +434,8 @@ function LeadCard({ lead, dragging = false, onOpen, onEmail }: { lead: Lead; dra
       )}
     >
       <button type="button" onClick={onOpen} className="block w-full text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <span className="block truncate text-sm font-medium text-foreground">{lead.name || "Unnamed lead"}</span>
-        {details && <span className="mt-0.5 block truncate text-xs text-muted-foreground">{details}</span>}
+        <span className="block truncate text-foreground">{lead.name || "Unnamed lead"}</span>
+        {details && <span className="mt-0.5 block truncate surface-caption text-muted-foreground">{details}</span>}
       </button>
       {!dragging && (lead.email || phone) && (
         <div className="mt-2 flex items-center gap-1">
@@ -465,7 +465,7 @@ function LeadCard({ lead, dragging = false, onOpen, onEmail }: { lead: Lead; dra
           )}
         </div>
       )}
-      {lead.value > 0 && <span className="mt-1.5 block text-xs font-medium text-foreground">{formatValue(lead.value)}</span>}
+      {lead.value > 0 && <span className="mt-1.5 block surface-caption text-foreground">{formatValue(lead.value)}</span>}
     </div>
   )
 }
@@ -584,13 +584,13 @@ function LeadSheet({ lead, onClose, onSave, onDelete }: { lead: Lead | "new" | n
                 <Input id={`lead-${key}`} value={String(form[key] ?? "")} onChange={(event) => set(key, event.target.value as never)} />
               </div>
             ))}
-            <label className="flex items-center gap-2 text-sm sm:col-span-2">
+            <label className="flex items-center gap-2 sm:col-span-2">
               <Checkbox checked={form.doNotCall} onChange={(event) => set("doNotCall", event.currentTarget.checked)} />
               Do not call
             </label>
           </div>
           {form.stage === "won" && (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-muted-foreground">
               Won? <Link href="/admin/companies" className="text-foreground underline-offset-4 hover:underline">Add their company</Link> to start work.
             </p>
           )}

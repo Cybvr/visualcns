@@ -70,7 +70,7 @@ function Row({ dark = false, accent = "bg-emerald-400" }: { dark?: boolean; acce
 /** A dark pill with an icon and a few words. */
 function Chip({ icon: Icon, label, className }: { icon: LucideIcon; label: string; className?: string }) {
   return (
-    <span className={cn("flex items-center gap-2 rounded-lg bg-black/55 px-3 py-2 text-[11px] font-medium whitespace-nowrap text-white ring-1 ring-violet-300/30", className)}>
+    <span className={cn("flex items-center gap-2 rounded-lg bg-black/55 px-3 py-2 surface-caption whitespace-nowrap text-white ring-1 ring-violet-300/30", className)}>
       <Icon className="size-3.5 shrink-0" />
       {label}
     </span>
@@ -115,7 +115,7 @@ function SpotlightArt({ icon: Icon, tags = [] }: { icon: LucideIcon; tags?: stri
       </div>
       <MousePointer2 className="absolute left-[calc(50%+2.2rem)] top-[calc(50%+1.4rem)] size-10 fill-neutral-950 text-white" />
       <div className="absolute bottom-[10%] left-[8%] flex flex-wrap gap-1.5">
-        {tags.map((tag) => <span key={tag} className="rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-violet-700">{tag}</span>)}
+        {tags.map((tag) => <span key={tag} className="rounded-full bg-white/90 px-2.5 py-1 surface-caption text-violet-700">{tag}</span>)}
       </div>
     </Frame>
   )
@@ -127,8 +127,8 @@ function ApiArt() {
   return (
     <Frame tone="night">
       <div className="absolute left-[10%] right-[18%] top-[16%] rounded-xl bg-black/70 p-3 ring-1 ring-violet-400/30">
-        <div className="flex items-center gap-2 text-[11px] font-semibold text-white"><Plug className="size-3.5" />Endpoints</div>
-        <div className="mt-2 space-y-1.5 font-mono text-[10px]">
+        <div className="flex items-center gap-2 surface-caption text-white"><Plug className="size-3.5" />Endpoints</div>
+        <div className="mt-2 space-y-1.5 surface-caption">
           {calls.map(([method, path, code]) => (
             <div key={path} className="flex items-center gap-2">
               <span className="w-9 text-violet-300">{method}</span>
@@ -158,7 +158,7 @@ function SiteArt({ mark, markClass }: { mark: string; markClass: string }) {
           <span className="h-8 rounded-md bg-violet-100" /><span className="h-8 rounded-md bg-violet-100" /><span className="h-8 rounded-md bg-violet-100" />
         </div>
       </div>
-      <span className={cn("absolute right-[7%] top-[9%] grid size-12 place-items-center rounded-2xl text-lg font-black shadow-xl", markClass)}>{mark}</span>
+      <span className={cn("absolute right-[7%] top-[9%] grid size-12 place-items-center rounded-2xl shadow-xl", markClass)}>{mark}</span>
     </Frame>
   )
 }
@@ -169,12 +169,12 @@ function StoreArt() {
     <Frame tone="night">
       <div className="absolute left-[10%] top-[16%] w-[48%] rounded-xl bg-white/95 p-3 shadow-xl">
         <div className="h-10 rounded-lg bg-[linear-gradient(135deg,#1e3a8a,#60a5fa)]" />
-        <div className="mt-2 text-[11px] font-semibold text-neutral-900">Navy cap</div>
-        <div className="text-[11px] text-neutral-500">$59</div>
+        <div className="mt-2 surface-caption text-neutral-900">Navy cap</div>
+        <div className="surface-caption text-neutral-500">$59</div>
       </div>
       <span className="absolute left-[50%] top-[46%] grid size-10 place-items-center rounded-full bg-violet-500 text-white shadow-xl"><ShoppingCart className="size-4" /></span>
       <div className="absolute bottom-[12%] right-[8%] w-[44%] rounded-xl bg-black/60 p-2.5 ring-1 ring-violet-300/30">
-        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-white">$15,347 <span className="rounded bg-emerald-400/20 px-1 text-[9px] text-emerald-300">+17.5%</span></div>
+        <div className="flex items-center gap-1.5 surface-caption text-white">$15,347 <span className="rounded bg-emerald-400/20 px-1 surface-caption text-emerald-300">+17.5%</span></div>
         <svg viewBox="0 0 100 30" className="mt-1 h-6 w-full"><polyline points="0,26 18,22 34,24 50,15 66,17 82,8 100,4" fill="none" stroke="#34d399" strokeWidth="2" /></svg>
       </div>
     </Frame>
@@ -186,9 +186,9 @@ function ChartArt({ label, value }: { label: string; value: string }) {
   return (
     <Frame tone="night">
       <div className="absolute inset-x-[10%] top-[14%] bottom-[14%] rounded-xl bg-black/50 p-3 ring-1 ring-violet-300/30">
-        <div className="flex items-center justify-between text-[11px] text-white/70">
+        <div className="flex items-center justify-between surface-caption text-white/70">
           <span className="flex items-center gap-1.5"><BarChart3 className="size-3.5" />{label}</span>
-          <span className="rounded bg-emerald-400/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">{value}</span>
+          <span className="rounded bg-emerald-400/20 px-1.5 py-0.5 surface-caption text-emerald-300">{value}</span>
         </div>
         <svg viewBox="0 0 200 60" className="mt-2 h-[60%] w-full" preserveAspectRatio="none">
           <defs><linearGradient id="chart-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#8b5cf6" stopOpacity="0.5" /><stop offset="1" stopColor="#8b5cf6" stopOpacity="0" /></linearGradient></defs>
@@ -210,7 +210,7 @@ function GaugeArt({ response, hours, sweep }: { response: string; hours: string;
         <circle cx="60" cy="60" r="46" fill="none" stroke="#2dd4bf" strokeWidth="7" strokeDasharray={`${length * sweep} 400`} strokeLinecap="round" transform="rotate(135 60 60)" />
       </svg>
       <Zap className="absolute left-1/2 top-[30%] size-10 -translate-x-1/2 fill-violet-500 text-violet-400" />
-      <span className="absolute bottom-[8%] left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-lg bg-black/60 px-2.5 py-1.5 text-[11px] font-medium text-white ring-1 ring-violet-300/30">
+      <span className="absolute bottom-[8%] left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-lg bg-black/60 px-2.5 py-1.5 surface-caption text-white ring-1 ring-violet-300/30">
         <Clock3 className="size-3.5" />{response} reply · {hours}
       </span>
     </Frame>

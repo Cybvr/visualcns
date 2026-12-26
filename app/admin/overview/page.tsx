@@ -67,7 +67,7 @@ export default function DashboardPage() {
   return (
     <main className="mx-auto w-full max-w-5xl px-4 pb-10 pt-4 sm:px-6">
       {/* Phones open on the same heading and shortcuts as a company's dashboard. */}
-      <div className="mb-6 md:hidden [&_*]:font-sans">
+      <div className="mb-6 md:hidden">
         <HomeHeading title="Your work today" />
         <HomeShortcuts>
           <HomeShortcut href="/admin/email/inbox" label="Inbox" description="Check messages" />
@@ -75,7 +75,7 @@ export default function DashboardPage() {
         </HomeShortcuts>
       </div>
       {error ? (
-        <p className="mt-10 text-sm text-destructive">{error}</p>
+        <p className="mt-10 text-destructive">{error}</p>
       ) : (
         <>
           <Tabs defaultValue="projects" className="mt-0 gap-1">

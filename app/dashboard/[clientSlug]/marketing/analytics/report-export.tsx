@@ -160,8 +160,8 @@ export function ReportSectionLinks({ sectionId, extras }: { sectionId: (key: str
 function PartHeading({ id, title, period }: { id: string; title: string; period: string }) {
   return (
     <div id={id} className="flex items-baseline justify-between gap-3 pt-2">
-      <h2 className="text-2xl font-bold text-foreground">{title}</h2>
-      <span className="text-sm text-muted-foreground">{period}</span>
+      <h2 className="text-foreground">{title}</h2>
+      <span className="text-muted-foreground">{period}</span>
     </div>
   )
 }
@@ -171,17 +171,17 @@ function SocialPart({ social }: { social: ReportSocial }) {
     {social.cards.length > 0 && <div className="grid grid-cols-2 gap-3">
       {social.cards.map((card, index) => (
         <section key={index} className="rounded-xl bg-card p-5 shadow-sm">
-          <h3 className="text-lg font-semibold text-foreground">{card.title}</h3>
+          <h3 className="text-foreground">{card.title}</h3>
           <dl className="mt-3 grid grid-cols-2 gap-3">
-            {card.stats.map((stat) => <div key={stat.label}><dt className="text-sm text-muted-foreground">{stat.label}</dt><dd className="text-2xl font-bold text-foreground tabular-nums">{stat.value}</dd></div>)}
+            {card.stats.map((stat) => <div key={stat.label}><dt className="text-muted-foreground">{stat.label}</dt><dd className="text-foreground tabular-nums">{stat.value}</dd></div>)}
           </dl>
         </section>
       ))}
     </div>}
     {social.posts.length > 0 && <section className="rounded-xl bg-card p-6 shadow-sm">
-      <table className="w-full text-sm">
-        <thead><tr><th scope="col" className="pb-3 text-left text-xl font-semibold text-foreground">Recent posts</th>{POST_COLUMNS.map((column) => <th key={column} scope="col" className="w-21 pb-3 text-right align-bottom font-normal text-muted-foreground">{column}</th>)}</tr></thead>
-        <tbody>{social.posts.map((post, index) => <tr key={index} className="border-t"><td className="py-3 pr-3 break-words">{post.title}</td>{post.values.map((value, n) => <td key={n} className="py-3 text-right font-semibold tabular-nums">{number(value)}</td>)}</tr>)}</tbody>
+      <table className="w-full">
+        <thead><tr><th scope="col" className="pb-3 text-left text-foreground">Recent posts</th>{POST_COLUMNS.map((column) => <th key={column} scope="col" className="w-21 pb-3 text-right align-bottom text-muted-foreground">{column}</th>)}</tr></thead>
+        <tbody>{social.posts.map((post, index) => <tr key={index} className="border-t"><td className="py-3 pr-3 break-words">{post.title}</td>{post.values.map((value, n) => <td key={n} className="py-3 text-right tabular-nums">{number(value)}</td>)}</tr>)}</tbody>
       </table>
     </section>}
   </>
@@ -240,7 +240,7 @@ export function ReportExportPreview({ open, onOpenChange, report, title, site, e
           {extras?.overview && <>
             <PartHeading id={sectionId("overview")} title="Overview" period={extras.overview.period} />
             <section className="rounded-xl bg-card p-6 shadow-sm">
-              <div className="mb-3 flex items-center justify-between gap-3"><h3 className="text-lg font-semibold text-foreground">Summary</h3><MoodLabel view={extras.overview} /></div>
+              <div className="mb-3 flex items-center justify-between gap-3"><h3 className="text-foreground">Summary</h3><MoodLabel view={extras.overview} /></div>
               <SentimentVisual view={extras.overview} />
             </section>
           </>}
@@ -248,7 +248,7 @@ export function ReportExportPreview({ open, onOpenChange, report, title, site, e
           <ReportMetrics report={report} sectionId={sectionId} exported />
           {extras?.ads && <>
             <PartHeading id={sectionId("ads")} title="Ads" period={`Last ${extras.ads.numbers.period} days`} />
-            <h3 className="flex items-center gap-2 text-lg font-semibold text-foreground"><SiMeta className="size-5 shrink-0 text-[#0866FF]" aria-label="Meta Ads" />{extras.ads.brand}</h3>
+            <h3 className="flex items-center gap-2 text-foreground"><SiMeta className="size-5 shrink-0 text-[#0866FF]" aria-label="Meta Ads" />{extras.ads.brand}</h3>
             <MetaAdsResults numbers={extras.ads.numbers} />
           </>}
           {extras?.social && <>
@@ -261,7 +261,7 @@ export function ReportExportPreview({ open, onOpenChange, report, title, site, e
           </div>
         </div>
         <DialogFooter className="flex-row flex-wrap items-center justify-end border-t p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          {note && <p role="status" className="mr-auto text-sm text-muted-foreground">{note}</p>}
+          {note && <p role="status" className="mr-auto text-muted-foreground">{note}</p>}
           <Button type="button" variant={onSend ? "outline" : "default"} disabled={busy} onClick={onDownload}><FileText />Download PDF</Button>
           {onSend && <Button type="button" disabled={busy} onClick={onSend}><Mail />Send to client</Button>}
         </DialogFooter>

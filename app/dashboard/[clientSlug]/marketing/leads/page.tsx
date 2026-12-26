@@ -65,7 +65,6 @@ export default function LeadsPage() {
   return (
     <div className="mt-5">
       <CollectionView
-        className=""
         items={leads}
         getKey={(lead) => lead.id}
         loading={!flow}
@@ -179,7 +178,7 @@ function CompanyLeadFields({
       </div>
       <Textarea value={values.description} onChange={(event) => set("description", event.target.value)} placeholder="Description" aria-label="Description" rows={3} maxLength={500} />
       <div className="space-y-3 border-t border-border pt-3">
-        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Contact</p>
+        <p className="surface-caption text-muted-foreground">Contact</p>
         <div className="grid grid-cols-2 gap-3">
           <Input value={values.contactName} onChange={(event) => set("contactName", event.target.value)} placeholder="Contact name" aria-label="Contact name" maxLength={80} />
           <Input value={values.contactTitle} onChange={(event) => set("contactTitle", event.target.value)} placeholder="Job title" aria-label="Job title" maxLength={120} />

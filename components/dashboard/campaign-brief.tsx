@@ -67,7 +67,7 @@ export function CampaignBrief({
           className="product-title-field w-full"
         />
       ) : (
-        <h2 className="truncate text-2xl font-semibold tracking-[-0.02em] text-foreground md:text-3xl">{project.title}</h2>
+        <h2 className="truncate text-foreground">{project.title}</h2>
       )}
       </form>
       {workspace ?? <CampaignHome project={project} />}

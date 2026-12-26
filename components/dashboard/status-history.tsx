@@ -23,19 +23,19 @@ export function StatusHistory({
 }) {
   return (
     <section className="border-t border-border pt-5">
-      <h3 className="text-sm font-medium text-foreground">Status history</h3>
+      <h3 className="text-foreground">Status history</h3>
       {loading ? (
-        <p className="mt-2 text-sm text-muted-foreground">Loading history…</p>
+        <p className="mt-2 text-muted-foreground">Loading history…</p>
       ) : events.length ? (
         <ol className="mt-3 space-y-3">
           {events.map((event) => (
-            <li key={event.id} className="flex items-start justify-between gap-3 text-sm">
+            <li key={event.id} className="flex items-start justify-between gap-3">
               <span className="min-w-0 text-foreground">
                 {labels[event.fromStatus] ?? event.fromStatus} <span className="text-muted-foreground">→</span>{" "}
-                <span className="font-medium">{labels[event.toStatus] ?? event.toStatus}</span>
+                <span>{labels[event.toStatus] ?? event.toStatus}</span>
               </span>
               <time
-                className="shrink-0 text-xs tabular-nums text-muted-foreground"
+                className="shrink-0 surface-caption tabular-nums text-muted-foreground"
                 dateTime={tsToMillis(event.changedAt) ? new Date(tsToMillis(event.changedAt)).toISOString() : undefined}
               >
                 {formatStatusChangeDate(event.changedAt)}
@@ -44,7 +44,7 @@ export function StatusHistory({
           ))}
         </ol>
       ) : (
-        <p className="mt-2 text-sm text-muted-foreground">{emptyLabel}</p>
+        <p className="mt-2 text-muted-foreground">{emptyLabel}</p>
       )}
     </section>
   )

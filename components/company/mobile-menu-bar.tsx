@@ -20,7 +20,7 @@ export function MobileMenuBar({ settingsHref, newOrderHref }: { settingsHref: st
         <Link
           href={newOrderHref}
           onClick={close}
-          className="flex h-14 items-center gap-2.5 rounded-full bg-[linear-gradient(120deg,#1e3fd0,#14209a)] px-6 text-lg font-medium text-white outline-none shadow-[0_8px_24px_rgba(30,63,208,0.35)] focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex h-14 items-center gap-2.5 rounded-full bg-[linear-gradient(120deg,#1e3fd0,#14209a)] px-6 text-white outline-none shadow-[0_8px_24px_rgba(30,63,208,0.35)] focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span className="flex size-7 items-center justify-center rounded-full bg-white text-[#1e3fd0]"><Plus className="size-4" strokeWidth={3} aria-hidden="true" /></span>
           New

@@ -368,10 +368,10 @@ export function ProjectDetail({
                 onClick={() => setTab(item.key)}
                 aria-current={tab === item.key ? "page" : undefined}
                 data-active={tab === item.key}
-                className="-mb-px flex h-10 shrink-0 items-center gap-1.5 border-b-2 border-transparent text-[15px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring data-[active=true]:border-foreground data-[active=true]:text-foreground"
+                className="-mb-px flex h-10 shrink-0 items-center gap-1.5 border-b-2 border-transparent text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring data-[active=true]:border-foreground data-[active=true]:text-foreground"
               >
                 {item.label}
-                {item.count ? <span className="text-xs tabular-nums text-muted-foreground">{item.count}</span> : null}
+                {item.count ? <span className="surface-caption tabular-nums text-muted-foreground">{item.count}</span> : null}
               </button>
             ))}
             <DropdownMenu>
@@ -379,7 +379,7 @@ export function ProjectDetail({
                 <button
                   type="button"
                   data-active={sections.slice(3).some((item) => item.key === tab)}
-                  className="-mb-px flex h-10 shrink-0 items-center gap-1 border-b-2 border-transparent text-[15px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring data-[active=true]:border-foreground data-[active=true]:text-foreground"
+                  className="-mb-px flex h-10 shrink-0 items-center gap-1 border-b-2 border-transparent text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring data-[active=true]:border-foreground data-[active=true]:text-foreground"
                 >
                   {sections.slice(3).find((item) => item.key === tab)?.label ?? "More"}
                   <ChevronDown className="size-4" aria-hidden="true" />
@@ -390,7 +390,7 @@ export function ProjectDetail({
                   <DropdownMenuItem key={item.key} onSelect={() => setTab(item.key)}>
                     <item.icon className="size-4" aria-hidden="true" />
                     {item.label}
-                    {item.count ? <span className="ml-auto text-xs tabular-nums text-muted-foreground">{item.count}</span> : null}
+                    {item.count ? <span className="ml-auto surface-caption tabular-nums text-muted-foreground">{item.count}</span> : null}
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
@@ -409,11 +409,11 @@ export function ProjectDetail({
                 aria-current={tab === item.key ? "page" : undefined}
                 data-active={tab === item.key}
                 /* Same look as the company sidebar. */
-                className="flex h-10 shrink-0 items-center gap-2 rounded-full px-3 text-left text-sm text-sidebar-foreground outline-none hover:bg-muted hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-ring data-[active=true]:bg-sidebar-accent data-[active=true]:font-semibold data-[active=true]:text-primary"
+                className="flex h-10 shrink-0 items-center gap-2 rounded-full px-3 text-left text-sidebar-foreground outline-none hover:bg-muted hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-ring data-[active=true]:bg-sidebar-accent data-[active=true]:text-primary"
               >
                 <item.icon className="size-[18px] shrink-0" aria-hidden="true" />
                 <span className="truncate">{item.label}</span>
-                {item.count ? <span className="ml-auto pl-2 text-xs tabular-nums text-muted-foreground">{item.count}</span> : null}
+                {item.count ? <span className="ml-auto pl-2 surface-caption tabular-nums text-muted-foreground">{item.count}</span> : null}
               </button>
             ))}
           </nav>

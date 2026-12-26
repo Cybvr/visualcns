@@ -109,7 +109,7 @@ export default function AllChatsPage() {
         placeholder="Search chats"
         createAction={{ label: "New chat", onClick: startChat }}
       />
-      {deleteError && <p role="alert" className="mb-3 text-sm text-destructive">{deleteError}</p>}
+      {deleteError && <p role="alert" className="mb-3 text-destructive">{deleteError}</p>}
 
       {conversationsLoading ? (
         <>
@@ -136,7 +136,7 @@ export default function AllChatsPage() {
           />
           <div className="sm:hidden">
             {selection.selectedCount > 0 && (
-              <label className="mb-3 flex items-center gap-2 text-sm text-muted-foreground">
+              <label className="mb-3 flex items-center gap-2 text-muted-foreground">
                 <Checkbox
                   aria-label="Select all chats"
                   checked={selection.allSelected}
@@ -172,7 +172,7 @@ export default function AllChatsPage() {
           </div>
 
           <div className="hidden space-y-2 sm:block">
-            <label className="flex items-center gap-2 px-3 py-1 text-sm text-muted-foreground">
+            <label className="flex items-center gap-2 px-3 py-1 text-muted-foreground">
               <Checkbox aria-label="Select all chats" checked={selection.allSelected} indeterminate={selection.someSelected} onChange={selection.toggleAll} />
               Select all chats
             </label>

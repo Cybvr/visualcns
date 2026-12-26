@@ -59,11 +59,11 @@ export default function UserDashboardPage() {
   if (!isOwnSlug && !(isAdmin && owner)) {
     return (
       <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6">
-        <h1 className="text-xl font-semibold">Page not found</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
+        <h1>Page not found</h1>
+        <p className="mt-2 text-muted-foreground">
           This page doesn&apos;t exist, or has been removed.
         </p>
-        <Link href="/admin" className="mt-6 inline-block text-sm font-medium underline underline-offset-4">
+        <Link href="/admin" className="mt-6 inline-block underline underline-offset-4">
           Back home
         </Link>
       </main>

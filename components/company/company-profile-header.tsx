@@ -46,14 +46,14 @@ export function CompanyProfileHeader({
               <Camera className="size-5" aria-hidden="true" />
             </button>
           ) : (
-            <span className="text-sm font-semibold text-muted-foreground">{initialsFor(name)}</span>
+            <span className="text-muted-foreground">{initialsFor(name)}</span>
           )}
         </div>
 
         <div className="min-w-0 flex-1">
           <h1 className="surface-record-title m-0 truncate">{name}</h1>
           {handle && (
-            <div className="truncate text-sm text-muted-foreground">
+            <div className="truncate text-muted-foreground">
               {publicPath ? (
                 <a href={publicPath} target="_blank" rel="noreferrer" className="outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
                   @{handle}
@@ -65,7 +65,7 @@ export function CompanyProfileHeader({
           )}
         </div>
 
-        {accountAction && <div className="flex shrink-0 items-center gap-2 text-sm">{accountAction}</div>}
+        {accountAction && <div className="flex shrink-0 items-center gap-2">{accountAction}</div>}
       </div>
     </div>
   )

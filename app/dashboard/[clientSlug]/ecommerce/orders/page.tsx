@@ -16,7 +16,7 @@ const fmtDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month
 
 function StatusPill({ label, ok }: { label: string; ok: boolean }) {
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium">
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-muted px-2.5 py-0.5 surface-caption">
       <span className={ok ? "size-1.5 rounded-full bg-emerald-500" : "size-1.5 rounded-full bg-muted-foreground/60"} aria-hidden="true" />
       {label}
     </span>
@@ -76,11 +76,11 @@ export default function OrdersPage() {
         })}
         row={(order) => ({ subtitle: `#${order.id} • ${order.buyerName || "No customer"}` })}
         columns={[
-          { header: "Order", cell: (order) => <Link href={`${base}/${order.id}`} className="font-medium underline-offset-2 hover:underline">#{order.id}</Link> },
+          { header: "Order", cell: (order) => <Link href={`${base}/${order.id}`} className="underline-offset-2 hover:underline">#{order.id}</Link> },
           { header: "Date", cell: (order) => <span className="text-muted-foreground">{fmtDate(order.createdAt)}</span> },
           { header: "Customer", cell: (order) => order.buyerName || "No customer" },
           { header: "Channel", cell: (order) => <span className="text-muted-foreground">{order.channel || "Online Store"}</span> },
-          { header: "Total", align: "right", cell: (order) => <span className="font-semibold tabular-nums">{money(totalOf(order))}</span> },
+          { header: "Total", align: "right", cell: (order) => <span className="tabular-nums">{money(totalOf(order))}</span> },
           { header: "Payment status", cell: (order) => <StatusPill label={order.status === "Pending" ? "Open" : order.status} ok={order.status === "Paid"} /> },
           { header: "Fulfillment status", cell: (order) => <StatusPill label={order.fulfillment ?? "Unfulfilled"} ok={order.fulfillment === "Fulfilled"} /> },
           { header: "Items", align: "right", cell: (order) => <span className="tabular-nums">{itemsOf(order)} item{itemsOf(order) === 1 ? "" : "s"}</span> },

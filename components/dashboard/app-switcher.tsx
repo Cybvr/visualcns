@@ -27,9 +27,9 @@ export function AppSwitcher() {
               href={app.href}
               target={app.href.startsWith("http") ? "_blank" : undefined}
               rel={app.href.startsWith("http") ? "noreferrer" : undefined}
-              className="flex flex-col items-center gap-2 rounded-xl px-2 py-3 text-sm text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex flex-col items-center gap-2 rounded-xl px-2 py-3 text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <span className={`grid size-10 place-items-center rounded-xl text-base font-semibold text-white ${app.tone}`}>{app.letter}</span>
+              <span className={`grid size-10 place-items-center rounded-xl text-white ${app.tone}`}>{app.letter}</span>
               {app.name}
             </a>
           ))}

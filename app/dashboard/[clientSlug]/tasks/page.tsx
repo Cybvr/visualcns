@@ -359,8 +359,8 @@ export default function TasksPage() {
           <h2 className="sr-only">Tasks</h2>
           {canCreate && OFFERED_TEMPLATES.filter((item) => item.key === searchParams.get("template")).map((template) => (
             <section key={template.key} className="mb-5 rounded-3xl border border-border bg-card p-5">
-              <h3 className="font-semibold">{template.title}</h3>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">{template.instruction}</p>
+              <h3>{template.title}</h3>
+              <p className="mt-2 text-muted-foreground">{template.instruction}</p>
               <Button className="mt-4 rounded-full" disabled={busy} onClick={() => void createAutomation(template.key)}>{busy ? "Sending…" : "Send to Gaia"}</Button>
             </section>
           ))}
@@ -373,10 +373,10 @@ export default function TasksPage() {
                   role="tab"
                   aria-selected={tab === key}
                   onClick={() => setTab(key)}
-                  className={cn("-mb-px inline-flex items-center gap-1 sm:gap-2 border-b-2 py-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring", tab === key ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}
+                  className={cn("-mb-px inline-flex items-center gap-1 sm:gap-2 border-b-2 py-3 outline-none focus-visible:ring-2 focus-visible:ring-ring", tab === key ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}
                 >
                   {label}
-                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-muted px-1.5 text-[11px] font-medium tabular-nums text-muted-foreground">{tabCounts[key]}</span>
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-muted px-1.5 surface-caption tabular-nums text-muted-foreground">{tabCounts[key]}</span>
                 </button>
               ))}
             </div>
@@ -415,7 +415,7 @@ export default function TasksPage() {
                 {
                   header: "Task",
                   className: "whitespace-normal",
-                  cell: (project) => <span className="font-medium text-foreground">{project.title || "Untitled task"}</span>,
+                  cell: (project) => <span className="text-foreground">{project.title || "Untitled task"}</span>,
                 },
                 { header: "Status", cell: (project) => <AutomationStatus project={project} /> },
                 { header: "Sharing", cell: (project) => <span className="text-muted-foreground">{project.shared ? "Team" : "Private"}</span> },

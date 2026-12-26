@@ -53,7 +53,7 @@ export function MobileHome() {
 
   return (
     <div className="flex flex-col gap-6 px-2 pt-4 md:hidden">
-      <h2 className="text-[22px] font-medium leading-snug tracking-[-0.02em]">
+      <h2>
         <span className="text-muted-foreground">{firstName ? `Hey ${firstName}!` : "Hey there!"}</span>{" "}
         Here&apos;s your activity
       </h2>
@@ -78,10 +78,10 @@ export function MobileHome() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/visualhqlogo.svg" alt="VisualCNS" width={28} height={28} className="relative size-7 shrink-0 object-contain brightness-0 invert" />
         <span className="relative min-w-0 flex-1">
-          <span className="block text-sm font-semibold leading-5">Happy Holidays</span>
-          <span className="block text-xs leading-4 text-white/80">10% off December plans</span>
+          <span className="block">Happy Holidays</span>
+          <span className="block surface-caption text-white/80">10% off December plans</span>
         </span>
-        <span className="relative inline-flex shrink-0 items-center gap-1 text-sm font-semibold">
+        <span className="relative inline-flex shrink-0 items-center gap-1">
           Start now
           <ArrowRight className="size-4" aria-hidden="true" />
         </span>
@@ -89,9 +89,9 @@ export function MobileHome() {
 
       {steps.length > 0 && (
         <section aria-labelledby="mobile-setup-heading">
-          <h3 id="mobile-setup-heading" className="text-lg font-semibold">Grow your business</h3>
+          <h3 id="mobile-setup-heading">Grow your business</h3>
           <p className="mt-1 text-muted-foreground">Use this guide to get {company.name} up and running</p>
-          <span className="mt-3 inline-flex rounded-full border border-border px-3 py-1 text-sm tabular-nums text-muted-foreground">
+          <span className="mt-3 inline-flex rounded-full border border-border px-3 py-1 tabular-nums text-muted-foreground">
             {loading && !flow ? "…" : `${completed} / ${steps.length} completed`}
           </span>
           <ol className="mt-4 overflow-hidden rounded-2xl border border-border bg-card">
@@ -106,7 +106,7 @@ export function MobileHome() {
                   >
                     {step.done && <Check className="size-4" strokeWidth={3} aria-hidden="true" />}
                   </span>
-                  <span className={cn("min-w-0 flex-1 text-base", step.done && "text-muted-foreground")}>{step.label}</span>
+                  <span className={cn("min-w-0 flex-1", step.done && "text-muted-foreground")}>{step.label}</span>
                   <span className="sr-only">{step.done ? "Done" : "To do"}</span>
                 </Link>
               </li>

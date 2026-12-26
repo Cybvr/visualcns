@@ -83,7 +83,7 @@ export default function CompanyHomePage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl min-w-0 px-1 pt-4 sm:pt-6">
-      <div className="mx-auto max-w-3xl [&_*]:font-sans">
+      <div className="mx-auto max-w-3xl">
         <HomeHeading />
         <div className="space-y-4">
           <HomeAnalytics />

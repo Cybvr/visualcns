@@ -26,11 +26,11 @@ function matchingContacts(contacts: EmailContact[], query: string): EmailContact
     .slice(0, 6)
 }
 
-const FIELD_LABEL = "w-12 shrink-0 text-[15px] text-muted-foreground"
-const FIELD_INPUT = "h-8 w-auto min-w-12 flex-1 border-0 px-0 text-[15px] shadow-none focus-visible:ring-0"
+const FIELD_LABEL = "w-12 shrink-0 text-muted-foreground"
+const FIELD_INPUT = "h-8 w-auto min-w-12 flex-1 border-0 px-0 shadow-none focus-visible:ring-0"
 const TOOL_BUTTON = "inline-flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 aria-pressed:bg-muted aria-pressed:text-foreground data-[state=open]:bg-muted data-[state=open]:text-foreground"
 const MENU = "rounded-2xl p-1.5 shadow-xl"
-const MENU_ITEM = "gap-3 rounded-xl px-3 py-2.5 text-[15px] data-[variant=default]:text-foreground!"
+const MENU_ITEM = "gap-3 rounded-xl px-3 py-2.5 data-[variant=default]:text-foreground!"
 
 /** "Jide Pinheiro" from "Jide Pinheiro <jide@...>", or the address when there's no name. */
 function senderName(display: string) {
@@ -48,7 +48,7 @@ function EmailChip({ email, contacts, onRemove, onEdit }: { email: string; conta
   return (
     <span
       title={invalid ? `${email} isn't a valid email address` : email}
-      className={cn("inline-flex h-6 min-w-0 max-w-full shrink-0 items-center gap-1 rounded-full py-0.5 pl-2.5 pr-1 text-xs font-medium", invalid ? "bg-destructive/10 text-destructive" : "bg-muted text-foreground")}
+      className={cn("inline-flex h-6 min-w-0 max-w-full shrink-0 items-center gap-1 rounded-full py-0.5 pl-2.5 pr-1 surface-caption", invalid ? "bg-destructive/10 text-destructive" : "bg-muted text-foreground")}
     >
       {onEdit ? (
         <button type="button" onClick={onEdit} className="min-w-0 truncate outline-none">{contact?.name || email}</button>
@@ -288,7 +288,7 @@ export function EmailComposer({
           : cn("flex w-full flex-col overflow-hidden border-border bg-card shadow-2xl sm:w-[512px] sm:max-w-[calc(100vw-3rem)] sm:rounded-t-2xl sm:border", composeMinimized ? "h-auto border-t" : "h-[100svh] sm:h-[600px] sm:max-h-[calc(100svh-2rem)]")}>
           {!inline && (
             <div className={cn("flex shrink-0 items-center gap-2 py-2 pl-5 pr-3", !composeMinimized && "border-b border-border")}>
-              <button type="button" onClick={() => setComposeMinimized(!composeMinimized)} className="min-w-0 flex-1 truncate text-left text-base font-semibold text-foreground! outline-none focus-visible:ring-2 focus-visible:ring-ring" title={composeMinimized ? "Expand" : "Minimize"}>{subject.trim() || "New message"}</button>
+              <button type="button" onClick={() => setComposeMinimized(!composeMinimized)} className="min-w-0 flex-1 truncate text-left text-foreground! outline-none focus-visible:ring-2 focus-visible:ring-ring" title={composeMinimized ? "Expand" : "Minimize"}>{subject.trim() || "New message"}</button>
               <button type="button" onClick={() => setComposeMinimized(!composeMinimized)} aria-label={composeMinimized ? "Expand" : "Minimize"} className={TOOL_BUTTON}>{composeMinimized ? <ChevronDown className="size-5 rotate-180" aria-hidden="true" /> : <Minus className="size-5" aria-hidden="true" />}</button>
               <button type="button" onClick={closeCompose} aria-label="Close" className={TOOL_BUTTON}><X className="size-5" aria-hidden="true" /></button>
             </div>
@@ -307,9 +307,9 @@ export function EmailComposer({
                 <span className={FIELD_LABEL}>From</span>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <button type="button" aria-label="Sender and message type" className="flex min-h-9 min-w-0 items-center gap-1.5 rounded-md text-left text-[15px] font-medium text-foreground! outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <button type="button" aria-label="Sender and message type" className="flex min-h-9 min-w-0 items-center gap-1.5 rounded-md text-left text-foreground! outline-none focus-visible:ring-2 focus-visible:ring-ring">
                       <span className="min-w-0 truncate">{senderAddress ? senderName(cleanSenderDisplay(senderAddress)) : showOpsDetail ? "Not configured" : "Not available yet"}</span>
-                      {messageKind === "marketing" && <span className="shrink-0 font-normal text-muted-foreground">· Marketing</span>}
+                      {messageKind === "marketing" && <span className="shrink-0 text-muted-foreground">· Marketing</span>}
                       <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                     </button>
                   </DropdownMenuTrigger>
@@ -338,7 +338,7 @@ export function EmailComposer({
               <div className={cn("relative mx-5 flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-border py-1.5", messageKind === "transactional" && !showCc && "pr-10")} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setRecipientSuggestionsOpen(false) }}>
                 <label htmlFor="email-to" className={FIELD_LABEL}>To</label>
                 {selectedList && (
-                  <span className="inline-flex h-6 min-w-0 max-w-full shrink-0 items-center gap-1 rounded-full bg-primary/10 py-0.5 pl-2.5 pr-1 text-xs font-medium text-foreground" title={`${selectedList.contactEmails.length} contacts`}>
+                  <span className="inline-flex h-6 min-w-0 max-w-full shrink-0 items-center gap-1 rounded-full bg-primary/10 py-0.5 pl-2.5 pr-1 surface-caption text-foreground" title={`${selectedList.contactEmails.length} contacts`}>
                     <Users className="size-3 shrink-0" aria-hidden="true" />
                     <span className="min-w-0 truncate">{selectedList.name} ({selectedList.contactEmails.length})</span>
                     <button type="button" onClick={() => setSelectedListId("")} aria-label={`Remove list ${selectedList.name}`} className="grid size-4 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
@@ -390,7 +390,7 @@ export function EmailComposer({
                   className={FIELD_INPUT}
                 />
                 {messageKind === "transactional" && !showCc && (
-                  <button type="button" onClick={() => { setCcOpen(true); requestAnimationFrame(() => ccInputRef.current?.focus()) }} className="absolute -right-2 top-1.5 min-h-9 rounded-md px-2 text-[15px] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">Cc</button>
+                  <button type="button" onClick={() => { setCcOpen(true); requestAnimationFrame(() => ccInputRef.current?.focus()) }} className="absolute -right-2 top-1.5 min-h-9 rounded-md px-2 text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">Cc</button>
                 )}
                 {recipientSuggestionsOpen && toSuggestions.length > 0 && (
                   <div id="email-to-suggestions" role="listbox" aria-label="Lists and contacts" className="absolute inset-x-0 top-full z-50 mt-1 max-h-64 overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-lg">
@@ -408,12 +408,12 @@ export function EmailComposer({
                         {suggestion.kind === "list" ? (
                           <>
                             <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-foreground"><Users className="size-4" aria-hidden="true" /></span>
-                            <span className="min-w-0"><span className="block truncate text-sm font-medium">{suggestion.list.name}</span><span className="block truncate text-xs text-muted-foreground">List · {suggestion.list.contactEmails.length} contacts</span></span>
+                            <span className="min-w-0"><span className="block truncate">{suggestion.list.name}</span><span className="block truncate surface-caption text-muted-foreground">List · {suggestion.list.contactEmails.length} contacts</span></span>
                           </>
                         ) : (
                           <>
-                            <Avatar className={cn("size-9 shrink-0", contactAvatarTone(suggestion.contact.name || suggestion.contact.email))}><AvatarFallback className="bg-transparent text-xs font-medium">{contactInitials(suggestion.contact.name, suggestion.contact.email)}</AvatarFallback></Avatar>
-                            <span className="min-w-0"><span className="block truncate text-sm font-medium">{suggestion.contact.name || "Unnamed contact"}</span><span className="block truncate text-xs text-muted-foreground">{suggestion.contact.email}</span></span>
+                            <Avatar className={cn("size-9 shrink-0", contactAvatarTone(suggestion.contact.name || suggestion.contact.email))}><AvatarFallback className="bg-transparent surface-caption">{contactInitials(suggestion.contact.name, suggestion.contact.email)}</AvatarFallback></Avatar>
+                            <span className="min-w-0"><span className="block truncate">{suggestion.contact.name || "Unnamed contact"}</span><span className="block truncate surface-caption text-muted-foreground">{suggestion.contact.email}</span></span>
                           </>
                         )}
                       </button>
@@ -478,41 +478,41 @@ export function EmailComposer({
                           onClick={() => selectCc(contact)}
                           className={cn("flex w-full items-center gap-3 rounded px-2 py-2 text-left outline-none hover:bg-accent", index === activeCcIndex && "bg-accent")}
                         >
-                          <Avatar className={cn("size-9 shrink-0", contactAvatarTone(contact.name || contact.email))}><AvatarFallback className="bg-transparent text-xs font-medium">{contactInitials(contact.name, contact.email)}</AvatarFallback></Avatar>
-                          <span className="min-w-0"><span className="block truncate text-sm font-medium">{contact.name || "Unnamed contact"}</span><span className="block truncate text-xs text-muted-foreground">{contact.email}</span></span>
+                          <Avatar className={cn("size-9 shrink-0", contactAvatarTone(contact.name || contact.email))}><AvatarFallback className="bg-transparent surface-caption">{contactInitials(contact.name, contact.email)}</AvatarFallback></Avatar>
+                          <span className="min-w-0"><span className="block truncate">{contact.name || "Unnamed contact"}</span><span className="block truncate surface-caption text-muted-foreground">{contact.email}</span></span>
                         </button>
-                      )) : <p className="px-3 py-2 text-xs text-muted-foreground">No saved contact matches.</p>}
+                      )) : <p className="px-3 py-2 surface-caption text-muted-foreground">No saved contact matches.</p>}
                     </div>
                   )}
                 </div>
               )}
-              <div className="flex min-h-12 shrink-0 items-center border-b border-border px-5"><Input id="email-subject" name="message-subject" aria-label="Subject" autoComplete="off" value={subject} onChange={(event) => setSubject(event.target.value)} maxLength={200} placeholder="Subject" className="h-9 border-0 px-0 text-[15px] font-semibold text-foreground! shadow-none placeholder:font-normal focus-visible:ring-0" required /></div>
-              <div className="flex min-h-12 shrink-0 items-center border-b border-border px-5"><Input id="email-preview-text" name="message-preview-text" aria-label="Preview text" autoComplete="off" value={previewText} onChange={(event) => setPreviewText(event.target.value)} maxLength={PREVIEW_TEXT_MAX} placeholder="Preview text" className="h-9 border-0 px-0 text-[15px] text-foreground! shadow-none focus-visible:ring-0" /></div>
+              <div className="flex min-h-12 shrink-0 items-center border-b border-border px-5"><Input id="email-subject" name="message-subject" aria-label="Subject" autoComplete="off" value={subject} onChange={(event) => setSubject(event.target.value)} maxLength={200} placeholder="Subject" className="h-9 border-0 px-0 text-foreground! shadow-none focus-visible:ring-0" required /></div>
+              <div className="flex min-h-12 shrink-0 items-center border-b border-border px-5"><Input id="email-preview-text" name="message-preview-text" aria-label="Preview text" autoComplete="off" value={previewText} onChange={(event) => setPreviewText(event.target.value)} maxLength={PREVIEW_TEXT_MAX} placeholder="Preview text" className="h-9 border-0 px-0 text-foreground! shadow-none focus-visible:ring-0" /></div>
               {designed ? (
                 <iframe title="Email" srcDoc={composerPreviewHtml()} sandbox="allow-same-origin" onLoad={(event) => openEmailLinksInNewTab(event.currentTarget)} className="min-h-0 w-full flex-1 border-0 bg-[#f3f4f7]" />
               ) : (
-                <RichTextEditor value={body} onChange={setBody} placeholder="Write your message" scrollable compact borderless allowHtml toolbar={formattingOpen ? "bottom" : "hidden"} className="min-h-0 flex-1 bg-transparent [&_.ProseMirror]:px-5 [&_.ProseMirror]:[font-size:var(--surface-body-size)]! [&_.ProseMirror]:leading-(--surface-body-line-height)! [&_.ProseMirror]:text-foreground! [&_.ProseMirror_p]:my-3.5! [&_.ProseMirror_p]:leading-(--surface-body-line-height)! [&_.ProseMirror_p]:text-foreground!" />
+                <RichTextEditor value={body} onChange={setBody} placeholder="Write your message" scrollable compact borderless allowHtml toolbar={formattingOpen ? "bottom" : "hidden"} className="min-h-0 flex-1 bg-transparent [&_.ProseMirror]:px-5 [&_.ProseMirror]:[font-size:var(--surface-body-size)]! [&_.ProseMirror]:text-foreground! [&_.ProseMirror_p]:my-3.5! [&_.ProseMirror_p]:text-foreground!" />
               )}
 
               {(attachments.length > 0 || preparingAttachments) && (
                 <div className="flex min-w-0 shrink-0 items-center gap-1.5 overflow-x-auto border-t border-border px-5 py-2 [scrollbar-width:none]">
                   {attachments.map((file, index) => (
-                    <span key={`${file.name}-${index}`} className="inline-flex min-w-0 max-w-48 shrink-0 items-center gap-1 rounded-full bg-muted py-1 pl-3 pr-1.5 text-xs">
+                    <span key={`${file.name}-${index}`} className="inline-flex min-w-0 max-w-48 shrink-0 items-center gap-1 rounded-full bg-muted py-1 pl-3 pr-1.5 surface-caption">
                       <span className="min-w-0 truncate" title={file.name}>{file.name}</span>
                       <button type="button" onClick={() => removeAttachment(index)} disabled={sending} aria-label={`Remove ${file.name}`} className="shrink-0 rounded-full p-1 text-muted-foreground hover:text-foreground disabled:opacity-50"><X className="size-3" aria-hidden="true" /></button>
                     </span>
                   ))}
-                  {preparingAttachments && <span className="shrink-0 text-xs text-muted-foreground" role="status">Adding files…</span>}
+                  {preparingAttachments && <span className="shrink-0 surface-caption text-muted-foreground" role="status">Adding files…</span>}
                 </div>
               )}
               {scheduleEnabled && (
                 <div className="flex shrink-0 items-center gap-2 border-t border-border py-1.5 pl-5 pr-3">
                   <Clock className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                  <Input type="datetime-local" aria-label="Schedule date and time" value={scheduleAt} min={scheduleMin || undefined} onChange={(event) => setScheduleAt(event.target.value)} className="h-9 min-w-0 flex-1 border-0 text-[15px]" />
+                  <Input type="datetime-local" aria-label="Schedule date and time" value={scheduleAt} min={scheduleMin || undefined} onChange={(event) => setScheduleAt(event.target.value)} className="h-9 min-w-0 flex-1 border-0" />
                   <button type="button" onClick={() => { setScheduleEnabled(false); setScheduleAt("") }} aria-label="Remove schedule" title="Remove schedule" className={TOOL_BUTTON}><X className="size-4" aria-hidden="true" /></button>
                 </div>
               )}
-              {sendNotice && sendNotice.tone === "error" && <div className="shrink-0 border-t border-border px-5 py-2 text-sm text-destructive" aria-live="polite">{sendNotice.text}</div>}
+              {sendNotice && sendNotice.tone === "error" && <div className="shrink-0 border-t border-border px-5 py-2 text-destructive" aria-live="polite">{sendNotice.text}</div>}
 
               <div className="flex shrink-0 items-center gap-1 border-t border-border px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
                 <input ref={attachmentInputRef} type="file" multiple className="sr-only" tabIndex={-1} aria-label="Choose email attachments" onChange={(event) => { addAttachments(Array.from(event.target.files || [])); event.target.value = "" }} />
@@ -536,8 +536,8 @@ export function EmailComposer({
                   </DropdownMenuContent>
                 </DropdownMenu>
                 <div className="ml-auto flex min-w-0 items-center gap-3">
-                  {draftStatus !== "idle" && <span className={cn("shrink-0 text-xs text-muted-foreground", scheduleEnabled && "hidden sm:inline")} role="status">{draftStatus === "saving" || savingDraft ? "Saving…" : draftStatus === "saved" ? "Saved" : "Not saved"}</span>}
-                  <Button type="button" onClick={sendEmail} disabled={sendDisabled} className="h-10 px-5 text-[15px] disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100">{sending ? (scheduleEnabled ? "Scheduling…" : "Sending…") : scheduleEnabled ? "Schedule" : "Send"}</Button>
+                  {draftStatus !== "idle" && <span className={cn("shrink-0 surface-caption text-muted-foreground", scheduleEnabled && "hidden sm:inline")} role="status">{draftStatus === "saving" || savingDraft ? "Saving…" : draftStatus === "saved" ? "Saved" : "Not saved"}</span>}
+                  <Button type="button" onClick={sendEmail} disabled={sendDisabled} className="h-10 px-5 disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100">{sending ? (scheduleEnabled ? "Scheduling…" : "Sending…") : scheduleEnabled ? "Schedule" : "Send"}</Button>
                 </div>
               </div>
             </form>
@@ -545,7 +545,7 @@ export function EmailComposer({
         </div>
       </div>
 
-      {composerPreviewOpen && <div className="fixed inset-0 z-50 flex flex-col bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Email preview" onClick={() => setComposerPreviewOpen(false)}><div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3 text-white sm:px-6" onClick={(event) => event.stopPropagation()}><div className="min-w-0"><p className="text-sm font-semibold">Email preview</p><p className="truncate text-xs text-white/70">{subject || "(No subject)"}</p>{shownPreviewText() && <p className="truncate text-xs text-white/70">{shownPreviewText()}</p>}</div><button type="button" onClick={() => setComposerPreviewOpen(false)} aria-label="Close email preview" className="flex size-9 items-center justify-center rounded-full text-white/80 outline-none transition-colors hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60"><X className="size-5" aria-hidden="true" /></button></div><div className="min-h-0 flex-1 overflow-hidden px-2 pb-6 sm:px-6" onClick={(event) => event.stopPropagation()}><iframe title="Email preview" srcDoc={composerPreviewHtml()} sandbox="allow-same-origin" onLoad={(event) => openEmailLinksInNewTab(event.currentTarget)} className="h-full w-full border-0 bg-[#f3f4f7]" /></div></div>}
+      {composerPreviewOpen && <div className="fixed inset-0 z-50 flex flex-col bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Email preview" onClick={() => setComposerPreviewOpen(false)}><div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3 text-white sm:px-6" onClick={(event) => event.stopPropagation()}><div className="min-w-0"><p>Email preview</p><p className="truncate surface-caption text-white/70">{subject || "(No subject)"}</p>{shownPreviewText() && <p className="truncate surface-caption text-white/70">{shownPreviewText()}</p>}</div><button type="button" onClick={() => setComposerPreviewOpen(false)} aria-label="Close email preview" className="flex size-9 items-center justify-center rounded-full text-white/80 outline-none transition-colors hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60"><X className="size-5" aria-hidden="true" /></button></div><div className="min-h-0 flex-1 overflow-hidden px-2 pb-6 sm:px-6" onClick={(event) => event.stopPropagation()}><iframe title="Email preview" srcDoc={composerPreviewHtml()} sandbox="allow-same-origin" onLoad={(event) => openEmailLinksInNewTab(event.currentTarget)} className="h-full w-full border-0 bg-[#f3f4f7]" /></div></div>}
     </>
   )
 }

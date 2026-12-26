@@ -137,13 +137,13 @@ function MenuGroup({ icon: Icon, label, items, active }: {
                   )}
                   {item.newWindow && <ArrowUpRight className="ml-auto size-4 shrink-0 text-muted-foreground" aria-label="Opens in a new window" />}
                   {item.count !== undefined && (
-                    <span className="ml-auto inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-semibold tabular-nums text-primary-foreground">
+                    <span className="ml-auto inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-primary surface-caption tabular-nums text-primary-foreground">
                       {item.count}
                     </span>
                   )}
                   {Boolean(item.alert) && (
                     <span
-                      className="ml-auto inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-destructive px-1.5 text-[10px] font-semibold leading-5 tabular-nums text-destructive-foreground"
+                      className="ml-auto inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-destructive px-1.5 surface-caption tabular-nums text-destructive-foreground"
                       aria-label={`${item.alert} overdue invoice${item.alert === 1 ? "" : "s"}`}
                     >
                       {item.alert! > 99 ? "99+" : item.alert}
@@ -475,13 +475,13 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
             ) : null}
             <span className="sidebar-nav-label">{item.label}</span>
             {item.key === "projects" && (
-              <span className="ml-auto inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-semibold tabular-nums text-primary-foreground group-data-[collapsible=icon]:hidden">
+              <span className="ml-auto inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-primary surface-caption tabular-nums text-primary-foreground group-data-[collapsible=icon]:hidden">
                 {openTasks.length}
               </span>
             )}
             {item.key === "billings" && overdueInvoiceCount > 0 && (
               <span
-                className="ml-auto inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-destructive px-1.5 text-[10px] font-semibold leading-5 tabular-nums text-destructive-foreground group-data-[collapsible=icon]:hidden"
+                className="ml-auto inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-destructive px-1.5 surface-caption tabular-nums text-destructive-foreground group-data-[collapsible=icon]:hidden"
                 aria-label={`${overdueInvoiceCount} overdue invoice${overdueInvoiceCount === 1 ? "" : "s"}`}
               >
                 {overdueInvoiceCount > 99 ? "99+" : overdueInvoiceCount}
@@ -497,7 +497,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
     <CompanyGaiaProvider>
     <SidebarTakeoverProvider>
     <ItemActionsProvider>
-    <div className="company-shell dashboard-body flex h-svh flex-col overflow-hidden bg-background font-dashboard md:flex-row md:bg-[var(--shell-frame)] [&_*]:font-dashboard">
+    <div className="company-shell dashboard-body flex h-svh flex-col overflow-hidden bg-background md:flex-row md:bg-[var(--shell-frame)]">
       <CompanyGaiaPanel desktopOpen={gaiaOpen} onToggle={() => setGaiaOpen((open) => !open)} />
       {/* In settings the main menu shrinks to its icon rail and the settings menu opens beside it, as in Shopify. */}
       <DashboardSidebarFrame
@@ -525,7 +525,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                     {menuSections.filter((item) => !moreSections.includes(item)).map(renderItem)}
                     {moreSections.length > 0 && (
                       <SidebarMenuItem className="mt-3 px-2 group-data-[collapsible=icon]:hidden">
-                        <span className="surface-caption uppercase tracking-wide">More</span>
+                        <span className="surface-caption">More</span>
                       </SidebarMenuItem>
                     )}
                     {moreSections.map(renderItem)}
@@ -549,8 +549,8 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
             {!inSettings && (
               <nav aria-label="Company plan" className="mt-auto px-4 pt-3 group-data-[collapsible=icon]:px-2">
                 <CompanySidebarLink href={pricingHref} aria-label={`${planStatus} · Upgrade`} title="Upgrade" className="flex items-center justify-between gap-2 pt-1.5 text-muted-foreground hover:text-foreground">
-                  <span className="text-[length:var(--surface-section-label-size)] group-data-[collapsible=icon]:hidden">{planStatus}</span>
-                  <span className="text-[length:var(--surface-section-label-size)] text-muted-foreground group-data-[collapsible=icon]:hidden">Upgrade</span>
+                  <span className="group-data-[collapsible=icon]:hidden">{planStatus}</span>
+                  <span className="text-muted-foreground group-data-[collapsible=icon]:hidden">Upgrade</span>
                   <ArrowUpRight className="mx-auto hidden size-4 group-data-[collapsible=icon]:block" aria-hidden="true" />
                 </CompanySidebarLink>
               </nav>
@@ -576,7 +576,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                   <img src={company.logoUrl} alt="" className="size-8 shrink-0 rounded-lg object-cover md:hidden" />
                 )}
                 <span className="truncate">{onPage && section === "about" ? company.name : pageLabel ?? company.name}</span>
-                {pageLabel && section !== "about" && shownCount !== null && <span className="shrink-0 text-xs font-normal tabular-nums text-muted-foreground">{shownCount}</span>}
+                {pageLabel && section !== "about" && shownCount !== null && <span className="shrink-0 surface-caption tabular-nums text-muted-foreground">{shownCount}</span>}
               </h1>
             </div>
             <div className="flex w-12 shrink-0 items-center justify-end md:hidden">
@@ -614,7 +614,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                       )
                     })()}
                     {/* An open automation is titled by its own name, cut short if it's long. */}
-                    <span className="min-w-0 truncate text-lg! leading-6! font-normal! text-foreground">{isSettingsPage && !settingsSubpage ? "Settings" : section === "projects" && openCampaignId && recordTitle ? recordTitle : pageLabel}</span>
+                    <span className="min-w-0 truncate text-foreground">{isSettingsPage && !settingsSubpage ? "Settings" : section === "projects" && openCampaignId && recordTitle ? recordTitle : pageLabel}</span>
                     {siblingPages.length > 1 && (
                       <DropdownMenu>
                         <DropdownMenuTrigger className="ml-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Pages in ${breadcrumbGroup?.label}`}>
@@ -660,7 +660,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                         <ArrowLeft className="size-4" aria-hidden="true" />
                       </Link>
                     )}
-                    <BreadcrumbList className="min-w-0 gap-1.5 text-sm sm:gap-1.5">
+                    <BreadcrumbList className="min-w-0 gap-1.5 sm:gap-1.5">
                       {PageIcon && (
                         <BreadcrumbItem className="shrink-0">
                           <PageIcon className="size-4" aria-hidden="true" />
@@ -683,18 +683,18 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                             <Link href={sectionHref(section)} className="truncate">{pageLabel}</Link>
                           </BreadcrumbLink>
                         ) : (
-                          <BreadcrumbPage className={cn("truncate text-sm", recordTitle && "font-normal text-muted-foreground")}>{pageLabel}</BreadcrumbPage>
+                          <BreadcrumbPage className={cn("truncate", recordTitle && "text-muted-foreground")}>{pageLabel}</BreadcrumbPage>
                         )}
                       </BreadcrumbItem>
                       {recordTitle && (section === "marketing" || section === "marketing-projects") && (
                         <>
                           <BreadcrumbSeparator />
                           <BreadcrumbItem className="min-w-0">
-                            <BreadcrumbPage className="truncate text-sm font-normal text-muted-foreground">{recordTitle}</BreadcrumbPage>
+                            <BreadcrumbPage className="truncate text-muted-foreground">{recordTitle}</BreadcrumbPage>
                           </BreadcrumbItem>
                         </>
                       )}
-                      {shownCount !== null && <BreadcrumbItem className="shrink-0 text-base font-normal tabular-nums text-muted-foreground">{shownCount}</BreadcrumbItem>}
+                      {shownCount !== null && <BreadcrumbItem className="shrink-0 tabular-nums text-muted-foreground">{shownCount}</BreadcrumbItem>}
                     </BreadcrumbList>
                   </div>
                   {/* Pages portal their own action buttons here, opposite the breadcrumb. On phones the same
@@ -714,7 +714,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                     {/* Pages can name the sheet with <PageActions heading=…>; otherwise it says Actions. */}
                     <div className="mb-4 flex items-start justify-between gap-3 px-1 md:hidden">
                       <div id="company-title-actions-heading" className="min-w-0 empty:hidden [&:not(:empty)+p]:hidden" />
-                      <p className="text-lg! font-semibold text-foreground">Actions</p>
+                      <p className="text-foreground">Actions</p>
                       <button type="button" aria-label="Close" onClick={() => setActionsOpen(false)} className="grid size-10 shrink-0 place-items-center rounded-full bg-muted text-foreground/80 outline-none focus-visible:ring-2 focus-visible:ring-ring">
                         <X className="size-5" aria-hidden="true" />
                       </button>
@@ -725,7 +725,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                       className={cn(
                         "ml-auto flex shrink-0 items-center gap-2",
                         "max-md:flex-col max-md:items-stretch max-md:gap-0",
-                        "max-md:[&>*]:h-auto max-md:[&>*]:min-h-14 max-md:[&>*]:w-full max-md:[&>*]:justify-start max-md:[&>*]:gap-4 max-md:[&>*]:rounded-none max-md:[&>*]:border-0 max-md:[&>*]:bg-muted/60 max-md:[&>*]:px-4 max-md:[&>*]:text-base! max-md:[&>*]:font-normal max-md:[&>*]:text-foreground max-md:[&>*]:shadow-none max-md:[&>*:hover]:bg-muted",
+                        "max-md:[&>*]:h-auto max-md:[&>*]:min-h-14 max-md:[&>*]:w-full max-md:[&>*]:justify-start max-md:[&>*]:gap-4 max-md:[&>*]:rounded-none max-md:[&>*]:border-0 max-md:[&>*]:bg-muted/60 max-md:[&>*]:px-4 max-md:[&>*]:text-foreground max-md:[&>*]:shadow-none max-md:[&>*:hover]:bg-muted",
                         "max-md:[&>*:not(:first-child)]:border-t max-md:[&>*:not(:first-child)]:border-background max-md:[&>*_svg]:size-5 max-md:[&>*_svg]:text-foreground/70",
                         "max-md:[&>*:first-child]:rounded-t-2xl max-md:[&>*:last-child]:rounded-b-2xl max-md:[&>*:has(+[data-destructive])]:rounded-b-2xl",
                         "max-md:[&>[data-destructive]]:mt-3 max-md:[&>[data-destructive]]:rounded-t-2xl max-md:[&>[data-destructive]]:border-t-0 max-md:[&>[data-destructive]~[data-destructive]]:mt-0 max-md:[&>[data-destructive]~[data-destructive]]:rounded-t-none max-md:[&>[data-destructive]~[data-destructive]]:border-t",

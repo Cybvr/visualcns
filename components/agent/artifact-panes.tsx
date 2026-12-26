@@ -17,7 +17,7 @@ export type ArtifactInfo = { title: string; shareEnabled: boolean }
 const SAVE_DELAY = 600
 
 function PaneMissing({ noun }: { noun: string }) {
-  return <p className="p-6 text-sm text-muted-foreground">This {noun} couldn’t be found. It may have been deleted.</p>
+  return <p className="p-6 text-muted-foreground">This {noun} couldn’t be found. It may have been deleted.</p>
 }
 
 function PaneLoading() {
@@ -107,7 +107,7 @@ export function DocumentPane({ id, controls, onInfo, onShare, onDelete }: {
           onChange={(event) => edit({ title: event.target.value })}
           placeholder="Untitled document"
           aria-label="Document title"
-          className="min-w-0 flex-1 bg-transparent font-medium outline-none placeholder:text-muted-foreground lg:invisible"
+          className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground lg:invisible"
         />
         <div className="flex shrink-0 items-center gap-1">
           <Button type="button" variant="ghost" size="icon" className="size-8 text-muted-foreground" onClick={onShare} aria-label="Share document">

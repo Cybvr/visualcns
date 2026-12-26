@@ -68,7 +68,7 @@ export function TemplatesView({
   if (loading) {
     return (
       <section className="mt-4">
-        <h2 className="text-xs font-medium text-muted-foreground">Templates</h2>
+        <h2 className="surface-caption text-muted-foreground">Templates</h2>
         <div className="mt-2"><GridCardsSkeleton rows={3} /></div>
       </section>
     )
@@ -79,12 +79,12 @@ export function TemplatesView({
   return (
     <section id="templates" className="mt-4 scroll-mt-20">
       <div className="flex items-center gap-2">
-        <h2 className="text-xs font-medium text-muted-foreground">Templates</h2>
-        <span className="text-xs font-medium text-muted-foreground">{templates.length}</span>
+        <h2 className="surface-caption text-muted-foreground">Templates</h2>
+        <span className="surface-caption text-muted-foreground">{templates.length}</span>
       </div>
 
       {error && (
-        <p className="mt-3 text-sm text-destructive" role="alert">
+        <p className="mt-3 text-destructive" role="alert">
           {error}
         </p>
       )}

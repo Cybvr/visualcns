@@ -50,7 +50,7 @@ export function CrmTabs() {
   if (!CRM_PATHS.includes(pathname as (typeof CRM_PATHS)[number])) return null
   return (
     <nav aria-label="Contacts and Leads" className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6">
-      <div className="inline-flex rounded-lg bg-muted p-0.5 text-sm font-medium">
+      <div className="inline-flex rounded-lg bg-muted p-0.5">
         {CRM_TABS.map((tab) => {
           const active = pathname === tab.href
           return (

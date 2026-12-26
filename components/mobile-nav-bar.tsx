@@ -63,7 +63,7 @@ export function MobileNavBar({ homeHref, homeActive, items, searchOpen, onSearch
               className={cn(ITEM, "relative", active ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground")}
             >
               <Icon className="size-6" aria-hidden="true" />
-              {badge > 0 && <span className="absolute right-0 top-0.5 min-w-4 rounded-full bg-button px-1 text-center text-[9px] font-bold leading-4 tabular-nums text-button-foreground" aria-hidden="true">{badge > 99 ? "99+" : badge}</span>}
+              {badge > 0 && <span className="absolute right-0 top-0.5 min-w-4 rounded-full bg-button px-1 text-center surface-caption tabular-nums text-button-foreground" aria-hidden="true">{badge > 99 ? "99+" : badge}</span>}
             </Link>
           )
         })}

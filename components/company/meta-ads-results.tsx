@@ -38,10 +38,10 @@ export function MetaAdsResults({ numbers }: { numbers: MetaAdsNumbers }) {
   return (
     <section aria-label="Meta Ads" className="space-y-3">
       <div className={`${CARD} p-5 sm:p-6`}>
-        <div className="text-base text-muted-foreground">Spent</div>
-        <div className="mt-1 text-5xl leading-none font-bold tracking-tight text-foreground tabular-nums">{money(numbers.spend)}</div>
-        {numbers.days === 0 ? <div className="mt-3 text-sm text-muted-foreground">No ads ran in this time.</div> : <>
-          {numbers.period > 30 && <div className="mt-3 text-sm text-muted-foreground">No ads ran in the last 30 days</div>}
+        <div className="text-muted-foreground">Spent</div>
+        <div className="mt-1 text-foreground tabular-nums">{money(numbers.spend)}</div>
+        {numbers.days === 0 ? <div className="mt-3 text-muted-foreground">No ads ran in this time.</div> : <>
+          {numbers.period > 30 && <div className="mt-3 text-muted-foreground">No ads ran in the last 30 days</div>}
           <div className="mt-6 h-48">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={numbers.daily} margin={{ top: 4, right: 0, bottom: 0, left: 0 }} barCategoryGap="15%">
@@ -59,8 +59,8 @@ export function MetaAdsResults({ numbers }: { numbers: MetaAdsNumbers }) {
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {stats.map((stat) => (
           <div key={stat.label} className={`${CARD} p-4 sm:p-5`}>
-            <dt className="text-sm text-muted-foreground">{stat.label}</dt>
-            <dd className="mt-2 text-2xl leading-none font-bold text-foreground tabular-nums">{stat.value}</dd>
+            <dt className="text-muted-foreground">{stat.label}</dt>
+            <dd className="mt-2 text-foreground tabular-nums">{stat.value}</dd>
           </div>
         ))}
       </dl>

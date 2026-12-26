@@ -87,17 +87,17 @@ export function CompanyLinks({
           ))}
         </div>
       ) : !adding ? (
-        <p className="text-sm text-muted-foreground">No links yet.</p>
+        <p className="text-muted-foreground">No links yet.</p>
       ) : null}
 
       {adding && (
         <form onSubmit={addLink} className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)_auto] sm:items-end">
           <label className="space-y-1.5">
-            <span className="text-xs text-muted-foreground">Label</span>
+            <span className="surface-caption text-muted-foreground">Label</span>
             <Input value={label} onChange={(event) => setLabel(event.target.value)} placeholder="Instagram" autoFocus />
           </label>
           <label className="space-y-1.5">
-            <span className="text-xs text-muted-foreground">URL</span>
+            <span className="surface-caption text-muted-foreground">URL</span>
             <Input value={url} onChange={(event) => setUrl(event.target.value)} placeholder="instagram.com/company" />
           </label>
           <div className="flex gap-2">

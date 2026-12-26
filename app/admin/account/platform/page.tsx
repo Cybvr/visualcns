@@ -101,7 +101,7 @@ export default function PlatformSettingsPage() {
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-9 sm:px-6">
       <AccountNav />
-      <header className="mt-7"><h1 className="text-lg font-semibold">Platform settings</h1></header>
+      <header className="mt-7"><h1>Platform settings</h1></header>
       {loading ? <DashboardPageSkeleton variant="form" rows={6} /> : (
         <div className="mt-6 space-y-8">
           <section className="space-y-5">
@@ -115,7 +115,7 @@ export default function PlatformSettingsPage() {
           </section>
 
           <section className="space-y-5 border-t border-border pt-6">
-            <div><h2 className="font-medium">Business details</h2></div>
+            <div><h2>Business details</h2></div>
             <div className="space-y-1.5"><Label htmlFor="platform-address">Company address</Label><Textarea id="platform-address" rows={2} value={form.address} onChange={(event) => set("address", event.target.value)} /></div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5"><Label htmlFor="platform-email">Business email</Label><Input id="platform-email" type="email" value={form.email} onChange={(event) => set("email", event.target.value)} /></div>
@@ -126,7 +126,7 @@ export default function PlatformSettingsPage() {
           </section>
 
           <section className="space-y-5 border-t border-border pt-6">
-            <div><h2 className="font-medium">Document defaults</h2></div>
+            <div><h2>Document defaults</h2></div>
             <div className="space-y-1.5">
               <Label htmlFor="platform-invoice-terms">Invoice payment terms</Label>
               <Select value={form.invoicePaymentTermsDays} onValueChange={(value) => set("invoicePaymentTermsDays", value)}>
@@ -142,10 +142,10 @@ export default function PlatformSettingsPage() {
             </div>
           </section>
 
-          <div className="flex items-center gap-3"><Button onClick={() => void save()} disabled={saving}>{saving && <Loader2 className="mr-2 size-4 animate-spin" />}Save</Button>{message && <span className="text-sm text-muted-foreground" role="status">{message}</span>}</div>
+          <div className="flex items-center gap-3"><Button onClick={() => void save()} disabled={saving}>{saving && <Loader2 className="mr-2 size-4 animate-spin" />}Save</Button>{message && <span className="text-muted-foreground" role="status">{message}</span>}</div>
 
           <section className="space-y-5 border-t border-border pt-6">
-            <div><h2 className="font-medium">Social accounts</h2><p className="text-sm text-muted-foreground">One key for every client.</p></div>
+            <div><h2>Social accounts</h2><p className="text-muted-foreground">One key for every client.</p></div>
             <SocialApiSettings />
           </section>
         </div>

@@ -84,7 +84,7 @@ export function CheckAvatar() {
 /** Round avatar showing the first letter of its text. */
 export function InitialAvatar({ text, className }: { text: string; className?: string }) {
   return (
-    <span className={cn("flex size-12 items-center justify-center rounded-full text-lg font-semibold", avatarTone(text), className)} aria-hidden="true">
+    <span className={cn("flex size-12 items-center justify-center rounded-full", avatarTone(text), className)} aria-hidden="true">
       {text.trim().charAt(0).toUpperCase() || "•"}
     </span>
   )
@@ -118,11 +118,11 @@ export function MobileListRow({ className, avatar, avatarActions, onAvatarClick,
   const body = (
     <>
       <span className="flex items-baseline gap-2">
-        <span className={cn("min-w-0 flex-1 truncate text-(length:--surface-body-size) leading-(--surface-body-line-height) font-medium text-foreground", titleClassName)}>{title}</span>
-        {meta !== undefined && meta !== null && <span className={cn("shrink-0 text-xs tabular-nums text-muted-foreground", metaClassName)}>{meta}</span>}
+        <span className={cn("min-w-0 flex-1 truncate text-foreground", titleClassName)}>{title}</span>
+        {meta !== undefined && meta !== null && <span className={cn("shrink-0 surface-caption tabular-nums text-muted-foreground", metaClassName)}>{meta}</span>}
       </span>
       {lines.map((line, index) => line !== undefined && line !== null && line !== "" && (
-        <span key={index} className={cn("mt-0.5 block truncate text-sm text-muted-foreground", lineClassNames[index])}>{line}</span>
+        <span key={index} className={cn("mt-0.5 block truncate text-muted-foreground", lineClassNames[index])}>{line}</span>
       ))}
     </>
   )

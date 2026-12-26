@@ -68,7 +68,7 @@ export function EmailNotificationControl({ workspaceId }: { workspaceId: string 
         {status === "on" ? <Bell className="size-4" aria-hidden="true" /> : <BellOff className="size-4" aria-hidden="true" />}
         <span>{label}</span>
       </Button>
-      {(status === "blocked" || status === "unavailable") && <p className="max-w-56 text-xs text-muted-foreground" role="status">{help}</p>}
+      {(status === "blocked" || status === "unavailable") && <p className="max-w-56 surface-caption text-muted-foreground" role="status">{help}</p>}
     </div>
   )
 }

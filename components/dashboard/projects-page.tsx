@@ -169,8 +169,8 @@ export default function ProjectsAdminPage() {
     <main className="mx-auto w-full max-w-6xl px-4 pt-4 pb-12 sm:px-6">
       <Tabs value={campaignTab} onValueChange={(value) => setCampaignTab(value as "active" | "archive")} className="mb-4">
         <TabsList>
-          <TabsTrigger value="active">Active <span className="ml-1 text-xs text-muted-foreground">{activeProjects.length}</span></TabsTrigger>
-          <TabsTrigger value="archive">Archive <span className="ml-1 text-xs text-muted-foreground">{archivedProjects.length}</span></TabsTrigger>
+          <TabsTrigger value="active">Active <span className="ml-1 surface-caption text-muted-foreground">{activeProjects.length}</span></TabsTrigger>
+          <TabsTrigger value="archive">Archive <span className="ml-1 surface-caption text-muted-foreground">{archivedProjects.length}</span></TabsTrigger>
         </TabsList>
       </Tabs>
       <TableFilterBar
@@ -189,7 +189,7 @@ export default function ProjectsAdminPage() {
         </>
       ) : error ? (
         <Card>
-          <CardContent className="py-10 text-center text-sm text-destructive">{error}</CardContent>
+          <CardContent className="py-10 text-center text-destructive">{error}</CardContent>
         </Card>
       ) : projects.length === 0 ? (
         <FirstRunState
@@ -256,7 +256,7 @@ export default function ProjectsAdminPage() {
                           avatarLabel={selecting ? `${checked ? "Deselect" : "Select"} ${p.title}` : `Options for ${p.title}`}
                           avatarActions={selecting ? undefined : { noun: "campaign", name: p.title, ...campaignActions(p) }}
                           title={p.title}
-                          meta={<span className={cn("rounded-full px-1.5 py-px text-[10px] font-medium", meta.className)}>{meta.label}</span>}
+                          meta={<span className={cn("rounded-full px-1.5 py-px surface-caption", meta.className)}>{meta.label}</span>}
                           lines={[
                             [p.client || p.companyId, p.service].filter(Boolean).join(" · ") || "No details",
                             [`${p.progress}% done`, p.dueDate && `Due ${p.dueDate}`].filter(Boolean).join(" · "),
@@ -270,7 +270,7 @@ export default function ProjectsAdminPage() {
 
               <div className="hidden space-y-2 sm:block">
                 <TableBulkBar count={selection.selectedCount} noun="campaign" deleting={bulkDeleting} onClear={selection.clear} onDelete={handleBulkDelete} />
-                <label className="flex items-center gap-2 px-3 py-1 text-sm text-muted-foreground">
+                <label className="flex items-center gap-2 px-3 py-1 text-muted-foreground">
                   <Checkbox aria-label="Select all campaigns" checked={selection.allSelected} indeterminate={selection.someSelected} onChange={selection.toggleAll} />
                   Select all campaigns
                 </label>
@@ -284,7 +284,7 @@ export default function ProjectsAdminPage() {
                     iconShape="circle"
                     imageUrl={p.campaignImageUrl || p.thumbnailUrl || undefined}
                     icon={!(p.campaignImageUrl || p.thumbnailUrl) ? <InitialAvatar text={p.title} className="size-11" /> : undefined}
-                    title={<>{p.title}{p.isCaseStudy && <span className="ml-2 text-xs text-violet-700 dark:text-violet-200">Case study</span>}</>}
+                    title={<>{p.title}{p.isCaseStudy && <span className="ml-2 surface-caption text-violet-700 dark:text-violet-200">Case study</span>}</>}
                     subtitle={[p.client || p.companyId, p.service].filter(Boolean).join(" · ") || "No details"}
                     description={`${meta.label} · ${p.progress}% done${p.dueDate ? ` · Due ${p.dueDate}` : ""}`}
                     selected={selected}

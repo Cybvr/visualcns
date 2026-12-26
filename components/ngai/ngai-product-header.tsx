@@ -23,7 +23,7 @@ export function GaiaProductHeader() {
     <>
       <div className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2 sm:px-8 md:px-20">
-          <a href="#overview" className="text-lg font-semibold tracking-tight">
+          <a href="#overview">
             Gaia
           </a>
 

@@ -131,7 +131,7 @@ export function CampaignPlan({ project, posts, onPatched }: {
   const ready = chosen.length > 0 && !actions.some(k => issues[k])
   const section = tab === "Overview" ? null : tab
   const field = (label: string, value: string, change: (s: string) => void, hint: string, type = "text") => (
-    <label className="block space-y-2 text-sm font-semibold"><span>{label}</span>
+    <label className="block space-y-2"><span>{label}</span>
       {type === "area" ? <Textarea placeholder={hint} value={value} onChange={e => change(e.target.value)} /> :
         <Input type={type} min={type === "number" ? 1 : undefined} placeholder={hint} value={value} onChange={e => change(e.target.value)} />}
     </label>
@@ -163,20 +163,20 @@ export function CampaignPlan({ project, posts, onPatched }: {
         <Button size="icon" variant="ghost" className="bg-muted hover:bg-muted/80" aria-label="Stop automation" title="Stop automation" disabled={!locked} onClick={() => setPhase("stopped")}><Square className="size-4 text-red-500" /></Button>
       </div>
       <div className="flex snap-x snap-mandatory gap-6 overflow-x-auto border-b pb-6 md:hidden" aria-label="Automation results">
-        {["New customers", "Qualified leads", "Website visits", "Revenue", "Acquisition cost"].map(label => <div key={label} className="w-[42%] shrink-0 snap-start space-y-1 md:w-auto"><p className="text-sm text-muted-foreground">{label}</p><p className="text-2xl font-semibold tracking-tight">—</p></div>)}
+        {["New customers", "Qualified leads", "Website visits", "Revenue", "Acquisition cost"].map(label => <div key={label} className="w-[42%] shrink-0 snap-start space-y-1 md:w-auto"><p className="text-muted-foreground">{label}</p><p>—</p></div>)}
       </div>
       <div role="tablist" aria-label="Automation page" className="flex gap-6 border-b md:hidden">
-        <button type="button" role="tab" aria-selected={!detailsOpen} onClick={() => setDetailsOpen(false)} className={`border-b-2 py-3 text-sm font-medium ${!detailsOpen ? "border-primary text-foreground" : "border-transparent text-muted-foreground"}`}>Content</button>
-        <button type="button" role="tab" aria-selected={detailsOpen} onClick={() => setDetailsOpen(true)} className={`border-b-2 py-3 text-sm font-medium ${detailsOpen ? "border-primary text-foreground" : "border-transparent text-muted-foreground"}`}>Automation Details</button>
+        <button type="button" role="tab" aria-selected={!detailsOpen} onClick={() => setDetailsOpen(false)} className={`border-b-2 py-3 ${!detailsOpen ? "border-primary text-foreground" : "border-transparent text-muted-foreground"}`}>Content</button>
+        <button type="button" role="tab" aria-selected={detailsOpen} onClick={() => setDetailsOpen(true)} className={`border-b-2 py-3 ${detailsOpen ? "border-primary text-foreground" : "border-transparent text-muted-foreground"}`}>Automation Details</button>
       </div>
       <div className="grid min-w-0 gap-8 md:grid-cols-[minmax(0,1fr)_minmax(220px,280px)]">
       <div className={`min-w-0 space-y-5 ${detailsOpen ? "max-md:hidden" : ""}`}>
       <div className="hidden grid-cols-2 gap-x-6 gap-y-5 border-b pb-6 md:grid lg:grid-cols-5" aria-label="Automation results">
-        {["New customers", "Qualified leads", "Website visits", "Revenue", "Acquisition cost"].map(label => <div key={label} className="space-y-1"><p className="text-sm text-muted-foreground">{label}</p><p className="text-2xl font-semibold tracking-tight">—</p></div>)}
+        {["New customers", "Qualified leads", "Website visits", "Revenue", "Acquisition cost"].map(label => <div key={label} className="space-y-1"><p className="text-muted-foreground">{label}</p><p>—</p></div>)}
       </div>
       <div className="flex items-center gap-3 border-b">
       <nav aria-label="Automation plan" className="flex min-w-0 flex-1 items-stretch gap-5 overflow-x-auto">
-        {tabs.map(k => <button key={k} aria-current={tab === k ? "page" : undefined} className={"border-b-2 py-3 text-sm font-medium " + (tab === k ? "border-primary" : "border-transparent text-muted-foreground hover:text-foreground")} onClick={() => setTab(k)}>{k}</button>)}
+        {tabs.map(k => <button key={k} aria-current={tab === k ? "page" : undefined} className={"border-b-2 py-3" + (tab === k ? "border-primary" : "border-transparent text-muted-foreground hover:text-foreground")} onClick={() => setTab(k)}>{k}</button>)}
       </nav>
       <div className="hidden shrink-0 items-center gap-2 md:flex">
         <Button size="sm" variant="ghost" className="bg-muted hover:bg-muted/80" disabled={!locked && !ready} onClick={() => setPhase(phase === "running" ? "paused" : "running")}>{phase === "running" ? <><Pause className="size-4 text-amber-500" />Pause</> : <><Play className="size-4 text-emerald-600" />{phase === "paused" ? "Resume" : "Start"}</>}</Button>
@@ -185,17 +185,17 @@ export function CampaignPlan({ project, posts, onPatched }: {
       </div>
       {tab === "Overview" && <>
         <fieldset disabled={locked} className="min-w-0">
-        <div className="divide-y divide-border text-sm">
+        <div className="divide-y divide-border">
           {actions.map((action) => {
             const chosenItems = items[action].filter(item => selected.includes(item.id))
             const extra = action === "Leads" && query.trim() ? `Find ${count} prospects · ${query}` : action === "Outreach" && email.trim() ? email.trim() : ""
             return <section key={action} className="grid gap-3 py-5 first:pt-1 sm:grid-cols-[140px_minmax(0,1fr)]">
-              <div className="flex items-baseline gap-2"><h3 className="font-semibold">{action}</h3><span className="text-xs text-muted-foreground">{chosenItems.length + (extra ? 1 : 0)}</span></div>
+              <div className="flex items-baseline gap-2"><h3>{action}</h3><span className="surface-caption text-muted-foreground">{chosenItems.length + (extra ? 1 : 0)}</span></div>
               <div className="min-w-0">
                 {!chosenItems.length && !extra && <p className="text-muted-foreground">None selected</p>}
                 <div className="space-y-3">{chosenItems.map(item => <div key={item.id} className="flex min-w-0 items-center gap-3">
                   {item.thumbnail ? <img src={item.thumbnail} alt="" className="size-10 shrink-0 rounded-md object-cover" onError={event => { event.currentTarget.style.visibility = "hidden" }} /> : <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"><ImageIcon className="size-4" /></span>}
-                  <div className="min-w-0 flex-1"><p className="truncate font-medium">{item.label}</p>{action === "Outreach" && item.detail && <p className="truncate text-muted-foreground">{item.detail}</p>}</div>
+                  <div className="min-w-0 flex-1"><p className="truncate">{item.label}</p>{action === "Outreach" && item.detail && <p className="truncate text-muted-foreground">{item.detail}</p>}</div>
                   {item.status && <Badge variant="secondary" className="shrink-0 rounded-full">{item.status}</Badge>}
                 </div>)}</div>
                 {extra && <p className={chosenItems.length ? "mt-3" : ""}>{extra}</p>}
@@ -207,9 +207,8 @@ export function CampaignPlan({ project, posts, onPatched }: {
         </div>
       </fieldset></>}
       {section && <fieldset className="min-w-0 space-y-4">
-        {section === "Outreach" && <h3 className="font-semibold">Email recipients</h3>}
+        {section === "Outreach" && <h3>Email recipients</h3>}
         <CollectionView
-          className=""
           items={items[section]}
           getKey={(item) => item.id}
           searchFields={(item) => [item.label]}
@@ -241,14 +240,14 @@ export function CampaignPlan({ project, posts, onPatched }: {
           {field("Additional recipient", email, setEmail, "name@example.com", "email")}
           {field("Email message", message, setMessage, "Write your introduction", "area")}
         </>}
-        {issues[section] && <p className="text-sm text-destructive">{issues[section]}</p>}
+        {issues[section] && <p className="text-destructive">{issues[section]}</p>}
       </fieldset>}
       </div>
       <aside className={`min-w-0 ${detailsOpen ? "" : "max-md:hidden"}`}>
         <fieldset disabled={locked} className="space-y-3">
-          <label className="block space-y-2 text-sm font-semibold">
+          <label className="block space-y-2">
             <span>Automation goal</span>
-            <select value={goal} onChange={event => setGoal(event.target.value)} className="block w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <select value={goal} onChange={event => setGoal(event.target.value)} className="block w-full rounded-md border border-input bg-background px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <option value="">Select a goal</option>
               <option value="Brand awareness">Brand awareness</option>
               <option value="Generate leads">Generate leads</option>
@@ -259,26 +258,26 @@ export function CampaignPlan({ project, posts, onPatched }: {
             </select>
           </label>
           <div className="space-y-2 border-b pb-3">
-            <div className="flex items-center justify-between text-sm"><p className="font-semibold">Target audience</p>{companyPage?.company.slug && <Link href={`/dashboard/${encodeURIComponent(companyPage.company.slug)}/marketing/audiences`} className="text-primary hover:underline">+ New</Link>}</div>
-            <div className="space-y-1">{(flow?.audiences ?? []).map(item => <label key={item.id} className="flex items-start gap-2 py-0.5 text-sm"><input className="mt-0.5" type="checkbox" checked={audienceIds.includes(item.id)} onChange={() => setAudienceIds(ids => ids.includes(item.id) ? ids.filter(id => id !== item.id) : [...ids, item.id])} />{item.name}</label>)}</div>
-            {!flow ? <p className="text-sm text-muted-foreground">{error || "Loading audiences…"}</p> : !flow.audiences?.length && <p className="text-sm text-muted-foreground">No audiences yet. Add one in Marketing → Audiences.</p>}
+            <div className="flex items-center justify-between"><p>Target audience</p>{companyPage?.company.slug && <Link href={`/dashboard/${encodeURIComponent(companyPage.company.slug)}/marketing/audiences`} className="text-primary hover:underline">+ New</Link>}</div>
+            <div className="space-y-1">{(flow?.audiences ?? []).map(item => <label key={item.id} className="flex items-start gap-2 py-0.5"><input className="mt-0.5" type="checkbox" checked={audienceIds.includes(item.id)} onChange={() => setAudienceIds(ids => ids.includes(item.id) ? ids.filter(id => id !== item.id) : [...ids, item.id])} />{item.name}</label>)}</div>
+            {!flow ? <p className="text-muted-foreground">{error || "Loading audiences…"}</p> : !flow.audiences?.length && <p className="text-muted-foreground">No audiences yet. Add one in Marketing → Audiences.</p>}
           </div>
           {field("Total budget (€)", plan.budget, budget => fill({ budget }), "50", "number")}
           <div className="space-y-2 border-b pb-3">
-            <div className="flex items-center justify-between text-sm"><span className="font-semibold">Categories</span><button type="button" onClick={() => setAddingCategory(true)} className="text-primary hover:underline">+ New</button></div>
-            {categoryOptions.map(category => <label key={category} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={plan.category.includes(category)} onChange={() => toggleCategory(category)} />{category}</label>)}
-            {!categoryOptions.length && !addingCategory && <p className="text-sm text-muted-foreground">No categories yet.</p>}
+            <div className="flex items-center justify-between"><span>Categories</span><button type="button" onClick={() => setAddingCategory(true)} className="text-primary hover:underline">+ New</button></div>
+            {categoryOptions.map(category => <label key={category} className="flex items-center gap-2"><input type="checkbox" checked={plan.category.includes(category)} onChange={() => toggleCategory(category)} />{category}</label>)}
+            {!categoryOptions.length && !addingCategory && <p className="text-muted-foreground">No categories yet.</p>}
             {addingCategory && <Input autoFocus aria-label="New category" placeholder="Category name" value={categoryInput} onChange={event => setCategoryInput(event.target.value)} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); addCategory() } if (event.key === "Escape") { setAddingCategory(false); setCategoryInput("") } }} onBlur={addCategory} />}
           </div>
           <div className="space-y-2 border-b pb-3">
-            <div className="flex items-center justify-between text-sm"><label htmlFor="campaign-tags" className="font-semibold">Tags</label><span className="text-muted-foreground">{plan.tags.length} added</span></div>
-            {plan.tags.length > 0 && <div className="flex flex-wrap gap-2">{plan.tags.map(item => <span key={item} className="inline-flex items-center gap-2 rounded-full bg-muted px-3 py-1 text-sm">{item}<button type="button" aria-label={`Remove ${item}`} onClick={() => removeTag(item)} className="rounded-full p-0.5 hover:bg-background"><X className="size-3.5" /></button></span>)}</div>}
+            <div className="flex items-center justify-between"><label htmlFor="campaign-tags">Tags</label><span className="text-muted-foreground">{plan.tags.length} added</span></div>
+            {plan.tags.length > 0 && <div className="flex flex-wrap gap-2">{plan.tags.map(item => <span key={item} className="inline-flex items-center gap-2 rounded-full bg-muted px-3 py-1">{item}<button type="button" aria-label={`Remove ${item}`} onClick={() => removeTag(item)} className="rounded-full p-0.5 hover:bg-background"><X className="size-3.5" /></button></span>)}</div>}
             <Input id="campaign-tags" placeholder="Add a tag" value={tagInput} onChange={event => setTagInput(event.target.value)} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); addTag() } }} />
-            <p className="text-xs text-muted-foreground">Press Enter to add</p>
+            <p className="surface-caption text-muted-foreground">Press Enter to add</p>
           </div>
           {field("Start date", plan.startDate, startDate => fill({ startDate }), "", "date")}
           {field("Finish date", plan.endDate, endDate => fill({ endDate }), "", "date")}
-          <p role="status" className="text-xs text-muted-foreground">{planSaving ? "Saving…" : planDirty ? "Unsaved changes" : ""}</p>
+          <p role="status" className="surface-caption text-muted-foreground">{planSaving ? "Saving…" : planDirty ? "Unsaved changes" : ""}</p>
         </fieldset>
       </aside>
       </div>

@@ -86,7 +86,7 @@ export function EmailBin({
       <section className={cn("flex min-h-0 w-full min-w-0 max-w-full flex-1 flex-col gap-4 lg:gap-6", selected ? "lg:overflow-hidden" : "lg:overflow-y-auto")} role="tabpanel" aria-label="Bin">
         {/* One panel: the list, or the email opened from it with Back to return. */}
         <aside className={cn("min-h-0 shrink-0 overflow-hidden", selected && "hidden")}>
-          {error && <p role="alert" className="border-b border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</p>}
+          {error && <p role="alert" className="border-b border-destructive/30 bg-destructive/5 px-4 py-3 text-destructive">{error}</p>}
           <EmailFolderList
             label={`${items.length} ${items.length === 1 ? "email" : "emails"} in Bin`}
             actions={items.length > 0 && <Button type="button" variant="ghost" size="sm" onClick={() => setDeleteTarget(items)} disabled={busy}><Trash2 className="size-4" aria-hidden="true" />Empty bin</Button>}
@@ -131,11 +131,11 @@ export function EmailBin({
                 details={[`${selected.kind === "received" ? "From" : "To"} ${selected.title}`]}
                 date={selected.deletedAt}
                 formatDate={formatMessageDate}
-                status={<span className="text-[11px] text-neutral-600">Deleted from {selected.kind === "sent" ? "Sent" : selected.kind === "draft" ? "Drafts" : "Inbox"}</span>}
+                status={<span className="surface-caption text-neutral-600">Deleted from {selected.kind === "sent" ? "Sent" : selected.kind === "draft" ? "Drafts" : "Inbox"}</span>}
               >
-                {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+                {error && <p role="alert" className="text-red-700">{error}</p>}
               </EmailReaderMessageHeader>
-              {loadingKey === selected.key ? <div className="space-y-4 p-6" role="status" aria-label="Loading email"><Skeleton className="h-4 w-1/3" /><Skeleton className="h-32 w-full" /><Skeleton className="h-4 w-4/5" /></div> : selected.previewHtml ? <EmailContentFrame key={selected.key} title={`Deleted email: ${selected.subject}`} srcDoc={selected.previewHtml} autoHeight /> : selected.previewText ? <div className="whitespace-pre-wrap p-6 text-sm text-neutral-900">{selected.previewText}</div> : <div className="flex min-h-96 items-center justify-center px-6 text-center text-sm text-neutral-600">Message preview unavailable.</div>}
+              {loadingKey === selected.key ? <div className="space-y-4 p-6" role="status" aria-label="Loading email"><Skeleton className="h-4 w-1/3" /><Skeleton className="h-32 w-full" /><Skeleton className="h-4 w-4/5" /></div> : selected.previewHtml ? <EmailContentFrame key={selected.key} title={`Deleted email: ${selected.subject}`} srcDoc={selected.previewHtml} autoHeight /> : selected.previewText ? <div className="whitespace-pre-wrap p-6 text-neutral-900">{selected.previewText}</div> : <div className="flex min-h-96 items-center justify-center px-6 text-center text-neutral-600">Message preview unavailable.</div>}
             </div>
           </div>
         )}

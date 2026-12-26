@@ -201,7 +201,7 @@ export function EmailMessageSurfaces({
         selectedReceived ? "lg:overflow-hidden" : "lg:overflow-y-auto",
       )} role="tabpanel">
         {receivedError && (
-          <div role="alert" className="flex items-center justify-between gap-3 border-b border-destructive/30 bg-destructive/5 px-4 py-3 text-xs leading-5 text-destructive">
+          <div role="alert" className="flex items-center justify-between gap-3 border-b border-destructive/30 bg-destructive/5 px-4 py-3 surface-caption text-destructive">
             <span>{receivedError}</span>
             {receivedReconnectRequired ? (
               <Button asChild variant="outline" size="sm"><Link href={connectGmailHref ?? "/admin/account/integrations"}>Reconnect Google</Link></Button>
@@ -216,17 +216,17 @@ export function EmailMessageSurfaces({
         )}>
           {tab === "inbox" && selectedLabel && (
             <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/30 px-3 py-2">
-              <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+              <div className="flex min-w-0 items-center gap-2 surface-caption text-muted-foreground">
                 <Tag className="size-3.5 shrink-0" aria-hidden="true" />
                 <span>Label:</span>
                 <EmailLabelBadge label={selectedLabel} />
               </div>
               <div className="flex shrink-0 items-center gap-1">
                 {onManageLabels && (
-                  <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={onManageLabels}>Manage</Button>
+                  <Button type="button" variant="ghost" size="sm" className="h-7 px-2 surface-caption" onClick={onManageLabels}>Manage</Button>
                 )}
                 {onSelectLabel && (
-                  <Button type="button" variant="ghost" size="sm" className="h-7 gap-1 px-2 text-xs" onClick={() => onSelectLabel(null)}>
+                  <Button type="button" variant="ghost" size="sm" className="h-7 gap-1 px-2 surface-caption" onClick={() => onSelectLabel(null)}>
                     <X className="size-3" aria-hidden="true" />Clear
                   </Button>
                 )}
@@ -241,7 +241,7 @@ export function EmailMessageSurfaces({
               aria-label="Select all visible messages"
               className={cn("ml-1 size-4 shrink-0 accent-primary", selectedReceivedIds.length === 0 && "max-sm:hidden")}
             />
-            <span className="mr-auto px-2 text-xs text-muted-foreground">
+            <span className="mr-auto px-2 surface-caption text-muted-foreground">
               {selectedReceivedIds.length > 0 ? `${selectedReceivedIds.length} selected` : `${receivedMessages.filter((message) => !readReceivedIds.includes(message.id)).length} unread`}
             </span>
             {receivedSortControl}
@@ -265,12 +265,12 @@ export function EmailMessageSurfaces({
           ) : receivedMessages.length === 0 ? (
             <div className="px-4 py-10 text-center">
               <Inbox className="mx-auto size-5 text-muted-foreground" aria-hidden="true" />
-              <p className="mt-3 text-sm font-medium">{tab === "updates" ? "No updates" : selectedLabel ? `No emails labeled "${selectedLabel.name}"` : "No received messages"}</p>
-              {tab === "updates" && <p className="mt-1 text-xs leading-5 text-muted-foreground">Visitor sign-ups and help requests appear here.</p>}
-              {tab === "inbox" && selectedLabel && <p className="mt-1 text-xs leading-5 text-muted-foreground">Messages with this label in your Gmail mailbox appear here.</p>}
+              <p className="mt-3">{tab === "updates" ? "No updates" : selectedLabel ? `No emails labeled "${selectedLabel.name}"` : "No received messages"}</p>
+              {tab === "updates" && <p className="mt-1 surface-caption text-muted-foreground">Visitor sign-ups and help requests appear here.</p>}
+              {tab === "inbox" && selectedLabel && <p className="mt-1 surface-caption text-muted-foreground">Messages with this label in your Gmail mailbox appear here.</p>}
             </div>
           ) : visibleReceivedMessages.length === 0 ? (
-            <div className="px-4 py-10 text-center text-sm text-muted-foreground">No messages match your search.</div>
+            <div className="px-4 py-10 text-center text-muted-foreground">No messages match your search.</div>
           ) : (
             <div className={MOBILE_LIST_CARD}>
               {visibleReceivedMessages.map((message) => {
@@ -366,7 +366,7 @@ export function EmailMessageSurfaces({
                     <Button type="button" variant="ghost" size="icon" className="size-9" onClick={() => onToggleReceivedRead(selectedReceived)} aria-label={selectedReceivedIsRead ? "Mark as unread" : "Mark as read"} title={selectedReceivedIsRead ? "Mark as unread" : "Mark as read"}>{selectedReceivedIsRead ? <Mail className="size-[18px]" aria-hidden="true" /> : <MailOpen className="size-[18px]" aria-hidden="true" />}</Button>
                   </span>
                   <span className="hidden items-center lg:flex">
-                    {selectedReceivedIndex >= 0 && <span className="mx-2 text-[13px] tabular-nums text-muted-foreground">{selectedReceivedIndex + 1} of {visibleReceivedMessages.length}</span>}
+                    {selectedReceivedIndex >= 0 && <span className="mx-2 tabular-nums text-muted-foreground">{selectedReceivedIndex + 1} of {visibleReceivedMessages.length}</span>}
                     <Button type="button" variant="ghost" size="icon" className="size-9" onClick={() => onOpenReceived(visibleReceivedMessages[selectedReceivedIndex - 1])} disabled={selectedReceivedIndex <= 0} aria-label="Previous message" title="Previous message"><ChevronLeft className="size-[18px]" aria-hidden="true" /></Button>
                     <Button type="button" variant="ghost" size="icon" className="size-9" onClick={() => onOpenReceived(visibleReceivedMessages[selectedReceivedIndex + 1])} disabled={selectedReceivedIndex < 0 || selectedReceivedIndex >= visibleReceivedMessages.length - 1} aria-label="Next message" title="Next message"><ChevronRight className="size-[18px]" aria-hidden="true" /></Button>
                   </span>
@@ -380,7 +380,7 @@ export function EmailMessageSurfaces({
                 details={[`From ${resolveName(selectedReceived.from)} <${senderAddress(selectedReceived.from)}>`, `To ${selectedReceived.to.join(", ") || "hello@mail.visualcns.com"}`]}
                 date={selectedReceived.createdAt}
                 formatDate={formatMessageDate}
-                status={<span className="text-[11px] text-neutral-600">{tab === "updates" ? "Updates" : selectedLabel && !selectedReceived.labelIds?.includes("INBOX") ? selectedLabel.name : "Inbox"}</span>}
+                status={<span className="surface-caption text-neutral-600">{tab === "updates" ? "Updates" : selectedLabel && !selectedReceived.labelIds?.includes("INBOX") ? selectedLabel.name : "Inbox"}</span>}
               >
                 {canLabelGmail && selectedReceived.id.startsWith("gmail:") && selectedReceivedLabels.length > 0 && (
                   selectedReceivedLabels.map((label) => (
@@ -415,9 +415,9 @@ export function EmailMessageSurfaces({
     return (
       <section className="flex min-h-0 w-full min-w-0 max-w-full flex-1 flex-col gap-4 lg:gap-6 lg:overflow-hidden" role="tabpanel">
         <aside className="min-h-0 max-lg:shrink-0 lg:flex-1 lg:overflow-y-auto">
-          {drafts.length === 0 ? <div className="px-4 py-10 text-center"><FileText className="mx-auto size-5 text-muted-foreground" aria-hidden="true" /><p className="mt-3 text-sm font-medium">No drafts</p></div> : visibleDrafts.length === 0 ? <div className="px-4 py-10 text-center text-sm text-muted-foreground">No drafts match your search.</div> : (
+          {drafts.length === 0 ? <div className="px-4 py-10 text-center"><FileText className="mx-auto size-5 text-muted-foreground" aria-hidden="true" /><p className="mt-3">No drafts</p></div> : visibleDrafts.length === 0 ? <div className="px-4 py-10 text-center text-muted-foreground">No drafts match your search.</div> : (
             <div className={MOBILE_LIST_CARD}>
-              <div className={cn("flex min-h-12 items-center gap-1 border-b border-border px-2 py-1.5", selectedDraftIds.length === 0 && "max-sm:hidden")}><input type="checkbox" checked={visibleDrafts.length > 0 && visibleDrafts.every((draft) => selectedDraftIds.includes(draft.id))} onChange={(event) => onToggleAllDrafts(event.target.checked)} aria-label="Select all visible drafts" className={cn("ml-1 size-4 shrink-0 accent-primary", selectedDraftIds.length === 0 && "max-sm:hidden")} /><span className="mr-auto px-2 text-xs text-muted-foreground">{selectedDraftIds.length ? `${selectedDraftIds.length} selected` : `${drafts.length} drafts`}</span><Button type="button" variant="ghost" size="icon" className="size-8" onClick={onDeleteSelectedDrafts} disabled={selectedDraftIds.length === 0} aria-label="Delete selected drafts" title="Delete selected drafts"><Trash2 className="size-4" aria-hidden="true" /></Button></div>
+              <div className={cn("flex min-h-12 items-center gap-1 border-b border-border px-2 py-1.5", selectedDraftIds.length === 0 && "max-sm:hidden")}><input type="checkbox" checked={visibleDrafts.length > 0 && visibleDrafts.every((draft) => selectedDraftIds.includes(draft.id))} onChange={(event) => onToggleAllDrafts(event.target.checked)} aria-label="Select all visible drafts" className={cn("ml-1 size-4 shrink-0 accent-primary", selectedDraftIds.length === 0 && "max-sm:hidden")} /><span className="mr-auto px-2 surface-caption text-muted-foreground">{selectedDraftIds.length ? `${selectedDraftIds.length} selected` : `${drafts.length} drafts`}</span><Button type="button" variant="ghost" size="icon" className="size-8" onClick={onDeleteSelectedDrafts} disabled={selectedDraftIds.length === 0} aria-label="Delete selected drafts" title="Delete selected drafts"><Trash2 className="size-4" aria-hidden="true" /></Button></div>
               {visibleDrafts.map((draft) => {
               const recipient = draft.to ? resolveName(draft.to) : (draft.listId ? "Contact list" : "No recipient selected")
               return (
@@ -451,9 +451,9 @@ export function EmailMessageSurfaces({
   return (
     <section className={cn("flex min-h-0 w-full min-w-0 max-w-full flex-1 flex-col gap-4 lg:gap-6", selectedSent && mobileMessageView === "list" ? "lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden" : "lg:overflow-y-auto")} role="tabpanel">
       <aside className={cn("min-h-0 shrink-0 overflow-hidden", mobileMessageView === "list" || !selectedSent ? "block" : "hidden")}>
-        {messages.length === 0 ? <div className="px-4 py-10 text-center"><Inbox className="mx-auto size-5 text-muted-foreground" aria-hidden="true" /><p className="mt-3 text-sm font-medium">No sent messages</p></div> : visibleMessages.length === 0 ? <div className="px-4 py-10 text-center text-sm text-muted-foreground">No messages match your search.</div> : (
+        {messages.length === 0 ? <div className="px-4 py-10 text-center"><Inbox className="mx-auto size-5 text-muted-foreground" aria-hidden="true" /><p className="mt-3">No sent messages</p></div> : visibleMessages.length === 0 ? <div className="px-4 py-10 text-center text-muted-foreground">No messages match your search.</div> : (
           <div className={MOBILE_LIST_CARD}>
-            <div className={cn("flex min-h-12 items-center gap-1 border-b border-border px-2 py-1.5", selectedMessageIds.length === 0 && "max-sm:hidden")}><input type="checkbox" checked={visibleMessages.length > 0 && visibleMessages.every((message) => selectedMessageIds.includes(message.id))} onChange={(event) => onToggleAllMessages(event.target.checked)} aria-label="Select all visible sent messages" className={cn("ml-1 size-4 shrink-0 accent-primary", selectedMessageIds.length === 0 && "max-sm:hidden")} /><span className="mr-auto px-2 text-xs text-muted-foreground">{selectedMessageIds.length ? `${selectedMessageIds.length} selected` : `${messages.length} sent`}</span><Button type="button" variant="ghost" size="icon" className="size-8" onClick={onDeleteSelectedMessages} disabled={selectedMessageIds.length === 0} aria-label="Delete selected sent messages" title="Delete selected sent messages"><Trash2 className="size-4" aria-hidden="true" /></Button></div>
+            <div className={cn("flex min-h-12 items-center gap-1 border-b border-border px-2 py-1.5", selectedMessageIds.length === 0 && "max-sm:hidden")}><input type="checkbox" checked={visibleMessages.length > 0 && visibleMessages.every((message) => selectedMessageIds.includes(message.id))} onChange={(event) => onToggleAllMessages(event.target.checked)} aria-label="Select all visible sent messages" className={cn("ml-1 size-4 shrink-0 accent-primary", selectedMessageIds.length === 0 && "max-sm:hidden")} /><span className="mr-auto px-2 surface-caption text-muted-foreground">{selectedMessageIds.length ? `${selectedMessageIds.length} selected` : `${messages.length} sent`}</span><Button type="button" variant="ghost" size="icon" className="size-8" onClick={onDeleteSelectedMessages} disabled={selectedMessageIds.length === 0} aria-label="Delete selected sent messages" title="Delete selected sent messages"><Trash2 className="size-4" aria-hidden="true" /></Button></div>
             {visibleMessages.map((message) => (
             <EmailListRow
               key={message.id}
@@ -503,7 +503,7 @@ export function EmailMessageSurfaces({
                 <Button type="button" variant="ghost" size="icon" className="size-9" onClick={() => onDeleteSent(selectedSent)} aria-label="Delete message" title="Delete"><Trash2 className="size-[18px]" aria-hidden="true" /></Button>
               </span>
               <span className="hidden items-center lg:flex">
-                {selectedSentIndex >= 0 && <span className="mx-2 text-[13px] tabular-nums text-muted-foreground">{selectedSentIndex + 1} of {visibleMessages.length}</span>}
+                {selectedSentIndex >= 0 && <span className="mx-2 tabular-nums text-muted-foreground">{selectedSentIndex + 1} of {visibleMessages.length}</span>}
                 <Button type="button" variant="ghost" size="icon" className="size-9" onClick={() => onOpenSent(visibleMessages[selectedSentIndex - 1])} disabled={selectedSentIndex <= 0} aria-label="Previous message" title="Previous message"><ChevronLeft className="size-[18px]" aria-hidden="true" /></Button>
                 <Button type="button" variant="ghost" size="icon" className="size-9" onClick={() => onOpenSent(visibleMessages[selectedSentIndex + 1])} disabled={selectedSentIndex < 0 || selectedSentIndex >= visibleMessages.length - 1} aria-label="Next message" title="Next message"><ChevronRight className="size-[18px]" aria-hidden="true" /></Button>
               </span>
@@ -518,16 +518,16 @@ export function EmailMessageSurfaces({
             date={selectedSent.createdAt}
             formatDate={formatMessageDate}
             status={selectedSent.status === "scheduled" && !isScheduledPastDue(selectedSent)
-              ? <span className="inline-flex items-center gap-1 text-[11px] text-amber-700"><Clock className="size-3" aria-hidden="true" />{selectedSent.scheduledAt ? `Scheduled · ${formatMessageDate(selectedSent.scheduledAt)}` : "Scheduled"}</span>
+              ? <span className="inline-flex items-center gap-1 surface-caption text-amber-700"><Clock className="size-3" aria-hidden="true" />{selectedSent.scheduledAt ? `Scheduled · ${formatMessageDate(selectedSent.scheduledAt)}` : "Scheduled"}</span>
               : selectedSent.status === "failed"
-                ? <span className="inline-flex items-center gap-1 text-[11px] text-red-700"><X className="size-3" aria-hidden="true" />Failed</span>
-                : <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700"><CheckCircle2 className="size-3" aria-hidden="true" />Sent</span>}
+                ? <span className="inline-flex items-center gap-1 surface-caption text-red-700"><X className="size-3" aria-hidden="true" />Failed</span>
+                : <span className="inline-flex items-center gap-1 surface-caption text-emerald-700"><CheckCircle2 className="size-3" aria-hidden="true" />Sent</span>}
           />
-          {loadingMessageId === selectedSent.id ? <div className="space-y-4 p-6" role="status" aria-label="Loading message"><Skeleton className="h-6 w-2/3" /><Skeleton className="h-4 w-1/3" /><Skeleton className="h-32 w-full" /><Skeleton className="h-4 w-4/5" /><Skeleton className="h-4 w-3/5" /></div> : messageViewError ? <div className="flex min-h-96 flex-col items-center justify-center gap-3 px-6 text-center"><p className="text-sm font-medium text-red-700">Couldn’t load this email</p><p className="text-xs leading-5 text-neutral-600">{messageViewError}</p><Button type="button" variant="outline" size="sm" onClick={() => onRetrySent(selectedSent)}>Try again</Button></div> : !selectedSent.bodyHtml && !selectedSent.bodyText ? <div className="flex min-h-96 flex-col items-center justify-center gap-2 px-6 text-center text-neutral-600"><Mail className="size-5" aria-hidden="true" /><p className="text-sm font-medium text-neutral-900">Message body unavailable</p><p className="text-xs leading-5">This email was sent before previews were saved.</p></div> : <EmailContentFrame key={selectedSent.id} title={`Sent email: ${selectedSent.subject}`} srcDoc={sentMessagePreview(selectedSent)} autoHeight />}
+          {loadingMessageId === selectedSent.id ? <div className="space-y-4 p-6" role="status" aria-label="Loading message"><Skeleton className="h-6 w-2/3" /><Skeleton className="h-4 w-1/3" /><Skeleton className="h-32 w-full" /><Skeleton className="h-4 w-4/5" /><Skeleton className="h-4 w-3/5" /></div> : messageViewError ? <div className="flex min-h-96 flex-col items-center justify-center gap-3 px-6 text-center"><p className="text-red-700">Couldn’t load this email</p><p className="surface-caption text-neutral-600">{messageViewError}</p><Button type="button" variant="outline" size="sm" onClick={() => onRetrySent(selectedSent)}>Try again</Button></div> : !selectedSent.bodyHtml && !selectedSent.bodyText ? <div className="flex min-h-96 flex-col items-center justify-center gap-2 px-6 text-center text-neutral-600"><Mail className="size-5" aria-hidden="true" /><p className="text-neutral-900">Message body unavailable</p><p className="surface-caption">This email was sent before previews were saved.</p></div> : <EmailContentFrame key={selectedSent.id} title={`Sent email: ${selectedSent.subject}`} srcDoc={sentMessagePreview(selectedSent)} autoHeight />}
           {Boolean(selectedSent.attachments?.length) && (
             <section className="bg-white px-5 pb-6 pt-1 text-neutral-900" aria-label="Email attachments">
-              <h3 className="mb-3 text-sm font-semibold">{selectedSent.attachments?.length} {selectedSent.attachments?.length === 1 ? "attachment" : "attachments"}</h3>
-              <div className="flex flex-wrap gap-2">{selectedSent.attachments?.map((file, index) => <span key={`${file.filename}-${index}`} className="inline-flex max-w-full items-center gap-2 rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm" title={file.filename}><Paperclip className="size-4 shrink-0 text-neutral-500" aria-hidden="true" /><span className="truncate">{file.filename}</span></span>)}</div>
+              <h3 className="mb-3">{selectedSent.attachments?.length} {selectedSent.attachments?.length === 1 ? "attachment" : "attachments"}</h3>
+              <div className="flex flex-wrap gap-2">{selectedSent.attachments?.map((file, index) => <span key={`${file.filename}-${index}`} className="inline-flex max-w-full items-center gap-2 rounded-md border border-neutral-200 bg-white px-3 py-2" title={file.filename}><Paperclip className="size-4 shrink-0 text-neutral-500" aria-hidden="true" /><span className="truncate">{file.filename}</span></span>)}</div>
             </section>
           )}
         </div>

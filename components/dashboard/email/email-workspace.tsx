@@ -1823,7 +1823,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
               >
                 <folder.icon className="h-4 w-4" aria-hidden="true" />
                 <span className="sidebar-nav-label min-w-0 flex-1 truncate">{folder.label}</span>
-                <span className="shrink-0 text-xs tabular-nums opacity-70">{folder.count()}</span>
+                <span className="shrink-0 surface-caption tabular-nums opacity-70">{folder.count()}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           ))}
@@ -2092,7 +2092,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
       {!compose && sendNotice && (
         <div className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-1/2 z-40 -translate-x-1/2 sm:left-6 sm:translate-x-0 md:bottom-4">
           <div className={cn(
-            "flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm shadow-lg",
+            "flex items-center gap-2 rounded-lg px-4 py-2.5 shadow-lg",
             sendNotice.tone === "success" ? "bg-neutral-800 text-white dark:bg-neutral-900" : "bg-destructive text-destructive-foreground",
           )}>
             {sendNotice.tone === "success" ? <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" /> : <X className="size-4 shrink-0" aria-hidden="true" />}
@@ -2111,8 +2111,8 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
         >
           <div className="flex shrink-0 items-center gap-3 px-4 py-3 text-white sm:px-6" onClick={(event) => event.stopPropagation()}>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold">{previewTemplate.name}</p>
-              <p className="truncate text-xs text-white/70">{previewTemplate.subject} · {previewIndex + 1} of {previewList.length}</p>
+              <p className="truncate">{previewTemplate.name}</p>
+              <p className="truncate surface-caption text-white/70">{previewTemplate.subject} · {previewIndex + 1} of {previewList.length}</p>
             </div>
             <button type="button" onClick={() => setPreview(null)} aria-label="Close preview" className="flex size-9 items-center justify-center rounded-full text-white/80 outline-none transition-colors hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60">
               <X className="size-5" aria-hidden="true" />

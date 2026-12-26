@@ -483,22 +483,22 @@ export function DriveView() {
     name: d.title,
     extra: (
       <>
-        <DropdownMenuItem className="h-11 rounded-lg px-3 text-sm" asChild>
+        <DropdownMenuItem className="h-11 rounded-lg px-3" asChild>
           <a href={d.url} target="_blank" rel="noopener noreferrer"><ExternalLink />Open</a>
         </DropdownMenuItem>
-        <DropdownMenuItem className="h-11 rounded-lg px-3 text-sm" asChild>
+        <DropdownMenuItem className="h-11 rounded-lg px-3" asChild>
           <a href={d.url} download><Download />Download</a>
         </DropdownMenuItem>
-        <DropdownMenuItem className="h-11 rounded-lg px-3 text-sm" onSelect={() => navigator.clipboard.writeText(d.url)}>
+        <DropdownMenuItem className="h-11 rounded-lg px-3" onSelect={() => navigator.clipboard.writeText(d.url)}>
           <Copy />Make a copy of link
         </DropdownMenuItem>
         {adminView && (
           <>
             <DropdownMenuSeparator className="my-2" />
-            <DropdownMenuItem className="h-11 rounded-lg px-3 text-sm" onSelect={() => openShareDialog(d)}>
+            <DropdownMenuItem className="h-11 rounded-lg px-3" onSelect={() => openShareDialog(d)}>
               <Send />Share
             </DropdownMenuItem>
-            <DropdownMenuItem className="h-11 rounded-lg px-3 text-sm" onSelect={() => setSelectedId(d.id)}>
+            <DropdownMenuItem className="h-11 rounded-lg px-3" onSelect={() => setSelectedId(d.id)}>
               <Info />File information
             </DropdownMenuItem>
           </>
@@ -516,8 +516,8 @@ export function DriveView() {
         <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-background/85 backdrop-blur-sm">
           <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-primary bg-card px-16 py-12 shadow-xl">
             <Upload className="h-12 w-12 text-primary" />
-            <p className="text-lg font-semibold">Drop to upload</p>
-            <p className="text-sm text-muted-foreground">Files will be shared with all clients</p>
+            <p>Drop to upload</p>
+            <p className="text-muted-foreground">Files will be shared with all clients</p>
           </div>
         </div>
       )}
@@ -550,7 +550,7 @@ export function DriveView() {
       {selectedDocument && (
         <div className="mb-8 flex min-h-16 items-center gap-2 rounded-[32px] bg-[#edf2f8] px-4 text-[#3c4043] dark:bg-muted dark:text-foreground">
           <Button variant="ghost" size="icon" className="rounded-full" onClick={() => setSelectedId(null)} aria-label="Clear selection"><X className="h-5 w-5" /></Button>
-          <span className="mr-5 text-base font-medium">1 selected</span>
+          <span className="mr-5">1 selected</span>
           <Button variant="ghost" size="icon" className="rounded-full" asChild aria-label="Download file"><a href={selectedDocument.url} download><Download className="h-5 w-5" /></a></Button>
           {adminView && (
             <Button variant="ghost" size="icon" className="rounded-full" onClick={() => openShareDialog(selectedDocument)} aria-label="Share file"><Send className="h-5 w-5" /></Button>
@@ -567,7 +567,7 @@ export function DriveView() {
         </>
       ) : error ? (
         <Card>
-          <div className="py-10 text-center text-sm text-destructive">{error}</div>
+          <div className="py-10 text-center text-destructive">{error}</div>
         </Card>
       ) : isEmpty ? (
         adminView ? (
@@ -621,7 +621,7 @@ export function DriveView() {
           <div className="grid grid-cols-2 gap-5 max-sm:hidden sm:grid-cols-2 lg:grid-cols-4">
             {uploading.map((u) => (
               <div key={u.id} className="flex flex-col overflow-hidden rounded-2xl bg-[#edf2f8] p-3 dark:bg-muted">
-                <div className="mb-3 truncate px-1 text-sm font-medium">{u.name}</div>
+                <div className="mb-3 truncate px-1">{u.name}</div>
                 <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl bg-background">
                   <Skeleton className="size-16 rounded-xl" />
                   <div
@@ -630,7 +630,7 @@ export function DriveView() {
                   />
                 </div>
                 <div className="p-3">
-                  <p className="mt-0.5 text-xs text-muted-foreground">Uploading… {u.progress}%</p>
+                  <p className="mt-0.5 surface-caption text-muted-foreground">Uploading… {u.progress}%</p>
                 </div>
               </div>
             ))}
@@ -648,7 +648,7 @@ export function DriveView() {
               >
                 <div className="flex min-w-0 items-center gap-3 px-1 pb-3">
                   <FileText className="h-5 w-5 shrink-0 text-blue-600" />
-                  <span className={`block min-w-0 flex-1 truncate text-sm font-medium ${selectedId === d.id ? "text-sky-900 dark:text-sky-100" : ""}`}>{d.title}</span>
+                  <span className={`block min-w-0 flex-1 truncate ${selectedId === d.id ? "text-sky-900 dark:text-sky-100" : ""}`}>{d.title}</span>
                   {/* modal={false}: a Dialog opened from a menu item races the menu's
                       body pointer-events cleanup and freezes the page (radix#3317) */}
                   <DropdownMenu modal={false}>
@@ -694,7 +694,7 @@ export function DriveView() {
           <DialogContent className="max-w-sm gap-0 overflow-hidden rounded-2xl p-0">
             {/* Header */}
             <div className="px-5 pt-5 pb-4">
-              <DialogTitle className="text-[15px] font-semibold">Share &ldquo;{sharingDocument?.title}&rdquo;</DialogTitle>
+              <DialogTitle>Share &ldquo;{sharingDocument?.title}&rdquo;</DialogTitle>
               <DialogDescription className="sr-only">Add people to give them access to this file.</DialogDescription>
 
               {/* Combobox input with chips */}
@@ -704,7 +704,7 @@ export function DriveView() {
                     const u = users.find((x) => x.uid === uidOption)
                     if (!u) return null
                     return (
-                      <span key={uidOption} className="flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+                      <span key={uidOption} className="flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 surface-caption text-primary">
                         {clientLabel(u)}
                         <button
                           type="button"
@@ -721,7 +721,7 @@ export function DriveView() {
                     placeholder={shareUserIds.length === 0 ? "Add people by name or email…" : ""}
                     value={shareQuery}
                     onChange={(e) => setShareQuery(e.target.value)}
-                    className="min-w-[120px] flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+                    className="min-w-[120px] flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
                   />
                 </div>
 
@@ -746,19 +746,19 @@ export function DriveView() {
                           }}
                           className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-muted"
                         >
-                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 surface-caption text-primary">
                             {clientLabel(u).slice(0, 1).toUpperCase()}
                           </span>
                           <span className="min-w-0">
-                            <span className="block truncate text-[13px] font-medium">{clientLabel(u)}</span>
-                            <span className="block truncate text-xs text-muted-foreground">{u.email}</span>
+                            <span className="block truncate">{clientLabel(u)}</span>
+                            <span className="block truncate surface-caption text-muted-foreground">{u.email}</span>
                           </span>
                         </button>
                       ))}
                     </div>
                   ) : (
                     <div className="absolute left-0 right-0 top-full z-50 mt-1.5 rounded-xl border border-border bg-popover px-4 py-3 shadow-lg">
-                      <p className="text-xs text-muted-foreground">No matching users found.</p>
+                      <p className="surface-caption text-muted-foreground">No matching users found.</p>
                     </div>
                   )
                 })()}
@@ -770,15 +770,15 @@ export function DriveView() {
               <>
                 <div className="border-t" />
                 <div className="max-h-52 overflow-y-auto py-2">
-                  <p className="px-5 pb-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Has access</p>
+                  <p className="px-5 pb-1.5 surface-caption text-muted-foreground">Has access</p>
                   {users.filter((u) => shareUserIds.includes(u.uid)).map((u) => (
                     <div key={u.uid} className="flex items-center gap-3 px-5 py-2">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-[13px] font-semibold text-primary-foreground">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
                         {clientLabel(u).slice(0, 1).toUpperCase()}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-medium leading-tight">{clientLabel(u)}</span>
-                        <span className="block truncate text-xs text-muted-foreground">{u.email}</span>
+                        <span className="block truncate">{clientLabel(u)}</span>
+                        <span className="block truncate surface-caption text-muted-foreground">{u.email}</span>
                       </span>
                       <button
                         type="button"
@@ -800,7 +800,7 @@ export function DriveView() {
               <button
                 type="button"
                 onClick={() => setSharingDocument(null)}
-                className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+                className="text-muted-foreground transition-colors hover:text-foreground"
               >
                 Cancel
               </button>

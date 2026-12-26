@@ -117,13 +117,13 @@ export function AnalyticsSetupCard({ connection, request, onReady, service = "ga
           <DialogTitle>Choose a website</DialogTitle>
           <DialogDescription>Pick the website you want to track with {PLUGINS[service].name}.</DialogDescription>
         </DialogHeader>
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="text-destructive">{error}</p>}
         {options?.length ? (
           <Select value="" disabled={saving || connecting} onValueChange={(id) => void saveWebsite(id)}>
             <SelectTrigger aria-label="Website" className="w-full"><SelectValue placeholder="Select a website" /></SelectTrigger>
             <SelectContent>{options.map((option) => <SelectItem key={option.id} value={option.id}>{option.label}</SelectItem>)}</SelectContent>
           </Select>
-        ) : !error && <p role="status" className="text-sm text-muted-foreground">{options ? "No websites found in this Google account." : "Loading websites…"}</p>}
+        ) : !error && <p role="status" className="text-muted-foreground">{options ? "No websites found in this Google account." : "Loading websites…"}</p>}
         <DialogFooter>
           <Button type="button" variant="outline" disabled={saving || connecting} onClick={connect}>Switch Google account</Button>
         </DialogFooter>
@@ -197,15 +197,15 @@ export function ReportMetrics({ report, sectionId, exported = false }: { report:
     <VisitorsCard report={report} id={sectionId?.("traffic")} exported={exported} />
     <div id={sectionId?.("metrics")} className={cn("grid gap-3", (!exported || report.current[2] > 0) && "grid-cols-2")}>
       <div className="rounded-xl bg-card p-5 shadow-sm">
-        <p className="text-base! text-muted-foreground">Page views</p>
-        <div className="mt-2 text-4xl leading-none font-bold text-foreground tabular-nums">{number(report.current[1])}</div>
-        <p className="mt-2 text-sm! text-muted-foreground">{report.current[0] ? `${(report.current[1] / report.current[0]).toFixed(1)} per visitor` : "No visitors"}</p>
+        <p className="text-muted-foreground">Page views</p>
+        <div className="mt-2 text-foreground tabular-nums">{number(report.current[1])}</div>
+        <p className="mt-2 text-muted-foreground">{report.current[0] ? `${(report.current[1] / report.current[0]).toFixed(1)} per visitor` : "No visitors"}</p>
       </div>
       {(!exported || report.current[2] > 0) && <div className="rounded-xl bg-card p-5 shadow-sm">
-        <p className="text-base! text-muted-foreground">Key events</p>
-        <div className="mt-2 text-4xl leading-none font-bold text-foreground tabular-nums">{number(report.current[2])}</div>
-        {report.current[2] ? <p className="mt-2 text-sm! text-muted-foreground"><Change now={report.current[2]} before={report.previous[2]} /></p>
-          : <a href="https://support.google.com/analytics/answer/13128484" target="_blank" rel="noreferrer" className="mt-2 inline-block text-sm! font-medium" style={{ color: BLUE }}>Configure key events</a>}
+        <p className="text-muted-foreground">Key events</p>
+        <div className="mt-2 text-foreground tabular-nums">{number(report.current[2])}</div>
+        {report.current[2] ? <p className="mt-2 text-muted-foreground"><Change now={report.current[2]} before={report.previous[2]} /></p>
+          : <a href="https://support.google.com/analytics/answer/13128484" target="_blank" rel="noreferrer" className="mt-2 inline-block" style={{ color: BLUE }}>Configure key events</a>}
       </div>}
     </div>
     {(!exported || report.sources.length > 0) && <ListCard id={sectionId?.("sources")} title="Sources" unit="Sessions" rows={report.sources} bars />}
@@ -226,10 +226,10 @@ function VisitorsCard({ report, id, exported }: { report: Report; id?: string; e
   return <section id={id} className="rounded-xl bg-card p-5 shadow-sm sm:p-6">
     <div className="flex items-start justify-between gap-3">
       <div>
-        <p className="text-base! text-muted-foreground">Visitors</p>
-        <div className="mt-1 text-5xl leading-none font-bold tracking-tight text-foreground tabular-nums">{number(report.current[0])}</div>
+        <p className="text-muted-foreground">Visitors</p>
+        <div className="mt-1 text-foreground tabular-nums">{number(report.current[0])}</div>
       </div>
-      {(!exported || before > 0) && <span className="rounded-md bg-muted px-3 py-1.5 text-sm text-muted-foreground"><Change now={report.current[0]} before={before} /></span>}
+      {(!exported || before > 0) && <span className="rounded-md bg-muted px-3 py-1.5 text-muted-foreground"><Change now={report.current[0]} before={before} /></span>}
     </div>
     {data.length ? <div className="mt-6 h-56 w-full">
       <ResponsiveContainer width="100%" height="100%">
@@ -256,7 +256,7 @@ function VisitorsCard({ report, id, exported }: { report: Report; id?: string; e
             }} />
         </AreaChart>
       </ResponsiveContainer>
-    </div> : <p className="py-12 text-center text-sm text-muted-foreground">No visitor data for this period.</p>}
+    </div> : <p className="py-12 text-center text-muted-foreground">No visitor data for this period.</p>}
   </section>
 }
 
@@ -264,16 +264,16 @@ function ListCard({ id, title, unit, rows, bars, mono }: { id?: string; title: s
   const max = Math.max(1, ...rows.map((r) => r.value))
   return <section id={id} className="rounded-xl bg-card p-5 shadow-sm sm:p-6">
     <div className="flex items-baseline justify-between gap-3">
-      <h2 className="text-xl font-semibold text-foreground">{title}</h2>
-      <span className="text-sm text-muted-foreground">{unit}</span>
+      <h2 className="text-foreground">{title}</h2>
+      <span className="text-muted-foreground">{unit}</span>
     </div>
-    {!rows.length ? <p className="py-4 text-sm text-muted-foreground">No data for this period.</p>
+    {!rows.length ? <p className="py-4 text-muted-foreground">No data for this period.</p>
       : bars ? <ul className="mt-4 space-y-4">{rows.map((row) => <li key={row.label}>
-        <div className="flex justify-between gap-4"><span className="truncate text-base text-foreground">{row.label}</span><span className="shrink-0 text-base font-semibold text-foreground tabular-nums">{number(row.value)}</span></div>
+        <div className="flex justify-between gap-4"><span className="truncate text-foreground">{row.label}</span><span className="shrink-0 text-foreground tabular-nums">{number(row.value)}</span></div>
         <div className="mt-2 h-2 rounded-full bg-muted"><div className="h-full rounded-full" style={{ width: `max(0.5rem, ${row.value / max * 100}%)`, background: BLUE }} /></div>
       </li>)}</ul>
       : <ul className="mt-2 divide-y">{rows.map((row) => <li key={row.label} className="flex justify-between gap-4 py-4">
-        <span className={cn("truncate text-foreground", mono ? "font-mono text-sm" : "text-base")}>{row.label}</span><span className="shrink-0 text-base font-semibold text-foreground tabular-nums">{number(row.value)}</span>
+        <span className={cn("truncate text-foreground", mono ? "" : "")}>{row.label}</span><span className="shrink-0 text-foreground tabular-nums">{number(row.value)}</span>
       </li>)}</ul>}
   </section>
 }
@@ -296,26 +296,26 @@ export function RangeSheet({ open, onOpenChange, value, onApply, submitLabel = "
     <div role="radiogroup" aria-label="Date range" className="divide-y">
       {options.map((o) => {
         const checked = draft.preset === o.id
-        return <button key={o.id} type="button" role="radio" aria-checked={checked} onClick={() => setDraft(o.id === "custom" ? { ...draft, preset: "custom" } : presetRange(o.id))} className="flex min-h-13 w-full items-center justify-between gap-3 px-1 py-3 text-left text-base!">
-          <span className={cn("text-foreground", checked && "font-semibold")}>{o.label}</span>
+        return <button key={o.id} type="button" role="radio" aria-checked={checked} onClick={() => setDraft(o.id === "custom" ? { ...draft, preset: "custom" } : presetRange(o.id))} className="flex min-h-13 w-full items-center justify-between gap-3 px-1 py-3 text-left">
+          <span className={cn("text-foreground", checked && "")}>{o.label}</span>
           <span className={cn("grid size-6 place-items-center rounded-full border-2", checked ? "border-[#3f51f5]" : "border-muted-foreground/40")}>{checked && <span className="size-3 rounded-full" style={{ background: BLUE }} />}</span>
         </button>
       })}
     </div>
     {draft.preset === "custom" && <div className="mt-3">
       <div className="grid grid-cols-2 gap-3">
-        <label className="text-sm text-muted-foreground">Start date
-          <input type="date" value={draft.start} max={today} onChange={(e) => setDraft({ ...draft, start: e.target.value })} className="mt-1.5 h-13 w-full rounded-lg border bg-background px-3 text-base text-foreground focus:border-[#3f51f5] focus:outline-none focus:ring-1 focus:ring-[#3f51f5]" />
+        <label className="text-muted-foreground">Start date
+          <input type="date" value={draft.start} max={today} onChange={(e) => setDraft({ ...draft, start: e.target.value })} className="mt-1.5 h-13 w-full rounded-lg border bg-background px-3 text-foreground focus:border-[#3f51f5] focus:outline-none focus:ring-1 focus:ring-[#3f51f5]" />
         </label>
-        <label className="text-sm text-muted-foreground">End date
-          <input type="date" value={draft.end} max={today} onChange={(e) => setDraft({ ...draft, end: e.target.value })} className="mt-1.5 h-13 w-full rounded-lg border bg-background px-3 text-base text-foreground focus:border-[#3f51f5] focus:outline-none focus:ring-1 focus:ring-[#3f51f5]" />
+        <label className="text-muted-foreground">End date
+          <input type="date" value={draft.end} max={today} onChange={(e) => setDraft({ ...draft, end: e.target.value })} className="mt-1.5 h-13 w-full rounded-lg border bg-background px-3 text-foreground focus:border-[#3f51f5] focus:outline-none focus:ring-1 focus:ring-[#3f51f5]" />
         </label>
       </div>
-      <p className={cn("mt-2 text-sm", problem ? "text-destructive" : "text-muted-foreground")}>{problem || `${dayCount(draft.start, draft.end)} ${dayCount(draft.start, draft.end) === 1 ? "day" : "days"}`}</p>
+      <p className={cn("mt-2", problem ? "text-destructive" : "text-muted-foreground")}>{problem || `${dayCount(draft.start, draft.end)} ${dayCount(draft.start, draft.end) === 1 ? "day" : "days"}`}</p>
     </div>}
     <div className="mt-5 grid grid-cols-2 gap-3">
-      <Button variant="outline" className="h-13 rounded-lg text-base" onClick={() => onOpenChange(false)}>Cancel</Button>
-      <Button className="h-13 rounded-lg text-base" disabled={!!problem} onClick={() => onApply(draft)}>{submitLabel}</Button>
+      <Button variant="outline" className="h-13 rounded-lg" onClick={() => onOpenChange(false)}>Cancel</Button>
+      <Button className="h-13 rounded-lg" disabled={!!problem} onClick={() => onApply(draft)}>{submitLabel}</Button>
     </div>
   </BottomSheet>
 }

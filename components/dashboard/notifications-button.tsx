@@ -85,14 +85,14 @@ export function NotificationsButton({ activity, hrefFor = notificationHref }: {
           className="relative rounded-full text-foreground hover:bg-muted/50 active:bg-muted/50"
         >
           <Bell className="size-4" aria-hidden="true" />
-          {unseen && <span className="absolute -top-0.5 -right-0.5 grid min-w-4 place-items-center rounded-full bg-pink-500 px-1 text-[10px] leading-4 font-semibold text-white" aria-hidden="true">{unseenCount > 9 ? "9+" : unseenCount}</span>}
+          {unseen && <span className="absolute -top-0.5 -right-0.5 grid min-w-4 place-items-center rounded-full bg-pink-500 px-1 surface-caption text-white" aria-hidden="true">{unseenCount > 9 ? "9+" : unseenCount}</span>}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-96 max-w-[calc(100vw-2rem)] p-0">
-        <div className="flex items-center justify-between border-b border-border px-4 py-3 text-sm font-medium">
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
           Notifications
           {unseen && (
-            <button type="button" onClick={markAllRead} className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+            <button type="button" onClick={markAllRead} className="text-muted-foreground transition-colors hover:text-foreground">
               Mark as read
             </button>
           )}

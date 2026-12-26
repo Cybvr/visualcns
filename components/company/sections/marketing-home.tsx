@@ -265,10 +265,10 @@ function MarketingFlow({ embedded }: { embedded: boolean }) {
     void runFrom("research", website.trim())
   }
 
-  if (signedOut) return <p className="mt-6 text-sm text-muted-foreground">Please sign in to use Marketing.</p>
-  if (loadError) return <p className="mt-6 text-sm text-destructive">{loadError}</p>
+  if (signedOut) return <p className="mt-6 text-muted-foreground">Please sign in to use Marketing.</p>
+  if (loadError) return <p className="mt-6 text-destructive">{loadError}</p>
   if (embedded && flow && isComplete(flow) && !running) {
-    return failed ? <p role="alert" className="mt-6 text-sm text-destructive">{failed.message}</p> : null
+    return failed ? <p role="alert" className="mt-6 text-destructive">{failed.message}</p> : null
   }
   const upgrade = paused && page ? (
     <Button asChild>
@@ -301,7 +301,7 @@ function MarketingFlow({ embedded }: { embedded: boolean }) {
   if (isComplete(flow) && !running) {
     return (
       <>
-      {upgrade && <div className="my-4 flex items-center justify-between gap-3 rounded-lg border p-3 text-sm"><span>Upgrade to run Marketing again.</span>{upgrade}</div>}
+      {upgrade && <div className="my-4 flex items-center justify-between gap-3 rounded-lg border p-3"><span>Upgrade to run Marketing again.</span>{upgrade}</div>}
       {savedChat && gaia && <ViewChatButton onClick={viewChat} />}
       <MarketingResults
         embedded={embedded}
@@ -330,11 +330,11 @@ function MarketingFlow({ embedded }: { embedded: boolean }) {
 
   return (
     <div className="mx-auto mt-5 w-full max-w-3xl min-w-0">
-      {upgrade && <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border p-3 text-sm"><span>Upgrade to resume this Marketing run.</span>{upgrade}</div>}
+      {upgrade && <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border p-3"><span>Upgrade to resume this Marketing run.</span>{upgrade}</div>}
       {!started ? null : (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="min-w-0 text-sm text-muted-foreground">
-            <span className="font-medium text-foreground">{hostOf(flow.website)}</span>
+          <p className="min-w-0 text-muted-foreground">
+            <span className="text-foreground">{hostOf(flow.website)}</span>
             {" · "}
             {running ? `Step ${FLOW_STEPS.findIndex((step) => step.key === running) + 1} of ${FLOW_STEPS.length}` : `${done}/${FLOW_STEPS.length}`}
           </p>
@@ -364,26 +364,26 @@ function MarketingFlow({ embedded }: { embedded: boolean }) {
                 >
                   <span
                     className={cn(
-                      "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
+                      "flex size-7 shrink-0 items-center justify-center rounded-full surface-caption",
                       isDone || isRunning ? "bg-primary text-primary-foreground" : isFailed ? "bg-destructive/15 text-destructive" : "bg-muted text-muted-foreground",
                     )}
                     aria-hidden="true"
                   >
                     {isRunning ? <Loader2 className="size-4 animate-spin" /> : isDone ? <Check className="size-4" /> : index + 1}
                   </span>
-                  <span className={cn("flex-1 text-base font-semibold sm:text-lg", !isDone && !isRunning && "text-muted-foreground")}>{index + 1}. {step.title}</span>
-                  {isDone && !isSkipped && !isEmptyDone && <StepCounts flow={flow} step={step.key} className="hidden shrink-0 text-xs text-muted-foreground sm:inline" />}
-                  {isSkipped && <span className="shrink-0 text-sm text-muted-foreground">Skipped</span>}
+                  <span className={cn("flex-1", !isDone && !isRunning && "text-muted-foreground")}>{index + 1}. {step.title}</span>
+                  {isDone && !isSkipped && !isEmptyDone && <StepCounts flow={flow} step={step.key} className="hidden shrink-0 surface-caption text-muted-foreground sm:inline" />}
+                  {isSkipped && <span className="shrink-0 text-muted-foreground">Skipped</span>}
                   {isDone && !isSkipped && <ChevronDown className={cn("size-5 shrink-0 text-muted-foreground transition-transform", isOpen && "rotate-180")} aria-hidden="true" />}
                 </button>
                 {isFailed && failed.gated && (
                   <div className="mb-4 ml-10 flex flex-col items-start gap-3 rounded-2xl border border-border bg-muted/40 p-4 sm:flex-row sm:items-center">
-                    <p className="min-w-0 flex-1 text-sm text-muted-foreground">Create a free account to find who buys from you and get your emails, posts and ads written.</p>
+                    <p className="min-w-0 flex-1 text-muted-foreground">Create a free account to find who buys from you and get your emails, posts and ads written.</p>
                     <Button type="button" className="shrink-0" onClick={() => source?.onGate()}>Continue <ArrowRight className="size-4" aria-hidden="true" /></Button>
                   </div>
                 )}
                 {isFailed && !failed.gated && !paused && (
-                  <div className="mb-3 ml-10 flex items-center gap-2 text-sm">
+                  <div className="mb-3 ml-10 flex items-center gap-2">
                     <p className="min-w-0 flex-1 text-destructive">{failed.message}</p>
                     <Button type="button" size="icon" variant="outline" className="size-8 shrink-0" aria-label="Try again" title="Try again" onClick={() => void runFrom(step.key)}><RotateCcw className="size-4" aria-hidden="true" /></Button>
                     {step.key !== "research" && <Button type="button" size="sm" className="shrink-0" onClick={() => void skip(step.key)}>Skip</Button>}

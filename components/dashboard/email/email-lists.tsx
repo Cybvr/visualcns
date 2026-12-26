@@ -102,7 +102,7 @@ export function EmailListPicker({
       <form onSubmit={saveList} className="flex min-h-0 w-full min-w-0 max-w-full flex-1 flex-col overflow-x-hidden">
         <div className="mb-1 flex items-center gap-2">
           <Button type="button" variant="ghost" size="icon" onClick={onClose} aria-label="Back to lists"><ArrowLeft aria-hidden="true" /></Button>
-          <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{editingListId ? "Edit" : "New list"}</p></div>
+          <div className="min-w-0 flex-1"><p className="truncate">{editingListId ? "Edit" : "New list"}</p></div>
           {onExport && <Button type="button" variant="outline" size="sm" onClick={onExport} disabled={!listContactEmails.length}><Download aria-hidden="true" />Export CSV</Button>}
         </div>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
@@ -110,28 +110,28 @@ export function EmailListPicker({
           <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
             <div className="flex min-h-0 flex-1 flex-col rounded-md border border-border bg-card">
               <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-3 py-2">
-                <span className="text-xs font-medium text-muted-foreground">Contacts</span>
-                <button type="button" onClick={() => setListShowSelectedOnly((value) => !value)} className={cn("text-xs font-medium outline-none transition-colors hover:text-foreground", listShowSelectedOnly ? "text-foreground" : "text-muted-foreground")} aria-pressed={listShowSelectedOnly}>
+                <span className="surface-caption text-muted-foreground">Contacts</span>
+                <button type="button" onClick={() => setListShowSelectedOnly((value) => !value)} className={cn("surface-caption outline-none transition-colors hover:text-foreground", listShowSelectedOnly ? "text-foreground" : "text-muted-foreground")} aria-pressed={listShowSelectedOnly}>
                   {listShowSelectedOnly ? "Show all" : `In list (${listContactEmails.length})`}
                 </button>
               </div>
               {contacts.length === 0 ? (
-                <p className="px-3 py-4 text-sm text-muted-foreground">No client contacts available.</p>
+                <p className="px-3 py-4 text-muted-foreground">No client contacts available.</p>
               ) : (
                 <>
                   <div className="shrink-0 border-b border-border p-2">
-                    <Input value={listContactQuery} onChange={(event) => setListContactQuery(event.target.value)} placeholder="Search contacts" aria-label="Search contacts" className="h-8 text-sm" />
+                    <Input value={listContactQuery} onChange={(event) => setListContactQuery(event.target.value)} placeholder="Search contacts" aria-label="Search contacts" className="h-8" />
                   </div>
                   <div className="min-h-0 flex-1 overflow-y-auto">
                     {visibleListContacts.length === 0 ? (
-                      <p className="px-3 py-4 text-sm text-muted-foreground">{listShowSelectedOnly ? "No contacts in this list yet." : "No contacts match your search."}</p>
+                      <p className="px-3 py-4 text-muted-foreground">{listShowSelectedOnly ? "No contacts in this list yet." : "No contacts match your search."}</p>
                     ) : (
                       visibleListContacts.map((contact) => (
                         <label key={contact.email} className="flex cursor-pointer items-center gap-3 border-b border-border px-3 py-2.5 last:border-b-0">
                           <input type="checkbox" checked={listContactEmails.includes(contact.email)} onChange={(event) => setListContactEmails((current) => event.target.checked ? [...current, contact.email] : current.filter((email) => email !== contact.email))} className="size-4 accent-primary" />
                           <span className="min-w-0">
-                            <span className="block truncate text-sm font-medium">{contact.name}</span>
-                            <span className="block truncate text-xs text-muted-foreground">{contact.email}</span>
+                            <span className="block truncate">{contact.name}</span>
+                            <span className="block truncate surface-caption text-muted-foreground">{contact.email}</span>
                           </span>
                         </label>
                       ))
@@ -144,7 +144,7 @@ export function EmailListPicker({
         </div>
 
         <div className="sticky bottom-0 z-10 mt-5 flex shrink-0 flex-col gap-3 border-t border-border bg-background pt-3 pb-4 sm:flex-row sm:items-center sm:justify-between lg:static lg:bg-transparent lg:pt-4 lg:pb-0">
-          <div aria-live="polite" className="min-h-5 text-sm">{listNotice && <span className={listNotice.tone === "success" ? "text-emerald-700 dark:text-emerald-300" : "text-destructive"}>{listNotice.text}</span>}</div>
+          <div aria-live="polite" className="min-h-5">{listNotice && <span className={listNotice.tone === "success" ? "text-emerald-700 dark:text-emerald-300" : "text-destructive"}>{listNotice.text}</span>}</div>
           <Button type="submit">{editingListId ? "Save changes" : "Create list"}</Button>
         </div>
       </form>

@@ -21,7 +21,7 @@ export default function ProjectsPage() {
   const { projects, error, save } = useProjects()
   const [creating, setCreating] = useState(false)
 
-  if (error && !projects) return <p role="alert" className="mt-6 text-sm text-destructive">{error}</p>
+  if (error && !projects) return <p role="alert" className="mt-6 text-destructive">{error}</p>
   if (!projects) return <div className="mt-6 h-60 w-full animate-pulse rounded-xl bg-muted/50" aria-busy="true" />
 
   const suggested = projects.filter((project) => project.status === "suggested")
@@ -36,14 +36,14 @@ export default function ProjectsPage() {
 
       {suggested.length > 0 && (
         <section aria-labelledby="suggested-heading" className="space-y-3">
-          <h2 id="suggested-heading" className="text-sm font-semibold">Suggested by Gaia</h2>
+          <h2 id="suggested-heading">Suggested by Gaia</h2>
           {suggested.map((project) => <Suggested key={project.id} project={project} save={save} />)}
         </section>
       )}
 
       <section aria-labelledby="projects-heading" className="space-y-3">
-        <h2 id="projects-heading" className="text-sm font-semibold">Your projects</h2>
-        {own.length === 0 ? <p className="text-sm text-muted-foreground">No projects yet.</p> : (
+        <h2 id="projects-heading">Your projects</h2>
+        {own.length === 0 ? <p className="text-muted-foreground">No projects yet.</p> : (
           <ul className="grid grid-cols-1 gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
             {own.map((project) => <ProjectRow key={project.id} project={project} save={save} />)}
           </ul>
@@ -62,11 +62,11 @@ function ProjectRow({ project, save }: { project: ProjectListItem; save: Save })
     <li className="relative min-w-0">
       <div className="absolute right-2 top-2"><ProjectActions project={project} save={save} /></div>
       <Link href={href} className="group flex h-full min-h-28 flex-col items-start justify-between gap-4 rounded-xl border border-border p-4 pr-14 hover:bg-muted/50">
-        <span className="flex min-w-0 items-center gap-2 font-medium">
+        <span className="flex min-w-0 items-center gap-2">
           <GalleryVerticalEnd className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <span className="min-w-0 [overflow-wrap:anywhere] group-hover:underline">{project.title}</span>
         </span>
-        <time dateTime={project.createdAt} className="shrink-0 text-sm text-muted-foreground">
+        <time dateTime={project.createdAt} className="shrink-0 text-muted-foreground">
           {new Date(project.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}
         </time>
       </Link>
@@ -90,8 +90,8 @@ function Suggested({ project, save }: { project: ProjectListItem; save: Save }) 
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border p-4">
       <div className="min-w-0 flex-1">
-        <p className="font-medium">{project.title}</p>
-        {(project.reason || project.goal) && <p className="text-sm text-muted-foreground">{project.reason || project.goal}</p>}
+        <p>{project.title}</p>
+        {(project.reason || project.goal) && <p className="text-muted-foreground">{project.reason || project.goal}</p>}
       </div>
       <Button type="button" size="sm" disabled={busy} onClick={() => void decide("active")}>Accept</Button>
       <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void decide("dismissed")}>Dismiss</Button>
@@ -127,7 +127,7 @@ function NewProject({ save, onCancel }: { save: Save; onCancel: () => void }) {
 
   return (
     <form onSubmit={submit} className="space-y-3 rounded-xl border border-border p-4">
-      <h2 className="text-sm font-semibold">New project</h2>
+      <h2>New project</h2>
       <Input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Name, e.g. Launch the sunscreen" aria-label="Project name" maxLength={120} required />
       <Input value={goal} onChange={(event) => setGoal(event.target.value)} placeholder="Goal, e.g. first 50 online orders" aria-label="Goal" maxLength={600} />
       <Textarea value={source} onChange={(event) => setSource(event.target.value)} placeholder="Your website, or a few words about your brand or product" aria-label="Website or description" rows={3} maxLength={2000} required />

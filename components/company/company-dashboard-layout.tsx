@@ -43,16 +43,16 @@ function NoAccess() {
   const account = appUser?.email || user?.email || "this account"
   return (
     <main className="mx-auto flex min-h-svh max-w-xl flex-col justify-center px-6">
-      <h1 className="text-xl font-semibold">{!appUser ? "Couldn’t load your account profile" : "You don’t have access to this company"}</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
+      <h1>{!appUser ? "Couldn’t load your account profile" : "You don’t have access to this company"}</h1>
+      <p className="mt-2 text-muted-foreground">
         {isViewingAs ? `You’re viewing this dashboard as ${account}.` : `Signed in as ${account}.`}
       </p>
       {isViewingAs ? (
-        <button type="button" className="mt-6 self-start text-sm font-medium text-primary" onClick={stopViewingAs}>Return to my account</button>
+        <button type="button" className="mt-6 self-start text-primary" onClick={stopViewingAs}>Return to my account</button>
       ) : !appUser ? (
-        <button type="button" className="mt-6 self-start text-sm font-medium text-primary" onClick={() => window.location.reload()}>Retry loading profile</button>
+        <button type="button" className="mt-6 self-start text-primary" onClick={() => window.location.reload()}>Retry loading profile</button>
       ) : (
-        <Link href="/dashboard" className="mt-6 text-sm font-medium text-primary underline-offset-4 hover:underline">Open my dashboard</Link>
+        <Link href="/dashboard" className="mt-6 text-primary underline-offset-4 hover:underline">Open my dashboard</Link>
       )}
     </main>
   )
@@ -93,7 +93,7 @@ function CompanyDashboard({ children }: { children: ReactNode }) {
   }, [authLoading, denied, user, reload, pathname, router])
 
   if (loading || denied || authLoading) return <CompanyLoadingShell progress={authLoading ? 0 : companyResolved && !denied ? 67 : 33} />
-  if (error || !client) return <main className="mx-auto flex min-h-svh max-w-xl flex-col justify-center px-6"><h1 className="text-xl font-semibold">Company page unavailable</h1><p className="mt-2 text-sm text-muted-foreground">{error ?? "This company could not be loaded."}</p></main>
+  if (error || !client) return <main className="mx-auto flex min-h-svh max-w-xl flex-col justify-center px-6"><h1>Company page unavailable</h1><p className="mt-2 text-muted-foreground">{error ?? "This company could not be loaded."}</p></main>
   if (!platformAdmin && !member) return <NoAccess />
 
   const publicPeople = organization?.publicTeam ?? []

@@ -36,7 +36,7 @@ const SINGLE_EMAIL = new RegExp(`^${EMAIL_PATTERN.source}$`)
 // Plain buttons: the dashboard squares off the shared Button's corners.
 const ROUND_BUTTON = "flex size-11 shrink-0 items-center justify-center rounded-full bg-muted text-foreground outline-none transition-colors hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
 const PILL_BUTTON = "flex h-13 items-center justify-center gap-2 rounded-full bg-button px-6 text-button-foreground outline-none transition-colors hover:bg-button/90 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-const SEARCH_FIELD = "h-12 w-full rounded-full border border-border bg-card pr-4 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-search-cancel-button]:hidden"
+const SEARCH_FIELD = "h-12 w-full rounded-full border border-border bg-card pr-4 outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-search-cancel-button]:hidden"
 
 function uniqueEmails(emails: string[]) {
   return [...new Set(emails.map((email) => email.trim().toLowerCase()).filter(Boolean))]
@@ -148,7 +148,7 @@ export function EmailListDetail({ list, contacts, onBack, onUpdate, onCreateCont
       <div className="flex items-center gap-2">
         <Button type="button" variant="ghost" size="icon" className="shrink-0 max-md:hidden" onClick={onBack} aria-label="Back to lists"><ArrowLeft aria-hidden="true" /></Button>
         {/* Fields take their text size from the element around them. */}
-        <div className="min-w-0 flex-1 text-xl">
+        <div className="min-w-0 flex-1">
           <input
             value={name}
             onChange={(event) => setName(event.target.value)}
@@ -164,7 +164,7 @@ export function EmailListDetail({ list, contacts, onBack, onUpdate, onCreateCont
         {onExport && <button type="button" className={ROUND_BUTTON} onClick={onExport} disabled={!emails.length} aria-label="Export this list as a CSV" title="Export CSV"><Download className="size-5" aria-hidden="true" /></button>}
         <Button type="button" className="shrink-0 max-md:hidden" onClick={() => setAdding(true)}><Plus aria-hidden="true" />Add people</Button>
       </div>
-      <div className="mt-1 text-sm text-muted-foreground">{peopleCount(emails.length)}</div>
+      <div className="mt-1 text-muted-foreground">{peopleCount(emails.length)}</div>
 
       <div className="relative mt-4 pb-4">
         <Search className="pointer-events-none absolute top-6 left-5 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
@@ -172,7 +172,7 @@ export function EmailListDetail({ list, contacts, onBack, onUpdate, onCreateCont
       </div>
 
       {members.length === 0 ? (
-        <p className="px-4 py-10 text-center text-sm text-muted-foreground">{emails.length ? "No one on this list matches your search." : "No one is on this list yet."}</p>
+        <p className="px-4 py-10 text-center text-muted-foreground">{emails.length ? "No one on this list matches your search." : "No one is on this list yet."}</p>
       ) : (
         <ul className="divide-y divide-border overflow-hidden rounded-3xl border border-border bg-card">
           {members.map((person) => (
@@ -194,7 +194,7 @@ export function EmailListDetail({ list, contacts, onBack, onUpdate, onCreateCont
         {toast && (
           <div className="fixed inset-x-4 bottom-[calc(9.5rem+env(safe-area-inset-bottom))] z-40 flex min-h-13 items-center gap-3 rounded-full border border-border bg-card py-1 pr-3 pl-5 shadow-lg md:inset-x-auto md:right-6 md:bottom-6 md:w-96">
             <span className={cn("min-w-0 flex-1 truncate", toast.error ? "text-destructive" : "text-foreground")}>{toast.text}</span>
-            {(toast.removed || toast.added) && <button type="button" onClick={undo} className="min-h-11 shrink-0 rounded-full px-3 font-semibold text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring">Undo</button>}
+            {(toast.removed || toast.added) && <button type="button" onClick={undo} className="min-h-11 shrink-0 rounded-full px-3 text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring">Undo</button>}
           </div>
         )}
       </div>
@@ -215,10 +215,10 @@ export function EmailListDetail({ list, contacts, onBack, onUpdate, onCreateCont
 function PersonSummary({ name, email, initials, tone }: { name: string; email: string; initials: string; tone: string }) {
   return (
     <>
-      <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-medium", tone)} aria-hidden="true">{initials}</span>
+      <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-full", tone)} aria-hidden="true">{initials}</span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-base font-medium text-foreground">{name}</span>
-        <span className="block text-sm text-muted-foreground [overflow-wrap:anywhere]">{email}</span>
+        <span className="block truncate text-foreground">{name}</span>
+        <span className="block text-muted-foreground [overflow-wrap:anywhere]">{email}</span>
       </span>
     </>
   )
@@ -261,13 +261,13 @@ function AddPeople({ contacts, members, onAdd, contactInitials, contactAvatarTon
           <button type="button" onClick={addTyped} className="mb-3 flex w-full items-center gap-3 rounded-3xl border border-border bg-card px-3 py-3 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary" aria-hidden="true"><Plus className="size-5" /></span>
             <span className="min-w-0 flex-1">
-              <span className="block text-base font-medium text-primary [overflow-wrap:anywhere]">Add {typedEmail}</span>
-              <span className="block text-sm text-muted-foreground">New contact</span>
+              <span className="block text-primary [overflow-wrap:anywhere]">Add {typedEmail}</span>
+              <span className="block text-muted-foreground">New contact</span>
             </span>
           </button>
         )}
         {visible.length === 0 ? typedEmail ? null : (
-          <p className="px-4 py-10 text-center text-sm text-muted-foreground">{onList ? "Already on this list." : term ? "No contacts match. Type a full email to add someone new." : "Type an email to add someone new."}</p>
+          <p className="px-4 py-10 text-center text-muted-foreground">{onList ? "Already on this list." : term ? "No contacts match. Type a full email to add someone new." : "Type an email to add someone new."}</p>
         ) : (
           <ul className="divide-y divide-border overflow-hidden rounded-3xl border border-border bg-card">
             {visible.map((contact) => {

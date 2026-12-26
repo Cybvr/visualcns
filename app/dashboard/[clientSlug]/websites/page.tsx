@@ -116,7 +116,7 @@ export default function WebsitesPage() {
         row={(chat) => ({ subtitle: chat.slug ? gaiaPublishedUrl(chat.slug).replace("https://", "") : "Draft" })}
       />
       {chats && chats.length >= 50 && (
-        <p className="mt-4 text-center text-sm">
+        <p className="mt-4 text-center">
           <button type="button" onClick={() => openBuilder("/admin/projects")} className="text-muted-foreground underline-offset-4 hover:underline">
             See all your websites
           </button>

@@ -193,7 +193,7 @@ export function CampaignSettings({
               onSelect={(url) => void selectBannerFromMedia(url)}
             />
           ) : (
-            <p className="py-4 text-sm text-muted-foreground">No images in Media yet.</p>
+            <p className="py-4 text-muted-foreground">No images in Media yet.</p>
           )}
           <Button
             type="button"

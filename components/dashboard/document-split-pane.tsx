@@ -80,7 +80,7 @@ export function DocumentSplitPane<T>({
           <Button type="button" variant="ghost" size="sm" className="-ml-2 shrink-0 sm:hidden" onClick={onClearSelection}>
             <ArrowLeft className="size-4" aria-hidden="true" /> {sectionLabel}
           </Button>
-          <h2 className="sidebar-nav-label min-w-0 truncate font-medium text-sidebar-foreground/70">{selectedTitle}</h2>
+          <h2 className="sidebar-nav-label min-w-0 truncate text-sidebar-foreground/70">{selectedTitle}</h2>
         </div>
         {headerActions && <div className="flex shrink-0 items-center gap-1">{headerActions}</div>}
       </div>

@@ -176,7 +176,7 @@ export function MetaAdsSetup() {
     ? <PluginSetupCard plugin="metaads" description="Ask a company admin to connect Meta Ads" />
     : <PluginSetupCard plugin="metaads" busy={connecting} onClick={() => void connect(load)} />
   const numbers = data.numbers
-  if (!numbers) return <p role="alert" className="rounded-lg border border-border p-4 text-sm">Couldn&apos;t load your ad results. <button type="button" className="underline" onClick={() => { setLoading(true); void load() }}>Try again</button></p>
+  if (!numbers) return <p role="alert" className="rounded-lg border border-border p-4">Couldn&apos;t load your ad results. <button type="button" className="underline" onClick={() => { setLoading(true); void load() }}>Try again</button></p>
 
   return (
     <div className="space-y-4">

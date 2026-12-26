@@ -15,9 +15,9 @@ export function KioskHero({ companyName, logoUrl }: { companyName: string; logoU
           // eslint-disable-next-line @next/next/no-img-element
           <img src={logoUrl} alt="" className="mb-4 size-12 rounded-xl object-cover" />
         )}
-        <p className="text-sm text-muted-foreground">Welcome to</p>
-        <h1 className="text-3xl tracking-tight">{companyName}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Please sign in as a visitor</p>
+        <p className="text-muted-foreground">Welcome to</p>
+        <h1>{companyName}</h1>
+        <p className="mt-2 text-muted-foreground">Please sign in as a visitor</p>
     </header>
   )
 }
@@ -47,7 +47,7 @@ export function KioskTabs({ count }: { count: number }) {
   return (
     <TabsList aria-label="Sign in or sign out">
       <TabsTrigger value="sign-in">Sign In</TabsTrigger>
-      <TabsTrigger value="sign-out">Sign Out{count > 0 && <span className="text-xs text-muted-foreground">{count}</span>}</TabsTrigger>
+      <TabsTrigger value="sign-out">Sign Out{count > 0 && <span className="surface-caption text-muted-foreground">{count}</span>}</TabsTrigger>
     </TabsList>
   )
 }
@@ -69,12 +69,12 @@ export function KioskNameList({ visitors, onSignOut, busy = false }: { visitors:
   const shown = words ? visitors.filter((visitor) => visitor.name.toLowerCase().includes(words)) : visitors
 
   if (!visitors.length) {
-    return <p className="py-4 text-sm text-muted-foreground">Nobody is signed in right now.</p>
+    return <p className="py-4 text-muted-foreground">Nobody is signed in right now.</p>
   }
 
   return (
     <div>
-      <p className="text-sm text-muted-foreground">Find your name and tap it to sign out.</p>
+      <p className="text-muted-foreground">Find your name and tap it to sign out.</p>
       {visitors.length > 6 && (
         <div className="relative mt-3">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
@@ -87,8 +87,8 @@ export function KioskNameList({ visitors, onSignOut, busy = false }: { visitors:
             {picked === visitor.id ? (
               <div className="flex items-center gap-3 rounded-lg border border-border bg-card p-3">
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium">Sign out {visitor.name}?</p>
-                  <p className="text-xs text-muted-foreground">{timeIn(visitor.at)}</p>
+                  <p>Sign out {visitor.name}?</p>
+                  <p className="surface-caption text-muted-foreground">{timeIn(visitor.at)}</p>
                 </div>
                 <Button type="button" variant="ghost" onClick={() => setPicked(null)}>Cancel</Button>
                 <Button type="button" onClick={() => onSignOut(visitor.id)} disabled={busy}>
@@ -100,14 +100,14 @@ export function KioskNameList({ visitors, onSignOut, busy = false }: { visitors:
                 <span className="grid size-8 shrink-0 place-items-center rounded-full bg-background" aria-hidden="true">{visitor.name.slice(0, 1).toUpperCase()}</span>
                 <span className="min-w-0 flex-1 text-left">
                   <span className="block truncate">{visitor.name}</span>
-                  <span className="block text-xs text-muted-foreground">{timeIn(visitor.at)}</span>
+                  <span className="block surface-caption text-muted-foreground">{timeIn(visitor.at)}</span>
                 </span>
                 <LogOut className="text-muted-foreground" aria-hidden="true" />
               </Button>
             )}
           </li>
         ))}
-        {!shown.length && <li className="py-4 text-sm text-muted-foreground">No one by that name. Check the spelling.</li>}
+        {!shown.length && <li className="py-4 text-muted-foreground">No one by that name. Check the spelling.</li>}
       </ul>
     </div>
   )

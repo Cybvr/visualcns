@@ -66,7 +66,7 @@ export function NotificationRow({ title, description, meta, on, children }: {
         className="flex min-h-10 w-full items-center gap-3 px-3 py-2 text-left outline-none transition-colors active:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:hidden">
         <span className="min-w-0 flex-1">
           <span className="block truncate text-foreground">{title}</span>
-          {meta && <span className="block truncate text-sm text-muted-foreground">{meta}</span>}
+          {meta && <span className="block truncate text-muted-foreground">{meta}</span>}
         </span>
         <span className="shrink-0 text-muted-foreground">{on ? "On" : "Off"}</span>
         <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -79,15 +79,15 @@ export function NotificationRow({ title, description, meta, on, children }: {
               className="flex size-10 items-center justify-center rounded-full outline-none active:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
               <ArrowLeft className="size-5" aria-hidden="true" />
             </button>
-            <h2 className="min-w-0 flex-1 truncate text-center pr-12 font-medium">{title}</h2>
+            <h2 className="min-w-0 flex-1 truncate text-center pr-12">{title}</h2>
           </div>
           <div className="px-4 pt-3">
             {meta && <p className="mb-3 text-muted-foreground">{meta}</p>}
-            <p className="mb-2 px-1 text-sm text-muted-foreground">Where you&apos;ll be notified</p>
+            <p className="mb-2 px-1 text-muted-foreground">Where you&apos;ll be notified</p>
             <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
               {children}
             </div>
-            <p className="mt-2 px-1 text-sm text-muted-foreground">{description}</p>
+            <p className="mt-2 px-1 text-muted-foreground">{description}</p>
           </div>
         </div>
       )}

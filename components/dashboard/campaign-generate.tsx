@@ -115,12 +115,12 @@ export function CampaignGenerateButton({ project, companyName, onPatched, open: 
             <DialogTitle>Build with Gaia</DialogTitle>
             <DialogDescription className="sr-only">Gaia writes what the automation is missing.</DialogDescription>
           </DialogHeader>
-          {!hasAbout && <p className="text-sm text-muted-foreground">Write About the event in Brief first.</p>}
+          {!hasAbout && <p className="text-muted-foreground">Write About the event in Brief first.</p>}
           <div className="space-y-2.5">
             {PARTS.map((part) => {
               const step = steps[part.key] ?? (written[part.key] && missing.length ? "done" : undefined)
               return (
-                <div key={part.key} className="flex items-center gap-3 text-sm text-foreground">
+                <div key={part.key} className="flex items-center gap-3 text-foreground">
                   <span className="flex size-4 shrink-0 items-center justify-center">
                     {step === "working" ? <Loader2 className="size-4 animate-spin text-muted-foreground" aria-label="Writing" />
                       : step === "done" ? <Check className="size-4" aria-label="Done" />

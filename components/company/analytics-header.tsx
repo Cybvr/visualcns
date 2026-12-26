@@ -17,14 +17,14 @@ export function RefreshButton({ refreshing, onRefresh }: { refreshing: boolean; 
 
 /** The dates the numbers cover, where they can't be changed. */
 export function PeriodLabel({ children }: { children: ReactNode }) {
-  return <span className="flex h-9 items-center gap-2 rounded-lg border bg-card px-3 text-sm font-medium text-foreground"><CalendarDays className="size-4 shrink-0" aria-hidden="true" />{children}</span>
+  return <span className="flex h-9 items-center gap-2 rounded-lg border bg-card px-3 text-foreground"><CalendarDays className="size-4 shrink-0" aria-hidden="true" />{children}</span>
 }
 
 /** The row on top of every Analytics tab: where the numbers come from, their dates and refresh. */
 export function AnalyticsHeader({ icon, title, children, refreshing, onRefresh }: { icon: ReactNode; title: string; children?: ReactNode; refreshing: boolean; onRefresh?: () => void }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h2 className="flex min-w-0 items-center gap-2 text-xl font-bold text-foreground">{icon}<span className="truncate">{title}</span></h2>
+      <h2 className="flex min-w-0 items-center gap-2 text-foreground">{icon}<span className="truncate">{title}</span></h2>
       <div className="flex min-w-0 items-center gap-2">
         {children}
         {onRefresh && <RefreshButton refreshing={refreshing} onRefresh={onRefresh} />}

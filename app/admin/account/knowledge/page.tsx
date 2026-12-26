@@ -54,13 +54,13 @@ export default function GaiaKnowledgePage() {
     <main className="mx-auto w-full max-w-3xl px-4 py-9 sm:px-6">
       <AccountNav />
       <header className="mt-7">
-        <h1 className="text-lg font-semibold">Gaia knowledge</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Clients can see this. Leave out anything private.</p>
+        <h1>Gaia knowledge</h1>
+        <p className="mt-1 text-muted-foreground">Clients can see this. Leave out anything private.</p>
       </header>
       {loading ? <DashboardPageSkeleton variant="form" rows={6} /> : (
         <div className="mt-6 space-y-6">
           <Textarea aria-label="Gaia knowledge" rows={24} maxLength={MAX_KNOWLEDGE_LENGTH} value={content} onChange={(event) => { setContent(event.target.value); setMessage("") }} placeholder="Paste everything clients may ask about: services, pricing, how you work, policies, contact details, FAQs." />
-          <div className="flex items-center gap-3"><Button onClick={() => void save()} disabled={saving}>{saving && <Loader2 className="mr-2 size-4 animate-spin" />}Save</Button>{message && <span className="text-sm text-muted-foreground" role="status">{message}</span>}</div>
+          <div className="flex items-center gap-3"><Button onClick={() => void save()} disabled={saving}>{saving && <Loader2 className="mr-2 size-4 animate-spin" />}Save</Button>{message && <span className="text-muted-foreground" role="status">{message}</span>}</div>
         </div>
       )}
     </main>

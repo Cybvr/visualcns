@@ -223,8 +223,37 @@
     font-family: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
     font-size: var(--surface-body-size) !important;
     line-height: var(--surface-body-line-height) !important;
-    font-weight: 500 !important;
+    font-weight: 400 !important;
     color: var(--muted-foreground) !important;
+  }
+  /* Dashboard text is set only here: pages give it no size, weight, spacing or font of their own.
+     Two weights: medium (500) for headings, regular (400) for everything else. */
+  .dashboard-body *:not(.poppins-wordmark) {
+    font-weight: 400 !important;
+  }
+  .dashboard-body :is(h1, h2, h3, h4, h5, h6, th, strong, b, .surface-title, .surface-record-title, .surface-metric, .surface-section-label, .surface-table-header, .product-title-field, .notification-settings-group-label),
+  .dashboard-body :is(h1, h2, h3, h4, h5, h6, th, .surface-title, .surface-record-title, .surface-metric, .surface-section-label, .surface-table-header, .notification-settings-group-label) * {
+    font-weight: 500 !important;
+  }
+  /* One font everywhere, headings included; code keeps a fixed-width one. */
+  .dashboard-body :where(h1, h2, h3, h4, h5, h6) {
+    font-family: inherit;
+  }
+  .dashboard-body :where(code, pre, kbd, samp) {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+  }
+  /* Heading sizes: the page heading, a section, then card titles at body size. */
+  .dashboard-body :is(h1) {
+    font-size: 1.375rem;
+    line-height: 1.75rem;
+  }
+  .dashboard-body :is(h2) {
+    font-size: 1.125rem;
+    line-height: 1.5rem;
+  }
+  .dashboard-body :is(h3, h4, h5, h6) {
+    font-size: var(--surface-body-size);
+    line-height: var(--surface-body-line-height);
   }
   /* Company pages: black buttons, small-rounded instead of the full pill. */
   .company-shell {
@@ -240,7 +269,7 @@
   .company-shell .agent-chat-root [data-slot="button"].rounded-full {
     border-radius: 9999px !important;
   }
-  .dashboard-body:not([data-slot="dialog-content"]) :where(p, a, button, label, input, textarea, select, option, th, td, [data-slot="dropdown-menu-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]) {
+  .dashboard-body:not([data-slot="dialog-content"]) :where(p, a, button, label, input, textarea, select, option, th, td, [data-slot="dropdown-menu-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):not(.surface-caption, .surface-title, .surface-section-label, .surface-table-header, .surface-metric, .surface-record-title, .surface-nav) {
     font-family: inherit;
     font-size: inherit !important;
     line-height: inherit !important;
@@ -263,7 +292,7 @@
     padding: 0 !important;
     font-size: 1.25rem !important;
     line-height: 1.25 !important;
-    font-weight: 600 !important;
+    font-weight: 500 !important;
     color: var(--muted-foreground) !important;
     box-shadow: none !important;
   }
@@ -346,19 +375,19 @@
   .billing-editor .billing-editor-brand {
     font-size: 1.125rem !important;
     line-height: 1.5rem !important;
-    font-weight: 600 !important;
+    font-weight: 500 !important;
   }
   .billing-editor .billing-editor-number {
     font-size: 1rem !important;
-    font-weight: 600 !important;
+    font-weight: 500 !important;
   }
   .billing-editor .billing-editor-section {
     font-family: inherit !important;
     color: var(--muted-foreground);
-    font-weight: 600 !important;
+    font-weight: 500 !important;
   }
   .billing-editor :is(.billing-editor-row-label, .billing-editor-delete, .billing-editor-action) {
-    font-weight: 600 !important;
+    font-weight: 400 !important;
   }
   .billing-editor .billing-editor-action {
     font-size: 0.8125rem !important;
@@ -371,7 +400,7 @@
   .billing-editor .billing-editor-strong {
     font-size: 1.125rem !important;
     line-height: 1.5rem !important;
-    font-weight: 700 !important;
+    font-weight: 500 !important;
   }
   /* Document editor: sans-serif bold headings and a phone-first top bar. */
   .doc-editor {
@@ -384,7 +413,7 @@
   .doc-editor .doc-editor-bar-title {
     font-size: 1.0625rem !important;
     line-height: 1.5rem !important;
-    font-weight: 700 !important;
+    font-weight: 500 !important;
     color: var(--foreground);
   }
   .doc-editor .doc-editor-bar-status {
@@ -393,20 +422,23 @@
   }
   .doc-editor :is(.doc-editor-save, .doc-editor-details-title) {
     font-size: 1rem !important;
-    font-weight: 600 !important;
+    font-weight: 400 !important;
+  }
+  .doc-editor .doc-editor-details-title {
+    font-weight: 500 !important;
   }
   .doc-editor .doc-editor-details-title {
     color: var(--foreground);
   }
   .doc-editor .doc-editor-pill {
     font-size: 0.875rem !important;
-    font-weight: 600 !important;
+    font-weight: 400 !important;
     white-space: nowrap;
   }
   .doc-editor .doc-editor-title {
     font-size: 1.625rem !important;
     line-height: 2.25rem !important;
-    font-weight: 700 !important;
+    font-weight: 500 !important;
     letter-spacing: -0.01em;
   }
   .doc-editor :is(.doc-editor-meta-label, label) {
@@ -428,7 +460,7 @@
   }
   .doc-editor .doc-editor-content :is(h1, h2, h3, h4) {
     font-family: inherit !important;
-    font-weight: 700 !important;
+    font-weight: 500 !important;
     color: var(--foreground);
   }
   .doc-editor .doc-editor-content :where(p, li, td, th, blockquote) {
@@ -483,21 +515,21 @@
     color: var(--foreground) !important;
     font-size: var(--surface-title-size) !important;
     line-height: var(--surface-title-line-height) !important;
-    font-weight: 600 !important;
+    font-weight: 500 !important;
   }
 
   .surface-record-title {
     color: var(--foreground) !important;
     font-size: 1.125rem !important;
     line-height: 1.5rem !important;
-    font-weight: 700 !important;
+    font-weight: 500 !important;
   }
 
   .surface-metric {
     color: var(--foreground) !important;
     font-size: 1.875rem !important;
     line-height: 2.25rem !important;
-    font-weight: 600 !important;
+    font-weight: 500 !important;
     letter-spacing: -0.03em;
   }
 
@@ -505,7 +537,7 @@
     color: var(--muted-foreground) !important;
     font-size: var(--surface-body-size) !important;
     line-height: var(--surface-body-line-height) !important;
-    font-weight: 500 !important;
+    font-weight: 400 !important;
   }
 
   .surface-caption,
@@ -514,14 +546,14 @@
     color: var(--muted-foreground) !important;
     font-size: 11px !important;
     line-height: 16px !important;
-    font-weight: 500 !important;
+    font-weight: 400 !important;
   }
 
   .surface-nav {
     color: var(--muted-foreground) !important;
     font-size: var(--surface-nav-size) !important;
     line-height: var(--surface-nav-line-height) !important;
-    font-weight: 500 !important;
+    font-weight: 400 !important;
   }
 
   .dashboard-sidebar .surface-section-label {
@@ -551,7 +583,7 @@
     color: var(--foreground) !important;
     font-size: var(--surface-section-label-size) !important;
     line-height: var(--surface-section-label-line-height) !important;
-    font-weight: 600 !important;
+    font-weight: 500 !important;
   }
   .dashboard-body .notification-settings-channel-label,
   .dashboard-body .notification-settings-channel-label * {
@@ -564,7 +596,7 @@
     color: var(--foreground) !important;
     font-size: var(--surface-body-size) !important;
     line-height: var(--surface-body-line-height) !important;
-    font-weight: 500 !important;
+    font-weight: 400 !important;
   }
   .dashboard-body .notification-settings-description {
     color: var(--muted-foreground) !important;
@@ -641,7 +673,7 @@
   }
 
   .dashboard-sidebar :is([data-slot="sidebar-menu-button"], [data-slot="sidebar-menu-sub-button"])[data-active="true"] .sidebar-nav-label {
-    font-weight: 600 !important;
+    font-weight: 400 !important;
   }
 
   .dashboard-sidebar :is([data-slot="sidebar-menu-button"], [data-slot="sidebar-menu-sub-button"]) {
@@ -683,14 +715,14 @@
     color: var(--foreground) !important;
     font-size: var(--surface-section-label-size) !important;
     line-height: var(--surface-section-label-line-height) !important;
-    font-weight: 600 !important;
+    font-weight: 500 !important;
   }
 
   .surface-table-header {
     color: var(--foreground) !important;
     font-size: var(--surface-section-label-size) !important;
     line-height: var(--surface-section-label-line-height) !important;
-    font-weight: 600 !important;
+    font-weight: 500 !important;
   }
 
   .surface-table-cell {

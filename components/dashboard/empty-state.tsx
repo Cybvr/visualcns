@@ -35,12 +35,12 @@ export function FirstRunState({
           <StackedPages label={label} />
         </div>
         <div className="max-w-md">
-          <h2 className="text-xl font-semibold tracking-[-0.02em] sm:text-2xl">{title}</h2>
-          {description && <p className="mt-4 text-sm leading-7 text-muted-foreground">{description}</p>}
+          <h2>{title}</h2>
+          {description && <p className="mt-4 text-muted-foreground">{description}</p>}
           {action && <div className="mt-7">{action}</div>}
         </div>
       </div>
-      {help && <div className="px-5 pb-4 text-right text-xs text-muted-foreground sm:px-8 lg:px-10">{help}</div>}
+      {help && <div className="px-5 pb-4 text-right surface-caption text-muted-foreground sm:px-8 lg:px-10">{help}</div>}
     </div>
   )
 }
@@ -49,7 +49,7 @@ function HelpLine() {
   return (
     <>
       Have questions?{" "}
-      <Link href="/contact" className="font-medium text-foreground underline underline-offset-4 hover:no-underline">
+      <Link href="/contact" className="text-foreground underline underline-offset-4 hover:no-underline">
         Contact Support
       </Link>
     </>
@@ -136,8 +136,8 @@ export function EmptyState({
       )}
     >
       <Icon className="mb-3 size-8 text-muted-foreground/60" aria-hidden="true" />
-      <p className="font-bold">{title}</p>
-      {description && <p className="mt-1 max-w-sm text-xs font-normal text-muted-foreground">{description}</p>}
+      <p>{title}</p>
+      {description && <p className="mt-1 max-w-sm surface-caption text-muted-foreground">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
   )
@@ -148,7 +148,7 @@ export function EmptySearchState({ label, className }: { label: string; classNam
   return (
     <div
       className={cn(
-        "rounded-[14px] border border-dashed border-border bg-card px-5 py-16 text-center text-sm text-muted-foreground",
+        "rounded-[14px] border border-dashed border-border bg-card px-5 py-16 text-center text-muted-foreground",
         className,
       )}
     >

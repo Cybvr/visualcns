@@ -91,7 +91,7 @@ export type MakeNewTile = {
 export function MakeSomethingNew({ tiles }: { tiles: MakeNewTile[] }) {
   return (
     <section aria-labelledby="make-new-heading" className="mb-6">
-      <h2 id="make-new-heading" className="mb-3 text-sm font-medium text-muted-foreground">Make something new</h2>
+      <h2 id="make-new-heading" className="mb-3 text-muted-foreground">Make something new</h2>
       <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
         {tiles.map((tile) => {
           const Icon = tile.icon
@@ -100,7 +100,7 @@ export function MakeSomethingNew({ tiles }: { tiles: MakeNewTile[] }) {
               <span className={cn("flex aspect-[16/11] w-full items-center justify-center rounded-2xl transition-transform group-hover:scale-[1.02]", tile.tone)}>
                 <Icon className="size-9" aria-hidden="true" />
               </span>
-              <span className="mt-2 block text-sm font-medium text-foreground">{tile.label}</span>
+              <span className="mt-2 block text-foreground">{tile.label}</span>
             </>
           )
           const className = "group w-36 shrink-0 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-2xl sm:w-40 disabled:opacity-60"
@@ -167,7 +167,7 @@ function OutstandingSummary({ invoices }: { invoices: Invoice[] }) {
   }, [invoices, targetCurrency, currencies.join(",")])
 
   if (!unpaid.length) return null
-  const className = "mb-4 mt-2 rounded-sm bg-primary px-3 py-2 text-lg font-medium leading-7 text-primary-foreground"
+  const className = "mb-4 mt-2 rounded-sm bg-primary px-3 py-2 text-primary-foreground"
   if (conversionError) return <p className={className}>Outstanding {currencies.map((currency) => formatMoney(unpaid.filter((invoice) => (invoice.currency || "USD") === currency).reduce((total, invoice) => total + invoiceAmountDue(invoice), 0), currency)).join(" · ")}</p>
   return <p className={className}>Outstanding {summary === null ? "…" : formatMoney(summary, targetCurrency)}</p>
 }
@@ -362,7 +362,7 @@ export function DriveLibrary({ mode = "artifacts" }: { mode?: "artifacts" | "inv
   return (
     <main className="mx-auto w-full max-w-6xl px-4 pt-4 pb-12 sm:px-6">
       {!invoicesOnly && <MakeSomethingNew tiles={makeNew} />}
-      {loadError && <p role="alert" className="mb-3 text-sm text-destructive">Some {label.toLowerCase()} couldn’t load. Refresh to try again.</p>}
+      {loadError && <p role="alert" className="mb-3 text-destructive">Some {label.toLowerCase()} couldn’t load. Refresh to try again.</p>}
       {!busy && items.length === 0 && !loadError ? (
         <>
           {toolbar}

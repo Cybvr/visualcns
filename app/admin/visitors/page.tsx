@@ -96,7 +96,7 @@ export default function VisitorsPage() {
           onClick={() => setFilter(option.value)}
           aria-pressed={filter === option.value}
           className={cn(
-            "rounded-full px-3.5 py-1.5 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+            "rounded-full px-3.5 py-1.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
             filter === option.value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
           )}
         >
@@ -109,7 +109,7 @@ export default function VisitorsPage() {
   return (
     <main className="mx-auto w-full max-w-5xl px-4 pt-4 pb-12 sm:px-6">
       {error ? (
-        <div role="alert" className="mt-10 flex flex-wrap items-center gap-3 text-sm">
+        <div role="alert" className="mt-10 flex flex-wrap items-center gap-3">
           <p className="text-destructive">Visitor list unavailable.</p>
           <Button type="button" variant="outline" size="sm" onClick={() => { setError(false); setVisitors(null); setRetryCount((count) => count + 1) }}>
             Try again
@@ -139,7 +139,7 @@ export default function VisitorsPage() {
           itemActions={visitorActions}
           card={(visitor) => ({
             title: visitor.name,
-            icon: <InitialAvatar text={visitor.name} className="size-8 text-sm" />,
+            icon: <InitialAvatar text={visitor.name} className="size-8" />,
             menuLabel: `Actions for ${visitor.name}`,
           })}
           listItem={(visitor) => {

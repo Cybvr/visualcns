@@ -45,11 +45,11 @@ export default function CompanyPaymentsPage() {
     <CompanySettingsLayout>
       <div className="min-w-0 max-w-2xl">
         <section className="rounded-2xl border border-border bg-card p-5">
-          <h3 className="surface-caption uppercase">Payment method</h3>
+          <h3 className="surface-caption">Payment method</h3>
           <div className="mt-3">
             <div className="grid grid-cols-2 gap-3">
-              <div><p className="surface-caption uppercase">Status</p><p className="surface-body mt-1 font-medium text-foreground">{billingState}</p></div>
-              <div><p className="surface-caption uppercase">Next charge</p><p className="surface-body mt-1 font-medium text-foreground">{nextPaymentDate}</p></div>
+              <div><p className="surface-caption">Status</p><p className="surface-body mt-1 text-foreground">{billingState}</p></div>
+              <div><p className="surface-caption">Next charge</p><p className="surface-body mt-1 text-foreground">{nextPaymentDate}</p></div>
             </div>
             <Button type="button" variant="outline" className="mt-4 w-full" onClick={() => void managePaymentMethod()} disabled={paymentBusy}>
               {billing?.subscriptionCode || billing?.polarSubscriptionId ? <CreditCard className="size-4" aria-hidden="true" /> : <Plus className="size-4" aria-hidden="true" />}

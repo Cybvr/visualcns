@@ -25,8 +25,8 @@ import { cn } from "@/lib/utils"
  */
 
 const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-const PILL = cn("inline-flex h-8 items-center justify-center rounded-md px-3 text-sm font-medium transition-colors", FOCUS)
-const SECTION_TITLE = "border-b border-border pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+const PILL = cn("inline-flex h-8 items-center justify-center rounded-md px-3 transition-colors", FOCUS)
+const SECTION_TITLE = "border-b border-border pb-2 surface-caption text-muted-foreground"
 const CARD_LIST = "space-y-2"
 const CARD_GRID = "grid gap-2 @2xl:grid-cols-2 @5xl:grid-cols-3"
 
@@ -114,13 +114,13 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
   </>
 
   return (
-    <div ref={top} className="@container mt-3 w-full min-w-0 scroll-mt-20 text-sm text-foreground">
+    <div ref={top} className="@container mt-3 w-full min-w-0 scroll-mt-20 text-foreground">
       {embedded ? <div className="flex flex-wrap justify-end gap-2">{actions}</div> : <PageActions>{actions}</PageActions>}
 
       {problem && (
-        <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card px-3 py-2 text-sm">
+        <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card px-3 py-2">
           <p className="min-w-0 flex-1 text-destructive">{problem}</p>
-          {onRetry && <button type="button" className={cn("rounded font-semibold underline underline-offset-4", FOCUS)} onClick={onRetry}>Try again</button>}
+          {onRetry && <button type="button" className={cn("rounded underline underline-offset-4", FOCUS)} onClick={onRetry}>Try again</button>}
         </div>
       )}
 
@@ -128,12 +128,12 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
         <Tabs.Root value={tab} onValueChange={(value) => setTab(value as ResultTab)}>
           <h3 id="marketing-results" className="sr-only">Results</h3>
           {/* The line under the tabs is a shadow, so the active tab's underline can sit on top of it. */}
-          <Tabs.List aria-label="Results" className="flex gap-5 overflow-x-auto text-sm shadow-[inset_0_-1px_0_var(--border)] [scrollbar-width:none]">
+          <Tabs.List aria-label="Results" className="flex gap-5 overflow-x-auto shadow-[inset_0_-1px_0_var(--border)] [scrollbar-width:none]">
             {tabs.map((item) => (
               <Tabs.Trigger
                 key={item.key}
                 value={item.key}
-                className="shrink-0 border-b-2 border-transparent pb-2 font-medium tabular-nums text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=active]:border-foreground data-[state=active]:text-foreground"
+                className="shrink-0 border-b-2 border-transparent pb-2 tabular-nums text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=active]:border-foreground data-[state=active]:text-foreground"
               >
                 {item.label} {item.count}
               </Tabs.Trigger>
@@ -182,9 +182,9 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
                   {audiences.map((audience, index) => (
                     <ResultCard key={audience.id} label="Audience" meta={`Audience ${index + 1}`} title={audience.name}>
                       {(audience.pain || audience.offer) && (
-                        <dl className="space-y-3 text-sm">
-                          {audience.pain && <div><dt className="font-semibold">Their problem</dt><dd className="mt-0.5 text-muted-foreground">{audience.pain}</dd></div>}
-                          {audience.offer && <div><dt className="font-semibold">What you offer</dt><dd className="mt-0.5 text-muted-foreground">{audience.offer}</dd></div>}
+                        <dl className="space-y-3">
+                          {audience.pain && <div><dt>Their problem</dt><dd className="mt-0.5 text-muted-foreground">{audience.pain}</dd></div>}
+                          {audience.offer && <div><dt>What you offer</dt><dd className="mt-0.5 text-muted-foreground">{audience.offer}</dd></div>}
                         </dl>
                       )}
                     </ResultCard>
@@ -202,8 +202,8 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
                     <a href={item.url} target="_blank" rel="noreferrer" className={cn("flex items-center gap-3 rounded-lg border border-border bg-card p-3 transition-colors hover:bg-muted", FOCUS)}>
                       <Favicon url={item.url} name={item.name} large />
                       <span className="min-w-0">
-                        <span className="block truncate font-semibold">{item.name}</span>
-                        <span className="block truncate text-sm text-muted-foreground">{hostOf(item.url)}</span>
+                        <span className="block truncate">{item.name}</span>
+                        <span className="block truncate text-muted-foreground">{hostOf(item.url)}</span>
                       </span>
                     </a>
                   </li>
@@ -214,10 +214,10 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
 
           <Panel value="research">
             <div className="rounded-lg border border-border bg-card p-3">
-              {flow.research?.summary && <div className="max-w-3xl text-sm leading-relaxed">{flow.research.summary}</div>}
+              {flow.research?.summary && <div className="max-w-3xl">{flow.research.summary}</div>}
               {keywords.length > 0 && (
                 <ul className="mt-3 flex flex-wrap gap-1.5">
-                  {keywords.map((word) => <li key={word} className="rounded-md bg-muted px-2.5 py-1 text-sm font-medium">{word}</li>)}
+                  {keywords.map((word) => <li key={word} className="rounded-md bg-muted px-2.5 py-1">{word}</li>)}
                 </ul>
               )}
             </div>
@@ -266,15 +266,15 @@ function ResultCard({ label, meta, title, text, image, children }: { label: stri
   return (
     <article className="flex min-w-0 flex-col rounded-lg border border-border bg-card p-3">
       <div className="flex items-center justify-between gap-3">
-        <span className="shrink-0 text-xs font-medium text-muted-foreground">{label}</span>
-        {meta && <span className="min-w-0 truncate text-sm text-muted-foreground">{meta}</span>}
+        <span className="shrink-0 surface-caption text-muted-foreground">{label}</span>
+        {meta && <span className="min-w-0 truncate text-muted-foreground">{meta}</span>}
       </div>
       {image && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={image} alt="" loading="lazy" className="mt-2 aspect-video w-full rounded-md object-cover" />
       )}
-      <h4 className="mt-1 text-base font-semibold leading-snug">{title}</h4>
-      {text && <div className="mt-1 line-clamp-3 whitespace-pre-line text-sm text-muted-foreground">{text}</div>}
+      <h4 className="mt-1">{title}</h4>
+      {text && <div className="mt-1 line-clamp-3 whitespace-pre-line text-muted-foreground">{text}</div>}
       {children && <div className="mt-auto flex flex-wrap gap-2 pt-3">{children}</div>}
     </article>
   )
@@ -290,7 +290,7 @@ function ReviewBar({ step, done, act, question, doneText, button }: { step: Revi
   }
   return (
     <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card py-2 pl-3 pr-2">
-      <p className="text-sm font-medium">{done ? doneText : question}</p>
+      <p>{done ? doneText : question}</p>
       <button type="button" disabled={busy} onClick={() => void toggle()} className={cn(PILL, "gap-2 disabled:opacity-60", done ? "bg-muted hover:bg-accent" : "bg-button text-button-foreground hover:bg-button/90")}>
         {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
         {done ? "Undo" : button}

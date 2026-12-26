@@ -66,19 +66,19 @@ export function CampaignHome({ project }: { project: Project }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-        <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", project.status === "in-progress" ? "bg-emerald-100 text-emerald-700" : "bg-muted text-muted-foreground")}>
+      <div className="flex flex-wrap items-center gap-2 text-muted-foreground">
+        <span className={cn("rounded-full px-2 py-0.5 surface-caption", project.status === "in-progress" ? "bg-emerald-100 text-emerald-700" : "bg-muted text-muted-foreground")}>
           {STATUS_LABEL[project.status] ?? "Planned"}
         </span>
         {dates && <span>{dates}</span>}
       </div>
 
       <section aria-labelledby="campaign-objective" className="space-y-3 rounded-xl border border-border p-4">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Automation objective</p>
-        <h3 id="campaign-objective" className="text-lg font-semibold text-foreground">{objective.label}</h3>
-        <div className="flex items-end justify-between gap-3 text-sm">
+        <p className="surface-caption text-muted-foreground">Automation objective</p>
+        <h3 id="campaign-objective" className="text-foreground">{objective.label}</h3>
+        <div className="flex items-end justify-between gap-3">
           <span className="text-muted-foreground">{objective.metric}</span>
-          <span className="font-semibold tabular-nums text-foreground">{objective.current} / {objective.target}</span>
+          <span className="tabular-nums text-foreground">{objective.current} / {objective.target}</span>
         </div>
         <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={objective.target} aria-valuenow={objective.current} aria-label={objective.metric}>
           <div className="h-full rounded-full bg-emerald-600" style={{ width: `${progress}%` }} />
@@ -91,8 +91,8 @@ export function CampaignHome({ project }: { project: Project }) {
           { label: "Automation spend", value: money(SAMPLE.spend) },
         ].map((item) => (
           <div key={item.label} className="rounded-xl border border-border p-4">
-            <p className="text-sm text-muted-foreground">{item.label}</p>
-            <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">{item.value}</p>
+            <p className="text-muted-foreground">{item.label}</p>
+            <p className="mt-1 tabular-nums text-foreground">{item.value}</p>
           </div>
         ))}
       </div>
@@ -106,8 +106,8 @@ export function CampaignHome({ project }: { project: Project }) {
             aria-selected={tab === key}
             onClick={() => setTab(key)}
             className={cn(
-              "h-8 rounded-full text-sm capitalize outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-              tab === key ? "bg-background font-medium text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+              "h-8 rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+              tab === key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
             )}
           >
             {key}
@@ -115,11 +115,11 @@ export function CampaignHome({ project }: { project: Project }) {
         ))}
       </div>
 
-      <div role="tabpanel" className="space-y-4 text-sm">
+      <div role="tabpanel" className="space-y-4">
         {tab === "overview" && (
           <>
             <div className="space-y-1">
-              <h4 className="font-semibold text-foreground">{SAMPLE.offer}</h4>
+              <h4 className="text-foreground">{SAMPLE.offer}</h4>
               <p className="text-muted-foreground">Target: {SAMPLE.target}</p>
             </div>
             <Section title="Automation settings">
@@ -134,7 +134,7 @@ export function CampaignHome({ project }: { project: Project }) {
               {SAMPLE.execution.map((step) => (
                 <li key={step.label} className="flex items-center justify-between gap-3 py-2">
                   <span className="text-foreground">{step.label}</span>
-                  <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">{step.status}</span>
+                  <span className="rounded-full bg-emerald-100 px-2 py-0.5 surface-caption text-emerald-700">{step.status}</span>
                 </li>
               ))}
             </ul>
@@ -172,7 +172,7 @@ export function CampaignHome({ project }: { project: Project }) {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-2">
-      <h4 className="font-semibold text-foreground">{title}</h4>
+      <h4 className="text-foreground">{title}</h4>
       {children}
     </section>
   )

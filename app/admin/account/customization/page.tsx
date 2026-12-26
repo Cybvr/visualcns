@@ -49,7 +49,7 @@ export default function CustomizationPage() {
       <AccountHeader title="App settings" />
 
       <section className="mt-6">
-        <h2 className="text-sm font-medium">Appearance</h2>
+        <h2>Appearance</h2>
 
         <div className="mt-4">
           <ThemeSettings />
@@ -58,8 +58,8 @@ export default function CustomizationPage() {
 
       {role === "superadmin" && !isViewingAs && (
         <section className="mt-9">
-          <h2 className="text-sm font-medium">Start page</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Where you land when you sign in or open the app.</p>
+          <h2>Start page</h2>
+          <p className="mt-1 text-muted-foreground">Where you land when you sign in or open the app.</p>
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {LANDING_PAGES.map((option) => {
@@ -77,7 +77,7 @@ export default function CustomizationPage() {
                   )}
                 >
                   <option.icon className="size-4 text-muted-foreground" aria-hidden="true" />
-                  <span className="flex-1 text-sm font-medium">{option.label}</span>
+                  <span className="flex-1">{option.label}</span>
                   {selected && <Check className="size-4" aria-hidden="true" />}
                 </button>
               )

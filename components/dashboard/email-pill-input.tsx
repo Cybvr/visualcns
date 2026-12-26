@@ -57,7 +57,7 @@ export function EmailPillInput({ id, value, onChange, suggestions = [], placehol
       <div
         onClick={() => input.current?.focus()}
         className={cn(
-          "flex min-h-10 w-full flex-wrap items-center gap-1.5 rounded-md border border-input bg-background px-2 py-1.5 text-sm",
+          "flex min-h-10 w-full flex-wrap items-center gap-1.5 rounded-md border border-input bg-background px-2 py-1.5",
           focused && "ring-2 ring-ring",
           disabled && "pointer-events-none opacity-50",
         )}
@@ -96,7 +96,7 @@ export function EmailPillInput({ id, value, onChange, suggestions = [], placehol
                 type="button"
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => { onChange([...value, option.value]); setText("") }}
-                className="w-full truncate rounded-sm px-2 py-1.5 text-left text-sm hover:bg-muted"
+                className="w-full truncate rounded-sm px-2 py-1.5 text-left hover:bg-muted"
               >
                 {option.label}
               </button>

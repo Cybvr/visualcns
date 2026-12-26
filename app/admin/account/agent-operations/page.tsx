@@ -14,7 +14,7 @@ type Insights = {
 type Memory = { id: string; content: string; status: string; kind: string; scope: string; source?: string; version?: number }
 
 function Metric({ label, value, help }: { label: string; value: string; help: string }) {
-  return <div className="rounded-xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-2 text-2xl font-semibold tracking-tight">{value}</p><p className="mt-1 text-xs text-muted-foreground">{help}</p></div>
+  return <div className="rounded-xl border border-border bg-card p-4"><p className="surface-caption text-muted-foreground">{label}</p><p className="mt-2">{value}</p><p className="mt-1 surface-caption text-muted-foreground">{help}</p></div>
 }
 
 export default function AgentOperationsPage() {
@@ -57,7 +57,7 @@ export default function AgentOperationsPage() {
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-9 sm:px-6">
       <AccountHeader title="Gaia operations" />
-      {error && <p className="mt-5 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive" role="alert">{error}</p>}
+      {error && <p className="mt-5 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-destructive" role="alert">{error}</p>}
       <section className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Agent metrics">
         <Metric label="Runs" value={String(runStats?.total ?? "—")} help={`${runStats?.succeeded ?? 0} succeeded`} />
         <Metric label="Success rate" value={runStats ? `${Math.round(runStats.successRate * 100)}%` : "—"} help={`${runStats?.failed ?? 0} failed · ${runStats?.abandoned ?? 0} stale`} />
@@ -72,11 +72,11 @@ export default function AgentOperationsPage() {
       <section className="mt-10">
         <SectionHeader title="Shared memory review" />
         <div className="mt-4 divide-y divide-border rounded-xl border border-border bg-card">
-          {memories.length === 0 && <p className="px-4 py-5 text-sm text-muted-foreground">No memories have been proposed yet.</p>}
+          {memories.length === 0 && <p className="px-4 py-5 text-muted-foreground">No memories have been proposed yet.</p>}
           {memories.map((memory) => (
             <div key={memory.id} className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-start sm:justify-between">
-              <div className="min-w-0"><div className="flex flex-wrap gap-2 text-xs text-muted-foreground"><span>{memory.status}</span><span>·</span><span>{memory.kind}</span><span>·</span><span>{memory.scope}</span></div><p className="mt-1 text-sm">{memory.content}</p>{memory.source && <p className="mt-1 text-xs text-muted-foreground">Source: {memory.source}</p>}</div>
-              {memory.status === "proposed" && <div className="flex shrink-0 gap-2"><button type="button" disabled={busy === memory.id} onClick={() => void updateMemory(memory.id, "approved")} className="rounded-md bg-foreground px-3 py-2 text-xs font-medium text-background disabled:opacity-50">Approve</button><button type="button" disabled={busy === memory.id} onClick={() => void updateMemory(memory.id, "archived")} className="rounded-md border border-border px-3 py-2 text-xs font-medium disabled:opacity-50">Archive</button></div>}
+              <div className="min-w-0"><div className="flex flex-wrap gap-2 surface-caption text-muted-foreground"><span>{memory.status}</span><span>·</span><span>{memory.kind}</span><span>·</span><span>{memory.scope}</span></div><p className="mt-1">{memory.content}</p>{memory.source && <p className="mt-1 surface-caption text-muted-foreground">Source: {memory.source}</p>}</div>
+              {memory.status === "proposed" && <div className="flex shrink-0 gap-2"><button type="button" disabled={busy === memory.id} onClick={() => void updateMemory(memory.id, "approved")} className="rounded-md bg-foreground px-3 py-2 surface-caption text-background disabled:opacity-50">Approve</button><button type="button" disabled={busy === memory.id} onClick={() => void updateMemory(memory.id, "archived")} className="rounded-md border border-border px-3 py-2 surface-caption disabled:opacity-50">Archive</button></div>}
             </div>
           ))}
         </div>

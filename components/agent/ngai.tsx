@@ -65,7 +65,7 @@ const STARTING_OPTIONS: Record<Exclude<GaiaScope["kind"], "app">, string[]> = {
 }
 
 const roundButton = "flex size-9 shrink-0 items-center justify-center rounded-full text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-const titleToggleButton = "flex min-w-0 max-w-full items-center gap-1 rounded-full px-2 py-1 text-[15px] font-medium text-foreground outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
+const titleToggleButton = "flex min-w-0 max-w-full items-center gap-1 rounded-full px-2 py-1 text-foreground outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
 
 /** New chat, past chats and (in a panel) close. The same buttons on every Gaia. */
 export function GaiaHeader({ layout, onClose, closeControl, heading, actions, onShowHistory }: { layout: GaiaLayout; onClose?: () => void; closeControl?: ReactNode; heading?: ReactNode; actions?: ReactNode; /** Opens the Conversations screen in place of the history menu. */ onShowHistory?: () => void }) {
@@ -80,12 +80,12 @@ export function GaiaHeader({ layout, onClose, closeControl, heading, actions, on
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
       <DropdownMenuContent align={layout === "panel" ? "center" : "end"} className="z-[110] max-h-80 w-64 overflow-y-auto">
         {chatted.length === 0 ? (
-          <p className="px-2 py-1.5 text-sm text-muted-foreground">No chats yet</p>
+          <p className="px-2 py-1.5 text-muted-foreground">No chats yet</p>
         ) : chatted.map((conversation) => (
           <DropdownMenuItem
             key={conversation.id}
             onSelect={() => selectConversation(conversation.id)}
-            className={cn("group flex items-center gap-2 pr-1", conversation.id === activeConversationId && "font-medium")}
+            className={cn("group flex items-center gap-2 pr-1", conversation.id === activeConversationId && "")}
           >
             <span className="min-w-0 flex-1 truncate">{conversation.title}</span>
             {/* Shown on hover (always on touch screens); opens the confirm dialog rather than the chat. */}
@@ -286,10 +286,10 @@ export function GaiaConversations({ layout, onBack, onClose, closeControl }: { l
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
         {groups.length === 0 ? (
-          <p className="px-1 pt-4 text-sm text-muted-foreground">No conversations yet.</p>
+          <p className="px-1 pt-4 text-muted-foreground">No conversations yet.</p>
         ) : groups.map((group) => (
           <section key={group.label} className="pt-4">
-            <h3 className="px-1 pb-1 text-sm text-muted-foreground">{group.label}</h3>
+            <h3 className="px-1 pb-1 text-muted-foreground">{group.label}</h3>
             <ul>
               {group.chats.map((chat) => (
                 <li key={chat.id} className="group relative">
@@ -297,10 +297,10 @@ export function GaiaConversations({ layout, onBack, onClose, closeControl }: { l
                     type="button"
                     onClick={() => { selectConversation(chat.id); onBack() }}
                     aria-current={chat.id === activeConversationId ? "true" : undefined}
-                    className={cn("flex w-full items-center gap-3 rounded-lg px-1 py-2.5 text-left text-[15px] outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring", chat.id === activeConversationId && "font-medium")}
+                    className={cn("flex w-full items-center gap-3 rounded-lg px-1 py-2.5 text-left outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring", chat.id === activeConversationId && "")}
                   >
                     <span className="min-w-0 flex-1 truncate">{chat.title}</span>
-                    {chat.updatedAt && <span className="shrink-0 text-sm text-muted-foreground transition-opacity group-hover:opacity-0">{shortAgo(chat.updatedAt, now)}</span>}
+                    {chat.updatedAt && <span className="shrink-0 text-muted-foreground transition-opacity group-hover:opacity-0">{shortAgo(chat.updatedAt, now)}</span>}
                   </button>
                   <button
                     type="button"
@@ -464,12 +464,12 @@ function GaiaSignIn({ companyName }: { companyName: string }) {
       <GaiaMark className="mx-auto size-10" />
       {loading ? null : user && appUser ? (
         <>
-          <p className="mt-4 font-medium">Gaia is for members of {companyName}</p>
-          <p className="mt-2 text-sm text-muted-foreground">You&apos;re signed in with an account that isn&apos;t part of this company.</p>
+          <p className="mt-4">Gaia is for members of {companyName}</p>
+          <p className="mt-2 text-muted-foreground">You&apos;re signed in with an account that isn&apos;t part of this company.</p>
         </>
       ) : (
         <>
-          <p className="mt-4 font-medium">Sign in to use Gaia</p>
+          <p className="mt-4">Sign in to use Gaia</p>
           <Button type="button" className="mt-5" onClick={() => setLoginOpen(true)}>
             <LogIn className="size-4" aria-hidden="true" />
             Sign in
@@ -653,7 +653,7 @@ function GaiaHeaderStatic({ onClose }: { onClose: () => void }) {
         <button type="button" onClick={onClose} aria-label="Close Gaia" title="Close Gaia" className={roundButton}>
           <X className="size-4" aria-hidden="true" />
         </button>
-        <div className="flex min-w-0 flex-1 items-center justify-center gap-2 text-[15px] font-medium">
+        <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
           Gaia
         </div>
         <span className="size-9 shrink-0" aria-hidden="true" />

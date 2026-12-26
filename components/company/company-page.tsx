@@ -171,7 +171,7 @@ function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean
 
   const trialAccess = sharePath && (
     <section className="mx-auto mt-6 max-w-xl space-y-3">
-      <h2 className="font-medium">Plan and trial</h2>
+      <h2>Plan and trial</h2>
       <CompanyTrial key={company.id} companyId={company.id} />
     </section>
   )
@@ -186,7 +186,7 @@ function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean
             database, but the company will no longer appear here. This cannot be undone.
           </AlertDialogDescription>
         </AlertDialogHeader>
-        {deleteError && <p className="text-sm text-destructive">{deleteError}</p>}
+        {deleteError && <p className="text-destructive">{deleteError}</p>}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
           <AlertDialogAction

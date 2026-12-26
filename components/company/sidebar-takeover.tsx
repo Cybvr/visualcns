@@ -170,7 +170,7 @@ function TakeoverItems({ takeover, closeMobile, onShowMain }: { takeover: Sideba
           <span className="sidebar-nav-label">{takeover.backLabel}</span>
         </SidebarMenuButton>
       </SidebarMenuItem>
-      <li className="flex items-center gap-1.5 px-2 pb-1 pt-3 text-sm font-semibold text-foreground group-data-[collapsible=icon]:hidden max-md:px-3">
+      <li className="flex items-center gap-1.5 px-2 pb-1 pt-3 text-foreground group-data-[collapsible=icon]:hidden max-md:px-3">
         <span className="min-w-0 truncate">{takeover.title}</span>
         {takeover.titleHref && (
           <a href={takeover.titleHref} target="_blank" rel="noreferrer" aria-label={`Open ${takeover.title} site`} title="Open client site" className="shrink-0 rounded-sm p-0.5 text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
@@ -186,7 +186,7 @@ function TakeoverItems({ takeover, closeMobile, onShowMain }: { takeover: Sideba
             onClick={() => { closeMobile(); takeover.action?.onClick() }}
             className={cn(
               SIDEBAR_ITEM_CLASS,
-              takeover.action.prominent && "h-11 w-fit rounded-full bg-sidebar-accent px-4 font-medium text-sidebar-accent-foreground hover:bg-sidebar-accent/80 max-md:h-12 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:px-2",
+              takeover.action.prominent && "h-11 w-fit rounded-full bg-sidebar-accent px-4 text-sidebar-accent-foreground hover:bg-sidebar-accent/80 max-md:h-12 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:px-2",
             )}
           >
             <takeover.action.icon className="h-4 w-4" aria-hidden="true" />
@@ -211,7 +211,7 @@ function TakeoverItems({ takeover, closeMobile, onShowMain }: { takeover: Sideba
               <item.icon className="h-4 w-4" aria-hidden="true" />
             ) : null}
             <span className={cn("sidebar-nav-label", !item.icon && !item.dotColor && "sidebar-chat-label")}>{item.label}</span>
-            {item.count ? <span className="ml-auto text-xs tabular-nums text-muted-foreground group-data-[collapsible=icon]:hidden">{item.count}</span> : null}
+            {item.count ? <span className="ml-auto surface-caption tabular-nums text-muted-foreground group-data-[collapsible=icon]:hidden">{item.count}</span> : null}
           </SidebarMenuButton>
           {item.onDelete && (
             <SidebarMenuAction showOnHover onClick={item.onDelete} aria-label={item.deleteLabel ?? `Delete ${item.label}`} title={item.deleteLabel ?? "Delete"} className="top-1/2! -translate-y-1/2 hover:text-destructive">

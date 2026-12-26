@@ -19,7 +19,7 @@ function Loading() {
 function ClientPaneBody({ companyRef, onBack }: { companyRef: string; onBack: () => void }) {
   const { loading, error, client } = useCompanyState()
   if (loading) return <Loading />
-  if (error || !client) return <p className="text-sm text-muted-foreground">{error ?? "This client could not be loaded."}</p>
+  if (error || !client) return <p className="text-muted-foreground">{error ?? "This client could not be loaded."}</p>
   return <CompanyDashboardView embedded keepParams={{ client: companyRef }} onBack={onBack} />
 }
 

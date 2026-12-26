@@ -43,7 +43,7 @@ export function ClientSectionPage({ section }: { section: "projects" }) {
   return (
     <>
       <main className="mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6">
-        {error ? <p className="py-12 text-sm text-destructive">Couldn&apos;t load this section.</p>
+        {error ? <p className="py-12 text-destructive">Couldn&apos;t load this section.</p>
           : (
             <>
               <ProjectsView projects={projects} loading={loading} onChanged={fetchData} />

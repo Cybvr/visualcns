@@ -142,18 +142,18 @@ export function CompanyPlan({ companyId, billing, seats = null, className, expan
       {showSummary && (!expanded || paid || showManage) && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="surface-caption uppercase">Current plan</p>
+            <p className="surface-caption">Current plan</p>
             {expanded ? (
               <>
                 <p className="surface-record-title mt-1">{expandedPlanName}</p>
                 {/* The price, and the status line, only when they add something to the plan name. */}
                 {paid && <p className="surface-metric mt-3">{expandedPrice}</p>}
-                {access?.state !== "paused" && <p className={`surface-body mt-2 font-medium ${tone}`}>{title}</p>}
+                {access?.state !== "paused" && <p className={`surface-body mt-2 ${tone}`}>{title}</p>}
                 {detail && <p className="surface-body mt-1">{detail}</p>}
               </>
             ) : (
               <>
-                <p className={`surface-body font-semibold ${tone}`}>{title}</p>
+                <p className={`surface-body ${tone}`}>{title}</p>
                 {detail && <p className="surface-body mt-0.5">{detail}</p>}
               </>
             )}

@@ -31,7 +31,7 @@ function ToggleChip({ label, active, onClick }: { label: string; active: boolean
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium transition-colors",
+        "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 transition-colors",
         active
           ? "border-blue-600 bg-blue-600 text-white"
           : "border-border text-muted-foreground hover:text-foreground",
@@ -187,7 +187,7 @@ export function CaseStudyForm({
               id="status"
               value={form.status}
               onChange={(event) => set("status", event.target.value as ProjectStatus)}
-              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-10 w-full rounded-md border border-input bg-background px-3 outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {(Object.keys(projectStatusMeta) as ProjectStatus[]).map((value) => (
                 <option key={value} value={value}>{projectStatusMeta[value].label}</option>
@@ -258,14 +258,14 @@ export function CaseStudyForm({
           <Separator />
 
           <div className="space-y-4">
-            <h3 className="text-sm font-medium">Media</h3>
+            <h3>Media</h3>
             <div className="space-y-1.5">
-              <p className="text-sm font-medium leading-none">Gallery</p>
+              <p>Gallery</p>
               <GalleryDropzone value={form.gallery} onChange={(urls) => set("gallery", urls)} />
             </div>
           </div>
 
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          {error && <p className="text-destructive">{error}</p>}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             {onDelete ? (
@@ -283,7 +283,7 @@ export function CaseStudyForm({
               <span />
             )}
             <div className="ml-auto flex items-center gap-3">
-              {saved && <span className="text-xs text-muted-foreground">Saved</span>}
+              {saved && <span className="surface-caption text-muted-foreground">Saved</span>}
               <Button type="submit" disabled={saving || deleting}>
                 {saving && <Loader2 className="mr-2 size-4 animate-spin" />}
                 Save

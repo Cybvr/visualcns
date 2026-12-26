@@ -204,7 +204,7 @@ export function ClientProjectForm({ project, entityLabel = "project", initialCom
             </SelectContent>
           </Select>
           {!clientsLoading && companies.length === 0 && (
-            <p className="text-xs text-muted-foreground">
+            <p className="surface-caption text-muted-foreground">
               No companies yet. Add one under Companies first.
             </p>
           )}
@@ -243,7 +243,7 @@ export function ClientProjectForm({ project, entityLabel = "project", initialCom
         {teamMembers.length > 0 ? (
           <div className="grid gap-2 sm:grid-cols-2">
             {teamMembers.map((member) => (
-              <label key={member.uid} className="flex items-center gap-2 py-1 text-sm">
+              <label key={member.uid} className="flex items-center gap-2 py-1">
                 <Checkbox
                   checked={form.teamMemberIds.includes(member.uid)}
                   onChange={(event) => {
@@ -259,11 +259,11 @@ export function ClientProjectForm({ project, entityLabel = "project", initialCom
             ))}
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">No client team members available yet.</p>
+          <p className="text-muted-foreground">No client team members available yet.</p>
         )}
       </div>
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <p className="text-destructive">{error}</p>}
 
       <div className="flex justify-end gap-3">
         <Button type="button" variant="outline" onClick={onCancel}>

@@ -54,7 +54,7 @@ export default function BrandKitPage() {
 
   const empty = !logos.length && !colors.length && !kit.headingFont && !kit.bodyFont
   if (empty && !editable) {
-    return <p className="mt-10 text-center text-sm text-muted-foreground">No brand kit yet.</p>
+    return <p className="mt-10 text-center text-muted-foreground">No brand kit yet.</p>
   }
 
   return (
@@ -123,7 +123,7 @@ function Logos({ logos, primary, editable, onChange }: { logos: string[]; primar
           ))}
         </div>
       ) : (
-        <button type="button" onClick={() => input.current?.click()} className="mt-3 flex aspect-[3/1] w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-border text-sm text-muted-foreground outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring">
+        <button type="button" onClick={() => input.current?.click()} className="mt-3 flex aspect-[3/1] w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-border text-muted-foreground outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring">
           <Upload className="size-4" aria-hidden="true" />
           Upload a logo
         </button>
@@ -189,8 +189,8 @@ function Colors({ colors, editable, onChange }: { colors: BrandColor[]; editable
                 className="flex aspect-[4/3] w-full flex-col justify-end rounded-2xl p-3 text-left outline-none ring-1 ring-black/5 ring-inset focus-visible:ring-2 focus-visible:ring-ring"
                 style={{ backgroundColor: color.hex, color: textOn(color.hex) }}
               >
-                <span className="text-sm font-medium leading-tight">{color.name}</span>
-                <span className="mt-0.5 flex items-center gap-1 text-xs opacity-80">
+                <span>{color.name}</span>
+                <span className="mt-0.5 flex items-center gap-1 surface-caption opacity-80">
                   {color.hex}
                   {copied === color.hex ? <Check className="size-3" aria-hidden="true" /> : <Copy className="size-3 opacity-0 group-hover:opacity-100" aria-hidden="true" />}
                 </span>
@@ -204,7 +204,7 @@ function Colors({ colors, editable, onChange }: { colors: BrandColor[]; editable
           ))}
         </div>
       ) : !adding ? (
-        <p className="mt-3 text-sm text-muted-foreground">No colours yet.</p>
+        <p className="mt-3 text-muted-foreground">No colours yet.</p>
       ) : null}
     </section>
   )
@@ -233,8 +233,8 @@ function Fonts({ heading, body, companyName, editable, onSave }: { heading?: str
   }
 
   const fonts = [
-    { label: "Heading", name: heading, sample: companyName, className: "text-3xl font-bold" },
-    { label: "Body", name: body, sample: "The quick brown fox jumps over the lazy dog.", className: "text-base" },
+    { label: "Heading", name: heading, sample: companyName, className: "" },
+    { label: "Body", name: body, sample: "The quick brown fox jumps over the lazy dog.", className: "" },
   ]
 
   return (
@@ -249,11 +249,11 @@ function Fonts({ heading, body, companyName, editable, onSave }: { heading?: str
       </div>
       {editing ? (
         <form onSubmit={submit} className="mt-3 grid gap-3 rounded-2xl bg-muted/50 p-4 sm:grid-cols-2">
-          <label className="grid gap-1.5 text-sm">
+          <label className="grid gap-1.5">
             <span className="text-muted-foreground">Heading</span>
             <Input value={headingDraft} onChange={(event) => setHeadingDraft(event.target.value)} placeholder="e.g. Poppins" />
           </label>
-          <label className="grid gap-1.5 text-sm">
+          <label className="grid gap-1.5">
             <span className="text-muted-foreground">Body</span>
             <Input value={bodyDraft} onChange={(event) => setBodyDraft(event.target.value)} placeholder="e.g. Inter" />
           </label>
@@ -266,16 +266,16 @@ function Fonts({ heading, body, companyName, editable, onSave }: { heading?: str
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           {fonts.filter((font) => font.name).map((font) => (
             <div key={font.label} className="rounded-2xl bg-muted/50 p-5">
-              <div className="text-xs text-muted-foreground">{font.label}</div>
-              <div className="mt-1 text-sm font-medium text-foreground">{font.name}</div>
-              <p className={`mt-4 break-words leading-tight text-foreground ${font.className}`} style={{ fontFamily: `"${font.name}", sans-serif` }}>
+              <div className="surface-caption text-muted-foreground">{font.label}</div>
+              <div className="mt-1 text-foreground">{font.name}</div>
+              <p className={`mt-4 break-words text-foreground ${font.className}`} style={{ fontFamily: `"${font.name}", sans-serif` }}>
                 {font.sample}
               </p>
             </div>
           ))}
         </div>
       ) : (
-        <p className="mt-3 text-sm text-muted-foreground">No fonts yet.</p>
+        <p className="mt-3 text-muted-foreground">No fonts yet.</p>
       )}
     </section>
   )

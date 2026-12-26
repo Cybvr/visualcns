@@ -76,7 +76,7 @@ export function CompanyMessages() {
       <SectionHeader id="company-messages-heading" title="Messages with VisualCNS" />
 
       {messages === null && !error ? (
-        <p className="mt-6 text-sm text-muted-foreground">Loading messages…</p>
+        <p className="mt-6 text-muted-foreground">Loading messages…</p>
       ) : messages && messages.length === 0 ? (
         <CompanyEmptyState icon={MessageSquare} title="No messages yet" description="Send the first message below. VisualCNS and everyone at this company will see it." />
       ) : (
@@ -87,13 +87,13 @@ export function CompanyMessages() {
               <li key={message.id} className={cn("flex items-end gap-2.5", mine && "flex-row-reverse")}>
                 <Avatar className="size-8 shrink-0">
                   {message.authorPhotoUrl && <AvatarImage src={message.authorPhotoUrl} alt="" referrerPolicy="no-referrer" />}
-                  <AvatarFallback className="text-xs">{message.authorName.trim().charAt(0).toUpperCase() || "?"}</AvatarFallback>
+                  <AvatarFallback className="surface-caption">{message.authorName.trim().charAt(0).toUpperCase() || "?"}</AvatarFallback>
                 </Avatar>
                 <div className={cn("min-w-0 max-w-[75%]", mine && "text-right")}>
-                  <div className="mb-1 text-xs text-muted-foreground">
+                  <div className="mb-1 surface-caption text-muted-foreground">
                     {mine ? "You" : message.authorName}{!mine && message.side === "platform" ? " · VisualCNS" : ""} · {timeLabel(message)}
                   </div>
-                  <div className={cn("whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-left text-sm", mine ? "bg-primary text-primary-foreground" : "bg-muted text-foreground")}>
+                  <div className={cn("whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-left", mine ? "bg-primary text-primary-foreground" : "bg-muted text-foreground")}>
                     {message.body}
                   </div>
                 </div>
@@ -104,7 +104,7 @@ export function CompanyMessages() {
       )}
       <div ref={endRef} />
 
-      {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
+      {error && <p className="mt-3 text-destructive">{error}</p>}
 
       <form onSubmit={(event) => void send(event)} className="sticky bottom-3 mt-5 flex items-end gap-2 rounded-2xl border border-border bg-card p-2 shadow-sm">
         <Textarea

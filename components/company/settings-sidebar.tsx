@@ -38,7 +38,7 @@ export function SettingsPanel({ footer }: { footer?: ReactNode }) {
   return (
     <aside aria-label="Settings" className="hidden w-60 shrink-0 flex-col bg-sidebar text-muted-foreground md:flex print:hidden">
       <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-3 pt-2">
-        <Link href={homeHref} aria-label="Leave settings" className="flex h-9 items-center gap-2 rounded-md px-1 text-[15px] font-semibold text-foreground outline-none transition-colors hover:text-foreground/80 focus-visible:ring-2 focus-visible:ring-ring">
+        <Link href={homeHref} aria-label="Leave settings" className="flex h-9 items-center gap-2 rounded-md px-1 text-foreground outline-none transition-colors hover:text-foreground/80 focus-visible:ring-2 focus-visible:ring-ring">
           <ChevronLeft className="size-[18px] shrink-0" aria-hidden="true" />
           Settings
         </Link>
@@ -51,19 +51,19 @@ export function SettingsPanel({ footer }: { footer?: ReactNode }) {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search settings"
-            className="h-9 w-full rounded-lg border border-sidebar-border bg-sidebar-accent/60 pl-8 pr-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-9 w-full rounded-lg border border-sidebar-border bg-sidebar-accent/60 pl-8 pr-2 text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
           />
         </label>
 
         {/* Whose settings these are, with a link to their site. */}
         <div className="flex items-center gap-2 px-1">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-foreground">{company.name}</p>
+            <p className="truncate text-foreground">{company.name}</p>
             {address && (
               websiteHref ? (
-                <a href={websiteHref} target="_blank" rel="noreferrer" className="block truncate text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">{address}</a>
+                <a href={websiteHref} target="_blank" rel="noreferrer" className="block truncate surface-caption text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">{address}</a>
               ) : (
-                <p className="truncate text-xs text-muted-foreground">{address}</p>
+                <p className="truncate surface-caption text-muted-foreground">{address}</p>
               )
             )}
           </div>
@@ -71,7 +71,7 @@ export function SettingsPanel({ footer }: { footer?: ReactNode }) {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={company.logoUrl} alt="" className="size-8 shrink-0 rounded-md object-cover" />
           ) : (
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-[11px] font-semibold text-primary-foreground" aria-hidden="true">{initials}</span>
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary surface-caption text-primary-foreground" aria-hidden="true">{initials}</span>
           )}
         </div>
 
@@ -85,8 +85,8 @@ export function SettingsPanel({ footer }: { footer?: ReactNode }) {
                 href={href}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "flex h-9 items-center gap-2.5 rounded-lg px-2 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-                  isActive ? "bg-sidebar-accent font-semibold text-foreground" : "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-foreground",
+                  "flex h-9 items-center gap-2.5 rounded-lg px-2 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                  isActive ? "bg-sidebar-accent text-foreground" : "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-foreground",
                 )}
               >
                 <Icon className="size-[18px] shrink-0" aria-hidden="true" />
@@ -94,7 +94,7 @@ export function SettingsPanel({ footer }: { footer?: ReactNode }) {
               </Link>
             )
           })}
-          {pages.length === 0 && <p className="px-2 py-1.5 text-sm text-muted-foreground">No settings match.</p>}
+          {pages.length === 0 && <p className="px-2 py-1.5 text-muted-foreground">No settings match.</p>}
         </nav>
       </div>
       {footer && <div className="border-t border-sidebar-border px-2 py-2">{footer}</div>}

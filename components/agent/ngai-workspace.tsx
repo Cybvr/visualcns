@@ -144,7 +144,7 @@ export function GaiaWorkspace({ initial }: { initial?: ArtifactRef }) {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setMobileChat(key === "chat")}
-                  className={cn("flex-1 rounded-md px-3 py-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring", active ? "bg-muted text-foreground" : "text-muted-foreground")}
+                  className={cn("flex-1 rounded-md px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring", active ? "bg-muted text-foreground" : "text-muted-foreground")}
                 >
                   {label}
                 </button>

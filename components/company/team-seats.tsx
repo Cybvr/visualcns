@@ -143,7 +143,7 @@ export function TeamMembersPanel({ info, call, onChange }: {
       <form onSubmit={(event) => { event.preventDefault(); void addMembers() }} className="flex flex-col gap-2 sm:flex-row">
         <div className="flex min-h-9 flex-1 flex-wrap items-center gap-1.5 border-b border-input py-1 focus-within:border-ring">
           {queued.map((address) => (
-            <span key={address} className="inline-flex max-w-full items-center gap-1 rounded-full bg-muted px-2 py-1 text-xs">
+            <span key={address} className="inline-flex max-w-full items-center gap-1 rounded-full bg-muted px-2 py-1 surface-caption">
               <span className="truncate">{address}</span>
               <button type="button" aria-label={`Remove ${address}`} disabled={Boolean(busy)} onClick={() => {
                 setQueued((current) => current.filter((item) => item !== address))
@@ -161,15 +161,15 @@ export function TeamMembersPanel({ info, call, onChange }: {
                 collectEmails()
               }
             }}
-            placeholder="Email address" aria-label="Team member email" disabled={Boolean(busy)} className="min-w-32 flex-1 bg-transparent px-1 text-sm outline-none" />
+            placeholder="Email address" aria-label="Team member email" disabled={Boolean(busy)} className="min-w-32 flex-1 bg-transparent px-1 outline-none" />
         </div>
         <Button type="submit" size="sm" className="h-9 shrink-0" disabled={Boolean(busy) || (!queued.length && !email.trim())}>
           {busy === "add" ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <UserPlus className="size-4" aria-hidden="true" />}
           Add
         </Button>
       </form>
-      {full && !error && <p className="text-xs text-muted-foreground">{info.pending.length ? `You've used all ${info.limit} seats. You can still add someone who already has a pending invite.` : `You've used all ${info.limit} seats. Upgrade your plan to add more people.`}</p>}
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {full && !error && <p className="surface-caption text-muted-foreground">{info.pending.length ? `You've used all ${info.limit} seats. You can still add someone who already has a pending invite.` : `You've used all ${info.limit} seats. Upgrade your plan to add more people.`}</p>}
+      {error && <p role="alert" className="text-destructive">{error}</p>}
       {info.pending.length > 0 && (
         <div className="space-y-2">
           {info.pending.map((pending) => (

@@ -51,7 +51,7 @@ export default function EditContractPage() {
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-9 sm:px-6">
       {missing ? (
-        <p className="text-sm text-destructive">That contract no longer exists.</p>
+        <p className="text-destructive">That contract no longer exists.</p>
       ) : (
         <ContractBuilder contract={contract} />
       )}

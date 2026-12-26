@@ -109,7 +109,7 @@ export function OwnKeysPlugin() {
             status={ending ? { label: status.enterprise ? "On" : "Off", ok: status.enterprise } : undefined}
             busy={busy}
             action={ending ? undefined
-              : !status.enterprise ? <Button asChild variant="outline" className="h-10 rounded-full px-5 text-sm font-semibold"><Link href="/enterprise#plans" aria-label={`${name} is on Enterprise plans. See plans`}>Enterprise</Link></Button>
+              : !status.enterprise ? <Button asChild variant="outline" className="h-10 rounded-full px-5"><Link href="/enterprise#plans" aria-label={`${name} is on Enterprise plans. See plans`}>Enterprise</Link></Button>
               : status.canManage ? <ConnectButton busy={busy} onClick={() => open(tool)} /> : undefined}
             menu={ending && status.canManage ? <>
               {status.enterprise && <DropdownMenuItem onSelect={() => open(tool)}>Change key</DropdownMenuItem>}
@@ -132,7 +132,7 @@ export function OwnKeysPlugin() {
               <div className="grid gap-2">
                 <Label htmlFor="own-key">Key</Label>
                 <Input id="own-key" type="password" autoComplete="off" spellCheck={false} required value={key} onChange={(event) => setKey(event.target.value)} aria-invalid={Boolean(error)} aria-describedby={error ? "own-key-error" : undefined} />
-                {error && <p id="own-key-error" role="alert" className="text-sm text-destructive">{error}</p>}
+                {error && <p id="own-key-error" role="alert" className="text-destructive">{error}</p>}
               </div>
               <DialogFooter>
                 <Button type="button" variant="outline" disabled={busy} onClick={() => { setAdding(null); setKey("") }}>Cancel</Button>

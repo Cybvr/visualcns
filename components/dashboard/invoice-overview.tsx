@@ -74,10 +74,10 @@ export function InvoiceOverview({
       <header className="flex flex-col gap-4 pb-6 print:hidden lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="truncate text-2xl font-semibold tracking-tight">{heading}</h1>
+            <h1 className="truncate">{heading}</h1>
             <Badge variant="secondary" className={cn("rounded-full", status.className)}>{status.label}</Badge>
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 text-muted-foreground">
             {[invoice.issuedOn && `Issued ${formatDate(invoice.issuedOn)}`, invoice.dueOn && `Due ${formatDate(invoice.dueOn)}`].filter(Boolean).join(" · ")}
           </p>
         </div>

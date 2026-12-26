@@ -91,7 +91,7 @@ export function UserEditorSheet({
             <Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /><Skeleton className="h-24 w-full" />
           </div>
         ) : failed ? (
-          <p className="p-4 text-sm text-muted-foreground">
+          <p className="p-4 text-muted-foreground">
             No account found for this client.
           </p>
         ) : (

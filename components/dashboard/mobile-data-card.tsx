@@ -106,28 +106,28 @@ export function MobileDataCard({
         // Rows size to the space they have, not the window: in a narrow list (beside an open document, or on a phone)
         // the title and details stack instead of running into the date.
         <div className="flex min-w-0 flex-1 items-baseline gap-3 @max-xl/row:flex-col @max-xl/row:items-start @max-xl/row:gap-0.5">
-          <p className="w-32 max-w-[38%] shrink-0 truncate text-sm text-foreground lg:w-40 @max-xl/row:w-full @max-xl/row:max-w-full">{title}</p>
+          <p className="w-32 max-w-[38%] shrink-0 truncate text-foreground lg:w-40 @max-xl/row:w-full @max-xl/row:max-w-full">{title}</p>
           <div className={cn(
             "flex min-w-0 items-baseline gap-1",
             trailing !== undefined ? "w-[min(28rem,42vw)] shrink-0 @max-xl/row:w-full" : "flex-1",
           )}>
-            {subtitle !== undefined && <span className="max-w-[70%] shrink-0 truncate text-sm text-foreground @max-xl/row:max-w-full @max-xl/row:text-xs @max-xl/row:text-muted-foreground">{subtitle}</span>}
-            {description !== undefined && <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">— {description}</span>}
+            {subtitle !== undefined && <span className="max-w-[70%] shrink-0 truncate text-foreground @max-xl/row:max-w-full @max-xl/row:text-muted-foreground">{subtitle}</span>}
+            {description !== undefined && <span className="min-w-0 flex-1 truncate surface-caption text-muted-foreground">— {description}</span>}
           </div>
         </div>
       ) : (
         <div className="min-w-0 flex-1">
-          <p className={cn("truncate text-sm text-foreground", variant === "task" && "max-sm:text-lg max-sm:font-semibold max-sm:tracking-tight")}>
+          <p className={cn("truncate text-foreground", variant === "task" && "")}>
             {title}
           </p>
           {/* div, not p: the dashboard-body rule forces p to inherit its font size */}
           {subtitle !== undefined && (
-            <div className={cn("mt-0.5 truncate text-xs text-muted-foreground", variant === "task" && "max-sm:mt-1 max-sm:text-sm")}>
+            <div className={cn("mt-0.5 truncate surface-caption text-muted-foreground", variant === "task" && "max-sm:mt-1")}>
               {subtitle}
             </div>
           )}
           {description !== undefined && (
-            <div className="mt-0.5 truncate text-xs text-muted-foreground">{description}</div>
+            <div className="mt-0.5 truncate surface-caption text-muted-foreground">{description}</div>
           )}
         </div>
       )}
@@ -193,7 +193,7 @@ export function MobileDataCard({
         {content}
       </div>
       {trailing !== undefined && (
-        <div className="relative z-0 shrink-0 text-right text-xs text-muted-foreground">{trailing}</div>
+        <div className="relative z-0 shrink-0 text-right surface-caption text-muted-foreground">{trailing}</div>
       )}
       {hasItemActions(actions) && (
         <DropdownMenu>

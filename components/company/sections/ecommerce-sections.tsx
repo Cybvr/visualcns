@@ -111,7 +111,7 @@ function StoreDashboard({ store, products, onAdd, onOpen, onDelete }: {
       columns={[
         { header: "Product", cell: (product) => <NameCell icon={<img src={product.image} alt="" className="size-8 rounded-md object-cover" />} name={product.title} /> },
         { header: "Type", cell: (product) => <span className="text-muted-foreground">{product.type}</span> },
-        { header: "Price", align: "right", cell: (product) => <span className="font-semibold tabular-nums">${product.price}</span> },
+        { header: "Price", align: "right", cell: (product) => <span className="tabular-nums">${product.price}</span> },
         { header: "Sales", align: "right", cell: (product) => <span className="tabular-nums">{product.sales}</span> },
         { header: "Status", cell: (product) => <StatusBadge status={product.status} ok={product.status === "Published"} /> },
       ] satisfies CollectionColumn<StoreProduct>[]}
@@ -124,7 +124,7 @@ function ProductTypes({ onClose, onPick }: { onClose: () => void; onPick: (type:
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-3">
       <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">Choose what you&apos;re selling</p>
+        <p className="text-muted-foreground">Choose what you&apos;re selling</p>
         <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close"><X /></Button>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -133,8 +133,8 @@ function ProductTypes({ onClose, onPick }: { onClose: () => void; onPick: (type:
             <CardContent className="flex items-center gap-4 px-4">
               <Icon className="size-5 shrink-0 text-muted-foreground" />
               <div className="min-w-0 flex-1">
-                <p className="font-medium">{name}</p>
-                <p className="text-sm text-muted-foreground">{detail}</p>
+                <p>{name}</p>
+                <p className="text-muted-foreground">{detail}</p>
               </div>
               <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
             </CardContent>
@@ -177,7 +177,7 @@ function ProductBuilder({ productType, title, onTitleChange, onBack, onPreview, 
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
       <div className="flex items-center justify-between">
         <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft /> Back</Button>
-        <h3 className="text-sm font-medium">New {productType}</h3>
+        <h3>New {productType}</h3>
         <Button variant="ghost" size="sm" onClick={onPreview}>Preview</Button>
       </div>
       <form onSubmit={publish} className="flex flex-col gap-5">
@@ -189,7 +189,7 @@ function ProductBuilder({ productType, title, onTitleChange, onBack, onPreview, 
               onChange={(event) => onTitleChange(event.target.value)}
               placeholder="Product title"
               aria-label="Product title"
-              className="h-auto border-0 bg-transparent px-0 text-2xl font-medium text-muted-foreground shadow-none placeholder:text-muted-foreground focus-visible:ring-0 md:text-2xl"
+              className="h-auto border-0 bg-transparent px-0 text-muted-foreground shadow-none placeholder:text-muted-foreground focus-visible:ring-0"
             />
             <div className="flex flex-col gap-2">
               <Label htmlFor="product-description">What&apos;s included</Label>
@@ -221,7 +221,7 @@ function ProductBuilder({ productType, title, onTitleChange, onBack, onPreview, 
               <Switch id="product-pwyw" checked={payWhatYouWant} onCheckedChange={setPayWhatYouWant} />
             </div>
             <Card className="py-3">
-              <CardContent className="flex items-center gap-3 px-4 text-sm">
+              <CardContent className="flex items-center gap-3 px-4">
                 <FileArchive className="size-5 shrink-0 text-muted-foreground" />
                 <span className="min-w-0 flex-1 truncate">{fileLabel(title || productType)} <span className="text-muted-foreground">(14.2 MB)</span></span>
                 <CircleCheck className="size-5 shrink-0 text-primary" />
@@ -346,7 +346,7 @@ export function ProductEditor({ product, categories, onBack, onSave, onDelete, o
       {!hideHeader && (
         <div className="flex items-center justify-between gap-2">
           <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft /> Products</Button>
-          <h3 className="truncate text-sm font-medium">Edit product</h3>
+          <h3 className="truncate">Edit product</h3>
           <Button variant="ghost" size="sm" onClick={() => onPreview(draft())}>Preview</Button>
         </div>
       )}
@@ -354,9 +354,9 @@ export function ProductEditor({ product, categories, onBack, onSave, onDelete, o
         {dirty && (
           // Centred over the page and stuck under the header (the breadcrumb on desktop) while you scroll.
           <div role="status" className="sticky top-[4.5rem] z-30 flex items-center gap-2 self-center whitespace-nowrap rounded-full bg-foreground py-1.5 pl-4 pr-1.5 text-background shadow-lg md:top-12">
-            <span className="text-sm font-medium">Unsaved changes</span>
-            <button type="button" onClick={reset} disabled={saving} className="rounded-full bg-background/15 px-3 py-1 text-sm font-medium text-background transition-colors hover:bg-background/25 disabled:opacity-50">Discard</button>
-            <button type="submit" disabled={saving} className="rounded-full bg-background px-4 py-1 text-sm font-semibold text-foreground disabled:opacity-60">{saving ? "Saving…" : "Save"}</button>
+            <span>Unsaved changes</span>
+            <button type="button" onClick={reset} disabled={saving} className="rounded-full bg-background/15 px-3 py-1 text-background transition-colors hover:bg-background/25 disabled:opacity-50">Discard</button>
+            <button type="submit" disabled={saving} className="rounded-full bg-background px-4 py-1 text-foreground disabled:opacity-60">{saving ? "Saving…" : "Save"}</button>
           </div>
         )}
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
@@ -372,7 +372,7 @@ export function ProductEditor({ product, categories, onBack, onSave, onDelete, o
               ) : (
                 <>
                   <span className="grid size-14 place-items-center rounded-full border border-dashed border-muted-foreground/50 text-muted-foreground" aria-hidden="true"><Plus className="size-5" /></span>
-                  <p className="text-sm text-muted-foreground">{uploading ? "Uploading…" : "Upload images, videos or 3D models"}</p>
+                  <p className="text-muted-foreground">{uploading ? "Uploading…" : "Upload images, videos or 3D models"}</p>
                 </>
               )}
               <input type="file" accept="image/*,video/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadImage(file); event.target.value = "" }} />
@@ -394,7 +394,7 @@ export function ProductEditor({ product, categories, onBack, onSave, onDelete, o
               <Label>Status</Label>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button type="button" className="inline-flex h-8 items-center gap-2 rounded-full bg-muted px-3 text-sm font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <button type="button" className="inline-flex h-8 items-center gap-2 rounded-full bg-muted px-3 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
                     <span className={cn("size-2 shrink-0 rounded-full", status === "Published" ? "bg-emerald-500" : status === "Draft" ? "bg-muted-foreground" : "bg-amber-500")} aria-hidden="true" />
                     {status === "Published" ? "Active" : status}
                     <ChevronsUpDown className="size-4 text-muted-foreground" aria-hidden="true" />
@@ -405,8 +405,8 @@ export function ProductEditor({ product, categories, onBack, onSave, onDelete, o
                     <DropdownMenuItem key={option.value} onSelect={() => setStatus(option.value)} className="items-start gap-2 py-2">
                       <Check className={cn("mt-0.5 size-4 shrink-0", status === option.value ? "opacity-100" : "opacity-0")} aria-hidden="true" />
                       <div className="flex flex-col">
-                        <span className="text-sm font-medium">{option.label}</span>
-                        <span className="text-xs text-muted-foreground">{option.description}</span>
+                        <span>{option.label}</span>
+                        <span className="surface-caption text-muted-foreground">{option.description}</span>
                       </div>
                     </DropdownMenuItem>
                   ))}
@@ -421,7 +421,7 @@ export function ProductEditor({ product, categories, onBack, onSave, onDelete, o
               {tags.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {tags.map((tag) => (
-                    <span key={tag} className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs">
+                    <span key={tag} className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 surface-caption">
                       {tag}
                       <button type="button" onClick={() => setTags(tags.filter((item) => item !== tag))} aria-label={`Remove ${tag}`} className="text-muted-foreground hover:text-foreground"><X className="size-3" /></button>
                     </span>
@@ -431,11 +431,11 @@ export function ProductEditor({ product, categories, onBack, onSave, onDelete, o
               {tagAdding ? (
                 <Input autoFocus placeholder="Add tags" aria-label="Add tag" className="mt-2" onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); const value = event.currentTarget.value.trim(); if (value && !tags.includes(value)) setTags([...tags, value]); event.currentTarget.value = "" } if (event.key === "Escape") setTagAdding(false) }} onBlur={() => setTagAdding(false)} />
               ) : tags.length === 0 ? (
-                <button type="button" onClick={() => setTagAdding(true)} className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground outline-none transition-colors hover:text-foreground"><PlusCircle className="size-4" /> Add tags</button>
+                <button type="button" onClick={() => setTagAdding(true)} className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 surface-caption text-muted-foreground outline-none transition-colors hover:text-foreground"><PlusCircle className="size-4" /> Add tags</button>
               ) : null}
             </div>
             <Card className="py-3">
-              <CardContent className="flex items-center gap-3 px-4 text-sm">
+              <CardContent className="flex items-center gap-3 px-4">
                 <FileArchive className="size-5 shrink-0 text-muted-foreground" />
                 <span className="min-w-0 flex-1 truncate">{fileLabel(product.title)} <span className="text-muted-foreground">(14.2 MB)</span></span>
                 <CircleCheck className="size-5 shrink-0 text-primary" />
@@ -721,7 +721,7 @@ function OrdersList({ orders, products, onOpen, onRename, onDuplicate, onDelete 
           { header: "Order", cell: (order) => <span className="text-muted-foreground tabular-nums">#{order.id}</span> },
           { header: "Buyer", cell: (order) => order.buyerName },
           { header: "Date", cell: (order) => <span className="text-muted-foreground">{fmtDate(order.createdAt)}</span> },
-          { header: "Amount", align: "right", cell: (order) => <span className="font-semibold tabular-nums">{money(order.amount)}</span> },
+          { header: "Amount", align: "right", cell: (order) => <span className="tabular-nums">{money(order.amount)}</span> },
           { header: "Status", cell: (order) => <StatusBadge status={order.status} ok={order.status === "Paid"} /> },
         ] satisfies CollectionColumn<StoreOrder>[]}
       />
@@ -812,16 +812,16 @@ function CustomersList({ customers, onOpen, onDelete }: { customers: StoreCustom
         empty={{ icon: Users, title: "No customers yet", description: "Buyers and subscribers show up here after their first order.", action: <Button onClick={() => setAdding(true)}>New</Button> }}
         card={(customer) => ({
           title: customer.name,
-          icon: <span className="grid size-6 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">{initials(customer.name)}</span>,
+          icon: <span className="grid size-6 place-items-center rounded-full bg-primary surface-caption text-primary-foreground">{initials(customer.name)}</span>,
           placeholder: <Users className="size-8 text-muted-foreground/60" aria-hidden="true" />,
           onClick: () => onOpen(customer),
           ariaLabel: `Open ${customer.name}`,
         })}
         row={(customer) => ({ subtitle: customer.email })}
         columns={[
-          { header: "Name", cell: (customer) => <NameCell icon={<span className="grid size-7 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">{initials(customer.name)}</span>} name={customer.name} /> },
+          { header: "Name", cell: (customer) => <NameCell icon={<span className="grid size-7 place-items-center rounded-full bg-primary surface-caption text-primary-foreground">{initials(customer.name)}</span>} name={customer.name} /> },
           { header: "Email", cell: (customer) => <span className="text-muted-foreground">{customer.email}</span> },
-          { header: "Spent", align: "right", cell: (customer) => <span className="font-semibold tabular-nums">{money(customer.spent)}</span> },
+          { header: "Spent", align: "right", cell: (customer) => <span className="tabular-nums">{money(customer.spent)}</span> },
           { header: "Orders", align: "right", cell: (customer) => <span className="tabular-nums">{customer.orders}</span> },
           { header: "Type", cell: (customer) => <StatusBadge status={customer.type} ok={customer.type === "Subscriber"} /> },
         ] satisfies CollectionColumn<StoreCustomer>[]}
@@ -877,19 +877,19 @@ function CustomerDetail({ customer, orders, products, onBack, onOpenOrder }: {
       </div>
       <Card>
         <CardContent className="flex flex-wrap items-center gap-4 py-5">
-          <span className="grid size-16 shrink-0 place-items-center rounded-full bg-primary text-2xl font-semibold text-primary-foreground">{initials(customer.name)}</span>
+          <span className="grid size-16 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">{initials(customer.name)}</span>
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-xl font-semibold">{customer.name}</h2>
-            <p className="truncate text-sm text-muted-foreground">{customer.email}</p>
+            <h2 className="truncate">{customer.name}</h2>
+            <p className="truncate text-muted-foreground">{customer.email}</p>
           </div>
           <div className="flex gap-6 text-right">
             <div>
-              <p className="text-2xl font-semibold tabular-nums">{money(customer.spent)}</p>
-              <p className="text-sm text-muted-foreground">Spent</p>
+              <p className="tabular-nums">{money(customer.spent)}</p>
+              <p className="text-muted-foreground">Spent</p>
             </div>
             <div>
-              <p className="text-2xl font-semibold tabular-nums">{customer.orders}</p>
-              <p className="text-sm text-muted-foreground">Orders</p>
+              <p className="tabular-nums">{customer.orders}</p>
+              <p className="text-muted-foreground">Orders</p>
             </div>
           </div>
         </CardContent>
@@ -898,17 +898,17 @@ function CustomerDetail({ customer, orders, products, onBack, onOpenOrder }: {
         <CardHeader><CardTitle>Orders</CardTitle></CardHeader>
         <CardContent className="flex flex-col divide-y divide-border">
           {theirs.length === 0 ? (
-            <p className="py-3 text-sm text-muted-foreground">No orders from this customer yet.</p>
+            <p className="py-3 text-muted-foreground">No orders from this customer yet.</p>
           ) : theirs.map((order) => (
-            <button key={order.id} type="button" onClick={() => onOpenOrder(order)} className="flex items-center justify-between gap-3 py-3 text-left text-sm first:pt-0 last:pb-0 hover:text-primary">
+            <button key={order.id} type="button" onClick={() => onOpenOrder(order)} className="flex items-center justify-between gap-3 py-3 text-left first:pt-0 last:pb-0 hover:text-primary">
               <span className="flex min-w-0 items-center gap-3">
                 <Receipt className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span className="min-w-0">
-                  <span className="block truncate font-medium">{titleOf(order.productId)}</span>
-                  <span className="block text-xs text-muted-foreground tabular-nums">#{order.id} • {fmtDate(order.createdAt)}</span>
+                  <span className="block truncate">{titleOf(order.productId)}</span>
+                  <span className="block surface-caption text-muted-foreground tabular-nums">#{order.id} • {fmtDate(order.createdAt)}</span>
                 </span>
               </span>
-              <span className="shrink-0 font-semibold tabular-nums">{money(order.amount)}</span>
+              <span className="shrink-0 tabular-nums">{money(order.amount)}</span>
             </button>
           ))}
         </CardContent>
@@ -926,9 +926,9 @@ function PayoutsWallet({ wallet, payouts, onBank, onDelete }: { wallet: StoreWal
     <Card className="py-0">
       <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
         <div>
-          <p className="text-sm text-muted-foreground">Available to withdraw</p>
-          <p className="text-3xl font-semibold tabular-nums">{money(wallet.available)}</p>
-          <p className="flex items-center gap-1 text-sm text-muted-foreground"><Clock className="size-4" aria-hidden="true" />{money(wallet.pending)} pending settlement</p>
+          <p className="text-muted-foreground">Available to withdraw</p>
+          <p className="tabular-nums">{money(wallet.available)}</p>
+          <p className="flex items-center gap-1 text-muted-foreground"><Clock className="size-4" aria-hidden="true" />{money(wallet.pending)} pending settlement</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={onBank}><Landmark /> Bank account</Button>
@@ -964,7 +964,7 @@ function PayoutsWallet({ wallet, payouts, onBank, onDelete }: { wallet: StoreWal
       columns={[
         { header: "Date", cell: (payout) => <NameCell icon={<Wallet className="size-4 text-muted-foreground" aria-hidden="true" />} name={fmtDate(payout.date)} /> },
         { header: "Bank", cell: (payout) => <span className="text-muted-foreground">{payout.bankLabel}</span> },
-        { header: "Amount", align: "right", cell: (payout) => <span className="font-semibold tabular-nums">{money(payout.amount)}</span> },
+        { header: "Amount", align: "right", cell: (payout) => <span className="tabular-nums">{money(payout.amount)}</span> },
         { header: "Status", cell: (payout) => <Badge className="gap-1 border-primary/30 bg-primary/10 text-primary"><Check className="size-3" />{payout.status}</Badge> },
       ] satisfies CollectionColumn<StorePayout>[]}
     />
@@ -996,17 +996,17 @@ function BankWithdrawals({ bank, onBack, onSave }: { bank: StoreBankAccount; onB
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
       <div className="flex items-center gap-2">
         <Button variant="ghost" size="icon" onClick={onBack} aria-label="Back"><ArrowLeft /></Button>
-        <h2 className="text-lg font-semibold">Bank Account &amp; Withdrawals</h2>
+        <h2>Bank Account &amp; Withdrawals</h2>
       </div>
       <Card className="py-0">
         <CardContent className="flex items-center gap-3 p-4">
           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/15 text-primary"><Landmark className="size-5" /></span>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <p className="truncate font-semibold">{bank.bankName} ••• {bank.last4}</p>
+              <p className="truncate">{bank.bankName} ••• {bank.last4}</p>
               {bank.verified && <Badge className="border-primary/30 bg-primary/10 text-primary">Verified</Badge>}
             </div>
-            <p className="text-sm text-muted-foreground">{bank.currency}{bank.isDefault ? " • Verified & Default" : ""}</p>
+            <p className="text-muted-foreground">{bank.currency}{bank.isDefault ? " • Verified & Default" : ""}</p>
           </div>
         </CardContent>
       </Card>
@@ -1030,7 +1030,7 @@ function BankWithdrawals({ bank, onBack, onSave }: { bank: StoreBankAccount; onB
           </Card>
           <Card className="py-0">
             <CardContent className="flex items-center justify-between gap-3 p-4">
-              <Label htmlFor="bank-auto" className="font-normal">Auto-payout every Monday</Label>
+              <Label htmlFor="bank-auto">Auto-payout every Monday</Label>
               <Switch id="bank-auto" checked={autoPayout} onCheckedChange={(on) => { setAutoPayout(on); setSaved(false) }} />
             </CardContent>
           </Card>
@@ -1104,7 +1104,7 @@ function StoreFlowBody({ initialScreen = "list" }: { initialScreen?: StoreScreen
   }
   const previewDraft: StoreProduct = draft ?? { id: "preview", title: draftTitle || `New ${chosenType}`, category: CATEGORY_FOR_TYPE[chosenType] ?? "Digital", type: chosenType, status: "Draft", price: 0, sales: 0, image: "/placeholder.svg", included: [] }
 
-  if (loading && !products.length) return <p className="mt-6 text-sm text-muted-foreground">Loading store…</p>
+  if (loading && !products.length) return <p className="mt-6 text-muted-foreground">Loading store…</p>
 
   return (
     <div className="mx-auto mt-5 w-full max-w-6xl min-w-0">
@@ -1139,7 +1139,7 @@ export function PublicStore({ scope }: { scope: StoreScope | null }) {
   const [productId, setProductId] = useState<string | null>(null)
   const product = products.find((item) => item.id === productId) ?? products[0] ?? null
 
-  if (loading && !products.length) return <main className="mx-auto w-full max-w-5xl px-4 py-6"><p className="text-sm text-muted-foreground">Loading store…</p></main>
+  if (loading && !products.length) return <main className="mx-auto w-full max-w-5xl px-4 py-6"><p className="text-muted-foreground">Loading store…</p></main>
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-6">

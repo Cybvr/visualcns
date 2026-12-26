@@ -90,14 +90,14 @@ export default function IntegrationsPage() {
               <Link2 className="size-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <h2 className="font-medium">Google account</h2>
-              <p className="mt-3 flex items-center gap-2 text-sm">
+              <h2>Google account</h2>
+              <p className="mt-3 flex items-center gap-2">
                 {googleConfigured ? <CheckCircle2 className="size-4 text-emerald-600" aria-hidden="true" /> : <span className="size-2 rounded-full bg-muted-foreground/50" aria-hidden="true" />}
                 <span className="text-muted-foreground">
                   {statusLoading ? "Checking connection…" : googleConfigured ? `Connected${googleEmail ? ` as ${googleEmail}` : ""}` : "Not connected"}
                 </span>
               </p>
-              <p className="mt-2 text-sm text-muted-foreground">
+              <p className="mt-2 text-muted-foreground">
                 Google Calendar: {statusLoading ? "Checking…" : googleCalendarConfigured ? "Connected · Meet links can be created" : googleConfigured ? "Reconnect Google to enable Meet links" : "Not connected"}
               </p>
             </div>
@@ -107,7 +107,7 @@ export default function IntegrationsPage() {
             {connecting ? "Connecting…" : googleConfigured && !googleCalendarConfigured ? "Enable Google Calendar" : googleConfigured ? "Reconnect Google" : "Connect Google"}
           </Button>
         </div>
-        {notice && <p role="status" className={`mt-4 text-sm ${notice.tone === "error" ? "text-destructive" : "text-emerald-700 dark:text-emerald-300"}`}>{notice.text}</p>}
+        {notice && <p role="status" className={`mt-4 ${notice.tone === "error" ? "text-destructive" : "text-emerald-700 dark:text-emerald-300"}`}>{notice.text}</p>}
       </section>
     </main>
   )

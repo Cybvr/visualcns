@@ -32,7 +32,7 @@ export function ThemeSettings() {
             )}
           >
             <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
-            <span className="flex-1 text-sm font-medium">{label}</span>
+            <span className="flex-1">{label}</span>
             {selected && <Check className="size-4" aria-hidden="true" />}
           </button>
         )

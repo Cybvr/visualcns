@@ -15,9 +15,9 @@ export function NextStep({ step }: { step: Step | null | undefined }) {
   if (!step) return null
   return (
     <section aria-label="Next recommended step" className="rounded-lg border border-border bg-card p-5 shadow-sm sm:p-7">
-      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">Next recommended step</p>
-      <h2 className="mt-2 text-xl font-semibold leading-snug tracking-[-0.02em] text-foreground sm:text-2xl">{step.title}</h2>
-      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.text}</p>
+      <p className="surface-caption text-primary">Next recommended step</p>
+      <h2 className="mt-2 text-foreground">{step.title}</h2>
+      <p className="mt-2 text-muted-foreground">{step.text}</p>
       {step.href ? (
         <Button asChild className="mt-5"><Link href={step.href}>{step.cta}</Link></Button>
       ) : (
@@ -33,8 +33,8 @@ export function Stats({ items, className }: { items: { label: string; value: Rea
     <dl className={cn("mt-4 grid grid-cols-3 gap-3", className)}>
       {items.map((item) => (
         <div key={item.label} className="min-w-0 rounded-lg bg-muted/50 p-4">
-          <dt className="truncate text-xs text-muted-foreground">{item.label}</dt>
-          <dd className={cn("mt-1 truncate text-xl font-semibold tabular-nums sm:text-2xl", item.tone === "bad" ? "text-destructive" : "text-foreground")}>{item.value}</dd>
+          <dt className="truncate surface-caption text-muted-foreground">{item.label}</dt>
+          <dd className={cn("mt-1 truncate tabular-nums", item.tone === "bad" ? "text-destructive" : "text-foreground")}>{item.value}</dd>
         </div>
       ))}
     </dl>
@@ -46,10 +46,10 @@ export function ListCard({ title, href, link, empty, children }: { title: string
   return (
     <section aria-label={title} className="mt-4 rounded-lg border border-border bg-card p-5 shadow-sm sm:p-6">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-base font-medium text-foreground">{title}</h3>
-        <Link href={href} className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">{link}</Link>
+        <h3 className="text-foreground">{title}</h3>
+        <Link href={href} className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">{link}</Link>
       </div>
-      {children.length ? <ul className="mt-3 divide-y divide-border">{children}</ul> : <p className="mt-2 text-sm text-muted-foreground">{empty}</p>}
+      {children.length ? <ul className="mt-3 divide-y divide-border">{children}</ul> : <p className="mt-2 text-muted-foreground">{empty}</p>}
     </section>
   )
 }

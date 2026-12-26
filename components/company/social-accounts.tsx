@@ -39,7 +39,7 @@ export function SocialApiSettings() {
 
   return (
     <form onSubmit={save} className="space-y-3">
-      <p className="text-sm text-muted-foreground">
+      <p className="text-muted-foreground">
         {status?.configured ? "Clients can connect their accounts from Plugins. Paste a new key to replace it." : "Add your SocialAPI key so clients can connect their accounts."}{" "}
         In the SocialAPI dashboard, allow the callback address <code className="break-all text-foreground">{status?.callbackUrl || "/api/social/callback"}</code>.
       </p>

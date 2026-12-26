@@ -64,9 +64,9 @@ export function ThumbnailListItem({
       </div>
       <div className="pointer-events-none relative min-w-0 flex-1">
         {/* div, not p: the dashboard-body rule forces p to inherit its font size. */}
-        <div className={cn(flat ? "surface-title" : "text-sm font-medium text-foreground", size === "sm" ? "truncate" : "line-clamp-2")}>{title}</div>
-        {subtitle !== undefined && <div className={size === "sm" ? "surface-caption mt-0.5 truncate" : "mt-1 line-clamp-2 text-sm text-muted-foreground"}>{subtitle}</div>}
-        {description !== undefined && <div className={cn("mt-1 line-clamp-1", flat ? "surface-caption" : "text-xs text-muted-foreground")}>{description}</div>}
+        <div className={cn(flat ? "surface-title" : "text-foreground", size === "sm" ? "truncate" : "line-clamp-2")}>{title}</div>
+        {subtitle !== undefined && <div className={size === "sm" ? "surface-caption mt-0.5 truncate" : "mt-1 line-clamp-2 text-muted-foreground"}>{subtitle}</div>}
+        {description !== undefined && <div className={cn("mt-1 line-clamp-1", flat ? "surface-caption" : "surface-caption text-muted-foreground")}>{description}</div>}
       </div>
       {trailing !== undefined && <div className="relative shrink-0">{trailing}</div>}
       {hasItemActions(actions) && (
@@ -110,8 +110,8 @@ export function PhoneListItem({
         ) : icon)}
       </div>}
       <div className="pointer-events-none relative min-w-0 flex-1">
-        <div className="truncate text-base leading-5.5 text-foreground">{title}</div>
-        {subtitle !== undefined && subtitle !== null && subtitle !== "" && <div className="truncate text-[13px] leading-4.5 text-muted-foreground">{subtitle}</div>}
+        <div className="truncate text-foreground">{title}</div>
+        {subtitle !== undefined && subtitle !== null && subtitle !== "" && <div className="truncate text-muted-foreground">{subtitle}</div>}
       </div>
       {hasItemActions(actions) && (
         <DropdownMenu>

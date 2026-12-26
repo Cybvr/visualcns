@@ -9,7 +9,7 @@ export default function SeoPage() {
           <span className="flex size-10 items-center justify-center rounded-full bg-muted">
             <TrendingUp className="size-5 text-muted-foreground" aria-hidden="true" />
           </span>
-          <h2 className="text-sm font-medium">Nothing to report yet</h2>
+          <h2>Nothing to report yet</h2>
         </div>
       </div>
     </main>

@@ -33,17 +33,17 @@ export function CartButton({ cartHref, servicesHref }: { cartHref: string; servi
         >
           <span className="relative">
             <ShoppingCart className="size-[18px]" aria-hidden="true" />
-            {count > 0 && <span className="absolute -top-2 -right-2 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] leading-4 font-semibold text-primary-foreground">{count}</span>}
+            {count > 0 && <span className="absolute -top-2 -right-2 grid min-w-4 place-items-center rounded-full bg-primary px-1 surface-caption text-primary-foreground">{count}</span>}
           </span>
           {/* Phones show just the icon and count; the total is in the popup. */}
-          {count > 0 && <span className="text-sm font-semibold tabular-nums max-sm:hidden">{total}</span>}
+          {count > 0 && <span className="tabular-nums max-sm:hidden">{total}</span>}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-0">
-        <div className="border-b border-border px-4 py-3 text-sm font-medium">Cart</div>
+        <div className="border-b border-border px-4 py-3">Cart</div>
         {count === 0 ? (
           <div className="px-4 py-8 text-center">
-            <p className="text-sm text-muted-foreground">Your cart is empty.</p>
+            <p className="text-muted-foreground">Your cart is empty.</p>
             <Button asChild variant="outline" size="sm" className="mt-4">
               <Link href={servicesHref} onClick={() => setOpen(false)}>See pricing</Link>
             </Button>
@@ -54,8 +54,8 @@ export function CartButton({ cartHref, servicesHref }: { cartHref: string; servi
               {items.map((item) => (
                 <li key={item.id} className="flex items-start gap-3 px-4 py-3">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{item.name}</p>
-                    <p className="text-xs text-muted-foreground">{formatPrice(item.price, currency)}</p>
+                    <p className="truncate">{item.name}</p>
+                    <p className="surface-caption text-muted-foreground">{formatPrice(item.price, currency)}</p>
                   </div>
                   <button
                     type="button"
@@ -70,9 +70,9 @@ export function CartButton({ cartHref, servicesHref }: { cartHref: string; servi
               ))}
             </ul>
             <div className="space-y-3 border-t border-border px-4 py-3">
-              <div className="flex items-center justify-between text-sm">
+              <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Total</span>
-                <span className="font-semibold">{total}</span>
+                <span>{total}</span>
               </div>
               <Button asChild className="w-full">
                 <Link href={cartHref} onClick={() => setOpen(false)}>View cart</Link>

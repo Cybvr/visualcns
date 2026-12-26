@@ -29,9 +29,9 @@ export function CompanyBanner({
           <ProjectCover project={coverProject} />
         </div>
         <div>
-          <h1 className="text-2xl font-bold text-white sm:text-3xl">{name}</h1>
+          <h1 className="text-white">{name}</h1>
           {categoryLabel && (
-            <span className="mt-3 inline-block rounded-full bg-white/10 px-4 py-1.5 text-sm font-medium text-white/90">
+            <span className="mt-3 inline-block rounded-full bg-white/10 px-4 py-1.5 text-white/90">
               {categoryLabel}
             </span>
           )}

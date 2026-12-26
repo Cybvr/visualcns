@@ -96,7 +96,7 @@ function Thumbnail({ item }: { item: ContentItem }) {
 }
 
 /** The soft rounded field used across automation settings. */
-export const softField = "h-12 w-full rounded-xl border border-border bg-muted/50 px-4 text-base shadow-none md:text-sm"
+export const softField = "h-12 w-full rounded-xl border border-border bg-muted/50 px-4 shadow-none"
 
 /**
  * What an automation works with: a type, then everything of that type or only the
@@ -116,7 +116,7 @@ export function AutomationContentPicker({ companyId, type, ids, onType, onIds }:
   const total = items?.filter((item) => !item.done).length
   const chips = (ids ?? []).map((id) => items?.find((item) => item.id === id) ?? { id, title: `This ${singular} is no longer available`, detail: "" })
   const segment = (active: boolean) => cn(
-    "h-10 flex-1 rounded-lg text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+    "h-10 flex-1 rounded-lg outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
     active ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
   )
 
@@ -168,7 +168,7 @@ export function AutomationContentPicker({ companyId, type, ids, onType, onIds }:
             type="button"
             disabled={!items}
             onClick={() => setChoosing(true)}
-            className="flex h-12 w-full items-center justify-center rounded-xl border border-dashed border-border text-sm font-medium text-foreground outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+            className="flex h-12 w-full items-center justify-center rounded-xl border border-dashed border-border text-foreground outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
           >
             Select {plural}
           </button>
@@ -211,15 +211,15 @@ function ChooseDialog({ title, label, plural, items, chosen, onClose, onDone }: 
           
         </DialogHeader>
         {items.length > 0 && <ListSearch value={query} onChange={setQuery} placeholder={`Search ${plural}`} />}
-        <ul aria-label={label} className="-mx-2 max-h-[50vh] overflow-y-auto text-sm">
+        <ul aria-label={label} className="-mx-2 max-h-[50vh] overflow-y-auto">
           {results.map((item) => (
             <li key={item.id}>
               <label className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 hover:bg-muted/50">
                 <Checkbox checked={picked.includes(item.id)} onChange={(event) => setPicked(event.currentTarget.checked ? [...picked, item.id] : picked.filter((id) => id !== item.id))} />
                 <Thumbnail item={item} />
                 <span className="min-w-0">
-                  <span className="block truncate font-medium text-foreground">{item.title}</span>
-                  {item.detail && <span className="block truncate text-xs text-muted-foreground">{item.detail}</span>}
+                  <span className="block truncate text-foreground">{item.title}</span>
+                  {item.detail && <span className="block truncate surface-caption text-muted-foreground">{item.detail}</span>}
                 </span>
               </label>
             </li>

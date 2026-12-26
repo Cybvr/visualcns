@@ -68,7 +68,7 @@ export function SettingsSaveButton({ saving, disabled, children = "Save changes"
     <button
       type="submit"
       disabled={disabled || saving}
-      className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-5 font-medium text-primary-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+      className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-5 text-primary-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
     >
       {saving && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
       {children}
@@ -88,7 +88,7 @@ export function SettingsPicture({ image, fallback, caption, buttonLabel, onPick,
 }) {
   return (
     <div className="flex flex-col items-center text-center">
-      <span className={cn("flex size-28 items-center justify-center overflow-hidden text-4xl font-semibold", square ? "rounded-3xl border border-border bg-card text-foreground" : "rounded-full bg-primary text-primary-foreground")}>
+      <span className={cn("flex size-28 items-center justify-center overflow-hidden", square ? "rounded-3xl border border-border bg-card text-foreground" : "rounded-full bg-primary text-primary-foreground")}>
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={image} alt="" referrerPolicy="no-referrer" className={square ? "size-full object-contain p-3" : "size-full object-cover"} />
@@ -100,7 +100,7 @@ export function SettingsPicture({ image, fallback, caption, buttonLabel, onPick,
           type="button"
           disabled={busy}
           onClick={onPick}
-          className="mt-3 inline-flex h-11 items-center gap-2 rounded-full bg-muted px-5 font-medium text-foreground outline-none transition-colors hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+          className="mt-3 inline-flex h-11 items-center gap-2 rounded-full bg-muted px-5 text-foreground outline-none transition-colors hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
         >
           {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
           {buttonLabel}

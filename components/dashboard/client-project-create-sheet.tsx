@@ -115,7 +115,7 @@ export function ClientProjectCreateSheet({
             />
           </div>
 
-          {error && <p className="text-sm leading-6 text-destructive" role="alert">{error}</p>}
+          {error && <p className="text-destructive" role="alert">{error}</p>}
 
           <div className="flex justify-end gap-2 border-t border-border pt-4">
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={saving}>

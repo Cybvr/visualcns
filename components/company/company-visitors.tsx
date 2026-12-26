@@ -168,7 +168,7 @@ export function CompanyVisitors({ companyId, slug }: { companyId: string; slug: 
               {link && (
                 <div className="space-y-2">
                   <div className="flex gap-2">
-                    <Input value={link} readOnly aria-label="Sign-in link" className="font-mono text-xs text-muted-foreground" onFocus={(event) => event.target.select()} />
+                    <Input value={link} readOnly aria-label="Sign-in link" className="surface-caption text-muted-foreground" onFocus={(event) => event.target.select()} />
                     <Button type="button" variant="outline" size="icon" className="size-9 shrink-0" onClick={() => { void navigator.clipboard.writeText(link); toast.success("Link copied") }} aria-label="Copy link" title="Copy link">
                       <Copy className="size-4" aria-hidden="true" />
                     </Button>
@@ -205,7 +205,7 @@ export function CompanyVisitors({ companyId, slug }: { companyId: string; slug: 
       )}
 
       {error ? (
-        <div role="alert" className="flex flex-wrap items-center gap-3 text-sm">
+        <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="text-destructive">{error}</p>
           <Button type="button" variant="outline" size="sm" onClick={() => { setError(""); setVisitors(null); setRetryCount((count) => count + 1) }}>
             Try again
@@ -213,7 +213,6 @@ export function CompanyVisitors({ companyId, slug }: { companyId: string; slug: 
         </div>
       ) : (
         <CollectionView
-          className=""
           items={rows}
           getKey={(visitor) => visitor.id}
           searchFields={(visitor) => [visitor.name, visitor.visitorCompany, visitor.hostName, visitor.reason, visitor.email, visitor.phone, visitor.agreement?.title]}
@@ -237,13 +236,13 @@ export function CompanyVisitors({ companyId, slug }: { companyId: string; slug: 
             const here = visitor.status === "on_site"
             const details = [visitor.visitorCompany, visitor.hostName && `${here ? "Visiting" : "Visited"} ${visitor.hostName}`, visitor.reason].filter(Boolean).join(" · ")
             return {
-              icon: <InitialAvatar text={visitor.name} className="size-6 text-xs" />,
+              icon: <InitialAvatar text={visitor.name} className="size-6 surface-caption" />,
               title: visitor.name,
               subtitle: visitTimes(visitor),
               preview: (
                 <div className="flex size-full flex-col items-center justify-center gap-3 p-4 text-center">
-                  <InitialAvatar text={visitor.name} className="size-16 text-2xl" />
-                  {details && <p className="line-clamp-2 text-sm text-muted-foreground">{details}</p>}
+                  <InitialAvatar text={visitor.name} className="size-16" />
+                  {details && <p className="line-clamp-2 text-muted-foreground">{details}</p>}
                 </div>
               ),
               menuLabel: here ? `Actions for ${visitor.name}` : undefined,

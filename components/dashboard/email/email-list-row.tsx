@@ -124,7 +124,7 @@ export function EmailListRow({
   const mobileLabelLine = labels && labels.length > 0 ? (
     <span className="inline-flex flex-wrap items-center gap-1 pt-0.5">
       {labels.slice(0, 3).map((label) => <EmailLabelBadge key={label.id} label={label} />)}
-      {labels.length > 3 && <span className="text-[11px] text-muted-foreground">+{labels.length - 3}</span>}
+      {labels.length > 3 && <span className="surface-caption text-muted-foreground">+{labels.length - 3}</span>}
     </span>
   ) : undefined
   const mobileRow = (
@@ -133,17 +133,17 @@ export function EmailListRow({
       avatar={checked ? (
         <CheckAvatar />
       ) : (
-        <span className={cn("flex size-12 items-center justify-center rounded-full text-lg font-semibold", avatarTone)}>{avatarInitials.slice(0, 1)}</span>
+        <span className={cn("flex size-12 items-center justify-center rounded-full", avatarTone)}>{avatarInitials.slice(0, 1)}</span>
       )}
       onAvatarClick={canSelect ? () => onCheckedChange?.(!checked) : undefined}
       avatarPressed={canSelect ? checked : undefined}
       avatarLabel={`${checked ? "Deselect" : "Select"} ${subject || title}`}
       title={title}
-      titleClassName={unread ? "font-bold" : "font-normal"}
+      titleClassName={unread ? "" : ""}
       meta={date ? <time dateTime={date}>{shortListDate(date)}</time> : undefined}
-      metaClassName={unread ? "font-semibold text-primary" : undefined}
+      metaClassName={unread ? "text-primary" : undefined}
       lines={[subject || "(No subject)", preview, mobileLabelLine]}
-      lineClassNames={[unread ? "font-semibold text-foreground" : "text-foreground/90"]}
+      lineClassNames={[unread ? "text-foreground" : "text-foreground/90"]}
       active={selected || checked}
       onClick={() => selectionMode && onCheckedChange ? onCheckedChange(!checked) : onOpen()}
       ariaLabel={unread ? `Unread. ${ariaLabel}` : ariaLabel}
@@ -165,22 +165,22 @@ export function EmailListRow({
           className="relative z-10 size-4 shrink-0 accent-primary"
         />
       )}
-      <span className={cn("pointer-events-none relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold", avatarTone)} aria-hidden="true">{avatarInitials.slice(0, 1)}</span>
+      <span className={cn("pointer-events-none relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full", avatarTone)} aria-hidden="true">{avatarInitials.slice(0, 1)}</span>
       <div className="pointer-events-none relative z-10 flex min-w-0 flex-1 items-baseline gap-3">
-        <p className={cn("w-40 shrink-0 truncate text-sm text-foreground", unread && "font-semibold")}>{title}</p>
+        <p className={cn("w-40 shrink-0 truncate text-foreground", unread && "")}>{title}</p>
         <div className="flex min-w-0 flex-1 items-center gap-1.5">
           {labels && labels.length > 0 && (
             <span className="flex shrink-0 items-center gap-1">
               {labels.slice(0, 2).map((label) => <EmailLabelBadge key={label.id} label={label} />)}
-              {labels.length > 2 && <span className="text-[11px] text-muted-foreground">+{labels.length - 2}</span>}
+              {labels.length > 2 && <span className="surface-caption text-muted-foreground">+{labels.length - 2}</span>}
             </span>
           )}
-          <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground"><span className={cn("text-foreground", unread && "font-semibold")}>{subject || "(No subject)"}</span>{preview && <><span> — </span>{preview}</>}</p>
+          <p className="min-w-0 flex-1 truncate text-muted-foreground"><span className={cn("text-foreground", unread && "")}>{subject || "(No subject)"}</span>{preview && <><span> — </span>{preview}</>}</p>
         </div>
       </div>
       {/* The date gives way to a delete button while the row is hovered or focused. */}
       <div className="relative z-10 flex w-16 shrink-0 items-center justify-end">
-        <time dateTime={date ?? undefined} className={cn("text-right text-xs font-semibold tabular-nums", unread ? "text-foreground" : "text-muted-foreground", onDelete && "group-focus-within:hidden group-hover:hidden")}>{date ? shortListDate(date) : formattedDate || "No date"}</time>
+        <time dateTime={date ?? undefined} className={cn("text-right surface-caption tabular-nums", unread ? "text-foreground" : "text-muted-foreground", onDelete && "group-focus-within:hidden group-hover:hidden")}>{date ? shortListDate(date) : formattedDate || "No date"}</time>
         {onDelete && (
           <button
             type="button"

@@ -17,8 +17,8 @@ function SentimentChart({ chart }: { chart: NonNullable<SentimentView["chart"]> 
   return (
     <figure className={BOX}>
       <figcaption className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <span className="text-sm font-semibold">{chart.title}</span>
-        <span className="text-sm tabular-nums text-muted-foreground">{chart.note}</span>
+        <span>{chart.title}</span>
+        <span className="tabular-nums text-muted-foreground">{chart.note}</span>
       </figcaption>
       <div className="mt-2 h-36">
         <ResponsiveContainer width="100%" height="100%">
@@ -39,7 +39,7 @@ function SentimentChart({ chart }: { chart: NonNullable<SentimentView["chart"]> 
 const TONES: Record<Mood, string> = { positive: "bg-primary/10 text-primary", mixed: "bg-muted text-foreground", negative: "bg-destructive/10 text-destructive" }
 
 export function MoodLabel({ view }: { view: SentimentView }) {
-  return <span className={cn("shrink-0 rounded-md px-2.5 py-1 text-sm font-medium", TONES[view.tone])}>{view.mood}</span>
+  return <span className={cn("shrink-0 rounded-md px-2.5 py-1", TONES[view.tone])}>{view.mood}</span>
 }
 
 const ICONS: Record<RecommendationKind, typeof Globe> = { website: Globe, ads: Megaphone, social: Share2, email: Mail, reviews: Star }
@@ -48,8 +48,8 @@ const ICONS: Record<RecommendationKind, typeof Globe> = { website: Globe, ads: M
 function Recommendations({ items, onPick }: { items: Recommendation[]; onPick?: (item: Recommendation) => void }) {
   return (
     <section className={cn(BOX, "pb-1")}>
-      <h3 className="text-base font-semibold">Recommendations</h3>
-      <ul className="mt-2 text-sm">
+      <h3>Recommendations</h3>
+      <ul className="mt-2">
         {items.map((item) => {
           const Icon = ICONS[item.kind]
           const line = <>
@@ -76,8 +76,8 @@ export function SentimentVisual({ view, onPick }: { view: SentimentView; onPick?
     <TooltipProvider>
       <div className="space-y-4">
         {(view.summary.length > 0 || view.basis) && <div className="space-y-2">
-          {view.summary.map((paragraph) => <p key={paragraph} className="text-base! leading-relaxed">{paragraph}</p>)}
-          {view.basis && <p className="text-sm text-muted-foreground">{view.basis}</p>}
+          {view.summary.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+          {view.basis && <p className="text-muted-foreground">{view.basis}</p>}
         </div>}
         {view.bar.length > 0 && (
           <div className="space-y-2">
@@ -92,11 +92,11 @@ export function SentimentVisual({ view, onPick }: { view: SentimentView; onPick?
                 ) : segment
               })}
             </div>
-            <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            <ul className="flex flex-wrap gap-x-4 gap-y-1">
               {view.bar.map((part) => (
                 <li key={part.sentiment} className="flex items-center gap-1.5">
                   <span aria-hidden="true" className="size-2.5 rounded-[3px]" style={{ background: SENTIMENT_COLORS[part.sentiment] }} />
-                  <span className="font-semibold tabular-nums">{part.value}</span>{part.label}
+                  <span className="tabular-nums">{part.value}</span>{part.label}
                 </li>
               ))}
             </ul>
@@ -109,13 +109,13 @@ export function SentimentVisual({ view, onPick }: { view: SentimentView; onPick?
               const most = Math.max(1, ...box.rows.map((row) => row.size))
               return (
                 <section key={box.title} className={BOX}>
-                  <h3 className="text-sm font-semibold">{box.title}</h3>
-                    <ul className="mt-2 space-y-2 text-sm">
+                  <h3>{box.title}</h3>
+                    <ul className="mt-2 space-y-2">
                       {box.rows.map((row) => (
                         <li key={row.label} className="grid grid-cols-[minmax(0,1fr)_5rem_3.5rem] items-center gap-3">
                           <span className="truncate" title={row.label}>{row.label}</span>
                           <span aria-hidden="true" className="h-2 rounded-full bg-muted"><span className="block h-full min-w-1 rounded-full" style={{ width: `${(row.size / most) * 100}%`, background: SENTIMENT_COLORS[box.sentiment] }} /></span>
-                          <span className="text-right font-semibold tabular-nums">{row.value}</span>
+                          <span className="text-right tabular-nums">{row.value}</span>
                         </li>
                       ))}
                     </ul>

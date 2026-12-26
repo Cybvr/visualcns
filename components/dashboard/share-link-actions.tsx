@@ -32,7 +32,7 @@ export function ShareLinkActions({ url, label = "Public link", shareText = "View
           readOnly
           value={url}
           aria-label={label}
-          className="font-mono text-xs"
+          className="surface-caption"
           onClick={(event) => event.currentTarget.select()}
         />
         <Button
@@ -58,7 +58,7 @@ export function ShareLinkActions({ url, label = "Public link", shareText = "View
             rel="noreferrer"
             aria-label={`Share on ${socialLabel}`}
             className={cn(
-              "inline-flex h-10 items-center justify-center gap-2 rounded-md border border-input bg-background text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "inline-flex h-10 items-center justify-center gap-2 rounded-md border border-input bg-background text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               compact ? "px-2" : "px-3",
             )}
           >

@@ -52,8 +52,8 @@ export function DangerZone({
   return (
     <div className={compact ? "flex justify-start" : "flex flex-col items-start justify-between gap-4 rounded-[14px] border border-destructive/30 bg-destructive/5 p-5 sm:flex-row sm:items-center sm:p-6"}>
       {!compact && <div>
-        <h2 className="text-sm font-medium text-destructive">Danger zone</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Delete this {label}. This cannot be undone.</p>
+        <h2 className="text-destructive">Danger zone</h2>
+        <p className="mt-1 text-muted-foreground">Delete this {label}. This cannot be undone.</p>
       </div>}
       <Button
         type="button"

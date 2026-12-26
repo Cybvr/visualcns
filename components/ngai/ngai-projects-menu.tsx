@@ -28,7 +28,7 @@ export function GaiaProjectsMenu({ className }: { className?: string }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
         {!authReady ? (
-          <DropdownMenuLabel className="font-normal text-muted-foreground">Loading…</DropdownMenuLabel>
+          <DropdownMenuLabel className="text-muted-foreground">Loading…</DropdownMenuLabel>
         ) : !user ? (
           <DropdownMenuItem asChild>
             <a href="/login?next=/ngai">Sign in to see your projects</a>
@@ -37,11 +37,11 @@ export function GaiaProjectsMenu({ className }: { className?: string }) {
           <>
             <DropdownMenuLabel>Recent projects</DropdownMenuLabel>
             {failed ? (
-              <DropdownMenuLabel className="font-normal text-muted-foreground">Couldn&apos;t load projects</DropdownMenuLabel>
+              <DropdownMenuLabel className="text-muted-foreground">Couldn&apos;t load projects</DropdownMenuLabel>
             ) : chats === null ? (
-              <DropdownMenuLabel className="font-normal text-muted-foreground">Loading…</DropdownMenuLabel>
+              <DropdownMenuLabel className="text-muted-foreground">Loading…</DropdownMenuLabel>
             ) : chats.length === 0 ? (
-              <DropdownMenuLabel className="font-normal text-muted-foreground">No projects yet</DropdownMenuLabel>
+              <DropdownMenuLabel className="text-muted-foreground">No projects yet</DropdownMenuLabel>
             ) : (
               chats.map((chat) => (
                 <DropdownMenuItem key={chat.id} onSelect={() => openBuilder(`/chat/${encodeURIComponent(chat.id)}`)} className="truncate">

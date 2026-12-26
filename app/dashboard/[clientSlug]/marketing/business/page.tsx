@@ -54,8 +54,8 @@ export default function BusinessPage() {
         <SupportScene className="size-full" />
       </span>
       <span className="flex min-w-0 flex-col">
-        <span className="text-base font-medium leading-snug text-foreground">{SUPPORT.title}</span>
-        <span className="mt-1 text-sm font-semibold text-muted-foreground">From {formatPrice(SUPPORT.from, currency)}</span>
+        <span className="text-foreground">{SUPPORT.title}</span>
+        <span className="mt-1 text-muted-foreground">From {formatPrice(SUPPORT.from, currency)}</span>
       </span>
     </Link>
   )
@@ -68,8 +68,8 @@ export default function BusinessPage() {
             <TrendingUp className="size-5" />
           </span>
           <div className="min-w-0 flex-1 basis-56">
-            <p className="text-base font-semibold leading-snug text-foreground">{FEATURED.title}</p>
-            <p className="text-sm leading-relaxed text-muted-foreground">{FEATURED.text} From {formatPrice(GROWTH_FROM_PRICE, currency)}.</p>
+            <p className="text-foreground">{FEATURED.title}</p>
+            <p className="text-muted-foreground">{FEATURED.text} From {formatPrice(GROWTH_FROM_PRICE, currency)}.</p>
           </div>
           <Button asChild size="lg" className="shrink-0">
             <Link href={`${companyPath}/pricing/${FEATURED.tab}`}>Get started</Link>

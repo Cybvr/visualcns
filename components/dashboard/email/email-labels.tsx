@@ -52,7 +52,7 @@ export function EmailLabelBadge({
     <span
       style={colorStyle}
       className={cn(
-        "inline-flex max-w-full items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium leading-tight",
+        "inline-flex max-w-full items-center gap-1 rounded-md px-1.5 py-0.5 surface-caption",
         !hasColor && "border border-border bg-muted text-foreground/80",
         className,
       )}
@@ -179,12 +179,12 @@ export function EmailLabelPicker({
       </PopoverTrigger>
       <PopoverContent align={align} className="w-64 p-2">
         <div className="mb-1.5 flex items-center justify-between px-1">
-          <span className="text-xs font-semibold text-foreground">Label as</span>
+          <span className="surface-caption text-foreground">Label as</span>
           {onManageLabels && (
             <button
               type="button"
               onClick={() => { setOpen(false); onManageLabels() }}
-              className="text-xs text-muted-foreground hover:text-foreground"
+              className="surface-caption text-muted-foreground hover:text-foreground"
             >
               Manage
             </button>
@@ -195,14 +195,14 @@ export function EmailLabelPicker({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Filter labels..."
-            className="mb-1.5 h-8 text-xs"
+            className="mb-1.5 h-8 surface-caption"
             aria-label="Filter labels"
           />
         )}
-        {error && <p role="alert" className="mb-1.5 px-1 text-xs text-destructive">{error}</p>}
+        {error && <p role="alert" className="mb-1.5 px-1 surface-caption text-destructive">{error}</p>}
         <div className="max-h-52 space-y-0.5 overflow-y-auto">
           {filteredLabels.length === 0 ? (
-            <p className="px-2 py-3 text-center text-xs text-muted-foreground">
+            <p className="px-2 py-3 text-center surface-caption text-muted-foreground">
               {labels.length === 0 ? "No labels yet." : "No matching labels."}
             </p>
           ) : (
@@ -215,7 +215,7 @@ export function EmailLabelPicker({
                   type="button"
                   disabled={Boolean(busyId)}
                   onClick={() => void handleToggle(label.id)}
-                  className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent hover:text-accent-foreground disabled:opacity-50"
+                  className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left transition-colors hover:bg-accent hover:text-accent-foreground disabled:opacity-50"
                 >
                   <span
                     className={cn(
@@ -233,7 +233,7 @@ export function EmailLabelPicker({
                     aria-hidden="true"
                   />
                   <span className="min-w-0 flex-1 truncate">{label.name}</span>
-                  {isBusy && <span className="text-[11px] text-muted-foreground">...</span>}
+                  {isBusy && <span className="surface-caption text-muted-foreground">...</span>}
                 </button>
               )
             })
@@ -244,7 +244,7 @@ export function EmailLabelPicker({
             value={newName}
             onChange={(event) => setNewName(event.target.value)}
             placeholder="New label..."
-            className="h-8 text-xs"
+            className="h-8 surface-caption"
             maxLength={100}
             aria-label="New label name"
           />
@@ -273,7 +273,7 @@ function ColorSwatchPicker({
         aria-checked={!selectedBg}
         role="radio"
         className={cn(
-          "flex size-6 items-center justify-center rounded-full border border-border bg-muted text-[10px] text-muted-foreground",
+          "flex size-6 items-center justify-center rounded-full border border-border bg-muted surface-caption text-muted-foreground",
           !selectedBg && "ring-2 ring-primary ring-offset-1",
         )}
         title="Default"
@@ -410,11 +410,11 @@ export function EmailLabelsDialog({
             <ColorSwatchPicker selectedBg={color?.backgroundColor} onSelect={setColor} />
           </form>
 
-          {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+          {error && <p role="alert" className="surface-caption text-destructive">{error}</p>}
 
           <div className="max-h-64 space-y-1.5 overflow-y-auto pr-1">
             {labels.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">No custom Gmail labels yet.</p>
+              <p className="py-6 text-center text-muted-foreground">No custom Gmail labels yet.</p>
             ) : (
               labels.map((label) => (
                 <div key={label.id} className="rounded-md border border-border px-3 py-2">

@@ -11,7 +11,7 @@ function displayUrl(url: string): string {
 
 function Pill({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex items-center rounded-md border bg-secondary/50 px-3 py-1.5 text-sm font-medium">
+    <span className="inline-flex items-center rounded-md border bg-secondary/50 px-3 py-1.5">
       {children}
     </span>
   )
@@ -20,7 +20,7 @@ function Pill({ children }: { children: ReactNode }) {
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="text-muted-foreground">{label}</p>
       {children}
     </div>
   )
@@ -40,13 +40,13 @@ export function CaseStudyOverview({ project }: { project: Project }) {
     <div className="space-y-6">
       <div className="space-y-4">
         <Field label="Status">
-          <span className={`inline-flex rounded-full px-3 py-1 text-sm font-medium ${status.className}`}>{status.label}</span>
+          <span className={`inline-flex rounded-full px-3 py-1 ${status.className}`}>{status.label}</span>
         </Field>
         <Field label="Excerpt">
-          <p className="text-lg leading-relaxed sm:text-xl">{project.excerpt || "—"}</p>
+          <p>{project.excerpt || "—"}</p>
         </Field>
         <Field label="Description">
-          <p className="text-lg leading-relaxed sm:text-xl">{project.description || "—"}</p>
+          <p>{project.description || "—"}</p>
         </Field>
       </div>
 
@@ -61,7 +61,7 @@ export function CaseStudyOverview({ project }: { project: Project }) {
               ))}
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">No category added</p>
+            <p className="text-muted-foreground">No category added</p>
           )}
         </Field>
         <Field label="Live site">
@@ -70,13 +70,13 @@ export function CaseStudyOverview({ project }: { project: Project }) {
               href={project.projectUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-sm text-blue-600 hover:underline"
+              className="inline-flex items-center gap-1 text-blue-600 hover:underline"
             >
               {displayUrl(project.projectUrl)}
               <ExternalLink className="size-3.5" aria-hidden="true" />
             </a>
           ) : (
-            <p className="text-sm text-muted-foreground">No live site</p>
+            <p className="text-muted-foreground">No live site</p>
           )}
         </Field>
       </div>
@@ -90,7 +90,7 @@ export function CaseStudyOverview({ project }: { project: Project }) {
               ))}
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">No technologies added</p>
+            <p className="text-muted-foreground">No technologies added</p>
           )}
         </Field>
         <Field label="Tags">
@@ -101,7 +101,7 @@ export function CaseStudyOverview({ project }: { project: Project }) {
               ))}
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">No tags added</p>
+            <p className="text-muted-foreground">No tags added</p>
           )}
         </Field>
       </div>

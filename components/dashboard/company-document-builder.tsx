@@ -267,7 +267,7 @@ export function CompanyDocumentBuilder({ document: record }: { document: Company
             />
           }
         />
-        {error && <p className="bg-card px-4 pb-4 text-sm text-destructive">{error}</p>}
+        {error && <p className="bg-card px-4 pb-4 text-destructive">{error}</p>}
       </div>
 
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
@@ -290,7 +290,7 @@ export function CompanyDocumentBuilder({ document: record }: { document: Company
             <DialogDescription className="sr-only">Make this document available through its public link.</DialogDescription>
           </DialogHeader>
           <div className="flex items-center justify-between gap-4 py-2">
-            <Label htmlFor="share-toggle" className="text-sm font-medium">Public sharing</Label>
+            <Label htmlFor="share-toggle">Public sharing</Label>
             <Switch id="share-toggle" checked={shareEnabled} onCheckedChange={setShareEnabled} />
           </div>
           {shareEnabled && <ShareLinkActions url={siteUrl(`/share/documents/${record.id}`)} label="Public document link" shareText={`View ${record.title}`} />}

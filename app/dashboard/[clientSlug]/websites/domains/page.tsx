@@ -28,7 +28,7 @@ type DomainItem =
 function StatusBadge({ status, label }: { status: ConnectedDomain["status"]; label?: string }) {
   return (
     <span className={cn(
-      "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium",
+      "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 surface-caption",
       status === "connected" ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-amber-500/15 text-amber-600 dark:text-amber-400",
     )}>
       <span className={cn("size-1.5 rounded-full", status === "connected" ? "bg-emerald-500" : "bg-amber-500")} aria-hidden="true" />
@@ -84,7 +84,7 @@ export default function DomainsPage() {
     if (openName === domain.name) setOpenName(null)
   }
 
-  if (!user) return <p className="mt-9 text-center text-sm text-muted-foreground">Sign in to manage your domains.</p>
+  if (!user) return <p className="mt-9 text-center text-muted-foreground">Sign in to manage your domains.</p>
 
   return (
     <div className="mt-5">
@@ -137,7 +137,7 @@ export default function DomainsPage() {
           placeholder: <Link2 className="size-8 text-muted-foreground/60" aria-hidden="true" />,
           preview: (
             <div className="flex size-full flex-col items-center justify-center gap-2 bg-muted/50 p-3 text-center">
-              <span className="max-w-full truncate text-sm font-medium text-foreground">{item.name}</span>
+              <span className="max-w-full truncate text-foreground">{item.name}</span>
               <StatusBadge status={item.domain.status} />
             </div>
           ),
@@ -224,7 +224,7 @@ function AddDomainDialog({ open, onOpenChange, onAdd }: { open: boolean; onOpenC
               autoCorrect="off"
               spellCheck={false}
             />
-            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+            {error && <p role="alert" className="text-destructive">{error}</p>}
           </div>
           <DialogFooter className="mt-6">
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
@@ -295,7 +295,7 @@ function DomainDialog({ domain, sites, onOpenChange, onCheck, onSite }: {
             </DialogHeader>
 
             <div className="mt-4 space-y-2">
-              <div className="text-sm font-medium text-foreground">Website</div>
+              <div className="text-foreground">Website</div>
               <Select value={domain.siteSlug ?? NO_SITE} onValueChange={(value) => void chooseSite(value)}>
                 <SelectTrigger className="w-full" aria-label="Website">
                   <SelectValue placeholder="Choose a website" />
@@ -313,23 +313,23 @@ function DomainDialog({ domain, sites, onOpenChange, onCheck, onSite }: {
             </div>
 
             <div className="mt-6 space-y-2">
-              <div className="text-sm font-medium text-foreground">DNS records</div>
-              <p className="text-sm text-muted-foreground">Add these at your domain provider.</p>
+              <div className="text-foreground">DNS records</div>
+              <p className="text-muted-foreground">Add these at your domain provider.</p>
               <div className="overflow-hidden rounded-xl border border-border">
-                <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,2fr)] gap-3 bg-muted/50 px-3 py-2 text-xs font-medium text-muted-foreground">
+                <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,2fr)] gap-3 bg-muted/50 px-3 py-2 surface-caption text-muted-foreground">
                   <span>Type</span>
                   <span>Name</span>
                   <span>Value</span>
                 </div>
                 {records.map((record) => (
-                  <div key={`${record.type}-${record.host}`} className="grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,2fr)] items-center gap-3 border-t border-border px-3 py-1.5 text-sm">
-                    <span className="font-medium text-foreground">{record.type}</span>
+                  <div key={`${record.type}-${record.host}`} className="grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,2fr)] items-center gap-3 border-t border-border px-3 py-1.5">
+                    <span className="text-foreground">{record.type}</span>
                     <span className="flex min-w-0 items-center gap-1">
-                      <span className="truncate font-mono text-foreground">{record.host}</span>
+                      <span className="truncate text-foreground">{record.host}</span>
                       <CopyButton value={record.host} />
                     </span>
                     <span className="flex min-w-0 items-center gap-1">
-                      <span className="truncate font-mono text-foreground">{record.value}</span>
+                      <span className="truncate text-foreground">{record.value}</span>
                       <CopyButton value={record.value} />
                     </span>
                   </div>

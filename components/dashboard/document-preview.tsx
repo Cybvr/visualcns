@@ -69,7 +69,7 @@ function Sheet({ children, tone }: { children: ReactNode; tone?: PreviewTone }) 
   return (
     <div aria-hidden="true" className={cn("absolute inset-0 overflow-hidden", tone ? TONES[tone] : "bg-muted")}>
       <div className="absolute inset-x-[10%] top-[8%] bottom-0 overflow-hidden rounded-t-[3px] bg-white shadow-sm ring-1 ring-black/5">
-        <div className="w-[250%] origin-top-left scale-[0.4] p-6 text-[13px] leading-snug text-neutral-800">
+        <div className="w-[250%] origin-top-left scale-[0.4] p-6 text-neutral-800">
           {children}
         </div>
       </div>
@@ -80,9 +80,9 @@ function Sheet({ children, tone }: { children: ReactNode; tone?: PreviewTone }) 
 function BlockLine({ block }: { block: Block }) {
   switch (block.kind) {
     case "h1":
-      return <div className="mb-2 line-clamp-2 text-[22px] font-bold leading-tight text-neutral-900">{block.text}</div>
+      return <div className="mb-2 line-clamp-2 text-neutral-900">{block.text}</div>
     case "h2":
-      return <div className="mb-1.5 mt-2 line-clamp-1 text-[16px] font-semibold text-neutral-900">{block.text}</div>
+      return <div className="mb-1.5 mt-2 line-clamp-1 text-neutral-900">{block.text}</div>
     case "li":
       return <div className="mb-1 flex gap-2 pl-2"><span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-neutral-500" /><span className="line-clamp-2">{block.text}</span></div>
     case "todo":
@@ -113,7 +113,7 @@ export function DocumentPagePreview({ title, html, tone }: { title?: string; htm
   const showTitle = title?.trim() && !(blocks[0]?.kind === "h1" && blocks[0].text === title.trim())
   return (
     <Sheet tone={tone}>
-      {showTitle && <div className="mb-3 line-clamp-2 text-[22px] font-bold leading-tight text-neutral-900">{title}</div>}
+      {showTitle && <div className="mb-3 line-clamp-2 text-neutral-900">{title}</div>}
       {blocks.map((block, index) => <BlockLine key={index} block={block} />)}
     </Sheet>
   )
@@ -147,13 +147,13 @@ export function BillingPagePreview({
   return (
     <Sheet tone={tone}>
       <div className="mb-4 flex items-start justify-between gap-4">
-        <div className="text-[22px] font-bold uppercase tracking-wide text-neutral-900">{heading}</div>
+        <div className="text-neutral-900">{heading}</div>
         {number && <div className="pt-1.5 text-neutral-500 tabular-nums">{number}</div>}
       </div>
       {client && (
         <div className="mb-4">
-          <div className="text-[11px] uppercase tracking-wide text-neutral-400">Bill to</div>
-          <div className="line-clamp-1 font-medium">{client}</div>
+          <div className="surface-caption text-neutral-400">Bill to</div>
+          <div className="line-clamp-1">{client}</div>
         </div>
       )}
       <div className="border-t border-neutral-200">
@@ -165,7 +165,7 @@ export function BillingPagePreview({
         ))}
         {lines.length === 0 && <div className="py-1.5 text-neutral-400">No line items yet</div>}
       </div>
-      <div className="mt-3 flex justify-between gap-4 text-[16px] font-semibold text-neutral-900">
+      <div className="mt-3 flex justify-between gap-4 text-neutral-900">
         <span>Total</span>
         <span className="tabular-nums">{formatMoney(total, currency)}</span>
       </div>

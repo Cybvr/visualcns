@@ -8,8 +8,8 @@ export function GaiaWelcomeHeading({ detail }: { detail: string }) {
   const date = new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day: "numeric" }).format(today)
 
   return <>
-    <p className="text-sm text-muted-foreground">{date}</p>
-    <h1 className="mt-1 text-base font-medium leading-snug">
+    <p className="text-muted-foreground">{date}</p>
+    <h1 className="mt-1">
       {greeting}{firstName ? `, ${firstName}` : ""}. {detail}
     </h1>
   </>

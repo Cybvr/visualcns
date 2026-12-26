@@ -61,8 +61,8 @@ export default function ContractDetailPage() {
   if (failed || !contract) {
     return (
       <main className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6">
-        <Link href="/admin/contracts" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Back to contracts</Link>
-        <p className="mt-12 text-sm text-muted-foreground">This contract couldn’t be found or you don’t have access to it.</p>
+        <Link href="/admin/contracts" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Back to contracts</Link>
+        <p className="mt-12 text-muted-foreground">This contract couldn’t be found or you don’t have access to it.</p>
       </main>
     )
   }
@@ -70,7 +70,7 @@ export default function ContractDetailPage() {
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link href="/admin/contracts" className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"><ArrowLeft className="size-4" />Back to contracts</Link>
+        <Link href="/admin/contracts" className="inline-flex items-center gap-2 text-muted-foreground transition-colors hover:text-foreground"><ArrowLeft className="size-4" />Back to contracts</Link>
         <div className="flex items-center gap-2">
           {isAdmin && !isImpersonating && companyRef && <ContextualEmailButton label="Send contract" context={contractEmailContext(contract, companyRef)} />}
           <DocumentActions url={contract.url} />

@@ -51,7 +51,7 @@ export default function EditInvoicePage() {
   return (
     <main className="mx-auto w-full max-w-5xl sm:px-6 sm:py-9">
       {missing ? (
-        <p className="text-sm text-destructive">That invoice no longer exists.</p>
+        <p className="text-destructive">That invoice no longer exists.</p>
       ) : (
         <InvoiceBuilder invoice={invoice} />
       )}

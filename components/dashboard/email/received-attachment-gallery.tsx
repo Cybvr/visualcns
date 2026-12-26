@@ -127,7 +127,7 @@ export function ReceivedAttachmentGallery({ message, onDownload, downloadingAtta
   return (
     <section className="bg-white px-5 pb-6 pt-1 text-neutral-900" aria-label="Email attachments">
       <div className="mb-3 flex items-center gap-2">
-        <h3 className="text-sm font-semibold">{files.length} {files.length === 1 ? "attachment" : "attachments"}</h3>
+        <h3>{files.length} {files.length === 1 ? "attachment" : "attachments"}</h3>
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
         {files.map((file, index) => {
@@ -144,10 +144,10 @@ export function ReceivedAttachmentGallery({ message, onDownload, downloadingAtta
                 <div className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-neutral-50">
                   {thumbnail ? <img src={thumbnail} alt="" className="size-full object-cover" /> : isImage(file) ? <ImageIcon className="size-8 text-neutral-500" aria-hidden="true" /> : isPdf(file) ? <FileText className="size-8 text-neutral-500" aria-hidden="true" /> : <File className="size-8 text-neutral-500" aria-hidden="true" />}
                 </div>
-                <p className="truncate px-3 pt-2 text-xs font-medium" title={file.filename}>{file.filename}</p>
+                <p className="truncate px-3 pt-2 surface-caption" title={file.filename}>{file.filename}</p>
               </button>
               <div className="flex min-h-9 items-center justify-between gap-1 px-2 pb-1 pl-3">
-                <span className="truncate text-[11px] text-neutral-600">{fileSize(file.size) || (isImage(file) ? "Image" : isPdf(file) ? "PDF" : "File")}</span>
+                <span className="truncate surface-caption text-neutral-600">{fileSize(file.size) || (isImage(file) ? "Image" : isPdf(file) ? "PDF" : "File")}</span>
                 <div className="flex shrink-0 items-center">
                   {canPreview && <Button type="button" variant="ghost" size="icon" className="size-8 text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900" onClick={() => setPreviewFile(file)} aria-label={`Preview ${file.filename}`} title="Preview"><Eye className="size-4" aria-hidden="true" /></Button>}
                   <Button type="button" variant="ghost" size="icon" className="size-8 text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900" onClick={() => onDownload(message, file)} disabled={downloadingAttachmentId === file.id} aria-label={`Download ${file.filename}`} title="Download"><Download className="size-4" aria-hidden="true" /></Button>
@@ -160,12 +160,12 @@ export function ReceivedAttachmentGallery({ message, onDownload, downloadingAtta
       <Dialog open={Boolean(previewFile)} onOpenChange={(open) => { if (!open) setPreviewFile(null) }}>
         <DialogContent className="grid h-[90svh] w-[min(94vw,72rem)] max-w-none grid-rows-[auto_minmax(0,1fr)] gap-3 p-4 sm:p-5">
           <DialogHeader className="min-w-0 pr-8">
-            <DialogTitle className="truncate text-base" title={previewFile?.filename}>{previewFile?.filename}</DialogTitle>
+            <DialogTitle className="truncate" title={previewFile?.filename}>{previewFile?.filename}</DialogTitle>
             <DialogDescription>{previewFile ? `${isPdf(previewFile) ? "PDF" : "Image"}${fileSize(previewFile.size) ? ` · ${fileSize(previewFile.size)}` : ""}` : "Attachment preview"}</DialogDescription>
           </DialogHeader>
           <div className="flex min-h-0 flex-col gap-3">
             <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-md bg-muted/50">
-              {previewError ? <p className="px-6 text-center text-sm text-muted-foreground">{previewError}</p> : previewUrl && previewFile ? isPdf(previewFile) ? <iframe src={previewUrl} title={`Preview ${previewFile.filename}`} className="size-full border-0" /> : <img src={previewUrl} alt={previewFile.filename} className="max-h-full max-w-full object-contain" /> : <p className="text-sm text-muted-foreground">{thumbnailsLoading || previewFile && isPdf(previewFile) ? "Loading preview…" : "Preview unavailable. You can still download the file."}</p>}
+              {previewError ? <p className="px-6 text-center text-muted-foreground">{previewError}</p> : previewUrl && previewFile ? isPdf(previewFile) ? <iframe src={previewUrl} title={`Preview ${previewFile.filename}`} className="size-full border-0" /> : <img src={previewUrl} alt={previewFile.filename} className="max-h-full max-w-full object-contain" /> : <p className="text-muted-foreground">{thumbnailsLoading || previewFile && isPdf(previewFile) ? "Loading preview…" : "Preview unavailable. You can still download the file."}</p>}
             </div>
             {previewFile && <Button type="button" variant="outline" className="self-end" onClick={() => onDownload(message, previewFile)} disabled={downloadingAttachmentId === previewFile.id}><Download className="size-4" aria-hidden="true" /> Download</Button>}
           </div>

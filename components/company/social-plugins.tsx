@@ -148,7 +148,7 @@ export function SocialPlugins() {
             status={account ? { label: active ? "On" : "Needs reconnecting", ok: active } : undefined}
             busy={busy}
             action={!info?.configured
-              ? <span className="text-sm text-muted-foreground">Not available yet</span>
+              ? <span className="text-muted-foreground">Not available yet</span>
               : !active && <ConnectButton busy={busy} onClick={() => void connect(platform)}>{account ? "Reconnect" : "Connect"}</ConnectButton>}
             menu={account && <>
               <DropdownMenuItem asChild><Link href={sectionHref(google ? "business" : "social")}>{google ? "View listing" : "View posts"}</Link></DropdownMenuItem>
@@ -198,7 +198,7 @@ function ChooseLocation({ companyId, connection, onDone }: { companyId: string; 
 
   return (
     <div className="flex max-w-md flex-col gap-3">
-      <p className="text-sm text-muted-foreground">{error || "Your Google account manages more than one business. Pick the one for this company."}</p>
+      <p className="text-muted-foreground">{error || "Your Google account manages more than one business. Pick the one for this company."}</p>
       <div className="flex flex-col gap-2">
         {!choices && !error && <Loader2 className="size-5 animate-spin text-muted-foreground" />}
         {choices?.map((choice) => (
@@ -206,7 +206,7 @@ function ChooseLocation({ companyId, connection, onDone }: { companyId: string; 
             {picking === choice.id && <Loader2 className="animate-spin" />}
             <span className="flex min-w-0 flex-col items-start">
               <span className="truncate">{choice.name}</span>
-              {choice.description && <span className="truncate text-xs text-muted-foreground">{choice.description}</span>}
+              {choice.description && <span className="truncate surface-caption text-muted-foreground">{choice.description}</span>}
             </span>
           </Button>
         ))}

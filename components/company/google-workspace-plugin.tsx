@@ -81,7 +81,7 @@ export function GoogleWorkspacePlugin({ service }: { service: GoogleWorkspaceSer
         </Button>
       ) : status.configured
         ? <ConnectButton busy={connecting} onClick={() => void connect()} />
-        : <span className="text-sm text-muted-foreground">Setup pending</span>}
+        : <span className="text-muted-foreground">Setup pending</span>}
       menu={status.connected && <>
         <DropdownMenuItem disabled={!status.configured} onSelect={() => void connect()}>Switch account</DropdownMenuItem>
         <DropdownMenuItem variant="destructive" onSelect={() => setConfirming(true)}>Disconnect</DropdownMenuItem>

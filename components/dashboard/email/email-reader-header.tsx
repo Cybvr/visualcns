@@ -37,24 +37,24 @@ export function EmailReaderMessageHeader({ subject, summary, details, date, form
     <header className="bg-white px-5 pt-4 text-neutral-900">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="break-words text-neutral-900 text-[1.375rem] leading-snug tracking-tight sm:text-base sm:font-semibold sm:tracking-normal">{subject || "(No subject)"}</h2>
+          <h2 className="break-words text-neutral-900">{subject || "(No subject)"}</h2>
           {summary ? (
-            <div className="mt-1 flex min-w-0 items-center gap-1 text-sm text-neutral-600">
+            <div className="mt-1 flex min-w-0 items-center gap-1 text-neutral-600">
               <span className="min-w-0 truncate">{summary}</span>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button type="button" variant="ghost" size="icon" className="size-7 shrink-0 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900" aria-label="Show sender and recipient details" title="Show sender and recipient details"><ChevronDown className="size-4" aria-hidden="true" /></Button>
                 </PopoverTrigger>
-                <PopoverContent align="start" className="w-[min(24rem,calc(100vw-2rem))] space-y-2 p-3 text-sm">
+                <PopoverContent align="start" className="w-[min(24rem,calc(100vw-2rem))] space-y-2 p-3">
                   {details.map((line) => <p key={line} className="break-words text-popover-foreground">{line}</p>)}
                 </PopoverContent>
               </Popover>
             </div>
-          ) : details.map((line, index) => <p key={line} className={index === 0 ? "mt-1 truncate text-sm text-neutral-600" : "truncate text-xs text-neutral-600"}>{line}</p>)}
+          ) : details.map((line, index) => <p key={line} className={index === 0 ? "mt-1 truncate text-neutral-600" : "truncate surface-caption text-neutral-600"}>{line}</p>)}
         </div>
         {(date || status) && (
           <div className="flex shrink-0 flex-col items-end gap-1 text-right">
-            {date && <time dateTime={date} className="text-xs text-neutral-600">{formatDate(date)}</time>}
+            {date && <time dateTime={date} className="surface-caption text-neutral-600">{formatDate(date)}</time>}
             {status}
           </div>
         )}

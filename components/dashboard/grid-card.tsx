@@ -70,7 +70,7 @@ export function GridCard({
 
       <div className="flex min-h-7 items-center gap-2.5 pl-1">
         {icon && <span className="pointer-events-none relative flex shrink-0 items-center">{icon}</span>}
-        <p className="pointer-events-none relative min-w-0 flex-1 truncate text-sm font-medium text-foreground">{title}</p>
+        <p className="pointer-events-none relative min-w-0 flex-1 truncate text-foreground">{title}</p>
         {hasItemActions(actions) && (
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
@@ -108,7 +108,7 @@ export function GridCard({
           </span>
         )}
       </div>
-      {subtitle !== undefined && <p className="pointer-events-none relative truncate px-1 text-xs text-muted-foreground">{subtitle}</p>}
+      {subtitle !== undefined && <p className="pointer-events-none relative truncate px-1 surface-caption text-muted-foreground">{subtitle}</p>}
     </div>
   )
 }

@@ -39,10 +39,10 @@ export function SectionHeader({ title, id, href, linkLabel = "View all", linkCla
   const cards = useContext(SectionCardsContext)
   return (
     <div className={cn("flex min-h-8 items-center justify-between gap-3", className, cards === "cards" && "px-1")}>
-      <Heading id={id} className={cn("min-w-0 truncate", cards === "inner" ? "text-sm font-normal text-muted-foreground" : cards ? "text-xs font-semibold uppercase tracking-wider text-muted-foreground" : "surface-section-label")}>{title}</Heading>
+      <Heading id={id} className={cn("min-w-0 truncate", cards === "inner" ? "text-muted-foreground" : cards ? "surface-caption text-muted-foreground" : "surface-section-label")}>{title}</Heading>
       {(href || children) && (
         <div className="flex shrink-0 items-center gap-2">
-          {href && <Link href={href} className={cn(linkClassName ?? "text-sm font-medium text-foreground", "underline-offset-4 hover:underline")}>{linkLabel}</Link>}
+          {href && <Link href={href} className={cn(linkClassName ?? "text-foreground", "underline-offset-4 hover:underline")}>{linkLabel}</Link>}
           {children}
         </div>
       )}

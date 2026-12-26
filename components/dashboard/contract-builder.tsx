@@ -164,7 +164,7 @@ export function ContractBuilder({ contract, initialCompanyId }: { contract?: Con
           >
             <ArrowLeft className="size-4" aria-hidden="true" />
           </button>
-          <h1 className="text-base font-semibold tracking-[-0.01em]">
+          <h1>
             {isEdit ? "Edit contract" : "New contract"}
           </h1>
         </div>
@@ -287,7 +287,7 @@ export function ContractBuilder({ contract, initialCompanyId }: { contract?: Con
         </section>
 
         <div className="flex items-center justify-between gap-3 border-t border-border pt-6">
-          <h2 className="text-sm font-medium">Agreement</h2>
+          <h2>Agreement</h2>
           <div className="inline-flex rounded-[8px] bg-muted p-0.5">
             {(
               [
@@ -301,7 +301,7 @@ export function ContractBuilder({ contract, initialCompanyId }: { contract?: Con
                 onClick={() => setMode(option.value)}
                 aria-pressed={mode === option.value}
                 className={cn(
-                  "rounded-[6px] px-3 py-1 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                  "rounded-[6px] px-3 py-1 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
                   mode === option.value
                     ? "bg-background text-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground",
@@ -328,7 +328,7 @@ export function ContractBuilder({ contract, initialCompanyId }: { contract?: Con
           <RichTextEditor value={body} onChange={setBody} />
         )}
 
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {error && <p className="text-destructive">{error}</p>}
       </div>
 
       {isEdit && contract && (

@@ -150,17 +150,17 @@ function DetailBody({ project, companyId, canEdit, onApprove, running, automatio
     <div className="mt-5 space-y-5 pb-8">
       {/* Phones show the name in the page header. */}
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="min-w-0 text-lg font-semibold tracking-tight text-foreground max-md:hidden">{project.title}</h1>
-        <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+        <h1 className="min-w-0 text-foreground max-md:hidden">{project.title}</h1>
+        <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 surface-caption text-muted-foreground">
           <AutomationStatus project={project} />
         </span>
-        <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5 surface-caption text-muted-foreground">
           {project.shared ? <Users className="size-3.5" aria-hidden="true" /> : <Lock className="size-3.5" aria-hidden="true" />}
           {project.shared ? "Shared with team" : "Private"}
         </span>
       </div>
       {automationState(project) === "attention" && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-4 text-sm">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-4">
           <p>{stats?.waiting ? "A run is waiting for your approval" : stats?.lastError}</p>
           {canEdit && Boolean(stats?.waiting) && <Button type="button" size="sm" onClick={onApprove} disabled={running}>{running ? "Running…" : "Approve and run"}</Button>}
         </div>
@@ -170,7 +170,7 @@ function DetailBody({ project, companyId, canEdit, onApprove, running, automatio
         <div
           role="img"
           aria-label={`${stats?.runs ?? 0} runs, ${stats?.successful ?? 0} successful, ${stats?.failed ?? 0} failed`}
-          className="flex items-center gap-4 py-3 text-sm font-semibold tabular-nums text-foreground"
+          className="flex items-center gap-4 py-3 tabular-nums text-foreground"
         >
           {([
             [stats?.runs ?? 0, RotateCw, "text-muted-foreground"],
@@ -202,8 +202,8 @@ function DetailBody({ project, companyId, canEdit, onApprove, running, automatio
 function Block({ title, action, children }: { title?: string; action?: ReactNode; children: ReactNode }) {
   return (
     <section className="border-b border-border pb-6 last:border-b-0">
-      {title && <div className="mb-3 flex min-h-8 items-center justify-between gap-3"><h3 className="text-lg font-semibold tracking-tight text-foreground">{title}</h3>{action}</div>}
-      <div className="text-sm">{children}</div>
+      {title && <div className="mb-3 flex min-h-8 items-center justify-between gap-3"><h3 className="text-foreground">{title}</h3>{action}</div>}
+      <div>{children}</div>
     </section>
   )
 }
@@ -224,7 +224,7 @@ function Overview({ project }: { project: Task }) {
       <Block title="Schedule">
         <div className="flex items-center gap-3">
           <CalendarClock className="size-4 shrink-0" aria-hidden="true" />
-          <p className="font-medium text-foreground">{project.automation?.manual ? "Only when someone runs it" : scheduleLabel(project.automation)}</p>
+          <p className="text-foreground">{project.automation?.manual ? "Only when someone runs it" : scheduleLabel(project.automation)}</p>
         </div>
         <div className="mt-4 flex justify-between gap-3 border-t border-border pt-4">
           <span className="text-muted-foreground">Next run</span>
@@ -239,7 +239,7 @@ function Option({ label, checked, onChange }: { label: string; checked: boolean;
   return (
     <label className="flex cursor-pointer items-start gap-3 py-3 first:pt-0 last:pb-0">
       <Checkbox className="mt-0.5" checked={checked} onChange={(event) => onChange(event.currentTarget.checked)} />
-      <span className="font-medium text-foreground">{label}</span>
+      <span className="text-foreground">{label}</span>
     </label>
   )
 }
@@ -291,7 +291,7 @@ function Settings({ instruction, automation, companyId, items, apply, applyInstr
           onChange={(event) => setDraft(event.target.value)}
           onBlur={() => void applyInstruction(draft)}
           placeholder="What should it do?"
-          className="min-h-28 rounded-xl bg-muted/50 text-base shadow-none md:text-sm"
+          className="min-h-28 rounded-xl bg-muted/50 shadow-none"
         />
       </Block>
       <Block title={automation.template ? AUTOMATION_CONTENT[type].label : "Content"}>
@@ -369,7 +369,7 @@ function ScheduleFields({ manual, days, hour, onManual, onDays, onHour }: {
 
   const when = frequency === "weekly" ? `${shortDay(days[0])} ${hourLabel(hour)}` : hourLabel(hour)
   const dayButton = (active: boolean) => cn(
-    "h-10 min-w-11 flex-1 rounded-lg text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+    "h-10 min-w-11 flex-1 rounded-lg outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
     active ? "bg-foreground text-background" : "bg-muted text-foreground hover:bg-muted/70",
   )
 
@@ -396,7 +396,7 @@ function ScheduleFields({ manual, days, hour, onManual, onDays, onHour }: {
               {frequency === "weekly" && (
                 <div className="mb-3 grid grid-cols-7 gap-1">
                   {WEEKDAYS.map((item) => (
-                    <button key={item.day} type="button" aria-pressed={days[0] === item.day} aria-label={item.label} onClick={() => onDays([item.day])} className={cn(dayButton(days[0] === item.day), "min-w-0 px-0 text-xs")}>
+                    <button key={item.day} type="button" aria-pressed={days[0] === item.day} aria-label={item.label} onClick={() => onDays([item.day])} className={cn(dayButton(days[0] === item.day), "min-w-0 px-0 surface-caption")}>
                       {item.label.slice(0, 2)}
                     </button>
                   ))}
@@ -408,7 +408,7 @@ function ScheduleFields({ manual, days, hour, onManual, onDays, onHour }: {
                     <button
                       type="button"
                       onClick={() => { onHour(value); setOpen(false) }}
-                      className={cn("flex w-full items-center justify-between rounded-md px-3 py-2 text-sm outline-none hover:bg-muted focus-visible:bg-muted", value === hour && "font-semibold")}
+                      className={cn("flex w-full items-center justify-between rounded-md px-3 py-2 outline-none hover:bg-muted focus-visible:bg-muted", value === hour && "")}
                     >
                       {hourLabel(value)}
                       {value === hour && <CircleCheck className="size-4" aria-hidden="true" />}

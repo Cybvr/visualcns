@@ -172,7 +172,7 @@ export function ImagePickerDialog({
           ) : visibleDocuments.length === 0 ? (
             <div className="flex min-h-48 flex-col items-center justify-center text-center">
               <ImagePlus className="size-6 text-muted-foreground" aria-hidden="true" />
-              <p className="mt-3 text-sm font-medium">{query ? "No matching images" : "No images yet"}</p>
+              <p className="mt-3">{query ? "No matching images" : "No images yet"}</p>
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
@@ -189,14 +189,14 @@ export function ImagePickerDialog({
                     <img src={document.thumbnailUrl || document.url} alt="" className="size-full object-cover transition-transform duration-200 group-hover:scale-[1.03]" />
                   </div>
                   <span className="block px-2.5 py-2">
-                    <span className={cn("block truncate text-xs font-medium", document.title && "text-foreground")}>{document.title}</span>
-                    <span className="block truncate text-[11px] text-muted-foreground">{document.source}</span>
+                    <span className={cn("block truncate surface-caption", document.title && "text-foreground")}>{document.title}</span>
+                    <span className="block truncate surface-caption text-muted-foreground">{document.source}</span>
                   </span>
                 </button>
               ))}
             </div>
           )}
-          {error && <p role="alert" className="mt-3 text-xs text-destructive">{error}</p>}
+          {error && <p role="alert" className="mt-3 surface-caption text-destructive">{error}</p>}
         </div>
       </DialogContent>
     </Dialog>

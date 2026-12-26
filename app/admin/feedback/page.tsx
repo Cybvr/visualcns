@@ -12,7 +12,7 @@ const ON_TIME_LABEL = { yes: "Yes", mostly: "Mostly", no: "No" }
 function Row({ label, value }: { label: string; value: ReactNode }) {
   if (value === undefined || value === "" || value === null) return null
   return (
-    <div className="grid grid-cols-[10rem_1fr] gap-3 text-sm">
+    <div className="grid grid-cols-[10rem_1fr] gap-3">
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="whitespace-pre-wrap">{value}</dd>
     </div>
@@ -36,9 +36,9 @@ export default function AdminFeedbackPage() {
       })
   }, [])
 
-  if (!items) return <p className="mt-10 text-center text-sm text-muted-foreground">Loading feedback…</p>
+  if (!items) return <p className="mt-10 text-center text-muted-foreground">Loading feedback…</p>
   if (!items.length) {
-    return <p className="mt-10 text-center text-sm text-muted-foreground">No feedback yet. Share visualcns.com/feedback with your clients.</p>
+    return <p className="mt-10 text-center text-muted-foreground">No feedback yet. Share visualcns.com/feedback with your clients.</p>
   }
 
   return (
@@ -46,8 +46,8 @@ export default function AdminFeedbackPage() {
       {items.map((item) => (
         <article key={item.id} className="rounded-xl border p-4">
           <header className="mb-3 flex items-baseline justify-between gap-3">
-            <span className="font-medium">{item.name}{item.company ? ` · ${item.company}` : ""} <a href={`mailto:${item.email}`} className="text-sm font-normal text-muted-foreground underline">{item.email}</a></span>
-            <time className="text-xs text-muted-foreground">{new Date(tsToMillis(item.createdAt)).toLocaleDateString()}</time>
+            <span>{item.name}{item.company ? ` · ${item.company}` : ""} <a href={`mailto:${item.email}`} className="text-muted-foreground underline">{item.email}</a></span>
+            <time className="surface-caption text-muted-foreground">{new Date(tsToMillis(item.createdAt)).toLocaleDateString()}</time>
           </header>
           <dl className="space-y-1.5">
             <Row label="Overall" value={stars(item.overall)} />

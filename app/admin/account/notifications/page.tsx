@@ -18,7 +18,7 @@ export default function NotificationsPage() {
 
       <section className="mt-6 flex flex-wrap items-center justify-between gap-4 border-b border-border pb-6">
         <div className="max-w-md">
-          <h2 className="text-sm font-medium">New email</h2>
+          <h2>New email</h2>
         </div>
         <EmailNotificationControl workspaceId={workspaceId} />
       </section>

@@ -19,7 +19,7 @@ export default function CompanyAccountSettingsPage() {
           <ProfileSettings showBackLink={false} embedded />
         ) : (
           <div className="mt-5 space-y-4">
-            <p className="text-sm text-muted-foreground">Sign in to manage your account.</p>
+            <p className="text-muted-foreground">Sign in to manage your account.</p>
             <Button asChild><Link href={`/${encodeURIComponent(company.slug || company.id)}/sign-in`}>Sign in</Link></Button>
           </div>
         )}

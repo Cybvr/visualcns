@@ -184,7 +184,7 @@ export function CalendarPage() {
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Button variant="outline" size="icon" aria-label="Previous month" onClick={() => setMonth((current) => new Date(current.getFullYear(), current.getMonth() - 1, 1))}><ChevronLeft className="size-4" /></Button>
-          <h2 className="min-w-40 text-lg font-semibold">{readableDate(month, { month: "long", year: "numeric" })}</h2>
+          <h2 className="min-w-40">{readableDate(month, { month: "long", year: "numeric" })}</h2>
           <Button variant="outline" size="icon" aria-label="Next month" onClick={() => setMonth((current) => new Date(current.getFullYear(), current.getMonth() + 1, 1))}><ChevronRight className="size-4" /></Button>
           <Button variant="ghost" onClick={() => { const today = new Date(); setMonth(new Date(today.getFullYear(), today.getMonth(), 1)); setSelectedDate(dateKey(today)) }}>Today</Button>
         </div>
@@ -192,12 +192,12 @@ export function CalendarPage() {
       </div>
 
       {error ? (
-        <div className="rounded-lg border border-destructive/30 p-5 text-sm text-destructive">{error}</div>
+        <div className="rounded-lg border border-destructive/30 p-5 text-destructive">{error}</div>
       ) : (
         <>
           <div className="overflow-hidden rounded-lg border border-border">
             <div className="grid grid-cols-7 border-b border-border bg-muted/40">
-              {WEEKDAYS.map((day) => <div key={day} className="py-2 text-center text-xs font-medium text-muted-foreground">{day}</div>)}
+              {WEEKDAYS.map((day) => <div key={day} className="py-2 text-center surface-caption text-muted-foreground">{day}</div>)}
             </div>
             <div className="grid grid-cols-7">
               {cells.map((day) => {
@@ -212,15 +212,15 @@ export function CalendarPage() {
                     onClick={() => setSelectedDate(key)}
                     className={`min-h-20 border-b border-r border-border p-1.5 text-left transition-colors sm:min-h-28 sm:p-2 ${selectedDate === key ? "bg-muted/50" : "hover:bg-muted/30"} ${isCurrentMonth ? "" : "text-muted-foreground/50"}`}
                   >
-                    <span className={`inline-flex size-6 items-center justify-center rounded-full text-xs ${key === dateKey(new Date()) ? "bg-primary text-primary-foreground" : ""}`}>{day.getDate()}</span>
+                    <span className={`inline-flex size-6 items-center justify-center rounded-full surface-caption ${key === dateKey(new Date()) ? "bg-primary text-primary-foreground" : ""}`}>{day.getDate()}</span>
                     <span className="mt-1 hidden space-y-1 sm:block">
                       {loading && <span className="block h-3 w-3/4 animate-pulse rounded-md bg-accent" />}
                       {!loading && dayBookings.slice(0, 2).map((booking) => (
-                        <span key={booking.id} className={`block truncate rounded px-1.5 py-0.5 text-left text-xs ${booking.status === "scheduled" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground line-through"}`}>
+                        <span key={booking.id} className={`block truncate rounded px-1.5 py-0.5 text-left surface-caption ${booking.status === "scheduled" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground line-through"}`}>
                           {bookingTime(booking)} {booking.title}
                         </span>
                       ))}
-                      {!loading && itemCount > 2 && <span className="block px-1 text-[11px] text-muted-foreground">+{itemCount - 2} more</span>}
+                      {!loading && itemCount > 2 && <span className="block px-1 surface-caption text-muted-foreground">+{itemCount - 2} more</span>}
                     </span>
                     {loading ? <span className="mx-auto mt-1 block size-1.5 animate-pulse rounded-full bg-accent sm:hidden" /> : itemCount > 0 && <span className="mt-1 flex justify-center gap-0.5 sm:hidden">{dayBookings.slice(0, 3).map((booking) => <span key={`booking-${booking.id}`} className={`size-1.5 rounded-full ${booking.status === "scheduled" ? "bg-primary" : "bg-muted-foreground"}`} />)}</span>}
                   </button>
@@ -231,27 +231,27 @@ export function CalendarPage() {
 
           <section className="mt-7">
             <div className="mb-3 flex items-center justify-between gap-3">
-              <h3 className="text-base font-semibold">{readableDate(new Date(`${selectedDate}T12:00:00`))}</h3>
+              <h3>{readableDate(new Date(`${selectedDate}T12:00:00`))}</h3>
               <Button variant="ghost" size="sm" onClick={() => newBooking(selectedDate)}><Plus className="size-4" />Add booking</Button>
             </div>
             {loading ? (
               <CompactListSkeleton rows={3} />
             ) : selectedBookings.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">No calendar items on this day.</div>
+              <div className="rounded-lg border border-dashed border-border px-4 py-8 text-center text-muted-foreground">No calendar items on this day.</div>
             ) : (
               <div className="divide-y divide-border rounded-lg border border-border">
                 {selectedBookings.map((booking) => (
                   <div key={booking.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                     <div className="min-w-0 flex-1">
-                      <p className={`truncate font-medium ${booking.status === "cancelled" ? "text-muted-foreground line-through" : ""}`}>{booking.title}</p>
-                      <p className="mt-1 truncate text-sm text-muted-foreground">{booking.companyName}{booking.projectName ? ` · ${booking.projectName}` : ""}</p>
-                      <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                      <p className={`truncate ${booking.status === "cancelled" ? "text-muted-foreground line-through" : ""}`}>{booking.title}</p>
+                      <p className="mt-1 truncate text-muted-foreground">{booking.companyName}{booking.projectName ? ` · ${booking.projectName}` : ""}</p>
+                      <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 surface-caption text-muted-foreground">
                         <span className="inline-flex items-center gap-1"><Clock3 className="size-3.5" />{bookingTime(booking)} · {booking.durationMinutes} min</span>
                         {booking.location && <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{booking.location}</span>}
                         {booking.meetingUrl && <a className="inline-flex items-center gap-1 text-primary hover:underline" href={booking.meetingUrl} target="_blank" rel="noreferrer"><Video className="size-3.5" />Join</a>}
                       </p>
                     </div>
-                    <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${booking.status === "scheduled" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>{booking.status === "scheduled" ? "Scheduled" : booking.status}</span>
+                    <span className={`rounded-full px-2.5 py-1 surface-caption ${booking.status === "scheduled" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>{booking.status === "scheduled" ? "Scheduled" : booking.status}</span>
                     {booking.status === "scheduled" && <Button variant="ghost" size="icon" aria-label={`Edit ${booking.title}`} onClick={() => editBooking(booking)}><Pencil className="size-4" /></Button>}
                     {booking.status === "scheduled" && <Button variant="outline" size="sm" onClick={() => setCancelTarget(booking)}>Cancel</Button>}
                   </div>

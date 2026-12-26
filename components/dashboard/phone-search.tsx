@@ -60,7 +60,7 @@ function useSearchSlot() {
 function Pills({ label, options, value, onChange }: PhoneFilterGroup) {
   return (
     <div role="group" aria-label={label}>
-      <div className="text-[13px] leading-5 text-muted-foreground">{label}</div>
+      <div className="text-muted-foreground">{label}</div>
       <div className="mt-1.5 flex flex-wrap gap-2">
         {options.map((option) => (
           <button
@@ -74,7 +74,7 @@ function Pills({ label, options, value, onChange }: PhoneFilterGroup) {
             )}
           >
             {/* A span: the dashboard sets one text size on every button. */}
-            <span className="block text-sm">{option.label}</span>
+            <span className="block">{option.label}</span>
           </button>
         ))}
       </div>
@@ -164,11 +164,11 @@ export function MobileSearchBar({ query, onQueryChange, sorts, sortKey, onSortKe
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/30 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
-          className="dashboard-body font-dashboard fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col rounded-t-[20px] bg-card text-foreground outline-none data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=closed]:slide-out-to-bottom data-[state=open]:animate-in data-[state=open]:duration-300 data-[state=open]:slide-in-from-bottom [&_*]:font-dashboard"
+          className="dashboard-body fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col rounded-t-[20px] bg-card text-foreground outline-none data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=closed]:slide-out-to-bottom data-[state=open]:animate-in data-[state=open]:duration-300 data-[state=open]:slide-in-from-bottom"
         >
           <div className="flex shrink-0 items-center justify-between px-6 pb-3 pt-5">
-            <DialogPrimitive.Title className="text-lg! font-medium! tracking-normal!">Filters</DialogPrimitive.Title>
-            <button type="button" onClick={reset} className="-mr-3 h-11 rounded-full px-3 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"><span className="text-[15px]">Reset</span></button>
+            <DialogPrimitive.Title>Filters</DialogPrimitive.Title>
+            <button type="button" onClick={reset} className="-mr-3 h-11 rounded-full px-3 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"><span>Reset</span></button>
           </div>
           <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 pb-4">
             {[...sorting, ...phoneFilters].map((group) => <Pills key={group.label} {...group} />)}
@@ -176,7 +176,7 @@ export function MobileSearchBar({ query, onQueryChange, sorts, sortKey, onSortKe
           </div>
           <div className="shrink-0 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
             <DialogPrimitive.Close className="h-12 w-full rounded-full bg-foreground text-background outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
-              <span className="text-[15px]">{resultCount === undefined ? "Show items" : `Show ${resultCount} item${resultCount === 1 ? "" : "s"}`}</span>
+              <span>{resultCount === undefined ? "Show items" : `Show ${resultCount} item${resultCount === 1 ? "" : "s"}`}</span>
             </DialogPrimitive.Close>
           </div>
         </DialogPrimitive.Content>
@@ -202,7 +202,7 @@ export function MobileSearchBar({ query, onQueryChange, sorts, sortKey, onSortKe
         <div role="search" className="absolute inset-0 z-10 flex items-center gap-1 bg-card max-md:px-[var(--phone-search-inset,0px)]">
           {field(true)}
           {filterButton}
-          <button type="button" onClick={cancel} className="-mr-2 h-11 shrink-0 rounded-full px-2 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"><span className="text-[15px]">Cancel</span></button>
+          <button type="button" onClick={cancel} className="-mr-2 h-11 shrink-0 rounded-full px-2 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"><span>Cancel</span></button>
         </div>
       ) : (
         <>

@@ -59,7 +59,7 @@ function useHeadingSlot(enabled: boolean) {
 /** Standard title for the phone ⋮ sheet. */
 export function PageActionsHeading({ title, description }: { title: ReactNode; description?: ReactNode }) {
   return <>
-    <p className="truncate text-lg! font-semibold text-foreground">{title}</p>
-    {description && <p className="mt-0.5 text-sm! text-muted-foreground">{description}</p>}
+    <p className="truncate text-foreground">{title}</p>
+    {description && <p className="mt-0.5 text-muted-foreground">{description}</p>}
   </>
 }

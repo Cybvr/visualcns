@@ -36,7 +36,7 @@ export function PluginsView() {
     <div ref={root} className="flex w-full flex-col gap-8 pb-8 pt-1">
       {SECTIONS.map((section) => (
         <section key={section.key} aria-labelledby={`plugins-${section.key}`} className="[&:not(:has([role=listitem]))]:hidden">
-          <h2 id={`plugins-${section.key}`} className="px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{section.title}</h2>
+          <h2 id={`plugins-${section.key}`} className="px-1 surface-caption text-muted-foreground">{section.title}</h2>
           <div role="list" className="mt-3 overflow-hidden rounded-3xl border border-border bg-card">
             {PLUGIN_SLOTS.map((slot) => <div key={slot} data-slot={`${section.key}:${slot}`} className="contents" />)}
           </div>

@@ -106,7 +106,7 @@ export function AdVideoDraft({ adId, visible = true }: { adId: string; visible?:
   if (!companyId || !visible) return null
   return (
     <section aria-label="Video ad draft" className="mt-2 rounded-xl border border-border bg-card p-4">
-      <h5 className="font-semibold">Video ad draft</h5>
+      <h5>Video ad draft</h5>
       {video.status === "ready" ? (
         <>
           <video controls playsInline preload="metadata" src={video.url} aria-label="Video ad preview" className="mt-3 max-h-80 w-full max-w-56 rounded-lg bg-black" />
@@ -115,12 +115,12 @@ export function AdVideoDraft({ adId, visible = true }: { adId: string; visible?:
           </Button>
         </>
       ) : video.status === "failed" ? (
-        <div role="status" className="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+        <div role="status" className="mt-2 flex flex-wrap items-center gap-3 text-muted-foreground">
           <span>{video.message}</span>
           {video.retryable && <Button type="button" variant="outline" size="sm" disabled={retrying} onClick={() => void retry()}>{retrying ? "Retrying…" : "Retry video"}</Button>}
         </div>
       ) : (
-        <div role="status" className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+        <div role="status" className="mt-2 flex items-center gap-2 text-muted-foreground">
           <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden="true" />
           <span>{problem || (video.status === "queued" ? "Video queued" : "Rendering video…")}</span>
         </div>
@@ -241,18 +241,18 @@ export function HowItWorks() {
           style={{ top: `${72 + index * 14}px` }}
           className="sticky mb-6 min-h-[22rem] rounded-3xl border border-border bg-card p-6 shadow-[0_-8px_24px_rgba(0,0,0,0.06)] sm:p-8"
         >
-          <h3 className="text-3xl font-normal leading-tight tracking-tight sm:text-4xl">{card.title}</h3>
+          <h3>{card.title}</h3>
           <div className="mt-6 overflow-hidden rounded-2xl border border-border">
             {card.head && (
-              <div className="flex justify-between bg-muted/60 px-5 py-4 text-sm uppercase tracking-wider text-muted-foreground">
+              <div className="flex justify-between bg-muted/60 px-5 py-4 text-muted-foreground">
                 <span>{card.head[0]}</span>
                 <span>{card.head[1]}</span>
               </div>
             )}
             <ul className="divide-y divide-border">
               {card.rows.map(([left, right]) => (
-                <li key={left} className={cn("flex px-5 py-4 text-lg", card.head ? "items-center justify-between gap-4" : "flex-col gap-3 bg-muted/60 py-6")}>
-                  <span className="font-medium">{left}</span>
+                <li key={left} className={cn("flex px-5 py-4", card.head ? "items-center justify-between gap-4" : "flex-col gap-3 bg-muted/60 py-6")}>
+                  <span>{left}</span>
                   <span className={cn("text-muted-foreground", card.head && "shrink-0 text-right")}>{right}</span>
                 </li>
               ))}
@@ -291,13 +291,13 @@ export function ArticlesStep({ flow }: { flow: FlowState }) {
         <ul className="divide-y divide-border">
           {written.map((item) => (
             <li key={item.id} className="px-5 py-4">
-              <div className="text-[15px] font-medium">{page ? <Link href={`${page.sectionHref("library")}/${item.id}`} className="hover:underline">{item.title}</Link> : item.title}</div>
-              {item.keyword && <div className="mt-0.5 text-sm text-muted-foreground">Answers: {item.keyword}</div>}
+              <div>{page ? <Link href={`${page.sectionHref("library")}/${item.id}`} className="hover:underline">{item.title}</Link> : item.title}</div>
+              {item.keyword && <div className="mt-0.5 text-muted-foreground">Answers: {item.keyword}</div>}
             </li>
           ))}
         </ul>
       )}
-      <div className={cn("flex items-center justify-between gap-3 px-5 py-3 text-sm text-muted-foreground", written.length > 0 && "border-t border-border")}>
+      <div className={cn("flex items-center justify-between gap-3 px-5 py-3 text-muted-foreground", written.length > 0 && "border-t border-border")}>
         <span>{error || (written.length ? "Drafts, ready to check." : articles || !ids.length ? "No articles yet." : "Loading...")}</span>
         {page && <Button asChild variant="outline" size="sm"><Link href={page.sectionHref("library")}>Open Library</Link></Button>}
       </div>
@@ -310,10 +310,10 @@ export function Card({ children, className }: { children: ReactNode; className?:
 }
 
 function Label({ children, className }: { children: ReactNode; className?: string }) {
-  return <p className={cn("text-xs font-medium uppercase tracking-wider text-muted-foreground", className)}>{children}</p>
+  return <p className={cn("surface-caption text-muted-foreground", className)}>{children}</p>
 }
 
-const BADGE = "inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-1 text-sm font-medium text-secondary-foreground"
+const BADGE = "inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-1 text-secondary-foreground"
 
 function Chips({ items, icon }: { items: string[]; icon?: ReactNode }) {
   return (
@@ -327,7 +327,7 @@ function Chips({ items, icon }: { items: string[]; icon?: ReactNode }) {
 
 export function Favicon({ url, name, large }: { url: string; name: string; large?: boolean }) {
   const host = hostOf(url)
-  if (!host) return <span className={cn("flex shrink-0 items-center justify-center bg-muted font-semibold text-muted-foreground", large ? "size-10 rounded-lg text-sm" : "size-6 rounded text-[10px]")} aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
+  if (!host) return <span className={cn("flex shrink-0 items-center justify-center bg-muted text-muted-foreground", large ? "size-10 rounded-lg" : "size-6 rounded surface-caption")} aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`} alt="" className={cn("shrink-0", large ? "size-10 rounded-lg" : "size-6 rounded")} loading="lazy" />
 }
@@ -346,7 +346,7 @@ export function copy(text: string) {
 
 function FoundPill({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium">
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 surface-caption">
       <Check className="size-3.5" aria-hidden="true" />{children}
     </span>
   )
@@ -359,12 +359,12 @@ function ResearchStep({ flow }: { flow: FlowState }) {
       <div className="flex items-center gap-4">
         <Favicon url={research.website} name={research.name} large />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-lg font-semibold">{research.name}</p>
-          <a href={research.website} target="_blank" rel="noreferrer" className="text-sm text-muted-foreground hover:underline">{hostOf(research.website)}</a>
+          <p className="truncate">{research.name}</p>
+          <a href={research.website} target="_blank" rel="noreferrer" className="text-muted-foreground hover:underline">{hostOf(research.website)}</a>
         </div>
         <FoundPill>Found</FoundPill>
       </div>
-      <p className="mt-4 text-[15px] leading-relaxed">{research.summary}</p>
+      <p className="mt-4">{research.summary}</p>
       <Label className="mt-5">Keywords</Label>
       <Chips items={research.keywords} />
     </Card>
@@ -376,16 +376,16 @@ function CompetitorsStep({ flow }: { flow: FlowState; act: Act }) {
   return (
     <Card>
       <Label>Your product</Label>
-      <p className="mt-1 text-lg font-semibold">{data.product}</p>
+      <p className="mt-1">{data.product}</p>
       <ul className="mt-3 space-y-2">
         {data.points.map((point) => (
-          <li key={point} className="flex gap-2 text-[15px]"><Check className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />{point}</li>
+          <li key={point} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />{point}</li>
         ))}
       </ul>
       <Label className="mt-6">How buyers search</Label>
       <ul className="mt-2 flex flex-wrap gap-2">
         {data.searches.map((item) => (
-          <li key={item} className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-sm text-muted-foreground">
+          <li key={item} className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-muted-foreground">
             <Search className="size-3.5 shrink-0" aria-hidden="true" /><span className="truncate">{item}</span>
           </li>
         ))}
@@ -400,9 +400,9 @@ function CompetitorsStep({ flow }: { flow: FlowState; act: Act }) {
             <li key={item.url}>
               <a href={item.url} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-2 rounded-lg bg-muted/60 px-3 py-2 hover:bg-muted">
                 <Favicon url={item.url} name={item.name} />
-                <span className="min-w-0 truncate text-sm font-medium">{hostOf(item.url)}</span>
+                <span className="min-w-0 truncate">{hostOf(item.url)}</span>
                 {data.authority?.[hostOf(item.url)] != null && (
-                  <span className="ml-auto shrink-0 text-xs text-muted-foreground" title="How strong their website is in Google, out of 100">{data.authority[hostOf(item.url)]}/100</span>
+                  <span className="ml-auto shrink-0 surface-caption text-muted-foreground" title="How strong their website is in Google, out of 100">{data.authority[hostOf(item.url)]}/100</span>
                 )}
               </a>
             </li>
@@ -410,14 +410,14 @@ function CompetitorsStep({ flow }: { flow: FlowState; act: Act }) {
         </ul>
       )}
       {data.authority?.[hostOf(flow.website)] != null && (
-        <p className="mt-2 text-xs text-muted-foreground">Your website scores {data.authority[hostOf(flow.website)]}/100 for how strong it is in Google.</p>
+        <p className="mt-2 surface-caption text-muted-foreground">Your website scores {data.authority[hostOf(flow.website)]}/100 for how strong it is in Google.</p>
       )}
       {data.keywords && data.keywords.length > 0 && (
         <>
           <Label className="mt-6">What they get found for on Google</Label>
           <ul className="mt-2 flex flex-wrap gap-2">
             {data.keywords.map((item) => (
-              <li key={item} className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-sm text-muted-foreground">
+              <li key={item} className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-muted-foreground">
                 <Search className="size-3.5 shrink-0" aria-hidden="true" /><span className="truncate">{item}</span>
               </li>
             ))}
@@ -430,10 +430,10 @@ function CompetitorsStep({ flow }: { flow: FlowState; act: Act }) {
           <ul className="mt-2 space-y-2">
             {data.ads.map((ad) => (
               <li key={`${ad.competitor}-${ad.text}`} className="rounded-lg bg-muted/60 px-3 py-2">
-                <p className="text-xs font-medium text-muted-foreground">{ad.competitor}</p>
-                {ad.headline && <p className="mt-0.5 text-sm font-semibold">{ad.headline}</p>}
-                <p className="mt-0.5 line-clamp-3 text-sm text-muted-foreground">{ad.text}</p>
-                {ad.url && <a href={ad.url} target="_blank" rel="noreferrer" className="mt-1 inline-block text-xs text-muted-foreground hover:underline">See the ad</a>}
+                <p className="surface-caption text-muted-foreground">{ad.competitor}</p>
+                {ad.headline && <p className="mt-0.5">{ad.headline}</p>}
+                <p className="mt-0.5 line-clamp-3 text-muted-foreground">{ad.text}</p>
+                {ad.url && <a href={ad.url} target="_blank" rel="noreferrer" className="mt-1 inline-block surface-caption text-muted-foreground hover:underline">See the ad</a>}
               </li>
             ))}
           </ul>
@@ -508,9 +508,9 @@ function CustomersStep({ flow, act }: { flow: FlowState; act: Act }) {
   const cols = "md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_11.5rem_1.75rem] md:items-center md:gap-4"
   return (
     <div className="space-y-4">
-      <LeadsCounts flow={flow} className="block text-xs text-muted-foreground sm:hidden" />
+      <LeadsCounts flow={flow} className="block surface-caption text-muted-foreground sm:hidden" />
       <div>
-        <div className={cn("hidden border-b border-border pb-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground md:grid", cols)}>
+        <div className={cn("hidden border-b border-border pb-2.5 surface-caption text-muted-foreground md:grid", cols)}>
           <span>Company</span>
           <span>Contact</span>
           <span>Email</span>
@@ -525,17 +525,17 @@ function CustomersStep({ flow, act }: { flow: FlowState; act: Act }) {
                   <Favicon url={item.url} name={item.name} large />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-semibold leading-snug">{item.name}</p>
+                      <p>{item.name}</p>
                       {[item.country, item.industry].filter(Boolean).map((tag) => (
-                        <span key={tag} className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">{tag}</span>
+                        <span key={tag} className="rounded-full bg-muted px-2 py-0.5 surface-caption text-muted-foreground">{tag}</span>
                       ))}
                     </div>
                     {item.url && hostOf(item.url) && (
-                      <a href={item.url} target="_blank" rel="noreferrer" className="mt-0.5 block truncate text-xs text-muted-foreground hover:underline">{hostOf(item.url)}</a>
+                      <a href={item.url} target="_blank" rel="noreferrer" className="mt-0.5 block truncate surface-caption text-muted-foreground hover:underline">{hostOf(item.url)}</a>
                     )}
-                    {item.description && <p className="mt-1 line-clamp-2 text-sm leading-snug text-muted-foreground">{item.description}</p>}
+                    {item.description && <p className="mt-1 line-clamp-2 text-muted-foreground">{item.description}</p>}
                     {(item.rating != null || item.phone || item.address) && (
-                      <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+                      <p className="mt-1 flex flex-wrap gap-x-3 surface-caption text-muted-foreground">
                         {item.rating != null && <span>{item.rating.toFixed(1)} stars{item.reviews != null ? ` (${item.reviews} reviews)` : ""}</span>}
                         {item.phone && <a href={`tel:${item.phone.replace(/[^\d+]/g, "")}`} className="hover:underline">{item.phone}</a>}
                         {item.address && <span className="truncate">{item.address}</span>}
@@ -547,17 +547,17 @@ function CustomersStep({ flow, act }: { flow: FlowState; act: Act }) {
                 <div className="min-w-0">
                   {contact ? (
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground" aria-hidden="true">{initials(contact.name)}</span>
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted surface-caption text-muted-foreground" aria-hidden="true">{initials(contact.name)}</span>
                       <div className="min-w-0 flex-1">
-                        <p className="flex items-center gap-1.5 text-sm font-semibold">
+                        <p className="flex items-center gap-1.5">
                           <span className="truncate">{contact.name}</span>
                           {contact.linkedin && <a href={contact.linkedin} target="_blank" rel="noreferrer" aria-label={`${contact.name} on LinkedIn`} className="shrink-0"><SocialIcon platform="linkedin" /></a>}
                         </p>
-                        {contact.title && <p className="truncate text-xs text-muted-foreground">{contact.title}</p>}
+                        {contact.title && <p className="truncate surface-caption text-muted-foreground">{contact.title}</p>}
                       </div>
                     </div>
                   ) : (
-                    <p className="text-sm text-muted-foreground">No contact yet</p>
+                    <p className="text-muted-foreground">No contact yet</p>
                   )}
                 </div>
 
@@ -616,7 +616,7 @@ function AudiencesStep({ flow }: { flow: FlowState }) {
     <Card className="p-0">
       <ul className="divide-y divide-border">
         {flow.audiences!.map((audience) => (
-          <li key={audience.id} className="px-5 py-4 text-[15px] font-medium">{audience.name}</li>
+          <li key={audience.id} className="px-5 py-4">{audience.name}</li>
         ))}
       </ul>
     </Card>
@@ -628,8 +628,8 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
 /** A step's own page: what the run found, plus what the company adds. Works before any run. */
 export function StepPage({ render }: { render: (flow: FlowState, act: Act) => ReactNode }) {
   const { flow, error, signedOut, act } = useFlow()
-  if (signedOut) return <p className="mt-6 text-sm text-muted-foreground">Please sign in to use Marketing.</p>
-  if (error) return <p className="mt-6 text-sm text-destructive">{error}</p>
+  if (signedOut) return <p className="mt-6 text-muted-foreground">Please sign in to use Marketing.</p>
+  if (error) return <p className="mt-6 text-destructive">{error}</p>
   if (!flow) return <div className="mt-6 h-40 w-full animate-pulse rounded-xl bg-muted/50" aria-busy="true" />
   return <div className="mt-5 w-full min-w-0">{render(flow, act)}</div>
 }
@@ -712,7 +712,7 @@ function FindContactsButton({ act, customerId }: { act: Act; customerId: string 
     setBusy(false)
   }
   return (
-    <Button type="button" variant="outline" size="sm" className="h-8 px-3 text-xs font-semibold" disabled={busy} onClick={() => void find()}>
+    <Button type="button" variant="outline" size="sm" className="h-8 px-3 surface-caption" disabled={busy} onClick={() => void find()}>
       {busy && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />} {busy ? "Finding..." : "Find contacts"}
     </Button>
   )
@@ -726,7 +726,7 @@ function FindEmailsButton({ act, label, ids }: { act: Act; label: string; ids?: 
     setBusy(false)
   }
   return (
-    <Button type="button" variant="outline" size="sm" className="h-8 px-3 text-xs font-semibold" disabled={busy} onClick={() => void find()}>
+    <Button type="button" variant="outline" size="sm" className="h-8 px-3 surface-caption" disabled={busy} onClick={() => void find()}>
       {busy && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />} {busy ? "Looking..." : label}
     </Button>
   )
@@ -737,8 +737,8 @@ function PersonEmail({ person, act }: { person: Person; act: Act }) {
   if (person.email) {
     return (
       <div className="min-w-0 space-y-1">
-        <button type="button" className="block max-w-full truncate text-left text-xs font-medium text-foreground hover:underline" title="Copy" onClick={() => copy(person.email!)}>{person.email}</button>
-        <span className={cn("inline-block rounded px-1.5 py-0.5 text-[11px]", (person.emailSource === "hunter" || person.emailSource === "datalegion") && (person.emailScore ?? 0) >= 80 ? "bg-foreground text-background" : "bg-muted text-muted-foreground")}>
+        <button type="button" className="block max-w-full truncate text-left surface-caption text-foreground hover:underline" title="Copy" onClick={() => copy(person.email!)}>{person.email}</button>
+        <span className={cn("inline-block rounded px-1.5 py-0.5 surface-caption", (person.emailSource === "hunter" || person.emailSource === "datalegion") && (person.emailScore ?? 0) >= 80 ? "bg-foreground text-background" : "bg-muted text-muted-foreground")}>
           {person.emailSource === "website" ? "From their website" : person.emailScore !== undefined ? `${person.emailScore}% sure` : "Found"}
         </span>
       </div>
@@ -747,7 +747,7 @@ function PersonEmail({ person, act }: { person: Person; act: Act }) {
   if (person.emailSource === "none") {
     return (
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs text-muted-foreground">No email</span>
+        <span className="surface-caption text-muted-foreground">No email</span>
         <FindEmailsButton act={act} ids={[person.id]} label="Look again" />
       </div>
     )
@@ -770,7 +770,7 @@ export const adFields = (flow: FlowState): Field[] => [
 
 function EmailsStep({ flow, act }: { flow: FlowState; act: Act }) {
   const emails = flow.emails!
-  if (!emails.length) return <Card><p className="text-sm text-muted-foreground">No emails yet.</p></Card>
+  if (!emails.length) return <Card><p className="text-muted-foreground">No emails yet.</p></Card>
   return (
     <div className="space-y-3">
       {emails.map((email) => <EmailCard key={email.id} email={email} person={flow.people?.find((p) => p.id === email.personId)} act={act} />)}
@@ -791,17 +791,17 @@ export function EmailCard({ email, person, act }: { email: NonNullable<FlowState
     <Card className="p-0">
       <div className="px-5 pt-5 pb-4">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="min-w-0 text-xl font-semibold leading-snug">{email.subject || "No subject"}</h3>
-          <span className="shrink-0 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">{email.sent ? "Sent" : "Draft"}</span>
+          <h3 className="min-w-0">{email.subject || "No subject"}</h3>
+          <span className="shrink-0 rounded-full bg-muted px-2.5 py-0.5 surface-caption text-muted-foreground">{email.sent ? "Sent" : "Draft"}</span>
         </div>
         {recipient ? (
-          <p className="mt-3 truncate text-sm text-muted-foreground">{recipient}</p>
+          <p className="mt-3 truncate text-muted-foreground">{recipient}</p>
         ) : (
-          <button type="button" onClick={() => setEditing(true)} className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-dashed border-border px-3.5 py-1.5 text-sm font-medium text-primary hover:bg-muted">
+          <button type="button" onClick={() => setEditing(true)} className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-dashed border-border px-3.5 py-1.5 text-primary hover:bg-muted">
             <Plus className="size-4" aria-hidden="true" /> Add recipient
           </button>
         )}
-        <p className="mt-3 line-clamp-3 whitespace-pre-line text-[15px] leading-relaxed text-muted-foreground">{email.body}</p>
+        <p className="mt-3 line-clamp-3 whitespace-pre-line text-muted-foreground">{email.body}</p>
       </div>
       <div className="flex items-center gap-1 border-t border-border px-3 py-3">
         <button type="button" className={iconButton} aria-label="Edit" title="Edit" onClick={() => setEditing(true)}><Pencil className="size-5" aria-hidden="true" /></button>
@@ -848,7 +848,7 @@ function DraftsListHeader({ label, items }: { label: string; items: { image?: st
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-border pb-3">
       <Label>{label} · {items.length}</Label>
-      <p className="text-xs text-muted-foreground">{ready} of {items.length} images ready</p>
+      <p className="surface-caption text-muted-foreground">{ready} of {items.length} images ready</p>
     </div>
   )
 }
@@ -875,9 +875,9 @@ function SocialStep({ flow, act }: { flow: FlowState; act: Act }) {
           <ul className="grid gap-3 sm:grid-cols-3">
             {people.map((person) => (
               <li key={person.id}>
-                <a href={person.linkedin} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-2 rounded-xl border border-border px-3.5 py-2.5 text-sm transition-colors hover:bg-muted/60">
+                <a href={person.linkedin} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-2 rounded-xl border border-border px-3.5 py-2.5 transition-colors hover:bg-muted/60">
                   <SocialIcon platform="linkedin" />
-                  <span className="min-w-0 flex-1 truncate"><span className="font-semibold">{person.name}</span> <span className="text-muted-foreground">{person.company}</span></span>
+                  <span className="min-w-0 flex-1 truncate"><span>{person.name}</span> <span className="text-muted-foreground">{person.company}</span></span>
                   <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 </a>
               </li>
@@ -1033,7 +1033,7 @@ function AdImageDrop({ image, alt, onChange }: { image?: string; alt: string; on
           className={cn("flex size-full flex-col items-center justify-center gap-4 rounded-md border-2 border-dashed text-muted-foreground transition-colors", dragging ? "border-foreground bg-muted" : "border-border hover:border-muted-foreground")}
         >
           {busy ? <Loader2 className="size-10 animate-spin" aria-hidden="true" /> : <Download className="size-10" aria-hidden="true" />}
-          <span className="text-sm"><span className="font-semibold text-foreground">Choose a file</span> or drag it here.</span>
+          <span><span className="text-foreground">Choose a file</span> or drag it here.</span>
         </button>
       )}
       <input ref={input} type="file" accept="image/*" className="hidden" onChange={(event) => void upload(event.target.files?.[0])} />
@@ -1056,7 +1056,7 @@ export function download(name: string, content: string) {
 
 function AdsStep({ flow, act }: { flow: FlowState; act: Act }) {
   const ads = flow.ads ?? []
-  if (!ads.length) return <Card><p className="text-sm text-muted-foreground">No ads yet.</p></Card>
+  if (!ads.length) return <Card><p className="text-muted-foreground">No ads yet.</p></Card>
 
   return (
     <div>
@@ -1147,10 +1147,10 @@ function AdRow({ ad, flow, act }: { ad: Ad; flow: FlowState; act: Act }) {
           />
         )}
         meta={(audience?.name || ad.cta) ? (
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-2 surface-caption text-muted-foreground">
             {audience?.name && <span>{audience.name}</span>}
             {audience?.name && ad.cta && <span aria-hidden="true">·</span>}
-            {ad.cta && <span className="rounded-full border border-border px-2.5 py-0.5 font-medium text-foreground">{ad.cta}</span>}
+            {ad.cta && <span className="rounded-full border border-border px-2.5 py-0.5 text-foreground">{ad.cta}</span>}
           </div>
         ) : undefined}
       />
@@ -1174,15 +1174,15 @@ export function AdCard({ ad, flow, act }: { ad: NonNullable<FlowState["ads"]>[nu
         <div className="flex items-center gap-2 px-4 pt-3">
           <Favicon url={flow.research?.website || flow.website || ""} name={name} />
           <div>
-            <p className="text-sm font-semibold leading-tight">{name}</p>
-            <p className="text-xs text-muted-foreground">Promoted</p>
+            <p>{name}</p>
+            <p className="surface-caption text-muted-foreground">Promoted</p>
           </div>
         </div>
-        <p className="whitespace-pre-line px-4 py-3 text-sm">{ad.text}</p>
+        <p className="whitespace-pre-line px-4 py-3">{ad.text}</p>
         <AdImageDrop image={ad.image} alt={ad.headline} onChange={(url) => act({ action: "image", step: "ads", id: ad.id, url })} />
         <div className="flex items-center justify-between gap-3 bg-muted/60 px-4 py-3">
-          <p className="min-w-0 text-sm font-semibold">{ad.headline}</p>
-          <span className="shrink-0 rounded-full border border-border px-3 py-1 text-xs font-medium">{ad.cta}</span>
+          <p className="min-w-0">{ad.headline}</p>
+          <span className="shrink-0 rounded-full border border-border px-3 py-1 surface-caption">{ad.cta}</span>
         </div>
       </div>
       <div className="mt-3"><GenerateImageButton act={act} step="ads" id={ad.id} hasImage={Boolean(ad.image)} /></div>

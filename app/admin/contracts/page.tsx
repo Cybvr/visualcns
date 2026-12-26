@@ -184,7 +184,7 @@ export default function ContractsPage() {
           <div className="hidden sm:block"><MobileCardsSkeleton /></div>
         </div>
       ) : error ? (
-        <p className="mt-10 text-sm text-destructive">Couldn&apos;t load contracts right now.</p>
+        <p className="mt-10 text-destructive">Couldn&apos;t load contracts right now.</p>
       ) : contracts.length === 0 ? (
         <FirstRunState
           className="mt-8"
@@ -206,7 +206,7 @@ export default function ContractsPage() {
       ) : (
         <>
           {awaiting > 0 && (
-            <p className="mt-6 rounded-[12px] bg-amber-500/10 px-4 py-3 text-sm leading-6 text-amber-900 dark:text-amber-200">
+            <p className="mt-6 rounded-[12px] bg-amber-500/10 px-4 py-3 text-amber-900 dark:text-amber-200">
               {awaiting} contract{awaiting === 1 ? "" : "s"} waiting on a signature.
             </p>
           )}
@@ -237,7 +237,7 @@ export default function ContractsPage() {
                           avatar={<InitialAvatar text={(adminView ? contract.client : "") || contract.title} />}
                           avatarLabel={`Options for ${contract.title}`}
                           title={contract.title}
-                          meta={<span className={cn("rounded-full px-1.5 py-px text-[10px] font-medium", meta.className)}>{meta.label}</span>}
+                          meta={<span className={cn("rounded-full px-1.5 py-px surface-caption", meta.className)}>{meta.label}</span>}
                           lines={[
                             [adminView ? contract.client : "", contract.project].filter(Boolean).join(" · ") || undefined,
                             contract.endsOn ? `Ends ${formatDate(contract.endsOn)}` : `Modified ${formatTimestamp(contract.updatedAt ?? contract.createdAt)}`,
@@ -255,7 +255,7 @@ export default function ContractsPage() {
                 </ul>
                 <div className="hidden space-y-2 sm:block">
                   {adminView && (
-                    <label className="flex items-center gap-2 px-3 py-1 text-sm text-muted-foreground">
+                    <label className="flex items-center gap-2 px-3 py-1 text-muted-foreground">
                       <Checkbox aria-label="Select all contracts" checked={selection.allSelected} indeterminate={selection.someSelected} onChange={selection.toggleAll} />
                       Select all contracts
                     </label>

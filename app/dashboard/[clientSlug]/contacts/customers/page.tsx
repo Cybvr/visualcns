@@ -30,7 +30,7 @@ import { cn } from "@/lib/utils"
 function StatusBadge({ status }: { status: CustomerStatus }) {
   return (
     <span className={cn(
-      "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium",
+      "inline-flex items-center rounded-full px-2.5 py-0.5 surface-caption",
       status === "customer" ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-sky-500/15 text-sky-600 dark:text-sky-400",
     )}>
       {status === "customer" ? "Customer" : "Lead"}
@@ -57,7 +57,7 @@ export default function CustomersPage() {
     })
   }, [company.id, user])
 
-  if (!user) return <p className="mt-9 text-center text-sm text-muted-foreground">Sign in to see your customers.</p>
+  if (!user) return <p className="mt-9 text-center text-muted-foreground">Sign in to see your customers.</p>
 
   const add = <SectionAddButton label="Add customer" onClick={() => setEditing("new")} />
 
@@ -187,7 +187,7 @@ function CustomerDialog({ customer, onOpenChange, onSave }: {
               <Label htmlFor="customer-notes">Notes</Label>
               <Textarea id="customer-notes" value={fields.notes} onChange={(event) => set("notes", event.target.value)} rows={3} />
             </div>
-            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+            {error && <p role="alert" className="text-destructive">{error}</p>}
           </div>
           <DialogFooter className="mt-6">
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>

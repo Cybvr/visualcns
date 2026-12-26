@@ -49,7 +49,7 @@ export function OrganizationSlugMigration() {
   return (
     <Card className="mt-8 border-amber-200 bg-amber-50/50 dark:border-amber-900 dark:bg-amber-950/20">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base"><Database className="size-4" aria-hidden="true" />Company URL migration</CardTitle>
+        <CardTitle className="flex items-center gap-2"><Database className="size-4" aria-hidden="true" />Company URL migration</CardTitle>
         
       </CardHeader>
       <CardContent>
@@ -65,8 +65,8 @@ export function OrganizationSlugMigration() {
             </Button>
           )}
         </div>
-        {message && <p className="mt-3 flex items-center gap-2 text-sm text-emerald-700"><CheckCircle2 className="size-4" aria-hidden="true" />{message}</p>}
-        {error && <p className="mt-3 flex items-center gap-2 text-sm text-destructive"><AlertTriangle className="size-4" aria-hidden="true" />{error}</p>}
+        {message && <p className="mt-3 flex items-center gap-2 text-emerald-700"><CheckCircle2 className="size-4" aria-hidden="true" />{message}</p>}
+        {error && <p className="mt-3 flex items-center gap-2 text-destructive"><AlertTriangle className="size-4" aria-hidden="true" />{error}</p>}
       </CardContent>
     </Card>
   )

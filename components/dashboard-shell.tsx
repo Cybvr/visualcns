@@ -120,7 +120,7 @@ export function DashboardShell({
   return (
     // h-svh + overflow-hidden: the shell never grows taller than the viewport,
     // so the body never scrolls. Only SidebarInset (overflow-y-auto) scrolls.
-    <div className="company-shell dashboard-body flex h-svh flex-col overflow-hidden bg-background font-dashboard md:bg-[var(--shell-frame)] [&_*]:font-dashboard">
+    <div className="company-shell dashboard-body flex h-svh flex-col overflow-hidden bg-background md:bg-[var(--shell-frame)]">
       {banner && <div className="z-50 h-10 shrink-0">{banner}</div>}
       <SidebarTakeoverProvider>
       <ItemActionsProvider>

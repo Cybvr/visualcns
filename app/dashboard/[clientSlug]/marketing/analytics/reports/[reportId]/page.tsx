@@ -78,7 +78,7 @@ export default function ReportPage() {
     {error ? <p role="alert">{error}</p> : !report ? <div aria-busy="true" className="h-72 animate-pulse rounded-xl bg-muted" /> : <>
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="break-words text-2xl font-semibold">{actions.name}</h1>
+          <h1 className="break-words">{actions.name}</h1>
           <p className="truncate text-muted-foreground">{report.name && `${period} · `}{site}</p>
         </div>
         <Button variant="outline" size="icon" className="max-md:hidden" aria-label="Report options" onClick={() => setMenuOpen(true)}><EllipsisVertical /></Button>

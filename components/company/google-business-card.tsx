@@ -170,8 +170,8 @@ export function GoogleBusinessCard({ companyId, about, pluginsHref, links = [], 
       {showListingActivity && <div className="flex flex-col gap-1">
         {profile ? (
           <>
-            <h2 className="text-2xl font-semibold leading-tight">{profile.name}</h2>
-            <div className="flex flex-col gap-1 text-sm text-muted-foreground">
+            <h2>{profile.name}</h2>
+            <div className="flex flex-col gap-1 text-muted-foreground">
               {profile.rating !== null && (
                 <div className="flex items-center gap-1.5">
                   <span>{profile.rating.toFixed(1)}</span>
@@ -182,7 +182,7 @@ export function GoogleBusinessCard({ companyId, about, pluginsHref, links = [], 
               {profile.category && <p>{profile.category}</p>}
               {status && (
                 <p>
-                  <span className={status.open ? "font-medium text-green-600 dark:text-green-500" : "font-medium text-red-600 dark:text-red-500"}>{status.open ? "Open" : "Closed"}</span>
+                  <span className={status.open ? "text-green-600 dark:text-green-500" : "text-red-600 dark:text-red-500"}>{status.open ? "Open" : "Closed"}</span>
                   {status.text !== "Closed" && <> · {status.text}</>}
                 </p>
               )}
@@ -198,8 +198,8 @@ export function GoogleBusinessCard({ companyId, about, pluginsHref, links = [], 
           </div>
         ) : (
           <>
-            <h2 className="text-2xl font-semibold leading-tight">{companyName || "Google Business"}</h2>
-            {notice && <p className="text-sm text-muted-foreground">{notice}</p>}
+            <h2>{companyName || "Google Business"}</h2>
+            {notice && <p className="text-muted-foreground">{notice}</p>}
           </>
         )}
       </div>}
@@ -273,7 +273,7 @@ const shortDate = (value: string) => {
 }
 
 function Empty({ children }: { children: string }) {
-  return <p className="py-4 text-sm text-muted-foreground">{children}</p>
+  return <p className="py-4 text-muted-foreground">{children}</p>
 }
 
 const plainUrl = (url: string) => url.replace(/^https?:\/\//, "").replace(/\/$/, "")
@@ -297,13 +297,13 @@ function Overview({ about, profile, loading, onEdit, promo, includeServices = fa
     { key: "services", icon: Tags, value: includeServices ? (about.tags ?? []).join(", ") : "", href: "" },
   ].filter((row) => row.value)
   return (
-    <div className="flex flex-col gap-6 text-sm">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-lg font-semibold">About</h3>
+          <h3>About</h3>
           {onEdit && <Button variant="ghost" size="sm" className="text-primary" onClick={onEdit}><Pencil /> Edit</Button>}
         </div>
-        {description && <p className="leading-relaxed text-muted-foreground">{description}</p>}
+        {description && <p className="text-muted-foreground">{description}</p>}
         {rows.length > 0 && (
           <div className="flex flex-col gap-0.5 overflow-hidden rounded-2xl">
             {rows.map(({ key, icon: Icon, value, href: target }) => {
@@ -347,10 +347,10 @@ function Services({ about, profile }: { about: CompanyAbout; profile: GoogleBusi
   if (!heading && !items.length) return <Empty>No services yet.</Empty>
   return (
     <div className="flex flex-col gap-2">
-      {heading && <h3 className="text-xl font-semibold">{heading}</h3>}
+      {heading && <h3>{heading}</h3>}
       {items.length > 0 ? (
         <ul className="flex flex-col divide-y divide-border">
-          {items.map((item) => <li key={item} className="py-4 text-base">{item}</li>)}
+          {items.map((item) => <li key={item} className="py-4">{item}</li>)}
         </ul>
       ) : <Empty>No services yet.</Empty>}
     </div>
@@ -369,18 +369,18 @@ function Reviews({ profile }: { profile: GoogleBusinessProfile }) {
               <AvatarFallback>{review.author.slice(0, 1).toUpperCase()}</AvatarFallback>
             </Avatar>
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium">{review.author}</p>
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <p className="truncate">{review.author}</p>
+              <div className="flex items-center gap-2 surface-caption text-muted-foreground">
                 <Stars rating={review.rating} />
                 <span>{shortDate(review.createdAt)}</span>
               </div>
             </div>
           </div>
-          {review.text && <p className="text-sm leading-relaxed">{review.text}</p>}
+          {review.text && <p>{review.text}</p>}
           {review.reply && (
-            <div className="rounded-lg bg-muted p-3 text-sm">
-              <p className="text-xs font-medium text-muted-foreground">Your reply</p>
-              <p className="mt-1 leading-relaxed">{review.reply}</p>
+            <div className="rounded-lg bg-muted p-3">
+              <p className="surface-caption text-muted-foreground">Your reply</p>
+              <p className="mt-1">{review.reply}</p>
             </div>
           )}
         </li>
@@ -407,8 +407,8 @@ function Updates({ profile }: { profile: GoogleBusinessProfile }) {
       {profile.posts.map((post) => (
         <li key={post.id} className="flex flex-col gap-2 py-4 first:pt-0">
           {post.image && <img src={post.image} alt="" className="aspect-video w-full rounded-lg object-cover" />}
-          <p className="whitespace-pre-line text-sm leading-relaxed">{post.text}</p>
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
+          <p className="whitespace-pre-line">{post.text}</p>
+          <div className="flex items-center justify-between surface-caption text-muted-foreground">
             <span>{shortDate(post.publishedAt)}</span>
             {post.url && <a href={post.url} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline">View on Google</a>}
           </div>
@@ -538,7 +538,7 @@ function EditListing({ companyId, about, profile, onSaveAbout, onClose, onSaved 
         {!active ? (
           <div className="flex flex-col gap-0.5 overflow-hidden rounded-2xl">
             {visible.map(({ key, icon: Icon, label, value: shown }) => (
-              <button key={key} type="button" onClick={() => open(key)} className="flex items-center gap-4 bg-muted px-4 py-3.5 text-left text-sm transition-colors hover:bg-accent">
+              <button key={key} type="button" onClick={() => open(key)} className="flex items-center gap-4 bg-muted px-4 py-3.5 text-left transition-colors hover:bg-accent">
                 <Icon className="size-5 shrink-0 text-primary" aria-hidden="true" />
                 <span className={shown ? "min-w-0 flex-1 truncate" : "min-w-0 flex-1 truncate text-muted-foreground"}>{shown || `Add ${label.toLowerCase()}`}</span>
                 <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -556,7 +556,7 @@ function EditListing({ companyId, about, profile, onSaveAbout, onClose, onSaved 
             {active.key === "hours" ? (
               <fieldset className="flex flex-col gap-2">
                 <legend className="sr-only">Opening hours</legend>
-                {splitHours && <p className="text-xs text-muted-foreground">Some days have split hours. Saving keeps one range per day.</p>}
+                {splitHours && <p className="surface-caption text-muted-foreground">Some days have split hours. Saving keeps one range per day.</p>}
                 {WEEK.map((day) => (
                   <div key={day} className="grid grid-cols-[5.5rem_auto_1fr] items-center gap-3">
                     <Label htmlFor={`gbp-${day}`}>{dayLabel(day)}</Label>
@@ -567,7 +567,7 @@ function EditListing({ companyId, about, profile, onSaveAbout, onClose, onSaved 
                         <Input type="time" aria-label={`${dayLabel(day)} closes`} value={week[day].to === "24:00" ? "23:59" : week[day].to} onChange={(event) => setDay(day, { to: event.target.value })} />
                       </div>
                     ) : (
-                      <span className="text-sm text-muted-foreground">Closed</span>
+                      <span className="text-muted-foreground">Closed</span>
                     )}
                   </div>
                 ))}
@@ -584,7 +584,7 @@ function EditListing({ companyId, about, profile, onSaveAbout, onClose, onSaved 
             ) : active.key === "tags" ? (
               <div className="flex flex-col gap-2">
                 <Input aria-label={active.label} value={value} onChange={(event) => setValue(event.target.value)} placeholder="Legal advice, Real estate" autoFocus />
-                <p className="text-xs text-muted-foreground">Separate services with commas.</p>
+                <p className="surface-caption text-muted-foreground">Separate services with commas.</p>
               </div>
             ) : active.key === "description" ? (
               <Textarea aria-label={active.label} rows={5} maxLength={750} value={value} onChange={(event) => setValue(event.target.value)} autoFocus />

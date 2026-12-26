@@ -90,7 +90,7 @@ export function MonthlyAnalyticsControl({ company, card = false }: { company?: C
   )
 
   return <section className="border-b border-border py-5">
-    <h2 className="font-medium">Monthly analytics report</h2>
+    <h2>Monthly analytics report</h2>
     {failed ? <p role="alert">Could not load companies.</p>
       : !options ? <div className="mt-3 h-8 animate-pulse rounded-md bg-muted" />
       : !options.length ? <p className="mt-3">No companies</p>

@@ -67,12 +67,12 @@ function CalendarEvents({ companyId }: { companyId: string }) {
   if (needsConnection) return <PluginSetupCard plugin="calendar" onClick={() => void connect()} busy={connecting} />
   if (error) return (
     <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border p-4">
-      <p role="alert" className="text-sm text-muted-foreground">{error}</p>
+      <p role="alert" className="text-muted-foreground">{error}</p>
       <Button variant="secondary" size="sm" onClick={() => { setError(""); setAttempt((value) => value + 1) }}>Try again</Button>
     </div>
   )
   if (!events) return <Skeleton className="h-24 rounded-2xl" aria-label="Loading events" />
-  if (!events.length) return <p className="rounded-2xl border border-border p-4 text-sm text-muted-foreground">No events in the next 30 days.</p>
+  if (!events.length) return <p className="rounded-2xl border border-border p-4 text-muted-foreground">No events in the next 30 days.</p>
 
   return (
     <>
@@ -80,8 +80,8 @@ function CalendarEvents({ companyId }: { companyId: string }) {
         {events.map((event) => (
           <li key={event.id} className="flex items-center justify-between gap-4 px-4 py-3">
             <div className="min-w-0">
-              <p className="break-words text-sm font-medium">{event.summary || "Untitled event"}</p>
-              <p className="mt-0.5 text-sm text-muted-foreground">{eventTime(event)}</p>
+              <p className="break-words">{event.summary || "Untitled event"}</p>
+              <p className="mt-0.5 text-muted-foreground">{eventTime(event)}</p>
             </div>
             {event.htmlLink?.startsWith("https://calendar.google.com/") && (
               <Button asChild variant="ghost" size="icon" className="shrink-0">
@@ -93,7 +93,7 @@ function CalendarEvents({ companyId }: { companyId: string }) {
           </li>
         ))}
       </ul>
-      {hasMore && <p className="text-sm text-muted-foreground">Showing the first 100 events.</p>}
+      {hasMore && <p className="text-muted-foreground">Showing the first 100 events.</p>}
     </>
   )
 }
@@ -104,10 +104,10 @@ export default function GoogleCalendarPage() {
 
   return (
     <section className="flex flex-col gap-4 pb-8" aria-labelledby="calendar-heading">
-      <Link href={sectionHref("plugins")} className="inline-flex w-fit items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+      <Link href={sectionHref("plugins")} className="inline-flex w-fit items-center gap-2 text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden="true" /> Plugins
       </Link>
-      <h2 id="calendar-heading" className="text-xl">Google Calendar</h2>
+      <h2 id="calendar-heading">Google Calendar</h2>
       {user && canSeeVisitors && <CalendarEvents key={`${company.id}:${user.uid}`} companyId={company.id} />}
     </section>
   )

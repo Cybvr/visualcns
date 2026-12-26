@@ -17,8 +17,8 @@ export function CompanyEmptyState({
       <span className="flex size-11 items-center justify-center rounded-full bg-muted">
         <Icon className="size-5 text-muted-foreground" aria-hidden="true" />
       </span>
-      <h3 className="mt-4 font-medium">{title}</h3>
-      {description && <p className="mt-1 max-w-sm text-sm text-muted-foreground">{description}</p>}
+      <h3 className="mt-4">{title}</h3>
+      {description && <p className="mt-1 max-w-sm text-muted-foreground">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
   )

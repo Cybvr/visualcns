@@ -126,8 +126,8 @@ function OrganisationSettings({ company, onSave, extras }: { company: Partial<Fo
         </SettingsRow>
         <SettingsRow label="Description" htmlFor={editable ? id("description") : undefined} align="start">
           {editable
-            ? <textarea id={id("description")} value={values.description} onChange={(event) => set("description")(event.target.value)} placeholder="What the company does" rows={3} className={cn(settingsInputClass, "h-auto resize-none py-2 leading-6")} />
-            : <p className="whitespace-pre-wrap py-2 leading-6 text-foreground">{values.description || <span className="text-muted-foreground">Not set</span>}</p>}
+            ? <textarea id={id("description")} value={values.description} onChange={(event) => set("description")(event.target.value)} placeholder="What the company does" rows={3} className={cn(settingsInputClass, "h-auto resize-none py-2")} />
+            : <p className="whitespace-pre-wrap py-2 text-foreground">{values.description || <span className="text-muted-foreground">Not set</span>}</p>}
         </SettingsRow>
       </SettingsCardGroup>
 
@@ -171,11 +171,11 @@ function CompanyAboutCard({ description, onSave }: { description?: string; onSav
             if (next !== (description ?? "")) void onSave({ description: next })
           }}
           placeholder="Add a description"
-          className="min-h-28 resize-y rounded-md border border-input bg-background px-3 py-2 text-sm leading-6 shadow-none focus-visible:ring-2"
+          className="min-h-28 resize-y rounded-md border border-input bg-background px-3 py-2 shadow-none focus-visible:ring-2"
           aria-label="Company description"
         />
       ) : (
-        <p className="whitespace-pre-wrap text-sm leading-6 text-foreground">
+        <p className="whitespace-pre-wrap text-foreground">
           {description || "No description yet."}
         </p>
       )}
@@ -199,7 +199,7 @@ function CompanyTagsCard({ tags = [], onSave }: { tags?: string[]; onSave?: (pat
     <ProfileCard title="Tags">
       <div className="flex flex-wrap gap-2">
         {tags.map((tag) => (
-          <span key={tag} className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-sm font-medium text-foreground">
+          <span key={tag} className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-foreground">
             {tag}
             {onSave && (
               <button
@@ -230,19 +230,19 @@ function CompanyTagsCard({ tags = [], onSave }: { tags?: string[]; onSave?: (pat
             }}
             onBlur={addTag}
             placeholder="Tag name"
-            className="h-9 w-28 rounded-full bg-muted px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-9 w-28 rounded-full bg-muted px-3 outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label="New tag"
           />
         ) : (
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className="rounded-full bg-muted px-3 py-1.5 text-sm text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="rounded-full bg-muted px-3 py-1.5 text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
             + Add tag
           </button>
         ))}
-        {!tags.length && !onSave && <span className="text-sm text-muted-foreground">No tags yet.</span>}
+        {!tags.length && !onSave && <span className="text-muted-foreground">No tags yet.</span>}
       </div>
     </ProfileCard>
   )

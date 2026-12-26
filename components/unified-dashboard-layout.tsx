@@ -87,8 +87,8 @@ function UnifiedDashboardShell({ children, requireAdmin = false }: { children: R
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-4 text-center">
         <Image src="/visualhqlogo.svg" alt="VisualHQ" width={36} height={36} />
         <div>
-          <h1 className="text-lg font-semibold">No dashboard for this account</h1>
-          <p className="mt-1 max-w-sm text-sm text-muted-foreground">{user.email} has no company membership yet.</p>
+          <h1>No dashboard for this account</h1>
+          <p className="mt-1 max-w-sm text-muted-foreground">{user.email} has no company membership yet.</p>
         </div>
         <Button variant="outline" onClick={signOut}><LogOut className="mr-2 h-4 w-4" />Sign out</Button>
       </div>
@@ -110,7 +110,7 @@ function UnifiedDashboardShell({ children, requireAdmin = false }: { children: R
                 items: link.items?.filter((item) => !item.adminOnly || isAdmin),
               }))}
             banner={isViewingAs ? (
-              <div className="flex h-10 items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-4 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-950 dark:text-amber-200 sm:px-6">
+              <div className="flex h-10 items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-4 text-amber-900 dark:border-amber-500/30 dark:bg-amber-950 dark:text-amber-200 sm:px-6">
                 <span className="flex min-w-0 items-center gap-2">
                   <Eye className="h-4 w-4 shrink-0" />
                   <span className="truncate">Viewing as <strong>{impersonatedUser?.displayName || impersonatedUser?.email}</strong></span>

@@ -54,7 +54,7 @@ function MobileSettingsList({ settingsPath, pages }: { settingsPath: string; pag
           aria-label={`Your profile: ${name}`}
           className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 outline-none transition-colors active:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-base font-medium text-foreground">
+          <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-foreground">
             {photo ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={photo} alt="" referrerPolicy="no-referrer" className="size-full object-cover" />
@@ -62,7 +62,7 @@ function MobileSettingsList({ settingsPath, pages }: { settingsPath: string; pag
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-foreground">{name}</span>
-            {email && <span className="block truncate text-sm text-muted-foreground">{email}</span>}
+            {email && <span className="block truncate text-muted-foreground">{email}</span>}
           </span>
           <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
         </Link>
@@ -98,9 +98,9 @@ function MobileSettingsList({ settingsPath, pages }: { settingsPath: string; pag
 }
 
 const linkClass = (active: boolean) => cn(
-  "flex h-9 shrink-0 items-center gap-2 rounded-full px-3 text-sm leading-6 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+  "flex h-9 shrink-0 items-center gap-2 rounded-full px-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
   active
-    ? "bg-sidebar-accent font-semibold text-primary"
+    ? "bg-sidebar-accent text-primary"
     : "text-foreground hover:bg-muted hover:text-sidebar-accent-foreground",
 )
 

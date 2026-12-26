@@ -55,7 +55,7 @@ export function ActivityFeed({
     return (
       <section className={className}>
         {showHeader && (
-          <SectionHeader className="mb-4" title={<>{title}{items.length > 0 && <span className="ml-2 font-normal tabular-nums text-muted-foreground">{items.length}</span>}</>} />
+          <SectionHeader className="mb-4" title={<>{title}{items.length > 0 && <span className="ml-2 tabular-nums text-muted-foreground">{items.length}</span>}</>} />
         )}
         {items.length ? items.map((item) => {
           const Icon = KIND_ICON[item.kind]
@@ -77,7 +77,7 @@ export function ActivityFeed({
             />
           )
         }) : (
-          <p className="px-3 py-8 text-center text-sm text-muted-foreground">{emptyLabel}</p>
+          <p className="px-3 py-8 text-center text-muted-foreground">{emptyLabel}</p>
         )}
       </section>
     )
@@ -86,7 +86,7 @@ export function ActivityFeed({
   return (
     <section className={cn("sm:rounded-lg sm:bg-card sm:p-5", className)}>
       {showHeader && (
-        <SectionHeader className="mb-4" title={<>{title}{items.length > 0 && <span className="ml-2 font-normal tabular-nums text-muted-foreground">{items.length}</span>}</>} />
+        <SectionHeader className="mb-4" title={<>{title}{items.length > 0 && <span className="ml-2 tabular-nums text-muted-foreground">{items.length}</span>}</>} />
       )}
       {items.length ? (
         <>
@@ -120,10 +120,10 @@ export function ActivityFeed({
                   <Icon className="size-4" aria-hidden="true" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{item.title}</p>
-                  <p className="mt-0.5 truncate text-xs text-muted-foreground">{item.subtitle}</p>
+                  <p className="truncate">{item.title}</p>
+                  <p className="mt-0.5 truncate surface-caption text-muted-foreground">{item.subtitle}</p>
                 </div>
-                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{activityDate(item.at)}</span>
+                <span className="shrink-0 surface-caption tabular-nums text-muted-foreground">{activityDate(item.at)}</span>
               </div>
             )
             return (
@@ -150,7 +150,7 @@ export function ActivityFeed({
           </ul>
         </>
       ) : (
-        <p className="py-4 text-sm text-muted-foreground">{emptyLabel}</p>
+        <p className="py-4 text-muted-foreground">{emptyLabel}</p>
       )}
     </section>
   )

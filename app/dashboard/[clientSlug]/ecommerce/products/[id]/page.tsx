@@ -44,8 +44,8 @@ export default function ProductPage() {
   const previous = index > 0 ? products[index - 1] : null
   const next = index >= 0 && index < products.length - 1 ? products[index + 1] : null
 
-  if (!isNew && loading) return <p className="text-sm text-muted-foreground">Loading product…</p>
-  if (!isNew && !product) return <p className="text-sm text-muted-foreground">This product no longer exists.</p>
+  if (!isNew && loading) return <p className="text-muted-foreground">Loading product…</p>
+  if (!isNew && !product) return <p className="text-muted-foreground">This product no longer exists.</p>
 
   const open = (target: StoreProduct) => router.push(`${companyPath}/ecommerce/products/${encodeURIComponent(target.id)}`)
 

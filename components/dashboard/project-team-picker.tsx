@@ -64,11 +64,11 @@ export function ProjectTeamPicker({
     <div className="space-y-2">
       <Label>Team</Label>
       {users.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No client team members available yet.</p>
+        <p className="text-muted-foreground">No client team members available yet.</p>
       ) : (
         <div className="grid gap-2 sm:grid-cols-2">
           {users.map((user) => (
-            <label key={user.uid} className="flex items-center gap-2 py-1 text-sm">
+            <label key={user.uid} className="flex items-center gap-2 py-1">
               <Checkbox
                 checked={selectedSet.has(user.uid)}
                 disabled={Boolean(saving)}

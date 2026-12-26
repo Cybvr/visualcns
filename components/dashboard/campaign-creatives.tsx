@@ -92,7 +92,7 @@ export const statusTone: Record<string, string> = {
 }
 
 export function StatusPill({ status }: { status: string }) {
-  return <span className={cn("inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium", statusTone[status] ?? statusTone.Draft)}>{status}</span>
+  return <span className={cn("inline-flex shrink-0 rounded-full px-2.5 py-0.5 surface-caption", statusTone[status] ?? statusTone.Draft)}>{status}</span>
 }
 
 /**
@@ -213,7 +213,6 @@ export function CampaignCreatives({ creatives, companyId, projectId, canEdit, ca
       <section>
         <h3 className="sr-only">Content</h3>
         <CollectionView
-          className=""
           items={posts}
           getKey={(post) => post.id}
           searchFields={postSearchFields}
@@ -394,7 +393,7 @@ function BrandAvatar({ className }: { className?: string }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img src={logoUrl} alt="" className="size-full object-cover" />
       ) : (
-        <span className="text-xs font-semibold text-[#16181D]">{initials || "?"}</span>
+        <span className="surface-caption text-[#16181D]">{initials || "?"}</span>
       )}
     </span>
   )
@@ -410,11 +409,11 @@ const VIEWER_POPOVER = "z-[110]"
 /** The poster's name, then the caption with a gap between its lines, the way Instagram spaces a caption. */
 function PostCaption({ name, body }: { name: string; body?: string }) {
   const paragraphs = (body ?? "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
-  if (paragraphs.length === 0) return <p><span className="font-semibold">{name}</span> <span className="text-muted-foreground">No caption yet.</span></p>
+  if (paragraphs.length === 0) return <p><span>{name}</span> <span className="text-muted-foreground">No caption yet.</span></p>
   return (
     <div className="space-y-3">
       {paragraphs.map((paragraph, index) => (
-        <p key={index}>{index === 0 && <><span className="font-semibold">{name}</span>{" "}</>}{paragraph}</p>
+        <p key={index}>{index === 0 && <><span>{name}</span>{" "}</>}{paragraph}</p>
       ))}
     </div>
   )
@@ -594,13 +593,13 @@ export function CampaignPostViewDialog({
               </div>
               <Bookmark className="size-7 shrink-0 text-foreground" strokeWidth={2} aria-hidden="true" />
             </div>
-            <div className={cn("mt-3 break-words text-sm leading-5 text-foreground", !captionOpen && "line-clamp-3")}>
+            <div className={cn("mt-3 break-words text-foreground", !captionOpen && "line-clamp-3")}>
               <PostCaption name={post.postedBy === "Roster" ? "Leads" : brand.name || "Post"} body={post.body} />
             </div>
             {!captionOpen && (post.body?.trim().length ?? 0) > 120 && (
-              <button type="button" onClick={() => setCaptionOpen(true)} className="mt-0.5 text-[15px] text-muted-foreground outline-none">more</button>
+              <button type="button" onClick={() => setCaptionOpen(true)} className="mt-0.5 text-muted-foreground outline-none">more</button>
             )}
-            <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+            <div className="mt-3 flex items-center gap-2 surface-caption text-muted-foreground">
               <StatusPill status={creativeStatus(post)} />
               <PublishPill post={post} />
               {plannedDateLabel(post.plannedPublishAt) && <span className="shrink-0">Planned {plannedDateLabel(post.plannedPublishAt)}</span>}
@@ -635,12 +634,12 @@ export function CampaignPostViewDialog({
           <header className="relative flex shrink-0 items-center gap-3 border-b border-border px-5 py-4">
             <BrandAvatar className="size-9" />
             <div className="min-w-0 flex-1">
-              <h2 id={`post-view-title-${post.id}`} className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+              <h2 id={`post-view-title-${post.id}`} className="flex min-w-0 items-center gap-2">
                 <span className="min-w-0 truncate">{brandName}</span>
                 <StatusPill status={creativeStatus(post)} />
                 <PublishPill post={post} />
               </h2>
-              <p className="text-xs text-muted-foreground">{post.plannedPublishAt ? `Planned for ${plannedDateLabel(post.plannedPublishAt)}` : postDate(post) || "Automation"}</p>
+              <p className="surface-caption text-muted-foreground">{post.plannedPublishAt ? `Planned for ${plannedDateLabel(post.plannedPublishAt)}` : postDate(post) || "Automation"}</p>
             </div>
             <PostContextMenu actions={menuActions} onClose={onClose} className="-mr-1.5" />
           </header>
@@ -649,9 +648,9 @@ export function CampaignPostViewDialog({
           ) : (
             <>
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5">
-                <div className="flex gap-3 text-sm leading-6 text-foreground">
+                <div className="flex gap-3 text-foreground">
                   <BrandAvatar className="mt-0.5 size-6" />
-                  <div className="min-w-0 break-words text-sm leading-5"><PostCaption name={post.postedBy === "Roster" ? "Leads" : brand.name || "Post"} body={post.body} /></div>
+                  <div className="min-w-0 break-words"><PostCaption name={post.postedBy === "Roster" ? "Leads" : brand.name || "Post"} body={post.body} /></div>
                 </div>
               </div>
               <footer className="shrink-0 border-t border-border px-5 py-4">
@@ -769,11 +768,11 @@ function InlinePostEditor({ post, canEdit, canReview, library = [], onMediaChang
         </div>
       )}
       {canEdit && <MediaLibraryStrip library={library} selectedUrl={media?.url} onPick={setMedia} />}
-      <Textarea value={body} onChange={(event) => setBody(event.target.value)} rows={10} maxLength={CAPTION_MAX} placeholder="Caption" aria-label="Caption" className="min-h-48 flex-1 resize-none text-sm leading-6" />
+      <Textarea value={body} onChange={(event) => setBody(event.target.value)} rows={10} maxLength={CAPTION_MAX} placeholder="Caption" aria-label="Caption" className="min-h-48 flex-1 resize-none" />
       {canEdit && (
         <div role="radiogroup" aria-label="Status" className="grid grid-cols-4 gap-1 rounded-lg bg-muted p-1">
           {CREATIVE_STATUSES.map((item) => (
-            <button key={item} type="button" role="radio" aria-checked={status === item} onClick={() => setStatus(item)} className="h-8 truncate rounded-md px-1 text-xs text-muted-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring aria-checked:bg-background aria-checked:font-medium aria-checked:text-foreground aria-checked:shadow-sm">
+            <button key={item} type="button" role="radio" aria-checked={status === item} onClick={() => setStatus(item)} className="h-8 truncate rounded-md px-1 surface-caption text-muted-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring aria-checked:bg-background aria-checked:text-foreground aria-checked:shadow-sm">
               {STATUS_SHORT[item]}
             </button>
           ))}
@@ -781,9 +780,9 @@ function InlinePostEditor({ post, canEdit, canReview, library = [], onMediaChang
       )}
       {canEdit && (
         <div className="space-y-1.5">
-          <label htmlFor={`planned-publish-${post.id}`} className="text-sm font-medium">Planned publish date</label>
-          <input id={`planned-publish-${post.id}`} type="datetime-local" value={plannedPublishAt} onChange={(event) => setPlannedPublishAt(event.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-          <p className="text-xs text-muted-foreground">Used as the default when this approved post is scheduled.</p>
+          <label htmlFor={`planned-publish-${post.id}`}>Planned publish date</label>
+          <input id={`planned-publish-${post.id}`} type="datetime-local" value={plannedPublishAt} onChange={(event) => setPlannedPublishAt(event.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+          <p className="surface-caption text-muted-foreground">Used as the default when this approved post is scheduled.</p>
         </div>
       )}
       <div className="mt-auto flex justify-end gap-2 border-t border-border pt-4">
@@ -891,8 +890,8 @@ function PostForm({ post, scope, canEdit, library, onDone }: { post: CampaignCre
     <form onSubmit={save} className="grid gap-5 md:grid-cols-[minmax(0,1fr)_15rem]">
       <div className="flex min-w-0 flex-col gap-3">
         <div className="relative">
-          <Textarea value={body} onChange={(event) => setBody(event.target.value)} rows={8} maxLength={CAPTION_MAX} placeholder="Caption" aria-label="Caption" className="min-h-48 resize-none pb-6 text-sm leading-6" />
-          <span className="pointer-events-none absolute bottom-2 right-3 text-xs tabular-nums text-muted-foreground">{body.length}/{CAPTION_MAX}</span>
+          <Textarea value={body} onChange={(event) => setBody(event.target.value)} rows={8} maxLength={CAPTION_MAX} placeholder="Caption" aria-label="Caption" className="min-h-48 resize-none pb-6" />
+          <span className="pointer-events-none absolute bottom-2 right-3 surface-caption tabular-nums text-muted-foreground">{body.length}/{CAPTION_MAX}</span>
         </div>
         {canEdit && (
           <div role="radiogroup" aria-label="Status" className="grid grid-cols-4 gap-1 rounded-lg bg-muted p-1">
@@ -903,7 +902,7 @@ function PostForm({ post, scope, canEdit, library, onDone }: { post: CampaignCre
                 role="radio"
                 aria-checked={status === item}
                 onClick={() => setStatus(item)}
-                className="h-7 truncate rounded-md px-1 text-xs text-muted-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring aria-checked:bg-background aria-checked:font-medium aria-checked:text-foreground aria-checked:shadow-sm"
+                className="h-7 truncate rounded-md px-1 surface-caption text-muted-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring aria-checked:bg-background aria-checked:text-foreground aria-checked:shadow-sm"
               >
                 {STATUS_SHORT[item]}
               </button>
@@ -912,9 +911,9 @@ function PostForm({ post, scope, canEdit, library, onDone }: { post: CampaignCre
         )}
         {canEdit && (
           <div className="space-y-1.5">
-            <label htmlFor={`planned-publish-${post?.id ?? "new"}`} className="text-sm font-medium">Planned publish date</label>
-            <input id={`planned-publish-${post?.id ?? "new"}`} type="datetime-local" value={plannedPublishAt} onChange={(event) => setPlannedPublishAt(event.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-            <p className="text-xs text-muted-foreground">Used as the default when this approved post is scheduled.</p>
+            <label htmlFor={`planned-publish-${post?.id ?? "new"}`}>Planned publish date</label>
+            <input id={`planned-publish-${post?.id ?? "new"}`} type="datetime-local" value={plannedPublishAt} onChange={(event) => setPlannedPublishAt(event.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+            <p className="surface-caption text-muted-foreground">Used as the default when this approved post is scheduled.</p>
           </div>
         )}
       </div>
@@ -933,7 +932,7 @@ function PostForm({ post, scope, canEdit, library, onDone }: { post: CampaignCre
               type="button"
               disabled={!canEdit || uploading}
               onClick={() => fileInput.current?.click()}
-              className="flex size-full flex-col items-center justify-center gap-1.5 text-xs text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring enabled:hover:bg-muted/70"
+              className="flex size-full flex-col items-center justify-center gap-1.5 surface-caption text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring enabled:hover:bg-muted/70"
             >
               {canEdit ? <ImagePlus className="size-5" aria-hidden="true" /> : <ImageIcon className="size-6" aria-hidden="true" />}
               {canEdit && (uploading ? "Uploading…" : "Upload image or video")}
@@ -1182,7 +1181,6 @@ function MediaLibrary({ files, scope, canEdit, startNew = false, onActionHandled
       <input ref={fileInput} type="file" accept="image/*,video/*" multiple hidden onChange={(event) => { void handleFiles(event.target.files); event.target.value = "" }} />
       <CollectionView
         key={activeFolderId ?? "all"}
-        className=""
         items={browsedItems}
         getKey={(item) => item.id}
         searchFields={(item) => [item.title, item.type]}
@@ -1209,16 +1207,16 @@ function MediaLibrary({ files, scope, canEdit, startNew = false, onActionHandled
         ) : undefined}
         before={<>
           {activeFolder && (
-            <div className="mt-3 flex min-w-0 items-center gap-2 text-sm">
+            <div className="mt-3 flex min-w-0 items-center gap-2">
               <button type="button" onClick={() => setActiveFolderId(null)} className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
                 <ChevronLeft className="size-4" aria-hidden="true" />
                 Drive
               </button>
               <span className="text-muted-foreground/50">/</span>
-              <span className="min-w-0 truncate font-medium text-foreground">{activeFolder.title}</span>
+              <span className="min-w-0 truncate text-foreground">{activeFolder.title}</span>
             </div>
           )}
-          {uploading && <p className="mt-3 text-sm text-muted-foreground" role="status">Uploading {uploading}</p>}
+          {uploading && <p className="mt-3 text-muted-foreground" role="status">Uploading {uploading}</p>}
         </>}
         empty={activeFolder ? {
           icon: Folder,

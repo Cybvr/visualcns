@@ -81,13 +81,13 @@ export function UpgradeModal({ open, onOpenChange, companyId, companyName, billi
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] max-w-3xl gap-3 overflow-y-auto p-4 sm:p-5">
         <DialogHeader className="text-left">
-          <DialogTitle className="text-lg">Upgrade {companyName}</DialogTitle>
+          <DialogTitle>Upgrade {companyName}</DialogTitle>
           <DialogDescription className="sr-only">Pick a plan. Change or cancel any time.</DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-blue-50 px-3 py-2 text-xs dark:bg-blue-950/30">
-          <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">{badge}</span>
-          <span className="font-semibold text-foreground">{headline}</span>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-blue-50 px-3 py-2 surface-caption dark:bg-blue-950/30">
+          <span className="rounded-full bg-blue-600 px-2 py-0.5 surface-caption text-white">{badge}</span>
+          <span className="text-foreground">{headline}</span>
           <span className="text-muted-foreground">{detail}</span>
           {subscribed && (
             <Button type="button" variant="outline" size="sm" className="ml-auto" onClick={() => void manage()} disabled={managing}>

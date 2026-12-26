@@ -28,18 +28,18 @@ interface SectionNavProps<K extends string> {
 
 function tabClass(active: boolean, vertical = false, pill = false) {
   if (pill) {
-    return `flex h-11 flex-1 shrink-0 items-center justify-center rounded-full px-5 text-[15px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-      active ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
-    }`
+    return `flex h-11 flex-1 shrink-0 items-center justify-center rounded-full px-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+ active ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
+ }`
   }
   if (vertical) {
-    return `flex w-full items-center rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-      active ? "bg-muted text-foreground" : ""
-    }`
+    return `flex w-full items-center rounded-md px-3 py-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+ active ? "bg-muted text-foreground" : ""
+ }`
   }
-  return `relative shrink-0 px-2.5 pb-3 pt-3.5 font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-    active ? "text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-foreground" : ""
-  }`
+  return `relative shrink-0 px-2.5 pb-3 pt-3.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+ active ? "text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-foreground" : ""
+ }`
 }
 
 /** Plain text tab nav, shared by the company dashboard page and the public page on phones. */
@@ -48,7 +48,7 @@ export function SectionNav<K extends string>({ sections, active, href, className
   const overflowActive = overflow.find((s) => s.key === active)
   return (
     <nav className={cn(
-      vertical ? "flex flex-col gap-1" : pill ? "scrollbar-none flex items-center gap-1 overflow-x-auto rounded-full bg-muted p-1" : "scrollbar-none flex items-end justify-start gap-1 overflow-x-auto px-2 text-sm md:px-4",
+      vertical ? "flex flex-col gap-1" : pill ? "scrollbar-none flex items-center gap-1 overflow-x-auto rounded-full bg-muted p-1" : "scrollbar-none flex items-end justify-start gap-1 overflow-x-auto px-2 md:px-4",
       className,
     )}>
       {sections.map((s) => (
@@ -104,12 +104,12 @@ export function SectionRail<K extends string>({ sections, active, href, classNam
             className={cn(
               "flex items-center gap-3 rounded-full text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
               expanded ? "w-full justify-start px-3 py-2.5" : "justify-center p-2.5 lg:w-full lg:justify-start lg:px-3 lg:py-2",
-              isActive ? "font-semibold" : "font-normal",
+              isActive ? "" : "",
             )}
           >
             {Icon && <Icon className="size-[18px] shrink-0" strokeWidth={isActive ? 2.4 : 1.8} aria-hidden="true" />}
             {/* Icons only on tablets, like X; labels come in once there is room. */}
-            <span className={cn("truncate", expanded ? "text-[15px]" : "hidden text-[14px] lg:inline")}>{s.label}</span>
+            <span className={cn("truncate", expanded ? "" : "hidden lg:inline")}>{s.label}</span>
           </Link>
         )
       })}

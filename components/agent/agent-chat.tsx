@@ -49,7 +49,7 @@ function ChatLink({ href, children }: { href: string; children: ReactNode }) {
         event.preventDefault()
         openInPlace(item)
       }}
-      className="font-medium underline underline-offset-4"
+      className="underline underline-offset-4"
     >
       {children}
     </a>
@@ -67,17 +67,17 @@ function formatInline(text: string, keyPrefix: string): ReactNode[] {
     if (match.index > last) nodes.push(text.slice(last, match.index))
     const token = match[0]
     const key = `${keyPrefix}-${index++}`
-    if (token.startsWith("**")) {
-      nodes.push(<strong key={key} className="font-semibold">{token.slice(2, -2)}</strong>)
-    } else if (token.startsWith("`")) {
-      nodes.push(<code key={key} className="rounded bg-muted px-1 py-0.5 text-[0.9em]">{token.slice(1, -1)}</code>)
+ if (token.startsWith("**")) {
+ nodes.push(<strong key={key}>{token.slice(2, -2)}</strong>)
+ } else if (token.startsWith("`")) {
+      nodes.push(<code key={key} className="rounded bg-muted px-1 py-0.5">{token.slice(1, -1)}</code>)
     } else if (token.startsWith("[")) {
       const link = /\[([^\]]+)\]\(([^)\s]+)\)/.exec(token)
       const internal = link ? link[2].startsWith("/") : false
       nodes.push(
         link ? (
           internal ? <ChatLink key={key} href={link[2]}>{link[1]}</ChatLink> : (
-            <a key={key} href={link[2]} target="_blank" rel="noreferrer" className="font-medium underline underline-offset-4">
+            <a key={key} href={link[2]} target="_blank" rel="noreferrer" className="underline underline-offset-4">
               {link[1]}
             </a>
           )
@@ -136,7 +136,7 @@ function AgentMarkdown({ content }: { content: string }) {
       const level = Math.min(6, heading[1].length)
       const Heading = level === 1 ? "h1" : level === 2 ? "h2" : level === 3 ? "h3" : level === 4 ? "h4" : level === 5 ? "h5" : "h6"
       blocks.push(
-        <Heading key={`heading-${blocks.length}`} className={cn("font-semibold tracking-tight", level <= 2 ? "text-lg" : "text-base")}>
+        <Heading key={`heading-${blocks.length}`} className={cn("", level <= 2 ? "" : "")}>
           {formatInline(heading[2], `heading-${blocks.length}`)}
         </Heading>,
       )
@@ -178,7 +178,7 @@ function AgentChoiceButtons({ choices, answer, disabled, onSubmit }: { choices: 
   const chosen = (option: string) => answered
     ? answer.split(/,\s*|\s+and\s+/).some((part) => part.trim().toLowerCase() === option.toLowerCase())
     : picked.includes(option)
-  const chip = "inline-flex h-8 items-center rounded-full border px-3 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default"
+  const chip = "inline-flex h-8 items-center rounded-full border px-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default"
   return (
     <div className="mt-2 flex max-w-md flex-wrap gap-1.5">
       {choices.options.map((option) => (
@@ -243,9 +243,9 @@ function AgentFormCard({ form, disabled, onSubmit }: { form: AgentForm; disabled
   return (
     <div className="mt-3 w-full rounded-[16px] border border-border bg-card p-4">
       <div className="flex items-start justify-between gap-3">
-        <p className="min-w-0 font-medium">{field.label}</p>
+        <p className="min-w-0">{field.label}</p>
         {total > 1 && (
-          <span className="shrink-0 pt-0.5 text-xs tabular-nums text-muted-foreground">
+          <span className="shrink-0 pt-0.5 surface-caption tabular-nums text-muted-foreground">
             {step + 1} of {total}
           </span>
         )}
@@ -254,7 +254,7 @@ function AgentFormCard({ form, disabled, onSubmit }: { form: AgentForm; disabled
       <div className="mt-3">
         {field.type === "select" && field.options?.length ? (
           <Select value={value} onValueChange={(next) => answer(next)} disabled={disabled}>
-            <SelectTrigger className="h-9 w-full text-sm">
+            <SelectTrigger className="h-9 w-full">
               <SelectValue placeholder={field.placeholder ?? `Choose ${field.label.toLowerCase()}`} />
             </SelectTrigger>
             <SelectContent>
@@ -272,7 +272,7 @@ function AgentFormCard({ form, disabled, onSubmit }: { form: AgentForm; disabled
             onChange={(event) => setValues({ ...values, [field.id]: event.target.value })}
             placeholder={field.placeholder ?? undefined}
             disabled={disabled}
-            className="min-h-16 text-sm"
+            className="min-h-16"
           />
         ) : (
           <Input
@@ -288,7 +288,7 @@ function AgentFormCard({ form, disabled, onSubmit }: { form: AgentForm; disabled
             }}
             placeholder={field.placeholder ?? undefined}
             disabled={disabled}
-            className="h-9 text-sm"
+            className="h-9"
           />
         )}
       </div>
@@ -317,7 +317,7 @@ function AgentSteps({ steps, live }: { steps: string[]; live: boolean }) {
 
   if (live) {
     return (
-      <ol className="space-y-1.5 pt-1 text-sm text-muted-foreground" role="status" aria-live="polite">
+      <ol className="space-y-1.5 pt-1 text-muted-foreground" role="status" aria-live="polite">
         {steps.map((label, index) => (
           <li key={`${index}-${label}`} className="flex items-center gap-2">
             {index === steps.length - 1 ? (
@@ -333,7 +333,7 @@ function AgentSteps({ steps, live }: { steps: string[]; live: boolean }) {
   }
 
   return (
-    <div className="mb-2 text-xs text-muted-foreground">
+    <div className="mb-2 surface-caption text-muted-foreground">
       <button
         type="button"
         onClick={() => setOpen((current) => !current)}
@@ -361,21 +361,21 @@ function AgentSteps({ steps, live }: { steps: string[]; live: boolean }) {
 function AgentPlanCard({ plan, active, disabled, onSubmit }: { plan: AgentPlan; active: boolean; disabled: boolean; onSubmit: (text: string) => void }) {
   return (
     <div className="mt-3 w-full rounded-[16px] border border-border bg-card p-4">
-      <p className="flex items-center gap-2 font-medium">
+      <p className="flex items-center gap-2">
         <ListChecks className="size-4 shrink-0 text-primary" aria-hidden="true" />
         <span className="min-w-0">{plan.title}</span>
       </p>
       <ol className="mt-3 space-y-2">
         {plan.steps.map((item, index) => (
           <li key={`${index}-${item}`} className="flex gap-2.5">
-            <span className="mt-px inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-background text-xs tabular-nums text-muted-foreground">{index + 1}</span>
+            <span className="mt-px inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-background surface-caption tabular-nums text-muted-foreground">{index + 1}</span>
             <span className="min-w-0">{item}</span>
           </li>
         ))}
       </ol>
       {active && (
         <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
-          <span className="mr-auto text-xs text-muted-foreground">Or type what to change.</span>
+          <span className="mr-auto surface-caption text-muted-foreground">Or type what to change.</span>
           <Button type="button" size="sm" disabled={disabled} onClick={() => onSubmit("Go ahead with the plan.")}>
             Go ahead
           </Button>
@@ -396,21 +396,21 @@ function MarketingRunCard({ run, active }: { run: AgentMarketingRun; active: boo
   const host = run.website.replace(/^https?:\/\//, "").replace(/\/.*$/, "")
   return (
     <div className="mt-3 w-full rounded-[16px] border border-border bg-card p-4">
-      <p className="flex items-center gap-2 font-medium">
+      <p className="flex items-center gap-2">
         <Megaphone className="size-4 shrink-0 text-primary" aria-hidden="true" />
         <span className="min-w-0 truncate">Market {host}</span>
       </p>
       <ol className="mt-3 space-y-2">
         {FLOW_STEPS.map((step, index) => (
           <li key={step.key} className="flex gap-2.5">
-            <span className="mt-px inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-background text-xs tabular-nums text-muted-foreground">{index + 1}</span>
+            <span className="mt-px inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-background surface-caption tabular-nums text-muted-foreground">{index + 1}</span>
             <span className="min-w-0">{step.title}</span>
           </li>
         ))}
       </ol>
       {active && page && (
         <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
-          <span className="mr-auto text-xs text-muted-foreground">Uses one Marketing run. Or type a different website.</span>
+          <span className="mr-auto surface-caption text-muted-foreground">Uses one Marketing run. Or type a different website.</span>
           <Button asChild size="sm">
             <Link href={page.sectionHref("marketing", chat ? { run: run.website, chat } : { run: run.website })}>Start</Link>
           </Button>
@@ -492,8 +492,8 @@ function RecentChatCard({ conversation, onOpen }: { conversation: AgentConversat
         <Icon className="size-5" aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold text-foreground">{conversation.title}</span>
-        <span className="block truncate text-xs text-muted-foreground">{when ? `${label} · ${when}` : label}</span>
+        <span className="block truncate text-foreground">{conversation.title}</span>
+        <span className="block truncate surface-caption text-muted-foreground">{when ? `${label} · ${when}` : label}</span>
       </span>
     </button>
   )
@@ -885,7 +885,7 @@ export function AgentChat({
                   ) : (
                     <div className="flex h-16 w-40 items-center gap-2 rounded-[10px] border border-border bg-card px-3">
                       <FileText className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                      <span className="truncate text-xs font-medium">{item.name}</span>
+                      <span className="truncate surface-caption">{item.name}</span>
                     </div>
                   )}
                   <button
@@ -913,7 +913,7 @@ export function AgentChat({
                   type="button"
                   onClick={() => applyQuickAction(action.prompt)}
                   disabled={streaming}
-                  className="rounded-full border border-border px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-full border border-border px-2.5 py-1 surface-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {action.label}
                 </button>
@@ -946,10 +946,10 @@ export function AgentChat({
                   >
                     <Megaphone className="size-4 shrink-0 text-primary" aria-hidden="true" />
                     <span className="min-w-0 flex-1 truncate">{campaign.label}</span>
-                    <span className="shrink-0 text-xs text-muted-foreground">Campaign</span>
+                    <span className="shrink-0 surface-caption text-muted-foreground">Campaign</span>
                   </button>
                 )) : (
-                  <p className="px-3 py-2.5 text-sm text-muted-foreground">No campaigns match “{mentionTrigger.query}”.</p>
+                  <p className="px-3 py-2.5 text-muted-foreground">No campaigns match “{mentionTrigger.query}”.</p>
                 )}
               </div>
             )}
@@ -983,7 +983,7 @@ export function AgentChat({
               aria-expanded={campaignMentions ? Boolean(mentionTrigger) : undefined}
               aria-controls={mentionTrigger ? "gaia-campaign-mentions" : undefined}
               aria-activedescendant={mentionTrigger && matchingCampaigns[activeMentionIndex] ? `gaia-campaign-${matchingCampaigns[activeMentionIndex].id}` : undefined}
-              className="agent-composer-input h-auto min-h-0 max-h-40 min-w-0 flex-1 resize-none overflow-y-auto rounded-none border-0 bg-transparent! px-2 py-1.5 text-base md:text-sm !text-foreground placeholder:!text-muted-foreground font-medium shadow-none outline-none focus:border-transparent focus-visible:border-transparent focus:ring-0 focus-visible:ring-0"
+              className="agent-composer-input h-auto min-h-0 max-h-40 min-w-0 flex-1 resize-none overflow-y-auto rounded-none border-0 bg-transparent! px-2 py-1.5 !text-foreground placeholder:!text-muted-foreground shadow-none outline-none focus:border-transparent focus-visible:border-transparent focus:ring-0 focus-visible:ring-0"
             />
             {voiceSupported && (
               <Button
@@ -1013,14 +1013,14 @@ export function AgentChat({
               <ArrowUp className="size-5" aria-hidden="true" />
             </Button>
           </div>
-          {attachError && <p role="alert" className="px-1 text-xs text-destructive">{attachError}</p>}
+          {attachError && <p role="alert" className="px-1 surface-caption text-destructive">{attachError}</p>}
         </form>
       </div>
   )
 
   return (
     <div
-      className={cn("dashboard-body agent-chat-root relative flex h-full min-h-0 flex-col md:overflow-hidden font-dashboard [&_*]:font-dashboard", compact ? "bg-background" : "agent-surface", className)}
+      className={cn("dashboard-body agent-chat-root relative flex h-full min-h-0 flex-col md:overflow-hidden", compact ? "bg-background" : "agent-surface", className)}
       onDragEnter={allowAttachments ? handleDragEnter : undefined}
       onDragOver={allowAttachments ? handleDragOver : undefined}
       onDragLeave={allowAttachments ? handleDragLeave : undefined}
@@ -1030,7 +1030,7 @@ export function AgentChat({
         <div className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center bg-background/85 p-4 backdrop-blur-sm">
           <div className="flex w-full max-w-sm flex-col items-center gap-3 rounded-[16px] border-2 border-dashed border-accent px-6 py-10 text-center">
             <UploadCloud className="size-8 text-accent" aria-hidden="true" />
-            <p className="text-sm font-medium">Drop files or paste an image</p>
+            <p>Drop files or paste an image</p>
           </div>
         </div>
       )}
@@ -1038,12 +1038,12 @@ export function AgentChat({
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 py-5">{welcomeContent}</div>
       ) : messages.length === 0 && minimalWelcome ? (
         <div className="flex min-h-0 flex-1 items-center justify-center px-4 py-6">
-          <p className="text-sm text-muted-foreground">{welcome ?? "How can I help?"}</p>
+          <p className="text-muted-foreground">{welcome ?? "How can I help?"}</p>
         </div>
       ) : messages.length === 0 ? (
         <div className={cn("scrollbar-none flex min-h-0 flex-1 flex-col overflow-y-auto text-center", compact ? "px-4 py-6" : "px-4 py-6 sm:px-6 sm:pb-16")}>
           <div className="m-auto flex w-full min-w-0 max-w-3xl flex-col items-center">
-            <h1 className={cn("font-sans tracking-[-0.02em]", compact ? "text-xl" : "text-2xl sm:text-3xl")}>
+            <h1 className={cn("", compact ? "" : "")}>
               {welcome ?? greeting(firstName)}
             </h1>
             {/* The message box sits right under the greeting until the chat starts. */}
@@ -1069,7 +1069,7 @@ export function AgentChat({
         >
           {messages.map((message, messageIndex) => message.hidden ? null : message.note ? (
             // A change made outside the chat, e.g. in Settings.
-            <p key={message.id} className="flex items-center justify-center gap-2 text-center text-sm text-muted-foreground">
+            <p key={message.id} className="flex items-center justify-center gap-2 text-center text-muted-foreground">
               <SlidersHorizontal className="size-4 shrink-0" aria-hidden="true" />
               {message.content}
             </p>
@@ -1079,7 +1079,7 @@ export function AgentChat({
               className={cn("flex w-full", message.role === "user" ? "flex-col items-end" : "items-start")}
             >
               {message.role === "user" && message.author && message.author.uid !== user?.uid && (
-                <p className="mb-1 px-2 text-xs text-muted-foreground">{message.author.name}</p>
+                <p className="mb-1 px-2 surface-caption text-muted-foreground">{message.author.name}</p>
               )}
               {message.role === "assistant" && !message.content ? (
                 message.trail?.length ? (
@@ -1090,7 +1090,7 @@ export function AgentChat({
                 ) : message.steps?.length ? (
                   <AgentSteps steps={message.steps} live />
                 ) : (
-                  <span className="flex items-center gap-2 rounded-[1.5rem] border border-border bg-card px-5 py-3 text-sm text-muted-foreground" role="status" aria-live="polite">
+                  <span className="flex items-center gap-2 rounded-[1.5rem] border border-border bg-card px-5 py-3 text-muted-foreground" role="status" aria-live="polite">
                     <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                     Thinking
                   </span>
@@ -1098,10 +1098,10 @@ export function AgentChat({
               ) : (
                 <div
                   className={cn(
-                    "leading-6",
-                    compact ? "max-w-[88%] text-sm" : "max-w-[85%] text-sm",
+                    "",
+                    compact ? "max-w-[88%]" : "max-w-[85%]",
                     message.role === "user"
-                      ? "whitespace-pre-wrap rounded-[1.5rem] bg-foreground px-5 py-3 text-base text-background md:text-sm"
+                      ? "whitespace-pre-wrap rounded-[1.5rem] bg-foreground px-5 py-3 text-background"
                       : "text-foreground",
                   )}
                 >
@@ -1126,7 +1126,7 @@ export function AgentChat({
                               className="flex max-w-[14rem] items-center gap-2 rounded-[10px] border border-border bg-background px-3 py-2 text-left text-foreground transition-colors hover:bg-muted"
                             >
                               <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                              <span className="truncate text-xs font-medium">{file.name}</span>
+                              <span className="truncate surface-caption">{file.name}</span>
                             </a>
                           ))}
                         </div>
@@ -1136,7 +1136,7 @@ export function AgentChat({
                   ) : (
                     <>
                       {message.runStep && !message.trail && (
-                        <p className="mb-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <p className="mb-1.5 flex items-center gap-1.5 surface-caption text-muted-foreground">
                           {message.runStep.ok ? <CircleCheck className="size-3.5" aria-hidden="true" /> : <CircleAlert className="size-3.5" aria-hidden="true" />}
                           Step {message.runStep.number} of {FLOW_STEPS.length} · {message.runStep.title}
                         </p>
@@ -1145,7 +1145,7 @@ export function AgentChat({
                       {message.trail && <MarketingTrail trail={message.trail} live={false} />}
                       {message.runStep?.card && <MarketingCard card={message.runStep.card} projectId={message.runStep.projectId} />}
                       {/* Gaia's reply sits in a white bubble on the grey transcript. A Marketing run reads as one long reply, so it has none. */}
-                      <div className={message.trail ? "mt-4 text-base md:text-sm" : "rounded-[1.5rem] border border-border bg-card px-5 py-3 text-base md:text-sm"}>
+                      <div className={message.trail ? "mt-4" : "rounded-[1.5rem] border border-border bg-card px-5 py-3"}>
                         <AgentMarkdown content={message.content} />
                       </div>
                     </>
@@ -1168,7 +1168,7 @@ export function AgentChat({
                     <MarketingRunCard run={message.marketingRun} active={messageIndex === messages.length - 1} />
                   )}
                   {message.link && (
-                    <Link href={message.link.href} className="mt-2 inline-flex h-8 items-center rounded-full border border-border bg-card px-3 text-sm text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
+                    <Link href={message.link.href} className="mt-2 inline-flex h-8 items-center rounded-full border border-border bg-card px-3 text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
                       {message.link.label}
                     </Link>
                   )}

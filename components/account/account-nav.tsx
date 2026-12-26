@@ -26,7 +26,7 @@ const MENU_HREF = "/admin/account"
 export function AccountHeader({ title }: { title: string }) {
   return (
     <header className="mt-7">
-      <h1 className="text-lg font-semibold">{title}</h1>
+      <h1>{title}</h1>
     </header>
   )
 }
@@ -43,7 +43,7 @@ export function AccountMenu() {
   return (
     <div>
       <Link href="/admin/account/profile" className="flex items-center gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-lg font-semibold text-muted-foreground">
+        <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-muted-foreground">
           {photo ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={photo} alt="" className="size-full object-cover" referrerPolicy="no-referrer" />
@@ -52,12 +52,12 @@ export function AccountMenu() {
           )}
         </span>
         <span className="min-w-0">
-          <span className="block truncate text-base font-semibold text-foreground">{name}</span>
-          {appUser?.slug && <span className="block truncate text-sm text-muted-foreground">@{appUser.slug}</span>}
+          <span className="block truncate text-foreground">{name}</span>
+          {appUser?.slug && <span className="block truncate text-muted-foreground">@{appUser.slug}</span>}
         </span>
       </Link>
 
-      <nav aria-label="Account settings" className="mt-6 flex flex-col text-sm">
+      <nav aria-label="Account settings" className="mt-6 flex flex-col">
         {links.map(({ label, href, icon: Icon }) => (
           <Link
             key={href}
@@ -90,7 +90,7 @@ export function AccountNav() {
   return (
     <Link
       href={MENU_HREF}
-      className="-ml-2 inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
+      className="-ml-2 inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
     >
       <ArrowLeft className="size-4" aria-hidden="true" />
       Settings

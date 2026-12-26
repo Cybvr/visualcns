@@ -11,7 +11,7 @@ import type { RunCard } from "@/lib/agent/marketing-trail"
 /** What Gaia is doing before its first word of a reply. */
 export function TrailThinking() {
   return (
-    <div className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
+    <div className="flex items-center gap-2 text-muted-foreground" role="status">
       <Loader2 className="size-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
       Thinking
     </div>
@@ -23,13 +23,13 @@ export function MarketingTrail({ trail, live }: { trail: AgentTrailItem[]; live:
   return (
     <div className="space-y-1.5" aria-live={live ? "polite" : undefined}>
       {trail.map((item, index) => item.kind === "say" ? (
-        <div key={index} className="text-base text-foreground md:text-sm">{item.text}</div>
+        <div key={index} className="text-foreground">{item.text}</div>
       ) : (
-        <div key={index} className="flex items-start gap-2 text-sm text-muted-foreground">
+        <div key={index} className="flex items-start gap-2 text-muted-foreground">
           {item.kind === "failed" ? <CircleAlert className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
             : item.kind === "doing" && live ? <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
             : <Check className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-hidden="true" />}
-          <span className="min-w-0 leading-5">{item.text}</span>
+          <span className="min-w-0">{item.text}</span>
         </div>
       ))}
       {live && trail[trail.length - 1]?.kind !== "doing" && <TrailThinking />}
@@ -51,8 +51,8 @@ export function MarketingCard({ card, projectId }: { card: RunCard; projectId: A
     <>
       <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"><Icon className="size-4" aria-hidden="true" /></span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium text-foreground">{card.title}</span>
-        {card.detail && <span className="block truncate text-sm text-muted-foreground">{card.detail}</span>}
+        <span className="block truncate text-foreground">{card.title}</span>
+        {card.detail && <span className="block truncate text-muted-foreground">{card.detail}</span>}
       </span>
     </>
   )

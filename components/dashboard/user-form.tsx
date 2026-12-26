@@ -212,7 +212,7 @@ export function UserForm({ user, fixedRole, subjectNoun = "user", workspaceId, w
           <button
             type="button"
             onClick={() => setEditingPhoto((v) => !v)}
-            className="text-sm font-medium text-primary hover:underline"
+            className="text-primary hover:underline"
           >
             Change picture
           </button>
@@ -252,8 +252,8 @@ export function UserForm({ user, fixedRole, subjectNoun = "user", workspaceId, w
         )}
 
         {joiningExisting ? (
-          <p className="text-sm text-muted-foreground">
-            Joining <span className="font-medium text-foreground">{workspaceName || "this company"}</span>&apos;s
+          <p className="text-muted-foreground">
+            Joining <span className="text-foreground">{workspaceName || "this company"}</span>&apos;s
             workspace.
           </p>
         ) : (
@@ -304,7 +304,7 @@ export function UserForm({ user, fixedRole, subjectNoun = "user", workspaceId, w
                   </SelectContent>
                 </Select>
                 {linkedCompanies.length > 0 && (
-                  <p className="text-xs text-muted-foreground">
+                  <p className="surface-caption text-muted-foreground">
                     {form.companyId ? "Also on" : "Added to"} {linkedCompanies.join(", ")}
                   </p>
                 )}
@@ -321,7 +321,7 @@ export function UserForm({ user, fixedRole, subjectNoun = "user", workspaceId, w
           </div>
         )}
 
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {error && <p className="text-destructive">{error}</p>}
       </div>
 
       <div className="flex justify-end gap-3 border-t border-border p-4">

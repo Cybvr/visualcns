@@ -116,7 +116,7 @@ export function GoogleWebsitePlugin({ service }: { service: GoogleWebsitePluginK
         busy={busy || connecting}
         action={!connected && (canManage
           ? <ConnectButton busy={busy || connecting} onClick={() => void connect()} />
-          : <span className="text-xs text-muted-foreground">Ask a company admin to connect this.</span>)}
+          : <span className="surface-caption text-muted-foreground">Ask a company admin to connect this.</span>)}
         menu={connected && (ready || canManage) && <>
           {ready && <DropdownMenuItem asChild><Link href={sectionHref("analytics")}>View analytics</Link></DropdownMenuItem>}
           {canManage && <>
@@ -127,10 +127,10 @@ export function GoogleWebsitePlugin({ service }: { service: GoogleWebsitePluginK
           </>}
         </>}
       >
-        {canManage && connected && optionsError && <p role="alert" className="text-sm text-destructive">{optionsError}</p>}
+        {canManage && connected && optionsError && <p role="alert" className="text-destructive">{optionsError}</p>}
         {canManage && connected && options && (
           options.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No websites found. Check which websites this Google account can access in {plugin.name}, or use another account.</p>
+            <p className="text-muted-foreground">No websites found. Check which websites this Google account can access in {plugin.name}, or use another account.</p>
           ) : (
             <Select disabled={busy} value={connection?.resourceId} onValueChange={(id) => void pick(id)}>
               <SelectTrigger aria-label="Website" className="w-full max-w-sm"><SelectValue placeholder="Select a website" /></SelectTrigger>

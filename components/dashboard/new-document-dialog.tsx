@@ -216,7 +216,7 @@ export function NewDocumentDialog({
               </div>
             </div>
 
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            {error && <p className="text-destructive">{error}</p>}
           </div>
 
           <Button type="submit" disabled={creating} className="mt-5 w-full">

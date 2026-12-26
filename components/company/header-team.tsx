@@ -37,7 +37,7 @@ export function HeaderTeam({ company, people, canManageTeam, shareUrl, className
 
   return (
     <div className={cn("flex shrink-0 items-center gap-2 print:hidden", className)}>
-      <Button type="button" variant="ghost" className="h-9 gap-2 rounded-full px-3 bg-sidebar-accent text-sm font-semibold text-sidebar-accent-foreground hover:bg-sidebar-accent/80 active:bg-sidebar-accent/80 [&>svg]:size-[18px]" onClick={() => setShareOpen(true)}>
+      <Button type="button" variant="ghost" className="h-9 gap-2 rounded-full px-3 bg-sidebar-accent text-sidebar-accent-foreground hover:bg-sidebar-accent/80 active:bg-sidebar-accent/80 [&>svg]:size-[18px]" onClick={() => setShareOpen(true)}>
         <Send className="size-4" aria-hidden="true" />
         <span className="max-sm:hidden">Share</span>
       </Button>
@@ -51,23 +51,23 @@ export function HeaderTeam({ company, people, canManageTeam, shareUrl, className
           <ShareLinkActions url={shareUrl} label="Company link" shareText={`See ${company.name}'s company page`} />
           {canAdd && teamSeats.info && (
             <div className="space-y-2 border-t border-border pt-4">
-              <p className="text-sm font-medium text-foreground">Add to the team</p>
+              <p className="text-foreground">Add to the team</p>
               <TeamMembersPanel info={teamSeats.info} call={teamSeats.call} onChange={() => void teamSeats.reload()} />
             </div>
           )}
           {people.length > 0 && (
             <div className="space-y-1 border-t border-border pt-4">
-              <p className="text-sm font-medium text-foreground">Team members</p>
+              <p className="text-foreground">Team members</p>
               <div className="max-h-56 overflow-y-auto">
                 {people.map((person) => (
                   <div key={person.id} className="flex items-center gap-3 py-1.5">
                     <Avatar className="size-8">
                       {person.photoUrl && <AvatarImage src={person.photoUrl} alt="" referrerPolicy="no-referrer" />}
-                      <AvatarFallback className="text-xs">{person.name.trim().charAt(0).toUpperCase() || "?"}</AvatarFallback>
+                      <AvatarFallback className="surface-caption">{person.name.trim().charAt(0).toUpperCase() || "?"}</AvatarFallback>
                     </Avatar>
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-medium text-foreground">{person.name}</span>
-                      {person.email && <span className="block truncate text-xs text-muted-foreground">{person.email}</span>}
+                      <span className="block truncate text-foreground">{person.name}</span>
+                      {person.email && <span className="block truncate surface-caption text-muted-foreground">{person.email}</span>}
                     </span>
                   </div>
                 ))}

@@ -25,7 +25,7 @@ export const publishTone: Record<string, string> = {
 
 export function PublishPill({ post }: { post: Pick<CampaignCreative, "publish"> }) {
   if (!post.publish) return null
-  return <span className={cn("inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium", publishTone[post.publish.state])}>{PUBLISH_LABELS[post.publish.state]}</span>
+  return <span className={cn("inline-flex shrink-0 rounded-full px-2.5 py-0.5 surface-caption", publishTone[post.publish.state])}>{PUBLISH_LABELS[post.publish.state]}</span>
 }
 
 /** "2026-10-18T14:30" for a datetime-local input, in the viewer's own time. */
@@ -137,19 +137,19 @@ export function PublishPostDialog({ post, companyId, open, onOpenChange }: { pos
 
         {!post ? null : sent && publish ? (
           <div className="space-y-4">
-            <p className="text-sm">
+            <p>
               <PublishPill post={post} />
               <span className="ml-2 text-muted-foreground">
                 {publish.state === "scheduled" ? `Goes out ${formatWhen(publish.scheduledAt)}` : publish.publishedAt ? `Posted ${formatWhen(publish.publishedAt)}` : ""}
               </span>
             </p>
             {publish.targets?.length ? (
-              <ul className="divide-y divide-border rounded-lg border border-border text-sm">
+              <ul className="divide-y divide-border rounded-lg border border-border">
                 {publish.targets.map((target) => (
                   <li key={target.accountId} className="flex items-center gap-3 px-4 py-2.5">
                     <span className="min-w-0 flex-1 truncate">{platformLabel(target.platform)}</span>
-                    {target.error && <span className="truncate text-xs text-red-700 dark:text-red-300">{target.error}</span>}
-                    <span className="shrink-0 text-xs text-muted-foreground">{target.status}</span>
+                    {target.error && <span className="truncate surface-caption text-red-700 dark:text-red-300">{target.error}</span>}
+                    <span className="shrink-0 surface-caption text-muted-foreground">{target.status}</span>
                     {target.permalink && (
                       <a href={target.permalink} target="_blank" rel="noreferrer" className="shrink-0 text-muted-foreground hover:text-foreground" aria-label={`Open on ${platformLabel(target.platform)}`}>
                         <ExternalLink className="size-4" aria-hidden="true" />
@@ -170,14 +170,14 @@ export function PublishPostDialog({ post, companyId, open, onOpenChange }: { pos
             </DialogFooter>
           </div>
         ) : loading && !info ? (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" aria-hidden="true" />Loading accounts</p>
+          <p className="flex items-center gap-2 text-muted-foreground"><Loader2 className="size-4 animate-spin" aria-hidden="true" />Loading accounts</p>
         ) : !info ? (
-          <p className="text-sm text-muted-foreground">{error || "Couldn't load social accounts."}</p>
+          <p className="text-muted-foreground">{error || "Couldn't load social accounts."}</p>
         ) : post.status !== "Approved" ? (
           info.role === "manager" ? (
             <div className="space-y-4">
-              {post.body && <p className="whitespace-pre-wrap break-words rounded-lg bg-muted/50 px-3 py-2 text-sm">{post.body}</p>}
-              <p className="text-sm text-muted-foreground">{requested ? "The client wrote this and is waiting for you to approve it." : "Approve this post, then pick where and when it goes."}</p>
+              {post.body && <p className="whitespace-pre-wrap break-words rounded-lg bg-muted/50 px-3 py-2">{post.body}</p>}
+              <p className="text-muted-foreground">{requested ? "The client wrote this and is waiting for you to approve it." : "Approve this post, then pick where and when it goes."}</p>
               <DialogFooter>
                 <Button type="button" disabled={busy} onClick={() => void approve()}>
                   {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
@@ -186,38 +186,38 @@ export function PublishPostDialog({ post, companyId, open, onOpenChange }: { pos
               </DialogFooter>
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">{requested ? "Sent to your company admin. It goes out once they approve it." : "Approve this post first, then it can be scheduled."}</p>
+            <p className="text-muted-foreground">{requested ? "Sent to your company admin. It goes out once they approve it." : "Approve this post first, then it can be scheduled."}</p>
           )
         ) : !info.canPublish ? (
-          <p className="text-sm text-muted-foreground">Your company admin schedules approved posts for you.</p>
+          <p className="text-muted-foreground">Your company admin schedules approved posts for you.</p>
         ) : !info.configured ? (
-          <p className="text-sm text-muted-foreground">Posting isn&apos;t switched on yet.</p>
+          <p className="text-muted-foreground">Posting isn&apos;t switched on yet.</p>
         ) : !accounts.length ? (
-          <p className="text-sm text-muted-foreground">No social accounts connected yet. Connect them in Plugins.</p>
+          <p className="text-muted-foreground">No social accounts connected yet. Connect them in Plugins.</p>
         ) : (
           <form onSubmit={submit} className="space-y-5">
             {publish?.state === "failed" && (
-              <p className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">The last try failed{publish.error ? `: ${publish.error}` : "."} You can try again.</p>
+              <p className="rounded-lg bg-red-500/10 px-3 py-2 text-red-700 dark:text-red-300">The last try failed{publish.error ? `: ${publish.error}` : "."} You can try again.</p>
             )}
             <fieldset className="space-y-2">
-              <legend className="text-sm font-medium">Post to</legend>
+              <legend>Post to</legend>
               {accounts.map((account) => (
-                <label key={account.id} className="flex cursor-pointer items-center gap-3 rounded-lg border border-border px-3 py-2.5 text-sm">
+                <label key={account.id} className="flex cursor-pointer items-center gap-3 rounded-lg border border-border px-3 py-2.5">
                   <Checkbox
                     checked={selected.includes(account.id)}
                     onChange={(event) => { const checked = event.target.checked; setSelected((current) => checked ? [...current, account.id] : current.filter((id) => id !== account.id)) }}
                   />
                   <span className="min-w-0 flex-1 truncate">{account.name || account.username || platformLabel(account.platform)}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground">{platformLabel(account.platform)}</span>
+                  <span className="shrink-0 surface-caption text-muted-foreground">{platformLabel(account.platform)}</span>
                 </label>
               ))}
             </fieldset>
 
             <fieldset className="space-y-2">
-              <legend className="text-sm font-medium">When</legend>
+              <legend>When</legend>
               <div className="flex flex-wrap items-center gap-3">
-                <label className="flex items-center gap-2 text-sm"><input type="radio" name="when" checked={when === "later"} onChange={() => setWhen("later")} />Later</label>
-                <label className="flex items-center gap-2 text-sm"><input type="radio" name="when" checked={when === "now"} onChange={() => setWhen("now")} />Now</label>
+                <label className="flex items-center gap-2"><input type="radio" name="when" checked={when === "later"} onChange={() => setWhen("later")} />Later</label>
+                <label className="flex items-center gap-2"><input type="radio" name="when" checked={when === "now"} onChange={() => setWhen("now")} />Now</label>
                 {when === "later" && (
                   <div className="flex items-center gap-2">
                     <Label htmlFor="publish-at" className="sr-only">Date and time</Label>
@@ -249,7 +249,7 @@ export function PlatformPreviews({ post, accounts }: { post: Pick<CampaignCreati
   const body = post.body?.trim() ?? ""
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium">Preview</p>
+      <p>Preview</p>
       <div className="grid gap-3 sm:grid-cols-2">
         {platforms.map((platform) => {
           const info = platformInfo(platform)
@@ -258,7 +258,7 @@ export function PlatformPreviews({ post, accounts }: { post: Pick<CampaignCreati
           const square = platform === "instagram" || platform === "tiktok"
           return (
             <div key={platform} className="overflow-hidden rounded-lg border border-border">
-              <p className="border-b border-border px-3 py-2 text-xs font-medium">{platformLabel(platform)}</p>
+              <p className="border-b border-border px-3 py-2 surface-caption">{platformLabel(platform)}</p>
               {post.mediaUrl && (
                 <div className={cn("bg-black", square ? (platform === "tiktok" ? "aspect-[9/16] max-h-64" : "aspect-square") : "aspect-video")}>
                   {post.mediaType === "video"
@@ -267,8 +267,8 @@ export function PlatformPreviews({ post, accounts }: { post: Pick<CampaignCreati
                     : <img src={post.mediaUrl} alt="" className="size-full object-cover" />}
                 </div>
               )}
-              <p className="line-clamp-4 whitespace-pre-wrap break-words px-3 py-2 text-xs">{over ? `${body.slice(0, limit)}…` : body || "No text"}</p>
-              <div className="space-y-1 px-3 pb-2 text-xs">
+              <p className="line-clamp-4 whitespace-pre-wrap break-words px-3 py-2 surface-caption">{over ? `${body.slice(0, limit)}…` : body || "No text"}</p>
+              <div className="space-y-1 px-3 pb-2 surface-caption">
                 <p className={cn(over ? "text-red-700 dark:text-red-300" : "text-muted-foreground")}>{body.length} / {Number.isFinite(limit) ? limit : "∞"} characters{over ? " (too long)" : ""}</p>
                 {info?.needsMedia && !post.mediaUrl && <p className="text-amber-700 dark:text-amber-300">Needs a picture or video.</p>}
               </div>

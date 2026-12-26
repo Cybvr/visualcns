@@ -77,8 +77,8 @@ export function ArtifactCard({ artifact, active = false, onOpen }: { artifact: A
         <Icon className={cn("size-5", meta.color)} aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[15px] font-semibold text-foreground">{artifact.title || meta.label}</span>
-        <span className="block text-sm text-muted-foreground">{meta.label} · Only you</span>
+        <span className="block truncate text-foreground">{artifact.title || meta.label}</span>
+        <span className="block text-muted-foreground">{meta.label} · Only you</span>
       </span>
     </button>
   )
@@ -182,8 +182,8 @@ export function DocumentArtifact({
       <header className={cn("flex h-14 shrink-0 items-center gap-2 border-b border-border print:hidden", page ? "px-0" : "px-4")}>
         <Icon className={cn("size-5 shrink-0", meta.color)} aria-hidden="true" />
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-sm font-semibold text-foreground">{title}</h2>
-          <p className="text-xs text-muted-foreground">{meta.label}</p>
+          <h2 className="truncate text-foreground">{title}</h2>
+          <p className="surface-caption text-muted-foreground">{meta.label}</p>
         </div>
         {actions}
         {canEdit && (
@@ -206,7 +206,7 @@ export function DocumentArtifact({
       {/* Full screen keeps the page a readable width, centred. */}
       <div className={cn(page ? "min-w-0 py-5 sm:py-6" : "min-h-0 flex-1 overflow-auto p-4 sm:p-6", !page && expanded && "sm:px-[max(1.5rem,calc((100%-56rem)/2))]")}>
         {failed ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">This {meta.label.toLowerCase()} couldn&apos;t be opened. It may have been deleted, or you may not have access.</p>
+          <p className="py-10 text-center text-muted-foreground">This {meta.label.toLowerCase()} couldn&apos;t be opened. It may have been deleted, or you may not have access.</p>
         ) : !loaded ? (
           <div className="flex justify-center py-10" role="status" aria-label="Loading">
             <Loader2 className="size-5 animate-spin text-muted-foreground" aria-hidden="true" />

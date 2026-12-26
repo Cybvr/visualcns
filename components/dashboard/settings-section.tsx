@@ -21,13 +21,13 @@ export function SettingsSection({ title, icon: Icon, defaultOpen = false, divide
           onClick={() => setOpen((current) => !current)}
           aria-expanded={open}
           aria-controls={id}
-          className="flex w-full items-center gap-2.5 py-3.5 text-left text-sm font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex w-full items-center gap-2.5 py-3.5 text-left text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {heading}
           {open ? <Minus className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /> : <Plus className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
         </button>
       ) : (
-        <div className="flex w-full items-center gap-2.5 py-3.5 text-sm font-medium text-foreground">
+        <div className="flex w-full items-center gap-2.5 py-3.5 text-foreground">
           {heading}
         </div>
       )}

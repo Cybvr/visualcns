@@ -21,7 +21,7 @@ function OrganizationLogo({ name, logoUrl, className }: { name: string; logoUrl?
   return (
     <Avatar className={cn("size-6 shrink-0 rounded-md bg-white", className)}>
       {logoUrl && <AvatarImage src={logoUrl} alt="" className="object-cover" referrerPolicy="no-referrer" />}
-      <AvatarFallback className="rounded-md bg-primary text-xs font-semibold text-primary-foreground">{name.trim().charAt(0).toUpperCase() || "?"}</AvatarFallback>
+      <AvatarFallback className="rounded-md bg-primary surface-caption text-primary-foreground">{name.trim().charAt(0).toUpperCase() || "?"}</AvatarFallback>
     </Avatar>
   )
 }
@@ -53,7 +53,7 @@ export function OrganizationSwitcher({ iconOnly = false, className }: { iconOnly
   const label = (
     <>
       <OrganizationLogo name={company.name} logoUrl={company.logoUrl} />
-      {!iconOnly && <span className="min-w-0 flex-1 truncate text-left text-sm font-semibold text-foreground">{company.name}</span>}
+      {!iconOnly && <span className="min-w-0 flex-1 truncate text-left text-foreground">{company.name}</span>}
     </>
   )
   const frame = cn("flex min-w-0 items-center gap-2 rounded-md", iconOnly ? "size-9 justify-center" : "h-9 w-full px-1.5", className)

@@ -20,7 +20,7 @@ function BackLink() {
     <button
       type="button"
       onClick={() => (window.history.length > 1 ? router.back() : router.push("/admin"))}
-      className="inline-flex items-center gap-1.5 text-sm text-muted-foreground outline-none transition-colors hover:text-foreground"
+      className="inline-flex items-center gap-1.5 text-muted-foreground outline-none transition-colors hover:text-foreground"
     >
       <ArrowLeft className="size-4" aria-hidden="true" />
       Back
@@ -112,7 +112,7 @@ export default function ProjectDetailPage() {
     return (
       <main className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
         <BackLink />
-        <p className="mt-8 text-sm text-muted-foreground">
+        <p className="mt-8 text-muted-foreground">
           {error
             ? "Couldn't load this project right now. Please try again shortly."
             : "That project doesn't exist, or you don't have access to it."}

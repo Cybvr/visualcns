@@ -73,7 +73,7 @@ export function ArtifactTitleMenu({
   }
 
   // Nothing to do with it yet (a brand-new chat): just the title.
-  if (!onRename && !onShare && !onDelete && !onOpen) return <span className="min-w-0 flex-1 truncate px-1.5 text-sm font-semibold">{title}</span>
+  if (!onRename && !onShare && !onDelete && !onOpen) return <span className="min-w-0 flex-1 truncate px-1.5">{title}</span>
 
   if (renaming) {
     return (
@@ -87,7 +87,7 @@ export function ArtifactTitleMenu({
           if (event.key === "Escape") { event.preventDefault(); finishRename(false) }
         }}
         aria-label={`${noun} name`}
-        className="min-w-0 flex-1 rounded-md bg-muted px-1.5 py-1 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="min-w-0 flex-1 rounded-md bg-muted px-1.5 py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />
     )
   }
@@ -99,7 +99,7 @@ export function ArtifactTitleMenu({
           <button
             type="button"
             aria-label={`${title} options`}
-            className="flex min-w-0 flex-1 items-center gap-1 rounded-md px-1.5 py-1 text-left text-sm font-semibold outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex min-w-0 flex-1 items-center gap-1 rounded-md px-1.5 py-1 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
           >
             <span className="min-w-0 truncate">{title}</span>
             <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

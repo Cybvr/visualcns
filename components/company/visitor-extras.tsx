@@ -192,7 +192,7 @@ export function VisitorExtras({ companyId, slug }: { companyId: string; slug: st
         <div className="space-y-4">
           {CONNECTIONS.map(({ kind, field, label, placeholder, help }) => (
             <div key={kind} className="space-y-1.5">
-              <Label htmlFor={`connection-${kind}`} className="text-sm">{label}</Label>
+              <Label htmlFor={`connection-${kind}`}>{label}</Label>
               <div className="flex gap-2">
                 <Input id={`connection-${kind}`} type="url" inputMode="url" value={urls[field]} onChange={(event) => setUrls((current) => ({ ...current, [field]: event.target.value }))} placeholder={placeholder} title={help} />
                 <Button type="button" variant="outline" size="sm" className="h-9 shrink-0" onClick={() => void saveConnection(field)} disabled={busy === field || urls[field] === settings[field]}>
@@ -235,8 +235,8 @@ export function SettingRow({
     <div className="border-t border-border py-4 first:border-t-0 first:pt-0">
       <div className="flex items-center justify-between gap-6">
         <div className="min-w-0">
-          <p className="text-sm font-medium text-foreground">{title}</p>
-          <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
+          <p className="text-foreground">{title}</p>
+          <p className="mt-0.5 text-muted-foreground">{description}</p>
         </div>
         {collapsible ? (
           <button

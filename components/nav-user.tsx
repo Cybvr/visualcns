@@ -60,17 +60,17 @@ export function NavUser({ variant = "sidebar", accountLabel = "Account", account
 
   const menu = (
     <>
-      <DropdownMenuLabel className="p-0 text-[13px] font-normal leading-4">
+      <DropdownMenuLabel className="p-0">
         <div className="flex items-center gap-2 px-1 py-1.5 text-left">
           <Avatar className="h-8 w-8 rounded-lg bg-white">
             {photoURL && <AvatarImage src={photoURL} alt={name} referrerPolicy="no-referrer" />}
             <AvatarFallback className="rounded-lg">{initials}</AvatarFallback>
           </Avatar>
           <div className="grid min-w-0 flex-1 text-left">
-            <span className="truncate font-medium">{name}</span>
-            <span className="truncate text-xs text-muted-foreground">{email}</span>
-            {roleLabel && <span className="truncate text-xs text-muted-foreground">{roleLabel}</span>}
-            {isViewingAs && <span className="truncate text-[10px] text-amber-700">Viewing as {appUser?.role === "client" ? "client" : "admin"}</span>}
+            <span className="truncate">{name}</span>
+            <span className="truncate surface-caption text-muted-foreground">{email}</span>
+            {roleLabel && <span className="truncate surface-caption text-muted-foreground">{roleLabel}</span>}
+            {isViewingAs && <span className="truncate surface-caption text-amber-700">Viewing as {appUser?.role === "client" ? "client" : "admin"}</span>}
           </div>
         </div>
       </DropdownMenuLabel>
@@ -142,9 +142,9 @@ export function NavUser({ variant = "sidebar", accountLabel = "Account", account
                 {photoURL && <AvatarImage src={photoURL} alt={name} referrerPolicy="no-referrer" />}
                 <AvatarFallback className="rounded-lg">{initials}</AvatarFallback>
               </Avatar>
-              <div className="grid flex-1 text-left text-[14px] font-medium leading-5 text-muted-foreground">
-                <span className="truncate font-medium">{name}</span>
-                {roleLabel && <span className="truncate text-[13px] leading-4">{roleLabel}</span>}
+              <div className="grid flex-1 text-left text-muted-foreground">
+                <span className="truncate">{name}</span>
+                {roleLabel && <span className="truncate">{roleLabel}</span>}
               </div>
               <ChevronsUpDown className="ml-auto size-4" />
             </SidebarMenuButton>

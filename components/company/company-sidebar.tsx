@@ -55,7 +55,7 @@ function DetailRow({ label, value, editable }: { label: string; value?: string; 
     <div className="surface-body flex items-center justify-between gap-3 py-2.5">
       <span className="shrink-0 text-muted-foreground">{label}</span>
       {value ? (
-        <span className="truncate text-right font-medium text-foreground">{value}</span>
+        <span className="truncate text-right text-foreground">{value}</span>
       ) : (
         <span className="truncate text-right text-muted-foreground/60">
           {editable ? `Add ${label.toLowerCase()}` : "Not set"}
@@ -87,7 +87,7 @@ export function CompanySidebar({
   return (
     <aside className="min-w-0 space-y-4 print:hidden lg:sticky lg:top-6 lg:self-start">
       <div className="py-2">
-        <span className="surface-body inline-flex items-center rounded-full bg-muted px-2.5 py-1 font-medium">
+        <span className="surface-body inline-flex items-center rounded-full bg-muted px-2.5 py-1">
           {company.industry}
         </span>
       </div>
@@ -205,7 +205,7 @@ export function CompanyDetails({
                 {(company.tags ?? []).map((tag) => (
                   <span
                     key={tag}
-                    className="surface-body group/tag inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 font-medium"
+                    className="surface-body group/tag inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1"
                   >
                     {tag}
                     <button
@@ -347,7 +347,7 @@ export function CompanyDetails({
               {(company.tags?.length ?? 0) > 0 ? (
                 <div className="flex flex-wrap items-center justify-end gap-1.5">
                   {company.tags!.map((tag) => (
-                    <span key={tag} className="surface-body rounded-full bg-muted px-2.5 py-1 font-medium">
+                    <span key={tag} className="surface-body rounded-full bg-muted px-2.5 py-1">
                       {tag}
                     </span>
                   ))}
@@ -363,7 +363,7 @@ export function CompanyDetails({
             {company.address && (
               <div className="surface-body space-y-1 py-2.5">
                 <span className="text-muted-foreground">Address</span>
-                <p className="whitespace-pre-line font-medium text-foreground">{company.address}</p>
+                <p className="whitespace-pre-line text-foreground">{company.address}</p>
               </div>
             )}
             <DetailRow

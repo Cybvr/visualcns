@@ -124,7 +124,7 @@ export function MobileSearch({ open, onClose, results }: { open: boolean; onClos
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search"
             enterKeyHint="search"
-            className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+            className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
           />
           {query && (
             <button type="button" onClick={() => { setQuery(""); inputRef.current?.focus() }} aria-label="Clear search" className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
@@ -151,8 +151,8 @@ export function MobileSearch({ open, onClose, results }: { open: boolean; onClos
             aria-selected={tab === name}
             onClick={() => setTab(name)}
             className={cn(
-              "shrink-0 rounded-full px-4 py-2 text-base outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-              tab === name ? "bg-muted font-semibold text-foreground" : "text-muted-foreground",
+              "shrink-0 rounded-full px-4 py-2 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+              tab === name ? "bg-muted text-foreground" : "text-muted-foreground",
             )}
           >
             {name}
@@ -165,8 +165,8 @@ export function MobileSearch({ open, onClose, results }: { open: boolean; onClos
           <>
             {!term && (
               <div className="flex items-center justify-between pb-1 pt-3">
-                <h2 className="text-sm font-medium text-muted-foreground">Recent</h2>
-                <button type="button" onClick={clearRecent} className="text-sm text-muted-foreground underline-offset-2 hover:underline">Clear</button>
+                <h2 className="text-muted-foreground">Recent</h2>
+                <button type="button" onClick={clearRecent} className="text-muted-foreground underline-offset-2 hover:underline">Clear</button>
               </div>
             )}
             <ul className="divide-y divide-border">
@@ -175,10 +175,10 @@ export function MobileSearch({ open, onClose, results }: { open: boolean; onClos
                   <button type="button" onClick={() => select(item)} className="flex w-full items-center gap-3 py-3.5 text-left outline-none focus-visible:bg-muted/50">
                     {!term && <Clock className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-base">{item.label}</span>
-                      {item.sublabel && <span className="block truncate text-sm text-muted-foreground">{item.sublabel}</span>}
+                      <span className="block truncate">{item.label}</span>
+                      {item.sublabel && <span className="block truncate text-muted-foreground">{item.sublabel}</span>}
                     </span>
-                    <span className="shrink-0 text-xs text-muted-foreground">{item.group}</span>
+                    <span className="shrink-0 surface-caption text-muted-foreground">{item.group}</span>
                   </button>
                 </li>
               ))}

@@ -180,7 +180,7 @@ export default function UsersAdminPage() {
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 pt-4 pb-12 sm:px-6">
-      {error && <p role="alert" className="mb-4 text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="mb-4 text-destructive">{error}</p>}
 
       {!loading && users.length === 0 && !isNew ? (
         <>

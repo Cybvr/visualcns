@@ -62,7 +62,7 @@ export function AutomationTemplates({ onUse }: { onUse?: (template: string) => v
     <div className="mt-5 space-y-8">
       {AUTOMATION_GROUPS.filter((group) => OFFERED_TEMPLATES.some((template) => template.group === group)).map((group) => (
         <section key={group} aria-labelledby={`templates-${group}`}>
-          <h3 id={`templates-${group}`} className="mb-2 text-sm font-semibold text-foreground">{group}</h3>
+          <h3 id={`templates-${group}`} className="mb-2 text-foreground">{group}</h3>
           <ol className="grid grid-cols-1 gap-x-8 gap-y-1 md:grid-cols-3">
             {OFFERED_TEMPLATES.filter((template) => template.group === group).map((template) => (
               <li key={template.key}><AutomationTemplateRow template={template} onUse={onUse ? () => onUse(template.key) : undefined} /></li>
@@ -79,8 +79,8 @@ function AutomationTemplateRow({ template, onUse }: { template: AutomationTempla
     <>
       <AutomationIcon template={template.key} hoverPlus={Boolean(onUse)} />
       <span className="min-w-0 flex-1">
-        <span className="block text-(length:--surface-body-size) leading-(--surface-body-line-height) font-medium text-foreground">{template.title}</span>
-        <span className="mt-1 block text-sm text-muted-foreground [overflow-wrap:anywhere] md:truncate">{template.description}</span>
+        <span className="block text-foreground">{template.title}</span>
+        <span className="mt-1 block text-muted-foreground [overflow-wrap:anywhere] md:truncate">{template.description}</span>
       </span>
     </>
   )
@@ -108,8 +108,8 @@ export function AutomationTemplateCard({ template, onUse }: { template: Automati
       className="group block h-full w-full cursor-pointer rounded-xl bg-muted/40 p-5 text-left outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
     >
       <AutomationIcon template={template.key} hoverPlus />
-      <p className="mt-4 text-base font-medium text-foreground">{template.title}</p>
-      <p className="mt-1 truncate text-sm leading-6 text-muted-foreground">{template.description}</p>
+      <p className="mt-4 text-foreground">{template.title}</p>
+      <p className="mt-1 truncate text-muted-foreground">{template.description}</p>
     </button>
   )
 }

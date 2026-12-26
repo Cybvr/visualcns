@@ -29,7 +29,7 @@ export function ShareLinkField({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Label htmlFor="share-toggle" className="text-sm font-medium">
+        <Label htmlFor="share-toggle">
           Public link
         </Label>
         <Switch id="share-toggle" checked={enabled} onCheckedChange={onEnabledChange} disabled={disabled} />
