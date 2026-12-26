@@ -16,6 +16,7 @@ import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { MediaLightbox, type MediaLightboxItem } from "@/components/ui/media-lightbox"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { creativeStatus, watchCompanyCampaignCreatives, type CampaignCreative } from "@/lib/campaign-creatives"
+import { useIsMobile } from "@/hooks/use-mobile"
 import type { FlowState } from "@/lib/marketing-flow"
 
 /** Marketing → Library: everything written or made for the company's marketing, in one list. */
@@ -39,6 +40,7 @@ const TABS: { value: Kind | "all"; label: string }[] = [
 function Library({ flow }: { flow: FlowState }) {
   const { company, sections, sectionHref } = useCompanyPage()
   const router = useRouter()
+  const phone = useIsMobile()
   const gaia = useOptionalAgent()
   const { articles, error, change } = useArticles(flow.articles?.ids)
   const canSeePosts = sections.some((item) => item.key === "social")
@@ -68,7 +70,7 @@ function Library({ flow }: { flow: FlowState }) {
     <>
       <Tabs value={tab} onValueChange={(value) => setTab(value as Kind | "all")}>
         {/* The same underlined tabs as a project's page. */}
-        <TabsList variant="line" className="flex h-auto! w-full justify-start gap-5 overflow-x-auto p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <TabsList variant="line" className="flex h-auto! w-full justify-start gap-5 overflow-x-auto max-sm:justify-between max-sm:gap-3 p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {TABS.filter((item) => item.value !== "post" || canSeePosts).map(({ value, label }) => (
             <TabsTrigger key={value} value={value} className="h-auto shrink-0 flex-none px-0 pb-2 group-data-[orientation=horizontal]/tabs:after:bottom-0">{label}</TabsTrigger>
           ))}
@@ -84,9 +86,10 @@ function Library({ flow }: { flow: FlowState }) {
         initialView="list"
         loading={articles === null && !error}
         sorts={[
-          { value: "updated", label: "Updated", get: (item) => item.updatedMs },
-          { value: "title", label: "Title", get: (item) => item.title.toLowerCase(), ascLabel: "A-Z", descLabel: "Z-A" },
-          { value: "type", label: "Type", get: (item) => item.type, ascLabel: "A-Z", descLabel: "Z-A" },
+          { value: "updated", label: "Updated", get: (item: Item) => item.updatedMs, ascLabel: "Oldest", descLabel: "Newest" },
+          // The tabs and search cover the rest on phones.
+          ...(phone ? [] : [{ value: "title", label: "Title", get: (item: Item) => item.title.toLowerCase(), ascLabel: "A-Z", descLabel: "Z-A" },
+          { value: "type", label: "Type", get: (item: Item) => item.type, ascLabel: "A-Z", descLabel: "Z-A" }]),
         ]}
         defaultSort="updated"
         // The line under each title is just when it last changed.

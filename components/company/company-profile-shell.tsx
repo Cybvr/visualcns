@@ -14,6 +14,7 @@ import { useSubscription } from "@/components/company/company-plan"
 import { CompanySearch } from "@/components/company/company-search"
 import { SETTINGS_PAGES } from "@/components/company/company-settings-layout"
 import { MobileMenuBar } from "@/components/company/mobile-menu-bar"
+import { PHONE_SEARCH_SLOT } from "@/components/dashboard/phone-search"
 import { MobileNav } from "@/components/company/mobile-nav"
 import { OrganizationSwitcher } from "@/components/company/organization-switcher"
 import { CompanyGaiaPanel } from "@/components/company/ngai-panel"
@@ -596,7 +597,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               {showPageHeader && (
                 <Breadcrumb className="-mx-4 -mb-1 flex items-center justify-between gap-3 bg-card px-4 pt-2 pb-1 max-md:mx-0 max-md:mb-2 max-md:px-0 max-md:pt-4 sm:-mx-6 sm:px-6 md:pt-0 lg:-mx-8 lg:px-8">
                   {/* Phones, as in Shopify: a big title that opens the pages beside it, ⊕ for the page's main action and ⋮ for the rest. */}
-                  <div className="flex min-w-0 flex-1 items-center gap-1 md:hidden">
+                  <div className="relative flex min-h-11 min-w-0 flex-1 items-center gap-1 md:hidden">
                     {/* An open record shows its own name below, so the heading stays the page's name; the
                         dropdown is the way between pages, and the back arrow only stands in where there is none. */}
                     {/* Only a page inside another one (an open record, a settings page, a report) gets a back arrow.
@@ -633,6 +634,8 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                       </DropdownMenu>
                     )}
                     <div className="ml-auto flex shrink-0 items-center">
+                      {/* The page's list puts its search and filter here. */}
+                      <div id={PHONE_SEARCH_SLOT} className="contents" />
                       {phoneActions.primary && (
                         <button type="button" aria-label="New" onClick={runPrimary} className="flex size-11 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
                           <CirclePlus className="size-6" aria-hidden="true" />

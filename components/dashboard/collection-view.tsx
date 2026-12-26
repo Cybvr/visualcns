@@ -20,7 +20,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useLongPress } from "@/hooks/use-long-press"
 import { useRowSelection } from "@/hooks/use-row-selection"
-import { formatTimestamp } from "@/lib/timestamps"
+import { formatTimestamp, tsToMillis } from "@/lib/timestamps"
 
 /** What a row shows in list view. The icon, open action and menu come from the card. */
 export type CollectionRow = Pick<MobileDataCardProps, "subtitle" | "description" | "trailing">
@@ -41,6 +41,29 @@ export function collectionDate(value: unknown) {
   const label = formatTimestamp(value)
   return label === "—" ? undefined : label
 }
+
+/** The same date on a phone row, without the year when it's this one: "Nov 27". */
+function phoneDate(value: unknown) {
+  const label = collectionDate(value)
+  const thisYear = `, ${new Date().getFullYear()}`
+  return label?.endsWith(thisYear) ? label.slice(0, -thisYear.length) : label
+}
+
+/** A date's month, for filtering: "2026-10" sorts in order. */
+function monthKey(value: unknown) {
+  const time = tsToMillis(value)
+  if (!time) return ""
+  const day = new Date(time)
+  return `${day.getFullYear()}-${String(day.getMonth()).padStart(2, "0")}`
+}
+
+function monthLabel(key: string) {
+  const [year, month] = key.split("-").map(Number)
+  return new Date(year, month, 1).toLocaleDateString("en-US", { month: "long", ...(year === new Date().getFullYear() ? {} : { year: "numeric" }) })
+}
+
+/** Months offered as pills before the rest fold into "Older". */
+const MONTH_PILLS = 5
 
 /**
  * The one list every page uses: the shared filter bar (search, sort, the
@@ -155,7 +178,28 @@ export function CollectionView<T>({
     { value: "name", label: "Name", get: (item: T) => { const title = card(item).title; return typeof title === "string" || typeof title === "number" ? String(title).toLowerCase() : undefined }, ascLabel: "A-Z", descLabel: "Z-A" },
   ]
   const activeSorts = sorts && sorts.length ? sorts : builtInSorts
-  const { query, results, bar } = useFilterBar({ items, search: searchFields, sorts: activeSorts, defaultSort: sorts && sorts.length ? defaultSort : date ? "date" : "name", defaultDirection: sorts && sorts.length ? defaultDirection : date ? "desc" : "asc" })
+  // Phones filter by month and by image, each offered only when it would split the list.
+  const [pickedMonth, setPickedMonth] = useState("any")
+  const [pickedImage, setPickedImage] = useState("any")
+  const months = phone && date ? Array.from(new Set(items.map((item) => monthKey(date(item))).filter(Boolean))).sort().reverse() : []
+  const shownMonths = months.slice(0, MONTH_PILLS)
+  const monthOptions = months.length > 1 ? [{ value: "any", label: "Any time" }, ...shownMonths.map((key) => ({ value: key, label: monthLabel(key) })), ...(months.length > MONTH_PILLS ? [{ value: "older", label: "Older" }] : [])] : []
+  const month = monthOptions.some((option) => option.value === pickedMonth) ? pickedMonth : "any"
+  const hasImage = (item: T) => Boolean(card(item).imageUrl)
+  const mixedImages = phone && !hidePhoneThumbnail && items.some(hasImage) && !items.every(hasImage)
+  const image = mixedImages ? pickedImage : "any"
+  const phoneFilters = [
+    ...(monthOptions.length ? [{ label: "Date", options: monthOptions, value: month, onChange: setPickedMonth }] : []),
+    ...(mixedImages ? [{ label: "Image", options: [{ value: "any", label: "Any" }, { value: "with", label: "With image" }, { value: "without", label: "No image" }], value: image, onChange: setPickedImage }] : []),
+  ]
+  const narrowed = month === "any" && image === "any" ? items : items.filter((item) => {
+    if (month !== "any") {
+      const key = date ? monthKey(date(item)) : ""
+      if (month === "older" ? !key || shownMonths.includes(key) : key !== month) return false
+    }
+    return image === "any" || hasImage(item) === (image === "with")
+  })
+  const { query, results, bar } = useFilterBar({ items: narrowed, search: searchFields, sorts: activeSorts, defaultSort: sorts && sorts.length ? defaultSort : date ? "date" : "name", defaultDirection: sorts && sorts.length ? defaultDirection : date ? "desc" : "asc" })
   const isEmpty = items.length === 0 && !hasExtraCards
   const selected = useRowSelection(results, getKey)
   const [deleting, setDeleting] = useState(false)
@@ -211,10 +255,12 @@ export function CollectionView<T>({
         <TableFilterBar
           {...bar}
           placeholder={searchPlaceholder}
-          controls={(filters || (!fixedView && !phone)) && (
+          phoneFilters={phoneFilters}
+          mobileFilters={filters}
+          controls={!phone && (filters || !fixedView) && (
             <>
               {filters}
-              {!fixedView && !phone && <ViewToggle view={view} onChange={setSavedView} />}
+              {!fixedView && <ViewToggle view={view} onChange={setSavedView} />}
             </>
           )}
           actions={actions}
@@ -238,13 +284,13 @@ export function CollectionView<T>({
       ) : isEmpty ? (
         <CompanyEmptyState {...empty} />
       ) : results.length === 0 && !(view === "grid" && cardsAfter && hasExtraCards) ? (
-        <p className="px-3 py-8 text-center text-sm text-muted-foreground">Nothing matches your search.</p>
+        <p className="px-3 py-8 text-center text-sm text-muted-foreground">{query.trim() ? "Nothing matches your search." : "Nothing matches these filters."}</p>
       ) : phone && view === "list" && !(keepTableOnMobile && columns) && !(cardsOnMobile && listItem) ? (
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col">
           {results.map((item) => {
             const props = cardFor(item)
             const extra = row?.(item)
-            const when = date ? collectionDate(date(item)) : undefined
+            const when = date ? phoneDate(date(item)) : undefined
             const text = (value: unknown) => (typeof value === "string" || typeof value === "number" ? String(value) : undefined)
             const detail = text(extra?.subtitle) ?? text(props.subtitle)
             const id = getKey(item)

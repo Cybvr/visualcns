@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
-import { ArrowDown, ArrowUp, Search, SlidersHorizontal, X } from "lucide-react"
+import { ArrowDown, ArrowUp, Search, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -31,6 +31,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
+import { MobileSearchBar, type PhoneFilterGroup } from "@/components/dashboard/phone-search"
 import { usePageHeaderOverride } from "@/components/dashboard/page-title-context"
 import { cn } from "@/lib/utils"
 
@@ -65,6 +66,13 @@ export type FilterBarProps = {
   direction: SortDirection
   onDirectionChange: (value: SortDirection) => void
   sorts: Array<{ value: string; label: string; ascLabel?: string; descLabel?: string }>
+  /** How many rows are showing, for the phone filter panel's button. */
+  resultCount?: number
+  /** The order the list starts in, which Reset goes back to. */
+  defaultSortKey?: string
+  defaultDirection?: SortDirection
+  /** Phones: filters shown as pills in the panel. */
+  phoneFilters?: PhoneFilterGroup[]
   placeholder?: string
   /** Extra controls (status pickers and the like) shown beside the sort control, and inside the dialog on mobile. */
   children?: ReactNode
@@ -91,77 +99,6 @@ export type FilterBarProps = {
   mobileSearch?: boolean
   /** Actions shown from sm up only, e.g. a create button that mobileCreate replaces on phones. */
   desktopActions?: ReactNode
-}
-
-type MobileSearchBarProps = Pick<FilterBarProps, "query" | "onQueryChange" | "sorts" | "sortKey" | "onSortKeyChange" | "direction" | "onDirectionChange" | "placeholder"> & {
-  /** Opens the page's extra filters; shows a filter button when given. */
-  onOpenFilters?: () => void
-  /** Button beside the search field, usually a + for creating. */
-  create?: ReactNode
-  className?: string
-}
-
-/** Phone search row: a full search field with the sort chip inside it, and an optional button beside it. */
-export function MobileSearchBar({ query, onQueryChange, sorts, sortKey, onSortKeyChange, direction, onDirectionChange, placeholder = "Search", onOpenFilters, create, className }: MobileSearchBarProps) {
-  const active = sorts.find((option) => option.value === sortKey)
-  const directionLabel = direction === "asc" ? active?.ascLabel ?? "Ascending" : active?.descLabel ?? "Descending"
-  const chipClass = "flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
-  const chipContent = (
-    <>
-      {direction === "asc" ? <ArrowUp className="size-4" aria-hidden="true" /> : <ArrowDown className="size-4" aria-hidden="true" />}
-    </>
-  )
-
-  return (
-    <div data-mobile-search className={cn("flex items-center gap-2 pb-2", className)}>
-      <div className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-2xl border border-border bg-card pr-0.5 pl-4">
-        <Search className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => onQueryChange(event.target.value)}
-          placeholder={placeholder}
-          aria-label={placeholder}
-          className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
-        />
-        {query && (
-          <button type="button" onClick={() => onQueryChange("")} aria-label="Clear search" className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground">
-            <X className="size-4" aria-hidden="true" />
-          </button>
-        )}
-        {onOpenFilters && (
-          <button type="button" onClick={onOpenFilters} aria-label="Filters" title="Filters" className="flex size-10 shrink-0 items-center justify-center rounded-xl text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <SlidersHorizontal className="size-4" aria-hidden="true" />
-          </button>
-        )}
-        {sorts.length === 1 ? (
-          <button type="button" onClick={() => onDirectionChange(direction === "asc" ? "desc" : "asc")} aria-label={`Sorted ${directionLabel}. Tap to reverse.`} className={chipClass}>
-            {chipContent}
-          </button>
-        ) : sorts.length > 1 && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button type="button" aria-label={`Sort by ${active?.label ?? ""}, ${directionLabel}`} className={chipClass}>{chipContent}</button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel>Sort by</DropdownMenuLabel>
-              <DropdownMenuRadioGroup value={sortKey} onValueChange={onSortKeyChange}>
-                {sorts.map((option) => (
-                  <DropdownMenuRadioItem key={option.value} value={option.value}>{option.label}</DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-              <DropdownMenuSeparator />
-              <DropdownMenuRadioGroup value={direction} onValueChange={(value) => onDirectionChange(value as SortDirection)}>
-                <DropdownMenuRadioItem value="asc">{active?.ascLabel ?? "Ascending"}</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="desc">{active?.descLabel ?? "Descending"}</DropdownMenuRadioItem>
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-      </div>
-      {create}
-    </div>
-  )
 }
 
 /** Square + beside the mobile search field. Pass a href, an onClick, or wrap it in a menu trigger. */
@@ -221,6 +158,9 @@ export function useFilterBar<T>({
     direction,
     onDirectionChange: setDirection,
     sorts,
+    resultCount: results.length,
+    defaultSortKey: defaultSort ?? sorts[0]?.value ?? "",
+    defaultDirection,
   }
 
   return { query, setQuery, sortKey, setSortKey, direction, setDirection, results, bar }
@@ -234,6 +174,10 @@ export function FilterBar({
   direction,
   onDirectionChange,
   sorts,
+  resultCount,
+  defaultSortKey,
+  defaultDirection,
+  phoneFilters,
   placeholder = "Search",
   children,
   mobileFilters,
@@ -366,8 +310,12 @@ export function FilterBar({
         direction={direction}
         onDirectionChange={onDirectionChange}
         placeholder={placeholder}
-        onOpenFilters={mobileFilters || children ? () => setFilterOpen(true) : undefined}
-        // On phones the view toggle and other controls share the search row instead of taking one of their own.
+        resultCount={resultCount}
+        defaultSortKey={defaultSortKey}
+        defaultDirection={defaultDirection}
+        phoneFilters={phoneFilters}
+        filters={mobileFilters || children}
+        // On phones the view toggle and the page's buttons sit beside the search.
         create={controls || (actions && !headerOnMobile) || mobileCreate ? <>{controls && <div className="flex shrink-0 items-center">{controls}</div>}{!headerOnMobile && actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}{mobileCreate}</> : undefined}
         className="mb-4 sm:hidden"
       />

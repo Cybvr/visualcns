@@ -16,6 +16,7 @@ import type { ArtifactRef } from "@/components/dashboard/document-artifact"
 import { BrandLockup } from "@/components/brand-lockup"
 import { AppSidebar, type NavLink } from "@/components/app-sidebar"
 import { MobileMenuBar } from "@/components/company/mobile-menu-bar"
+import { PHONE_SEARCH_SLOT } from "@/components/dashboard/phone-search"
 import { MobileNavBar } from "@/components/mobile-nav-bar"
 import { useDashboardSearch } from "@/components/dashboard/sidebar-search"
 import { NavUser } from "@/components/nav-user"
@@ -237,6 +238,8 @@ export function DashboardShell({
             </div>
             <div className={cn("ml-auto flex shrink-0 items-center gap-2", isHome && "min-w-12 justify-end")}>
               <div ref={setHeaderSlot} className="contents" />
+              {/* The page's list puts its search and filter here on phones. */}
+              <div id={PHONE_SEARCH_SLOT} className="contents [--phone-search-inset:1rem]" />
               {headerActions}
               {isMobile && isHome && <NotificationsButton />}
             </div>

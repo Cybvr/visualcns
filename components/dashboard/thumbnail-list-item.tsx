@@ -83,7 +83,7 @@ export function ThumbnailListItem({
   )
 }
 
-/** The phone row every list uses: square thumbnail, title with details under it, and a round "…" menu. */
+/** The phone row every list uses: small square thumbnail, title with details under it, and a "…" menu. */
 export function PhoneListItem({
   title,
   subtitle,
@@ -99,24 +99,24 @@ export function PhoneListItem({
   selected = false,
   hideThumbnail = false,
 }: Omit<ThumbnailListItemProps, "description" | "trailing" | "size"> & { selected?: boolean; hideThumbnail?: boolean }) {
-  const overlayClass = "absolute inset-0 z-0 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+  const overlayClass = "absolute inset-0 z-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
   return (
-    <div className={cn("relative flex min-w-0 items-center gap-4 rounded-2xl py-2", selected && "bg-primary/10")}>
+    <div className={cn("relative flex min-w-0 items-center gap-3.5 rounded-lg py-3", selected && "bg-primary/10")}>
       {href ? <Link href={href} aria-label={ariaLabel} className={overlayClass} /> : onClick ? <button type="button" onClick={onClick} aria-label={ariaLabel} className={overlayClass} /> : null}
-      {!hideThumbnail && <div className="pointer-events-none relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted ring-1 ring-border/60 [&_svg]:size-7 [&_svg]:text-muted-foreground">
+      {!hideThumbnail && <div className="pointer-events-none relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted [&_svg]:size-4.5 [&_svg]:text-muted-foreground">
         {preview ?? (imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={imageUrl} alt={imageAlt} loading="lazy" referrerPolicy="no-referrer" className="size-full object-cover" />
         ) : icon)}
       </div>}
       <div className="pointer-events-none relative min-w-0 flex-1">
-        <div className="truncate text-(length:--surface-body-size) leading-(--surface-body-line-height) font-medium text-foreground">{title}</div>
-        {subtitle !== undefined && subtitle !== null && subtitle !== "" && <div className="mt-1 truncate text-sm text-muted-foreground">{subtitle}</div>}
+        <div className="truncate text-base leading-5.5 text-foreground">{title}</div>
+        {subtitle !== undefined && subtitle !== null && subtitle !== "" && <div className="truncate text-[13px] leading-4.5 text-muted-foreground">{subtitle}</div>}
       </div>
       {hasItemActions(actions) && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button type="button" aria-label={menuLabel} title={menuLabel} className="relative z-10 flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-foreground outline-none transition-colors hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring">
+            <button type="button" aria-label={menuLabel} title={menuLabel} className="relative z-10 flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
               <Ellipsis className="size-5" aria-hidden="true" />
             </button>
           </DropdownMenuTrigger>
