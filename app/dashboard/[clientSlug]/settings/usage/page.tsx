@@ -8,14 +8,11 @@ import { useCompanyPage } from "@/components/company/company-page-context"
 import { CompanySettingsLayout } from "@/components/company/company-settings-layout"
 import { useUsage } from "@/components/company/plan-usage"
 import { SettingsGroup } from "@/components/settings/settings-ui"
-import { useLocalCurrency } from "@/components/use-local-currency"
 
 /** Settings → Usage: AI credits used in this 5 hour window. */
 export default function CompanyUsagePage() {
   const { company } = useCompanyPage()
   const usage = useUsage(company.id)
-  // Packs are priced in Naira only.
-  const naira = useLocalCurrency() === "NGN"
   const planHref = `/dashboard/${encodeURIComponent(company.slug || company.id)}/settings/plan`
   const used = usage?.credits.used ?? 0
   const limit = usage?.credits.limit ?? 0
@@ -47,14 +44,14 @@ export default function CompanyUsagePage() {
           <ChevronRight className="size-5 text-muted-foreground" aria-hidden="true" />
         </Link>
       </SettingsGroup>
-      {usage && (naira || usage.extra > 0) && (
+      {usage && (
         <div className="mt-6">
           <SettingsGroup title="Extra credits">
             <div className="flex h-14 items-center justify-between border-b border-border px-4 last:border-b-0">
               <span className="text-foreground">Balance</span>
               <span className="text-muted-foreground tabular-nums">{usage.extra.toLocaleString("en")}</span>
             </div>
-            {naira && <BuyCredits companyId={company.id} />}
+            <BuyCredits companyId={company.id} />
           </SettingsGroup>
         </div>
       )}
