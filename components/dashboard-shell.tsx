@@ -33,7 +33,6 @@ import {
 import { cn } from "@/lib/utils"
 
 import { AppSwitcher } from "@/components/dashboard/app-switcher"
-import { NotificationsButton } from "@/components/dashboard/notifications-button"
 import { DashboardSidebarFrame, dashboardChromeInset, dashboardInsetClass } from "@/components/dashboard/sidebar-frame"
 
 export type { NavLink }
@@ -145,7 +144,6 @@ export function DashboardShell({
           unreadEmailCount={unreadEmailCount}
           navCounts={navCounts}
           onSearch={openSearch}
-          headerActions={<NotificationsButton />}
           // Phones: a full-screen menu with Settings and close at its foot, as on a company's dashboard.
           className="max-md:!w-full max-md:!max-w-none"
           footer={isMobile ? <MobileMenuBar settingsHref="/admin/account" /> : <div className="flex px-2 pb-2 pt-2 group-data-[collapsible=icon]:justify-center"><AppSwitcher /></div>}
@@ -241,7 +239,6 @@ export function DashboardShell({
               {/* The page's list puts its search and filter here on phones. */}
               <div id={PHONE_SEARCH_SLOT} className="contents [--phone-search-inset:1rem]" />
               {headerActions}
-              {isMobile && isHome && <NotificationsButton />}
             </div>
           </header>
           <div className={cn("flex min-h-0 flex-1 flex-col", isHome && "max-md:bg-sidebar")}>

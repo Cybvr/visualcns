@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Ellipsis, Mail, CreditCard, FileText, GalleryVerticalEnd, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, Package, PenSquare, Pin, PinOff, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Users, UsersRound, Wallet } from "lucide-react"
@@ -19,14 +19,12 @@ import { MobileNav } from "@/components/company/mobile-nav"
 import { OrganizationSwitcher } from "@/components/company/organization-switcher"
 import { CompanyGaiaPanel } from "@/components/company/ngai-panel"
 import { ItemActionsProvider } from "@/components/dashboard/item-menu"
-import { SidebarNewChat, SidebarRecentChats } from "@/components/company/sidebar-chats"
+import { SidebarNewChat, SidebarPinnedChat, SidebarPinnedHeading, SidebarRecentChats } from "@/components/company/sidebar-chats"
 import { useSidebarPins } from "@/components/company/use-sidebar-pins"
 import { SidebarTakeoverMenu, SidebarTakeoverProvider } from "@/components/company/sidebar-takeover"
 import { companySettingsPath, SettingsPanel } from "@/components/company/settings-sidebar"
-import { NotificationsButton } from "@/components/dashboard/notifications-button"
-import { DashboardSidebarFrame, dashboardChromeInset, dashboardInsetClass } from "@/components/dashboard/sidebar-frame"
+import { DashboardSidebarFrame, dashboardInsetClass } from "@/components/dashboard/sidebar-frame"
 import { usePageHeaderOverride } from "@/components/dashboard/page-title-context"
-import { buildActivity, type ActivityItem } from "@/lib/activity"
 import { NavUser } from "@/components/nav-user"
 
 import { Button } from "@/components/ui/button"
@@ -163,13 +161,13 @@ function MenuGroup({ icon: Icon, label, items, active, pin }: {
                   )}
                   {item.newWindow && <ArrowUpRight className="ml-auto size-4 shrink-0 text-muted-foreground" aria-label="Opens in a new window" />}
                   {item.count !== undefined && (
-                    <span className="ml-auto inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-primary surface-caption tabular-nums text-primary-foreground">
+                    <span className="ml-auto inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs tabular-nums text-primary-foreground">
                       {item.count}
                     </span>
                   )}
                   {Boolean(item.alert) && (
                     <span
-                      className="ml-auto inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-destructive px-1.5 surface-caption tabular-nums text-destructive-foreground"
+                      className="ml-auto inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-destructive px-1.5 text-xs tabular-nums text-destructive-foreground"
                       aria-label={`${item.alert} overdue invoice${item.alert === 1 ? "" : "s"}`}
                     >
                       {item.alert! > 99 ? "99+" : item.alert}
@@ -265,9 +263,8 @@ function PhoneHeaderAccount() {
  * card on the tinted background and the page header inside the card.
  */
 export function CompanyProfileShell({ children }: { children: ReactNode }) {
-  const { company, sections, section, sectionHref, tasks, invoices, contracts, documents, sectionCount } = useCompanyPage()
+  const { company, sections, section, sectionHref, tasks, invoices, sectionCount } = useCompanyPage()
   const { hidePageTitle, hideHeader, recordTitle } = usePageHeaderOverride()
-  const { user } = useAuth()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const openCampaignId = searchParams.get("automation") ?? searchParams.get("campaign")
@@ -313,12 +310,6 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   const reportParent = reportDetail ? pathname.slice(0, pathname.lastIndexOf("/")) + (searchParams.size ? "?" + searchParams.toString() : "") : sectionHref("analytics")
   const reportParentLabel = reportDetail ? "Reports" : "Analytics"
   const pageLabel = inReports ? (reportDetail ? "Report" : "Reports") : isSettingsPage ? settingsPageLabel : isCheckoutPage ? "Checkout" : isPricingPage ? "Pricing" : isCartPage ? "Cart" : isBrandKitPage ? "Brand Kit" : sectionLabel
-  const activity = useMemo(() => buildActivity({ invoices, contracts, documents }, 20), [invoices, contracts, documents])
-  const activityHref = useCallback((item: ActivityItem) => {
-    if (item.kind === "project") return sectionHref("projects")
-    if (item.kind === "file") return undefined
-    return sectionHref("documents", { doc: `${item.kind}:${item.refId}` })
-  }, [sectionHref])
   const openTasks = (tasks ?? []).filter((task) => !task.isArchived)
   const { projects: marketingProjects } = useProjects()
   const ownProjects = (marketingProjects ?? []).filter((project) => project.status !== "suggested" && project.status !== "dismissed")
@@ -436,6 +427,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   const pinFor = (key: string): PinControl | undefined => togglePin && { pinned: pins.includes(key), onToggle: () => togglePin(key) }
   const toolPin = (item: SectionItem) => `tool:${groupOf(item.key)?.key ?? item.key}`
   const pinnedRows = pins.flatMap((pin) => {
+    if (pin.startsWith("chat:")) return [<SidebarPinnedChat key={pin} pin={pin} pins={pins} onTogglePin={togglePin} />]
     const tool = toolSections.find((item) => toolPin(item) === pin)
     if (tool) return [renderItem(tool)]
     const project = ownProjects.find((entry) => `project:${entry.id}` === pin)
@@ -536,13 +528,13 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
             ) : null}
             <span className="sidebar-nav-label">{item.label}</span>
             {item.key === "projects" && (
-              <span className="ml-auto inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-primary surface-caption tabular-nums text-primary-foreground group-data-[collapsible=icon]:hidden">
+              <span className="ml-auto inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs tabular-nums text-primary-foreground group-data-[collapsible=icon]:hidden">
                 {openTasks.length}
               </span>
             )}
             {item.key === "billings" && overdueInvoiceCount > 0 && (
               <span
-                className="ml-auto inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-destructive px-1.5 surface-caption tabular-nums text-destructive-foreground group-data-[collapsible=icon]:hidden"
+                className="ml-auto inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-destructive px-1.5 text-xs tabular-nums text-destructive-foreground group-data-[collapsible=icon]:hidden"
                 aria-label={`${overdueInvoiceCount} overdue invoice${overdueInvoiceCount === 1 ? "" : "s"}`}
               >
                 {overdueInvoiceCount > 99 ? "99+" : overdueInvoiceCount}
@@ -575,16 +567,15 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                 <div className="flex min-w-0 flex-1 items-center group-data-[collapsible=icon]:hidden">
                   <OrganizationSwitcher />
                 </div>
-                {inSettings ? <OrganizationSwitcher iconOnly className="hidden md:flex" /> : user && <NotificationsButton activity={activity} hrefFor={activityHref} />}
+                {inSettings && <OrganizationSwitcher iconOnly className="hidden md:flex" />}
               </div>
               <CompanySearch />
             </SidebarHeader>
             <SidebarContent className="max-md:pt-[max(0.75rem,env(safe-area-inset-top))]">
-              {/* Phones: one row at the top of the menu, your profile, the company picker, then alerts. */}
+              {/* Phones: one row at the top of the menu, your profile, then the company picker. */}
               <div className="flex items-center gap-2 px-2 md:hidden">
                 <PhoneHeaderAccount />
                 <div className="min-w-0 flex-1"><OrganizationSwitcher className="h-11" /></div>
-                {user && <NotificationsButton activity={activity} hrefFor={activityHref} />}
               </div>
               <SidebarGroup className="group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2 !pt-1">
                 <SidebarMenu className="gap-0 max-md:gap-0.5 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:gap-1">
@@ -608,18 +599,14 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                         </ul>
                       </li>
                     )}
-                    {pinnedRows.length > 0 && (
-                      <SidebarMenuItem className="mt-3 px-2 max-md:px-3 group-data-[collapsible=icon]:hidden">
-                        <span className="surface-caption">Pinned</span>
-                      </SidebarMenuItem>
-                    )}
+                    <SidebarPinnedHeading pins={pins} hasOthers={pinnedRows.some((row) => row.type !== SidebarPinnedChat)} />
                     {pinnedRows}
-                    <SidebarRecentChats />
+                    <SidebarRecentChats pins={pins} onTogglePin={togglePin} />
                   </>} />
                 </SidebarMenu>
               </SidebarGroup>
             </SidebarContent>
-            {/* The rail's foot while settings are open: Settings itself, lit, and the bell. */}
+            {/* The rail's foot while settings are open: Settings itself, lit. */}
             {inSettings && (
               <div className="mt-auto hidden flex-col items-center gap-1 px-2 pb-3 pt-2 md:flex">
                 <SidebarMenu className="items-center">
@@ -629,22 +616,21 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 </SidebarMenu>
-                {user && <NotificationsButton activity={activity} hrefFor={activityHref} />}
               </div>
             )}
             {!inSettings && (
-              <nav aria-label="Settings and plan" className="mt-auto flex items-center justify-between gap-2 border-t border-border px-4 py-3 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:px-2">
+              <nav aria-label="Settings and plan" className="mt-auto flex items-center justify-between gap-2 border-t border-border px-4 py-3 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:px-0">
                 {/* Phones have Settings in the bar at the foot. */}
-                <CompanySidebarLink href={settingsBase} title="Settings" className="flex items-center gap-2 text-muted-foreground hover:text-foreground max-md:hidden">
-                  <Settings className="size-[18px]" aria-hidden="true" />
-                  <span className="sidebar-nav-label group-data-[collapsible=icon]:sr-only">Settings</span>
-                </CompanySidebarLink>
-                <span className="md:hidden">{planStatus}</span>
-                {/* An ended plan says so here; otherwise it is just the way to the plans. */}
-                <CompanySidebarLink href={pricingHref} aria-label={`${planStatus} · Upgrade`} title={planStatus} className="flex items-center text-muted-foreground hover:text-foreground">
-                  <span className="sidebar-nav-label group-data-[collapsible=icon]:hidden md:hidden">Upgrade</span>
-                  <span className="sidebar-nav-label group-data-[collapsible=icon]:hidden max-md:hidden">{planState === "paused" || planState === "grace" ? planStatus : "Upgrade"}</span>
-                  <ArrowUpRight className="mx-auto hidden size-4 group-data-[collapsible=icon]:block" aria-hidden="true" />
+                <CompanySidebarLink href={settingsBase} className="surface-caption underline-offset-4 hover:underline max-md:hidden">Settings</CompanySidebarLink>
+                <span className="surface-caption md:hidden">{planStatus}</span>
+                {/* An ended plan says so here; otherwise it is just the way to the plans. The icon rail only has room for Upgrade. */}
+                <CompanySidebarLink href={pricingHref} aria-label={`${planStatus} · Upgrade`} title={planStatus} className="surface-caption underline-offset-4 hover:underline">
+                  {planState === "paused" || planState === "grace" ? (
+                    <>
+                      <span className="max-md:hidden group-data-[collapsible=icon]:hidden">{planStatus}</span>
+                      <span className="md:hidden group-data-[collapsible=icon]:inline">Upgrade</span>
+                    </>
+                  ) : "Upgrade"}
                 </CompanySidebarLink>
               </nav>
             )}
@@ -655,7 +641,8 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
         {inSettings && <SettingsPanel />}
 
         {/* The inset scrolls independently so its corners stay in place. */}
-        <SidebarInset className={cn(dashboardInsetClass, dashboardChromeInset)}>
+        {/* --shell-gap is this top gap plus the 16px around the frame. */}
+        <SidebarInset className={cn(dashboardInsetClass, "md:!mt-6 md:[--shell-gap:40px] print:!mt-0")}>
           {/* On desktop the header only holds the page's (screen-reader) title, so it takes no room. */}
           <header className={cn("surface-nav sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 bg-sidebar px-4 text-foreground max-md:h-16 md:h-0 md:px-0 print:hidden", (showPageHeader || hideHeader) && "max-md:hidden")}>
             <div className="flex min-w-0 flex-1 items-center justify-center gap-1 md:justify-start md:gap-3">

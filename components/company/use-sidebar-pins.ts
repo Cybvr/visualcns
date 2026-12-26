@@ -6,7 +6,7 @@ import { toast } from "sonner"
 import { useAuth } from "@/components/auth-provider"
 import { updateUser } from "@/lib/users"
 
-/** What this person pinned in this company's menu: "tool:email", "project:<id>". Saved on their own account. */
+/** What this person pinned in this company's menu: "tool:email", "project:<id>", "chat:<id>". Saved on their own account. */
 export function useSidebarPins(companyId: string) {
   const { user, appUser, isViewingAs } = useAuth()
   const saved = JSON.stringify(appUser?.sidebarPins?.[companyId] ?? [])
