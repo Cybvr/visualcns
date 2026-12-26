@@ -53,32 +53,23 @@ export default async function BlogPage({
       <main className="mx-auto max-w-7xl px-4 pb-24 pt-28 sm:px-8 md:px-20 md:pt-32">
         <h1 className="mb-6 md:mb-8">Blog</h1>
 
-        {/* Single-row editorial underline tabs so categories never stack into rows of pills. */}
+        {/* One scrolling row, so the pills never stack on small screens. */}
         <nav
           aria-label="Blog categories"
-          className="-mx-4 mb-10 flex gap-6 overflow-x-auto border-b border-border px-4 [scrollbar-width:none] sm:-mx-8 sm:px-8 md:mx-0 md:mb-12 md:px-0 [&::-webkit-scrollbar]:hidden"
+          className="-mx-4 mb-10 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:-mx-8 sm:px-8 md:mx-0 md:mb-12 md:px-0 [&::-webkit-scrollbar]:hidden"
         >
-          <Link
-            href="/blog"
-            className={`shrink-0 whitespace-nowrap border-b-2 pb-3 text-sm transition-colors ${
-              !active
-                ? "border-foreground font-medium text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            All
-          </Link>
-          {categories.map((c) => (
+          {[undefined, ...categories].map((c) => (
             <Link
-              key={c}
+              key={c ?? "all"}
               href={blogHref(c)}
-              className={`shrink-0 whitespace-nowrap border-b-2 pb-3 text-sm transition-colors ${
+              aria-current={active === c ? "page" : undefined}
+              className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-sm transition-colors ${
                 active === c
-                  ? "border-foreground font-medium text-foreground"
-                  : "border-transparent text-muted-foreground hover:text-foreground"
+                  ? "border-neutral-300 bg-white font-medium text-neutral-900"
+                  : "border-transparent bg-neutral-800 text-neutral-300 hover:bg-neutral-700 hover:text-white"
               }`}
             >
-              {c}
+              {c ?? "All"}
             </Link>
           ))}
         </nav>

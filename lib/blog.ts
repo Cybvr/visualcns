@@ -9,11 +9,15 @@ export interface BlogSection {
   ordered?: boolean
 }
 
+// The full set of blog categories, in the order the blog page shows them.
+export const BLOG_CATEGORIES = ["AI", "Company", "Insights", "Partnerships", "Product", "Research", "Technology"] as const
+export type BlogCategory = (typeof BLOG_CATEGORIES)[number]
+
 export interface BlogPost {
   slug: string
   title: string
   excerpt: string
-  categories: string[]
+  categories: BlogCategory[]
   source: string
   author: string
   date: string
@@ -35,7 +39,7 @@ export const blogPosts: BlogPost[] = [
     slug: "what-is-gtm-engineering",
     title: "Your Sales Problem Is Really a Plumbing Problem",
     excerpt: "Most small businesses don't have a lead problem. Their leads are stuck between tools. Here's what GTM engineering means and how to fix the gaps.",
-    categories: ["Digital marketing"],
+    categories: ["Insights"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
     date: "December 26, 2026",
@@ -93,7 +97,7 @@ export const blogPosts: BlogPost[] = [
     slug: "hubspot-notion-slack-same-idea",
     title: "HubSpot, Notion and Slack Just Copied the Same Idea",
     excerpt: "Four big software companies looked at how people actually work with AI and rebuilt their products around the same pattern. Chat alone was never enough.",
-    categories: ["Digital marketing"],
+    categories: ["AI"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
     date: "December 26, 2026",
@@ -147,7 +151,7 @@ export const blogPosts: BlogPost[] = [
     slug: "hubspot-admitted-crms-are-too-hard",
     title: "HubSpot Just Admitted CRMs Are Too Hard to Use",
     excerpt: "A CRM is supposed to help you keep up with customers. Instead, most teams spend half their week clicking through tabs and updating fields.",
-    categories: ["Digital marketing"],
+    categories: ["Technology"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
     date: "December 26, 2026",
@@ -237,7 +241,7 @@ export const blogPosts: BlogPost[] = [
     slug: "the-citation-mix",
     title: "The Citation Mix: Why \"Get More Backlinks\" Is the Wrong AEO Strategy",
     excerpt: "Every AI answer is assembled from somewhere. Before you optimize anything, you need to know which \"somewheres\" your industry's models actually trust and where your brand is invisible.",
-    categories: ["Digital marketing"],
+    categories: ["AI"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
     date: "December 24, 2026",
@@ -366,7 +370,7 @@ export const blogPosts: BlogPost[] = [
     slug: "buyers-ask-ai-first",
     title: "Your Customers Ask AI Before They Ask You",
     excerpt: "Before people buy, they ask AI which option is best, what it costs and whether it fits. Here's how to make sure you're on the list it gives them.",
-    categories: ["Digital marketing"],
+    categories: ["AI"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
     date: "December 22, 2026",
@@ -421,7 +425,7 @@ export const blogPosts: BlogPost[] = [
     slug: "video-is-not-enough",
     title: "Your Videos Aren’t Getting Found. Here’s Why",
     excerpt: "Your customers ask AI tools what to buy. A good YouTube video helps, but on its own it often isn't enough. Here's how to make sure AI tools find you.",
-    categories: ["Digital marketing"],
+    categories: ["AI"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
     date: "December 22, 2026",
@@ -471,7 +475,7 @@ export const blogPosts: BlogPost[] = [
     slug: "marketing-in-2027",
     title: "Marketing in 2027 Is Not What You Think",
     excerpt: "In 2027 your marketing has two audiences: people, and the AI tools that help them decide what to see.",
-    categories: ["Digital marketing"],
+    categories: ["AI"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
     date: "December 22, 2026",
@@ -972,7 +976,7 @@ export const blogPosts: BlogPost[] = [
     title: "Why Most Businesses Still Look Invisible Online (And How to Fix It Fast)",
     excerpt:
       "Most businesses think they have an online presence because they have a website, an Instagram account, and a Google listing. Then they wonder why customers still can’t find them.",
-    categories: ["Digital marketing"],
+    categories: ["Insights"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
     date: "November 21, 2026",
@@ -1012,7 +1016,7 @@ export const blogPosts: BlogPost[] = [
     title: "The Quiet Power of Answering Every Review",
     excerpt:
       "Most businesses treat reviews as a score to protect. The smart ones treat them as a conversation.",
-    categories: ["Digital marketing"],
+    categories: ["Insights"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
     date: "November 21, 2026",
@@ -1036,7 +1040,7 @@ export const blogPosts: BlogPost[] = [
     title: "Your Google Business Profile Is Either Working For You or Against You",
     excerpt:
       "Your Google Business Profile is not a listing. It is the front door of your business online.",
-    categories: ["Digital marketing"],
+    categories: ["Insights"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
     date: "November 21, 2026",
@@ -1072,7 +1076,7 @@ export const blogPosts: BlogPost[] = [
     title: "Stop Letting Social Media Steal Your Week",
     excerpt:
       "Social media is useful. It is also one of the easiest ways for a small team to lose hours every week.",
-    categories: ["Social media marketing"],
+    categories: ["Insights"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
     date: "November 21, 2026",
@@ -1096,7 +1100,7 @@ export const blogPosts: BlogPost[] = [
     title: "What Happens When You Finally Get a Proper Online Presence Score",
     excerpt:
       "Most business owners have a vague sense of how they look online. Very few have a clear, prioritised list of what is actually holding them back.",
-    categories: ["Digital marketing"],
+    categories: ["Product"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
     date: "November 21, 2026",
@@ -1120,7 +1124,7 @@ export const blogPosts: BlogPost[] = [
     title: "From Idea to Live Website Without Hiring a Designer",
     excerpt:
       "A lot of good businesses stay invisible longer than they should because the website feels like a big, expensive project.",
-    categories: ["Digital marketing"],
+    categories: ["Product"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
     date: "November 21, 2026",
@@ -1144,7 +1148,7 @@ export const blogPosts: BlogPost[] = [
     title: "A brand is more than a logo",
     excerpt:
       "A logo helps people recognise a business. It does not explain what the business believes, how it behaves, or why someone should trust it. That work comes from a clear brand system.",
-    categories: ["Brand design"],
+    categories: ["Insights"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
     date: "August 30, 2026",
@@ -1174,7 +1178,7 @@ export const blogPosts: BlogPost[] = [
     title: "Good product design removes small moments of doubt",
     excerpt:
       "People notice product friction in small ways: a button that does not say what it does, a form that asks for too much, or a screen that leaves them wondering what happens next.",
-    categories: ["Product and experience design"],
+    categories: ["Insights"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
     date: "August 28, 2026",
@@ -1204,7 +1208,7 @@ export const blogPosts: BlogPost[] = [
     title: "Campaigns need somewhere to go",
     excerpt:
       "A strong campaign can earn attention and still underperform if the landing page, follow-up, or next step does not carry the idea forward.",
-    categories: ["Campaign and content design"],
+    categories: ["Insights"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
     date: "August 26, 2026",
@@ -1234,7 +1238,7 @@ export const blogPosts: BlogPost[] = [
     title: "Customer relationships live in the handoffs",
     excerpt:
       "Customers experience a business through the spaces between teams. A missed reply, repeated question, or broken promise can undo the care shown everywhere else.",
-    categories: ["CRM and relationship design"],
+    categories: ["Insights"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
     date: "August 24, 2026",
@@ -1264,7 +1268,7 @@ export const blogPosts: BlogPost[] = [
     title: "Not every good idea needs to become a company",
     excerpt:
       "An early idea needs a useful test before it needs a name, a pitch deck, or a full product. Small experiments can reveal whether the problem is real and worth pursuing.",
-    categories: ["VisualCNS Ventures"],
+    categories: ["Company"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
     date: "August 22, 2026",
@@ -1294,7 +1298,7 @@ export const blogPosts: BlogPost[] = [
     title: "AI works best when the workflow is clear",
     excerpt:
       "Adding AI to a messy process usually creates a faster version of the same mess. The better starting point is to understand the work, the decisions, and the places where people lose time.",
-    categories: ["AI design"],
+    categories: ["AI"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
     date: "August 20, 2026",
@@ -1324,7 +1328,7 @@ export const blogPosts: BlogPost[] = [
     title: "How to Work with Influencers Without Wasting Your Budget",
     excerpt:
       "Influencer work is less about finding the biggest audience and more about finding a creator whose audience already cares about the problem your brand solves.",
-    categories: ["Influencer marketing"],
+    categories: ["Insights"],
     source: "VisualCNS",
     author: "VisualCNS",
     date: "August 26, 2026",
@@ -1361,7 +1365,7 @@ export const blogPosts: BlogPost[] = [
     title: "Media Buying Explained: Where Should Your Ads Run?",
     excerpt:
       "Media buying is the work of choosing and purchasing the places where people will meet your campaign. The right mix depends on the audience, the message, and the action that comes next.",
-    categories: ["Media buying"],
+    categories: ["Insights"],
     source: "VisualCNS",
     author: "VisualCNS",
     date: "August 25, 2026",
@@ -1398,7 +1402,7 @@ export const blogPosts: BlogPost[] = [
     title: "Traditional or Digital Ads: Which Fits Your Brand?",
     excerpt:
       "Traditional and digital media solve different parts of the same problem. The better choice depends on the audience you need, the story you are telling, and how quickly you need to learn.",
-    categories: ["Media buying"],
+    categories: ["Insights"],
     source: "VisualCNS",
     author: "VisualCNS",
     date: "August 20, 2026",
@@ -1435,7 +1439,7 @@ export const blogPosts: BlogPost[] = [
     title: "How to Get More from Your Ad Budget",
     excerpt:
       "A bigger media budget cannot fix an unclear audience, a weak offer, or a broken next step. Better returns start with a campaign that gives every placement a clear job.",
-    categories: ["Media buying"],
+    categories: ["Insights"],
     source: "VisualCNS",
     author: "VisualCNS",
     date: "August 18, 2026",
@@ -1472,7 +1476,7 @@ export const blogPosts: BlogPost[] = [
     title: "Media Planning vs Media Buying: What's the Difference?",
     excerpt:
       "Media planning decides who the campaign needs to reach and how the work should fit together. Media buying turns that plan into real placements, dates, and spend.",
-    categories: ["Campaign and content design", "Media buying"],
+    categories: ["Insights"],
     source: "VisualCNS",
     author: "VisualCNS",
     date: "August 17, 2026",
@@ -1509,7 +1513,7 @@ export const blogPosts: BlogPost[] = [
     title: "Why Your Social Media Isn't Working",
     excerpt:
       "Posting more often will not fix a social channel that has no clear audience, point of view, or reason for people to return. Start with the job the channel needs to do.",
-    categories: ["Digital marketing", "Social media marketing"],
+    categories: ["Insights"],
     source: "VisualCNS",
     author: "VisualCNS",
     date: "August 10, 2026",
@@ -1547,7 +1551,7 @@ export const blogPosts: BlogPost[] = [
     title: "Africa's part in agentic AI: the continent isn't just a market, it's a builder",
     excerpt:
       "Agentic AI is software that reasons, plans, and acts on its own. It is reshaping how products get built. Africa's young, mobile-first, multilingual talent base gives the continent a distinct role in that shift: not only as a place agents are deployed, but as a place they are designed, trained, and governed.",
-    categories: ["News"],
+    categories: ["AI"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
     date: "August 12, 2026",
@@ -1597,7 +1601,7 @@ export const blogPosts: BlogPost[] = [
     title: "AcademyPress and Ekenua&Co donate 1,500 copies of Animal Farm to Lagos students",
     excerpt:
       "Academy Press Plc and Ekenua & Co. Limited distributed 1,500 copies of George Orwell’s Animal Farm to students at three Lagos secondary schools, launching the Million Classics Programme to promote reading and critical thinking.",
-    categories: ["News"],
+    categories: ["Partnerships"],
     source: "The Guardian Nigeria",
     author: "Isaac Chibuife",
     date: "July 11, 2026",
@@ -1611,7 +1615,7 @@ export const blogPosts: BlogPost[] = [
     title: "Honeywell Flour’s FY 2026 profit hits N21.9 billion, declares 20 kobo dividend",
     excerpt:
       "Honeywell Flour Mills reported a 3.29% rise in full-year profit before tax to N21.896 billion, supported by lower cost of sales and stronger net finance income. The directors recommended a N1.59 billion dividend, equal to 20 kobo per share.",
-    categories: ["News"],
+    categories: ["Insights"],
     source: "Nairametrics",
     author: "Idika Aja",
     date: "May 31, 2026",
@@ -1625,7 +1629,7 @@ export const blogPosts: BlogPost[] = [
     title: "New platform to link digital discovery with real events launched",
     excerpt:
       "Funseekas.com, a new social events ecosystem, has launched to transform how Africans discover and experience live events. The platform creates community-driven connections that extend beyond ticket purchase.",
-    categories: ["News"],
+    categories: ["Technology"],
     source: "The Guardian Nigeria",
     author: "Ogunnoiki",
     date: "June 21, 2025",
@@ -1639,7 +1643,7 @@ export const blogPosts: BlogPost[] = [
     title: "Bowman Williams benchmarks 2026 MSP salaries across 3,500 interviews and 3,000 roles filled",
     excerpt:
       "Salary data benchmarked from over 3,500 interviews with MSP professionals and 3,000 MSP jobs filled.",
-    categories: ["News"],
+    categories: ["Research"],
     source: "Bowman Williams",
     author: "John Davenjay",
     date: "February 2026",
@@ -1653,7 +1657,7 @@ export const blogPosts: BlogPost[] = [
     title: "Afrindependent Institute publishes research advancing African economic sovereignty",
     excerpt:
       "Original research, essays, and frameworks advancing African intellectual and economic sovereignty through Africonomics.",
-    categories: ["News"],
+    categories: ["Research"],
     source: "Afrindependent Institute",
     author: "Manuel Tacanho",
     date: "2026",
@@ -1667,7 +1671,7 @@ export const blogPosts: BlogPost[] = [
     title: "Time: The World’s Most Influential Rising Stars (Shantanu Agarwal)",
     excerpt:
       "The entrepreneur turning crushed rock into climate action and a lifeline for smallholder farmers",
-    categories: ["News"],
+    categories: ["Technology"],
     source: "TIME",
     author: "Wendy Schmidt",
     date: "September 30, 2025",
@@ -1682,7 +1686,7 @@ export const blogPosts: BlogPost[] = [
     title: "Bezos Earth Fund to accelerate 48 transformative climate and nature solutions in collaboration with The Earthshot Prize",
     excerpt:
       "A $4.8 million partnership will scale breakthrough innovations tackling climate change and nature loss across the globe, backing 16 solutions a year for three years sourced from The Earthshot Prize's global pool of nominations.",
-    categories: ["News"],
+    categories: ["Partnerships"],
     source: "Bezos Earth Fund",
     author: "Press Release",
     date: "February 4, 2026",
@@ -1708,6 +1712,7 @@ export function getBlogPostBySlug(slug: string): BlogPost | undefined {
   return blogPosts.find((post) => post.slug === slug && isPublished(post))
 }
 
-export function getBlogCategories(): string[] {
-  return [...new Set(getBlogPosts().flatMap((post) => post.categories))].sort()
+export function getBlogCategories(): BlogCategory[] {
+  const used = new Set(getBlogPosts().flatMap((post) => post.categories))
+  return BLOG_CATEGORIES.filter((category) => used.has(category))
 }
