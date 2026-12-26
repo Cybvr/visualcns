@@ -15,13 +15,13 @@ import OutreachPage from "@/app/dashboard/[clientSlug]/marketing/outreach/page"
 import SocialPage from "@/app/dashboard/[clientSlug]/marketing/social/page"
 import { useOptionalAgent } from "@/components/agent/agent-context"
 import { useCompanyPage } from "@/components/company/company-page-context"
+import { SectionTabs } from "@/components/company/section-tabs"
 import { FlowProjectContext, keywordsOf, useFlow } from "@/components/company/sections/marketing-flow"
 import { useProjects } from "@/components/company/sections/use-projects"
 import { useRecordTitle } from "@/components/dashboard/page-title-context"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { FLOW_STEPS } from "@/lib/marketing-flow"
 import { PROJECT_PRIORITIES, PROJECT_STATUSES, type MarketingProject } from "@/lib/marketing-projects"
 
@@ -118,12 +118,7 @@ function Project({ project, save }: { project: MarketingProject; save: ReturnTyp
       </PageActions>
       <div>
         <div className="min-w-0 space-y-6">
-          <Tabs value={tab} onValueChange={(value) => router.replace(`?tab=${value}`, { scroll: false })}>
-            {/* One row that scrolls sideways on a phone, rather than wrapping into a pile. */}
-            <TabsList variant="line" className="flex h-auto! w-full justify-start gap-5 overflow-x-auto p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {tabs.map((item) => <TabsTrigger key={item.value} value={item.value} className="h-auto shrink-0 flex-none px-0 pb-2 group-data-[orientation=horizontal]/tabs:after:bottom-0">{item.label}</TabsTrigger>)}
-            </TabsList>
-          </Tabs>
+          <SectionTabs tabs={tabs} value={tab} onChange={(value) => router.replace(`?tab=${value}`, { scroll: false })} />
 
           {tab === "overview" && details}
           {tab === "competitors" && <CompetitorsPage />}

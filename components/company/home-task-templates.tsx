@@ -14,7 +14,7 @@ export function HomeTaskTemplates() {
   if (!gaia || !templates.length || !sections.some((item) => item.key === "projects")) return null
 
   return (
-    <HomeActionCard verb="Recommended" action={<HomeViewAll href={sectionHref("projects")} />}>
+    <HomeActionCard verb="Recommended" action={<HomeViewAll href={sectionHref("projects", { tab: "templates" })} />}>
       {templates.map((template) => (
         <li key={template.key} className="flex items-center gap-3 py-1">
           <span className="min-w-0 flex-1 truncate text-foreground">{template.title}</span>

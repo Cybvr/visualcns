@@ -3,13 +3,14 @@
 import { useState, type FormEvent } from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { GalleryVerticalEnd, Loader2, Plus } from "lucide-react"
 import { toast } from "sonner"
 
 import { ProjectActions } from "@/components/company/project-actions"
 import { useOptionalAgent } from "@/components/agent/agent-context"
 import { useCompanyPage } from "@/components/company/company-page-context"
+import { SectionTabs } from "@/components/company/section-tabs"
 import { useProjects } from "@/components/company/sections/use-projects"
 import { PageActions, PageActionsHeading } from "@/components/company/page-actions"
 import { Button } from "@/components/ui/button"
@@ -18,9 +19,13 @@ import { Textarea } from "@/components/ui/textarea"
 import { CAMPAIGN_TEMPLATES, type CampaignTemplate } from "@/lib/campaign-templates"
 import { type ProjectListItem } from "@/lib/marketing-projects"
 
-/** Projects: one goal each, started from a website or a description. */
+const TABS = [{ value: "campaigns", label: "Campaigns" }, { value: "templates", label: "Templates" }] as const
+
+/** Campaigns: one goal each, started from a website or a description. */
 export default function ProjectsPage() {
   const { projects, error, save } = useProjects()
+  const { updateParams } = useCompanyPage()
+  const tab = useSearchParams().get("tab") === "templates" ? "templates" : "campaigns"
   const [creating, setCreating] = useState(false)
   const [template, setTemplate] = useState<CampaignTemplate | null>(null)
   const open = (from: CampaignTemplate | null) => { setTemplate(from); setCreating(true) }
@@ -31,33 +36,33 @@ export default function ProjectsPage() {
   const suggested = projects.filter((project) => project.status === "suggested")
   const own = projects.filter((project) => project.status !== "suggested")
 
-  return (
-    <div className="@container mt-6 space-y-8">
-      {!creating && <PageActions heading={<PageActionsHeading title="Campaigns" />}>
-        <Button type="button" data-primary onClick={() => open(null)}><Plus aria-hidden="true" />New campaign</Button>
-      </PageActions>}
-      {creating && <NewProject template={template} save={save} onCancel={() => setCreating(false)} />}
+  if (creating) return <div className="mt-6"><NewProject template={template} save={save} onCancel={() => setCreating(false)} /></div>
 
-      {suggested.length > 0 && (
+  return (
+    <div className="@container mt-6 space-y-6">
+      <PageActions heading={<PageActionsHeading title="Campaigns" />}>
+        <Button type="button" data-primary onClick={() => open(null)}><Plus aria-hidden="true" />New campaign</Button>
+      </PageActions>
+      <SectionTabs tabs={TABS} value={tab} onChange={(value) => updateParams({ tab: value === "templates" ? value : null }, true)} />
+
+      {tab === "campaigns" && suggested.length > 0 && (
         <section aria-labelledby="suggested-heading" className="space-y-3">
           <h2 id="suggested-heading">Suggested by Gaia</h2>
           {suggested.map((project) => <Suggested key={project.id} project={project} save={save} />)}
         </section>
       )}
 
-      <section aria-labelledby="projects-heading" className="space-y-3">
-        <h2 id="projects-heading">Your campaigns</h2>
-        {own.length === 0 ? <p className="text-muted-foreground">No campaigns yet.</p> : (
+      {tab === "campaigns" && <section aria-label="Your campaigns">
+        {own.length === 0 ? <p className="text-muted-foreground">No campaigns yet. Pick one from Templates to start.</p> : (
           <ul className="grid grid-cols-1 gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
             {own.map((project) => <ProjectRow key={project.id} project={project} save={save} />)}
           </ul>
         )}
-      </section>
+      </section>}
 
-      {!creating && (
-        <section aria-labelledby="campaign-templates">
-          <h2 id="campaign-templates">Templates</h2>
-          <ul className="mt-1 divide-y divide-border">
+      {tab === "templates" && (
+        <section aria-label="Templates">
+          <ul className="divide-y divide-border">
             {CAMPAIGN_TEMPLATES.map((item) => (
               <li key={item.key} className="flex items-center gap-3 px-2 py-2.5">
                 <Image src={item.icon} alt="" width={32} height={32} className="shrink-0" />

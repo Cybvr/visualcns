@@ -8,12 +8,15 @@ import { toast } from "sonner"
 
 import { shortAgo } from "@/components/agent/ngai"
 import { useCompanyPage } from "@/components/company/company-page-context"
+import { SectionTabs } from "@/components/company/section-tabs"
 import { useOpenGaia } from "@/components/company/sidebar-chats"
 import { ItemActionsMenu } from "@/components/dashboard/item-menu"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { TASK_TEMPLATES } from "@/lib/task-templates"
 import { cn } from "@/lib/utils"
+
+const TABS = [{ value: "tasks", label: "Tasks" }, { value: "templates", label: "Templates" }] as const
 
 /** Gaia's words as one plain line. */
 const plainLine = (text: string) => text.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[*_#`]/g, "").replace(/\s+/g, " ").trim()
@@ -27,6 +30,7 @@ export default function TasksPage() {
   const chat = useOpenGaia()
   const gaia = chat?.gaia
   const searchParams = useSearchParams()
+  const tab = searchParams.get("tab") === "templates" ? "templates" : "tasks"
   const [text, setText] = useState("")
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -76,7 +80,9 @@ export default function TasksPage() {
   return (
     <div className="mt-5 space-y-6">
       <h2 className="sr-only">Tasks</h2>
-      <form onSubmit={submit} className="flex items-center gap-2 rounded-xl border border-border bg-card py-1.5 pl-4 pr-1.5 focus-within:ring-2 focus-within:ring-ring">
+      <SectionTabs tabs={TABS} value={tab} onChange={(value) => updateParams({ tab: value === "templates" ? value : null }, true)} />
+
+      {tab === "tasks" && <form onSubmit={submit} className="flex items-center gap-2 rounded-xl border border-border bg-card py-1.5 pl-4 pr-1.5 focus-within:ring-2 focus-within:ring-ring">
         <input
           value={text}
           onChange={(event) => setText(event.target.value)}
@@ -86,9 +92,9 @@ export default function TasksPage() {
           className="h-8 min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
         />
         <Button type="submit" size="icon" disabled={!text.trim() || gaia.sending} aria-label="Start" title="Start" className="size-8 shrink-0"><ArrowUp className="size-4" aria-hidden="true" /></Button>
-      </form>
+      </form>}
 
-      {gaia.conversationsLoading ? <p className="text-muted-foreground">Loading tasks…</p> : tasks.length > 0 && (
+      {tab === "tasks" && (gaia.conversationsLoading ? <p className="text-muted-foreground">Loading tasks…</p> : tasks.length === 0 ? <p className="text-muted-foreground">No tasks yet. Add one above, or pick one from Templates.</p> : (
         <ul aria-label="Your tasks" className="divide-y divide-border">
           {tasks.map((task) => {
             const working = gaia.sending && gaia.activeConversationId === task.id
@@ -132,11 +138,10 @@ export default function TasksPage() {
             )
           })}
         </ul>
-      )}
+      ))}
 
-      <section aria-labelledby="suggested-tasks">
-        <h3 id="suggested-tasks" className="surface-caption">Suggested</h3>
-        <ul className="mt-1 divide-y divide-border">
+      {tab === "templates" && <section aria-label="Templates">
+        <ul className="divide-y divide-border">
           {TASK_TEMPLATES.map((template) => (
             <li key={template.key} className="flex items-center gap-3 px-2 py-2.5">
               <Image src={template.icon} alt="" width={32} height={32} className="shrink-0" />
@@ -148,7 +153,7 @@ export default function TasksPage() {
             </li>
           ))}
         </ul>
-      </section>
+      </section>}
     </div>
   )
 }
