@@ -1,5 +1,6 @@
 "use client"
 
+import { ChatArchive } from "@/components/agent/chat-archive"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 
@@ -104,6 +105,7 @@ export default function AllChatsPage() {
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 pt-4 pb-12 sm:px-6">
+      <ChatArchive />
       <TableFilterBar
         {...bar}
         placeholder="Search chats"

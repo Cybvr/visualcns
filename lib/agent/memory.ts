@@ -34,7 +34,7 @@ export async function getApprovedAgentMemories(scope: AgentMemoryScope, scopeId 
   return snapshot.docs
     .map((doc) => ({ id: doc.id, ...doc.data() } as Record<string, any>))
     .filter((memory) => memory.status === "approved")
-    .filter((memory) => memory.scope === "platform" || (memory.scope === scope && (!scopeId || memory.scopeId === scopeId)))
+    .filter((memory) => memory.scope === scope && (scope === "platform" || (!!scopeId && memory.scopeId === scopeId)))
 }
 
 export async function listAgentMemories(status = "") {

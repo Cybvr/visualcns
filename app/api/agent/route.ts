@@ -1106,6 +1106,7 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
   // A client's lookups stay inside one company: the one whose page the chat is on, when
   // they work there, else their own. The page's id comes from the browser, so it's checked.
   // The superadmin works on whichever company is open, not on VisualCNS itself.
+  if (pageCompanyId && !scope && !isAdmin && !worksAt(userData, pageCompanyId)) throw new Error("Company access has changed.")
   const ownCompanyId = scope ? scope.companyId : pageCompanyId && (isAdmin || worksAt(userData, pageCompanyId)) ? pageCompanyId : typeof userData?.companyId === "string" ? userData.companyId : ""
 
   // Reads from a company page stay pinned even for a platform administrator.
@@ -1387,11 +1388,11 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
   }
 
   // The company's own team changes that company's records; a task's owner sets up their own task.
-  const companyScope = scope ? scope.companyId : canWrite ? "" : worksAt(userData, ownCompanyId) ? ownCompanyId : ""
+  const companyScope = scope ? scope.companyId : platformRead ? "" : worksAt(userData, ownCompanyId) || isAdmin ? ownCompanyId : ""
   if (!canWrite && !companyScope && name !== "update_automation") {
     throw new Error("You can only change your own company's records.")
   }
-  if (!canWrite && !scope && MEMBER_HIDDEN_TOOLS.includes(name)) throw new Error("That stays with VisualCNS.")
+  if (!platformRead && !scope && MEMBER_HIDDEN_TOOLS.includes(name)) throw new Error("That stays with VisualCNS.")
 
   const args = JSON.parse(rawArgs) as Record<string, unknown>
   const now = FieldValue.serverTimestamp()
@@ -1548,7 +1549,7 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
       const ownerOf = collectionName === "organizations" ? existing.id : existing.get("companyId")
       if (ownerOf !== companyScope) throw new Error("That record isn't this company's.")
     }
-    if (!scope && !canWrite && PLATFORM_COLLECTIONS.includes(collectionName)) throw new Error("That record isn't this company's.")
+    if (!scope && !platformRead && PLATFORM_COLLECTIONS.includes(collectionName)) throw new Error("That record isn't this company's.")
     // Recalculate money so stored totals always match the lines.
     if (Array.isArray(patch.lineItems)) {
       const rows = patch.lineItems as Record<string, unknown>[]
@@ -1733,7 +1734,7 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
 
   if (name === "remember_style") {
     const note = requireText(args, "note").replace(/\s+/g, " ")
-    const memoryId = await proposeAgentMemory({ scope: "platform", kind: "preference", content: note, source: "Gaia conversation", createdBy: uid })
+    const memoryId = await proposeAgentMemory({ ...(companyScope ? { scope: "company" as const, scopeId: companyScope } : { scope: "platform" as const }), kind: "preference", content: note, source: "Gaia conversation", createdBy: uid })
     return { type: "memory_proposed", note, id: memoryId, status: "proposed", url: "/admin/account/agent-operations" }
   }
 
@@ -1876,6 +1877,9 @@ export async function POST(request: Request) {
     }
 
     const pageCompanyId = typeof body.companyContext?.id === "string" ? body.companyContext.id.trim().slice(0, 200) : ""
+    if (body.companyContext && (!pageCompanyId || pageCompanyId.includes("/") || (role !== "superadmin" && !worksAt(caller, pageCompanyId)))) {
+      return Response.json({ error: "You no longer have access to this workspace." }, { status: 403 })
+    }
     // The dashboard Gaia is for the superadmin and for the company's own team on its dashboard,
     // where it works on that company only. Everyone else gets the client one.
     const portal = body.surface === "client_portal" || (role !== "superadmin" && !worksAt(caller, pageCompanyId))
@@ -1887,7 +1891,7 @@ export async function POST(request: Request) {
     const companyName = typeof body.companyContext?.name === "string" ? body.companyContext.name.trim().slice(0, 200) : ""
     const projectsOn = Boolean(companyId)
     const pageInstruction = companyId
-      ? `${personInstruction}\n\nThis chat is open from ${companyName || "a company"}'s page. Treat that company as the active context and use companyId ${companyId} for company-scoped tools unless the person explicitly asks about another company.\n\n${PROJECTS_INSTRUCTION}`
+      ? `${personInstruction}\n\nThis chat is open from ${companyName || "a company"}'s page. Treat that company as the active context and use companyId ${companyId} for company-scoped tools and stay within it.\n\n${PROJECTS_INSTRUCTION}`
       : personInstruction
     const campaignId = typeof body.campaignContext?.id === "string" ? body.campaignContext.id.trim().slice(0, 200) : ""
     const campaignTitle = typeof body.campaignContext?.title === "string" ? body.campaignContext.title.trim().slice(0, 200) : ""
@@ -1941,7 +1945,7 @@ export async function POST(request: Request) {
     // a vision-capable model can actually see what was shared. Plain turns stay
     // simple strings.
     const input = messages.map((message) => {
-      const campaignContext = selectedCampaignContext(message)
+      const campaignContext = selectedCampaignContext(companyId ? { ...message, mentions: Array.isArray(message.mentions) ? message.mentions.filter(item => item?.companyId === companyId) : [] } : message)
       const messageText = [message.content.trim(), campaignContext].filter(Boolean).join("\n\n")
       const images = message.role === "user" && Array.isArray(message.images)
         ? message.images.filter((url): url is string => typeof url === "string" && /^https?:\/\//.test(url))
@@ -1979,10 +1983,10 @@ export async function POST(request: Request) {
         .filter((tool) => tool.name !== "marketing_projects" || projectsOn)
         .filter((tool) => (tool.name !== "update_automation" && tool.name !== "offer_choices") || Boolean(automationId) || (tool.name === "offer_choices" && projectsOn))
         // Other companies and the platform's own settings stay with VisualCNS.
-        .filter((tool) => role === "superadmin" || !MEMBER_HIDDEN_TOOLS.includes(tool.name))
+        .filter((tool) => (role === "superadmin" && !companyId) || !MEMBER_HIDDEN_TOOLS.includes(tool.name))
     let tools = [...baseTools, ...OWN_KEY_TOOL_SPECS.filter((tool) => own[OWN_KEY_TOOLS[tool.name]]), { type: "web_search" }] as any[]
     const [style, knowledge, memories] = await Promise.all([
-      portal ? "" : platformStyle(),
+      portal || companyId ? "" : platformStyle(),
       platformKnowledge().catch((error) => {
         console.error("Platform knowledge load failed; continuing without knowledge context:", error)
         return ""

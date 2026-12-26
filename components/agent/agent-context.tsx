@@ -4,9 +4,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { useAuth } from "@/components/auth-provider"
 import type { RunCard } from "@/lib/agent/marketing-trail"
-import { db } from "@/lib/firebase"
+import { toast } from "sonner"
 import { updateTask } from "@/lib/tasks"
-import { collection, deleteDoc, doc, getDoc, getDocs, orderBy, query, setDoc, Timestamp } from "firebase/firestore"
+
 
 /** One field in an inline form the agent asks the user to fill in. */
 export type AgentFormField = {
@@ -255,7 +255,12 @@ export type AgentConversation = {
   context?: AgentChatContext
 }
 
+export type ArchivedChat = AgentConversation & { root: boolean; revision: string }
+
 interface AgentContextValue {
+  historyWorkspace: string
+  loadArchive: () => Promise<ArchivedChat[]>
+  assignChat: (chat: ArchivedChat) => Promise<void>
   open: boolean
   setOpen: (open: boolean) => void
   toggle: () => void
@@ -327,8 +332,31 @@ export type AgentTaskChat = {
   onAnswered: () => void
 }
 
+function restoreChat(chat: AgentConversation): AgentConversation {
+  const stored: unknown = chat.messages
+  const chatMessages = Array.isArray(stored)
+    ? stored
+        .filter((message): message is { id: string | number; role: "user" | "assistant"; content: string; images?: string[]; files?: AgentFile[]; mentions?: AgentMention[] } =>
+          Boolean(message) &&
+          (message.role === "user" || message.role === "assistant") &&
+          typeof message.content === "string" &&
+          !(message.role === "assistant" && !message.content.trim()),
+        )
+        .slice(-MAX_HISTORY_MESSAGES)
+        .map((message) => ({ ...message, id: String(message.id), ...(Array.isArray(message.images) ? { images: message.images.filter((url): url is string => typeof url === "string") } : {}), ...(Array.isArray(message.files) ? { files: message.files.filter((file): file is AgentFile => Boolean(file) && typeof file.url === "string" && typeof file.name === "string") } : {}), ...(validMentions(message.mentions).length ? { mentions: validMentions(message.mentions) } : {}) }))
+    : []
+  return { id: chat.id, title: chat.title || NEW_CHAT_TITLE, messages: chatMessages, updatedAt: chat.updatedAt, context: validChatContext(chat.context) }
+}
+
 /** `surface` picks which Gaia the server runs; context keeps a company-page chat focused on that company. */
-export function AgentProvider({
+export function AgentProvider(props: Parameters<typeof WorkspaceAgent>[0]) {
+  const { user, isViewingAs, isAdmin } = useAuth()
+  const key = JSON.stringify([user?.uid, isAdmin, isViewingAs, props.companyContext?.id, props.taskChat?.id])
+  return <WorkspaceAgent key={key} {...props} />
+}
+
+function WorkspaceAgent({
+  platform = false,
   children,
   surface = "platform_dashboard",
   companyContext,
@@ -339,6 +367,7 @@ export function AgentProvider({
   taskChat,
   initialConversationId,
 }: {
+  platform?: boolean
   /** Open on a task, so this chat is the task's own. */
   taskChat?: AgentTaskChat
   /** Open inside an automation, so Gaia sets that automation up. */
@@ -355,7 +384,7 @@ export function AgentProvider({
   /** Open beside an invoice, so "this invoice" means that one. */
   invoiceContext?: { id: string; title: string }
 }) {
-  const { appUser, user } = useAuth()
+  const { appUser, user, isAdmin, isViewingAs } = useAuth()
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState<AgentMessage[]>([])
   const [opening, setOpening] = useState<AgentMessage | null>(null)
@@ -399,78 +428,46 @@ export function AgentProvider({
     setConversationsLoading(false)
   }, [taskId, taskTitle, taskMessages, sending])
 
+  const companyId = companyContext?.id
+  const canUsePlatform = platform && isAdmin && !companyContext
+  const enabled = !!user && !taskId && !isViewingAs && (!!companyId || canUsePlatform)
+  const historyWorkspace = enabled ? (canUsePlatform ? "VisualCNS Admin" : companyContext?.name || companyId || "") : ""
+  const requestHistory = useCallback(async (action: string, fields: Record<string, unknown> = {}) => {
+    if (!user || !enabled) throw new Error("Chat history unavailable")
+    const response = await fetch("/api/agent/history", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${await user.getIdToken()}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ ...fields, action, workspace: canUsePlatform ? "platform" : "company", companyId }),
+    })
+    if (!response.ok) throw new Error("Unable to access chat history")
+    return response.json()
+  }, [enabled, user, canUsePlatform, companyId])
+
+  const loadArchive = useCallback(async () => {
+    const rows: ArchivedChat[] = await requestHistory("archive")
+    return rows.map(row => ({ ...restoreChat(row), root: row.root, revision: row.revision }))
+  }, [requestHistory])
+  const assignChat = useCallback(async ({ id, root, revision }: ArchivedChat) => {
+    const chat = restoreChat(await requestHistory("assign", { id, root, revision }))
+    setConversations(current => [chat, ...current.filter(item => item.id !== chat.id)])
+  }, [requestHistory])
+
   useEffect(() => {
     if (taskId) return
+    if (!enabled) { setConversationsLoading(false); return }
     let active = true
-    if (!user?.uid) {
-      setMessages([])
-      setConversations([])
-      setActiveConversationId("")
-      setConversationsLoading(false)
-      return () => { active = false }
-    }
-
-    setConversationsLoading(true)
-    setMessages([])
-    setConversations([])
-    setActiveConversationId("")
-    void getDocs(query(collection(db, "agentConversations", user.uid, "chats"), orderBy("updatedAt", "desc")))
-      .then(async (snapshot) => {
-        if (!active) return
-        let restored: AgentConversation[] = snapshot.docs.map((chat) => {
-          const stored = chat.data().messages
-          const chatMessages = Array.isArray(stored)
-            ? stored
-                .filter((message): message is { id: string | number; role: "user" | "assistant"; content: string; images?: string[]; files?: AgentFile[]; mentions?: AgentMention[] } =>
-                  Boolean(message) &&
-                  (message.role === "user" || message.role === "assistant") &&
-                  typeof message.content === "string" &&
-                  !(message.role === "assistant" && !message.content.trim()),
-                )
-                .slice(-MAX_HISTORY_MESSAGES)
-                .map((message) => ({ ...message, id: String(message.id), ...(Array.isArray(message.images) ? { images: message.images.filter((url): url is string => typeof url === "string") } : {}), ...(Array.isArray(message.files) ? { files: message.files.filter((file): file is AgentFile => Boolean(file) && typeof file.url === "string" && typeof file.name === "string") } : {}), ...(validMentions(message.mentions).length ? { mentions: validMentions(message.mentions) } : {}) }))
-            : []
-          const updatedAt = chat.data().updatedAt
-          const context = validChatContext(chat.data().context)
-          return {
-            id: chat.id,
-            title: String(chat.data().title || NEW_CHAT_TITLE),
-            messages: chatMessages,
-            ...(updatedAt instanceof Timestamp ? { updatedAt: updatedAt.toMillis() } : {}),
-            ...(context ? { context } : {}),
-          }
-        })
-
-        // Migrate the single-transcript format used by the first version.
-        if (!restored.length) {
-          const legacy = await getDoc(doc(db, "agentConversations", user.uid))
-          const stored = legacy.data()?.messages
-          const legacyMessages = Array.isArray(stored)
-            ? stored
-                .filter((message): message is { id: string | number; role: "user" | "assistant"; content: string; images?: string[]; files?: AgentFile[]; mentions?: AgentMention[] } =>
-                  Boolean(message) &&
-                  (message.role === "user" || message.role === "assistant") &&
-                  typeof message.content === "string" &&
-                  !(message.role === "assistant" && !message.content.trim()),
-                )
-                .slice(-MAX_HISTORY_MESSAGES)
-                .map((message) => ({ ...message, id: String(message.id), ...(Array.isArray(message.images) ? { images: message.images.filter((url): url is string => typeof url === "string") } : {}), ...(Array.isArray(message.files) ? { files: message.files.filter((file): file is AgentFile => Boolean(file) && typeof file.url === "string" && typeof file.name === "string") } : {}), ...(validMentions(message.mentions).length ? { mentions: validMentions(message.mentions) } : {}) }))
-            : []
-          if (legacyMessages.length) restored = [{ id: "previous-chat", title: "Previous chat", messages: legacyMessages }]
-        }
-
-        if (!active) return
-        setConversations(restored)
-        setConversationsLoading(false)
-      })
-      .catch((error) => {
-        console.error("Agent history load failed", error)
-        if (active) setConversationsLoading(false)
-      })
-
+    void requestHistory("list").then((rows: AgentConversation[]) => {
+      if (!active) return
+      const restored = rows.map(restoreChat)
+      setConversations(current => [...current, ...restored.filter(row => !current.some(chat => chat.id === row.id))])
+    }).catch(() => {
+      if (active) toast.error("Couldn't load Gaia conversations.")
+    }).finally(() => { if (active) setConversationsLoading(false) })
     return () => { active = false }
-  }, [user?.uid, taskId])
+  }, [enabled, requestHistory, taskId])
 
+  // Serialize saves so the pending message cannot overwrite a completed reply.
+  const writes = useRef(Promise.resolve())
   const displayName = appUser?.displayName || appUser?.company || user?.displayName || "there"
   const firstName = displayName.split(" ")[0]
 
@@ -498,13 +495,12 @@ export function AgentProvider({
           .catch((error) => console.error("Task chat save failed", error))
         return
       }
-      void setDoc(
-        doc(db, "agentConversations", user.uid, "chats", conversation.id),
-        { title: conversation.title || NEW_CHAT_TITLE, messages: conversation.messages.slice(-MAX_HISTORY_MESSAGES), updatedAt: Timestamp.now(), ...(conversation.context ? { context: conversation.context } : {}) },
-        { merge: true },
-      ).catch((error) => console.error("Agent history save failed", error))
+      if (!enabled) return
+      writes.current = writes.current.then(async () => {
+        await requestHistory("save", { ...conversation, messages: conversation.messages.slice(-MAX_HISTORY_MESSAGES) })
+      }).catch(() => { toast.error("Couldn't save this conversation.") })
     },
-    [user?.uid, taskId],
+    [user?.uid, taskId, enabled, requestHistory],
   )
 
   const rememberConversation = useCallback(
@@ -524,7 +520,7 @@ export function AgentProvider({
       const content = text.trim()
       const attachments = (images ?? []).filter((url) => typeof url === "string" && url)
       const fileAttachments = (files ?? []).filter((file) => file && typeof file.url === "string" && file.url && typeof file.name === "string")
-      const selectedMentions = validMentions(mentions)
+      const selectedMentions = validMentions(mentions).filter(item => !companyId || item.companyId === companyId)
       const currentUser = user
       if ((!content && !attachments.length && !fileAttachments.length) || sending || !currentUser) return
       trackEvent("message_sent", { hasAttachments: attachments.length > 0 || fileAttachments.length > 0 })
@@ -707,11 +703,8 @@ export function AgentProvider({
       throw new Error("Wait for the current response to finish before deleting this chat.")
     }
 
-    const results = await Promise.allSettled(ids.map((id) =>
-      deleteDoc(id === "previous-chat" && !conversations.find((chat) => chat.id === id)?.updatedAt
-        ? doc(db, "agentConversations", user.uid)
-        : doc(db, "agentConversations", user.uid, "chats", id)),
-    ))
+    await writes.current
+    const results = await Promise.allSettled(ids.map(id => requestHistory("delete", { id })))
     const deleted = new Set(ids.filter((_, index) => results[index].status === "fulfilled"))
     if (deleted.size > 0) {
       setConversations((current) => current.filter((chat) => !deleted.has(chat.id)))
@@ -720,7 +713,7 @@ export function AgentProvider({
     if (results.some((result) => result.status === "rejected")) {
       throw new Error("Some chats could not be deleted. Please try again.")
     }
-  }, [user?.uid, sending, activeConversationId, conversations, reset])
+  }, [user?.uid, sending, activeConversationId, requestHistory, reset])
   const startChat = useCallback((text: string) => {
     setStartingTask(null)
     setActiveConversationId("")
@@ -777,8 +770,8 @@ export function AgentProvider({
   }, [automationContext, documentContext, invoiceContext, conversations, activeConversationId])
 
   const value = useMemo(
-    () => ({ open, setOpen, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, opening, setOpening, rateResponse, reset, selectConversation, deleteConversations, conversationContext, setItemContext, renameConversation, addNotes, appendToConversation, setTaskContext, startTaskChat, startChat }),
-    [open, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, opening, rateResponse, reset, selectConversation, deleteConversations, conversationContext, renameConversation, addNotes, appendToConversation, startTaskChat, startChat],
+    () => ({ historyWorkspace, loadArchive, assignChat, open, setOpen, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, opening, setOpening, rateResponse, reset, selectConversation, deleteConversations, conversationContext, setItemContext, renameConversation, addNotes, appendToConversation, setTaskContext, startTaskChat, startChat }),
+    [historyWorkspace, loadArchive, assignChat, open, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, opening, rateResponse, reset, selectConversation, deleteConversations, conversationContext, renameConversation, addNotes, appendToConversation, startTaskChat, startChat],
   )
 
   return <AgentContext.Provider value={value}>{children}</AgentContext.Provider>

@@ -100,7 +100,7 @@ function UnifiedDashboardShell({ children, requireAdmin = false }: { children: R
   return (
     <DashboardEntryReadyContext.Provider value={markHomeReady}>
       <div className={showEntryLoader ? "invisible pointer-events-none" : undefined} aria-hidden={showEntryLoader}>
-        <AgentProvider>
+        <AgentProvider platform>
           <DashboardWithAgent
             navLinks={DASHBOARD_NAV
               .filter((link) => !link.adminOnly || isAdmin)
