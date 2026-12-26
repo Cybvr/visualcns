@@ -15,7 +15,7 @@ import { QuickEmailComposer } from "@/components/dashboard/email/quick-email-com
 import { SocialDraftCard } from "@/components/social/social-draft-card"
 import { SocialPostDialog } from "@/components/social/social-post-editor"
 import { Button } from "@/components/ui/button"
-import { VideoThumbnail } from "@/components/ui/video-thumbnail"
+import { CREDIT_COSTS } from "@/lib/plans"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
@@ -59,16 +59,27 @@ function useFlowApi(companyId: string) {
   }, [companyId, projectId])
 }
 
-export function AdVideoDraft({ adId, title, onMissing }: { adId: string; title: string; onMissing: () => void }) {
-  const [playing, setPlaying] = useState(false)
-  const missing = useRef(onMissing)
-  missing.current = onMissing
+function AdVideoEditor({ ad, act }: { ad: Ad; act: Act }) {
+  const adId = ad.id
+  const [missing, setMissing] = useState(!ad.videoId)
+  const [generating, setGenerating] = useState(false)
+  async function generate() {
+    setGenerating(true)
+    try {
+      await act({ action: "generate-video", id: adId })
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't start the video.")
+    } finally {
+      setGenerating(false)
+    }
+  }
+
   const companyId = useContext(CompanyPageContext)?.company.id ?? ""
   const api = useFlowApi(companyId)
   const [video, setVideo] = useState<AdVideo>({ status: "queued" })
   const [retrying, setRetrying] = useState(false)
   const [problem, setProblem] = useState("")
-  const pending = video.status === "queued" || video.status === "rendering"
+  const pending = !missing && (video.status === "queued" || video.status === "rendering")
 
   useEffect(() => {
     if (!companyId || !pending) return
@@ -84,7 +95,7 @@ export function AdVideoDraft({ adId, title, onMissing }: { adId: string; title: 
       } catch (error) {
         if (stopped) return
         if ((error as { status?: number }).status === 404) {
-          missing.current()
+          setMissing(true)
           return
         }
         setProblem("Couldn't check video status. Checking again shortly.")
@@ -109,27 +120,25 @@ export function AdVideoDraft({ adId, title, onMissing }: { adId: string; title: 
 
   if (!companyId) return null
   return (
-    <div className="mx-3 flex items-center gap-3 border-t border-border py-2 text-sm text-muted-foreground">
-      {video.status === "ready" ? (
+    <div className="flex flex-col items-center gap-4 overflow-y-auto p-6 text-sm">
+      {missing ? (
         <>
-          <button type="button" className="flex items-center gap-2 text-foreground" onClick={() => setPlaying(true)} aria-label={`Play video for ${title || "this ad"}`}>
-            <VideoThumbnail src={video.url} className="size-12 overflow-hidden rounded-md" />
-            Play video
-          </button>
-          <Button asChild variant="ghost" size="sm" className="ml-auto">
-            <a href={video.url} download="marketing-ad.mp4"><Download className="size-4" aria-hidden="true" />MP4</a>
+          <p>Generate a video from the saved ad “{ad.headline || "Untitled ad"}”.</p>
+          <Button type="button" disabled={generating} onClick={generate}>
+            {generating ? "Queuing video…" : `Generate video · ${CREDIT_COSTS.video} credits`}
           </Button>
-          <Dialog open={playing} onOpenChange={setPlaying}>
-            <DialogContent className="max-w-sm">
-              <DialogHeader><DialogTitle>{title || "Video ad"}</DialogTitle></DialogHeader>
-              <video controls autoPlay playsInline src={video.url} aria-label="Video ad preview" className="max-h-[70dvh] w-full rounded-lg bg-black" />
-            </DialogContent>
-          </Dialog>
+        </>
+      ) : video.status === "ready" ? (
+        <>
+          <video controls playsInline src={video.url} aria-label="Video ad preview" className="max-h-[55dvh] w-full rounded-lg bg-black" />
+          <Button asChild variant="outline">
+            <a href={video.url} download="marketing-ad.mp4"><Download className="size-4" aria-hidden="true" />Download MP4</a>
+          </Button>
         </>
       ) : video.status === "failed" ? (
         <>
-          <span role="status">{video.retryable ? "Video failed" : video.message}</span>
-          {video.retryable && <Button type="button" variant="ghost" size="sm" className="ml-auto" disabled={retrying} onClick={() => void retry()}>{retrying ? "Retrying…" : "Retry video"}</Button>}
+          <span role="status">{video.message}</span>
+          {video.retryable && <Button type="button" variant="outline" disabled={retrying} onClick={() => void retry()}>{retrying ? "Retrying…" : "Retry video"}</Button>}
         </>
       ) : (
         <div role="status" className="flex items-center gap-2">
@@ -1122,11 +1131,13 @@ function AdOptionsMenu({
 }
 
 export function EditAdDialog({ ad, flow, act, open, onOpenChange }: { ad: Ad; flow: FlowState; act: Act; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const company = useContext(CompanyPageContext)?.company
   return (
     <SocialPostDialog
       open={open}
       onOpenChange={onOpenChange}
       title="Edit Ad"
+      videoPanel={company && <AdVideoEditor key={JSON.stringify([company.id, ad.id, ad.videoId])} ad={ad} act={act} />}
       kind="ad"
       initial={{ text: ad.text, headline: ad.headline, cta: ad.cta, audienceId: ad.audienceId, image: ad.image }}
       brand={brandOf(flow)}

@@ -4,7 +4,7 @@ import { useState } from "react"
 import { ImageIcon } from "lucide-react"
 
 import { useSectionCount } from "@/components/company/company-page-context"
-import { AdCard, FieldsDialog, StepPage, adFields, type Act } from "@/components/company/sections/marketing-flow"
+import { AdCard, EditAdDialog, FieldsDialog, StepPage, adFields, type Act } from "@/components/company/sections/marketing-flow"
 import { AdPostCard } from "@/components/company/sections/marketing-cards"
 import { CollectionView } from "@/components/dashboard/collection-view"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
@@ -17,7 +17,8 @@ export default function AdsPage() {
 
 function AdsList({ flow, act }: { flow: FlowState; act: Act }) {
   const [adding, setAdding] = useState(false)
-  const [editing, setEditing] = useState<Ad | null>(null)
+  const [editingId, setEditing] = useState<string | null>(null)
+  const editing = flow.ads?.find(ad => ad.id === editingId)
   const ads = flow.ads ?? []
   useSectionCount(ads.length)
   const audienceOf = (ad: Ad) => flow.audiences?.find((item) => item.id === ad.audienceId)?.name
@@ -47,30 +48,22 @@ function AdsList({ flow, act }: { flow: FlowState; act: Act }) {
           imageAlt: ad.headline,
           icon: <ImageIcon className="size-4 text-muted-foreground" aria-hidden="true" />,
           placeholder: <ImageIcon className="size-8 text-muted-foreground/60" aria-hidden="true" />,
-          onClick: () => setEditing(ad),
+          onClick: () => setEditing(ad.id),
           ariaLabel: `Edit ${ad.headline || "ad"}`,
         })}
         row={(ad) => ({ subtitle: audienceOf(ad) })}
         itemActions={(ad) => ({
           noun: "ad",
           name: ad.headline || "Ad",
-          onOpen: () => setEditing(ad),
-          extra: <DropdownMenuItem onSelect={() => setEditing(ad)}>Edit</DropdownMenuItem>,
+          onOpen: () => setEditing(ad.id),
+          extra: <DropdownMenuItem onSelect={() => setEditing(ad.id)}>Edit</DropdownMenuItem>,
           onDelete: () => act({ action: "remove", step: "ads", id: ad.id }),
           deleteMessage: "This ad will be removed.",
         })}
         listItem={(ad) => <div className="mx-auto max-w-3xl pt-3"><AdPostCard ad={ad} flow={flow} act={act} /></div>}
       />
       <FieldsDialog open={adding} onOpenChange={setAdding} title="New ad" fields={adFields(flow)} submitLabel="Add" onSubmit={(values) => act({ action: "add", step: "ads", ...values })} />
-      <FieldsDialog
-        open={editing !== null}
-        onOpenChange={(open) => { if (!open) setEditing(null) }}
-        title="Edit ad"
-        fields={adFields(flow)}
-        initial={editing ? { text: editing.text, headline: editing.headline, cta: editing.cta, audienceId: editing.audienceId } : undefined}
-        submitLabel="Save"
-        onSubmit={(values) => act({ action: "ad", id: editing!.id, ...values })}
-      />
+      {editing && <EditAdDialog open ad={editing} flow={flow} act={act} onOpenChange={(open) => { if (!open) setEditing(null) }} />}
     </>
   )
 }

@@ -294,6 +294,7 @@ export function SocialPostDialog({
   brand,
   platform,
   audiences,
+  videoPanel,
   footerStart,
   scheduledAt,
   onScheduledAtChange,
@@ -309,6 +310,7 @@ export function SocialPostDialog({
   brand: SocialEditorBrand
   platform?: string
   audiences?: { id: string; name: string }[]
+  videoPanel?: ReactNode
   footerStart?: ReactNode
   /** When it goes out, in the datetime-local shape. Passing a handler shows the picker. */
   scheduledAt?: string
@@ -317,12 +319,14 @@ export function SocialPostDialog({
   onSave: (draft: SocialDraft) => void | Promise<void>
   onDelete?: () => void
 }) {
+  const [showVideo, setShowVideo] = useState(false)
   const [draft, setDraft] = useState<SocialDraft>(initial)
   const [saving, setSaving] = useState(false)
   const initialKey = JSON.stringify(initial)
 
   // Opening the window starts again from the draft it was given.
   useEffect(() => {
+    setShowVideo(false)
     if (open) {
       setDraft(JSON.parse(initialKey) as SocialDraft)
       setSaving(false)
@@ -355,20 +359,32 @@ export function SocialPostDialog({
           )}
         </DialogHeader>
         <DialogDescription className="sr-only">{title}</DialogDescription>
-        <SocialPostEditor
-          kind={kind}
-          value={draft}
-          onChange={setDraft}
-          brand={brand}
-          platform={platform}
-          audiences={audiences}
-          footerStart={footerStart}
-          scheduledAt={scheduledAt}
-          onScheduledAtChange={onScheduledAtChange}
-          onSave={save}
-          saving={saving}
-          saveLabel={saveLabel}
-        />
+        {videoPanel && (
+          <div className="flex gap-2 border-b px-5 py-2">
+            <Button type="button" size="sm" variant={showVideo ? "ghost" : "secondary"} aria-pressed={!showVideo} onClick={() => setShowVideo(false)}>Ad</Button>
+            <Button type="button" size="sm" variant={showVideo ? "secondary" : "ghost"} aria-pressed={showVideo} disabled={saving} onClick={() => setShowVideo(true)}>Video</Button>
+          </div>
+        )}
+        {open && showVideo && videoPanel ? (
+          JSON.stringify(draft) === initialKey ? videoPanel : (
+            <p className="p-6 text-sm">Save your changes in the Ad tab before working on the video.</p>
+          )
+        ) : (
+          <SocialPostEditor
+            kind={kind}
+            value={draft}
+            onChange={setDraft}
+            brand={brand}
+            platform={platform}
+            audiences={audiences}
+            footerStart={footerStart}
+            scheduledAt={scheduledAt}
+            onScheduledAtChange={onScheduledAtChange}
+            onSave={save}
+            saving={saving}
+            saveLabel={saveLabel}
+          />
+        )}
       </DialogContent>
     </Dialog>
   )

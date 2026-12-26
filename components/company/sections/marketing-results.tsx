@@ -159,7 +159,7 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
           <Panel value="ads" keepMounted>
             {ads.length ? (
               <div className={CARD_LIST}>
-                {ads.map((ad, index) => <AdPostCard key={ad.id} ad={ad} index={index} flow={flow} act={act} videoVisible={tab === "ads"} />)}
+                {ads.map((ad, index) => <AdPostCard key={ad.id} ad={ad} index={index} flow={flow} act={act} />)}
               </div>
             ) : nothing("ads", "No ads yet.")}
           </Panel>
