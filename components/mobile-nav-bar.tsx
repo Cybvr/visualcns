@@ -4,7 +4,7 @@ import type { ComponentType } from "react"
 import Link from "next/link"
 import { House, Menu, Search } from "lucide-react"
 
-import { GaiaMark } from "@/components/agent/ngai-mark"
+import { GaiaCapybara } from "@/components/agent/gaia-capybara"
 import { useSidebar } from "@/components/ui/sidebar"
 import { cn } from "@/lib/utils"
 
@@ -85,7 +85,7 @@ export function MobileNavBar({ homeHref, homeActive, items, searchOpen, onSearch
           title="New chat with Gaia"
           className={CIRCLE}
         >
-          <GaiaMark className="size-6" />
+          <GaiaCapybara className="size-10" />
         </button>
       )}
     </nav>
