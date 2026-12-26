@@ -595,7 +595,7 @@ export function Gaia({ scope, layout = "page", onClose, closeControl, menuInSide
     </div>
   )
 
-  // The company chat opens with Gaia's message about your day (GaiaOpening), so its empty screen stays blank meanwhile.
+  // GaiaOpening supplies the company welcome message, so its empty screen stays blank meanwhile.
   const welcomeContent = scope.kind === "company" ? <div /> : layout === "panel" && (
     scope.kind === "app" ? (
       <section className="mx-auto w-full max-w-xl"><GaiaWelcomeHeading detail="How can I help?" /></section>

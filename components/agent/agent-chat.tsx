@@ -3,7 +3,7 @@
 import { useContext, useEffect, useRef, useState, type ChangeEvent, type ClipboardEvent, type DragEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react"
 import Link from "next/link"
 import { PLUGINS, type PluginKey } from "@/lib/plugins"
-import { Camera, Library, FolderKanban } from "lucide-react"
+import { Camera, ChevronRight, Library, FolderKanban, Sparkles, UserRoundPlus, type LucideIcon } from "lucide-react"
 import { ArrowUp, Check, ChevronDown, CircleAlert, CircleCheck, Copy, Ellipsis, FileText, ListChecks, Loader2, Megaphone, MessageSquare, Mic, Plus, Receipt, RotateCcw, SlidersHorizontal, ThumbsDown, ThumbsUp, UploadCloud, X } from "lucide-react"
 import { toast } from "sonner"
 
@@ -173,7 +173,38 @@ function formatInline(text: string, keyPrefix: string): ReactNode[] {
 }
 
 /** The markdown the agent actually returns: paragraphs, bullet and numbered lists. */
-function AgentMarkdown({ content }: { content: string }) {
+/** The icon, colour and description shown on each of Gaia's opening suggestions. */
+const PROMPT_DETAILS: Record<string, { icon: LucideIcon; tone: string; detail: string }> = {
+  "Find new customers": { icon: UserRoundPlus, tone: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-400", detail: "Look for people who may need you" },
+  "Improve AI visibility": { icon: Sparkles, tone: "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-400", detail: "Help AI tools find and mention you" },
+  "Create a campaign": { icon: Megaphone, tone: "bg-pink-100 text-pink-700 dark:bg-pink-950 dark:text-pink-400", detail: "Plan emails, posts and ads together" },
+}
+
+function PromptCard({ prompt, disabled, onSelect }: { prompt: string; disabled: boolean; onSelect: () => void }) {
+  const details = PROMPT_DETAILS[prompt]
+  const Icon = details?.icon
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onSelect}
+      className="flex w-full items-center gap-3 rounded-[1.25rem] border border-border bg-card p-3 pr-4 text-left text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+    >
+      {Icon && (
+        <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-xl", details.tone)}>
+          <Icon className="size-5" strokeWidth={1.75} aria-hidden="true" />
+        </span>
+      )}
+      <span className="min-w-0 flex-1">
+        <span className="block">{prompt}</span>
+        {details && <span className="block surface-caption">{details.detail}</span>}
+      </span>
+      <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+    </button>
+  )
+}
+
+function AgentMarkdown({ content, tight = false }: { content: string; tight?: boolean }) {
   const blocks: ReactNode[] = []
   let bullets: string[] = []
   let numbers: string[] = []
@@ -239,7 +270,7 @@ function AgentMarkdown({ content }: { content: string }) {
   flushBullets()
   flushNumbers()
 
-  return <div className="space-y-3">{blocks}</div>
+  return <div className={tight ? undefined : "space-y-3"}>{blocks}</div>
 }
 
 /**
@@ -1308,8 +1339,8 @@ export function AgentChat({
                       {message.trail && <MarketingTrail trail={message.trail} live={false} />}
                       {message.runStep?.card && <MarketingCard card={message.runStep.card} projectId={message.runStep.projectId} />}
                       {/* Gaia's reply sits in a white bubble on the grey transcript. A Marketing run reads as one long reply, so it has none. */}
-                      <div className={message.trail ? "mt-4" : "rounded-[1.5rem] border border-border bg-card px-5 py-3"}>
-                        <AgentMarkdown content={message.content} />
+                      <div className={message.trail ? "mt-4" : cn("border border-border bg-card", message.intro ? "rounded-[1.25rem] rounded-tl-md px-4 py-3" : "rounded-[1.5rem] px-5 py-3")}>
+                        <AgentMarkdown content={message.content} tight={message.intro} />
                       </div>
                     </>
                   )}
@@ -1329,6 +1360,13 @@ export function AgentChat({
                   )}
                   {message.marketingRun && (
                     <MarketingRunCard run={message.marketingRun} active={messageIndex === messages.length - 1} />
+                  )}
+                  {message.prompts && message.prompts.length > 0 && (
+                    <div className="mt-2 flex flex-col gap-2">
+                      {message.prompts.map((prompt) => (
+                        <PromptCard key={prompt} prompt={prompt} disabled={sending} onSelect={() => onSend(prompt)} />
+                      ))}
+                    </div>
                   )}
                   {message.links && message.links.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-2">

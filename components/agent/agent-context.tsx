@@ -76,6 +76,7 @@ export type AgentMessage = {
   link?: { label: string; href: string }
   /** Buttons under the message that open pages; `external` ones open in a new tab. */
   links?: { label: string; href: string; external?: boolean }[]
+  prompts?: string[]
   /** Gaia's opening message, which starts the chat: no rating or retry under it. */
   intro?: boolean
 }
@@ -489,12 +490,13 @@ function WorkspaceAgent({
 
       // A plan lives outside the text, so spell it out for the model to follow on "go ahead".
       // Documents it made are named too, so "change that document" finds the right one.
-      const payload = history.map(({ id, role, content: c, images: im, files: fl, mentions: mn, plan, marketingRun, artifacts: made, note, links }) => ({
+      const payload = history.map(({ id, role, content: c, images: im, files: fl, mentions: mn, plan, marketingRun, artifacts: made, note, links, prompts }) => ({
         role,
         content: [
           note ? (id.startsWith("run-") ? c : `Settings change: ${c}`) : plan ? `${c}\n\nProposed plan: ${plan.title}\n${plan.steps.map((item, index) => `${index + 1}. ${item}`).join("\n")}` : c,
           marketingRun ? `Offered a Marketing run for ${marketingRun.website}, with a Start button that opens the Marketing page to run it.` : "",
           made?.length ? `Created: ${made.map((item) => `${item.kind} "${item.title}" (id ${item.id})`).join(", ")}` : "",
+          prompts?.length ? `Suggested replies: ${prompts.join(", ")}.` : "",
           links?.length ? `Buttons under this message: ${links.map((item) => item.label).join(", ")}.` : "",
         ].filter(Boolean).join("\n\n"),
         ...(im?.length ? { images: im } : {}),
