@@ -6,6 +6,7 @@ import { useAuth } from "@/components/auth-provider"
 import type { RunCard } from "@/lib/agent/marketing-trail"
 import { toast } from "sonner"
 import { withLaterMessages } from "@/lib/gaia-later"
+import { notifyGaiaReply } from "@/lib/gaia-reply-notification"
 
 
 /** One field in an inline form the agent asks the user to fill in. */
@@ -369,6 +370,9 @@ function WorkspaceAgent({
   const [itemContext, setItemContext] = useState<AgentChatContext | null>(null)
   const documentContext = useMemo(() => documentContextProp ?? (itemContext?.kind === "document" ? { id: itemContext.id, title: itemContext.title } : undefined), [documentContextProp, itemContext])
   const invoiceContext = useMemo(() => invoiceContextProp ?? (itemContext?.kind === "invoice" ? { id: itemContext.id, title: itemContext.title } : undefined), [invoiceContextProp, itemContext])
+  // Read when a reply ends, so a change made while Gaia works still counts.
+  const notifyReplies = useRef(false)
+  notifyReplies.current = !isViewingAs && appUser?.gaiaNotifications?.replies?.inApp === true
   const nextId = useRef(1)
   const [queued, setQueued] = useState<{ text: string; task: boolean } | null>(null)
   const [carryOn, setCarryOn] = useState<{ conversationId: string; text: string } | null>(null)
@@ -505,6 +509,8 @@ function WorkspaceAgent({
       }))
 
       void (async () => {
+        // A Marketing run that carries on by itself notifies once, at its end.
+        let carriesOn = false
         try {
           const response = await fetch("/api/agent", {
             method: "POST",
@@ -550,6 +556,7 @@ function WorkspaceAgent({
           // The server labelled it already; this shows it at once.
           if (labelled) setConversations((current) => current.map((chat) => chat.id === conversationId ? { ...chat, task: true } : chat))
           // A Marketing step with more after it: the chat asks for the next one by itself.
+          carriesOn = more === true && activeIdRef.current === conversationId
           if (more) setCarryOn({ conversationId, text: `${CONTINUE_RUN}${next ? ` The next step is ${next}.` : ""}${runStep?.projectId ? ` It is marketing project ${runStep.projectId}.` : ""}` })
         } catch {
           const failed = [...history, { id: assistantId, role: "assistant" as const, content: "Something went wrong reaching the assistant." }]
@@ -557,6 +564,7 @@ function WorkspaceAgent({
           remember(failed)
         } finally {
           setSending(false)
+          if (!carriesOn && notifyReplies.current) void notifyGaiaReply(conversationId, title)
         }
       })()
     },

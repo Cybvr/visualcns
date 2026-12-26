@@ -44,8 +44,9 @@ export interface AppUser {
   activityFeedEnabled?: boolean
   /** Companies whose monthly analytics report is muted in the in-app activity feed. */
   monthlyAnalyticsInAppOffCompanyIds?: string[]
-  /** Gaia notification preferences: product updates and personalized tips. */
+  /** Gaia notification preferences: replies (off until turned on), product updates and personalized tips. */
   gaiaNotifications?: {
+    replies?: { inApp?: boolean }
     updates?: { inApp?: boolean; email?: boolean }
     tips?: { inApp?: boolean; email?: boolean }
   }

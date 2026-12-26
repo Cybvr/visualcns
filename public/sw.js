@@ -69,6 +69,18 @@ self.addEventListener("fetch", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close()
+  // Gaia's reply: go back to the page that asked, as it is, or open it again.
+  if (event.notification.data?.kind === "gaia-reply") {
+    const chatUrl = new URL(event.notification.data.url || "/", self.location.origin)
+    if (chatUrl.origin !== self.location.origin) return
+    event.waitUntil(
+      self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+        const page = clients.find((client) => client.url === chatUrl.href)
+        return page ? page.focus() : self.clients.openWindow(chatUrl.href)
+      }),
+    )
+    return
+  }
   const url = new URL(event.notification.data?.url || "/dashboard/email", self.location.origin)
   if (url.origin !== self.location.origin || url.pathname !== "/dashboard/email") return
   event.waitUntil(
