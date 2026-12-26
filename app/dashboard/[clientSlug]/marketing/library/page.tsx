@@ -10,6 +10,7 @@ import { useCompanyPage, useSectionCount } from "@/components/company/company-pa
 import { useCompanyCampaignMedia, useCompanyFiles } from "@/components/company/sections/files-section"
 import { StepPage, copy } from "@/components/company/sections/marketing-flow"
 import { articleText, copyArticle, useArticles } from "@/components/company/sections/use-articles"
+import { useProjects } from "@/components/company/sections/use-projects"
 import { CollectionView, type CollectionColumn } from "@/components/dashboard/collection-view"
 import { Button } from "@/components/ui/button"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
@@ -25,7 +26,7 @@ export default function LibraryPage() {
 }
 
 type Kind = "article" | "email" | "post" | "ad" | "media"
-type Item = { key: string; id: string; kind: Kind; type: string; title: string; text: string; status: string; imageUrl?: string; updatedMs: number; open: () => void }
+type Item = { key: string; id: string; kind: Kind; project?: string; type: string; title: string; text: string; status: string; imageUrl?: string; updatedMs: number; open: () => void }
 
 const ICONS: Record<Kind, LucideIcon> = { article: FileText, email: Mail, post: Share2, ad: BadgeDollarSign, media: ImageIcon }
 const TABS: { value: Kind | "all"; label: string }[] = [
@@ -43,6 +44,7 @@ function Library({ flow }: { flow: FlowState }) {
   const phone = useIsMobile()
   const gaia = useOptionalAgent()
   const { articles, error, change } = useArticles(flow.articles?.ids)
+  const { projects, error: projectError } = useProjects({ includeLibrary: true })
   const canSeePosts = sections.some((item) => item.key === "social")
   const [posts, setPosts] = useState<CampaignCreative[]>([])
   const campaignMedia = useCompanyCampaignMedia()
@@ -56,12 +58,39 @@ function Library({ flow }: { flow: FlowState }) {
   }, [company.id, canSeePosts])
 
   const media = [...files.entries, ...campaignMedia.entries].filter((entry) => entry.lightbox)
-  const runMs = Date.parse(flow.updatedAt ?? "") || 0
+  // The first project shares the live company flow. Include it only once.
+  const runs = (projects ?? []).map((project) => ({
+    id: project.id,
+    title: project.title,
+    run: project.flowId === company.id ? flow : project.library,
+  }))
+  const articleProjects = new Map<string, string[]>()
+  for (const { title, run } of runs) {
+    for (const id of run?.articles?.ids ?? []) {
+      articleProjects.set(id, [...(articleProjects.get(id) ?? []), title])
+    }
+  }
+  const projectItems = runs.flatMap(({ id, title, run }): Item[] => {
+    if (!run) return []
+    const updatedMs = Date.parse(run.updatedAt ?? "") || 0
+    const href = `${sectionHref("marketing-projects")}/${encodeURIComponent(id)}`
+    return [
+      ...(run.emails ?? []).map((email): Item => ({
+        key: `email-${id}-${email.id}`, id: email.id, kind: "email", type: "Email", project: title,
+        title: email.subject || "No subject", text: email.body, status: email.sent ? "Sent" : "Draft",
+        updatedMs, open: () => router.push(`${href}?tab=outreach`),
+      })),
+      ...(run.ads ?? []).map((ad): Item => ({
+        key: `ad-${id}-${ad.id}`, id: ad.id, kind: "ad", type: "Ad", project: title,
+        title: ad.headline || "Ad", text: ad.text, status: ad.launched ? "Launched" : "Draft",
+        imageUrl: ad.image, updatedMs, open: () => router.push(`${href}?tab=ads`),
+      })),
+    ]
+  })
   const items: Item[] = [
-    ...(articles ?? []).map((item): Item => ({ key: `article-${item.id}`, id: item.id, kind: "article", type: "Article", title: item.title, text: articleText(item.body), status: item.status, updatedMs: Date.parse(item.updatedAt) || 0, open: () => router.push(`${sectionHref("library")}/${item.id}`) })),
-    ...(flow.emails ?? []).map((item): Item => ({ key: `email-${item.id}`, id: item.id, kind: "email", type: "Email", title: item.subject || "No subject", text: item.body, status: item.sent ? "Sent" : "Draft", updatedMs: runMs, open: () => router.push(sectionHref("outreach")) })),
+    ...projectItems,
+    ...(articles ?? []).map((item): Item => ({ key: `article-${item.id}`, id: item.id, kind: "article", type: "Article", project: articleProjects.get(item.id)?.join(", "), title: item.title, text: articleText(item.body), status: item.status, updatedMs: Date.parse(item.updatedAt) || 0, open: () => router.push(`${sectionHref("library")}/${item.id}`) })),
     ...posts.map((item): Item => ({ key: `post-${item.id}`, id: item.id, kind: "post", type: "Post", title: item.title || "Post", text: item.body ?? "", status: creativeStatus(item), imageUrl: item.mediaType === "image" ? item.mediaUrl : undefined, updatedMs: item.updatedAt?.toMillis() ?? item.createdAt?.toMillis() ?? 0, open: () => router.push(sectionHref("social")) })),
-    ...(flow.ads ?? []).map((item): Item => ({ key: `ad-${item.id}`, id: item.id, kind: "ad", type: "Ad", title: item.headline || "Ad", text: item.text, status: item.launched ? "Launched" : "Draft", imageUrl: item.image, updatedMs: runMs, open: () => router.push(sectionHref("ads")) })),
     ...media.map((entry): Item => ({ key: entry.key, id: entry.key, kind: "media", type: entry.lightbox!.type === "video" ? "Video" : "Image", title: entry.title, text: "", status: "", imageUrl: entry.imageUrl, updatedMs: entry.updatedMs, open: () => setLightboxId(entry.key) })),
   ]
   useSectionCount(items.length)
@@ -77,14 +106,15 @@ function Library({ flow }: { flow: FlowState }) {
         </TabsList>
       </Tabs>
       {error && <p role="alert" className="mt-3 text-destructive">{error}</p>}
+      {projectError && <p role="alert" className="mt-3 text-destructive">{projectError}</p>}
       <CollectionView
         items={items.filter((item) => tab === "all" || item.kind === tab)}
         getKey={(item) => item.key}
-        searchFields={(item) => [item.title, item.text, item.type, item.status]}
+        searchFields={(item) => [item.title, item.text, item.type, item.status, item.project ?? ""]}
         searchPlaceholder="Search the Library"
         viewKey="marketing-library"
         initialView="list"
-        loading={articles === null && !error}
+        loading={(articles === null && !error) || (projects === null && !projectError)}
         sorts={[
           { value: "updated", label: "Updated", get: (item: Item) => item.updatedMs, ascLabel: "Oldest", descLabel: "Newest" },
           // The tabs and search cover the rest on phones.
@@ -132,6 +162,7 @@ function Library({ flow }: { flow: FlowState }) {
         })}
         columns={[
           { header: "Title", className: "max-w-md", cell: (item) => { const Icon = ICONS[item.kind]; return <span className="flex items-center gap-3">{item.imageUrl ? <img src={item.imageUrl} alt="" className="size-8 shrink-0 rounded-md object-cover" /> : <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}<span className="truncate">{item.title}</span></span> } },
+          { header: "Project", cell: (item) => item.project ?? null },
           { header: "Type", cell: (item) => <span className="text-muted-foreground">{item.type}</span> },
           { header: "Status", cell: (item) => item.status ? <span className="rounded-full bg-muted px-2.5 py-0.5 surface-caption text-muted-foreground">{item.status}</span> : null },
         ] satisfies CollectionColumn<Item>[]}

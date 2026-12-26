@@ -7,7 +7,7 @@ import { useCompanyPage } from "@/components/company/company-page-context"
 import type { MarketingProject, ProjectListItem } from "@/lib/marketing-projects"
 
 /** The company's projects, and a way to create or change one. */
-export function useProjects() {
+export function useProjects({ includeLibrary = false } = {}) {
   const { company } = useCompanyPage()
   const { user } = useAuth()
   const [projects, setProjects] = useState<ProjectListItem[] | null>(null)
@@ -16,7 +16,7 @@ export function useProjects() {
   const call = useCallback(async <T,>(body?: Record<string, unknown>): Promise<T> => {
     if (!user) throw new Error("Please sign in.")
     const token = await user.getIdToken()
-    const response = await fetch(body ? "/api/marketing/projects" : `/api/marketing/projects?companyId=${encodeURIComponent(company.id)}`, {
+    const response = await fetch(body ? "/api/marketing/projects" : `/api/marketing/projects?companyId=${encodeURIComponent(company.id)}${includeLibrary ? "&library=1" : ""}`, {
       method: body ? "POST" : "GET",
       headers: { Authorization: `Bearer ${token}`, ...(body ? { "content-type": "application/json" } : {}) },
       ...(body ? { body: JSON.stringify({ companyId: company.id, ...body }) } : {}),
@@ -24,7 +24,7 @@ export function useProjects() {
     const data = await response.json().catch(() => ({}))
     if (!response.ok) throw new Error(data?.error || "Something went wrong. Please try again.")
     return data as T
-  }, [company.id, user])
+  }, [company.id, includeLibrary, user])
 
   const reload = useCallback(async () => {
     try {

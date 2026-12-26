@@ -26,9 +26,13 @@ export async function GET(request: Request) {
   if ("error" in caller) return caller.error
   const projects = (await listProjects(caller.db, caller.companyId)).filter((project) => project.status !== "dismissed")
   const flows = projects.length ? await caller.db.getAll(...projects.map((project) => caller.db.collection(FLOWS_COLLECTION).doc(project.flowId))) : []
+  const includeLibrary = new URL(request.url).searchParams.get("library") === "1"
   const items: ProjectListItem[] = projects.map((project, index) => {
     const flow = flows[index]?.data()?.flow as FlowState | undefined
-    return { ...project, done: stepsDone(flow), skipped: flow?.skipped ?? [] }
+    const item = { ...project, done: stepsDone(flow), skipped: flow?.skipped ?? [] }
+    if (!includeLibrary || !flow) return item
+    const { emails, ads, articles, updatedAt } = flow
+    return { ...item, library: { emails, ads, articles, updatedAt } }
   })
   items.sort((a, b) => ORDER[a.priority] - ORDER[b.priority] || b.createdAt.localeCompare(a.createdAt))
   return json({ projects: items })

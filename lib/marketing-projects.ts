@@ -42,7 +42,7 @@ export type MarketingProject = {
 }
 
 /** A project in a list, with a few counts from its run. */
-export type ProjectListItem = MarketingProject & { done: number; skipped: string[] }
+export type ProjectListItem = MarketingProject & { done: number; skipped: string[]; library?: Pick<FlowState, "emails" | "ads" | "articles" | "updatedAt"> }
 
 export const isProjectStatus = (value: unknown): value is ProjectStatus => ["suggested", "active", "paused", "done", "dismissed"].includes(String(value))
 export const isProjectPriority = (value: unknown): value is ProjectPriority => ["high", "normal", "low"].includes(String(value))
