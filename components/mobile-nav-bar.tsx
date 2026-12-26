@@ -83,9 +83,9 @@ export function MobileNavBar({ homeHref, homeActive, items, searchOpen, onSearch
           onClick={() => { closeSearch(); onGaia() }}
           aria-label="New chat with Gaia"
           title="New chat with Gaia"
-          className={CIRCLE}
+          className={cn(CIRCLE, "text-muted-foreground hover:text-foreground")}
         >
-          <GaiaCapybara className="size-10" />
+          <GaiaCapybara className="size-6" />
         </button>
       )}
     </nav>
