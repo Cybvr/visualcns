@@ -5,8 +5,8 @@
 
 :root {
   --radius: 0.5rem;
-  /* Dashboard type scale: five sizes, the same on every screen.
-     XS captions and dates, SM menus and buttons, MD body and inputs, LG section headings, XL page headings. */
+  /* Dashboard type scale: five sizes. Phones keep 16px body/inputs so browsers
+     don't zoom fields; desktop steps the body down to 14px. */
   --type-xs: 0.75rem;
   --type-xs-lh: 1rem;
   --type-sm: 0.875rem;
@@ -63,6 +63,12 @@
   --sidebar-ring: var(--primary);
   --sidebar-scrollbar-thumb: #b0b0b0;
   --sidebar-scrollbar-thumb-hover: #888;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --type-md: 0.875rem;
+  }
 }
 
 .dark {
@@ -290,14 +296,15 @@
      and slightly rounded on larger screens. Icon buttons (a row's ⋮ menu, close) keep their own look; delete stays red. */
   .dashboard-body [data-slot="button"]:not([class~="size-6"], [class~="size-7"], [class~="size-8"], [class~="size-9"], [class~="size-10"], [class~="size-11"], [class~="size-12"], [aria-label]) {
     border-radius: 9999px !important;
-    /* Real buttons, not badges: 44px to tap on phones, 40px on larger screens. */
+    /* Real buttons, not badges: 44px to tap on phones, 32px on web. */
     height: auto !important;
     min-height: 2.75rem !important;
     padding-inline: 1.25rem !important;
   }
   @media (min-width: 768px) {
     .dashboard-body [data-slot="button"]:not([class~="size-6"], [class~="size-7"], [class~="size-8"], [class~="size-9"], [class~="size-10"], [class~="size-11"], [class~="size-12"], [aria-label]) {
-      min-height: 2.5rem !important;
+      min-height: 2rem !important;
+      padding-inline: 0.75rem !important;
     }
   }
   @media (min-width: 768px) {
