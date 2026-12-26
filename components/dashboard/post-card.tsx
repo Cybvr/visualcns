@@ -14,15 +14,9 @@ import { cn } from "@/lib/utils"
 export type PostCardPost = {
   /** The tag beside the title, e.g. "Post 1". */
   label?: string
-  /** Where it stands, beside the tag, e.g. "Not scheduled". */
-  status?: ReactNode
   title?: string
-  /** What it says. The card shows the first two lines. */
-  caption: string
   mediaUrl?: string
   mediaType?: "image" | "video" | "link" | "text" | "folder"
-  /** When it goes out, as an ISO string. Shown after the status. */
-  scheduledAt?: string
   /** The line beside the buttons, e.g. "Audience: Cafes". */
   note?: ReactNode
   /** When it was written, in milliseconds. Stands in for the note: "Created 2 days ago". */
@@ -31,11 +25,7 @@ export type PostCardPost = {
   href?: string
 }
 
-/**
- * A post, ad or email as a row: its picture, then its title, tag and status with
- * Edit and ⋯ at the end, what it says, and the one thing to do next. Shared by Social, the campaign page
- * and the Marketing results, so all three read the same wherever they are shown.
- */
+/** Compact row shared by Social and Marketing results. */
 export function PostCard({ post, noun = "post", icon: Icon = ImageIcon, actionLabel = "Schedule", onAction, onEdit, openOnClick = false, onMediaClick, mediaBusy, headerAction, menu, onDuplicate, onDelete, className }: {
   post: PostCardPost
   /** What it is called in button labels and the delete question. */
@@ -61,8 +51,6 @@ export function PostCard({ post, noun = "post", icon: Icon = ImageIcon, actionLa
   onDelete?: () => void | Promise<void>
   className?: string
 }) {
-  const at = post.scheduledAt ? new Date(post.scheduledAt) : null
-  const when = at && !Number.isNaN(at.getTime()) ? at.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""
   const menuActions: ItemActions = {
     noun,
     name: post.title || `This ${noun}`,
@@ -117,12 +105,6 @@ export function PostCard({ post, noun = "post", icon: Icon = ImageIcon, actionLa
             <div className="flex min-h-8 min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground">
               {post.title && <h4 className="min-w-0 text-foreground [overflow-wrap:anywhere]">{post.title}</h4>}
               {post.label && <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 surface-caption">{post.label}</span>}
-              {(post.status || when) && (
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="size-1.5 shrink-0 rounded-full bg-blue-600" aria-hidden="true" />
-                  <span>{[post.status, when].filter(Boolean).map((part, index) => <span key={index}>{index > 0 && " · "}{part}</span>)}</span>
-                </span>
-              )}
             </div>
             <div className={cn("flex shrink-0 items-center", openOnClick && "relative z-20")}>
               {onEdit && (
@@ -145,7 +127,6 @@ export function PostCard({ post, noun = "post", icon: Icon = ImageIcon, actionLa
               {headerAction}
             </div>
           </div>
-          <div className="mt-0.5 line-clamp-2 text-muted-foreground">{post.caption.trim() || `Nothing written yet.`}</div>
         </div>
 
       </div>

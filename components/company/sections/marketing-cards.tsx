@@ -6,7 +6,8 @@ import { toast } from "sonner"
 
 import { CompanyPageContext } from "@/components/company/company-page-context"
 import { PublishPostDialog } from "@/components/company/publish-post-dialog"
-import { EditAdDialog, EMAIL_FIELDS, FieldsDialog, brandOf, copy, type Act } from "@/components/company/sections/marketing-flow"
+import { EditAdDialog, brandOf, copy, type Act } from "@/components/company/sections/marketing-flow"
+import { EmailDraftDialog } from "@/components/dashboard/email/email-draft-dialog"
 import { QuickEmailComposer } from "@/components/dashboard/email/quick-email-composer"
 import { PostCard } from "@/components/dashboard/post-card"
 import { SocialPostDialog } from "@/components/social/social-post-editor"
@@ -15,7 +16,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { updateCampaignCreative, type CampaignCreative } from "@/lib/campaign-creatives"
 import type { Ad, Email, FlowState, SocialPlan } from "@/lib/marketing-flow"
-import { PUBLISH_LABELS } from "@/lib/social"
 
 /* The emails, posts and ads a Marketing run writes, each on the shared post card. */
 
@@ -38,9 +38,7 @@ export function EmailPostCard({ email, index, flow, act }: { email: Email; index
         menu={<DropdownMenuItem onSelect={() => copy(`${email.subject}\n\n${email.body}`)}>Copy</DropdownMenuItem>}
         post={{
           label: index === undefined ? "Email" : `Email ${index + 1}`,
-          status: email.sent ? "Sent" : "Not sent",
           title: email.subject || "No subject",
-          caption: email.body,
           note: recipient ? `To: ${recipient}` : "Email",
         }}
       />
@@ -99,10 +97,7 @@ export function SocialPostCard({ post, copied, index, flow, act }: { post: Socia
         )}
         post={{
           label: `Post ${index + 1}`,
-          status: publish ? PUBLISH_LABELS[publish.state] : "Not scheduled",
-          scheduledAt: publish?.state === "scheduled" ? publish.scheduledAt : undefined,
           title: post.title,
-          caption: text,
           mediaUrl: image,
           mediaType: copied?.mediaType ?? "image",
           note: "Social post",
@@ -166,9 +161,7 @@ export function AdPostCard({ ad, index, flow, act }: { ad: Ad; index?: number; f
         )}
         post={{
           label: index === undefined ? "Ad" : `Ad ${index + 1}`,
-          status: ad.launched ? "Launched" : "Not launched",
           title: ad.headline || "Untitled ad",
-          caption: ad.text,
           mediaUrl: ad.image,
           mediaType: "image",
           note: audience ? `Audience: ${audience}` : "Ad",
@@ -205,11 +198,11 @@ export function EditEmailDialog({ email, flow, act, open, onOpenChange }: {
 }) {
   const person = flow.people?.find(item => item.id === email.personId)
   return (
-    <FieldsDialog
+    <EmailDraftDialog
       open={open}
       onOpenChange={onOpenChange}
       title="Edit email"
-      fields={person ? EMAIL_FIELDS.slice(1) : EMAIL_FIELDS}
+      person={person}
       initial={{ to: email.to ?? "", subject: email.subject, body: email.body }}
       submitLabel="Save"
       onSubmit={(values) => act({ action: "email", id: email.id, ...values })}

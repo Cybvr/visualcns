@@ -4,9 +4,10 @@ import { useContext, useState } from "react"
 import { Mail } from "lucide-react"
 
 import { CompanyPageContext, useSectionCount } from "@/components/company/company-page-context"
-import { EmailCard, EMAIL_FIELDS, FieldsDialog, FlowProjectContext, StepPage, copy, type Act } from "@/components/company/sections/marketing-flow"
+import { EmailCard, FlowProjectContext, StepPage, copy, type Act } from "@/components/company/sections/marketing-flow"
 import { EmailPostCard } from "@/components/company/sections/marketing-cards"
 import { CollectionView } from "@/components/dashboard/collection-view"
+import { EmailDraftDialog } from "@/components/dashboard/email/email-draft-dialog"
 import { QuickEmailComposer } from "@/components/dashboard/email/quick-email-composer"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -95,12 +96,12 @@ function OutreachList({ flow, act }: { flow: FlowState; act: Act }) {
         })}
         listItem={(email) => <div className="mx-auto max-w-3xl pt-3"><EmailPostCard email={email} flow={flow} act={act} /></div>}
       />
-      <FieldsDialog open={adding} onOpenChange={setAdding} title="New draft" fields={EMAIL_FIELDS} submitLabel="Add" onSubmit={(values) => act({ action: "add", step: "emails", ...values })} />
-      <FieldsDialog
+      <EmailDraftDialog open={adding} onOpenChange={setAdding} title="New draft" submitLabel="Add" onSubmit={(values) => act({ action: "add", step: "emails", ...values })} />
+      <EmailDraftDialog
         open={editing !== null}
         onOpenChange={(open) => { if (!open) setEditing(null) }}
         title="Edit email"
-        fields={editingPerson ? EMAIL_FIELDS.slice(1) : EMAIL_FIELDS}
+        person={editingPerson}
         initial={editing ? { to: editing.to ?? "", subject: editing.subject, body: editing.body } : undefined}
         submitLabel="Save"
         onSubmit={(values) => act({ action: "email", id: editing!.id, ...values })}

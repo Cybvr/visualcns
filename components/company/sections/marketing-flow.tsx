@@ -11,6 +11,7 @@ import { CompanyPageContext, useSectionCount } from "@/components/company/compan
 import { SocialIcon } from "@/components/company/social-icon"
 import { GaiaMark } from "@/components/agent/ngai-mark"
 import { CollectionView, type CollectionColumn } from "@/components/dashboard/collection-view"
+import { EmailDraftDialog } from "@/components/dashboard/email/email-draft-dialog"
 import { QuickEmailComposer } from "@/components/dashboard/email/quick-email-composer"
 import { SocialDraftCard } from "@/components/social/social-draft-card"
 import { SocialPostDialog } from "@/components/social/social-post-editor"
@@ -781,12 +782,6 @@ function PersonEmail({ person, act }: { person: Person; act: Act }) {
   return <FindEmailsButton act={act} ids={[person.id]} label="Find email" />
 }
 
-export const EMAIL_FIELDS: Field[] = [
-  { name: "to", placeholder: "To", type: "email" },
-  { name: "subject", placeholder: "Subject", required: true },
-  { name: "body", placeholder: "Email", multiline: true },
-]
-
 export const adFields = (flow: FlowState): Field[] => [
   { name: "text", placeholder: "Ad text", multiline: true, required: true },
   { name: "headline", placeholder: "Headline" },
@@ -843,11 +838,11 @@ export function EmailCard({ email, person, act }: { email: NonNullable<FlowState
           </Button>
         )}
       </div>
-      <FieldsDialog
+      <EmailDraftDialog
         open={editing}
         onOpenChange={setEditing}
         title="Edit email"
-        fields={person ? EMAIL_FIELDS.slice(1) : EMAIL_FIELDS}
+        person={person}
         initial={{ to: email.to ?? "", subject: email.subject, body: email.body }}
         submitLabel="Save"
         onSubmit={(values) => act({ action: "email", id: email.id, ...values })}
@@ -921,7 +916,6 @@ function SocialStep({ flow, act }: { flow: FlowState; act: Act }) {
               step="social"
               id={post.id}
               title={post.title}
-              text={post.text}
               image={post.image}
               act={act}
               onEdit={() => setEditing(post)}
@@ -977,7 +971,6 @@ function DraftMediaRow({
   step,
   id,
   title,
-  text,
   image,
   act,
   meta,
@@ -987,7 +980,6 @@ function DraftMediaRow({
   step: "social" | "ads"
   id: string
   title: string
-  text: string
   image?: string
   act: Act
   meta?: ReactNode
@@ -1002,7 +994,6 @@ function DraftMediaRow({
     <li>
       <SocialDraftCard
         title={title}
-        text={text}
         image={image}
         meta={meta}
         headerAction={headerAction}
@@ -1160,7 +1151,6 @@ function AdRow({ ad, flow, act }: { ad: Ad; flow: FlowState; act: Act }) {
         step="ads"
         id={ad.id}
         title={ad.headline || "Untitled ad"}
-        text={ad.text}
         image={ad.image}
         act={act}
         onEdit={() => setEditing(true)}

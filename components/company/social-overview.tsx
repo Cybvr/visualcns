@@ -347,12 +347,9 @@ export function SocialOverview() {
                 menu={canReview && creativeStatus(post) !== "Approved" ? <DropdownMenuItem onSelect={() => void updatePostStatus(post.id, "Approved")}>Approve</DropdownMenuItem> : undefined}
                 post={{
                   label: "Post",
-                  status: stageLabel(post),
                   title: post.title && post.title !== "Post" ? post.title : undefined,
-                  caption: post.body?.trim() || postLabel(post),
                   mediaUrl: post.mediaUrl,
                   mediaType: postMediaType(post),
-                  scheduledAt: post.publish?.scheduledAt || post.request?.scheduledAt,
                   createdAt: tsToMillis(post.createdAt),
                 }}
               />

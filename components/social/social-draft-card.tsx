@@ -8,7 +8,6 @@ import { CLIENT_FILE_MAX_BYTES, uploadFileToStorage } from "@/lib/documents"
 
 export type SocialDraftCardProps = {
   title: string
-  text: string
   image?: string
   /** The line beside the buttons, such as the audience and button. */
   meta?: ReactNode
@@ -23,11 +22,11 @@ export type SocialDraftCardProps = {
 }
 
 /**
- * One social draft, post or ad, drawn by the shared post card: what it says,
+ * One social draft, post or ad, drawn by the shared post card: its title,
  * its picture, and what can be done to it. Shared by the
  * Social Media and Ads steps so the two read as one surface.
  */
-export function SocialDraftCard({ title, text, image, meta, headerAction, onPublish, onImageChange, onEdit }: SocialDraftCardProps) {
+export function SocialDraftCard({ title, image, meta, headerAction, onPublish, onImageChange, onEdit }: SocialDraftCardProps) {
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
 
@@ -57,11 +56,9 @@ export function SocialDraftCard({ title, text, image, meta, headerAction, onPubl
         mediaBusy={busy}
         post={{
           title,
-          caption: text,
           note: meta,
           mediaUrl: image,
           mediaType: "image",
-          status: image ? "Image ready" : "Needs image",
         }}
       />
       <input ref={input} type="file" accept="image/*" className="hidden" onChange={(event) => void upload(event.target.files?.[0])} />
