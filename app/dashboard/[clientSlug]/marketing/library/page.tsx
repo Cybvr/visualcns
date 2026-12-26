@@ -8,7 +8,10 @@ import { toast } from "sonner"
 import { useOptionalAgent } from "@/components/agent/agent-context"
 import { useCompanyPage, useSectionCount } from "@/components/company/company-page-context"
 import { useCompanyCampaignMedia, useCompanyFiles } from "@/components/company/sections/files-section"
-import { StepPage, copy } from "@/components/company/sections/marketing-flow"
+import { EditSocialPostDialog } from "@/components/company/social-overview"
+import { EditEmailDialog } from "@/components/company/sections/marketing-cards"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import { EditAdDialog, FlowProjectContext, StepPage, copy, useFlow, type Act } from "@/components/company/sections/marketing-flow"
 import { articleText, copyArticle, useArticles } from "@/components/company/sections/use-articles"
 import { useProjects } from "@/components/company/sections/use-projects"
 import { CollectionView, type CollectionColumn } from "@/components/dashboard/collection-view"
@@ -38,18 +41,53 @@ const TABS: { value: Kind | "all"; label: string }[] = [
   { value: "media", label: "Media" },
 ]
 
+type ProjectSelection = { kind: "email" | "ad"; id: string; project: { id: string; title: string } }
+type Selection = ProjectSelection | { kind: "post"; id: string }
+
+function LibraryEditor({ selection, onClose, onSaved }: {
+  selection: ProjectSelection
+  onClose: () => void
+  onSaved: (flow: FlowState) => void
+}) {
+  const { flow, api, set, error, signedOut } = useFlow()
+  const act: Act = async body => {
+    const { flow: saved } = await api(body)
+    set(saved)
+    onSaved(saved)
+  }
+  const onOpenChange = (open: boolean) => { if (!open) onClose() }
+  if (flow && selection.kind === "email") {
+    const email = flow.emails?.find(item => item.id === selection.id)
+    if (email) return <EditEmailDialog open email={email} flow={flow} act={act} onOpenChange={onOpenChange} />
+  }
+  if (flow && selection.kind === "ad") {
+    const ad = flow.ads?.find(item => item.id === selection.id)
+    if (ad) return <EditAdDialog open ad={ad} flow={flow} act={act} onOpenChange={onOpenChange} />
+  }
+  return (
+    <Dialog open onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogTitle>{selection.project.title}</DialogTitle>
+        <p role="status">{error || (signedOut ? "Please sign in again." : flow ? "This item is no longer available." : "Loading…")}</p>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 function Library({ flow }: { flow: FlowState }) {
+  const { set: setCompanyFlow } = useFlow()
   const { company, sections, sectionHref } = useCompanyPage()
   const router = useRouter()
   const phone = useIsMobile()
   const gaia = useOptionalAgent()
   const { articles, error, change } = useArticles(flow.articles?.ids)
-  const { projects, error: projectError } = useProjects({ includeLibrary: true })
+  const { projects, error: projectError, reload } = useProjects({ includeLibrary: true })
   const canSeePosts = sections.some((item) => item.key === "social")
   const [posts, setPosts] = useState<CampaignCreative[]>([])
   const campaignMedia = useCompanyCampaignMedia()
   const files = useCompanyFiles(campaignMedia.urls)
   const [tab, setTab] = useState<Kind | "all">("all")
+  const [editing, setEditing] = useState<Selection | null>(null)
   const [lightboxId, setLightboxId] = useState<string | null>(null)
 
   useEffect(() => {
@@ -73,24 +111,24 @@ function Library({ flow }: { flow: FlowState }) {
   const projectItems = runs.flatMap(({ id, title, run }): Item[] => {
     if (!run) return []
     const updatedMs = Date.parse(run.updatedAt ?? "") || 0
-    const href = `${sectionHref("marketing-projects")}/${encodeURIComponent(id)}`
+    const project = { id, title }
     return [
       ...(run.emails ?? []).map((email): Item => ({
         key: `email-${id}-${email.id}`, id: email.id, kind: "email", type: "Email", project: title,
         title: email.subject || "No subject", text: email.body, status: email.sent ? "Sent" : "Draft",
-        updatedMs, open: () => router.push(`${href}?tab=outreach`),
+        updatedMs, open: () => setEditing({ kind: "email", id: email.id, project }),
       })),
       ...(run.ads ?? []).map((ad): Item => ({
         key: `ad-${id}-${ad.id}`, id: ad.id, kind: "ad", type: "Ad", project: title,
         title: ad.headline || "Ad", text: ad.text, status: ad.launched ? "Launched" : "Draft",
-        imageUrl: ad.image, updatedMs, open: () => router.push(`${href}?tab=ads`),
+        imageUrl: ad.image, updatedMs, open: () => setEditing({ kind: "ad", id: ad.id, project }),
       })),
     ]
   })
   const items: Item[] = [
     ...projectItems,
     ...(articles ?? []).map((item): Item => ({ key: `article-${item.id}`, id: item.id, kind: "article", type: "Article", project: articleProjects.get(item.id)?.join(", "), title: item.title, text: articleText(item.body), status: item.status, updatedMs: Date.parse(item.updatedAt) || 0, open: () => router.push(`${sectionHref("library")}/${item.id}`) })),
-    ...posts.map((item): Item => ({ key: `post-${item.id}`, id: item.id, kind: "post", type: "Post", title: item.title || "Post", text: item.body ?? "", status: creativeStatus(item), imageUrl: item.mediaType === "image" ? item.mediaUrl : undefined, updatedMs: item.updatedAt?.toMillis() ?? item.createdAt?.toMillis() ?? 0, open: () => router.push(sectionHref("social")) })),
+    ...posts.map((item): Item => ({ key: `post-${item.id}`, id: item.id, kind: "post", type: "Post", title: item.title || "Post", text: item.body ?? "", status: creativeStatus(item), imageUrl: item.mediaType === "image" ? item.mediaUrl : undefined, updatedMs: item.updatedAt?.toMillis() ?? item.createdAt?.toMillis() ?? 0, open: () => setEditing({ kind: "post", id: item.id }) })),
     ...media.map((entry): Item => ({ key: entry.key, id: entry.key, kind: "media", type: entry.lightbox!.type === "video" ? "Video" : "Image", title: entry.title, text: "", status: "", imageUrl: entry.imageUrl, updatedMs: entry.updatedMs, open: () => setLightboxId(entry.key) })),
   ]
   useSectionCount(items.length)
@@ -167,6 +205,17 @@ function Library({ flow }: { flow: FlowState }) {
           { header: "Status", cell: (item) => item.status ? <span className="rounded-full bg-muted px-2.5 py-0.5 surface-caption text-muted-foreground">{item.status}</span> : null },
         ] satisfies CollectionColumn<Item>[]}
       />
+      {editing && (editing.kind === "post" ? (
+        <EditSocialPostDialog editingPost={posts.find(post => post.id === editing.id)} onClose={() => setEditing(null)} />
+      ) : (
+        <FlowProjectContext.Provider value={editing.project}>
+          <LibraryEditor selection={editing} onClose={() => setEditing(null)} onSaved={(saved) => {
+            // The first project's run also backs the company-wide marketing pages.
+            if (projects?.some(project => project.id === editing.project.id && project.flowId === company.id)) setCompanyFlow(saved)
+            else void reload()
+          }} />
+        </FlowProjectContext.Provider>
+      ))}
       <MediaLightbox items={media.map((entry): MediaLightboxItem => ({ id: entry.key, title: entry.title, url: entry.lightbox!.url, type: entry.lightbox!.type }))} activeId={lightboxId} onChange={setLightboxId} />
     </>
   )

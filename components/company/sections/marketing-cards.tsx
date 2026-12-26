@@ -44,15 +44,7 @@ export function EmailPostCard({ email, index, flow, act }: { email: Email; index
           note: recipient ? `To: ${recipient}` : "Email",
         }}
       />
-      <FieldsDialog
-        open={editing}
-        onOpenChange={setEditing}
-        title="Edit email"
-        fields={person ? EMAIL_FIELDS.slice(1) : EMAIL_FIELDS}
-        initial={{ to: email.to ?? "", subject: email.subject, body: email.body }}
-        submitLabel="Save"
-        onSubmit={(values) => act({ action: "email", id: email.id, ...values })}
-      />
+      <EditEmailDialog email={email} flow={flow} act={act} open={editing} onOpenChange={setEditing} />
       {company && sending && (
         <QuickEmailComposer
           open
@@ -201,5 +193,27 @@ export function AdPostCard({ ad, index, flow, act, videoVisible = true, showVide
         </DialogContent>
       </Dialog>
     </>
+  )
+}
+
+
+export function EditEmailDialog({ email, flow, act, open, onOpenChange }: {
+  email: Email
+  flow: FlowState
+  act: Act
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const person = flow.people?.find(item => item.id === email.personId)
+  return (
+    <FieldsDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Edit email"
+      fields={person ? EMAIL_FIELDS.slice(1) : EMAIL_FIELDS}
+      initial={{ to: email.to ?? "", subject: email.subject, body: email.body }}
+      submitLabel="Save"
+      onSubmit={(values) => act({ action: "email", id: email.id, ...values })}
+    />
   )
 }

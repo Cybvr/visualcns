@@ -265,8 +265,6 @@ export function SocialOverview() {
 
   // The card wears the signed-in person's profile: their avatar and name, and nothing else.
   const profileName = appUser?.displayName || user?.displayName || company.name
-  const profileAvatar = appUser?.photoURL || user?.photoURL || company.logoUrl
-  const brandFor = (_post?: CampaignCreative) => ({ name: profileName, logoUrl: profileAvatar })
 
   const feedStart = feedFromId ? allPosts.find((post) => post.id === feedFromId) : undefined
   const feed = feedStart ? [feedStart, ...allPosts.filter((post) => post.id !== feedStart.id)] : []
@@ -274,37 +272,7 @@ export function SocialOverview() {
   // The same editor the marketing steps use, so a post is edited the same way everywhere.
   const viewers = (
     <>
-      <SocialPostDialog
-        open={Boolean(editingPost)}
-        onOpenChange={(open) => { if (!open) setOpenId(null) }}
-        title="Edit Post"
-        initial={{ text: editingPost?.body ?? "", image: editingPost?.mediaUrl }}
-        brand={brandFor()}
-        scheduledAt={editingPost?.plannedPublishAt ?? ""}
-        onScheduledAtChange={(value) => {
-          if (!editingPost) return
-          void updateCampaignCreative(editingPost.id, { plannedPublishAt: value })
-        }}
-        footerStart={(
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="text-muted-foreground"
-            onClick={() => {
-              if (!editingPost) return
-              void updateCampaignCreative(editingPost.id, { plannedPublishAt: "" })
-              setOpenId(null)
-            }}
-          >
-            Move to Drafts
-          </Button>
-        )}
-        onSave={async (draft) => {
-          if (!editingPost) return
-          await updateCampaignCreative(editingPost.id, { body: draft.text, mediaUrl: draft.image ?? "" })
-        }}
-      />
+      <EditSocialPostDialog editingPost={editingPost} onClose={() => setOpenId(null)} />
       <PublishPostDialog post={allPosts.find((post) => post.id === publishingId) ?? null} companyId={company.id} open={publishingId !== null} onOpenChange={(open) => { if (!open) setPublishingId(null) }} />
     </>
   )
@@ -554,5 +522,44 @@ function NewPostDialog({ open, onOpenChange, info, accounts, onSent }: { open: b
         </form>
       </DialogContent>
     </Dialog>
+  )
+}
+
+
+export function EditSocialPostDialog({ editingPost, onClose }: { editingPost?: CampaignCreative; onClose: () => void }) {
+  const { company } = useCompanyPage()
+  const { user, appUser } = useAuth()
+  return (
+    <SocialPostDialog
+      open={Boolean(editingPost)}
+      onOpenChange={(open) => { if (!open) onClose() }}
+      title="Edit Post"
+      initial={{ text: editingPost?.body ?? "", image: editingPost?.mediaUrl }}
+      brand={{ name: appUser?.displayName || user?.displayName || company.name, logoUrl: appUser?.photoURL || user?.photoURL || company.logoUrl }}
+      scheduledAt={editingPost?.plannedPublishAt ?? ""}
+      onScheduledAtChange={(value) => {
+        if (!editingPost) return
+        void updateCampaignCreative(editingPost.id, { plannedPublishAt: value })
+      }}
+      footerStart={(
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="text-muted-foreground"
+          onClick={() => {
+            if (!editingPost) return
+            void updateCampaignCreative(editingPost.id, { plannedPublishAt: "" })
+            onClose()
+          }}
+        >
+          Move to Drafts
+        </Button>
+      )}
+      onSave={async (draft) => {
+        if (!editingPost) return
+        await updateCampaignCreative(editingPost.id, { body: draft.text, mediaUrl: draft.image ?? "" })
+      }}
+    />
   )
 }

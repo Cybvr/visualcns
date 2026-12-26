@@ -659,9 +659,14 @@ export function FieldsDialog({ open, onOpenChange, title, fields, initial, submi
     event.preventDefault()
     if (!ready || busy) return
     setBusy(true)
-    await onSubmit(values)
-    setBusy(false)
-    onOpenChange(false)
+    try {
+      await onSubmit(values)
+      onOpenChange(false)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't save changes.")
+    } finally {
+      setBusy(false)
+    }
   }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
