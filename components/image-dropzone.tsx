@@ -64,7 +64,7 @@ export function ImageDropzone({ value, onChange, label, compact = false, caption
   if (compact) {
     return (
       <div className="space-y-2">
-        {label && <p className="text-sm font-medium leading-none">{label}</p>}
+        {label && <p>{label}</p>}
         <div className="flex items-center gap-3">
           <div
             className={cn(
@@ -89,7 +89,7 @@ export function ImageDropzone({ value, onChange, label, compact = false, caption
             )}
             {value && !uploading && (
               <div className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition-opacity group-hover:opacity-100">
-                <span className="text-[10px] font-medium text-white">Change</span>
+                <span className="surface-caption text-white">Change</span>
               </div>
             )}
             {value && (
@@ -115,11 +115,11 @@ export function ImageDropzone({ value, onChange, label, compact = false, caption
             />
           </div>
           {caption ? (
-            <div className="min-w-0 truncate text-base font-semibold">{caption}</div>
+            <div className="min-w-0 truncate">{caption}</div>
           ) : (
             <div>
-              <p className="text-sm font-medium">{value ? "Change logo" : "Add logo"}</p>
-              <p className="mt-1 text-xs text-muted-foreground">Square image recommended</p>
+              <p>{value ? "Change logo" : "Add logo"}</p>
+              <p className="mt-1 surface-caption text-muted-foreground">Square image recommended</p>
             </div>
           )}
         </div>
@@ -129,7 +129,7 @@ export function ImageDropzone({ value, onChange, label, compact = false, caption
 
   return (
     <div className="space-y-1.5">
-      {label && <p className="text-sm font-medium leading-none">{label}</p>}
+      {label && <p>{label}</p>}
       <div
         className={cn(
           "relative border-2 border-dashed rounded-lg transition-colors cursor-pointer",
@@ -144,13 +144,13 @@ export function ImageDropzone({ value, onChange, label, compact = false, caption
         {uploading ? (
           <div className="flex flex-col items-center justify-center gap-2 h-24 text-muted-foreground">
             <Loader2 className="w-6 h-6 animate-spin" />
-            <p className="text-xs">Uploading…</p>
+            <p className="surface-caption">Uploading…</p>
           </div>
         ) : value ? (
           <div className="relative group">
             <img src={value} alt="" className="w-full h-48 object-cover rounded" />
             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity rounded flex items-center justify-center">
-              <p className="text-white text-sm font-medium">Click or drop to replace</p>
+              <p className="text-white">Click or drop to replace</p>
             </div>
             <button
               type="button"
@@ -163,7 +163,7 @@ export function ImageDropzone({ value, onChange, label, compact = false, caption
         ) : (
           <div className="flex flex-col items-center gap-2 text-muted-foreground">
             <Upload className="w-8 h-8" />
-            <p className="text-sm">Drop image here or click to browse</p>
+            <p>Drop image here or click to browse</p>
           </div>
         )}
         <input
@@ -270,13 +270,13 @@ export function GalleryDropzone({ value, onChange, acceptVideos = false }: Galle
           {uploading ? (
             <>
               <Loader2 className="w-6 h-6 animate-spin" />
-              <p className="text-sm">Uploading…</p>
+              <p>Uploading…</p>
             </>
           ) : (
             <>
               <Upload className="w-6 h-6" />
-              <p className="text-sm">Drop {acceptVideos ? "images or videos" : "images"} here or click to browse</p>
-              <p className="text-xs">You can select multiple files</p>
+              <p>Drop {acceptVideos ? "images or videos" : "images"} here or click to browse</p>
+              <p className="surface-caption">You can select multiple files</p>
             </>
           )}
         </div>
@@ -292,7 +292,7 @@ export function GalleryDropzone({ value, onChange, acceptVideos = false }: Galle
           }}
         />
       </div>
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-destructive">{error}</p>}
     </div>
   )
 }

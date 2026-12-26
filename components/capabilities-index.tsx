@@ -80,7 +80,7 @@ export function CapabilitiesIndex({ capabilities }: { capabilities: Capability[]
 
   return (
     <>
-      <div className="mt-16 flex items-baseline justify-between gap-6 pb-4 font-mono text-[0.6875rem] uppercase tracking-[0.24em] text-muted-foreground md:mt-24">
+      <div className="mt-16 flex items-baseline justify-between gap-6 pb-4 type-caption text-muted-foreground md:mt-24">
         <span>Service</span>
         <span className="hidden md:inline">What it covers</span>
       </div>
@@ -94,11 +94,11 @@ export function CapabilitiesIndex({ capabilities }: { capabilities: Capability[]
               onPointerMove={peekEnabled ? trackPointer : undefined}
               onPointerEnter={peekEnabled ? enterRow(index) : undefined}
             >
-              <span className="col-start-1 row-start-1 font-mono text-xs tabular-nums text-muted-foreground transition-colors group-hover:text-primary md:text-sm">
+              <span className="col-start-1 row-start-1 type-caption tabular-nums text-muted-foreground transition-colors group-hover:text-primary">
                 {String(index + 1).padStart(2, "0")}
               </span>
 
-              <h2 className="col-start-2 row-start-1 text-balance text-3xl tracking-[-0.02em] text-foreground transition-colors group-hover:text-primary md:text-5xl lg:text-6xl">
+              <h2 className="col-start-2 row-start-1 text-balance text-foreground transition-colors group-hover:text-primary">
                 {capability.title}
               </h2>
 
@@ -116,7 +116,7 @@ export function CapabilitiesIndex({ capabilities }: { capabilities: Capability[]
                 />
               </span>
 
-              <span className="col-start-2 row-start-3 max-w-[42ch] text-sm leading-6 text-muted-foreground md:col-start-3 md:row-start-1 md:text-base md:leading-7">
+              <span className="col-start-2 row-start-3 max-w-[42ch] text-muted-foreground md:col-start-3 md:row-start-1">
                 {capability.description}
               </span>
             </Link>

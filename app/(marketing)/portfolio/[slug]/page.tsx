@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 const PLACEHOLDER = "/placeholder.svg?height=900&width=1600&query=project"
 const CONTAINER = "mx-auto max-w-7xl px-4 sm:px-8 md:px-20"
-const LABEL = "font-mono text-[0.6875rem] uppercase tracking-[0.24em] text-muted-foreground"
+const LABEL = "type-caption text-muted-foreground"
 
 export default function SingleProjectPage() {
   const params = useParams()
@@ -58,7 +58,7 @@ export default function SingleProjectPage() {
       <div className="min-h-screen">
         <Header />
         <div className={`${CONTAINER} pb-16 pt-28 text-center md:pb-20 md:pt-32`}>
-          <h1 className="mb-4 text-4xl">Project Not Found</h1>
+          <h1 className="mb-4">Project Not Found</h1>
           <p className="mb-8 text-muted-foreground">The project you're looking for doesn't exist.</p>
           <Button asChild>
             <Link href="/case-studies">
@@ -100,7 +100,7 @@ export default function SingleProjectPage() {
       {/* Title notches into the lower-left of the hero, aligned to the text grid. */}
       <section className={CONTAINER}>
         <div className="pf-hero-title relative z-10 -mt-14 inline-block max-w-full pr-8 pt-7 md:-mt-24 md:pr-14 md:pt-12">
-          <h1 className="text-balance text-4xl tracking-[-0.02em] md:text-6xl lg:text-7xl">{project.title}</h1>
+          <h1 className="text-balance">{project.title}</h1>
         </div>
       </section>
 
@@ -111,7 +111,7 @@ export default function SingleProjectPage() {
               {facts.map((fact) => (
                 <div key={fact.label} className="border-t border-border py-4 first:border-t-0 first:pt-0">
                   <dt className={LABEL}>{fact.label}</dt>
-                  <dd className="mt-2 text-base">{fact.value}</dd>
+                  <dd className="mt-2">{fact.value}</dd>
                 </div>
               ))}
             </dl>
@@ -123,7 +123,7 @@ export default function SingleProjectPage() {
                   {project.technologies.map((tech) => (
                     <li
                       key={tech}
-                      className="border border-border px-3 py-1 font-mono text-[0.6875rem] uppercase tracking-[0.18em] text-muted-foreground"
+                      className="border border-border px-3 py-1 type-caption text-muted-foreground"
                     >
                       {tech}
                     </li>
@@ -144,13 +144,13 @@ export default function SingleProjectPage() {
 
           <div className="mt-12 md:mt-0">
             {project.excerpt && (
-              <p className="max-w-[34ch] text-balance text-2xl leading-snug md:text-4xl md:leading-tight">
+              <p className="max-w-[34ch] text-balance">
                 {project.excerpt}
               </p>
             )}
 
             {project.description && (
-              <p className="mt-8 max-w-[68ch] text-lg leading-8 text-muted-foreground">{project.description}</p>
+              <p className="mt-8 max-w-[68ch] text-muted-foreground">{project.description}</p>
             )}
 
             {project.gallery?.length ? (
@@ -188,7 +188,7 @@ export default function SingleProjectPage() {
                     <img src={related.imageUrl || PLACEHOLDER} alt="" loading="lazy" />
                   </div>
                   <div className="pf-rule mt-4 border-t border-border pt-3">
-                    <h3 className="text-xl transition-colors group-hover:text-primary">{related.title}</h3>
+                    <h3 className="transition-colors group-hover:text-primary">{related.title}</h3>
                     {related.category?.length ? (
                       <p className={`mt-2 ${LABEL}`}>{related.category.join(" & ")}</p>
                     ) : null}
@@ -202,7 +202,7 @@ export default function SingleProjectPage() {
 
       <section className="bg-foreground px-4 py-16 text-primary-foreground sm:px-8 md:px-20 md:py-20">
         <div className="mx-auto max-w-7xl text-center">
-          <h2 className="mb-4 tracking-tight">Like what you see?</h2>
+          <h2 className="mb-4">Like what you see?</h2>
           <p className="mx-auto mb-8 max-w-xl text-primary-foreground/70">
             Let's discuss how we can create something amazing for your brand.
           </p>

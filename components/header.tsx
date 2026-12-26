@@ -60,9 +60,9 @@ const MENU_TITLES: Record<MenuKind, string> = {
   help: "Resources",
 }
 
-const MONO_LABEL = "font-mono text-[0.6875rem] uppercase tracking-[0.24em]"
+const MONO_LABEL = "type-caption"
 // Top-nav links use the body (sans) font, not the mono label style.
-const NAV_LABEL = "text-sm font-medium"
+const NAV_LABEL = ""
 
 /**
  * `pinned` (default) keeps the bar fixed to the top of the viewport. Pages with their
@@ -152,10 +152,10 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
               </span>
             )}
             <span className="min-w-0">
-              <span className={`block text-sm font-medium transition-colors group-hover:text-primary ${isCurrent(link.href) ? "text-primary" : "text-foreground"}`}>
+              <span className={`block transition-colors group-hover:text-primary ${isCurrent(link.href) ? "text-primary" : "text-foreground"}`}>
                 {link.title}
               </span>
-              {link.description && <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">{link.description}</span>}
+              {link.description && <span className="mt-0.5 block type-caption text-muted-foreground">{link.description}</span>}
             </span>
           </Link>
         </li>
@@ -309,7 +309,7 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
                                 href={item.href}
                                 onClick={closeMenu}
                                 aria-current={isCurrent(item.href) ? "page" : undefined}
-                                className={`text-sm transition-colors hover:text-primary ${isCurrent(item.href) ? "text-primary" : "text-foreground"}`}
+                                className={` transition-colors hover:text-primary ${isCurrent(item.href) ? "text-primary" : "text-foreground"}`}
                               >
                                 {item.name}
                               </Link>
@@ -322,7 +322,7 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
                       <h2 className={`${MONO_LABEL} text-muted-foreground`}>Pricing</h2>
                       <ul className="mt-3 space-y-2">
                         <li>
-                          <Link href="/pricing" onClick={closeMenu} aria-current={isCurrent("/pricing") ? "page" : undefined} className="text-sm text-foreground transition-colors hover:text-primary">
+                          <Link href="/pricing" onClick={closeMenu} aria-current={isCurrent("/pricing") ? "page" : undefined} className="text-foreground transition-colors hover:text-primary">
                             Plans &amp; pricing
                           </Link>
                         </li>
@@ -342,14 +342,14 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
                       <section key={group.title}>
                         <h2 className={`${MONO_LABEL} text-muted-foreground`}>{group.title}</h2>
                         {/* Two newspaper columns, each flowing on its own, so a name that wraps doesn't leave a gap beside it. */}
-                        <ul className="mt-4 columns-2 gap-x-8 text-sm leading-snug">
+                        <ul className="mt-4 columns-2 gap-x-8">
                           {group.links.map((link) => (
                             <li key={link.href} className="mb-2.5 break-inside-avoid">
                               <Link
                                 href={link.href}
                                 onClick={closeMenu}
                                 aria-current={isCurrent(link.href) ? "page" : undefined}
-                                className={`text-sm transition-colors hover:text-primary ${isCurrent(link.href) ? "text-primary" : "text-foreground"}`}
+                                className={` transition-colors hover:text-primary ${isCurrent(link.href) ? "text-primary" : "text-foreground"}`}
                               >
                                 {link.title}
                               </Link>

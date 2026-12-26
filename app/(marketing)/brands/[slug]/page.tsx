@@ -55,16 +55,16 @@ export default async function BrandDetailPage({ params }: { params: Promise<{ sl
                   className="h-full w-full object-contain"
                 />
               </div>
-              <p className="text-sm font-semibold uppercase tracking-[0.24em] text-muted-foreground">
+              <p className="text-muted-foreground">
                 {item.product}
               </p>
               <h1 
-                className="mt-5 text-balance text-5xl font-semibold tracking-normal md:text-7xl"
+                className="mt-5 text-balance"
                 style={{ color: item.color }}
               >
                 {item.name}
               </h1>
-              <p className="mt-8 text-xl leading-8 text-muted-foreground max-w-xl">
+              <p className="mt-8 text-muted-foreground max-w-xl">
                 {item.content || item.description}
               </p>
               <div className="mt-10">
@@ -99,7 +99,7 @@ export default async function BrandDetailPage({ params }: { params: Promise<{ sl
                 />
               ) : (
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <p className="text-sm font-medium text-muted-foreground uppercase tracking-widest">Brand Showcase</p>
+                  <p className="text-muted-foreground">Brand Showcase</p>
                 </div>
               )}
               <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-transparent opacity-50 pointer-events-none" />
@@ -108,7 +108,7 @@ export default async function BrandDetailPage({ params }: { params: Promise<{ sl
 
           <section className="mt-32">
             <div className="flex items-center justify-between">
-              <h2 className="font-semibold tracking-tight">More Brands</h2>
+              <h2>More Brands</h2>
               <Button variant="ghost" asChild>
                 <Link href="/brands">
                   View all <ArrowUpRight className="ml-2 size-4" />
@@ -132,15 +132,15 @@ export default async function BrandDetailPage({ params }: { params: Promise<{ sl
                         className="h-full w-full object-contain"
                       />
                     </div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+                    <p className="type-caption text-primary">
                       {brand.product}
                     </p>
-                    <h3 className="mt-4 text-2xl font-semibold">{brand.name}</h3>
-                    <p className="mt-3 text-sm leading-relaxed text-muted-foreground line-clamp-2">
+                    <h3 className="mt-4">{brand.name}</h3>
+                    <p className="mt-3 text-muted-foreground line-clamp-2">
                       {brand.description}
                     </p>
                   </div>
-                  <div className="mt-8 flex items-center text-sm font-medium text-primary opacity-0 transition-all group-hover:opacity-100">
+                  <div className="mt-8 flex items-center text-primary opacity-0 transition-all group-hover:opacity-100">
                     View Project <ArrowUpRight className="ml-1 size-4" />
                   </div>
                 </Link>

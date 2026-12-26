@@ -57,7 +57,7 @@ export default function MarketingSuitePage() {
 
         {/* Products */}
         <section className="mx-auto max-w-6xl px-4 py-16 md:px-8 md:py-24">
-          <h2 className="max-w-2xl font-semibold tracking-tight">Everything your marketing needs, in one dashboard that AI keeps running</h2>
+          <h2 className="max-w-2xl">Everything your marketing needs, in one dashboard that AI keeps running</h2>
           <p className="mt-4 max-w-2xl text-muted-foreground">
             Instead of switching between different apps, you manage every part of your marketing from one place while AI keeps the work moving.
           </p>
@@ -65,8 +65,8 @@ export default function MarketingSuitePage() {
             {PRODUCTS.map((product) => (
               <div key={product.name} className="rounded-2xl border border-border p-6">
                 <product.icon className="size-5 text-primary" aria-hidden />
-                <h3 className="mt-4 text-lg font-semibold">{product.title}</h3>
-                <p className="mt-2 text-sm text-muted-foreground">{product.body}</p>
+                <h3 className="mt-4">{product.title}</h3>
+                <p className="mt-2 text-muted-foreground">{product.body}</p>
               </div>
             ))}
           </div>
@@ -75,7 +75,7 @@ export default function MarketingSuitePage() {
         {/* Plans */}
         <section id="plans" className="scroll-mt-24 bg-muted/40">
           <div className="mx-auto max-w-6xl px-4 py-16 md:px-8 md:py-24">
-            <h2 className="font-semibold tracking-tight">Pick a plan that fits your business</h2>
+            <h2>Pick a plan that fits your business</h2>
             <p className="mb-8 mt-4 max-w-2xl text-muted-foreground">You can try everything free for {TRIAL_DAYS} days and move up to a bigger plan whenever you need more.</p>
             <AuthProvider>
               <PricingView cartHref="/cart" freeHref={START_HREF} only="Plans" />
@@ -85,15 +85,15 @@ export default function MarketingSuitePage() {
 
         {/* How it works */}
         <section className="mx-auto max-w-6xl px-4 py-16 md:px-8 md:py-24">
-          <h2 className="font-semibold tracking-tight">You can be up and running in a few minutes</h2>
+          <h2>You can be up and running in a few minutes</h2>
           <ol className="mt-10 grid gap-4 md:grid-cols-3">
             {STEPS.map((step, index) => (
               <li key={step.title} className="rounded-2xl border border-border p-6">
-                <span className="flex size-8 items-center justify-center rounded-full bg-foreground text-sm font-medium text-background">
+                <span className="flex size-8 items-center justify-center rounded-full bg-foreground text-background">
                   {index + 1}
                 </span>
-                <h3 className="mt-4 font-semibold">{step.title}</h3>
-                <p className="mt-1 text-sm text-muted-foreground">{step.body}</p>
+                <h3 className="mt-4">{step.title}</h3>
+                <p className="mt-1 text-muted-foreground">{step.body}</p>
               </li>
             ))}
           </ol>
@@ -102,7 +102,7 @@ export default function MarketingSuitePage() {
         {/* FAQ */}
         <section className="bg-muted/40">
           <div className="mx-auto max-w-3xl px-4 py-16 md:px-8 md:py-24">
-            <h2 className="font-semibold tracking-tight">Common questions</h2>
+            <h2>Common questions</h2>
             <Accordion type="single" collapsible className="mt-8">
               {FAQS.map((faq) => (
                 <AccordionItem key={faq.question} value={faq.question}>
@@ -117,18 +117,18 @@ export default function MarketingSuitePage() {
         {/* Final CTA */}
         <section className="px-4 py-16 md:px-8 md:py-24">
           <div className="mx-auto max-w-6xl rounded-3xl bg-foreground px-6 py-14 text-center text-background md:px-12">
-            <h2 className="font-semibold tracking-tight">Hand your marketing over to AI today</h2>
+            <h2>Hand your marketing over to AI today</h2>
             <p className="mx-auto mt-4 max-w-xl opacity-80">Your first {TRIAL_DAYS} days are free, and you do not need a card to start.</p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link
                 href={START_HREF}
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-background px-6 font-medium text-foreground transition-opacity hover:opacity-90"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-background px-6 text-foreground transition-opacity hover:opacity-90"
               >
                 Start free trial <ArrowRight className="size-4" aria-hidden />
               </Link>
               <Link
                 href={SALES_HREF}
-                className="inline-flex h-12 items-center justify-center rounded-full border border-background/30 px-6 font-medium transition-colors hover:bg-background/10"
+                className="inline-flex h-12 items-center justify-center rounded-full border border-background/30 px-6 transition-colors hover:bg-background/10"
               >
                 Talk to us
               </Link>

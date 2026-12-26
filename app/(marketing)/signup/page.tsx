@@ -158,10 +158,10 @@ export default function SignupPage() {
           <BrandLockup logoSize={34} invert />
         </Link>
         <div className="mx-auto w-full max-w-xl py-12">
-          <h1 className="text-5xl font-medium leading-[1.05] tracking-[-0.04em] xl:text-6xl">One account for your company.</h1>
+          <h1>One account for your company.</h1>
           <ul className="mt-10 space-y-5">
             {onboardingFeatures.map(({ icon: Icon, label }) => (
-              <li key={label} className="flex items-center gap-3 text-sm text-primary-foreground/90">
+              <li key={label} className="flex items-center gap-3 text-primary-foreground/90">
                 <span className="flex size-9 items-center justify-center rounded-full border border-primary-foreground/20 bg-primary-foreground/10">
                   <Icon className="size-4" aria-hidden="true" />
                 </span>
@@ -179,11 +179,11 @@ export default function SignupPage() {
           </Link>
 
           <div className="mb-8">
-            {inviteToken && <p className="mb-3 text-sm font-medium text-primary">Accept invitation</p>}
-            <h2 className="font-medium tracking-[-0.035em]">
+            {inviteToken && <p className="mb-3 text-primary">Accept invitation</p>}
+            <h2>
               Create your account
             </h2>
-            {inviteToken && <p className="mt-3 text-sm leading-6 text-muted-foreground">Create an account to join your team.</p>}
+            {inviteToken && <p className="mt-3 text-muted-foreground">Create an account to join your team.</p>}
           </div>
 
           {!inviteToken && (
@@ -198,7 +198,7 @@ export default function SignupPage() {
 
           {user && !inviteToken ? (
             <form className="space-y-3" onSubmit={handleContinue}>
-              <p className="text-sm text-muted-foreground">Signed in as <span className="font-medium text-foreground">{user.email}</span>.</p>
+              <p className="text-muted-foreground">Signed in as <span className="text-foreground">{user.email}</span>.</p>
               <Button type="submit" size="lg" className="h-11 w-full" disabled={busy} aria-busy={action !== null}>
                 {action !== null ? <><Loader2 className="size-4 animate-spin" aria-hidden="true" /> Creating your company…</> : <>Continue <ArrowRight className="size-4" aria-hidden="true" /></>}
               </Button>
@@ -236,12 +236,12 @@ export default function SignupPage() {
             </>
           )}
 
-          {error && <p role="alert" className="mt-4 text-sm leading-5 text-destructive">{error}</p>}
+          {error && <p role="alert" className="mt-4 text-destructive">{error}</p>}
 
-          <p className="mt-7 text-sm text-muted-foreground">
-            Already have an account? <Link href={returnTo ? `/login?next=${encodeURIComponent(returnTo)}` : "/login"} className="font-medium text-foreground underline underline-offset-4 hover:text-primary">Sign in</Link>
+          <p className="mt-7 text-muted-foreground">
+            Already have an account? <Link href={returnTo ? `/login?next=${encodeURIComponent(returnTo)}` : "/login"} className="text-foreground underline underline-offset-4 hover:text-primary">Sign in</Link>
           </p>
-          <p className="mt-5 text-xs leading-5 text-muted-foreground">
+          <p className="mt-5 type-caption text-muted-foreground">
             By continuing, you agree to VisualCNS&apos;s <Link href="/terms" className="underline underline-offset-2">Terms</Link> and <Link href="/privacy" className="underline underline-offset-2">Privacy Policy</Link>.
           </p>
         </div>

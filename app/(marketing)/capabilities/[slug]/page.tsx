@@ -34,15 +34,15 @@ function pad(index: number) {
 function SiblingNav({ siblings }: { siblings: Array<Capability & { index: number }> }) {
   return (
     <nav aria-label="More services">
-      <p className="font-mono text-[0.6875rem] uppercase tracking-[0.24em] text-muted-foreground">More services</p>
+      <p className="type-caption text-muted-foreground">More services</p>
       <ul className="mt-5">
         {siblings.map((sibling) => (
           <li key={sibling.slug}>
             <Link
               href={`/capabilities/${sibling.slug}`}
-              className="group flex items-baseline gap-4 border-t border-border py-4 text-lg text-foreground transition-colors hover:text-primary md:text-base"
+              className="group flex items-baseline gap-4 border-t border-border py-4 text-foreground transition-colors hover:text-primary"
             >
-              <span className="font-mono text-xs tabular-nums text-muted-foreground transition-colors group-hover:text-primary">
+              <span className="type-caption tabular-nums text-muted-foreground transition-colors group-hover:text-primary">
                 {pad(sibling.index)}
               </span>
               <span className="text-balance">{sibling.title}</span>
@@ -74,16 +74,16 @@ export default async function CapabilityDetailPage({ params }: { params: Promise
           <aside className="md:sticky md:top-28 md:self-start">
             <Link
               href="/capabilities"
-              className="font-mono text-[0.6875rem] uppercase tracking-[0.24em] text-muted-foreground transition-colors hover:text-primary"
+              className="type-caption text-muted-foreground transition-colors hover:text-primary"
             >
               ← Services
             </Link>
 
-            <p className="mt-10 font-mono text-xs tabular-nums text-muted-foreground">
+            <p className="mt-10 type-caption tabular-nums text-muted-foreground">
               {pad(index)} <span className="text-border">/</span> {pad(capabilities.length - 1)}
             </p>
 
-            <h1 className="mt-3 text-balance text-4xl tracking-[-0.02em] md:text-5xl">{capability.title}</h1>
+            <h1 className="mt-3 text-balance">{capability.title}</h1>
 
             <div className="mt-14 hidden md:block">
               <SiblingNav siblings={siblings} />
@@ -104,12 +104,12 @@ export default async function CapabilityDetailPage({ params }: { params: Promise
               </div>
             ) : null}
 
-            <p className="mt-10 max-w-[46ch] text-balance text-xl leading-8 text-foreground md:text-2xl md:leading-10">
+            <p className="mt-10 max-w-[46ch] text-balance text-foreground">
               {capability.description}
             </p>
 
             {capability.body?.length ? (
-              <div className="mt-10 max-w-[68ch] space-y-6 text-lg leading-8 text-muted-foreground">
+              <div className="mt-10 max-w-[68ch] space-y-6 text-muted-foreground">
                 {capability.body.map((paragraph) => (
                   <p key={paragraph.slice(0, 40)}>{paragraph}</p>
                 ))}
@@ -118,7 +118,7 @@ export default async function CapabilityDetailPage({ params }: { params: Promise
 
             {capability.includes?.length ? (
               <section className="mt-20">
-                <h2 className="font-mono text-[0.6875rem] uppercase tracking-[0.24em] text-muted-foreground">
+                <h2 className="type-caption text-muted-foreground">
                   What the work usually covers
                 </h2>
                 <ul className="mt-6">
@@ -127,15 +127,15 @@ export default async function CapabilityDetailPage({ params }: { params: Promise
                       key={item}
                       className="cap-cover grid grid-cols-[2.25rem_minmax(0,1fr)] items-baseline gap-x-4 border-t border-border py-6 last:border-b"
                     >
-                      <span className="font-mono text-xs tabular-nums text-muted-foreground">{pad(itemIndex)}</span>
-                      <span className="max-w-[62ch] text-lg leading-8">{item}</span>
+                      <span className="type-caption tabular-nums text-muted-foreground">{pad(itemIndex)}</span>
+                      <span className="max-w-[62ch]">{item}</span>
                     </li>
                   ))}
                 </ul>
               </section>
             ) : null}
 
-            <p className="mt-16 max-w-[62ch] text-lg leading-8 text-muted-foreground">
+            <p className="mt-16 max-w-[62ch] text-muted-foreground">
               If this is the kind of work you need,{" "}
               <Link href="/contact" className="text-foreground underline underline-offset-4 hover:text-primary">
                 tell us what you are building

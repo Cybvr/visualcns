@@ -97,10 +97,10 @@ function ResetPasswordForm() {
         </div>
 
         <div className="mb-6 mt-7">
-          <h1 id="reset-heading" className="text-center text-3xl tracking-[-0.02em] text-foreground">
+          <h1 id="reset-heading" className="text-center text-foreground">
             {complete ? "Password updated" : "Reset your password"}
           </h1>
-          {!complete && email && <p className="mt-2 text-center text-sm leading-5 text-muted-foreground">Choose a new password for {email}.</p>}
+          {!complete && email && <p className="mt-2 text-center text-muted-foreground">Choose a new password for {email}.</p>}
         </div>
 
         {checking ? (
@@ -109,33 +109,33 @@ function ResetPasswordForm() {
           </div>
         ) : complete ? (
           <div className="space-y-5 text-center">
-            <p className="text-sm leading-6 text-muted-foreground">Your password has been changed. You can now sign in with the new password.</p>
+            <p className="text-muted-foreground">Your password has been changed. You can now sign in with the new password.</p>
             <Button asChild size="lg" className="h-10 w-full"><Link href="/login">Return to sign in</Link></Button>
           </div>
         ) : error && !email ? (
           <div className="space-y-5">
-            <p role="alert" className="text-sm leading-5 text-destructive">{error}</p>
+            <p role="alert" className="text-destructive">{error}</p>
             <Button asChild variant="outline" size="lg" className="h-10 w-full"><Link href="/login">Return to sign in</Link></Button>
           </div>
         ) : (
           <form className="space-y-4" onSubmit={handleSubmit}>
             <div className="space-y-2">
               <Label htmlFor="new-password">New password</Label>
-              <Input id="new-password" type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} className="h-10 rounded-none bg-background text-base md:text-sm" disabled={saving} required minLength={8} />
+              <Input id="new-password" type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} className="h-10 rounded-none bg-background" disabled={saving} required minLength={8} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="confirm-password">Confirm password</Label>
-              <Input id="confirm-password" type="password" autoComplete="new-password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} className="h-10 rounded-none bg-background text-base md:text-sm" disabled={saving} required minLength={8} />
+              <Input id="confirm-password" type="password" autoComplete="new-password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} className="h-10 rounded-none bg-background" disabled={saving} required minLength={8} />
             </div>
-            <p className="text-xs text-muted-foreground">Use at least 8 characters.</p>
-            {error && <p role="alert" className="text-sm leading-5 text-destructive">{error}</p>}
+            <p className="type-caption text-muted-foreground">Use at least 8 characters.</p>
+            {error && <p role="alert" className="text-destructive">{error}</p>}
             <Button type="submit" size="lg" className="h-10 w-full" disabled={saving} aria-busy={saving}>
               {saving ? <><Loader2 className="size-4 animate-spin" aria-hidden="true" />Updating password…</> : "Update password"}
             </Button>
           </form>
         )}
 
-        {!complete && <p className="mt-5 text-center text-sm text-muted-foreground">Remember your password? <Link href="/login" className="font-medium text-foreground underline underline-offset-4 hover:text-primary">Sign in</Link></p>}
+        {!complete && <p className="mt-5 text-center text-muted-foreground">Remember your password? <Link href="/login" className="text-foreground underline underline-offset-4 hover:text-primary">Sign in</Link></p>}
       </section>
     </main>
   )

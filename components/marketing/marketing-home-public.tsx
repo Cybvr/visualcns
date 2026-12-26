@@ -143,7 +143,7 @@ function SignupGate({ open, onOpenChange, flow }: { open: boolean; onOpenChange:
     <Dialog open={open} onOpenChange={(next) => { if (!busy) onOpenChange(next) }}>
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-xl">{signedIn ? "Set up your company" : "Create a free account to continue"}</DialogTitle>
+          <DialogTitle>{signedIn ? "Set up your company" : "Create a free account to continue"}</DialogTitle>
           <DialogDescription>
             {signedIn ? "Confirm your company name and we'll carry on from here." : "We'll find who buys from you and write your emails, posts and ads."}
           </DialogDescription>
@@ -160,7 +160,7 @@ function SignupGate({ open, onOpenChange, flow }: { open: boolean; onOpenChange:
               {action === "company" ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
               Continue <ArrowRight className="size-4" aria-hidden="true" />
             </Button>
-            {appUser?.email && <p className="mt-3 text-sm text-muted-foreground">Signed in as <span className="font-medium text-foreground">{appUser.email}</span>.</p>}
+            {appUser?.email && <p className="mt-3 text-muted-foreground">Signed in as <span className="text-foreground">{appUser.email}</span>.</p>}
           </form>
         ) : (
           <>
@@ -190,14 +190,14 @@ function SignupGate({ open, onOpenChange, flow }: { open: boolean; onOpenChange:
                 </Button>
               </form>
             )}
-            <p className="text-sm text-muted-foreground">
-              Already have an account? <Link href={loginHref} className="font-medium text-foreground underline underline-offset-4 hover:text-primary">Sign in</Link>
+            <p className="text-muted-foreground">
+              Already have an account? <Link href={loginHref} className="text-foreground underline underline-offset-4 hover:text-primary">Sign in</Link>
             </p>
           </>
         )}
 
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <p className="text-xs leading-5 text-muted-foreground">
+        {error && <p role="alert" className="text-destructive">{error}</p>}
+        <p className="type-caption text-muted-foreground">
           By continuing, you agree to VisualCNS&apos;s <Link href="/terms" className="underline underline-offset-2">Terms</Link> and <Link href="/privacy" className="underline underline-offset-2">Privacy Policy</Link>.
         </p>
       </DialogContent>

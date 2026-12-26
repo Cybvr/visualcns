@@ -26,8 +26,8 @@ export function ProductCarousel({ heading, description, slugs }: { heading: stri
       <div className="mx-auto max-w-6xl rounded-3xl bg-gradient-to-br from-primary/20 via-primary/5 to-transparent p-6 md:p-10">
         <div className="flex items-end justify-between gap-4">
           <div className="min-w-0">
-            <h2 id="product-carousel-heading" className="font-semibold tracking-tight">{heading}</h2>
-            {description && <p className="mt-2 max-w-xl text-sm text-muted-foreground">{description}</p>}
+            <h2 id="product-carousel-heading">{heading}</h2>
+            {description && <p className="mt-2 max-w-xl text-muted-foreground">{description}</p>}
           </div>
           <div className="hidden shrink-0 items-center gap-2 sm:flex">
             <button
@@ -63,8 +63,8 @@ export function ProductCarousel({ heading, description, slugs }: { heading: stri
                 >
                   <Logo className="size-7" />
                   <div className="mt-auto pt-6">
-                    <span className="block text-lg font-semibold text-foreground transition-colors group-hover:text-primary">{product.name}</span>
-                    <span className="mt-2 block text-sm leading-6 text-muted-foreground">{product.blurb}</span>
+                    <span className="block text-foreground transition-colors group-hover:text-primary">{product.name}</span>
+                    <span className="mt-2 block text-muted-foreground">{product.blurb}</span>
                   </div>
                 </Link>
               </li>

@@ -71,7 +71,7 @@ export function Footer() {
             </Link>
           </div>
 
-          <p className="max-w-md text-sm leading-6 text-foreground/70 md:ml-auto md:text-right md:text-base">
+          <p className="max-w-md text-foreground/70 md:ml-auto md:text-right">
             VisualCNS is a marketing automation platform for small businesses.
           </p>
         </div>
@@ -81,8 +81,8 @@ export function Footer() {
         <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:gap-8 lg:grid-cols-4">
           {footerGroups.map((group) => (
             <div key={group.title} className="min-w-0">
-              <h3 className="mb-4 flex items-baseline gap-2 text-xs uppercase tracking-[0.18em] text-foreground">
-                <span className="font-mono text-xs text-primary">{group.number}</span>
+              <h3 className="mb-4 flex items-baseline gap-2 type-caption text-foreground">
+                <span className="type-caption text-primary">{group.number}</span>
                 <span>{group.title}</span>
               </h3>
               <nav className="flex flex-col gap-2" aria-label={`${group.title} footer links`}>
@@ -90,7 +90,7 @@ export function Footer() {
                   <Link
                     key={item.name}
                     href={item.href}
-                    className="text-sm text-foreground/65 transition-colors hover:text-primary md:text-base"
+                    className="text-foreground/65 transition-colors hover:text-primary"
                   >
                     {item.name}
                   </Link>
@@ -110,7 +110,7 @@ export function Footer() {
           ))}
         </ul>
 
-        <div className="mt-6 flex flex-col gap-4 border-t border-border pt-6 text-xs text-foreground/55 md:flex-row md:items-center md:justify-between">
+        <div className="mt-6 flex flex-col gap-4 border-t border-border pt-6 type-caption text-foreground/55 md:flex-row md:items-center md:justify-between">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <span>© {year} Visual Core Nine Systems</span>
             <span aria-hidden="true">·</span>
@@ -128,7 +128,7 @@ export function Footer() {
               ))}
             </nav>
           </div>
-          <div className="flex gap-8 text-sm font-semibold tracking-[0.16em] text-foreground">
+          <div className="flex gap-8 text-foreground">
             {socialLinks.map((item) => (
               <a
                 key={item.name}

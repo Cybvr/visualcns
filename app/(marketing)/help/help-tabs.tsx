@@ -46,7 +46,7 @@ export function HelpTabs({ chat, faqs, resources, workflows }: { chat: ReactNode
             aria-controls={`help-panel-${item.id}`}
             aria-selected={tab === item.id}
             onClick={() => selectTab(item.id)}
-            className={cn("shrink-0 rounded-full px-4 py-1.5 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring", tab === item.id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground")}
+            className={cn("shrink-0 rounded-full px-4 py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring", tab === item.id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground")}
           >
             {item.label}
           </button>

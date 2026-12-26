@@ -59,13 +59,13 @@ export default function EnterprisePage() {
                     </div>
                   </div>
                   <div className={index % 2 ? "md:order-1" : ""}>
-                    <p className="font-mono text-[0.6875rem] uppercase tracking-[0.24em] text-muted-foreground">{product.group}</p>
-                    <h2 className="mt-2 text-2xl tracking-[-0.02em] text-foreground md:text-3xl">{product.name}</h2>
-                    <p className="mt-3 max-w-lg text-base leading-7 text-muted-foreground md:text-lg md:leading-8">{product.blurb}</p>
+                    <p className="type-caption text-muted-foreground">{product.group}</p>
+                    <h2 className="mt-2 text-foreground">{product.name}</h2>
+                    <p className="mt-3 max-w-lg text-muted-foreground">{product.blurb}</p>
                     {sections.length > 0 && (
                       <ul className="mt-5 space-y-2.5">
                         {sections.map((section) => (
-                          <li key={section.title} className="flex gap-3 text-sm text-muted-foreground md:text-base">
+                          <li key={section.title} className="flex gap-3 text-muted-foreground">
                             <Check className="mt-0.5 size-4 shrink-0 text-primary md:size-5" aria-hidden="true" />
                             <span>{section.title}</span>
                           </li>
@@ -84,7 +84,7 @@ export default function EnterprisePage() {
 
         {/* The plans that include them, plus the development work. */}
         <section id="plans" className="mx-auto max-w-7xl scroll-mt-24 px-4 pb-16 pt-4 sm:px-8 md:px-20 md:pb-24">
-          <h2 className="tracking-[-0.03em] text-foreground">Plans and development</h2>
+          <h2 className="text-foreground">Plans and development</h2>
           <p className="mt-4 max-w-2xl text-muted-foreground">
             Every Enterprise plan carries Pass, Gaia and our team&apos;s work on your marketing. When you need a site, an app or a platform built, that sits here too.
           </p>
@@ -96,7 +96,7 @@ export default function EnterprisePage() {
         {/* Closing */}
         <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-8 md:px-20 md:pb-28">
           <div className="rounded-3xl border border-border bg-card px-6 py-14 text-center md:px-12">
-            <h2 className="font-semibold tracking-tight">Set it up around your team</h2>
+            <h2>Set it up around your team</h2>
             <p className="mx-auto mt-4 max-w-xl text-muted-foreground">
               Tell us what you sell and who you screen, and we will put the right products in front of the right people.
             </p>

@@ -117,7 +117,7 @@ function SharedInvoice() {
   if (!invoice) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-muted/30 px-4">
-        <p className="text-sm text-muted-foreground">This link is no longer available.</p>
+        <p className="text-muted-foreground">This link is no longer available.</p>
       </main>
     )
   }
@@ -150,9 +150,9 @@ function SharedInvoice() {
         </div>
         {canPay && (
           <div className="mb-6 flex flex-col gap-3 rounded-xl border border-border bg-background p-4 sm:flex-row sm:items-center print:hidden">
-            <p className="text-sm sm:mr-auto">
+            <p className="sm:mr-auto">
               <span className="text-muted-foreground">Amount due </span>
-              <span className="font-semibold">{formatMoney(balance, invoice.currency)}</span>
+              <span>{formatMoney(balance, invoice.currency)}</span>
             </p>
             {needsEmail && (
               <Input type="email" value={payEmail} onChange={(event) => setPayEmail(event.target.value)} placeholder="Your email" aria-label="Your email" autoComplete="email" className="sm:w-56" />
@@ -164,10 +164,10 @@ function SharedInvoice() {
           </div>
         )}
         {invoice.status === "paid" && (
-          <p className="mb-6 rounded-xl border border-border bg-background p-4 text-sm font-medium print:hidden">This invoice is paid. Thank you.</p>
+          <p className="mb-6 rounded-xl border border-border bg-background p-4 print:hidden">This invoice is paid. Thank you.</p>
         )}
         <InvoiceDocument invoice={invoice} issuer={issuer ?? undefined} />
-        <p className="mt-6 text-center text-xs text-muted-foreground print:hidden">
+        <p className="mt-6 text-center type-caption text-muted-foreground print:hidden">
           Shared by {INVOICE_ISSUER.name} · {INVOICE_ISSUER.website}
         </p>
       </div>

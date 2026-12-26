@@ -13,11 +13,11 @@ export default function ContactPage() {
       <section className="pt-32 pb-12 px-6">
         <div className="max-w-7xl mx-auto">
           <div className="max-w-3xl">
-            <p className="text-sm font-medium text-muted-foreground mb-4">Contact</p>
-            <h1 className="text-4xl font-normal leading-[1.1] tracking-tight md:text-6xl">
+            <p className="text-muted-foreground mb-4">Contact</p>
+            <h1>
               Let&apos;s start a <span className="text-primary">project</span>
             </h1>
-            <p className="mt-6 text-lg text-muted-foreground">
+            <p className="mt-6 text-muted-foreground">
               Have a project in mind? We&apos;d love to hear from you. Book a call below or reach out directly via email.
             </p>
           </div>
@@ -39,19 +39,19 @@ export default function ContactPage() {
             </div>
             <div>
               <div className="bg-secondary p-8 rounded-lg mb-8">
-                <h3 className="font-semibold text-lg mb-4">Prefer email?</h3>
+                <h3 className="mb-4">Prefer email?</h3>
                 <a href="mailto:hello@visualcns.com" className="flex items-center gap-3 text-foreground hover:underline">
                   <Mail className="w-5 h-5" />
                   hello@visualcns.com
                 </a>
               </div>
               <div className="bg-secondary p-8 rounded-lg mb-8">
-                <h3 className="font-semibold text-lg mb-4">Location</h3>
+                <h3 className="mb-4">Location</h3>
                 <div className="space-y-4 text-muted-foreground">
                   <div className="flex items-start gap-3">
                     <MapPin className="w-5 h-5 flex-shrink-0 mt-0.5" />
                     <address className="not-italic">
-                      <span className="block font-medium text-foreground">Nigeria</span>
+                      <span className="block text-foreground">Nigeria</span>
                       <span className="block">Plot 1 Block, Marwa Bus Stop</span>
                       <span className="block">128 Remi Olowude St, Lekki Phase I</span>
                       <span className="block">Lekki 105102, Lagos, Nigeria</span>
@@ -60,7 +60,7 @@ export default function ContactPage() {
                   <div className="flex items-start gap-3">
                     <MapPin className="w-5 h-5 flex-shrink-0 mt-0.5" />
                     <address className="not-italic">
-                      <span className="block font-medium text-foreground">United States</span>
+                      <span className="block text-foreground">United States</span>
                       <span className="block">30 N Gould St Ste R</span>
                       <span className="block">Sheridan, WY 82801</span>
                       <span className="block">USA</span>
@@ -69,25 +69,25 @@ export default function ContactPage() {
                 </div>
               </div>
               <div className="bg-secondary p-8 rounded-lg mb-8">
-                <h3 className="font-semibold text-lg mb-4">Office hours</h3>
+                <h3 className="mb-4">Office hours</h3>
                 <div className="flex items-start gap-3 text-muted-foreground">
                   <Clock className="w-5 h-5 flex-shrink-0 mt-0.5" />
                   <span>Monday to Friday, 9am to 5pm</span>
                 </div>
               </div>
               <div className="p-8 border border-border rounded-lg">
-                <h3 className="font-semibold text-lg mb-2">What happens next?</h3>
-                <ol className="space-y-3 text-muted-foreground text-sm">
+                <h3 className="mb-2">What happens next?</h3>
+                <ol className="space-y-3 text-muted-foreground">
                   <li className="flex gap-3">
-                    <span className="font-semibold text-foreground">1.</span>
+                    <span className="text-foreground">1.</span>
                     Book a convenient time slot
                   </li>
                   <li className="flex gap-3">
-                    <span className="font-semibold text-foreground">2.</span>
+                    <span className="text-foreground">2.</span>
                     We&apos;ll discuss your project goals
                   </li>
                   <li className="flex gap-3">
-                    <span className="font-semibold text-foreground">3.</span>
+                    <span className="text-foreground">3.</span>
                     Receive a tailored proposal within 48 hours
                   </li>
                 </ol>

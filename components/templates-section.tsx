@@ -33,8 +33,8 @@ export function TemplatesSection() {
         </div>
       ) : templates.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center">
-          <p className="text-lg font-semibold">No templates published yet</p>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p>No templates published yet</p>
+          <p className="mt-2 text-muted-foreground">
             Templates appear here as soon as a project is made public.
           </p>
         </div>
@@ -44,8 +44,8 @@ export function TemplatesSection() {
 
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-6">
         <div>
-          <p className="text-lg font-semibold">Want to build your own?</p>
-          <p className="text-sm text-muted-foreground">
+          <p>Want to build your own?</p>
+          <p className="text-muted-foreground">
             Create a project in your dashboard and make it public to list it here.
           </p>
         </div>

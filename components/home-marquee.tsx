@@ -9,7 +9,7 @@ export function HomeMarquee({ items }: { items: string[] }) {
     <span className="flex shrink-0 items-center">
       {items.map((item) => (
         <span key={item} className="flex items-center">
-          <span className="px-6 font-mono text-xs uppercase tracking-[0.24em] text-muted-foreground md:px-8 md:text-sm">
+          <span className="px-6 type-caption text-muted-foreground md:px-8">
             {item}
           </span>
           <span aria-hidden="true" className="text-primary">

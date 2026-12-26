@@ -235,11 +235,11 @@ export function HomeTools() {
                 aria-controls="tool-panel"
                 tabIndex={selected ? 0 : -1}
                 onClick={() => setActive(item.key)}
-                className={`flex w-28 shrink-0 snap-start flex-col items-start gap-2.5 rounded-md p-3.5 text-left md:w-auto text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
-                  selected
-                    ? "bg-foreground text-background"
-                    : "bg-foreground/[0.06] text-foreground hover:-translate-y-0.5 hover:bg-foreground/[0.12]"
-                }`}
+                className={`flex w-28 shrink-0 snap-start flex-col items-start gap-2.5 rounded-md p-3.5 text-left md:w-auto transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+ selected
+ ? "bg-foreground text-background"
+ : "bg-foreground/[0.06] text-foreground hover:-translate-y-0.5 hover:bg-foreground/[0.12]"
+ }`}
               >
                 <Icon className={`size-4 ${selected ? "text-primary" : ""}`} aria-hidden="true" />
                 {item.title}
@@ -258,8 +258,8 @@ export function HomeTools() {
             <ToolIcon className="size-6" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="text-balance text-4xl font-bold leading-none tracking-tighter md:text-5xl">{tool.headline}</h2>
-            <p className="mt-4 max-w-md text-base leading-7 opacity-85">{tool.body}</p>
+            <h2 className="text-balance">{tool.headline}</h2>
+            <p className="mt-4 max-w-md opacity-85">{tool.body}</p>
           </div>
         </div>
 

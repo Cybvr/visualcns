@@ -43,25 +43,25 @@ export default async function SolutionDetailPage({ params }: { params: Promise<{
             aria-hidden
           />
           <div className="mx-auto max-w-6xl px-4 pb-16 pt-36 md:px-8 md:pb-24 md:pt-44">
-            <Link href="/solutions" className="inline-flex items-center gap-2 text-sm opacity-70 outline-none transition-opacity hover:opacity-100 focus-visible:underline">
+            <Link href="/solutions" className="inline-flex items-center gap-2 opacity-70 outline-none transition-opacity hover:opacity-100 focus-visible:underline">
               <ArrowLeft className="size-4" aria-hidden="true" />
               Solutions
             </Link>
-            <h1 className="mt-8 max-w-3xl text-5xl font-semibold leading-[1.05] tracking-tight md:text-7xl">{solution.name}</h1>
-            <p className="mt-6 max-w-xl text-lg opacity-85">{solution.headline}</p>
+            <h1 className="mt-8 max-w-3xl">{solution.name}</h1>
+            <p className="mt-6 max-w-xl opacity-85">{solution.headline}</p>
           </div>
         </section>
 
         {/* Why it matters */}
         <section className="mx-auto max-w-3xl px-4 py-16 md:px-8 md:py-24">
           {solution.body.map((paragraph) => (
-            <p key={paragraph} className="mt-5 text-lg leading-8 text-muted-foreground first:mt-0">{paragraph}</p>
+            <p key={paragraph} className="mt-5 text-muted-foreground first:mt-0">{paragraph}</p>
           ))}
-          <p className="mt-6 text-lg leading-8 text-foreground">{solution.outro.body}</p>
+          <p className="mt-6 text-foreground">{solution.outro.body}</p>
           <div className="mt-8">
             <Link
               href={solution.outro.ctaHref}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-foreground px-6 font-medium text-background outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-foreground px-6 text-background outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring"
             >
               {solution.outro.ctaLabel} <ArrowRight className="size-4" aria-hidden="true" />
             </Link>

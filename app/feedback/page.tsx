@@ -14,8 +14,8 @@ import { cn } from "@/lib/utils"
 function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <fieldset className="space-y-2">
-      <legend className="text-sm font-medium">{label}</legend>
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      <legend>{label}</legend>
+      {hint && <p className="type-caption text-muted-foreground">{hint}</p>}
       {children}
     </fieldset>
   )
@@ -57,7 +57,7 @@ function Choices<T extends string | number>({ options, value, onChange, label }:
           aria-checked={value === option.value}
           onClick={() => onChange(value === option.value ? undefined : option.value)}
           className={cn(
-            "min-w-10 rounded-full border px-3 py-1.5 text-sm transition-colors",
+            "min-w-10 rounded-full border px-3 py-1.5 transition-colors",
             value === option.value ? "border-foreground bg-foreground text-background" : "hover:bg-muted",
           )}
         >
@@ -130,8 +130,8 @@ function FeedbackForm() {
   if (sent) {
     return (
       <div className="mx-auto mt-16 max-w-md text-center">
-        <h2 className="text-xl font-semibold">Thank you</h2>
-        <p className="mt-2 text-sm text-muted-foreground">Your feedback has been sent to the team.</p>
+        <h2>Thank you</h2>
+        <p className="mt-2 text-muted-foreground">Your feedback has been sent to the team.</p>
       </div>
     )
   }
@@ -141,8 +141,8 @@ function FeedbackForm() {
   return (
     <form onSubmit={submit} className="mx-auto max-w-xl space-y-7 py-4">
       <div>
-        <h2 className="text-xl font-semibold">How are we doing?</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Fields marked * are required.</p>
+        <h2>How are we doing?</h2>
+        <p className="mt-1 text-muted-foreground">Fields marked * are required.</p>
       </div>
 
       <Field label="Name *">

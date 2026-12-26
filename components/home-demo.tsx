@@ -17,26 +17,26 @@ export function HomeDemo({ demo }: { demo: Demo }) {
   return (
     <div className="flex flex-col gap-5">
       {demo.ask && (
-        <p className="ml-auto max-w-sm rounded-md bg-foreground/10 px-4 py-3 text-sm leading-6 text-foreground">{demo.ask}</p>
+        <p className="ml-auto max-w-sm rounded-md bg-foreground/10 px-4 py-3 text-foreground">{demo.ask}</p>
       )}
       <div>
-        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+        <p className="flex items-center gap-1.5 text-muted-foreground">
           <GaiaMark className="size-4 text-primary" />
           Gaia
         </p>
-        <p className="mt-1.5 text-sm leading-6 text-foreground">{demo.reply}</p>
+        <p className="mt-1.5 text-foreground">{demo.reply}</p>
       </div>
       <div className="overflow-hidden rounded-md border border-border bg-background">
         <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5">
-          <span className="text-sm text-muted-foreground">{demo.card.title}</span>
-          <span className="rounded-full bg-foreground px-3 py-1 text-xs text-background">{demo.card.action}</span>
+          <span className="text-muted-foreground">{demo.card.title}</span>
+          <span className="rounded-full bg-foreground px-3 py-1 type-caption text-background">{demo.card.action}</span>
         </div>
         <ul>
           {demo.card.rows.map((row) => (
             <li key={row.label} className="flex items-center gap-3 border-b border-border px-4 py-2.5 last:border-b-0">
               <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <span className="min-w-0 flex-1 truncate text-sm text-foreground">{row.label}</span>
-              <span className="shrink-0 text-xs text-muted-foreground">{row.meta}</span>
+              <span className="min-w-0 flex-1 truncate text-foreground">{row.label}</span>
+              <span className="shrink-0 type-caption text-muted-foreground">{row.meta}</span>
               <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             </li>
           ))}

@@ -37,11 +37,11 @@ export default function JujuSignInPage() {
   }, [])
 
   return (
-    <main className="flex min-h-svh flex-col items-center justify-center gap-3 bg-background px-4 text-center text-sm text-muted-foreground" role="status">
+    <main className="flex min-h-svh flex-col items-center justify-center gap-3 bg-background px-4 text-center text-muted-foreground" role="status">
       {failed ? (
         <>
           <p>We couldn&apos;t sign you in to Juju SiteBuilder. Please try again.</p>
-          <button type="button" onClick={() => window.location.reload()} className="font-medium text-foreground underline underline-offset-4">Try again</button>
+          <button type="button" onClick={() => window.location.reload()} className="text-foreground underline underline-offset-4">Try again</button>
         </>
       ) : "Opening Juju SiteBuilder…"}
     </main>

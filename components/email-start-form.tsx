@@ -28,7 +28,7 @@ export function EmailStartForm({ className, inputClassName, id = "start-email" }
         value={email}
         onChange={(event) => setEmail(event.target.value)}
         placeholder="Enter your work email"
-        className={cn("h-10 min-w-0 flex-1 bg-transparent px-4 text-base outline-none", inputClassName)}
+        className={cn("h-10 min-w-0 flex-1 bg-transparent px-4 outline-none", inputClassName)}
       />
       <Button type="submit" size="lg" className="shrink-0 rounded-full">Get started</Button>
     </form>

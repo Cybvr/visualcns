@@ -199,13 +199,41 @@
   * {
     @apply border-border;
   }
-  /* Section titles on the public site. A size class on a heading still wins. */
-  .marketing-surface h2 {
+  /* Public pages: text is set only here, not on the pages (VS50 keeps its own look).
+     Medium (500) for headings, regular (400) for everything else. The dashboard has its own rules below. */
+  body {
+    font-weight: 400;
+  }
+  strong:not(.vs50 *), b:not(.vs50 *) {
+    font-weight: 500;
+  }
+  th:not(.vs50 *) {
+    font-weight: 500;
+  }
+  th:not(.vs50 *) :is(.type-caption, a, button, label) {
+    font-weight: 400;
+  }
+  h1:not(.vs50 *) {
+    font-size: 2.25rem;
+    line-height: 1.1;
+  }
+  h2:not(.vs50 *) {
     font-size: 1.75rem;
     line-height: 1.15;
   }
+  h3:not(.vs50 *) {
+    font-size: 1.25rem;
+    line-height: 1.3;
+  }
+  :is(h4, h5, h6):not(.vs50 *) {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
   @media (width >= 48rem) {
-    .marketing-surface h2 {
+    h1:not(.vs50 *) {
+      font-size: 3.5rem;
+    }
+    h2:not(.vs50 *) {
       font-size: 2.25rem;
     }
   }
@@ -728,6 +756,22 @@
   .surface-table-cell {
     font-size: var(--surface-body-size) !important;
     line-height: var(--surface-body-line-height) !important;
+  }
+
+  /* Small print and big numbers on public pages. */
+  .type-caption {
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+  }
+  .type-display {
+    font-size: 2.25rem;
+    line-height: 1.1;
+    font-weight: 500;
+  }
+  @media (width >= 48rem) {
+    .type-display {
+      font-size: 3rem;
+    }
   }
 
   .poppins-wordmark {

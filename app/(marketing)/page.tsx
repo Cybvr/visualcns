@@ -87,14 +87,14 @@ export default async function HomePage() {
           <div className="mx-auto w-full max-w-7xl px-4 sm:px-8 md:px-20">
             <h1
               id="home-hero-heading"
-              className="home-rise home-rise-2 max-w-4xl text-[clamp(2.25rem,8vw,5.5rem)] font-medium leading-none tracking-[-0.04em]"
+              className="home-rise home-rise-2 max-w-4xl text-[clamp(2.25rem,8vw,5.5rem)]"
             >
               <span className="sr-only">Be the next {HERO_WORDS[0]}</span>
               <span aria-hidden="true">Be the next</span>
               <HomeHeroRotator words={HERO_WORDS} className="text-primary" />
             </h1>
             <div className="home-rise home-rise-3 mt-4 max-w-lg">
-              <p className="text-base text-white/80 md:text-lg">
+              <p className="text-white/80">
                 VisualCNS is a marketing automation platform for small businesses.
               </p>
               <EmailStartForm
@@ -102,8 +102,8 @@ export default async function HomePage() {
                 className="mt-6 border-white/30 bg-white/10 backdrop-blur-sm"
                 inputClassName="text-white placeholder:text-white/60"
               />
-              <p className="mt-4 flex flex-wrap items-center gap-x-2 text-sm text-white/80">
-                <span aria-hidden="true" className="tracking-wider text-emerald-400">★★★★<span className="inline-block bg-linear-to-r from-emerald-400 from-50% to-white/30 to-50% bg-clip-text text-transparent">★</span></span>
+              <p className="mt-4 flex flex-wrap items-center gap-x-2 text-white/80">
+                <span aria-hidden="true" className="text-emerald-400">★★★★<span className="inline-block bg-linear-to-r from-emerald-400 from-50% to-white/30 to-50% bg-clip-text text-transparent">★</span></span>
                 <span>Excellent · 4.5 / 5</span>
                 {userCount !== null && <span>· {userCount.toLocaleString("en-US")} {userCount === 1 ? "user" : "users"}</span>}
               </p>
@@ -127,7 +127,7 @@ export default async function HomePage() {
             sizes="(min-width: 768px) 112px, 96px"
             className="mx-auto mb-5 size-24 rounded-lg object-cover md:size-28"
           />
-          <h2 id="home-intro" className="mx-auto max-w-4xl tracking-[-0.03em] text-foreground">
+          <h2 id="home-intro" className="mx-auto max-w-4xl text-foreground">
             Be the brand
             <br />
             <span className="text-primary">customers find first.</span>
@@ -141,7 +141,7 @@ export default async function HomePage() {
                 <span className="flex size-14 items-center justify-center rounded-full border border-border bg-card shadow-sm">
                   <Icon className="size-6 text-primary" aria-hidden="true" />
                 </span>
-                <span className="text-sm text-muted-foreground">{name}</span>
+                <span className="text-muted-foreground">{name}</span>
               </li>
             ))}
           </ul>

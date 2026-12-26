@@ -46,10 +46,10 @@ export function FaqList({ faqs, className, compact = false }: { faqs: Faq[]; cla
     <Accordion type="multiple" className={className}>
       {faqs.map((faq, index) => (
         <AccordionItem key={faq.question} value={`faq-${index}`}>
-          <AccordionTrigger className={compact ? "gap-6 py-5 text-left text-lg hover:no-underline" : "gap-6 py-6 text-xl tracking-[-0.02em] hover:no-underline md:text-3xl"}>
+          <AccordionTrigger className={compact ? "gap-6 py-5 text-left hover:no-underline" : "gap-6 py-6 hover:no-underline"}>
             <span className="text-left">{faq.question}</span>
           </AccordionTrigger>
-          <AccordionContent className={compact ? "max-w-3xl pb-6 text-base leading-7 text-muted-foreground" : "max-w-3xl pb-7 text-base leading-7 text-muted-foreground"}>
+          <AccordionContent className={compact ? "max-w-3xl pb-6 text-muted-foreground" : "max-w-3xl pb-7 text-muted-foreground"}>
             {faq.answer}
           </AccordionContent>
         </AccordionItem>

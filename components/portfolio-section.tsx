@@ -13,7 +13,7 @@ const triggerClass =
   "w-fit gap-1 border-0 bg-transparent p-0 h-auto shadow-none focus-visible:ring-0 text-foreground [&>svg]:size-5 [&>svg]:opacity-100"
 const contentClass =
   "border-0 shadow-lg [&_[data-slot=select-scroll-up-button]]:hidden [&_[data-slot=select-scroll-down-button]]:hidden [&_[data-radix-select-viewport]]:[scrollbar-width:none] [&_[data-radix-select-viewport]]:[&::-webkit-scrollbar]:hidden"
-const itemClass = "text-lg"
+const itemClass = ""
 
 interface PortfolioSectionProps {
   showHero?: boolean
@@ -74,14 +74,14 @@ export function PortfolioSection({ showHero = true, inset = false, limit }: Port
         <div className={`flex flex-wrap items-center gap-6 ${containerClass}`}>
           <Select value={activeFilter} onValueChange={setActiveFilter}>
             <SelectTrigger className={triggerClass}>
-              <h2 className="text-2xl md:text-3xl">
+              <h2>
                 <SelectValue />
               </h2>
             </SelectTrigger>
             <SelectContent className={contentClass}>
               {categories.map((category) => (
                 <SelectItem key={category} value={category} className={itemClass}>
-                  <h3 className="text-lg">{category === "All" ? "All Categories" : category}</h3>
+                  <h3>{category === "All" ? "All Categories" : category}</h3>
                 </SelectItem>
               ))}
             </SelectContent>
@@ -90,17 +90,17 @@ export function PortfolioSection({ showHero = true, inset = false, limit }: Port
           {industries.length > 0 && (
             <Select value={industryFilter} onValueChange={setIndustryFilter}>
               <SelectTrigger className={triggerClass}>
-                <h2 className="text-2xl md:text-3xl">
+                <h2>
                   <SelectValue />
                 </h2>
               </SelectTrigger>
               <SelectContent className={contentClass}>
                 <SelectItem value="All" className={itemClass}>
-                  <h3 className="text-lg">All Industries</h3>
+                  <h3>All Industries</h3>
                 </SelectItem>
                 {industries.map((industry) => (
                   <SelectItem key={industry} value={industry as string} className={itemClass}>
-                    <h3 className="text-lg">{industry}</h3>
+                    <h3>{industry}</h3>
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -110,17 +110,17 @@ export function PortfolioSection({ showHero = true, inset = false, limit }: Port
           {locations.length > 0 && (
             <Select value={locationFilter} onValueChange={setLocationFilter}>
               <SelectTrigger className={triggerClass}>
-                <h2 className="text-2xl md:text-3xl">
+                <h2>
                   <SelectValue />
                 </h2>
               </SelectTrigger>
               <SelectContent className={contentClass}>
                 <SelectItem value="All" className={itemClass}>
-                  <h3 className="text-lg">All Locations</h3>
+                  <h3>All Locations</h3>
                 </SelectItem>
                 {locations.map((location) => (
                   <SelectItem key={location} value={location as string} className={itemClass}>
-                    <h3 className="text-lg">{location}</h3>
+                    <h3>{location}</h3>
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -144,7 +144,7 @@ export function PortfolioSection({ showHero = true, inset = false, limit }: Port
             <>
               {/* The hero heading carries the count on /case-studies; inset has no heading, so it carries its own. */}
               {limit && (
-                <p className="mb-8 font-mono text-[0.6875rem] uppercase tracking-[0.24em] text-muted-foreground">
+                <p className="mb-8 type-caption text-muted-foreground">
                   Showing {visibleProjects.length} of {filteredProjects.length} projects
                 </p>
               )}
@@ -155,7 +155,7 @@ export function PortfolioSection({ showHero = true, inset = false, limit }: Port
                 <div className="mt-12 border-t border-border pt-6">
                   <Link
                     href="/case-studies"
-                    className="group inline-flex items-center gap-3 font-mono text-[0.6875rem] uppercase tracking-[0.24em] text-muted-foreground transition-colors hover:text-primary"
+                    className="group inline-flex items-center gap-3 type-caption text-muted-foreground transition-colors hover:text-primary"
                   >
                     View all {filteredProjects.length} case studies
                     <ArrowRight className="size-3.5 transition-transform duration-500 ease-out group-hover:translate-x-1 motion-reduce:transition-none" />

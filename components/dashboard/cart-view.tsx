@@ -47,7 +47,7 @@ export function CartView({ checkoutHref, servicesHref }: { checkoutHref: string;
           {items.length === 0 ? (
             <div className="mt-4 rounded-2xl bg-muted/50 px-6 py-12 text-center">
               <ShoppingCart className="mx-auto size-6 text-muted-foreground" aria-hidden="true" />
-              <div className="mt-3 text-sm text-foreground">Your cart is empty.</div>
+              <div className="mt-3 text-foreground">Your cart is empty.</div>
               <Button asChild variant="outline" className="mt-4"><Link href={servicesHref}>See pricing</Link></Button>
             </div>
           ) : (
@@ -59,7 +59,7 @@ export function CartView({ checkoutHref, servicesHref }: { checkoutHref: string;
                     <div className="surface-body mt-1">{item.scope}</div>
                     <div className="surface-caption mt-2">{item.group}{item.price.suffix === "/mo" ? " · Billed monthly" : item.price.suffix === "/yr" ? " · Billed yearly" : " · One-off"}</div>
                   </div>
-                  <div className="shrink-0 text-right text-base font-semibold text-foreground">{formatPrice(item.price, currency)}</div>
+                  <div className="shrink-0 text-right text-foreground">{formatPrice(item.price, currency)}</div>
                   <button
                     type="button"
                     onClick={() => remove(item.id)}
@@ -77,11 +77,11 @@ export function CartView({ checkoutHref, servicesHref }: { checkoutHref: string;
       </div>
 
       <aside className="overflow-hidden rounded-2xl bg-muted/50 lg:sticky lg:top-4">
-        <div className="bg-neutral-900 px-5 py-4 text-base font-semibold text-white">Your subtotal</div>
+        <div className="bg-neutral-900 px-5 py-4 text-white">Your subtotal</div>
         <div className="space-y-4 p-5">
           <div className="flex items-center justify-between">
             <span className="surface-body">Subtotal</span>
-            <span className="text-lg font-semibold text-foreground">{formatMoney(total, currency)}</span>
+            <span className="text-foreground">{formatMoney(total, currency)}</span>
           </div>
           {currency === "NGN" && items.some(isPlanService) && (
             <p className="surface-caption">Plans renew automatically at the same price. Cancel any time from your billing page.</p>
@@ -92,7 +92,7 @@ export function CartView({ checkoutHref, servicesHref }: { checkoutHref: string;
           ) : (
             <Button type="button" className="h-11 w-full" disabled>Checkout</Button>
           )}
-          <div className="text-center"><Link href={servicesHref} className="text-sm font-medium text-foreground underline-offset-4 hover:underline">Keep shopping</Link></div>
+          <div className="text-center"><Link href={servicesHref} className="text-foreground underline-offset-4 hover:underline">Keep shopping</Link></div>
         </div>
       </aside>
     </main>

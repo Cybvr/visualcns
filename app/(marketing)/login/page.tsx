@@ -207,24 +207,24 @@ export default function LoginPage() {
             <BrandLockup logoSize={20} />
           </Link>
 
-          <h1 id="login-heading" className="text-2xl font-medium tracking-[-0.035em]">
+          <h1 id="login-heading">
             {visitorLogin ? "Sign in to Visitors" : "Welcome back"}
           </h1>
 
           <form onSubmit={handleEmailSignIn} className="mt-6 space-y-3">
             <div className="space-y-2">
               <Label htmlFor="visitor-login-email">Email</Label>
-              <Input id="visitor-login-email" type="email" inputMode="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} disabled={busy} required className="h-10 bg-background text-base md:text-sm" />
+              <Input id="visitor-login-email" type="email" inputMode="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} disabled={busy} required className="h-10 bg-background" />
             </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-3">
                 <Label htmlFor="visitor-login-password">Password</Label>
                 <button type="button" onClick={() => void handleForgotPassword()} disabled={busy || resetting}
-                  className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline disabled:opacity-60">
+                  className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline disabled:opacity-60">
                   {resetting ? "Sending…" : "Forgot password?"}
                 </button>
               </div>
-              <Input id="visitor-login-password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} disabled={busy} required className="h-10 bg-background text-base md:text-sm" />
+              <Input id="visitor-login-password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} disabled={busy} required className="h-10 bg-background" />
             </div>
             <label htmlFor="visitor-login-keep-signed-in" className="surface-caption flex items-center gap-2">
               <Checkbox id="visitor-login-keep-signed-in" checked={keepSignedIn} onChange={(event) => setKeepSignedIn(event.target.checked)} disabled={busy} />
@@ -236,7 +236,7 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <div className="my-4 flex items-center gap-3 text-xs text-muted-foreground" aria-hidden="true"><span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" /></div>
+          <div className="my-4 flex items-center gap-3 type-caption text-muted-foreground" aria-hidden="true"><span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" /></div>
 
           <Button
             type="button"
@@ -261,26 +261,26 @@ export default function LoginPage() {
           </Button>
 
           {notice && (
-            <p role="status" className="mt-3 text-sm leading-5 text-muted-foreground">
+            <p role="status" className="mt-3 text-muted-foreground">
               {notice}
             </p>
           )}
 
           {error && (
-            <p role="alert" className="mt-3 text-sm leading-5 text-destructive">
+            <p role="alert" className="mt-3 text-destructive">
               {error}
             </p>
           )}
 
           {!loading && user && !appUser?.role && (
-            <p className="mt-3 text-sm text-muted-foreground">
-              No business set up yet. <Link href={signupHref} className="font-medium text-foreground underline underline-offset-4">Create an account</Link> to open Visitors.
+            <p className="mt-3 text-muted-foreground">
+              No business set up yet. <Link href={signupHref} className="text-foreground underline underline-offset-4">Create an account</Link> to open Visitors.
             </p>
           )}
 
-          <p className="mt-5 text-sm text-muted-foreground">
+          <p className="mt-5 text-muted-foreground">
             Don’t have an account?{" "}
-            <Link href={signupHref} className="font-medium text-foreground underline underline-offset-4 hover:text-primary">
+            <Link href={signupHref} className="text-foreground underline underline-offset-4 hover:text-primary">
               Sign up
             </Link>
           </p>
@@ -289,7 +289,7 @@ export default function LoginPage() {
             <p className="surface-caption mt-4">
               By continuing, you agree to our <Link href="/terms" className="underline">Terms</Link> and <Link href="/privacy" className="underline">Privacy Policy</Link>.
             </p>
-          ) : <p className="mt-4 text-[10px] leading-4 text-muted-foreground/60">
+          ) : <p className="mt-4 type-caption text-muted-foreground/60">
             By continuing, you agree to VisualCNS’s{" "}
             <Link href="/terms" className="text-muted-foreground/75 underline underline-offset-4 transition-colors hover:text-foreground/80">
               Terms of Service

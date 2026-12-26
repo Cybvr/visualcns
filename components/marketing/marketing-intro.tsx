@@ -46,7 +46,7 @@ const EXAMPLE = {
 } as const
 
 const ink = "text-foreground"
-const heading = `text-2xl font-bold leading-tight tracking-tight sm:text-3xl ${ink}`
+const heading = ` ${ink}`
 
 type FormProps = { id: string; website: string; onWebsite: (value: string) => void; onStart: (event: FormEvent) => void; busy: boolean; problem?: string }
 
@@ -54,7 +54,7 @@ type FormProps = { id: string; website: string; onWebsite: (value: string) => vo
 function WebsiteForm({ id, website, onWebsite, onStart, busy, problem }: FormProps) {
   return (
     <form onSubmit={onStart} className="mt-6 w-full max-w-md">
-      <label htmlFor={id} className="text-sm font-medium text-foreground">Your website</label>
+      <label htmlFor={id} className="text-foreground">Your website</label>
       <div className="mt-2 flex gap-2">
         <input
           id={id}
@@ -63,12 +63,12 @@ function WebsiteForm({ id, website, onWebsite, onStart, busy, problem }: FormPro
           inputMode="url"
           autoComplete="url"
           placeholder={EXAMPLE.site}
-          className="h-12 min-w-0 flex-1 rounded-md border border-foreground/20 bg-background px-4 text-base text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary"
+          className="h-12 min-w-0 flex-1 rounded-md border border-foreground/20 bg-background px-4 text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary"
         />
         <button
           type="submit"
           disabled={!website.trim() || busy}
-          className="h-12 shrink-0 rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-40"
+          className="h-12 shrink-0 rounded-md bg-primary px-5 text-primary-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-40"
         >
           Start
         </button>
@@ -100,7 +100,7 @@ function HeroArt() {
           <span className="size-2.5 rounded-full bg-muted-foreground/40" />
           <span className="size-2.5 rounded-full bg-muted-foreground/40" />
         </div>
-        <div className="rounded-md bg-primary/10 px-5 py-3 text-center text-xl font-bold tracking-tight text-foreground">{EXAMPLE.site}</div>
+        <div className="rounded-md bg-primary/10 px-5 py-3 text-center text-foreground">{EXAMPLE.site}</div>
       </div>
     </div>
   )
@@ -157,7 +157,7 @@ export function FeatureHero({ title, description, action, illustration }: { titl
   return (
     <section className={`grid items-center gap-4 rounded-lg bg-primary/10 px-5 py-4 sm:px-8 sm:py-5 ${illustration ? "md:grid-cols-2" : ""}`}>
       <div>
-        <h2 className={`text-2xl font-bold tracking-tight sm:text-3xl ${ink}`}>{title}</h2>
+        <h2 className={` ${ink}`}>{title}</h2>
         <p className="mt-2 max-w-md text-muted-foreground">{description}</p>
         {action}
       </div>
@@ -189,20 +189,20 @@ export function MarketingIntro({ heroAction, ...props }: Omit<FormProps, "id"> &
         <div>
           <h2 className={heading}>Say you start with {EXAMPLE.site}.</h2>
           <p className="mt-3 text-muted-foreground">{EXAMPLE.about}</p>
-          <h3 className="mt-5 text-sm font-semibold">Example keywords</h3>
+          <h3 className="mt-5">Example keywords</h3>
           <ul className="mt-2 flex flex-wrap gap-2">
             {EXAMPLE.keywords.map((keyword) => (
-              <li key={keyword} className="rounded-md bg-primary/10 px-2.5 py-1 text-sm">{keyword}</li>
+              <li key={keyword} className="rounded-md bg-primary/10 px-2.5 py-1">{keyword}</li>
             ))}
           </ul>
         </div>
         <div>
-          <p className={`border-b border-border pb-3 text-sm font-medium ${ink}`}>You&rsquo;re up against</p>
+          <p className={`border-b border-border pb-3 ${ink}`}>You&rsquo;re up against</p>
           <ul>
             {EXAMPLE.rivals.map((rival) => (
               <li key={rival.name} className="flex items-baseline justify-between gap-4 border-b border-border py-3.5">
-                <span className={`font-semibold ${ink}`}>{rival.name}</span>
-                <span className="text-sm text-muted-foreground">{rival.url}</span>
+                <span className={` ${ink}`}>{rival.name}</span>
+                <span className="text-muted-foreground">{rival.url}</span>
               </li>
             ))}
           </ul>
@@ -216,8 +216,8 @@ export function MarketingIntro({ heroAction, ...props }: Omit<FormProps, "id"> &
           {EXAMPLE.audiences.map(({ mark: Mark, who, why }) => (
             <li key={who} className="rounded-md border border-border bg-card p-5">
               <Mark className="size-10 grayscale" aria-hidden="true" />
-              <h3 className={`mt-4 font-semibold ${ink}`}>{who}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{why}</p>
+              <h3 className={`mt-4 ${ink}`}>{who}</h3>
+              <p className="mt-1 text-muted-foreground">{why}</p>
             </li>
           ))}
         </ul>
@@ -231,8 +231,8 @@ export function MarketingIntro({ heroAction, ...props }: Omit<FormProps, "id"> &
             <li key={name} className="flex items-center gap-4 border-b border-border py-5">
               <Mark className="size-10 shrink-0 grayscale" aria-hidden="true" />
               <div className="min-w-0 flex-1 sm:flex sm:items-baseline sm:justify-between sm:gap-6">
-                <p className={`text-xl font-bold tracking-tight sm:text-2xl ${ink}`}>{name}</p>
-                <p className="mt-1 text-sm text-muted-foreground sm:mt-0 sm:text-right">{role}, {company}</p>
+                <p className={` ${ink}`}>{name}</p>
+                <p className="mt-1 text-muted-foreground sm:mt-0 sm:text-right">{role}, {company}</p>
               </div>
             </li>
           ))}
@@ -242,18 +242,18 @@ export function MarketingIntro({ heroAction, ...props }: Omit<FormProps, "id"> &
       {/* The email, open and ready to send */}
       <section className={`${band} grid items-center gap-8 bg-primary text-primary-foreground md:grid-cols-[2fr_3fr] md:gap-10`}>
         <div>
-          <h2 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">Then it writes to Tolu.</h2>
+          <h2>Then it writes to Tolu.</h2>
           <p className="mt-3 max-w-sm">The email is about weddings, because that&rsquo;s what Tolu plans. You read it, change what you like and send it.</p>
         </div>
         <article className="rounded-lg bg-card text-foreground shadow-lg">
-          <dl className="px-5 pt-2 text-sm">
+          <dl className="px-5 pt-2">
             <div className="flex gap-3 border-b border-border py-3">
               <dt className="w-14 shrink-0 text-muted-foreground">To</dt>
-              <dd><span className="font-medium">{EXAMPLE.email.to}</span>, {EXAMPLE.email.company}</dd>
+              <dd><span>{EXAMPLE.email.to}</span>, {EXAMPLE.email.company}</dd>
             </div>
             <div className="flex gap-3 border-b border-border py-3">
               <dt className="w-14 shrink-0 text-muted-foreground">Subject</dt>
-              <dd className="font-semibold">{EXAMPLE.email.subject}</dd>
+              <dd>{EXAMPLE.email.subject}</dd>
             </div>
           </dl>
           <div className="space-y-3 px-5 py-6">
@@ -262,8 +262,8 @@ export function MarketingIntro({ heroAction, ...props }: Omit<FormProps, "id"> &
           </div>
           {/* Part of the picture, so not a real button */}
           <div aria-hidden="true" className="flex items-center justify-between border-t border-border px-5 py-4">
-            <span className="text-sm text-muted-foreground">Draft</span>
-            <span className="rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground">Send</span>
+            <span className="text-muted-foreground">Draft</span>
+            <span className="rounded-md bg-primary px-5 py-2 text-primary-foreground">Send</span>
           </div>
         </article>
       </section>
@@ -275,14 +275,14 @@ export function MarketingIntro({ heroAction, ...props }: Omit<FormProps, "id"> &
           {EXAMPLE.posts.map((post) => (
             <article key={post.title} className="overflow-hidden rounded-lg border border-border bg-card">
               <div className="flex items-center gap-3 px-4 py-3">
-                <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">LB</span>
-                <p className={`flex-1 text-sm font-semibold ${ink}`}>{EXAMPLE.name}</p>
-                <span className="text-sm text-muted-foreground">Draft</span>
+                <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-full bg-primary type-caption text-primary-foreground">LB</span>
+                <p className={`flex-1 ${ink}`}>{EXAMPLE.name}</p>
+                <span className="text-muted-foreground">Draft</span>
               </div>
               <FlowerPicture scene={post.scene} className="aspect-[4/3] w-full bg-primary/10 text-primary [&_.flower-gap]:fill-card" />
               <div className="p-4">
-                <h3 className={`font-semibold ${ink}`}>{post.title}</h3>
-                <p className="mt-1 text-sm text-muted-foreground">{post.text}</p>
+                <h3 className={` ${ink}`}>{post.title}</h3>
+                <p className="mt-1 text-muted-foreground">{post.text}</p>
               </div>
             </article>
           ))}
@@ -297,11 +297,11 @@ export function MarketingIntro({ heroAction, ...props }: Omit<FormProps, "id"> &
             <article key={ad.title} className="overflow-hidden rounded-lg border border-border bg-background sm:grid sm:grid-cols-[2fr_3fr]">
               <FlowerPicture scene={ad.scene} className="h-44 w-full bg-primary text-primary-foreground [&_.flower-gap]:fill-primary sm:h-full sm:min-h-56" />
               <div className="flex flex-col items-start justify-center p-5 sm:p-8">
-                <p className="text-sm text-muted-foreground">Sponsored · {EXAMPLE.site}</p>
-                <h3 className={`mt-2 text-xl font-bold tracking-tight sm:text-2xl ${ink}`}>{ad.title}</h3>
+                <p className="text-muted-foreground">Sponsored · {EXAMPLE.site}</p>
+                <h3 className={`mt-2 ${ink}`}>{ad.title}</h3>
                 <p className="mt-2 max-w-md text-muted-foreground">{ad.text}</p>
                 {/* Part of the picture, so not a real button */}
-                <span className="mt-5 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">{ad.cta}</span>
+                <span className="mt-5 rounded-md bg-primary px-4 py-2.5 text-primary-foreground">{ad.cta}</span>
               </div>
             </article>
           ))}

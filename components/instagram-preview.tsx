@@ -176,7 +176,7 @@ function PostModal({
             <X size={22} />
           </button>
           <span className="h-7 w-7 flex-shrink-0 rounded-full bg-[#321A42]" />
-          <span className="min-w-0 flex-1 truncate text-sm font-semibold">{profile.handle}</span>
+          <span className="min-w-0 flex-1 truncate">{profile.handle}</span>
           <MoreHorizontal size={20} className="cursor-pointer text-[#262626]" />
         </div>
 
@@ -189,7 +189,7 @@ function PostModal({
             <span className="h-8 w-8 flex-shrink-0 rounded-full border border-[#e6e6e6] bg-white p-0.5">
               <span className="block h-full w-full rounded-full bg-[#321A42]" />
             </span>
-            <span className="min-w-0 flex-1 truncate text-sm font-semibold">{profile.handle}</span>
+            <span className="min-w-0 flex-1 truncate">{profile.handle}</span>
             <MoreHorizontal size={20} className="cursor-pointer text-[#262626]" />
           </div>
 
@@ -198,14 +198,14 @@ function PostModal({
               <span className="h-8 w-8 flex-shrink-0 rounded-full border border-[#e6e6e6] bg-white p-0.5">
                 <span className="block h-full w-full rounded-full bg-[#321A42]" />
               </span>
-              <div className="min-w-0 text-sm leading-snug">
-                <span className="font-semibold">{profile.handle}</span> {post.caption}{" "}
+              <div className="min-w-0">
+                <span>{profile.handle}</span> {post.caption}{" "}
                 <span className="text-[#00376b]">
                   {post.hashtags.map((tag) => (
                     <span key={tag}>#{tag} </span>
                   ))}
                 </span>
-                <div className="mt-1 text-xs text-[#8e8e8e]">{post.timeAgo}</div>
+                <div className="mt-1 type-caption text-[#8e8e8e]">{post.timeAgo}</div>
               </div>
             </div>
 
@@ -215,12 +215,12 @@ function PostModal({
                   className="h-8 w-8 flex-shrink-0 rounded-full border-2 border-white"
                   style={{ background: comment.avatar }}
                 />
-                <div className="min-w-0 flex-1 text-sm leading-snug">
-                  <span className="font-semibold">{comment.username}</span> {comment.text}
-                  <div className="mt-1 flex gap-3 text-xs text-[#8e8e8e]">
+                <div className="min-w-0 flex-1">
+                  <span>{comment.username}</span> {comment.text}
+                  <div className="mt-1 flex gap-3 type-caption text-[#8e8e8e]">
                     <span>{comment.timeAgo}</span>
                     {comment.likes > 0 && <span>{comment.likes} likes</span>}
-                    <span className="cursor-pointer font-semibold">Reply</span>
+                    <span className="cursor-pointer">Reply</span>
                   </div>
                 </div>
                 <Heart size={12} className="mt-1.5 flex-shrink-0 text-[#8e8e8e]" />
@@ -252,10 +252,10 @@ function PostModal({
               </button>
             </div>
 
-            <div className="mt-2 text-sm font-semibold">
+            <div className="mt-2">
               {(post.likes + (liked ? 1 : 0)).toLocaleString()} likes
             </div>
-            <div className="mb-3 mt-1 text-[11px] uppercase tracking-wide text-[#8e8e8e]">
+            <div className="mb-3 mt-1 type-caption text-[#8e8e8e]">
               {post.location} - {post.timeAgo} ago
             </div>
 
@@ -265,9 +265,9 @@ function PostModal({
                 type="text"
                 placeholder="Add a comment..."
                 readOnly
-                className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-[#8e8e8e]"
+                className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-[#8e8e8e]"
               />
-              <button className="text-sm font-semibold text-[#3897f0]">Post</button>
+              <button className="text-[#3897f0]">Post</button>
             </div>
           </div>
         </div>
@@ -303,7 +303,7 @@ export function InstagramPreview({
                         className="group relative block aspect-square cursor-pointer overflow-hidden text-left"
                       >
                         <PostImage post={post} />
-                        <div className="absolute inset-0 flex items-center justify-center gap-6 bg-black/35 text-[15px] font-bold text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+                        <div className="absolute inset-0 flex items-center justify-center gap-6 bg-black/35 text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100">
                           <span className="flex items-center gap-1.5">
                             <Heart size={19} fill="#fff" strokeWidth={0} />
                             {post.likes.toLocaleString()}
@@ -324,7 +324,7 @@ export function InstagramPreview({
                     <div className="mx-auto max-w-[760px] rounded-[8px] border border-[#dbdbdb] bg-white p-5 text-left shadow-[0_8px_24px_rgba(0,0,0,0.06)]">
                       <div className="mb-4 flex items-center gap-3">
                         <Image src="/visualhqlogo.svg" alt="VisualHQ" width={28} height={28} />
-                        <span className="text-xs text-[#8e8e8e]">{conceptLabel}</span>
+                        <span className="type-caption text-[#8e8e8e]">{conceptLabel}</span>
                       </div>
                       {overlayCard}
                     </div>

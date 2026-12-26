@@ -267,7 +267,7 @@ export function ShareDialog({
         <DialogHeader className="px-5 pb-2 pt-6 pr-12 sm:px-6">
           <div className="flex items-center gap-2">
             {messageStep && <Button type="button" size="icon" variant="ghost" className="-ml-2 size-9 shrink-0" aria-label="Back to sharing options" onClick={() => setMessageStep(false)}><ArrowLeft className="size-5" aria-hidden="true" /></Button>}
-            <DialogTitle className="text-2xl font-normal leading-snug tracking-tight">Share &lsquo;{itemTitle}&rsquo;</DialogTitle>
+            <DialogTitle>Share &lsquo;{itemTitle}&rsquo;</DialogTitle>
           </div>
           <DialogDescription className="sr-only">{messageStep ? emailMode === "system" ? "Add a message before opening your email app." : "Send the message now or save it as a draft." : "Email a link or control who can open it."}</DialogDescription>
         </DialogHeader>
@@ -276,7 +276,7 @@ export function ShareDialog({
           <div className="space-y-6 px-5 py-5 sm:px-6">
             <div className="flex flex-wrap gap-2" aria-label="Recipients">
               {recipients.map((email) => (
-                <span key={email} className="inline-flex max-w-full items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm">
+                <span key={email} className="inline-flex max-w-full items-center gap-2 rounded-full border border-border px-3 py-1.5">
                   <span className="truncate">{email}</span>
                   <button type="button" className="rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Remove ${email}`} onClick={() => {
                     const remaining = recipients.filter((recipient) => recipient !== email)
@@ -288,13 +288,13 @@ export function ShareDialog({
               ))}
             </div>
             <div className="space-y-2">
-              <label htmlFor="share-message" className="text-sm font-medium">Message</label>
+              <label htmlFor="share-message">Message</label>
               <Textarea id="share-message" value={message ?? ""} onChange={(event) => setMessage(event.target.value)} maxLength={1000} rows={6} placeholder="Add a message" className="min-h-36 resize-y" />
             </div>
           </div>
         ) : <div className="space-y-7 px-5 py-5 sm:px-6">
           <fieldset className="relative rounded-md border border-input px-3 pb-2 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
-            <legend className="px-1 text-sm text-muted-foreground">Send link to a Contact or email address</legend>
+            <legend className="px-1 text-muted-foreground">Send link to a Contact or email address</legend>
             <div className="flex items-center gap-2">
               <Input
                 value={recipientInput}
@@ -321,8 +321,8 @@ export function ShareDialog({
               <div role="listbox" aria-label="Contacts" className="absolute left-0 right-0 top-full z-50 mt-1 max-h-52 overflow-y-auto rounded-md border border-border bg-popover p-1 shadow-md">
                 {suggestions.map((person) => (
                   <button key={person.uid} type="button" role="option" aria-selected="false" className="flex w-full flex-col rounded-sm px-3 py-2 text-left hover:bg-accent focus:bg-accent focus:outline-none" onClick={() => selectContact(person)}>
-                    <span className="text-sm font-medium">{person.displayName?.trim() || person.company?.trim() || person.email}</span>
-                    <span className="text-xs text-muted-foreground">{person.email}</span>
+                    <span>{person.displayName?.trim() || person.company?.trim() || person.email}</span>
+                    <span className="type-caption text-muted-foreground">{person.email}</span>
                   </button>
                 ))}
               </div>
@@ -331,31 +331,31 @@ export function ShareDialog({
 
           {(viewer || (path && !restricted)) && (
             <section aria-labelledby="share-people-title" className="space-y-3">
-              <h3 id="share-people-title" className="text-base font-semibold text-foreground">People with access</h3>
+              <h3 id="share-people-title" className="text-foreground">People with access</h3>
               <div className="flex items-center gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-medium text-primary" aria-hidden="true">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary" aria-hidden="true">
                   {viewer ? viewer.name.charAt(0).toUpperCase() : <Globe2 className="size-5" />}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-foreground">{viewer ? `${viewer.name} (you)` : "People with the link"}</p>
-                  {viewer && <p className="truncate text-xs text-muted-foreground">{viewer.email}</p>}
+                  <p className="truncate text-foreground">{viewer ? `${viewer.name} (you)` : "People with the link"}</p>
+                  {viewer && <p className="truncate type-caption text-muted-foreground">{viewer.email}</p>}
                 </div>
-                <span className="shrink-0 text-xs text-muted-foreground">{viewer?.role || "Can view"}</span>
+                <span className="shrink-0 type-caption text-muted-foreground">{viewer?.role || "Can view"}</span>
               </div>
             </section>
           )}
 
           <section aria-labelledby="share-general-title" className="space-y-3">
-            <h3 id="share-general-title" className="text-base font-semibold text-foreground">General access</h3>
+            <h3 id="share-general-title" className="text-foreground">General access</h3>
             <div className="flex items-center gap-3">
               <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-full", restricted ? "bg-muted text-foreground" : "bg-primary/10 text-primary")} aria-hidden="true">
                 {restricted ? <LockKeyhole className="size-5" /> : <Globe2 className="size-5" />}
               </span>
               <div className="min-w-0 flex-1">
-                {companyOnly ? <p className="text-sm font-medium">Company members</p> : access ? (
+                {companyOnly ? <p>Company members</p> : access ? (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button type="button" variant="ghost" className="-ml-2 h-8 gap-1 px-2 text-sm font-medium" disabled={access.disabled || !path}>
+                      <Button type="button" variant="ghost" className="-ml-2 h-8 gap-1 px-2" disabled={access.disabled || !path}>
                         {restricted ? "Restricted" : "Anyone with the link"}<ChevronDown className="size-4" aria-hidden="true" />
                       </Button>
                     </DropdownMenuTrigger>
@@ -364,8 +364,8 @@ export function ShareDialog({
                       <DropdownMenuItem onSelect={() => access.onEnabledChange(true)}>Anyone with the link</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
-                ) : <p className="text-sm font-medium text-foreground">Anyone with the link</p>}
-                {!companyOnly && <p className="text-xs text-muted-foreground">{!path ? "Save this item to generate a link." : restricted ? "Turn on the link to let others view this item." : "Anyone with the link can view this item."}</p>}
+                ) : <p className="text-foreground">Anyone with the link</p>}
+                {!companyOnly && <p className="type-caption text-muted-foreground">{!path ? "Save this item to generate a link." : restricted ? "Turn on the link to let others view this item." : "Anyone with the link can view this item."}</p>}
               </div>
             </div>
           </section>
@@ -379,7 +379,7 @@ export function ShareDialog({
                   disabled={action.disabled}
                   // Close first, so printing or the email composer isn't under this dialog.
                   onClick={() => { handleOpenChange(false); window.setTimeout(action.onSelect, 150) }}
-                  className="flex flex-col items-center gap-2 rounded-xl border border-border px-2 py-3 text-sm font-medium outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                  className="flex flex-col items-center gap-2 rounded-xl border border-border px-2 py-3 outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                 >
                   <span className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary [&_svg]:size-4" aria-hidden="true">{action.icon}</span>
                   {action.label}

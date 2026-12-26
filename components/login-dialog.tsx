@@ -69,7 +69,7 @@ export function LoginDialog({ open, onOpenChange, onSignedIn, title, description
             Sign in
           </Button>
         </form>
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="text-destructive">{error}</p>}
       </DialogContent>
     </Dialog>
   )

@@ -136,12 +136,12 @@ export default function OnboardingPage() {
         <Link href="/" aria-label="Gaia by VisualCNS home" className="flex items-center gap-2 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <GaiaMark className="size-6 shrink-0" />
           <span className="flex items-baseline gap-1.5">
-            <span className="text-lg font-semibold leading-none">Gaia</span>
-            <span className="text-[10px] font-medium uppercase leading-none tracking-[0.12em] text-muted-foreground">by VisualCNS</span>
+            <span>Gaia</span>
+            <span className="type-caption text-muted-foreground">by VisualCNS</span>
           </span>
         </Link>
         <div className="flex min-w-0 items-center gap-3">
-          {user.email && <span className="hidden truncate text-sm text-muted-foreground sm:block">{user.email}</span>}
+          {user.email && <span className="hidden truncate text-muted-foreground sm:block">{user.email}</span>}
           <Button type="button" variant="outline" size="sm" onClick={() => void signOut().then(() => router.replace("/login"))}>
             Sign out
           </Button>
@@ -151,12 +151,12 @@ export default function OnboardingPage() {
       <div className="flex flex-1 items-center justify-center px-5 pb-12 pt-5 sm:px-8">
         {invited.length > 0 && !createInstead ? (
         <section aria-labelledby="company-invites-title" className="w-full max-w-lg rounded-2xl border border-border bg-card p-6 sm:p-9">
-          <h1 id="company-invites-title" className="text-2xl font-medium tracking-[-0.02em]">You&apos;ve been added</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Open a team you&apos;re part of.</p>
+          <h1 id="company-invites-title">You&apos;ve been added</h1>
+          <p className="mt-2 text-muted-foreground">Open a team you&apos;re part of.</p>
           <ul className="mt-7 divide-y divide-border overflow-hidden rounded-xl border border-border">
             {invited.map((company) => (
               <li key={company.id} className="flex items-center gap-3 px-4 py-3">
-                <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-muted text-sm font-medium text-muted-foreground">
+                <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-muted text-muted-foreground">
                   {company.logoUrl
                     // eslint-disable-next-line @next/next/no-img-element
                     ? <img src={company.logoUrl} alt="" className="size-full object-contain" />
@@ -169,9 +169,9 @@ export default function OnboardingPage() {
               </li>
             ))}
           </ul>
-          {error && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
+          {error && <p role="alert" className="mt-4 text-destructive">{error}</p>}
           <button type="button" onClick={() => { setCreateInstead(true); setError("") }} disabled={Boolean(opening)}
-            className="mt-5 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+            className="mt-5 text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
             Create a new company instead
           </button>
         </section>
@@ -180,13 +180,13 @@ export default function OnboardingPage() {
           <div className="mb-7 flex items-center gap-2" role="progressbar" aria-label="Company setup" aria-valuemin={1} aria-valuemax={2} aria-valuenow={step} aria-valuetext={`Step ${step} of 2`}>
             <span className="h-1.5 flex-1 rounded-full bg-primary" />
             <span className={`h-1.5 flex-1 rounded-full ${step === 2 ? "bg-primary" : "bg-border"}`} />
-            <span className="ml-2 text-xs tabular-nums text-muted-foreground">{step} / 2</span>
+            <span className="ml-2 type-caption tabular-nums text-muted-foreground">{step} / 2</span>
           </div>
 
-          <h1 id="company-setup-title" className="text-3xl font-medium tracking-[-0.025em] sm:text-4xl">
+          <h1 id="company-setup-title">
             {step === 1 ? "Name your company" : "Add your website"}
           </h1>
-          {step === 2 && <p className="mt-2 text-sm text-muted-foreground">Optional. Add it now or later.</p>}
+          {step === 2 && <p className="mt-2 text-muted-foreground">Optional. Add it now or later.</p>}
 
           <form onSubmit={step === 1 ? nextStep : submit} className="mt-7 space-y-5">
             {step === 1 ? (
@@ -207,7 +207,7 @@ export default function OnboardingPage() {
               </div>
             )}
 
-            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+            {error && <p role="alert" className="text-destructive">{error}</p>}
             <div className="flex items-center gap-3">
               {step === 2 && (
                 <Button type="button" variant="ghost" size="lg" className="h-11" disabled={saving} onClick={() => { setStep(1); setError("") }}>

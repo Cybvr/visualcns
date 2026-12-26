@@ -9,8 +9,8 @@ import { CompanyProvider, useCompanyState } from "@/components/dashboard/company
 /** Resolves the company behind the slug, then shows its store scoped to it. */
 function StoreScopeBridge() {
   const { workspaceId, organization, loading, error } = useCompanyState()
-  if (loading) return <main className="mx-auto w-full max-w-5xl px-4 py-6"><p className="text-sm text-muted-foreground">Loading store…</p></main>
-  if (error || !workspaceId) return <main className="mx-auto w-full max-w-5xl px-4 py-6"><p className="text-sm text-muted-foreground">This store could not be found.</p></main>
+  if (loading) return <main className="mx-auto w-full max-w-5xl px-4 py-6"><p className="text-muted-foreground">Loading store…</p></main>
+  if (error || !workspaceId) return <main className="mx-auto w-full max-w-5xl px-4 py-6"><p className="text-muted-foreground">This store could not be found.</p></main>
   return <PublicStore scope={{ companyId: workspaceId }} />
 }
 

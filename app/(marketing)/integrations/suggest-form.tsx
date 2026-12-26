@@ -31,7 +31,7 @@ export function SuggestForm() {
     }
   }
 
-  if (status === "sent") return <p role="status" className="text-lg text-foreground">Thanks. We got your suggestion.</p>
+  if (status === "sent") return <p role="status" className="text-foreground">Thanks. We got your suggestion.</p>
 
   return (
     <form onSubmit={submit} className="space-y-4">
@@ -43,7 +43,7 @@ export function SuggestForm() {
         <Label htmlFor="suggest-email">Email</Label>
         <Input id="suggest-email" name="email" type="email" autoComplete="email" required maxLength={200} />
       </div>
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-destructive">{error}</p>}
       <Button type="submit" size="lg" disabled={status === "sending"}>{status === "sending" ? "Sending…" : "Suggest integration"}</Button>
     </form>
   )

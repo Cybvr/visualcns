@@ -156,19 +156,19 @@ function CheckoutContent({ checkoutPath, doneHref }: { checkoutPath: string; don
             <div className="surface-body mt-1">Thanks. We&apos;ll be in touch shortly to get started.</div>
             <ul className="mt-5 divide-y divide-border border-y border-border">
               {paid.items.map((item) => (
-                <li key={item.id} className="flex justify-between gap-4 py-2.5 text-sm">
+                <li key={item.id} className="flex justify-between gap-4 py-2.5">
                   <span className="text-foreground">{item.name}</span>
                   <span className="text-muted-foreground">{formatMoney(item.amount, paid.currency)}</span>
                 </li>
               ))}
             </ul>
             {paid.discount && (
-              <div className="mt-3 flex justify-between text-sm">
+              <div className="mt-3 flex justify-between">
                 <span className="text-muted-foreground">Discount ({paid.discount.code})</span>
                 <span className="text-foreground">−{formatMoney(paid.discount.amount, paid.currency)}</span>
               </div>
             )}
-            <div className="mt-3 flex justify-between text-sm font-semibold text-foreground">
+            <div className="mt-3 flex justify-between text-foreground">
               <span>Total paid</span>
               <span>{formatMoney(paid.total, paid.currency)}</span>
             </div>
@@ -181,7 +181,7 @@ function CheckoutContent({ checkoutPath, doneHref }: { checkoutPath: string; don
             <Button className="mt-6" variant="outline" onClick={() => router.replace(checkoutPath)}>Back to checkout</Button>
           </div>
         ) : (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
+          <div className="flex items-center gap-2 text-muted-foreground" role="status">
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />
             Confirming your payment…
           </div>
@@ -198,7 +198,7 @@ function CheckoutContent({ checkoutPath, doneHref }: { checkoutPath: string; don
   if (items.length === 0) {
     return (
       <main className="mx-auto w-full max-w-lg px-4 pt-10 pb-12 text-center sm:px-6">
-        <div className="text-sm text-foreground">Your cart is empty.</div>
+        <div className="text-foreground">Your cart is empty.</div>
         <Button asChild variant="outline" className="mt-4"><Link href={servicesHref}>See pricing</Link></Button>
       </main>
     )
@@ -208,7 +208,7 @@ function CheckoutContent({ checkoutPath, doneHref }: { checkoutPath: string; don
   if (dollars) {
     return (
       <main className="mx-auto w-full max-w-lg px-4 pt-4 pb-12 sm:px-6">
-        <Link href={cartHref} className="text-sm text-muted-foreground hover:text-foreground">Back to cart</Link>
+        <Link href={cartHref} className="text-muted-foreground hover:text-foreground">Back to cart</Link>
         <div className="mt-5 rounded-2xl bg-muted/50 p-5">
           <div className="surface-record-title">Pay in dollars</div>
           <div className="surface-body mt-1">{items.length > 1 ? "Dollar payments go one item at a time. Pay for each one below." : "You'll pay on Polar's secure page."}</div>
@@ -216,7 +216,7 @@ function CheckoutContent({ checkoutPath, doneHref }: { checkoutPath: string; don
             {items.map((item) => (
               <li key={item.id} className="flex items-center justify-between gap-3 py-3">
                 <div className="min-w-0">
-                  <div className="truncate text-sm font-medium text-foreground">{item.name}</div>
+                  <div className="truncate text-foreground">{item.name}</div>
                   <div className="surface-caption">{formatPrice(item.price, currency)}</div>
                 </div>
                 <Button type="button" className="shrink-0" disabled={!agreed || Boolean(polar.opening)} onClick={() => void polar.open(item.id)}>
@@ -226,7 +226,7 @@ function CheckoutContent({ checkoutPath, doneHref }: { checkoutPath: string; don
               </li>
             ))}
           </ul>
-          <label className="mt-4 flex items-start gap-3 text-sm text-foreground">
+          <label className="mt-4 flex items-start gap-3 text-foreground">
             <input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} className="mt-0.5 size-4 accent-primary" />
             <span>I agree to the <Link href="/terms" target="_blank" className="underline underline-offset-4">terms of service</Link>.</span>
           </label>
@@ -242,14 +242,14 @@ function CheckoutContent({ checkoutPath, doneHref }: { checkoutPath: string; don
         {items.map((item) => (
           <li key={item.id} className="flex items-start justify-between gap-3 py-3">
             <div className="min-w-0">
-              <div className="truncate text-sm font-medium text-foreground">{item.name}</div>
+              <div className="truncate text-foreground">{item.name}</div>
               <div className="surface-caption">{item.price.suffix === "/mo" ? "First month" : "One-off"}</div>
             </div>
-            <div className="shrink-0 text-sm text-foreground">{formatPrice(item.price, currency)}</div>
+            <div className="shrink-0 text-foreground">{formatPrice(item.price, currency)}</div>
           </li>
         ))}
       </ul>
-      <div className="space-y-2 border-t border-border pt-3 text-sm">
+      <div className="space-y-2 border-t border-border pt-3">
         <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span className="text-foreground">{formatMoney(subtotal, currency)}</span></div>
         {discount && (
           <div className="flex items-center justify-between gap-3">
@@ -261,7 +261,7 @@ function CheckoutContent({ checkoutPath, doneHref }: { checkoutPath: string; don
           </div>
         )}
         <div className="flex justify-between"><span className="text-muted-foreground">Tax</span><span className="text-foreground">Included</span></div>
-        <div className="flex items-baseline justify-between border-t border-border pt-3"><span className="font-semibold text-foreground">Total</span><span className="text-xl font-semibold text-foreground">{formatMoney(total, currency)}</span></div>
+        <div className="flex items-baseline justify-between border-t border-border pt-3"><span className="text-foreground">Total</span><span className="text-foreground">{formatMoney(total, currency)}</span></div>
       </div>
       {!discount && (
         <div className="mt-3">
@@ -279,21 +279,21 @@ function CheckoutContent({ checkoutPath, doneHref }: { checkoutPath: string; don
               {checkingCode ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : "Apply"}
             </Button>
           </div>
-          {codeError && <div className="mt-1.5 text-sm text-destructive" role="alert">{codeError}</div>}
+          {codeError && <div className="mt-1.5 text-destructive" role="alert">{codeError}</div>}
         </div>
       )}
-      <Link href={cartHref} className="mt-3 inline-block text-sm font-medium text-foreground underline-offset-4 hover:underline">Edit cart</Link>
+      <Link href={cartHref} className="mt-3 inline-block text-foreground underline-offset-4 hover:underline">Edit cart</Link>
     </>
   )
 
   // Terms and the Pay button. The button submits the details form from wherever it sits.
   const payBlock = (
     <div className="space-y-4">
-      <label className="flex items-start gap-3 text-sm text-foreground">
+      <label className="flex items-start gap-3 text-foreground">
         <input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} className="mt-0.5 size-4 accent-primary" />
         <span>I agree to the <Link href="/terms" target="_blank" className="underline underline-offset-4">terms of service</Link>.</span>
       </label>
-      <Button type="submit" form="checkout-form" className="h-12 w-full text-base" disabled={paying || !agreed}>
+      <Button type="submit" form="checkout-form" className="h-12 w-full" disabled={paying || !agreed}>
         {paying ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Lock className="size-4" aria-hidden="true" />}
         Pay {formatMoney(total, currency)}
       </Button>
@@ -303,19 +303,19 @@ function CheckoutContent({ checkoutPath, doneHref }: { checkoutPath: string; don
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 pt-4 pb-12 sm:px-6">
-      <ol className="flex items-center gap-2 text-sm" aria-label="Checkout steps">
+      <ol className="flex items-center gap-2" aria-label="Checkout steps">
         <li><Link href={cartHref} className="text-muted-foreground hover:text-foreground">Cart</Link></li>
         <li aria-hidden="true"><ChevronRight className="size-4 text-muted-foreground" /></li>
-        <li className="font-semibold text-foreground" aria-current="step">Details and payment</li>
+        <li className="text-foreground" aria-current="step">Details and payment</li>
         <li aria-hidden="true"><ChevronRight className="size-4 text-muted-foreground" /></li>
         <li className="text-muted-foreground">Done</li>
       </ol>
 
       {/* Phones: the summary folds away above the form. */}
       <details className="mt-5 rounded-2xl bg-muted/50 px-4 py-3 lg:hidden">
-        <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-medium text-foreground">
+        <summary className="flex cursor-pointer list-none items-center justify-between text-foreground">
           Order summary ({items.length})
-          <span className="font-semibold">{formatMoney(total, currency)}</span>
+          <span>{formatMoney(total, currency)}</span>
         </summary>
         <div className="mt-2">{summary}</div>
       </details>

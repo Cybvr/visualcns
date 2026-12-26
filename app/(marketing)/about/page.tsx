@@ -69,8 +69,8 @@ function TeamMemberCard({ member }: { member: TeamMember }) {
               className="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
             />
           </div>
-          <h3 className="mt-5 text-lg font-semibold transition-colors group-hover:text-primary">{member.name}</h3>
-          <p className="text-xs text-primary">{member.role}</p>
+          <h3 className="mt-5 transition-colors group-hover:text-primary">{member.name}</h3>
+          <p className="type-caption text-primary">{member.role}</p>
         </button>
       </DialogTrigger>
       <DialogContent className="max-w-4xl overflow-hidden rounded-none border-0 p-0">
@@ -84,10 +84,10 @@ function TeamMemberCard({ member }: { member: TeamMember }) {
           </div>
           <div className="flex flex-col justify-center p-6 sm:p-10 md:p-12">
             <DialogHeader>
-              <p className="text-sm text-primary">{member.role}</p>
-              <DialogTitle className="mt-2 text-4xl tracking-[-0.03em] sm:text-5xl">{member.name}</DialogTitle>
+              <p className="text-primary">{member.role}</p>
+              <DialogTitle className="mt-2 type-display">{member.name}</DialogTitle>
             </DialogHeader>
-            <DialogDescription className="mt-8 whitespace-pre-line text-base leading-7 text-muted-foreground">
+            <DialogDescription className="mt-8 whitespace-pre-line text-muted-foreground">
               {member.description}
             </DialogDescription>
             {member.profileUrl && (
@@ -95,7 +95,7 @@ function TeamMemberCard({ member }: { member: TeamMember }) {
                 href={member.profileUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-8 inline-flex w-fit items-center gap-2 border-b border-foreground pb-1 text-sm transition-colors hover:border-primary hover:text-primary"
+                className="mt-8 inline-flex w-fit items-center gap-2 border-b border-foreground pb-1 transition-colors hover:border-primary hover:text-primary"
               >
                 View external profile
                 <ArrowUpRight className="size-3.5" aria-hidden="true" />
@@ -142,7 +142,7 @@ export default function AboutPage() {
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <div>
-              <h2 className="font-bold mb-6">Our Story</h2>
+              <h2 className="mb-6">Our Story</h2>
               <div className="space-y-4 text-muted-foreground">
                 <p>
                   Founded in Lagos, Nigeria, VisualHQ emerged from a passion for design excellence and technical
@@ -171,14 +171,14 @@ export default function AboutPage() {
       <section className="px-4 py-20 sm:px-8 md:px-20">
         <div className="max-w-7xl mx-auto">
           <div className="mb-12">
-            <p className="text-sm font-medium text-muted-foreground mb-2">Experience</p>
-            <h2 className="font-bold">Work</h2>
+            <p className="text-muted-foreground mb-2">Experience</p>
+            <h2>Work</h2>
           </div>
           <div className="max-w-2xl divide-y divide-border">
             {work.map((item) => (
               <div key={item.company} className="flex items-baseline justify-between gap-6 py-4">
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <span className="text-lg font-semibold">{item.company}</span>
+                  <span>{item.company}</span>
                   <span className="text-muted-foreground">{item.role}</span>
                 </div>
                 <span className="shrink-0 tabular-nums text-muted-foreground">{item.years}</span>
@@ -192,15 +192,15 @@ export default function AboutPage() {
       <section className="px-4 py-20 sm:px-8 md:px-20">
         <div className="max-w-7xl mx-auto">
           <div className="mb-12">
-            <p className="text-sm font-medium text-muted-foreground mb-2">Our Approach</p>
-            <h2 className="font-bold">What We Stand For</h2>
+            <p className="text-muted-foreground mb-2">Our Approach</p>
+            <h2>What We Stand For</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
             {values.map((value) => (
               <div key={value.title}>
                 <value.icon className="w-10 h-10 mb-4" />
-                <h3 className="font-semibold text-lg mb-2">{value.title}</h3>
-                <p className="text-muted-foreground text-sm">{value.description}</p>
+                <h3 className="mb-2">{value.title}</h3>
+                <p className="text-muted-foreground">{value.description}</p>
               </div>
             ))}
           </div>
@@ -211,8 +211,8 @@ export default function AboutPage() {
       <section className="bg-secondary px-4 py-20 sm:px-8 md:px-20">
         <div className="max-w-7xl mx-auto">
           <div className="mb-12">
-            <p className="text-sm font-medium text-muted-foreground mb-2">Our Team</p>
-            <h2 className="font-bold">The people behind the work</h2>
+            <p className="text-muted-foreground mb-2">Our Team</p>
+            <h2>The people behind the work</h2>
           </div>
           <TeamLightbox />
         </div>
@@ -221,7 +221,7 @@ export default function AboutPage() {
       {/* CTA Section */}
       <section className="px-4 py-20 sm:px-8 md:px-20">
         <div className="max-w-7xl mx-auto text-center">
-          <h2 className="font-bold mb-4">Let's work together</h2>
+          <h2 className="mb-4">Let's work together</h2>
           <p className="text-muted-foreground max-w-xl mx-auto mb-8">
             We're always excited to collaborate with ambitious brands and businesses.
           </p>

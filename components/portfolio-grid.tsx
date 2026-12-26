@@ -88,23 +88,23 @@ export function PortfolioGrid({
                 <figcaption className={minimal ? "mt-5" : "pf-rule mt-5 border-t border-border pt-4"}>
                   <div className="flex items-baseline gap-4">
                     {showNumbers && (
-                      <span className="font-mono text-xs tabular-nums text-muted-foreground transition-colors group-hover:text-primary">
+                      <span className="type-caption tabular-nums text-muted-foreground transition-colors group-hover:text-primary">
                         {String(index + 1).padStart(2, "0")}
                       </span>
                     )}
-                    <h2 className="text-balance text-2xl tracking-[-0.01em] text-foreground transition-colors group-hover:text-primary md:text-3xl">
+                    <h2 className="text-balance text-foreground transition-colors group-hover:text-primary">
                       {project.title}
                     </h2>
                   </div>
 
                   {project.excerpt && !minimal && (
-                    <p className={`mt-2 max-w-[48ch] text-sm leading-6 text-muted-foreground ${showNumbers ? "pl-8" : ""}`}>
+                    <p className={`mt-2 max-w-[48ch] text-muted-foreground ${showNumbers ? "pl-8" : ""}`}>
                       {project.excerpt}
                     </p>
                   )}
 
                   {meta && (
-                    <p className={`mt-3 font-mono text-[0.6875rem] uppercase tracking-[0.24em] text-muted-foreground ${showNumbers ? "pl-8" : ""}`}>
+                    <p className={`mt-3 type-caption text-muted-foreground ${showNumbers ? "pl-8" : ""}`}>
                       {meta}
                     </p>
                   )}

@@ -47,7 +47,7 @@ export function ProjectCover({ project, className = "" }: { project: Project; cl
       {Icon ? (
         createElement(Icon, { className: "size-1/4 text-white/90" })
       ) : (
-        <span className="text-2xl font-semibold text-white/90">
+        <span className="text-white/90">
           {project.title.trim().charAt(0).toUpperCase() || "?"}
         </span>
       )}
@@ -94,8 +94,8 @@ export function ProjectCard({
         <ProjectCover project={project} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col px-1.5 py-1 sm:pb-1 sm:pt-2.5">
-        <span className="truncate text-sm font-medium text-foreground">{project.title}</span>
-        <span className="mt-0.5 truncate text-xs text-muted-foreground">{subtitle ?? project.service}</span>
+        <span className="truncate text-foreground">{project.title}</span>
+        <span className="mt-0.5 truncate type-caption text-muted-foreground">{subtitle ?? project.service}</span>
         {footer && <div className="mt-auto pt-2">{footer}</div>}
       </div>
     </>

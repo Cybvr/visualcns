@@ -125,7 +125,7 @@ export function BookNowModal({
             />
           </div>
           <div className="grid gap-2">
-            <span className="text-sm text-muted-foreground">What do you need?</span>
+            <span className="text-muted-foreground">What do you need?</span>
             <div className="flex flex-wrap gap-2">
               {WORK_TYPES.map((type) => {
                 const active = workTypes.includes(type)
@@ -136,7 +136,7 @@ export function BookNowModal({
                     onClick={() => toggleWorkType(type)}
                     aria-pressed={active}
                     className={cn(
-                      "rounded-full border px-4 py-1.5 text-sm transition-colors",
+                      "rounded-full border px-4 py-1.5 transition-colors",
                       active
                         ? "border-foreground bg-foreground text-background"
                         : "border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground",
@@ -156,8 +156,8 @@ export function BookNowModal({
             />
             <div className="grid gap-2">
               <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Budget</span>
-                <div className="inline-flex rounded-full border border-border p-0.5 text-xs">
+                <span className="text-muted-foreground">Budget</span>
+                <div className="inline-flex rounded-full border border-border p-0.5 type-caption">
                   {(["USD", "NGN"] as const).map((option) => (
                     <button
                       key={option}
@@ -167,7 +167,7 @@ export function BookNowModal({
                         setBudget("")
                       }}
                       className={cn(
-                        "rounded-full px-3 py-1 font-medium transition-colors",
+                        "rounded-full px-3 py-1 transition-colors",
                         currency === option ? "bg-foreground text-background" : "text-muted-foreground",
                       )}
                     >
@@ -199,7 +199,7 @@ export function BookNowModal({
           <Button type="submit" className="w-full" size="lg" disabled={submitting}>
             {submitting ? "Sending…" : "Send request"}
           </Button>
-          <p className="text-center text-xs text-muted-foreground">
+          <p className="text-center type-caption text-muted-foreground">
             By sending, you agree to our{" "}
             <a href="/terms" className="underline underline-offset-2 hover:text-foreground">
               terms

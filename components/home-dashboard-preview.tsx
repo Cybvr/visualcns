@@ -30,20 +30,20 @@ export function HomeDashboardPreview() {
         <aside className="flex min-w-0 flex-col rounded-lg bg-card">
           <div className="flex items-center gap-2 border-b border-border px-3 py-3">
             <span className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground"><UserRound className="size-3.5" /></span>
-            <span className="flex min-w-0 flex-1 items-center justify-center gap-1 font-medium">Gaia <ChevronDown className="size-3 text-muted-foreground" /></span>
+            <span className="flex min-w-0 flex-1 items-center justify-center gap-1">Gaia <ChevronDown className="size-3 text-muted-foreground" /></span>
             <SquarePen className="size-4 shrink-0" />
           </div>
           <div className="flex-1 space-y-3 p-3">
             <div>
               <p className="text-xs text-muted-foreground">Your marketing run</p>
-              <p className="mt-1 font-medium">Find new catering customers for my bakery.</p>
+              <p className="mt-1">Find new catering customers for my bakery.</p>
             </div>
             <div className="space-y-2 rounded-lg border border-border p-3">
-              <p className="font-medium">Gaia</p>
+              <p>Gaia</p>
               <p className="border-t border-border pt-2 text-xs leading-5">I researched your bakery, explored 6 competitors and defined 3 audiences. I found 24 companies and 18 people to reach.</p>
             </div>
             <div className="space-y-2 rounded-lg border border-border p-3">
-              <p className="font-medium">Next step</p>
+              <p>Next step</p>
               <p className="border-t border-border pt-2 text-xs leading-5">Your emails, social posts and ads are drafted. Review them before you send or publish.</p>
             </div>
           </div>
@@ -57,7 +57,7 @@ export function HomeDashboardPreview() {
         <div className="relative flex min-w-0 overflow-hidden rounded-lg bg-card">
           <aside className="flex w-44 shrink-0 flex-col bg-muted p-2">
             <div className="flex items-center gap-1 px-2 py-2">
-              <span className="min-w-0 flex-1 truncate font-semibold">Your Bakery</span>
+              <span className="min-w-0 flex-1 truncate">Your Bakery</span>
               <Bell className="size-4 shrink-0" />
             </div>
             <div className="mb-2 flex items-center gap-2 rounded-md border border-border px-2 py-1.5 text-xs text-muted-foreground">
@@ -73,7 +73,7 @@ export function HomeDashboardPreview() {
                 {items && (
                   <div className="ml-4 border-l border-border pl-1.5">
                     {items.map(({ label: name, icon: ItemIcon }) => (
-                      <div key={name} className={`flex items-center gap-1.5 rounded-full px-2 py-1.5 text-xs ${name === PROJECT ? "bg-white/10 font-medium text-foreground" : "text-muted-foreground"}`}>
+                      <div key={name} className={`flex items-center gap-1.5 rounded-full px-2 py-1.5 text-xs ${name === PROJECT ? "bg-white/10 text-foreground" : "text-muted-foreground"}`}>
                         <ItemIcon className="size-3.5 shrink-0" />
                         <span className="min-w-0 truncate">{name}</span>
                       </div>
@@ -85,14 +85,14 @@ export function HomeDashboardPreview() {
           </aside>
           <div className="min-w-0 flex-1 px-7 pb-6 pt-10">
             <PanelLeft className="absolute right-3 top-3 size-4 text-muted-foreground" />
-            <p className="font-medium">{PROJECT}</p>
+            <p>{PROJECT}</p>
             <p className="mt-1 text-xs text-muted-foreground">Your Bakery · Sample run</p>
             <div className="mt-4 overflow-hidden rounded-lg border border-border divide-y divide-border">
               {FLOW_STEPS.map((step, index) => (
                 <div key={step.key} className={`flex items-center gap-3 px-3 py-2.5 ${step.key === "customers" ? "bg-white/5" : ""}`}>
                   <span className="grid size-5 shrink-0 place-items-center rounded-full bg-emerald-400/10 text-emerald-400"><Check className="size-3" /></span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-xs font-medium">{step.title}</span>
+                    <span className="block text-xs">{step.title}</span>
                     <span className="block text-[11px] text-muted-foreground">{stepResults[index]}</span>
                   </span>
                   <ChevronRight className="size-3.5 text-muted-foreground" />

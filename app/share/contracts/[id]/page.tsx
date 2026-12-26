@@ -59,7 +59,7 @@ export default function SharedContractPage() {
   if (!contract) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-muted/30 px-4">
-        <p className="text-sm text-muted-foreground">This link is no longer available.</p>
+        <p className="text-muted-foreground">This link is no longer available.</p>
       </main>
     )
   }
@@ -87,7 +87,7 @@ export default function SharedContractPage() {
           <CompanyBanner name={companyName} categoryLabel={organization?.industry ?? ""} coverProject={coverProject} />
         </div>
         <ContractDocument contract={contract} issuer={issuer ?? undefined} />
-        <p className="mt-6 text-center text-xs text-muted-foreground print:hidden">Shared by VisualHQ</p>
+        <p className="mt-6 text-center type-caption text-muted-foreground print:hidden">Shared by VisualHQ</p>
       </div>
     </main>
   )

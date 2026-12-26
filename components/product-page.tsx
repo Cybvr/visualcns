@@ -47,14 +47,14 @@ export function ProductPage({ product }: { product: Product }) {
             <div>
               <span className="mb-6 inline-flex items-center gap-3">
                 <Logo className="size-11" />
-                <span className="text-2xl font-semibold tracking-tight">{product.name}</span>
+                <span>{product.name}</span>
               </span>
-              <h1 className="max-w-2xl text-5xl font-semibold leading-[1.05] tracking-tight md:text-7xl">{page.headline}</h1>
-              <p className={cn("mt-6 max-w-md text-lg", onPhoto ? "text-white/85" : "opacity-85")}>{page.description}</p>
+              <h1 className="max-w-2xl">{page.headline}</h1>
+              <p className={cn("mt-6 max-w-md", onPhoto ? "text-white/85" : "opacity-85")}>{page.description}</p>
               {page.bullets && (
                 <ul className="mt-6 max-w-md space-y-2">
                   {page.bullets.map((bullet) => (
-                    <li key={bullet} className={cn("flex items-start gap-3 text-sm md:text-base", onPhoto ? "text-white/85" : "opacity-85")}>
+                    <li key={bullet} className={cn("flex items-start gap-3", onPhoto ? "text-white/85" : "opacity-85")}>
                       <span className="mt-2 size-2 shrink-0 rounded-full bg-emerald-400" aria-hidden />
                       {bullet}
                     </li>
@@ -68,7 +68,7 @@ export function ProductPage({ product }: { product: Product }) {
                       <Link
                         key={`${cta.label}-${cta.href}`}
                         href={cta.href}
-                        className={cn("font-medium underline-offset-4 hover:underline", onPhoto ? "text-white/85" : "opacity-85")}
+                        className={cn("underline-offset-4 hover:underline", onPhoto ? "text-white/85" : "opacity-85")}
                       >
                         {cta.label}
                       </Link>
@@ -77,7 +77,7 @@ export function ProductPage({ product }: { product: Product }) {
                         key={`${cta.label}-${cta.href}`}
                         href={cta.href}
                         className={cn(
-                          "inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full px-6 font-medium outline-none transition-opacity hover:opacity-90 focus-visible:ring-2",
+                          "inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full px-6 outline-none transition-opacity hover:opacity-90 focus-visible:ring-2",
                           onPhoto ? "bg-white text-black focus-visible:ring-white" : "bg-background text-foreground focus-visible:ring-background",
                         )}
                       >
@@ -106,7 +106,7 @@ export function ProductPage({ product }: { product: Product }) {
         {page.content && page.content.length > 0 && (
           <section className="mx-auto max-w-3xl px-4 pb-0 pt-8 md:px-8 md:pt-12">
             {page.content.map((paragraph) => (
-              <p key={paragraph} className="mt-5 text-lg leading-8 text-muted-foreground first:mt-0">{paragraph}</p>
+              <p key={paragraph} className="mt-5 text-muted-foreground first:mt-0">{paragraph}</p>
             ))}
           </section>
         )}
@@ -114,14 +114,14 @@ export function ProductPage({ product }: { product: Product }) {
         {/* What it does */}
         {page.sections && page.sections.length > 0 && (
           <section className="mx-auto max-w-6xl px-4 pb-8 pt-16 md:px-8 md:pb-10 md:pt-24">
-            <h2 className="max-w-2xl font-semibold tracking-tight">{page.sectionsTitle ?? "Features"}</h2>
+            <h2 className="max-w-2xl">{page.sectionsTitle ?? "Features"}</h2>
             {page.sectionsIntro && <p className="mt-4 max-w-2xl text-muted-foreground">{page.sectionsIntro}</p>}
             <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {page.sections.map((section) => (
                 <div key={section.title} className="rounded-2xl border border-border p-6">
                   <ProductSectionIcon name={section.icon} className="size-5 text-primary" />
-                  <h3 className="mt-4 text-lg font-semibold">{section.title}</h3>
-                  <p className="mt-2 text-sm text-muted-foreground">{section.body}</p>
+                  <h3 className="mt-4">{section.title}</h3>
+                  <p className="mt-2 text-muted-foreground">{section.body}</p>
                 </div>
               ))}
             </div>
@@ -132,7 +132,7 @@ export function ProductPage({ product }: { product: Product }) {
         {page.plans && (
           <section id="plans" className="scroll-mt-24 bg-muted/40">
             <div className="mx-auto max-w-6xl px-4 py-16 md:px-8 md:py-24">
-              <h2 className="font-semibold tracking-tight">{page.plans.title}</h2>
+              <h2>{page.plans.title}</h2>
               <p className="mb-8 mt-4 max-w-2xl text-muted-foreground">{page.plans.description}</p>
               <AuthProvider>
                 <PricingView cartHref="/cart" freeHref={`/signup?product=${encodeURIComponent(product.slug)}`} only={page.plans.group} />
@@ -144,15 +144,15 @@ export function ProductPage({ product }: { product: Product }) {
         {/* Steps */}
         {page.steps && page.steps.length > 0 && (
           <section className="mx-auto max-w-6xl px-4 py-16 md:px-8 md:py-24">
-            <h2 className="font-semibold tracking-tight">{page.stepsTitle ?? "How it works"}</h2>
+            <h2>{page.stepsTitle ?? "How it works"}</h2>
             <ol className="mt-10 grid gap-4 md:grid-cols-3">
               {page.steps.map((step, index) => (
                 <li key={step.title} className="rounded-2xl border border-border p-6">
-                  <span className="flex size-8 items-center justify-center rounded-full bg-foreground text-sm font-medium text-background">
+                  <span className="flex size-8 items-center justify-center rounded-full bg-foreground text-background">
                     {index + 1}
                   </span>
-                  <h3 className="mt-4 font-semibold">{step.title}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">{step.body}</p>
+                  <h3 className="mt-4">{step.title}</h3>
+                  <p className="mt-1 text-muted-foreground">{step.body}</p>
                 </li>
               ))}
             </ol>
@@ -163,7 +163,7 @@ export function ProductPage({ product }: { product: Product }) {
         {page.faqs && page.faqs.length > 0 && (
           <section className="bg-muted/40">
             <div className="mx-auto max-w-3xl px-4 py-16 md:px-8 md:py-24">
-              <h2 className="font-semibold tracking-tight">Common questions</h2>
+              <h2>Common questions</h2>
               <Accordion type="single" collapsible className="mt-8">
                 {page.faqs.map((faq) => (
                   <AccordionItem key={faq.question} value={faq.question}>
@@ -184,19 +184,19 @@ export function ProductPage({ product }: { product: Product }) {
         {page.closing && (
           <section className="px-4 pb-16 pt-8 md:px-8 md:pb-24 md:pt-10">
             <div className="mx-auto max-w-6xl rounded-3xl bg-foreground px-6 py-14 text-center text-background md:px-12">
-              <h2 className="font-semibold tracking-tight">{page.closing.title}</h2>
+              <h2>{page.closing.title}</h2>
               <p className="mx-auto mt-4 max-w-xl opacity-80">{page.closing.body}</p>
               <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                 <Link
                   href={page.closing.ctaHref}
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-background px-6 font-medium text-foreground transition-opacity hover:opacity-90"
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-background px-6 text-foreground transition-opacity hover:opacity-90"
                 >
                   {page.closing.ctaLabel} <ArrowRight className="size-4" aria-hidden />
                 </Link>
                 {page.closing.secondaryHref && page.closing.secondaryLabel && (
                   <Link
                     href={page.closing.secondaryHref}
-                    className="inline-flex h-12 items-center justify-center rounded-full border border-background/30 px-6 font-medium transition-colors hover:bg-background/10"
+                    className="inline-flex h-12 items-center justify-center rounded-full border border-background/30 px-6 transition-colors hover:bg-background/10"
                   >
                     {page.closing.secondaryLabel}
                   </Link>

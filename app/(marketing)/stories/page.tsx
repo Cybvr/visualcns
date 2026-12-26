@@ -34,8 +34,8 @@ export default function StoriesPage() {
         <section className="bg-secondary px-4 py-20 sm:px-8 md:px-20">
           <div className="mx-auto max-w-7xl">
             <div className="mb-12">
-              <p className="mb-2 text-sm font-medium text-muted-foreground">Customer stories</p>
-              <h2 className="font-bold">What the work makes possible</h2>
+              <p className="mb-2 text-muted-foreground">Customer stories</p>
+              <h2>What the work makes possible</h2>
             </div>
 
             <div aria-label="Customer stories" className="grid grid-cols-1 gap-8 lg:grid-cols-3">
@@ -49,10 +49,10 @@ export default function StoriesPage() {
                       height={48}
                       className="h-10 w-auto max-w-[9rem] object-contain object-left"
                     />
-                    <h6 className="text-xl tracking-tight">{story.brandName}</h6>
+                    <h6>{story.brandName}</h6>
                   </div>
 
-                  <blockquote className="mt-auto pt-8 text-base leading-7 tracking-normal text-foreground">
+                  <blockquote className="mt-auto pt-8 text-foreground">
                     {story.quote}
                   </blockquote>
 
@@ -65,8 +65,8 @@ export default function StoriesPage() {
                       className="size-16 rounded-full object-cover"
                     />
                     <div>
-                      <p className="text-base font-semibold tracking-[-0.01em]">{story.personName}</p>
-                      <p className="mt-1 text-sm text-muted-foreground">{story.personRole}</p>
+                      <p>{story.personName}</p>
+                      <p className="mt-1 text-muted-foreground">{story.personRole}</p>
                     </div>
                   </div>
                 </article>
@@ -77,7 +77,7 @@ export default function StoriesPage() {
 
         <section className="px-4 py-20 sm:px-8 md:px-20">
           <div className="mx-auto max-w-7xl text-center">
-            <h2 className="mb-4 font-bold">Have a story to build?</h2>
+            <h2 className="mb-4">Have a story to build?</h2>
             <p className="mx-auto mb-8 max-w-xl text-muted-foreground">
               Bring us the question, the ambition, or the unfinished idea. We will help shape what comes next.
             </p>

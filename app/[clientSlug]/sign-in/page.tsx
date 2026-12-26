@@ -299,7 +299,7 @@ export default function VisitorSignInPage() {
     <main className="flex min-h-svh flex-col bg-background text-foreground print:hidden">
       {loadError ? (
         <div className="m-auto max-w-sm text-center">
-          <p className="text-2xl tracking-tight">Sign-in unavailable</p>
+          <p>Sign-in unavailable</p>
           <p className="mt-2 text-muted-foreground">{loadError}</p>
         </div>
       ) : !info ? (
@@ -319,7 +319,7 @@ export default function VisitorSignInPage() {
                 <TabsContent value="sign-in">
                 {screen === "sign-in" && onPhone && phoneVisit && (
                   <div className="pb-4 pt-6">
-                    <p className="text-2xl tracking-tight">You&apos;re signed in</p>
+                    <p>You&apos;re signed in</p>
                     <p className="mt-2 text-muted-foreground">
                       {phoneVisit.name.split(" ")[0]}, you&apos;ve been in since {new Date(phoneVisit.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}. Tap below when you leave.
                     </p>
@@ -364,14 +364,14 @@ export default function VisitorSignInPage() {
                         </Select>
                       </KioskField>
                       {agreement && (
-                        <div className="flex items-center gap-1.5 text-sm [&_input]:mr-1 [&_input]:size-4 [&_input]:accent-primary">
+                        <div className="flex items-center gap-1.5 [&_input]:mr-1 [&_input]:size-4 [&_input]:accent-primary">
                           <input id="visitor-agree" type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
                           <label htmlFor="visitor-agree">I agree to the</label>
                           <Dialog>
                             <DialogTrigger className="underline underline-offset-2">terms</DialogTrigger>
                             <DialogContent className="max-h-[85svh] overflow-y-auto">
                               <DialogHeader><DialogTitle>{agreement.title}</DialogTitle></DialogHeader>
-                              <p className="whitespace-pre-wrap text-sm text-muted-foreground">{agreement.text}</p>
+                              <p className="whitespace-pre-wrap text-muted-foreground">{agreement.text}</p>
                             </DialogContent>
                           </Dialog>
                         </div>
@@ -398,7 +398,7 @@ export default function VisitorSignInPage() {
               <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
                 <Check className="size-8" aria-hidden="true" />
               </span>
-              <h1 className="text-2xl tracking-tight mt-5">Welcome, {badge.name.split(" ")[0]}</h1>
+              <h1 className="mt-5">Welcome, {badge.name.split(" ")[0]}</h1>
               <p className="mt-2 text-muted-foreground">
                 {badge.hostName ? (hostNotified ? `We've told ${badge.hostName} you're here.` : `Please let reception know you're here for ${badge.hostName}.`) : "Please take a seat. Someone will be with you shortly."}
               </p>
@@ -418,7 +418,7 @@ export default function VisitorSignInPage() {
               <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
                 <Check className="size-8" aria-hidden="true" />
               </span>
-              <h1 className="text-2xl tracking-tight mt-5">Thanks for visiting{signedOutName ? `, ${signedOutName.split(" ")[0]}` : ""}</h1>
+              <h1 className="mt-5">Thanks for visiting{signedOutName ? `, ${signedOutName.split(" ")[0]}` : ""}</h1>
               <p className="mt-2 text-muted-foreground">You&apos;re signed out. Have a good day.</p>
               <Button type="button" onClick={goHome} className="mt-8 h-10 w-full">Done</Button>
             </div>
@@ -427,7 +427,7 @@ export default function VisitorSignInPage() {
       )}
       <footer className="mt-auto px-4 py-4 text-center">
         {info && (offline || pending.length > 0) && (
-          <p className="mx-auto mt-6 flex items-center gap-2 text-sm text-muted-foreground" role="status">
+          <p className="mx-auto mt-6 flex items-center gap-2 text-muted-foreground" role="status">
             <CloudOff className="size-4" aria-hidden="true" />
             {offline ? "Offline. Sign-ins are saved on this tablet" : "Sending saved sign-ins"}
             {pending.length > 0 && ` · ${pending.length} to send`}
@@ -442,8 +442,8 @@ export default function VisitorSignInPage() {
           // eslint-disable-next-line @next/next/no-img-element
           <img src={badge.logoUrl} alt="" className="size-[0.6in] object-contain" />
         )}
-        <p className="text-[10pt] font-bold tracking-[0.2em]">VISITOR</p>
-        <p className="text-[22pt] leading-tight font-bold">{badge.name}</p>
+        <p className="text-[10pt]">VISITOR</p>
+        <p className="text-[22pt]">{badge.name}</p>
         {badge.hostName && <p className="text-[11pt]">Visiting {badge.hostName}</p>}
         <p className="text-[11pt]">{badge.company}</p>
         <p className="text-[11pt]">{new Date(badge.signedInAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</p>

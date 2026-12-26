@@ -52,9 +52,9 @@ export function TemplateGallery({
             onClick={projectHref ? undefined : () => setOpenCard(card)}
             footer={
               <div className="flex items-baseline justify-between gap-2">
-                <span className="text-sm font-semibold">Included in Pro</span>
+                <span>Included in Pro</span>
                 {card.steps.length > 0 && (
-                  <span className="shrink-0 text-[11px] text-muted-foreground">
+                  <span className="shrink-0 type-caption text-muted-foreground">
                     {card.steps.length} {card.steps.length === 1 ? "step" : "steps"}
                   </span>
                 )}
@@ -96,13 +96,13 @@ export function TemplateGallery({
               </div>
 
               <div className="flex flex-col p-5 sm:max-h-[80vh] sm:overflow-y-auto">
-                <DialogTitle className="text-2xl font-bold">{project.title}</DialogTitle>
+                <DialogTitle>{project.title}</DialogTitle>
 
-                {project.summary && <p className="mt-2 text-sm leading-5 text-muted-foreground">{project.summary}</p>}
+                {project.summary && <p className="mt-2 text-muted-foreground">{project.summary}</p>}
 
                 <div className="mt-3 flex items-baseline gap-2">
-                  <span className="text-2xl font-bold">Included in Pro</span>
-                  <span className="text-sm text-muted-foreground">{project.timeline || "One-off"}</span>
+                  <span>Included in Pro</span>
+                  <span className="text-muted-foreground">{project.timeline || "One-off"}</span>
                 </div>
 
                 {project.tools && project.tools.length > 0 && (
@@ -115,12 +115,12 @@ export function TemplateGallery({
 
                 {openCard.steps.length > 0 && (
                   <div className="mt-4 border-t border-border pt-4">
-                    <p className="mb-2 text-sm font-semibold">Steps</p>
+                    <p className="mb-2">Steps</p>
                     <ul className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
                       {openCard.steps.map((step) => (
                         <li key={step} className="flex gap-2">
                           <Check className="mt-0.5 size-4 flex-shrink-0 text-primary" />
-                          <span className="text-sm text-muted-foreground">{step}</span>
+                          <span className="text-muted-foreground">{step}</span>
                         </li>
                       ))}
                     </ul>

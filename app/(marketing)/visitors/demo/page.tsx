@@ -71,9 +71,9 @@ export default function VisitorsDemoPage() {
 
   return (
     <main className="flex min-h-svh flex-col bg-background text-foreground">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-background px-4 py-3 text-sm">
-        <p className="text-muted-foreground"><span className="font-medium text-foreground">This is a demo.</span> Get your own: free for {TRIAL_DAYS} days, no card needed.</p>
-        <Link href={SIGNUP_HREF} className="inline-flex h-9 shrink-0 items-center rounded-full bg-foreground px-4 font-medium text-background outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring">Get started</Link>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-background px-4 py-3">
+        <p className="text-muted-foreground"><span className="text-foreground">This is a demo.</span> Get your own: free for {TRIAL_DAYS} days, no card needed.</p>
+        <Link href={SIGNUP_HREF} className="inline-flex h-9 shrink-0 items-center rounded-full bg-foreground px-4 text-background outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring">Get started</Link>
       </div>
       <div className="flex flex-1 flex-col">
         {screen === "start" && (
@@ -90,8 +90,8 @@ export default function VisitorsDemoPage() {
             </div>
             <div className="flex flex-col justify-center gap-8 sm:px-10 lg:px-16">
               <div>
-                <p className="text-lg text-muted-foreground">Welcome to</p>
-                <h1 className="mt-1 text-[2.25rem] leading-tight sm:text-[3rem]">ABC Company</h1>
+                <p className="text-muted-foreground">Welcome to</p>
+                <h1 className="mt-1">ABC Company</h1>
               </div>
               <div className="flex flex-col gap-3">
                 <Button type="button" size="lg" onClick={() => setScreen("sign-in")}>
@@ -99,7 +99,7 @@ export default function VisitorsDemoPage() {
                 </Button>
                 <Button type="button" size="lg" variant="outline" onClick={() => setScreen("sign-out")}>
                   <LogOut aria-hidden="true" /> Sign out
-                  {onSite.length > 0 && <span className="text-xs text-muted-foreground">{onSite.length}</span>}
+                  {onSite.length > 0 && <span className="type-caption text-muted-foreground">{onSite.length}</span>}
                 </Button>
               </div>
             </div>
@@ -109,12 +109,12 @@ export default function VisitorsDemoPage() {
         {(screen === "sign-in" || screen === "sign-out") && (
           <div className="mx-auto flex w-full max-w-xl flex-1 flex-col px-4 py-5 sm:px-8 sm:py-10">
             <div className="flex items-center justify-between gap-3">
-              <button type="button" onClick={() => { setError(""); setScreen("start") }} className="inline-flex h-10 items-center gap-1.5 rounded-full pr-3 text-base text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+              <button type="button" onClick={() => { setError(""); setScreen("start") }} className="inline-flex h-10 items-center gap-1.5 rounded-full pr-3 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
                 <ArrowLeft className="size-5" aria-hidden="true" /> Back
               </button>
-              <span className="truncate text-sm text-muted-foreground">ABC Company</span>
+              <span className="truncate text-muted-foreground">ABC Company</span>
             </div>
-            <h1 className="text-2xl tracking-tight mt-6">{screen === "sign-in" ? "Sign in" : "Sign out"}</h1>
+            <h1 className="mt-6">{screen === "sign-in" ? "Sign in" : "Sign out"}</h1>
 
             {screen === "sign-in" && (
                 <form onSubmit={signIn} className="flex flex-col">
@@ -145,7 +145,7 @@ export default function VisitorsDemoPage() {
                       </Select>
                     </KioskField>
                   </div>
-                  {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
+                  {error && <p className="mt-3 text-destructive">{error}</p>}
                   <KioskSubmit />
                 </form>
             )}
@@ -181,7 +181,7 @@ function Confirmation({ title, text, onDone }: { title: string; text: string; on
   return (
     <div className="mx-auto my-auto w-full max-w-md flex flex-col items-center py-12 text-center">
       <span className="flex size-16 items-center justify-center rounded-full bg-secondary text-primary"><Check className="size-8" aria-hidden="true" /></span>
-      <h2 className="text-2xl tracking-tight mt-5">{title}</h2>
+      <h2 className="mt-5">{title}</h2>
       <p className="mt-2 max-w-sm text-muted-foreground">{text}</p>
       <Button type="button" onClick={onDone} className="mt-4">Done</Button>
     </div>

@@ -169,7 +169,7 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
     <div className="space-y-8">
       {!compact && items.length > 0 && !dollars && (
         <div className="flex items-center justify-between gap-3 rounded-2xl bg-muted/50 px-4 py-3">
-          <span className="text-sm text-foreground">{items.length} in your cart</span>
+          <span className="text-foreground">{items.length} in your cart</span>
           <Button asChild><Link href={cartHref}>View cart</Link></Button>
         </div>
       )}
@@ -189,7 +189,7 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
                   type="button"
                   aria-pressed={interval === option}
                   onClick={() => setInterval(option)}
-                  className={cn("rounded-full px-[14px] py-[6px] text-xs font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring", interval === option ? "bg-primary text-primary-foreground" : "text-muted-foreground")}
+                  className={cn("rounded-full px-[14px] py-[6px] type-caption outline-none focus-visible:ring-2 focus-visible:ring-ring", interval === option ? "bg-primary text-primary-foreground" : "text-muted-foreground")}
                 >
                   {option === "monthly" ? "Monthly" : tab === PLANS_GROUP ? `Yearly (save ${YEARLY_SAVING * 100}%)` : "Yearly"}
                 </button>
@@ -200,7 +200,7 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
 
         {groups.map((group) => (
           <TabsContent key={group} value={group}>
-            {!compact && TAB_INTROS[group] && <p className="max-w-2xl text-base text-muted-foreground">{TAB_INTROS[group]}</p>}
+            {!compact && TAB_INTROS[group] && <p className="max-w-2xl text-muted-foreground">{TAB_INTROS[group]}</p>}
             <div className={rowClass(group)}>
               {LISTED_SERVICES.filter((service) => service.group === group).map(card)}
               {group === PLANS_GROUP && (
@@ -217,7 +217,7 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
                 />
               )}
             </div>
-            {group === PLANS_GROUP && !compact && <p className="mt-6 text-center text-sm text-muted-foreground">30-day money-back guarantee. Cancel or upgrade whenever you want.</p>}
+            {group === PLANS_GROUP && !compact && <p className="mt-6 text-center text-muted-foreground">30-day money-back guarantee. Cancel or upgrade whenever you want.</p>}
             {group === PLANS_GROUP && showCompare &&<div className="mt-16"><PricingCompare ctaFor={ctaFor} stickyTop={stickyTop} /></div>}
           </TabsContent>
         ))}
@@ -226,8 +226,8 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
       {!compact && !only && (
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-6">
         <div>
-          <p className="text-lg font-semibold">Need something custom?</p>
-          <p className="text-sm text-muted-foreground">Tell us what you need and we&apos;ll send a fixed quote.</p>
+          <p>Need something custom?</p>
+          <p className="text-muted-foreground">Tell us what you need and we&apos;ll send a fixed quote.</p>
         </div>
         <Button asChild><Link href="/contact">Talk to us</Link></Button>
       </div>

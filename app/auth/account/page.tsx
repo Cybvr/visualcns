@@ -47,5 +47,5 @@ export default function AccountRedirectPage() {
     return unsubscribe
   }, [])
 
-  return <main className="flex min-h-svh items-center justify-center bg-background text-sm text-muted-foreground" role="status">Opening your account…</main>
+  return <main className="flex min-h-svh items-center justify-center bg-background text-muted-foreground" role="status">Opening your account…</main>
 }

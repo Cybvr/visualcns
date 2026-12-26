@@ -107,9 +107,9 @@ export function HomeStages() {
                 tabIndex={open ? -1 : 0}
                 onClick={() => setActive(stage.key)}
                 aria-label={`Show ${stage.title}`}
-                className={`absolute inset-y-0 left-0 hidden w-16 md:flex flex-col items-center gap-4 pt-6 text-sm uppercase tracking-[0.2em] text-primary transition-opacity duration-300 ${
-                  open ? "pointer-events-none opacity-0" : "opacity-100 delay-200"
-                }`}
+                className={`absolute inset-y-0 left-0 hidden w-16 md:flex flex-col items-center gap-4 pt-6 text-primary transition-opacity duration-300 ${
+ open ? "pointer-events-none opacity-0" : "opacity-100 delay-200"
+ }`}
               >
                 <span className="size-2.5 rounded-full bg-primary" aria-hidden="true" />
                 <span style={{ writingMode: "vertical-rl" }}>{stage.title}</span>
@@ -122,12 +122,12 @@ export function HomeStages() {
                 }`}
               >
                 <div>
-                  <p className="flex items-center gap-2 text-sm uppercase tracking-[0.2em] text-primary">
+                  <p className="flex items-center gap-2 text-primary">
                     <span className="size-2.5 rounded-full bg-primary" aria-hidden="true" />
                     {stage.title}
                   </p>
-                  <h2 className="mt-6 tracking-[-0.03em] text-foreground">{stage.headline}</h2>
-                  <p className="mt-4 max-w-md text-base leading-7 text-muted-foreground">{stage.body}</p>
+                  <h2 className="mt-6 text-foreground">{stage.headline}</h2>
+                  <p className="mt-4 max-w-md text-muted-foreground">{stage.body}</p>
                 </div>
                 <div className="self-center rounded-md bg-card p-5" aria-hidden="true">
                   <HomeDemo demo={stage.demo} />

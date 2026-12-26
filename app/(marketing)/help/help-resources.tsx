@@ -20,8 +20,8 @@ export function HelpResources() {
               className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-2 py-5 outline-none transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring sm:px-4"
             >
               <span className="min-w-0">
-                <span className="block text-lg font-medium text-foreground">{resource.name}</span>
-                <span className="mt-1 block text-sm text-muted-foreground">{resource.description}</span>
+                <span className="block text-foreground">{resource.name}</span>
+                <span className="mt-1 block text-muted-foreground">{resource.description}</span>
               </span>
               <ArrowUpRight className="size-5 text-muted-foreground transition-[transform,color] group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground" aria-hidden="true" />
             </Link>

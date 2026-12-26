@@ -44,15 +44,15 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
       <main className="mx-auto max-w-7xl px-6 pb-24 pt-32 sm:px-12 md:px-20">
         <div className="grid gap-16 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-20">
           <article>
-            <Link href="/blog" className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:text-primary">
+            <Link href="/blog" className="inline-flex items-center gap-2 type-caption text-muted-foreground transition-colors hover:text-primary">
               <ArrowLeft className="size-3.5" aria-hidden="true" />
               Blog
             </Link>
 
             <header className="mt-10 max-w-4xl">
-              <p className="text-xs uppercase tracking-[0.14em] text-primary">{post.categories.join(" · ")}</p>
-              <h1 className="mt-3 text-5xl leading-[0.95] tracking-[-0.03em] md:text-7xl">{post.title}</h1>
-              <p className="mt-6 text-xs uppercase tracking-[0.14em] text-muted-foreground">
+              <p className="type-caption text-primary">{post.categories.join(" · ")}</p>
+              <h1 className="mt-3">{post.title}</h1>
+              <p className="mt-6 type-caption text-muted-foreground">
                 {post.date}
                 {post.readTime ? ` · ${post.readTime}` : null}
               </p>
@@ -72,25 +72,25 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
                   />
                 </div>
                 {post.imageCredit ? (
-                  <figcaption className="mt-2 text-xs text-muted-foreground">Image: {post.imageCredit}</figcaption>
+                  <figcaption className="mt-2 type-caption text-muted-foreground">Image: {post.imageCredit}</figcaption>
                 ) : null}
               </figure>
             ) : null}
 
             <div className="mt-10 max-w-2xl">
-              <p className="text-xl leading-8 text-foreground">{post.excerpt}</p>
+              <p className="text-foreground">{post.excerpt}</p>
               {post.body ? (
                 <div className="mt-10">
                   {post.body.map((section, i) => {
                     const List = section.ordered ? "ol" : "ul"
                     return (
                     <section key={i} className="mt-10 first:mt-0">
-                      {section.heading ? <h2 className="mb-4 tracking-[-0.02em]">{section.heading}</h2> : null}
+                      {section.heading ? <h2 className="mb-4">{section.heading}</h2> : null}
                       {section.paragraphs.map((paragraph, j) => (
-                        <p key={j} className="mt-4 leading-7 text-muted-foreground first:mt-0">{paragraph}</p>
+                        <p key={j} className="mt-4 text-muted-foreground first:mt-0">{paragraph}</p>
                       ))}
                       {section.list ? (
-                        <List className={`mt-4 ${section.ordered ? "list-decimal" : "list-disc"} space-y-2 pl-5 leading-7 text-muted-foreground`}>
+                        <List className={`mt-4 ${section.ordered ? "list-decimal" : "list-disc"} space-y-2 pl-5 text-muted-foreground`}>
                           {section.list.map((item, j) => <li key={j}>{item}</li>)}
                         </List>
                       ) : null}
@@ -103,19 +103,19 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
                   href={post.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-8 inline-flex items-center gap-2 text-sm uppercase tracking-[0.14em] transition-colors hover:text-primary"
+                  className="mt-8 inline-flex items-center gap-2 transition-colors hover:text-primary"
                 >
                   Read the full article
                   <ArrowUpRight className="size-3.5" aria-hidden="true" />
                 </a>
               )}
-              <p className="mt-12 border-t border-border pt-6 text-sm text-muted-foreground">By {byline}</p>
+              <p className="mt-12 border-t border-border pt-6 text-muted-foreground">By {byline}</p>
             </div>
           </article>
 
           <aside className="lg:sticky lg:top-28 lg:self-start">
             <div className="border-t border-border pt-5">
-              <h2 className="text-xs uppercase tracking-[0.16em] text-muted-foreground">More articles</h2>
+              <h2 className="type-caption text-muted-foreground">More articles</h2>
               <nav aria-label="More articles" className="mt-5">
                 <ul>
                   {relatedPosts.map((relatedPost) => (
@@ -137,13 +137,13 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
                           )}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-xs uppercase tracking-[0.12em] text-muted-foreground transition-colors group-hover:text-primary">
+                          <p className="type-caption text-muted-foreground transition-colors group-hover:text-primary">
                             {relatedPost.categories[0]}
                           </p>
-                          <h3 className="mt-2 text-lg leading-tight tracking-[-0.01em] transition-colors group-hover:text-primary">
+                          <h3 className="mt-2 transition-colors group-hover:text-primary">
                             {relatedPost.title}
                           </h3>
-                          <p className="mt-3 text-xs text-muted-foreground">{relatedPost.date}</p>
+                          <p className="mt-3 type-caption text-muted-foreground">{relatedPost.date}</p>
                         </div>
                       </Link>
                     </li>

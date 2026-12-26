@@ -82,8 +82,8 @@ export function NewsCaseStudiesGrid({ posts, productLabel = "Product", limit = 1
                 />
               ) : null}
             </div>
-            {card.label ? <p className="mt-4 text-xs uppercase tracking-[0.18em] text-muted-foreground">{card.label}</p> : null}
-            <h3 className="mt-2 line-clamp-2 text-lg tracking-[-0.01em] text-foreground transition-colors group-hover:text-primary">{card.title}</h3>
+            {card.label ? <p className="mt-4 type-caption text-muted-foreground">{card.label}</p> : null}
+            <h3 className="mt-2 line-clamp-2 text-foreground transition-colors group-hover:text-primary">{card.title}</h3>
           </Link>
         </li>
       ))}

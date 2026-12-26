@@ -71,7 +71,7 @@ export function SharedCampaignView({ id }: { id: string }) {
 
   if (loading) {
     return (
-      <main className="dashboard-body min-h-screen bg-background px-4 py-10 font-sans sm:py-16" role="status" aria-label="Loading">
+      <main className="dashboard-body min-h-screen bg-background px-4 py-10 sm:py-16" role="status" aria-label="Loading">
         <div className="mx-auto max-w-4xl space-y-6"><Skeleton className="h-10 w-2/3" /><Skeleton className="h-40 w-full" /><Skeleton className="aspect-[3/1] w-full rounded-xs" /></div>
       </main>
     )
@@ -79,8 +79,8 @@ export function SharedCampaignView({ id }: { id: string }) {
 
   if (!project || project.isArchived) {
     return (
-      <main className="dashboard-body flex min-h-screen items-center justify-center bg-background px-4 font-sans">
-        <p className="text-sm text-muted-foreground">This link is no longer available.</p>
+      <main className="dashboard-body flex min-h-screen items-center justify-center bg-background px-4">
+        <p className="text-muted-foreground">This link is no longer available.</p>
       </main>
     )
   }
@@ -100,7 +100,7 @@ export function SharedCampaignView({ id }: { id: string }) {
     .filter((item) => item.account?.handle)
 
   return (
-    <main className="dashboard-body min-h-screen bg-background px-4 pb-10 pt-4 font-sans sm:pb-16 sm:pt-6 [&_*]:font-sans">
+    <main className="dashboard-body min-h-screen bg-background px-4 pb-10 pt-4 sm:pb-16 sm:pt-6">
       <div className="mx-auto max-w-4xl space-y-4">
         {/* The campaign. */}
         <section aria-labelledby="shared-campaign-title" className="overflow-hidden rounded-xs bg-card">
@@ -111,15 +111,15 @@ export function SharedCampaignView({ id }: { id: string }) {
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
               {clientName && (
-                <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <ClientLogo organization={organization} name={clientName} className="size-6 text-xs" />
+                <p className="flex items-center gap-2 text-muted-foreground">
+                  <ClientLogo organization={organization} name={clientName} className="size-6 type-caption" />
                   {clientName}
                 </p>
               )}
-              <h1 id="shared-campaign-title" className="mt-2 text-2xl font-semibold tracking-tight text-foreground">{project.title}</h1>
+              <h1 id="shared-campaign-title" className="mt-2 text-foreground">{project.title}</h1>
               {posted && (
                 // A <time>, not a <p>: dashboard-body sets every paragraph to body size.
-                <time dateTime={posted.toISOString()} className="mt-1 block text-xs text-muted-foreground">
+                <time dateTime={posted.toISOString()} className="mt-1 block type-caption text-muted-foreground">
                   Posted {posted.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
                 </time>
               )}
@@ -128,10 +128,10 @@ export function SharedCampaignView({ id }: { id: string }) {
                 path={campaignSharePath(project.id)}
                 title={`Share ${project.title}`}
                 emailMode="system"
-                contentClassName="dashboard-body font-sans"
+                contentClassName="dashboard-body"
               />
             </div>
-            {project.about?.trim() && <TaskContent value={project.about} className="text-sm leading-6" />}
+            {project.about?.trim() && <TaskContent value={project.about} />}
             {samples.length > 0 && (
               <div className="flex gap-2">
                 {samples.map((item) => (
@@ -157,16 +157,16 @@ export function SharedCampaignView({ id }: { id: string }) {
         {clientName && (
           <section aria-labelledby="shared-client-heading" className="space-y-4 rounded-xs bg-card p-5 sm:p-6">
             <div className="flex items-center gap-3">
-              <ClientLogo organization={organization} name={clientName} className="size-14 text-xl" />
+              <ClientLogo organization={organization} name={clientName} className="size-14" />
               <div className="min-w-0">
-                <p className="text-xs text-muted-foreground">About the client</p>
-                <h2 id="shared-client-heading" className="text-lg font-semibold text-foreground">{clientName}</h2>
-                {organization?.slug && <Link href={`/${organization.slug}`} className="text-sm text-muted-foreground hover:underline">@{organization.slug}</Link>}
+                <p className="type-caption text-muted-foreground">About the client</p>
+                <h2 id="shared-client-heading" className="text-foreground">{clientName}</h2>
+                {organization?.slug && <Link href={`/${organization.slug}`} className="text-muted-foreground hover:underline">@{organization.slug}</Link>}
               </div>
             </div>
-            {organization?.description?.trim() && <p className="whitespace-pre-wrap text-sm leading-7 text-foreground">{organization.description}</p>}
+            {organization?.description?.trim() && <p className="whitespace-pre-wrap text-foreground">{organization.description}</p>}
             {(organization?.website || clientAccounts.length > 0) && (
-              <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-foreground">
+              <div className="flex flex-wrap gap-x-5 gap-y-2 text-foreground">
                 {organization?.website && (
                   <a href={websiteHref(organization.website)} target="_blank" rel="noreferrer" className="break-all hover:underline">
                     {organization.website.replace(/^https?:\/\//i, "").replace(/\/$/, "")}
@@ -183,7 +183,7 @@ export function SharedCampaignView({ id }: { id: string }) {
           </section>
         )}
 
-        <footer className="!mt-10 flex flex-col gap-4 border-t border-border pt-6 text-xs text-foreground/55 sm:flex-row sm:items-center sm:justify-between">
+        <footer className="!mt-10 flex flex-col gap-4 border-t border-border pt-6 type-caption text-foreground/55 sm:flex-row sm:items-center sm:justify-between">
           <Link href="/" aria-label="VisualCNS home"><BrandLockup logoSize={24} /></Link>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <span>© {new Date().getFullYear()} Visual Core Nine Systems</span>
@@ -203,7 +203,7 @@ export function SharedCampaignView({ id }: { id: string }) {
 
 function ClientLogo({ organization, name, className }: { organization: Organization | null; name: string; className?: string }) {
   return (
-    <span className={cn("grid shrink-0 place-items-center overflow-hidden rounded-xs bg-muted font-semibold text-foreground", className)}>
+    <span className={cn("grid shrink-0 place-items-center overflow-hidden rounded-xs bg-muted text-foreground", className)}>
       {organization?.logoUrl
         // eslint-disable-next-line @next/next/no-img-element
         ? <img src={organization.logoUrl} alt="" className="size-full object-cover" />

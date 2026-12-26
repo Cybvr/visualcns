@@ -60,7 +60,7 @@ export function ToolChip({ tool }: { tool: string }) {
   const icons = getToolIconSpecs(tool)
 
   return (
-    <span className="inline-flex items-center gap-2 rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">
+    <span className="inline-flex items-center gap-2 rounded-full bg-muted px-3 py-1 type-caption text-muted-foreground">
       {icons.length > 0 ? (
         <span className="flex items-center gap-1.5">
           {icons.map(({ icon: Icon, color, label, textMark }) => (
@@ -72,7 +72,7 @@ export function ToolChip({ tool }: { tool: string }) {
                   })
                 : (
                   <span
-                    className="inline-flex h-4 min-w-4 items-center justify-center rounded-[4px] px-1 text-[9px] font-bold uppercase"
+                    className="inline-flex h-4 min-w-4 items-center justify-center rounded-[4px] px-1 type-caption"
                     style={{ backgroundColor: `${color}18`, color }}
                   >
                     {textMark}
@@ -126,21 +126,21 @@ export function OfferCard({ title, description, features, price, badge, highligh
   const { amount, unit } = splitPrice(price)
   const shown = maxFeatures ? features.slice(0, maxFeatures) : features
   const hidden = features.length - shown.length
-  const ctaClass = "mt-4 h-10 w-full rounded-full bg-foreground text-sm text-background hover:bg-foreground/85"
+  const ctaClass = "mt-4 h-10 w-full rounded-full bg-foreground text-background hover:bg-foreground/85"
 
   return (
     <div className={cn("flex h-full flex-col rounded-xl border border-border bg-card p-5 text-card-foreground shadow-sm", highlighted && "border-primary bg-primary/5", className)}>
       <div className="flex items-start justify-between gap-2">
-        <h3 className="text-xl font-semibold leading-tight tracking-[-0.01em]">{title}</h3>
+        <h3>{title}</h3>
         {badge && (
-          <span className="mt-0.5 shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">{badge}</span>
+          <span className="mt-0.5 shrink-0 rounded-full bg-primary/10 px-2 py-0.5 type-caption text-primary">{badge}</span>
         )}
       </div>
-      <p className="mt-0.5 line-clamp-2 min-h-10 text-sm text-muted-foreground">{description}</p>
+      <p className="mt-0.5 line-clamp-2 min-h-10 text-muted-foreground">{description}</p>
 
       <p className="mt-3 flex items-baseline">
-        <span className="text-3xl font-semibold tracking-[-0.02em]">{amount}</span>
-        {unit && <span className="text-sm text-muted-foreground">{unit}</span>}
+        <span className="type-display">{amount}</span>
+        {unit && <span className="text-muted-foreground">{unit}</span>}
       </p>
       {ctaHref ? (
         <Button asChild className={ctaClass}>
@@ -151,14 +151,14 @@ export function OfferCard({ title, description, features, price, badge, highligh
       )}
 
       {shown.length > 0 && (
-        <ul className="mt-5 divide-y divide-border text-sm leading-snug">
+        <ul className="mt-5 divide-y divide-border">
           {shown.map((feature) => (
             <li key={feature} className="py-2.5 first:pt-0">{feature}</li>
           ))}
         </ul>
       )}
       {hidden > 0 && moreHref && (
-        <Link href={moreHref} className="mt-2 text-sm font-medium text-primary underline-offset-4 hover:underline">
+        <Link href={moreHref} className="mt-2 text-primary underline-offset-4 hover:underline">
           +{hidden} more
         </Link>
       )}

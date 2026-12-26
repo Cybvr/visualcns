@@ -90,10 +90,10 @@ function IntegrationCard({ item }: { item: Integration }) {
     <li className="flex flex-col rounded-2xl border border-border p-6">
       <div className="flex items-start justify-between gap-3">
         <LogoTile>{item.logo}</LogoTile>
-        {item.tag && <span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">{item.tag}</span>}
+        {item.tag && <span className="rounded-full bg-muted px-3 py-1 type-caption text-muted-foreground">{item.tag}</span>}
       </div>
-      <h4 className="mt-10 text-xl font-medium tracking-tight text-foreground">{item.name}</h4>
-      <p className="mt-2 text-base text-muted-foreground">{item.description}</p>
+      <h4 className="mt-10 text-foreground">{item.name}</h4>
+      <p className="mt-2 text-muted-foreground">{item.description}</p>
     </li>
   )
 }
@@ -102,7 +102,7 @@ export default function IntegrationsPage() {
   const strip = (
     <span className="flex shrink-0 items-center">
       {ALL.map((item) => (
-        <span key={item.name} className="flex items-center gap-3 px-5 text-sm text-muted-foreground"><LogoTile>{item.logo}</LogoTile>{item.name}</span>
+        <span key={item.name} className="flex items-center gap-3 px-5 text-muted-foreground"><LogoTile>{item.logo}</LogoTile>{item.name}</span>
       ))}
     </span>
   )
@@ -127,24 +127,24 @@ export default function IntegrationsPage() {
 
         <div className="mx-auto max-w-7xl px-4 sm:px-8 md:px-20">
           <section aria-labelledby="featured" className="mt-16 md:mt-24">
-            <h2 id="featured" className="text-2xl tracking-tight md:text-3xl">Featured integrations</h2>
+            <h2 id="featured">Featured integrations</h2>
             <ul className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
               {FEATURED.map((item) => (
                 <li key={item.name} className="rounded-2xl bg-muted/60 p-6 md:p-8">
                   <LogoTile>{item.logo}</LogoTile>
-                  <h3 className="mt-16 text-2xl font-medium tracking-tight text-foreground">{item.name}</h3>
-                  <p className="mt-2 text-base text-muted-foreground">{item.description}</p>
+                  <h3 className="mt-16 text-foreground">{item.name}</h3>
+                  <p className="mt-2 text-muted-foreground">{item.description}</p>
                 </li>
               ))}
             </ul>
           </section>
 
           <section aria-labelledby="discover" className="mt-20 md:mt-28">
-            <h2 id="discover" className="text-2xl tracking-tight md:text-3xl">All integrations</h2>
+            <h2 id="discover">All integrations</h2>
             <div className="mt-8 space-y-12 md:mt-10">
               {GROUPS.map((group) => (
                 <div key={group.title} className="grid gap-5 border-t border-border pt-6 lg:grid-cols-[14rem_1fr] lg:gap-8">
-                  <h3 className="text-lg font-medium text-foreground">{group.title}</h3>
+                  <h3 className="text-foreground">{group.title}</h3>
                   <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     {group.items.map((item) => <IntegrationCard key={item.name} item={item} />)}
                   </ul>
@@ -158,7 +158,7 @@ export default function IntegrationsPage() {
 
           <section aria-labelledby="suggest" className="mt-20 grid gap-8 rounded-3xl border border-border bg-card p-6 md:mt-28 md:grid-cols-2 md:p-12">
             <div>
-              <h2 id="suggest" className="text-2xl tracking-tight md:text-3xl">Suggest an integration</h2>
+              <h2 id="suggest">Suggest an integration</h2>
               <p className="mt-3 max-w-md text-muted-foreground">Tell us which tool you want to connect.</p>
             </div>
             <SuggestForm />

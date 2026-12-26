@@ -108,13 +108,13 @@ export function SocialPostEditor({
             rows={8}
             aria-label={kind === "ad" ? "Ad text" : "Post text"}
             placeholder={kind === "ad" ? "What should the ad say?" : "What do you want to say?"}
-            className="min-h-48 resize-none border-0 p-0 text-[15px] leading-7 shadow-none focus-visible:ring-0"
+            className="min-h-48 resize-none border-0 p-0 shadow-none focus-visible:ring-0"
           />
 
           {kind === "ad" && (
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="social-ad-headline" className="text-xs text-muted-foreground">Headline</Label>
+                <Label htmlFor="social-ad-headline" className="surface-caption text-muted-foreground">Headline</Label>
                 <Input
                   id="social-ad-headline"
                   value={value.headline ?? ""}
@@ -124,7 +124,7 @@ export function SocialPostEditor({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="social-ad-cta" className="text-xs text-muted-foreground">Button text</Label>
+                <Label htmlFor="social-ad-cta" className="surface-caption text-muted-foreground">Button text</Label>
                 <Input
                   id="social-ad-cta"
                   value={value.cta ?? ""}
@@ -135,7 +135,7 @@ export function SocialPostEditor({
               </div>
               {audiences.length > 0 && (
                 <div className="space-y-1.5 sm:col-span-2">
-                  <Label htmlFor="social-ad-audience" className="text-xs text-muted-foreground">Audience</Label>
+                  <Label htmlFor="social-ad-audience" className="surface-caption text-muted-foreground">Audience</Label>
                   <Select value={value.audienceId ?? "none"} onValueChange={(audienceId) => onChange({ ...value, audienceId: audienceId === "none" ? "" : audienceId })}>
                     <SelectTrigger id="social-ad-audience" className="w-full">
                       <SelectValue placeholder="Everyone" />
@@ -191,7 +191,7 @@ export function SocialPostEditor({
               className="flex aspect-square w-40 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-border bg-muted/30 px-2 text-center text-muted-foreground transition-colors hover:bg-muted/50"
             >
               {uploading ? <Loader2 className="size-5 animate-spin" aria-hidden="true" /> : <ImagePlus className="size-5" aria-hidden="true" />}
-              <span className="text-xs leading-tight">{uploading ? "Uploading" : "Drag & drop or select a file"}</span>
+              <span className="surface-caption">{uploading ? "Uploading" : "Drag & drop or select a file"}</span>
             </button>
           </div>
           <input ref={input} type="file" accept="image/*" className="hidden" onChange={(event) => void upload(event.target.files?.[0])} />
@@ -202,7 +202,7 @@ export function SocialPostEditor({
                 <Plus className="size-4" aria-hidden="true" />
               </Button>
             </div>
-            <p className={cn("text-xs tabular-nums", over ? "text-destructive" : "text-muted-foreground")}>
+            <p className={cn("surface-caption tabular-nums", over ? "text-destructive" : "text-muted-foreground")}>
               {value.text.length.toLocaleString()}{Number.isFinite(limit) ? ` / ${limit.toLocaleString()}` : ""}
             </p>
           </div>
@@ -210,13 +210,13 @@ export function SocialPostEditor({
 
         {/* How it reads there. */}
         <aside aria-label={`${label} preview`} className="w-full shrink-0 border-t border-border bg-muted/40 p-5 sm:p-6 lg:min-h-0 lg:w-[38%] lg:overflow-y-auto lg:border-l lg:border-t-0">
-          <p className="flex items-center gap-2 text-sm font-medium text-foreground">
+          <p className="flex items-center gap-2 text-foreground">
             Preview
             <Info className="size-4 text-muted-foreground" aria-hidden="true" />
           </p>
           <div className="mt-4 overflow-hidden rounded-xl border border-border bg-background shadow-sm">
             <div className="flex items-center gap-3 p-4">
-              <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-sm font-semibold text-foreground">
+              <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-foreground">
                 {brand.logoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={brand.logoUrl} alt="" className="size-full object-cover" />
@@ -225,11 +225,11 @@ export function SocialPostEditor({
                 )}
               </span>
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-foreground">{brand.name || "Your brand"}</p>
-                <p className="text-xs text-muted-foreground">{kind === "ad" ? "Promoted · now" : "now · Public"}</p>
+                <p className="truncate text-foreground">{brand.name || "Your brand"}</p>
+                <p className="surface-caption text-muted-foreground">{kind === "ad" ? "Promoted · now" : "now · Public"}</p>
               </div>
             </div>
-            <p className={cn("whitespace-pre-line px-4 pb-4 text-sm leading-6 text-foreground", !value.text.trim() && "text-muted-foreground")}>
+            <p className={cn("whitespace-pre-line px-4 pb-4 text-foreground", !value.text.trim() && "text-muted-foreground")}>
               {value.text.trim() || (kind === "ad" ? "Your ad text preview" : "Your post preview")}
             </p>
             {value.image && (mediaKindForUrl(value.image) === "video" ? (
@@ -240,12 +240,12 @@ export function SocialPostEditor({
             ))}
             {kind === "ad" && (
               <div className="flex items-center justify-between gap-3 border-t border-border bg-muted/60 px-4 py-3">
-                <p className={cn("min-w-0 truncate text-sm font-semibold", value.headline ? "text-foreground" : "text-muted-foreground")}>{value.headline || "Headline"}</p>
-                <span className="shrink-0 rounded-full border border-border px-3 py-1 text-xs font-medium">{value.cta || "Learn more"}</span>
+                <p className={cn("min-w-0 truncate", value.headline ? "text-foreground" : "text-muted-foreground")}>{value.headline || "Headline"}</p>
+                <span className="shrink-0 rounded-full border border-border px-3 py-1 surface-caption">{value.cta || "Learn more"}</span>
               </div>
             )}
           </div>
-          {over && <p className="mt-2 text-xs text-destructive">{(value.text.length - limit).toLocaleString()} characters too long for {label}.</p>}
+          {over && <p className="mt-2 surface-caption text-destructive">{(value.text.length - limit).toLocaleString()} characters too long for {label}.</p>}
         </aside>
       </div>
 

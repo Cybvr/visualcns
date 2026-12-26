@@ -22,7 +22,7 @@ export function AppEntryLoader({
         <div className="h-0.5 w-full overflow-hidden bg-neutral-200" role={progress === undefined ? undefined : "progressbar"} aria-label={progress === undefined ? undefined : "Dashboard loading steps"} aria-valuemin={progress === undefined ? undefined : 0} aria-valuemax={progress === undefined ? undefined : 100} aria-valuenow={progress === undefined ? undefined : progress} aria-hidden={progress === undefined ? true : undefined}>
           <div className={styles.indicator} data-phase={phase} style={progress === undefined ? undefined : { transform: `scaleX(${Math.max(0, Math.min(100, progress)) / 100})` }} />
         </div>
-        <span className="mt-4 text-xs font-medium">Gaia by VisualCNS</span>
+        <span className="mt-4 surface-caption">Gaia by VisualCNS</span>
         <span className="sr-only">{status}</span>
       </div>
     </main>

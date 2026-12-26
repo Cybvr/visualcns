@@ -105,11 +105,11 @@ export default function GaiaPage() {
       <main>
         {/* Hero */}
         <section id="overview" className="scroll-mt-16 px-4 pb-16 pt-16 text-center md:px-8 md:pb-24 md:pt-24">
-          <p className="mb-4 text-sm font-medium text-muted-foreground">Gaia AI builder</p>
-          <h1 className="mx-auto max-w-3xl text-5xl font-semibold leading-[1.05] tracking-tight md:text-7xl">
+          <p className="mb-4 text-muted-foreground">Gaia AI builder</p>
+          <h1 className="mx-auto max-w-3xl">
             No code. No limits.
           </h1>
-          <p className="mx-auto mt-6 max-w-xl text-lg text-muted-foreground">
+          <p className="mx-auto mt-6 max-w-xl text-muted-foreground">
             Tell Gaia what you need and watch it build a working app or website, ready to share in minutes.
           </p>
           <div className="mt-10">
@@ -120,7 +120,7 @@ export default function GaiaPage() {
         {/* Use cases */}
         <section className="bg-muted/40">
           <div className="mx-auto max-w-6xl px-4 py-16 md:px-8 md:py-24">
-            <h2 className="max-w-2xl text-3xl font-semibold tracking-tight md:text-4xl">One builder, whatever you need</h2>
+            <h2 className="max-w-2xl">One builder, whatever you need</h2>
             <Tabs defaultValue={USE_CASES[0].id} className="mt-10">
               <TabsList className="h-auto flex-wrap">
                 {USE_CASES.map((useCase) => (
@@ -133,9 +133,9 @@ export default function GaiaPage() {
                 <TabsContent key={useCase.id} value={useCase.id} className="mt-6">
                   <div className="grid gap-8 rounded-2xl border border-border bg-background p-6 md:grid-cols-2 md:p-10">
                     <div>
-                      <h3 className="text-2xl font-semibold tracking-tight">{useCase.title}</h3>
+                      <h3>{useCase.title}</h3>
                       <p className="mt-3 text-muted-foreground">{useCase.body}</p>
-                      <ul className="mt-6 space-y-2 text-sm">
+                      <ul className="mt-6 space-y-2">
                         {useCase.points.map((point) => (
                           <li key={point} className="flex gap-2">
                             <Check className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -145,8 +145,8 @@ export default function GaiaPage() {
                       </ul>
                     </div>
                     <div className="flex flex-col justify-between gap-6 rounded-xl bg-muted p-6">
-                      <p className="text-sm text-muted-foreground">Try this prompt</p>
-                      <p className="text-lg font-medium">&ldquo;{useCase.prompt}&rdquo;</p>
+                      <p className="text-muted-foreground">Try this prompt</p>
+                      <p>&ldquo;{useCase.prompt}&rdquo;</p>
                       <Button className="self-start" asChild>
                         <a href={gaiaStartUrl(useCase.prompt)}>
                           Build this <ArrowRight />
@@ -162,15 +162,15 @@ export default function GaiaPage() {
 
         {/* How it works */}
         <section className="mx-auto max-w-6xl px-4 py-16 md:px-8 md:py-24">
-          <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">From idea to live in three steps</h2>
+          <h2>From idea to live in three steps</h2>
           <ol className="mt-10 grid gap-4 md:grid-cols-3">
             {STEPS.map((step, index) => (
               <li key={step.title} className="rounded-2xl border border-border p-6">
-                <span className="flex size-8 items-center justify-center rounded-full bg-foreground text-sm font-medium text-background">
+                <span className="flex size-8 items-center justify-center rounded-full bg-foreground text-background">
                   {index + 1}
                 </span>
-                <h3 className="mt-4 font-semibold">{step.title}</h3>
-                <p className="mt-1 text-sm text-muted-foreground">{step.body}</p>
+                <h3 className="mt-4">{step.title}</h3>
+                <p className="mt-1 text-muted-foreground">{step.body}</p>
               </li>
             ))}
           </ol>
@@ -181,7 +181,7 @@ export default function GaiaPage() {
           <div className="mx-auto max-w-6xl px-4 py-16 md:px-8 md:py-24">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">Start from a template</h2>
+                <h2>Start from a template</h2>
                 <p className="mt-4 max-w-2xl text-muted-foreground">Pick a starting point and make it yours by chatting.</p>
               </div>
               <Button variant="outline" asChild>
@@ -198,8 +198,8 @@ export default function GaiaPage() {
                   className="group rounded-2xl border border-border bg-background p-6 transition-colors hover:border-foreground"
                 >
                   <div className="aspect-[16/10] rounded-xl bg-muted" aria-hidden />
-                  <p className="mt-4 text-sm text-muted-foreground">{template.category}</p>
-                  <h3 className="mt-1 font-semibold">{template.name}</h3>
+                  <p className="mt-4 text-muted-foreground">{template.category}</p>
+                  <h3 className="mt-1">{template.name}</h3>
                 </a>
               ))}
             </div>
@@ -208,7 +208,7 @@ export default function GaiaPage() {
 
         {/* Pricing */}
         <section id="pricing" className="scroll-mt-16 mx-auto max-w-6xl px-4 py-16 md:px-8 md:py-24">
-          <h2 className="text-center text-3xl font-semibold tracking-tight md:text-4xl">Simple pricing</h2>
+          <h2 className="text-center">Simple pricing</h2>
           <p className="mx-auto mt-4 max-w-xl text-center text-muted-foreground">Start free. Upgrade when you&apos;re ready.</p>
           <GaiaPricing />
         </section>
@@ -216,7 +216,7 @@ export default function GaiaPage() {
         {/* FAQ */}
         <section className="bg-muted/40">
           <div className="mx-auto max-w-3xl px-4 py-16 md:px-8 md:py-24">
-            <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">Questions</h2>
+            <h2>Questions</h2>
             <Accordion type="single" collapsible className="mt-8">
               {FAQS.map((faq) => (
                 <AccordionItem key={faq.q} value={faq.q}>
@@ -231,7 +231,7 @@ export default function GaiaPage() {
         {/* Final CTA */}
         <section className="px-4 py-16 md:px-8 md:py-24">
           <div className="mx-auto max-w-6xl rounded-3xl bg-foreground px-6 py-14 text-center text-background md:px-12">
-            <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">Build your first app today</h2>
+            <h2>Build your first app today</h2>
             <p className="mx-auto mt-4 max-w-xl opacity-80">Describe it, watch it come together, and share it in minutes.</p>
             <div className="mt-8 flex justify-center">
               <Button size="lg" variant="secondary" asChild>

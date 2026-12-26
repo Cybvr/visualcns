@@ -97,22 +97,22 @@ export default function PulsePage() {
           />
           <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-36 md:grid-cols-[1.1fr_0.9fr] md:px-8 md:pb-24 md:pt-44">
             <div>
-              <p className="mb-4 text-sm font-medium opacity-70">VisualCNS Pulse</p>
-              <h1 className="max-w-2xl text-5xl font-semibold leading-[1.05] tracking-tight md:text-7xl">
+              <p className="mb-4 opacity-70">VisualCNS Pulse</p>
+              <h1 className="max-w-2xl">
                 Know where your business stands.
               </h1>
-              <p className="mt-6 max-w-md text-lg opacity-85">
+              <p className="mt-6 max-w-md opacity-85">
                 One scan of your website, search, competitors and market. A score, what to fix first, and what you&apos;re
                 missing.
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
                 <Link
                   href={START_HREF}
-                  className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-background px-6 font-medium text-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-background"
+                  className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-background px-6 text-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-background"
                 >
                   Start free trial <ArrowRight className="size-4" aria-hidden />
                 </Link>
-                <Link href="#how" className="font-medium opacity-85 underline-offset-4 hover:opacity-100 hover:underline">
+                <Link href="#how" className="opacity-85 underline-offset-4 hover:opacity-100 hover:underline">
                   See how it works
                 </Link>
               </div>
@@ -125,7 +125,7 @@ export default function PulsePage() {
 
         {/* Problem */}
         <section className="mx-auto max-w-6xl px-4 py-16 md:px-8 md:py-24">
-          <h2 className="max-w-2xl font-semibold tracking-tight">
+          <h2 className="max-w-2xl">
             Most businesses are guessing about their own health
           </h2>
           <p className="mt-4 max-w-2xl text-muted-foreground">
@@ -135,8 +135,8 @@ export default function PulsePage() {
           <div className="mt-10 grid gap-4 md:grid-cols-3">
             {PROBLEMS.map((problem) => (
               <div key={problem.title} className="rounded-2xl border border-border p-6">
-                <h3 className="font-semibold">{problem.title}</h3>
-                <p className="mt-2 text-sm text-muted-foreground">{problem.body}</p>
+                <h3>{problem.title}</h3>
+                <p className="mt-2 text-muted-foreground">{problem.body}</p>
               </div>
             ))}
           </div>
@@ -145,7 +145,7 @@ export default function PulsePage() {
         {/* Features */}
         <section className="bg-muted/40">
           <div className="mx-auto max-w-6xl px-4 py-16 md:px-8 md:py-24">
-            <h2 className="max-w-2xl font-semibold tracking-tight">Everything in one scan</h2>
+            <h2 className="max-w-2xl">Everything in one scan</h2>
             <p className="mt-4 max-w-2xl text-muted-foreground">
               Pulse reads your website and public sources, then turns what it finds into a short list of things to do.
             </p>
@@ -155,9 +155,9 @@ export default function PulsePage() {
                   <div className="mb-6">
                     <feature.illustration />
                   </div>
-                  <span className="text-sm text-muted-foreground">0{index + 1}</span>
-                  <h3 className="mt-2 text-lg font-semibold">{feature.title}</h3>
-                  <p className="mt-2 text-sm text-muted-foreground">{feature.body}</p>
+                  <span className="text-muted-foreground">0{index + 1}</span>
+                  <h3 className="mt-2">{feature.title}</h3>
+                  <p className="mt-2 text-muted-foreground">{feature.body}</p>
                 </div>
               ))}
             </div>
@@ -166,13 +166,13 @@ export default function PulsePage() {
 
         {/* Included */}
         <section className="mx-auto max-w-6xl px-4 py-16 md:px-8 md:py-24">
-          <h2 className="font-semibold tracking-tight">What every report includes</h2>
+          <h2>What every report includes</h2>
           <div className="mt-10 grid gap-8 sm:grid-cols-2 md:grid-cols-4">
             {INCLUDED.map((item) => (
               <div key={item.title} className="border-t border-foreground pt-4">
                 <item.icon className="mb-3 size-5" aria-hidden />
-                <h3 className="font-semibold">{item.title}</h3>
-                <p className="mt-1 text-sm text-muted-foreground">{item.body}</p>
+                <h3>{item.title}</h3>
+                <p className="mt-1 text-muted-foreground">{item.body}</p>
               </div>
             ))}
           </div>
@@ -181,18 +181,18 @@ export default function PulsePage() {
         {/* How it works */}
         <section id="how" className="scroll-mt-24 bg-muted/40">
           <div className="mx-auto max-w-6xl px-4 py-16 md:px-8 md:py-24">
-            <h2 className="font-semibold tracking-tight">Your first report in about two minutes</h2>
+            <h2>Your first report in about two minutes</h2>
             <ol className="mt-10 grid gap-4 md:grid-cols-3">
               {STEPS.map((step, index) => (
                 <li key={step.title} className="relative rounded-2xl border border-border bg-background p-6">
                   <div className="mb-5">
                     <step.illustration />
                   </div>
-                  <span className="flex size-8 items-center justify-center rounded-full bg-foreground text-sm font-medium text-background">
+                  <span className="flex size-8 items-center justify-center rounded-full bg-foreground text-background">
                     {index + 1}
                   </span>
-                  <h3 className="mt-4 font-semibold">{step.title}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">{step.body}</p>
+                  <h3 className="mt-4">{step.title}</h3>
+                  <p className="mt-1 text-muted-foreground">{step.body}</p>
                   {index < STEPS.length - 1 && (
                     <ArrowRight
                       className="absolute -right-3.5 top-1/2 hidden size-5 -translate-y-1/2 text-muted-foreground md:block"
@@ -207,12 +207,12 @@ export default function PulsePage() {
 
         {/* Teams */}
         <section className="mx-auto max-w-6xl px-4 py-16 md:px-8 md:py-24">
-          <h2 className="font-semibold tracking-tight">Built for the people who run the business</h2>
+          <h2>Built for the people who run the business</h2>
           <div className="mt-10 grid gap-4 md:grid-cols-3">
             {TEAMS.map((team) => (
               <div key={team.title} className="rounded-2xl border border-border p-6">
-                <h3 className="font-semibold">{team.title}</h3>
-                <p className="mt-2 text-sm text-muted-foreground">{team.body}</p>
+                <h3>{team.title}</h3>
+                <p className="mt-2 text-muted-foreground">{team.body}</p>
               </div>
             ))}
           </div>
@@ -221,7 +221,7 @@ export default function PulsePage() {
         {/* Final CTA */}
         <section className="px-4 pb-16 md:px-8 md:pb-24">
           <div className="mx-auto max-w-6xl rounded-3xl bg-foreground px-6 py-14 text-center text-background md:px-12">
-            <h2 className="font-semibold tracking-tight">See your score today</h2>
+            <h2>See your score today</h2>
             <p className="mx-auto mt-4 max-w-xl opacity-80">
               Add your website and run your first scan. Pulse is part of every VisualCNS plan, free for the first 30
               days.
@@ -229,13 +229,13 @@ export default function PulsePage() {
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link
                 href={START_HREF}
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-background px-6 font-medium text-foreground transition-opacity hover:opacity-90"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-background px-6 text-foreground transition-opacity hover:opacity-90"
               >
                 Start free trial <ArrowRight className="size-4" aria-hidden />
               </Link>
               <Link
                 href={SALES_HREF}
-                className="inline-flex h-12 items-center justify-center rounded-full border border-background/30 px-6 font-medium transition-colors hover:bg-background/10"
+                className="inline-flex h-12 items-center justify-center rounded-full border border-background/30 px-6 transition-colors hover:bg-background/10"
               >
                 Talk to sales
               </Link>

@@ -26,7 +26,7 @@ function AccordionTrigger({ className, children, ...props }: React.ComponentProp
       <AccordionPrimitive.Trigger
         data-slot="accordion-trigger"
         className={cn(
-          "group flex flex-1 items-center justify-between gap-4 py-4 text-left text-sm font-normal outline-none transition-colors hover:text-foreground focus-visible:text-foreground",
+          "group flex flex-1 items-center justify-between gap-4 py-4 text-left text-sm outline-none transition-colors hover:text-foreground focus-visible:text-foreground",
           className,
         )}
         {...props}

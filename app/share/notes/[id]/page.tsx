@@ -39,7 +39,7 @@ export default function SharedNotePage() {
   }
 
   if (!note) {
-    return <main className="flex min-h-screen items-center justify-center bg-muted/30 px-4"><p className="text-sm text-muted-foreground">This note link is no longer available.</p></main>
+    return <main className="flex min-h-screen items-center justify-center bg-muted/30 px-4"><p className="text-muted-foreground">This note link is no longer available.</p></main>
   }
 
   const title = note.title.trim() || "Untitled note"
@@ -53,14 +53,14 @@ export default function SharedNotePage() {
         </div>
         <article className="overflow-hidden rounded-xl border border-border bg-background shadow-sm">
           <header className="border-b border-border px-6 py-7 sm:px-8">
-            <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
-            {updated && <p className="mt-2 text-sm text-muted-foreground">Updated {updated}</p>}
+            <h1 className="break-words">{title}</h1>
+            {updated && <p className="mt-2 text-muted-foreground">Updated {updated}</p>}
           </header>
           <div className="px-6 py-7 sm:px-8">
             <TaskContent value={noteBodyHtml(note.body)} className={`text-foreground ${TASK_LIST}`} />
           </div>
         </article>
-        <p className="mt-6 text-center text-xs text-muted-foreground print:hidden">Shared by VisualHQ</p>
+        <p className="mt-6 text-center type-caption text-muted-foreground print:hidden">Shared by VisualHQ</p>
       </div>
     </main>
   )

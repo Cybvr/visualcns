@@ -98,8 +98,8 @@ export function HelpChat() {
       <form onSubmit={start} className="m-auto w-full max-w-sm space-y-4 px-4 py-10">
         <div className="text-center">
           <GaiaMark className="mx-auto size-11" />
-          <h2 className="mt-4 text-2xl tracking-[-0.02em]">Ask Gaia anything about VisualCNS</h2>
-          <p className="mt-2 text-sm text-muted-foreground">Tell us who you are to start the chat.</p>
+          <h2 className="mt-4">Ask Gaia anything about VisualCNS</h2>
+          <p className="mt-2 text-muted-foreground">Tell us who you are to start the chat.</p>
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="help-name">Name</Label>
@@ -109,7 +109,7 @@ export function HelpChat() {
           <Label htmlFor="help-email">Email</Label>
           <Input id="help-email" type="email" inputMode="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required disabled={starting} className="h-11" />
         </div>
-        {startError && <p role="alert" className="text-sm text-destructive">{startError}</p>}
+        {startError && <p role="alert" className="text-destructive">{startError}</p>}
         <Button type="submit" size="lg" className="h-11 w-full" disabled={starting}>
           {starting && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
           Start chat

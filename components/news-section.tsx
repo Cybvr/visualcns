@@ -32,11 +32,11 @@ export function NewsGrid({
               ) : null}
             </div>
             {item.categories?.length ? (
-              <p className="mt-4 text-xs uppercase tracking-[0.18em] text-muted-foreground">
+              <p className="mt-4 type-caption text-muted-foreground">
                 {item.categories[0] === "Product" ? productLabel : item.categories[0]}
               </p>
             ) : null}
-            <h3 className="mt-2 line-clamp-2 text-lg tracking-[-0.01em] text-foreground transition-colors group-hover:text-primary">{item.title}</h3>
+            <h3 className="mt-2 line-clamp-2 text-foreground transition-colors group-hover:text-primary">{item.title}</h3>
           </Link>
         </li>
       ))}
@@ -60,10 +60,10 @@ export function EditorialNewsSection({
   return (
     <section aria-labelledby="home-news" className="py-8 md:py-10">
       <div className="mb-10 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 md:mb-14">
-        <h2 id="home-news" className="tracking-[-0.03em] text-foreground">News &amp; Insights</h2>
+        <h2 id="home-news" className="text-foreground">News &amp; Insights</h2>
         <Link
           href="/blog"
-          className="group inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
+          className="group inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-primary"
         >
           View all
           <ArrowUpRight className="size-4 transition-transform duration-500 ease-out group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transition-none" />
@@ -85,9 +85,9 @@ export function NewsSection({ posts, title = "News & Insights", viewAllHref = "/
   return (
     <section aria-labelledby="news-heading" className="mx-auto max-w-6xl px-4 pb-16 pt-6 md:px-8 md:pb-24 md:pt-8">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-        <h2 id="news-heading" className="font-semibold tracking-tight">{title}</h2>
+        <h2 id="news-heading">{title}</h2>
         {viewAllHref && (
-          <Link href={viewAllHref} className="text-sm font-medium text-foreground underline-offset-4 hover:underline">
+          <Link href={viewAllHref} className="text-foreground underline-offset-4 hover:underline">
             View all
           </Link>
         )}

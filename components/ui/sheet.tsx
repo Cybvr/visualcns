@@ -88,7 +88,7 @@ function SheetTitle({ className, ...props }: React.ComponentProps<typeof SheetPr
   return (
     <SheetPrimitive.Title
       data-slot="sheet-title"
-      className={cn('text-foreground font-sans font-semibold', className)}
+      className={cn('text-foreground font-sans', className)}
       {...props}
     />
   )

@@ -204,8 +204,8 @@ export function StoriesViewer() {
             />
           </div>
           <div className="flex-1">
-            <h3 className="text-white text-lg font-semibold mb-1">{currentStory.handle}</h3>
-            <p className="text-white/70 text-sm">{formatFollowers(currentStory.followers)} followers</p>
+            <h3 className="text-white mb-1">{currentStory.handle}</h3>
+            <p className="text-white/70">{formatFollowers(currentStory.followers)} followers</p>
           </div>
         </div>
       </div>
