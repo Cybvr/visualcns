@@ -159,7 +159,7 @@ export const blogPosts: BlogPost[] = [
   },
   {
     slug: "connect-your-marketing-tools",
-    title: "I Closed 10 Tabs and Ran My Marketing From One Dashboard",
+    title: "Close 10 Tabs and Run Your Marketing From One Dashboard",
     excerpt: "Your website numbers, social pages, ads and email all live in different places. Here's what you can connect to VisualCNS, and how.",
     categories: ["Product"],
     source: "VisualCNS",
@@ -364,7 +364,7 @@ export const blogPosts: BlogPost[] = [
   },
   {
     slug: "stop-switching-apps-ask-gaia",
-    title: "I Stopped Switching Apps. Here’s What Happened",
+    title: "Stop Switching Apps. Here’s What Changes",
     excerpt: "Most small business owners don't need more apps. They need more hands. Gaia is the helper inside VisualCNS that does the work for you.",
     categories: ["Product"],
     source: "VisualCNS",
@@ -398,7 +398,7 @@ export const blogPosts: BlogPost[] = [
   },
   {
     slug: "hand-your-routine-work-to-autopilot",
-    title: "This Does My Boring Work While I Sleep",
+    title: "Let Your Boring Work Get Done While You Sleep",
     excerpt: "The work that eats your week is the work you repeat every week. Autopilot hands it to Gaia and runs it on a schedule.",
     categories: ["Product"],
     source: "VisualCNS",
@@ -534,7 +534,7 @@ export const blogPosts: BlogPost[] = [
   },
   {
     slug: "see-your-competitors-ads",
-    title: "I Looked at My Competitors’ Ads (Legally)",
+    title: "See Your Competitors’ Ads (Legally)",
     excerpt: "VisualCNS now shows the Facebook and Instagram ads your competitors are running, then writes yours to say something different.",
     categories: ["Product"],
     source: "VisualCNS",
