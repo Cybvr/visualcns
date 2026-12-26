@@ -1,3 +1,4 @@
+import { companyMailbox, mailCollection } from "@/lib/mailbox"
 import { GET as articlesRead, POST as articlesRoute } from "@/app/api/marketing/articles/route"
 import { GET as marketingRead, POST as marketingRoute } from "@/app/api/marketing/route"
 import { GET as projectsRead, POST as projectsRoute } from "@/app/api/marketing/projects/route"
@@ -1107,6 +1108,8 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
   // The superadmin works on whichever company is open, not on VisualCNS itself.
   const ownCompanyId = scope ? scope.companyId : pageCompanyId && (isAdmin || worksAt(userData, pageCompanyId)) ? pageCompanyId : typeof userData?.companyId === "string" ? userData.companyId : ""
 
+  // Reads from a company page stay pinned even for a platform administrator.
+  const platformRead = isAdmin && !pageCompanyId
   if (name === "query_workspace") {
     const readArgs = JSON.parse(rawArgs) as Record<string, unknown>
     const collectionName = requireText(readArgs, "collection")
@@ -1117,11 +1120,11 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
 
     // Tasks live with the chats, one record each; you see your own and the ones shared with the team.
     if (collectionName === "tasks") {
-      const taskCompany = (isAdmin ? optionalText(readArgs, "companyId") : "") || ownCompanyId
+      const taskCompany = (platformRead ? optionalText(readArgs, "companyId") : "") || ownCompanyId
       if (!taskCompany) throw new Error("Open a company first, so I know whose tasks to read.")
       const found = await db.collection(TASKS).where("companyId", "==", taskCompany).get()
       const search = optionalText(readArgs, "search").toLowerCase()
-      const viewer = { uid, data: userData, superadmin: userData.role === "superadmin" }
+      const viewer = { uid, data: userData, superadmin: platformRead }
       const records = found.docs
         .filter((task) => canOpenTask(task, viewer))
         .filter((task) => !search || String(task.get("title") || "").toLowerCase().includes(search))
@@ -1134,13 +1137,12 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
       return { type: "records", collection: "tasks", count: records.length, scope: "this company's tasks you can open", records }
     }
 
-    // The superadmin reads every collection. Everyone else is pinned to their own
-    // company, so a client can ask about their own work and nothing else.
+
     let query: FirebaseFirestore.Query = db.collection(collectionName)
-    if (PLATFORM_COLLECTIONS.includes(collectionName) && !isAdmin && !scope?.ownerCompany) {
+    if (PLATFORM_COLLECTIONS.includes(collectionName) && !platformRead && !scope?.ownerCompany) {
       throw new Error(`Only the platform reads ${collectionName}.`)
     }
-    if (!isAdmin && !PLATFORM_COLLECTIONS.includes(collectionName)) {
+    if (!platformRead && !PLATFORM_COLLECTIONS.includes(collectionName)) {
       const companyId = ownCompanyId
       if (!companyId) throw new Error("Your account is not linked to a client company.")
       query =
@@ -1149,7 +1151,7 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
           : query.where("companyId", "==", companyId)
     }
 
-    const onlyCompany = isAdmin ? optionalText(readArgs, "companyId") : ""
+    const onlyCompany = platformRead ? optionalText(readArgs, "companyId") : ""
     if (onlyCompany) {
       query =
         collectionName === "organizations"
@@ -1166,24 +1168,24 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
       .filter((item) => !onlyProject || (collectionName === "projects" ? item.id === onlyProject : item.data().projectId === onlyProject))
       .filter((item) => !search || searchableText(item.data()).includes(search))
       .slice(0, limit)
-    const records = docs.map((item) => ({ id: item.id, ...safeRecord(collectionName, item.data(), isAdmin) }))
+    const records = docs.map((item) => ({ id: item.id, ...safeRecord(collectionName, item.data(), platformRead) }))
     return {
       type: "records",
       collection: collectionName,
       count: records.length,
-      scope: isAdmin ? "the whole platform" : "your company",
+      scope: platformRead ? "the whole platform" : "your company",
       records,
     }
   }
 
   if (name === "workspace_summary") {
     const companyId = ownCompanyId
-    if (!isAdmin && !companyId) throw new Error("Your account is not linked to a client company.")
+    if (!platformRead && !companyId) throw new Error("Your account is not linked to a client company.")
 
-    // Same scoping as query_workspace: every record for the superadmin, the caller's own company otherwise.
+
     function scoped(collectionName: string) {
       let query: FirebaseFirestore.Query = db.collection(collectionName)
-      if (!isAdmin) query = query.where("companyId", "==", companyId)
+      if (!platformRead) query = query.where("companyId", "==", companyId)
       return query.limit(500).get()
     }
 
@@ -1192,7 +1194,7 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
       scoped("contracts"),
       scoped("projects"),
       // Outbound email history is platform-side, so clients don't get it.
-      isAdmin ? scoped("emailMessages") : Promise.resolve(null),
+      platformRead ? scoped("platformMail/shared/emailMessages") : Promise.resolve(null),
     ])
 
     const newest = (rows: FirebaseFirestore.DocumentData[], field: string) =>
@@ -1202,7 +1204,7 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     function billing(collectionName: string, snapshot: FirebaseFirestore.QuerySnapshot, numberField: string, dateField: string) {
       const rows = snapshot.docs
         .map((item) => ({ id: item.id, ...item.data() }) as FirebaseFirestore.DocumentData)
-        .filter((row) => isAdmin || row.status !== "draft")
+        .filter((row) => platformRead || row.status !== "draft")
       const byStatus: Record<string, { count: number; totals: Record<string, number> }> = {}
       for (const row of rows) {
         const status = String(row.status || "unknown")
@@ -1243,7 +1245,7 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
 
     return {
       type: "summary",
-      scope: isAdmin ? "the whole platform" : "your company",
+      scope: platformRead ? "the whole platform" : "your company",
       today: todayIso,
       note: "Money amounts are in minor units (divide by 100).",
       invoices: invoiceSummary,
@@ -1405,7 +1407,7 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     const body = clip(requireText(args, "body"), 8000)
     const from = { companyId: scope.companyId, automationId: scope.projectId, automationRunId: scope.runId }
     if (kind === "email") {
-      const ref = db.collection("emailDrafts").doc()
+      const ref = db.collection(mailCollection(companyMailbox(scope.companyId), "emailDrafts")).doc()
       await ref.set({ ...from, createdBy: uid, to: optionalText(args, "to"), subject: optionalText(args, "subject"), body, messageKind: "transactional", updatedAt: new Date().toISOString() })
       return { type: "email_draft", id: ref.id, note: "Saved to Email > Drafts. Not sent." }
     }
@@ -1738,12 +1740,14 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
   if (name === "draft_email") {
     const subject = requireText(args, "subject")
     const bodyText = clip(requireText(args, "body"), 6000)
-    const companyId = optionalText(args, "companyId")
+    const companyId = platformRead ? optionalText(args, "companyId") : ownCompanyId
+    let composePath = "/admin/email/inbox"
     let to = optionalText(args, "to")
     let companyName = optionalText(args, "client")
     if (companyId) {
       const orgSnap = await db.collection("organizations").doc(companyId).get()
       const org = orgSnap.data()
+      if (!platformRead) composePath = `/dashboard/${encodeURIComponent(String(org?.slug || companyId))}/inbox/sent`
       if (org) {
         companyName ||= String(org.name || "")
         to ||= String(org.email || "")
@@ -1756,7 +1760,7 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
       recipientName: optionalText(args, "recipientName") || undefined,
       subject,
       body: bodyText,
-    })
+    }, composePath)
     return { type: "email_draft", subject, to: to || "(add a recipient)", url, note: "Not sent. The user reviews and sends it from the composer." }
   }
 

@@ -247,42 +247,23 @@ service cloud.firestore {
         || (owns(resource.data) && resource.data.get('uploadedBy', '') == request.auth.uid);
     }
 
-    match /emailMessages/{id} {
-      // Companies see emails belonging to their own company; the superadmin sees all.
-      allow read: if isSuperAdmin() || owns(resource.data);
-      allow create: if isSuperAdmin() || (owns(request.resource.data)
-        && request.resource.data.createdBy == request.auth.uid
-        && request.resource.data.keys().hasOnly([
-          'id', 'companyId', 'createdBy', 'providerId', 'to', 'subject',
-          'createdAt', 'from', 'replyTo', 'bodyHtml', 'bodyText', 'recipients',
-          'projectId', 'projectName', 'documentType', 'documentId', 'documentTitle',
-          'companyName', 'messageKind', 'status', 'scheduledAt', 'trashedAt', 'cc'
-        ])
-        && request.resource.data.id == id
-        && request.resource.data.providerId is string
-        && request.resource.data.to is string
-        && request.resource.data.subject is string
-        && request.resource.data.createdAt is string);
-      allow update: if isSuperAdmin()
-        || (owns(resource.data)
-          && request.resource.data.companyId == resource.data.companyId
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['trashedAt']));
-      allow delete: if isSuperAdmin() || owns(resource.data);
+    // Legacy top-level mail is quarantined. Only the server migration can read it.
+    match /platformMail/shared/{kind}/{id} {
+      allow read, write: if isSuperAdmin() && kind in ['emailMessages', 'emailLists', 'emailDrafts', 'emailTemplates', 'hiddenReceivedEmails'];
     }
-
-    match /emailLists/{id} {
-      allow read, delete: if isSuperAdmin() || owns(resource.data);
-      allow create: if isSuperAdmin() || (owns(request.resource.data) && request.resource.data.get('companyId', '') != '');
-      allow update: if (isSuperAdmin() || owns(resource.data)) && request.resource.data.companyId == resource.data.companyId;
-    }
-
-    // A compose-in-progress belongs to the person who started it, scoped by
-    // companyId like the sent messages. The superadmin can reach them all.
-    match /emailDrafts/{id} {
-      allow read: if isSuperAdmin() || owns(resource.data);
-      allow create: if isSuperAdmin() || (owns(request.resource.data) && request.resource.data.createdBy == request.auth.uid);
-      allow update: if isSuperAdmin() || (owns(resource.data) && request.resource.data.companyId == resource.data.companyId);
-      allow delete: if isSuperAdmin() || owns(resource.data);
+    match /companyMail/{owner}/{kind}/{id} {
+      function canAccessMail() {
+        return owner != '@platform' && (isSuperAdmin() || memberOfCompany(owner));
+      }
+      function editableMail() {
+        return kind in ['emailDrafts', 'emailLists', 'emailTemplates'];
+      }
+      allow read, delete: if canAccessMail() && (editableMail() || kind == 'emailMessages');
+      allow create: if canAccessMail() && editableMail()
+        && request.resource.data.companyId == owner && request.resource.data.createdBy == request.auth.uid;
+      allow update: if canAccessMail() && request.resource.data.companyId == owner
+        && (editableMail() || (kind == 'emailMessages'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['trashedAt'])));
     }
 
     // Notes without a companyId are the superadmin's. Company notes are
@@ -316,23 +297,6 @@ service cloud.firestore {
         && request.resource.data.fromStatus is string
         && request.resource.data.toStatus is string;
       allow update, delete: if false;
-    }
-
-    match /hiddenReceivedEmails/{id} {
-      allow read: if isSuperAdmin() || owns(resource.data);
-      allow create: if isSuperAdmin()
-        || (owns(request.resource.data) && request.resource.data.createdBy == request.auth.uid);
-      allow update: if (isSuperAdmin() || owns(resource.data))
-        && request.resource.data.companyId == resource.data.companyId
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['trashedAt', 'message', 'hiddenAt']);
-      allow delete: if isSuperAdmin() || owns(resource.data);
-    }
-
-    // Scoped by companyId so each company can manage its own templates and the superadmin can manage all.
-    match /emailTemplates/{id} {
-      allow read, delete: if isSuperAdmin() || owns(resource.data);
-      allow create: if isSuperAdmin() || (owns(request.resource.data) && request.resource.data.get('companyId', '') != '');
-      allow update: if (isSuperAdmin() || owns(resource.data)) && request.resource.data.companyId == resource.data.companyId;
     }
 
     // Marketing unsubscribe records are written and read only by server routes

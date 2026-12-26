@@ -308,7 +308,7 @@ export function EmailComposer({
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <button type="button" aria-label="Sender and message type" className="flex min-h-9 min-w-0 items-center gap-1.5 rounded-md text-left text-foreground! outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                      <span className="min-w-0 truncate">{senderAddress ? senderName(cleanSenderDisplay(senderAddress)) : showOpsDetail ? "Not configured" : "Not available yet"}</span>
+                      <span className="min-w-0 truncate">{senderAddress ? senderName(cleanSenderDisplay(senderAddress)) : showOpsDetail ? "Not configured" : "Connect Gmail in Plugins"}</span>
                       {messageKind === "marketing" && <span className="shrink-0 text-muted-foreground">· Marketing</span>}
                       <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                     </button>
@@ -529,9 +529,9 @@ export function EmailComposer({
                   <DropdownMenuTrigger asChild><button type="button" aria-label="More email actions" title="More email actions" className={TOOL_BUTTON}><MoreVertical className="size-5" aria-hidden="true" /></button></DropdownMenuTrigger>
                   <DropdownMenuContent align="start" side="top" className={cn(MENU, "w-52")}>
                     <DropdownMenuItem className={MENU_ITEM} onSelect={() => setComposerPreviewOpen(true)}><Eye className="size-5" aria-hidden="true" />Preview</DropdownMenuItem>
-                    {scheduleEnabled
+                    {showOpsDetail && (scheduleEnabled
                       ? <DropdownMenuItem className={MENU_ITEM} onSelect={() => { setScheduleEnabled(false); setScheduleAt("") }}><Clock className="size-5" aria-hidden="true" />Send now instead</DropdownMenuItem>
-                      : <DropdownMenuItem className={MENU_ITEM} onSelect={() => setScheduleEnabled(true)}><Clock className="size-5" aria-hidden="true" />Schedule</DropdownMenuItem>}
+                      : <DropdownMenuItem className={MENU_ITEM} onSelect={() => setScheduleEnabled(true)}><Clock className="size-5" aria-hidden="true" />Schedule</DropdownMenuItem>)}
                     <DropdownMenuItem variant="destructive" className={MENU_ITEM} onSelect={() => { if (editingDraftId) void removeDraft(editingDraftId); clearComposer(); closeCompose() }}><Trash2 className="size-5" aria-hidden="true" />Delete draft</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>

@@ -5,7 +5,6 @@ import { adminServices } from "@/lib/firebase-admin"
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const WORK_TYPES = ["Design", "Strategy", "Marketing", "Animation"]
-const OWNER_EMAIL = process.env.BOOKING_OWNER_EMAIL || "jide.pinheiro@gmail.com"
 const SITE_ORIGIN = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "https://www.visualcns.com"
 const WELCOME_TEMPLATE_ID = "welcome-client-portal"
 
@@ -132,20 +131,9 @@ export async function POST(request: Request) {
   if (apiKey && from) {
     try {
       let welcome = FALLBACK_WELCOME
-      const owners = await db
-        .collection("users")
-        .where("email", "==", OWNER_EMAIL)
-        .limit(20)
-        .get()
-      const owner = owners.docs.find((item) => Boolean(item.data().role))
-      const companyId = owner ? String(owner.data().companyId || owner.id) : ""
-      if (companyId) {
-        const templateSnap = await db.collection("emailTemplates").doc(`${companyId}__${WELCOME_TEMPLATE_ID}`).get()
-        const data = templateSnap.data()
-        if (templateSnap.exists && data?.subject && data.body) {
-          welcome = { subject: String(data.subject), body: String(data.body) }
-        }
-      }
+      const templateSnap = await db.collection("platformMail/shared/emailTemplates").doc(`@platform__${WELCOME_TEMPLATE_ID}`).get()
+      const data = templateSnap.data()
+      if (data?.subject && data.body) welcome = { subject: String(data.subject), body: String(data.body) }
       const subject = welcome.subject.replaceAll("[Customer Name]", name)
       const body = welcome.body.replaceAll("[Customer Name]", name)
       await fetch("https://api.resend.com/emails", {

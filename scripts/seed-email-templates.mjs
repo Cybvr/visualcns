@@ -114,13 +114,14 @@ async function resolveOwner() {
 
 async function seed() {
   console.log('Seeding email templates...');
-  const { companyId, createdBy } = await resolveOwner();
+  const { createdBy } = await resolveOwner();
+  const companyId = "@platform";
   const updatedAt = new Date().toISOString();
 
   for (const template of templates) {
     try {
       const record = { ...template, companyId, createdBy, updatedAt };
-      await setDoc(doc(db, 'emailTemplates', `${companyId}__${template.id}`), record, { merge: true });
+      await setDoc(doc(db, 'platformMail/shared/emailTemplates', `${companyId}__${template.id}`), record, { merge: true });
       console.log(`Seeded ${template.id}`);
     } catch (e) {
       console.error(`Failed to seed ${template.id}:`, e);

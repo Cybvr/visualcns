@@ -24,13 +24,13 @@ const CONTEXT_KEYS = [
   "documentType", "documentId", "documentTitle", "subject", "body", "messageKind", "ctaText", "ctaUrl", "cc", "intent",
 ] as const
 
-export function buildEmailComposeHref(context: EmailComposeContext) {
+export function buildEmailComposeHref(context: EmailComposeContext, path = "/admin/email/inbox") {
   const params = new URLSearchParams({ compose: "1" })
   for (const key of CONTEXT_KEYS) {
     const value = context[key]
     if (typeof value === "string" && value) params.set(key, value)
   }
-  return `/admin/email/inbox?${params.toString()}`
+  return `${path}?${params.toString()}`
 }
 
 export function readEmailComposeContext(params: URLSearchParams): EmailComposeContext | null {

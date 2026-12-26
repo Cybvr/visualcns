@@ -52,6 +52,7 @@ export async function POST(request: Request) {
   const caller = await resolveEmailCaller(request, payload.companyId || "")
   if ("error" in caller) return caller.error
   const { companyId } = caller
+  if (companyId) return NextResponse.json({ error: "Company Gmail is send-only." }, { status: 403 })
 
   const name = typeof payload.name === "string" ? payload.name.trim() : ""
   if (!name || name.length > 100) {
@@ -87,6 +88,7 @@ export async function PATCH(request: Request) {
   const caller = await resolveEmailCaller(request, payload.companyId || "")
   if ("error" in caller) return caller.error
   const { companyId } = caller
+  if (companyId) return NextResponse.json({ error: "Company Gmail is send-only." }, { status: 403 })
 
   const id = typeof payload.id === "string" ? payload.id.trim() : ""
   if (!id) return NextResponse.json({ error: "Label ID is required." }, { status: 400 })
@@ -122,6 +124,7 @@ export async function DELETE(request: Request) {
   const caller = await resolveEmailCaller(request, companyIdParam)
   if ("error" in caller) return caller.error
   const { companyId } = caller
+  if (companyId) return NextResponse.json({ error: "Company Gmail is send-only." }, { status: 403 })
 
   const id = (params.get("id") || body.id || "").trim()
   if (!id) return NextResponse.json({ error: "Label ID is required." }, { status: 400 })

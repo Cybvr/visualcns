@@ -109,6 +109,7 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams
   const caller = await resolveEmailCaller(request, params.get("companyId") || "")
   if ("error" in caller) return caller.error
+  if (caller.companyId) return NextResponse.json({ data: [], source: "other", hasMore: false })
   const { db, companyId } = caller
   const inboxEvents = db.collection(PLATFORM_INBOX_EVENTS.collection).doc(PLATFORM_INBOX_EVENTS.id).collection(PLATFORM_INBOX_EVENTS.subcollection)
   const gmailConnected = await hasStoredGmailConnection(companyId || undefined)
@@ -154,29 +155,6 @@ export async function GET(request: Request) {
   }
 
   if (!emailId) {
-    if (companyId) {
-      if (!gmailConnected) return NextResponse.json({ data: [], source: "other", hasMore: false, canConnectGmail: true })
-      // Company Google connections are send-only (no inbox reading), so there's no Gmail inbox to list.
-      if (companyId) return NextResponse.json({ data: [], source: "other", hasMore: false })
-      try {
-        const gmail = await listGmailInbox(companyId, labelId || undefined)
-        return NextResponse.json({ data: gmail.data, source: "gmail", hasMore: gmail.hasMore, partial: gmail.partial, warning: gmail.warning })
-      } catch (error) {
-        const reconnectRequired = gmailReconnectRequired(error)
-        return NextResponse.json({
-          data: [],
-          source: "gmail",
-          hasMore: false,
-          partial: true,
-          reconnectRequired,
-          warning: reconnectRequired
-            ? "Your Google mailbox connection no longer works. Reconnect Google to load your emails."
-            : error instanceof Error
-              ? `Google inbox could not be loaded: ${error.message}`
-              : "Google inbox could not be loaded. Try again in a moment.",
-        })
-      }
-    }
     if (labelId) {
       if (!gmailConnected) return NextResponse.json({ data: [], source: "other", hasMore: false })
       try {
@@ -279,6 +257,7 @@ export async function PATCH(request: Request) {
   }
   const caller = await resolveEmailCaller(request, payload.companyId || "")
   if ("error" in caller) return caller.error
+  if (caller.companyId) return NextResponse.json({ error: "Company Gmail is send-only." }, { status: 403 })
   const { companyId } = caller
 
   if (payload.action === "labels") {

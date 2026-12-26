@@ -94,14 +94,15 @@ async function resolveOwner() {
   return { companyId: data.companyId || owner.id, createdBy: owner.id };
 }
 
-const { companyId, createdBy } = await resolveOwner();
+const { createdBy } = await resolveOwner();
+  const companyId = "@platform";
 const updatedAt = new Date().toISOString();
 for (const template of templates) {
-  await db.collection('emailTemplates').doc(`${companyId}__${template.id}`).set({ ...template, companyId, createdBy, updatedAt }, { merge: true });
+  await db.collection('platformMail/shared/emailTemplates').doc(`${companyId}__${template.id}`).set({ ...template, companyId, createdBy, updatedAt }, { merge: true });
   console.log(`Saved ${template.id}`);
 }
 for (const id of RETIRED) {
-  await db.collection('emailTemplates').doc(`${companyId}__${id}`).delete();
+  await db.collection('platformMail/shared/emailTemplates').doc(`${companyId}__${id}`).delete();
   console.log(`Removed ${id}`);
 }
 console.log('Done.');

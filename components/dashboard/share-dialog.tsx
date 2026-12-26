@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 import { ArrowLeft, ChevronDown, Globe2, Link2, LockKeyhole, Send, X } from "lucide-react"
 import { toast } from "sonner"
 
+import { useOptionalCompanyPage } from "@/components/company/company-page-context"
+import { PLATFORM_MAIL } from "@/lib/mailbox"
 import { useOptionalAuth } from "@/components/auth-provider"
 import { getBusinessProfile } from "@/lib/business-profile"
 import { Button } from "@/components/ui/button"
@@ -70,6 +72,9 @@ export function ShareDialog({
   extraActions,
 }: ShareDialogProps) {
   const auth = useOptionalAuth()
+  const page = useOptionalCompanyPage()
+  const platformMail = Boolean(!page && auth?.isAdmin && !auth.isImpersonating)
+  const mailbox = platformMail ? PLATFORM_MAIL : page?.company.id || auth?.appUser?.companyId || ""
   const [internalOpen, setInternalOpen] = useState(false)
   const [recipientInput, setRecipientInput] = useState("")
   const [contacts, setContacts] = useState<AppUser[]>([])
@@ -101,14 +106,14 @@ export function ShareDialog({
   useEffect(() => {
     if (!isOpen || emailMode !== "internal") return
     let active = true
-    const canListEveryone = Boolean(auth?.isAdmin && !auth.isImpersonating)
-    const companyId = typeof auth?.appUser?.companyId === "string" ? auth.appUser.companyId : ""
+    const canListEveryone = platformMail
+    const companyId = mailbox
     const load = canListEveryone ? getUsers() : companyId ? getUsersByCompanyId(companyId) : Promise.resolve([] as AppUser[])
     load
       .then((people) => { if (active) setContacts(people.filter((person) => person.email?.trim())) })
       .catch(() => { if (active) setContacts([]) })
     return () => { active = false }
-  }, [auth?.appUser?.companyId, auth?.isAdmin, auth?.isImpersonating, isOpen, emailMode])
+  }, [mailbox, platformMail, isOpen, emailMode])
   const url = path ? siteUrl(path) : ""
   const itemTitle = title.replace(/^Share\s+/i, "")
   const canCopy = Boolean(path && (access?.enabled ?? true))
@@ -172,7 +177,7 @@ export function ShareDialog({
     try {
       const draft: EmailDraftRecord = {
         id: crypto.randomUUID(),
-        companyId: auth.appUser?.companyId || auth.user.uid,
+        companyId: mailbox,
         createdBy: auth.user.uid,
         to: recipients[0],
         cc: recipients.slice(1).join(",") || undefined,
@@ -212,12 +217,13 @@ export function ShareDialog({
     try {
       const [idToken, brand] = await Promise.all([
         auth.user.getIdToken(),
-        getBusinessProfile().catch(() => null),
+        platformMail ? getBusinessProfile().catch(() => null) : null,
       ])
-      const response = await fetch("/api/email/send", {
+      const response = await fetch(platformMail ? "/api/email/send" : "/api/company-email/send", {
         method: "POST",
         headers: { Authorization: `Bearer ${idToken}`, "Content-Type": "application/json" },
         body: JSON.stringify({
+          companyId: platformMail ? undefined : mailbox,
           to: [recipients[0]],
           cc: recipients.slice(1),
           type: "transactional",
@@ -227,7 +233,7 @@ export function ShareDialog({
           branded: true,
           brand: brand || undefined,
           history: {
-            companyId: auth.appUser?.companyId || auth.user.uid,
+            companyId: mailbox,
             to: recipients[0],
             createdAt: new Date().toISOString(),
             recipients: [{ email: recipients[0] }],

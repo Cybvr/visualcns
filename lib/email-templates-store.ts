@@ -1,4 +1,5 @@
-import { deleteDoc, deleteField, doc, getDocs, collection, query, setDoc, where } from "firebase/firestore"
+import { mailCollection } from "./mailbox"
+import { deleteDoc, deleteField, doc, getDocs, collection, setDoc } from "firebase/firestore"
 
 import { db } from "./firebase"
 import type { EmailTemplateSeed } from "./email-templates"
@@ -13,12 +14,9 @@ export type EmailTemplateRecord = EmailTemplateSeed & {
   updatedAt: string
 }
 
-export async function getEmailTemplates(companyId: string, allCompanyTemplates = false): Promise<EmailTemplateRecord[]> {
-  if (!companyId && !allCompanyTemplates) return []
-  const templatesQuery = allCompanyTemplates
-    ? query(collection(db, COLLECTION_NAME))
-    : query(collection(db, COLLECTION_NAME), where("companyId", "==", companyId))
-  const snapshot = await getDocs(templatesQuery)
+export async function getEmailTemplates(companyId: string): Promise<EmailTemplateRecord[]> {
+  if (!companyId) return []
+  const snapshot = await getDocs(collection(db, mailCollection(companyId, COLLECTION_NAME)))
   return snapshot.docs
     .map((item) => {
       const data = item.data() as EmailTemplateRecord
@@ -33,9 +31,9 @@ export async function saveEmailTemplate(template: EmailTemplateRecord): Promise<
   // image that was taken out of an existing template).
   const { templateId, ...fields } = template
   const record = Object.fromEntries(Object.entries({ ...fields, id: templateId || template.id }).map(([key, value]) => [key, value === undefined ? deleteField() : value]))
-  await setDoc(doc(db, COLLECTION_NAME, template.id), { ...record }, { merge: true })
+  await setDoc(doc(db, mailCollection(template.companyId, COLLECTION_NAME), template.id), { ...record }, { merge: true })
 }
 
-export async function deleteEmailTemplate(id: string): Promise<void> {
-  await deleteDoc(doc(db, COLLECTION_NAME, id))
+export async function deleteEmailTemplate(workspaceId: string, id: string): Promise<void> {
+  await deleteDoc(doc(db, mailCollection(workspaceId, COLLECTION_NAME), id))
 }

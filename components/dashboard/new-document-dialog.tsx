@@ -31,7 +31,8 @@ export function NewDocumentDialog({
   initialCompanyId?: string
 }) {
   const router = useRouter()
-  const { isAdmin } = useAuth()
+  const auth = useAuth()
+  const isAdmin = auth.isAdmin && !auth.isImpersonating && !initialCompanyId
   const [title, setTitle] = useState("")
   const [companyId, setCompanyId] = useState(initialCompanyId ?? "")
   const [projectId, setProjectId] = useState("")

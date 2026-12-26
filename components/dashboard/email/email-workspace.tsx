@@ -1,5 +1,6 @@
 "use client"
 
+import { PLATFORM_MAIL, companyMailbox } from "@/lib/mailbox"
 import { useEffect, useMemo, useRef, useState, type ComponentProps, type FormEvent } from "react"
 import { createPortal } from "react-dom"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -58,9 +59,9 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { FilterBar, useFilterBar, type SortOption } from "@/components/dashboard/filter-bar"
 import { MobileSearchBar } from "@/components/dashboard/phone-search"
-import { deleteEmailList, getEmailLists, saveEmailList, type EmailContactList } from "@/lib/email-lists"
+import { deleteEmailList, getEmailLists, saveEmailList } from "@/lib/email-lists"
 import { deleteEmailDraft, getEmailDrafts, saveEmailDraft, setEmailDraftTrashed, type EmailDraftRecord } from "@/lib/email-drafts"
-import { deleteEmailMessage, getAllEmailMessages, getEmailMessages, saveEmailMessage, setEmailMessageTrashed, updateEmailMessageStatus, type EmailMessageRecord } from "@/lib/email-messages"
+import { deleteEmailMessage, getEmailMessages, saveEmailMessage, setEmailMessageTrashed, updateEmailMessageStatus, type EmailMessageRecord } from "@/lib/email-messages"
 import { getHiddenReceivedEmails, hideReceivedEmail, permanentlyHideReceivedEmail, restoreReceivedEmail, trashReceivedEmail, type HiddenReceivedEmail } from "@/lib/email-received-hidden"
 import { EMAIL_INBOX_REFRESH_EVENT, publishUnreadEmailCount } from "@/components/dashboard/email/use-unread-email-count"
 import { openEmailLinksInNewTab } from "@/components/dashboard/email/email-content-frame"
@@ -181,14 +182,6 @@ function makeId() {
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`
 }
 
-function readStoredList<T>(key: string): T[] {
-  try {
-    const value = JSON.parse(localStorage.getItem(key) || "[]")
-    return Array.isArray(value) ? (value as T[]) : []
-  } catch {
-    return []
-  }
-}
 
 function formatMessageDate(value: string) {
   try {
@@ -250,15 +243,12 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
   const searchParams = useSearchParams()
   const router = useRouter()
   const isMobile = useIsMobile()
-  const scopedToCompany = Boolean(companyScope)
+  const scopedToCompany = Boolean(companyScope) || !isAdmin || isImpersonating
   // An admin "viewing as" a client sees only what that client sees; a company workspace stays scoped to that company.
   const showOpsDetail = !scopedToCompany && isAdmin && !isImpersonating
-  const workspaceId = companyScope?.id || appUser?.companyId || user?.uid || "workspace"
+  const workspaceId = showOpsDetail ? PLATFORM_MAIL : companyScope?.id ? companyMailbox(companyScope.id) : appUser?.companyId || ""
   const basePath = companyScope?.basePath ?? "/admin/email"
   const usePathRouting = (companyScope?.routing ?? "path") === "path"
-  const templateStorageKey = `visualcns-email-templates:${workspaceId}`
-  const messageStorageKey = `visualcns-email-messages:${workspaceId}`
-  const listStorageKey = `visualcns-email-lists:${workspaceId}`
   const receivedReadStorageKey = `visualcns-email-received-read:${workspaceId}`
 
   const [tab, setTab] = useState<EmailTab>(initialTab)
@@ -792,11 +782,10 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
     setTrashedMessages([])
     setLists([])
 
-    void getEmailTemplates(workspaceId, showOpsDetail)
+    void getEmailTemplates(workspaceId)
       .then((storedTemplates) => {
         if (!active) return
         setTemplates(storedTemplates)
-        localStorage.removeItem(templateStorageKey)
       })
       .catch(() => {
         if (!active) return
@@ -807,48 +796,28 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
     return () => {
       active = false
     }
-  }, [showOpsDetail, templateStorageKey, user?.uid, workspaceId])
+  }, [showOpsDetail, user?.uid, workspaceId])
 
   useEffect(() => {
     if (!user?.uid || !workspaceId) return
     let active = true
-    const legacyMessages = readStoredList<SentMessage>(messageStorageKey)
-
-    void (showOpsDetail ? getAllEmailMessages() : getEmailMessages(workspaceId, isAdmin || scopedToCompany ? undefined : user.uid))
-      .then(async (storedMessages) => {
-        const storedProviderIds = new Set(storedMessages.map((message) => message.providerId))
-        const messagesToMigrate = legacyMessages.filter((message) => !storedProviderIds.has(message.providerId))
-
-        if (messagesToMigrate.length > 0) {
-          await Promise.all(messagesToMigrate.map((message) => saveEmailMessage({
-            ...message,
-            companyId: workspaceId,
-            createdBy: user.uid,
-          })))
-        }
-
+    void getEmailMessages(workspaceId)
+      .then((rows) => {
         if (!active) return
-        const allMessages = [...storedMessages, ...messagesToMigrate].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-        setMessages(allMessages.filter((message) => !message.trashedAt))
-        setTrashedMessages(allMessages.filter((message) => Boolean(message.trashedAt)))
-        localStorage.removeItem(messageStorageKey)
+        setMessages(rows.filter((message) => !message.trashedAt))
+        setTrashedMessages(rows.filter((message) => Boolean(message.trashedAt)))
       })
-      .catch(() => {
-        if (active) {
-          setMessages(legacyMessages.filter((message) => !message.trashedAt))
-          setTrashedMessages(legacyMessages.filter((message) => Boolean(message.trashedAt)))
-        }
-      })
+      .catch(() => { if (active) setMessageViewError("Could not load sent mail.") })
 
     return () => {
       active = false
     }
-  }, [isAdmin, messageStorageKey, showOpsDetail, user?.uid, workspaceId])
+  }, [isAdmin, showOpsDetail, user?.uid, workspaceId])
 
   useEffect(() => {
     if (!user?.uid || !workspaceId) return
     let active = true
-    void getEmailDrafts(workspaceId, showOpsDetail)
+    void getEmailDrafts(workspaceId)
       .then((storedDrafts) => { if (active) { setDrafts(storedDrafts.filter((draft) => !draft.trashedAt)); setTrashedDrafts(storedDrafts.filter((draft) => Boolean(draft.trashedAt))) } })
       .catch(() => { if (active) { setDrafts([]); setTrashedDrafts([]) } })
     return () => { active = false }
@@ -857,6 +826,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
   useEffect(() => {
     if (!user?.uid || !workspaceId) return
     let active = true
+    if (!showOpsDetail) return
     void getHiddenReceivedEmails(workspaceId)
       .then((records) => { if (active) { setHiddenReceivedIds(new Set(records.map((record) => record.receivedId))); setTrashedReceived(records.filter((record) => Boolean(record.trashedAt))) } })
       .catch(() => { if (active) { setHiddenReceivedIds(new Set()); setTrashedReceived([]) } })
@@ -866,32 +836,14 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
   useEffect(() => {
     if (!user?.uid || !workspaceId) return
     let active = true
-    const legacyLists = readStoredList<ContactList>(listStorageKey)
-
-    void getEmailLists(workspaceId, showOpsDetail)
-      .then(async (storedLists) => {
-        let nextLists: EmailContactList[] = storedLists
-        if (storedLists.length === 0 && legacyLists.length > 0) {
-          nextLists = legacyLists.map((list) => ({
-            ...list,
-            companyId: workspaceId,
-            createdBy: user.uid,
-          }))
-          await Promise.all(nextLists.map((list) => saveEmailList(list)))
-        }
-
-        if (!active) return
-        setLists(nextLists)
-        localStorage.removeItem(listStorageKey)
-      })
-      .catch(() => {
-        if (active) setLists(legacyLists)
-      })
+    void getEmailLists(workspaceId)
+      .then((rows) => { if (active) setLists(rows) })
+      .catch(() => { if (active) setLists([]) })
 
     return () => {
       active = false
     }
-  }, [listStorageKey, showOpsDetail, user?.uid, workspaceId])
+  }, [showOpsDetail, user?.uid, workspaceId])
 
   useEffect(() => {
     if (scopedToCompany && user && workspaceId) {
@@ -1037,13 +989,14 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
       return
     }
     let active = true
+    if (scopedToCompany) return
     void getBusinessProfile().then((profile) => {
       if (active) setBusinessProfile(profile)
     })
     return () => {
       active = false
     }
-  }, [companyScope])
+  }, [companyScope, scopedToCompany])
 
   const visibleListContacts = useMemo(() => {
     const query = listContactQuery.trim().toLowerCase()
@@ -1135,7 +1088,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
     if (!draft) return
     const trashedAt = new Date().toISOString()
     try {
-      await setEmailDraftTrashed(id, trashedAt)
+      await setEmailDraftTrashed(workspaceId, id, trashedAt)
     } catch {
       setSendNotice({ tone: "error", text: "The draft could not be moved to Bin." })
       return
@@ -1276,7 +1229,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
   async function deleteSentMessage(message: SentMessage) {
     const trashedAt = new Date().toISOString()
     try {
-      await setEmailMessageTrashed(message.id, trashedAt)
+      await setEmailMessageTrashed(workspaceId, message.id, trashedAt)
     } catch {
       setSendNotice({ tone: "error", text: "The message could not be moved to Bin." })
       return
@@ -1314,13 +1267,13 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
     if (item.kind === "draft") {
       const draft = trashedDrafts.find((entry) => entry.id === item.id)
       if (!draft) throw new Error("Draft not found")
-      await setEmailDraftTrashed(item.id, null)
+      await setEmailDraftTrashed(workspaceId, item.id, null)
       setTrashedDrafts((current) => current.filter((entry) => entry.id !== item.id))
       setDrafts((current) => [{ ...draft, trashedAt: null }, ...current])
     } else if (item.kind === "sent") {
       const message = trashedMessages.find((entry) => entry.id === item.id)
       if (!message) throw new Error("Message not found")
-      await setEmailMessageTrashed(item.id, null)
+      await setEmailMessageTrashed(workspaceId, item.id, null)
       setTrashedMessages((current) => current.filter((entry) => entry.id !== item.id))
       setMessages((current) => [{ ...message, trashedAt: null }, ...current])
     } else {
@@ -1335,10 +1288,10 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
   async function permanentlyDeleteBinItems(items: EmailBinItem[]) {
     for (const item of items) {
       if (item.kind === "draft") {
-        await deleteEmailDraft(item.id)
+        await deleteEmailDraft(workspaceId, item.id)
         setTrashedDrafts((current) => current.filter((entry) => entry.id !== item.id))
       } else if (item.kind === "sent") {
-        await deleteEmailMessage(item.id)
+        await deleteEmailMessage(workspaceId, item.id)
         setTrashedMessages((current) => current.filter((entry) => entry.id !== item.id))
       } else {
         await permanentlyHideReceivedEmail(workspaceId, item.id)
@@ -1358,7 +1311,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
     try {
       const idToken = await user.getIdToken()
       const query = new URLSearchParams({ id: message.providerId, ...(scopedToCompany ? { companyId: workspaceId } : {}) })
-      const response = await fetch(`/api/email/send?${query}`, {
+      const response = await fetch(`${scopedToCompany ? "/api/company-email/send" : "/api/email/send"}?${query}`, {
         headers: { Authorization: `Bearer ${idToken}` },
         cache: "no-store",
       })
@@ -1389,7 +1342,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
       try {
         await saveEmailMessage({
           ...hydratedMessage,
-          companyId: message.companyId || workspaceId,
+          companyId: workspaceId,
           createdBy: user.uid,
         })
       } catch {
@@ -1415,7 +1368,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
     try {
       const idToken = await user.getIdToken()
       const query = new URLSearchParams({ id: message.providerId, ...(scopedToCompany ? { companyId: workspaceId } : {}) })
-      const response = await fetch(`/api/email/send?${query}`, {
+      const response = await fetch(`${scopedToCompany ? "/api/company-email/send" : "/api/email/send"}?${query}`, {
         headers: { Authorization: `Bearer ${idToken}` },
         cache: "no-store",
       })
@@ -1429,7 +1382,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
       // Fall back to "sent"—a past-due scheduled email has already been released.
     }
     setMessages((current) => current.map((item) => item.id === message.id ? { ...item, status: nextStatus } : item))
-    void updateEmailMessageStatus(message.id, nextStatus === "failed" ? "failed" : "sent").catch(() => undefined)
+    void updateEmailMessageStatus(workspaceId, message.id, nextStatus === "failed" ? "failed" : "sent").catch(() => undefined)
   }
 
   /** Opening a sent message gives it its own address; the effect above shows it. */
@@ -1492,7 +1445,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
     const html = withMessageImage(templateBody)
     try {
       const idToken = await user.getIdToken()
-      const response = await fetch("/api/email/send", {
+      const response = await fetch(scopedToCompany ? "/api/company-email/send" : "/api/email/send", {
         method: "POST",
         headers: { Authorization: `Bearer ${idToken}`, "Content-Type": "application/json" },
         body: JSON.stringify({ to: [to], type: "transactional", subject, text: htmlToText(html).trim(), html, branded: true, brand: businessProfile, ...(scopedToCompany ? { companyId: workspaceId } : {}) }),
@@ -1563,7 +1516,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
 
     const now = new Date().toISOString()
     const existingTemplate = editingTemplateId ? templates.find((template) => template.id === editingTemplateId) : undefined
-    const companyId = existingTemplate?.companyId || workspaceId
+    const companyId = workspaceId
     const templateId = existingTemplate?.templateId || (existingTemplate ? existingTemplate.id : makeId())
     const nextTemplate: EmailTemplate = {
       ...(existingTemplate || {}),
@@ -1598,7 +1551,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
 
   async function deleteTemplate(templateId: string) {
     try {
-      await deleteEmailTemplate(templateId)
+      await deleteEmailTemplate(workspaceId, templateId)
       setTemplates((current) => current.filter((template) => template.id !== templateId))
       setSelectedTemplateIds((current) => { const next = new Set(current); next.delete(templateId); return next })
       // Deleting the template that's open leaves nothing to edit, so go back to the list.
@@ -1691,7 +1644,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
       try {
         await saveEmailList({
           ...updatedList,
-          companyId: existingList?.companyId || workspaceId,
+          companyId: workspaceId,
           createdBy: existingList?.createdBy || user?.uid || "",
         })
       } catch {
@@ -1716,6 +1669,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
 
   /** Saves emails typed on the admin list page as contacts, so they can be emailed. Returns false when any could not be saved. */
   async function createContacts(emails: string[]) {
+    if (!showOpsDetail) return false
     const known = new Set(contacts.map((contact) => contact.email))
     const results = await Promise.allSettled(emails.filter((email) => !known.has(email)).map(async (email): Promise<EmailContact> => {
       const uid = crypto.randomUUID()
@@ -1732,11 +1686,11 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
     const updated: ContactList = { ...list, ...changes, updatedAt: new Date().toISOString() }
     setLists((current) => current.map((item) => item.id === list.id ? updated : item))
     try {
-      await saveEmailList({ ...updated, companyId: list.companyId || workspaceId, createdBy: list.createdBy || user?.uid || "" })
+      await saveEmailList({ ...updated, companyId: workspaceId, createdBy: list.createdBy || user?.uid || "" })
       return true
     } catch {
       // Show what is really stored, since later changes may have saved.
-      const stored = await getEmailLists(workspaceId, showOpsDetail).catch(() => null)
+      const stored = await getEmailLists(workspaceId).catch(() => null)
       setLists((current) => stored ?? current.map((item) => item.id === list.id ? list : item))
       return false
     }
@@ -1745,7 +1699,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
   async function deleteList(listId: string) {
     setLists((current) => current.filter((list) => list.id !== listId))
     try {
-      await deleteEmailList(listId)
+      await deleteEmailList(workspaceId, listId)
       if (editingListId === listId) resetListEditor()
     } catch {
       setListNotice({ tone: "error", text: "The list could not be deleted." })
@@ -1780,7 +1734,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
   )
 
   // Admins only: downloads a list's contacts as Name, Email rows.
-  const exportList = isAdmin ? (list: Pick<ContactList, "name" | "contactEmails">) => {
+  const exportList = showOpsDetail ? (list: Pick<ContactList, "name" | "contactEmails">) => {
     const csvCell = (value: string) => {
       const safe = /^[\s]*[=+@\-\t\r]/.test(value) ? "'" + value : value
       return `"${safe.replace(/"/g, '""')}"`
@@ -2053,13 +2007,13 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
             templateNotice={templateNotice}
             saveTemplate={saveTemplate}
             useEditingTemplate={useEditingTemplate}
-            templatePreviewHtml={() => composedEmailPreview({ subject: templateSubject, body: withMessageImage(templateBody), branded: true, brand: businessProfile })}
+            templatePreviewHtml={() => composedEmailPreview({ company: scopedToCompany, subject: templateSubject, body: withMessageImage(templateBody), branded: true, brand: businessProfile })}
             sendTemplateTest={sendTemplateTest}
             testEmailSuggestion={user?.email || ""}
             openTemplate={openTemplate}
             closeTemplate={closeTemplate}
             mobileTemplateView={mobileTemplateView}
-            isAdmin={isAdmin}
+            isAdmin={showOpsDetail}
             resetTemplateEditor={resetTemplateEditor}
             deleteTemplate={(id) => setPendingDelete({ kind: "template", ids: [id] })}
             contactInitials={contactInitials}
@@ -2132,7 +2086,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
                   title={`Template preview: ${previewTemplate.name}`}
                   sandbox="allow-same-origin"
                   scrolling="no"
-                  srcDoc={templatePreview(previewTemplate, businessProfile)}
+                  srcDoc={templatePreview(previewTemplate, businessProfile, scopedToCompany)}
                   onLoad={(event) => {
                     openEmailLinksInNewTab(event.currentTarget)
                     const doc = event.currentTarget.contentDocument

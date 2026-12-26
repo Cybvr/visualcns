@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
     const { db } = await authorize(request)
     const data: Record<string, unknown[]> = {}
     for (const name of COLLECTIONS) {
-      const snapshot = await db.collection(name).get()
+      const snapshot = await db.collection(name.startsWith("email") ? `platformMail/shared/${name}` : name).get()
       data[name] = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
     }
     return NextResponse.json({ exportedAt: new Date().toISOString(), data })

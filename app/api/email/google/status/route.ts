@@ -37,6 +37,7 @@ export async function GET(request: Request) {
       try { senders = await gmailSenders(companyId) } catch { /* Connected mailbox can still send using its primary address. */ }
       return NextResponse.json({ configured: true, calendarConfigured: await hasGoogleCalendarConnection(companyId), email: email || null, senders })
     }
+    if (account.role !== "superadmin") return NextResponse.json({ configured: false }, { status: 403 })
     const configured = await hasGmailConnection()
     const calendarConfigured = configured && await hasGoogleCalendarConnection()
     if (!configured) return NextResponse.json({ configured: false, calendarConfigured: false, email: null, senders: [] })

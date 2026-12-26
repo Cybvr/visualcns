@@ -1,3 +1,4 @@
+import { mailCollection, PLATFORM_MAIL } from "./mailbox"
 import { collection, deleteDoc, doc, getDocs, query, setDoc, updateDoc, where } from "firebase/firestore"
 
 import { db } from "./firebase"
@@ -50,7 +51,7 @@ export async function getEmailMessages(companyId: string, createdBy?: string): P
   if (!companyId) return []
   const filters = [where("companyId", "==", companyId)]
   if (createdBy) filters.push(where("createdBy", "==", createdBy))
-  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME), ...filters))
+  const snapshot = await getDocs(query(collection(db, mailCollection(companyId, COLLECTION_NAME)), ...filters))
   return snapshot.docs
     .map((message) => ({ ...(message.data() as Omit<EmailMessageRecord, "id">), id: message.id }))
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
@@ -58,36 +59,29 @@ export async function getEmailMessages(companyId: string, createdBy?: string): P
 
 /** The last email sent about one record, e.g. a client's report. Admins only. */
 export async function getLastEmailAbout(documentType: string, documentId: string): Promise<EmailMessageRecord | null> {
-  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME), where("documentType", "==", documentType), where("documentId", "==", documentId)))
+  const snapshot = await getDocs(query(collection(db, mailCollection(PLATFORM_MAIL, COLLECTION_NAME)), where("documentType", "==", documentType), where("documentId", "==", documentId)))
   return snapshot.docs
     .map((message) => ({ ...(message.data() as Omit<EmailMessageRecord, "id">), id: message.id }))
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0] ?? null
 }
 
-export async function getAllEmailMessages(): Promise<EmailMessageRecord[]> {
-  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME)))
-  return snapshot.docs
-    .map((message) => ({ ...(message.data() as Omit<EmailMessageRecord, "id">), id: message.id }))
-    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-}
-
 export async function saveEmailMessage(message: EmailMessageRecord): Promise<void> {
   const record = Object.fromEntries(Object.entries(message).filter(([, value]) => value !== undefined))
-  await setDoc(doc(db, COLLECTION_NAME, message.id), record, { merge: true })
+  await setDoc(doc(db, mailCollection(message.companyId, COLLECTION_NAME), message.id), record, { merge: true })
 }
 
 /** Persist just the delivery status—used to settle a scheduled send once it goes out. */
-export async function updateEmailMessageStatus(id: string, status: EmailMessageStatus): Promise<void> {
+export async function updateEmailMessageStatus(workspaceId: string, id: string, status: EmailMessageStatus): Promise<void> {
   if (!id) return
-  await setDoc(doc(db, COLLECTION_NAME, id), { status }, { merge: true })
+  await setDoc(doc(db, mailCollection(workspaceId, COLLECTION_NAME), id), { status }, { merge: true })
 }
 
-export async function deleteEmailMessage(id: string): Promise<void> {
+export async function deleteEmailMessage(workspaceId: string, id: string): Promise<void> {
   if (!id) return
-  await deleteDoc(doc(db, COLLECTION_NAME, id))
+  await deleteDoc(doc(db, mailCollection(workspaceId, COLLECTION_NAME), id))
 }
 
-export async function setEmailMessageTrashed(id: string, trashedAt: string | null): Promise<void> {
+export async function setEmailMessageTrashed(workspaceId: string, id: string, trashedAt: string | null): Promise<void> {
   if (!id) return
-  await updateDoc(doc(db, COLLECTION_NAME, id), { trashedAt })
+  await updateDoc(doc(db, mailCollection(workspaceId, COLLECTION_NAME), id), { trashedAt })
 }

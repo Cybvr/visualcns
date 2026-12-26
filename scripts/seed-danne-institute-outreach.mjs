@@ -40,7 +40,8 @@ async function resolveOwner() {
 }
 
 async function seed() {
-  const { companyId, createdBy } = await resolveOwner();
+  const { createdBy } = await resolveOwner();
+  const companyId = "@platform";
   const record = {
     ...template,
     companyId,
@@ -48,7 +49,7 @@ async function seed() {
     updatedAt: new Date().toISOString(),
   };
 
-  await db.collection('emailTemplates').doc(`${companyId}__${TEMPLATE_ID}`).set(record, { merge: true });
+  await db.collection('platformMail/shared/emailTemplates').doc(`${companyId}__${TEMPLATE_ID}`).set(record, { merge: true });
   console.log(`Seeded ${TEMPLATE_ID} for ${companyId}`);
 }
 

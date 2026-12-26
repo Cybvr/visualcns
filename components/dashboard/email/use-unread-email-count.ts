@@ -1,5 +1,6 @@
 "use client"
 
+import { PLATFORM_MAIL } from "@/lib/mailbox"
 import { useEffect, useState } from "react"
 
 import { useAuth } from "@/components/auth-provider"
@@ -47,8 +48,8 @@ export function publishUnreadEmailCount(workspaceId: string, count: number) {
 }
 
 export function useUnreadEmailCount() {
-  const { user, appUser, isAdmin } = useAuth()
-  const workspaceId = appUser?.companyId || user?.uid || ""
+  const { user, isAdmin, isImpersonating } = useAuth()
+  const workspaceId = isAdmin && !isImpersonating ? PLATFORM_MAIL : ""
   const [count, setCount] = useState(0)
 
   useEffect(() => {

@@ -20,10 +20,10 @@ export default function CompanyInboxPage() {
   const tab = folder === "sent" || folder === "inbox" || folder === "updates" ? "messages" : folder
   const companyPath = `/dashboard/${encodeURIComponent(company.slug || company.id)}`
   const scope = { id: company.id, name: company.name, logoUrl: company.logoUrl, website: company.website, address: company.address, phone: company.phone }
-  if (folder === "compose") return <CompanyComposePage scope={scope} sentHref={`${companyPath}/inbox/sent`} />
+  if (folder === "compose") return <CompanyComposePage key={company.id} scope={scope} sentHref={`${companyPath}/inbox/sent`} />
 
   return (
-    <EmailWorkspace
+    <EmailWorkspace key={company.id}
       initialTab={FOLDERS.includes(tab as EmailTab) ? (tab as EmailTab) : "messages"}
       initialMessageId={messageId ? decodeURIComponent(messageId) : undefined}
       companyScope={{

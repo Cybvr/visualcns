@@ -80,7 +80,7 @@ async function notifyAdmins(db: FirebaseFirestore.Firestore, company: { name: st
 
 /** The admin-edited welcome template from the Email page, if one was added. */
 async function signupWelcomeTemplate(db: FirebaseFirestore.Firestore) {
-  const snapshot = await db.collection("emailTemplates").where("id", "==", SIGNUP_WELCOME_TEMPLATE_ID).limit(1).get()
+  const snapshot = await db.collection("platformMail/shared/emailTemplates").where("id", "==", SIGNUP_WELCOME_TEMPLATE_ID).limit(1).get()
   const data = snapshot.docs[0]?.data()
   return data?.subject && data.body ? { subject: String(data.subject), body: String(data.body) } : null
 }

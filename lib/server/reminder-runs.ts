@@ -106,9 +106,10 @@ export async function sendReminder(db: Firestore, row: InvoiceRow, sender: Sende
       reminderCount: FieldValue.increment(1),
     }, { merge: true })
     // Show it in the email tool's Sent list like any other message.
-    await db.collection("emailMessages").doc(id).set(withoutUndefined({
+    await db.collection("platformMail/shared/emailMessages").doc(id).set(withoutUndefined({
       id,
-      companyId: invoice.companyId,
+      companyId: "@platform",
+      relatedCompanyId: invoice.companyId,
       createdBy: "automatic-reminder",
       providerId: id,
       to,

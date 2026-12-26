@@ -1,4 +1,5 @@
-import { collection, deleteDoc, doc, getDocs, query, setDoc, updateDoc, where } from "firebase/firestore"
+import { mailCollection } from "./mailbox"
+import { collection, deleteDoc, doc, getDocs, setDoc, updateDoc } from "firebase/firestore"
 
 import { db } from "./firebase"
 
@@ -24,12 +25,9 @@ export type EmailDraftRecord = {
   trashedAt?: string | null
 }
 
-export async function getEmailDrafts(companyId: string, allCompanyDrafts = false): Promise<EmailDraftRecord[]> {
-  if (!companyId && !allCompanyDrafts) return []
-  const draftsQuery = allCompanyDrafts
-    ? query(collection(db, COLLECTION_NAME))
-    : query(collection(db, COLLECTION_NAME), where("companyId", "==", companyId))
-  const snapshot = await getDocs(draftsQuery)
+export async function getEmailDrafts(companyId: string): Promise<EmailDraftRecord[]> {
+  if (!companyId) return []
+  const snapshot = await getDocs(collection(db, mailCollection(companyId, COLLECTION_NAME)))
   return snapshot.docs
     .map((item) => ({ ...(item.data() as Omit<EmailDraftRecord, "id">), id: item.id }))
     .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
@@ -37,13 +35,13 @@ export async function getEmailDrafts(companyId: string, allCompanyDrafts = false
 
 export async function saveEmailDraft(draft: EmailDraftRecord): Promise<void> {
   const record = Object.fromEntries(Object.entries(draft).filter(([, value]) => value !== undefined))
-  await setDoc(doc(db, COLLECTION_NAME, draft.id), record, { merge: true })
+  await setDoc(doc(db, mailCollection(draft.companyId, COLLECTION_NAME), draft.id), record, { merge: true })
 }
 
-export async function deleteEmailDraft(id: string): Promise<void> {
-  await deleteDoc(doc(db, COLLECTION_NAME, id))
+export async function deleteEmailDraft(workspaceId: string, id: string): Promise<void> {
+  await deleteDoc(doc(db, mailCollection(workspaceId, COLLECTION_NAME), id))
 }
 
-export async function setEmailDraftTrashed(id: string, trashedAt: string | null): Promise<void> {
-  await updateDoc(doc(db, COLLECTION_NAME, id), { trashedAt })
+export async function setEmailDraftTrashed(workspaceId: string, id: string, trashedAt: string | null): Promise<void> {
+  await updateDoc(doc(db, mailCollection(workspaceId, COLLECTION_NAME), id), { trashedAt })
 }

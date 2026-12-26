@@ -1,3 +1,4 @@
+import { companyEmailLayout } from "@/lib/company-email-layout"
 import { markdownToHtml } from "@/lib/markdown"
 import { styleEmailButtons } from "@/lib/email-buttons"
 import { emailFooterHtml } from "@/lib/email-footer"
@@ -49,8 +50,8 @@ export function receivedMessagePreview(message: ReceivedMessage) {
 }
 
 /** A saved template as it will arrive, with the branded header and footer. */
-export function templatePreview(template: EmailTemplate, brand?: { name?: string; logoUrl?: string; address?: string; website?: string } | null) {
-  return composedEmailPreview({ subject: template.subject, body: withMessageImage(template.body, template.imageUrl, template.imageAlt), branded: true, brand })
+export function templatePreview(template: EmailTemplate, brand?: { name?: string; logoUrl?: string; address?: string; website?: string } | null, company = false) {
+  return composedEmailPreview({ company, subject: template.subject, body: withMessageImage(template.body, template.imageUrl, template.imageAlt), branded: true, brand })
 }
 
 /** Plain text of an HTML body. &amp; is decoded last so "&amp;lt;" stays "&lt;". */
@@ -117,10 +118,11 @@ export function personalizeGreeting(value: string, name?: string) {
 }
 
 /** The email as it will arrive, for the composer and template previews. */
-export function composedEmailPreview({ subject, body, branded, brand, ctaText, ctaUrl, marketingRecipient }: {
+export function composedEmailPreview({ company, subject, body, branded, brand, ctaText, ctaUrl, marketingRecipient }: {
   subject: string
   body: string
   branded: boolean
+  company?: boolean
   brand?: { name?: string; logoUrl?: string; address?: string; website?: string } | null
   ctaText?: string
   ctaUrl?: string
@@ -131,15 +133,15 @@ export function composedEmailPreview({ subject, body, branded, brand, ctaText, c
   const content = styleEmailButtons(formatTemplateBody(body || "<p>Your message preview will appear here.</p>"))
     .replace(/(src=["'])\/([^"']*)/gi, `$1${origin}/$2`)
   const unsubscribeLine = marketingRecipient
-    ? `This email was sent to ${escapeHtml(marketingRecipient)} because you agreed to receive news, offers and updates from ${escapeHtml(brand?.name || "VisualCNS")}. If you don't want these emails, <a href="#" style="color:#5f6472;text-decoration:underline">unsubscribe here</a>.`
+    ? `This email was sent to ${escapeHtml(marketingRecipient)} because you agreed to receive news, offers and updates from ${escapeHtml(brand?.name || (company ? "your company" : "VisualCNS"))}. If you don't want these emails, <a href="#" style="color:#5f6472;text-decoration:underline">unsubscribe here</a>.`
     : ""
   if (!branded) {
     return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:36px;background:#fff;color:#20232d;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.65}p{margin:0 0 1em}a{color:#1649d8}</style></head><body>${content}${unsubscribeLine ? `<p style="font-size:12px;color:#6d7280">${unsubscribeLine}</p>` : ""}</body></html>`
   }
-  // Every email carries the VisualCNS logo, not the company's own.
+  if (company) return companyEmailLayout(content + (unsubscribeLine ? `<p>${unsubscribeLine}</p>` : ""), brand, { url: ctaUrl || "", text: ctaText || "Open your company page" })
   const logoUrl = "/visualcns-email-logo.png"
   const absoluteLogoUrl = logoUrl.startsWith("/") ? `${origin}${logoUrl}` : logoUrl
-  const brandName = brand?.name || "VisualCNS"
+  const brandName = brand?.name || (company ? "your company" : "VisualCNS")
   const address = brand?.address || "Lagos, Nigeria"
   const website = brand?.website || "visualcns.com"
   const websiteUrl = website.startsWith("http") ? website : `https://${website}`

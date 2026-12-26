@@ -1,3 +1,4 @@
+import { mailCollection } from "./mailbox"
 import { collection, deleteDoc, deleteField, doc, getDocs, query, setDoc, where } from "firebase/firestore"
 
 import { db } from "./firebase"
@@ -18,7 +19,7 @@ export type HiddenReceivedEmail = {
 
 export async function getHiddenReceivedEmails(companyId: string): Promise<HiddenReceivedEmail[]> {
   if (!companyId) return []
-  const snapshot = await getDocs(query(collection(db, COLLECTION_NAME), where("companyId", "==", companyId)))
+  const snapshot = await getDocs(query(collection(db, mailCollection(companyId, COLLECTION_NAME)), where("companyId", "==", companyId)))
   return snapshot.docs.map((item) => ({ ...item.data(), receivedId: item.data().receivedId || item.id } as HiddenReceivedEmail))
 }
 
@@ -28,7 +29,7 @@ export async function getHiddenReceivedIds(companyId: string): Promise<string[]>
 
 export async function hideReceivedEmail(params: { receivedId: string; companyId: string; createdBy: string }): Promise<void> {
   if (!params.receivedId) return
-  await setDoc(doc(db, COLLECTION_NAME, `${params.companyId}_${params.receivedId}`), {
+  await setDoc(doc(db, mailCollection(params.companyId, COLLECTION_NAME), `${params.companyId}_${params.receivedId}`), {
     receivedId: params.receivedId,
     companyId: params.companyId,
     createdBy: params.createdBy,
@@ -38,7 +39,7 @@ export async function hideReceivedEmail(params: { receivedId: string; companyId:
 
 export async function trashReceivedEmail(params: { message: ReceivedMessage; companyId: string; createdBy: string; trashedAt: string }): Promise<void> {
   const { message, companyId, createdBy, trashedAt } = params
-  await setDoc(doc(db, COLLECTION_NAME, `${companyId}_${message.id}`), {
+  await setDoc(doc(db, mailCollection(companyId, COLLECTION_NAME), `${companyId}_${message.id}`), {
     receivedId: message.id,
     companyId,
     createdBy,
@@ -55,13 +56,13 @@ export async function trashReceivedEmail(params: { message: ReceivedMessage; com
 }
 
 export async function restoreReceivedEmail(companyId: string, receivedId: string): Promise<void> {
-  await deleteDoc(doc(db, COLLECTION_NAME, `${companyId}_${receivedId}`))
+  await deleteDoc(doc(db, mailCollection(companyId, COLLECTION_NAME), `${companyId}_${receivedId}`))
 }
 
 // Resend does not expose deletion of a received email. Keep its tombstone so
 // the provider copy stays hidden after it leaves Bin.
 export async function permanentlyHideReceivedEmail(companyId: string, receivedId: string): Promise<void> {
-  await setDoc(doc(db, COLLECTION_NAME, `${companyId}_${receivedId}`), {
+  await setDoc(doc(db, mailCollection(companyId, COLLECTION_NAME), `${companyId}_${receivedId}`), {
     trashedAt: deleteField(),
     message: deleteField(),
   }, { merge: true })

@@ -9,7 +9,8 @@ let env, boss, admin, a, b, loose, pending, anon
 // Superadmin-only when the record names no company. Every one of these has such records live.
 const NO_COMPANY = ['companyDocuments', 'documents', 'settings', 'leads', 'statusEvents', 'feedback', 'siteVisits']
 // Open to a company's own people, closed to everyone else's.
-const COMPANY = ['documents', 'customers', 'visitors', 'emailMessages', 'emailLists', 'emailDrafts', 'emailTemplates', 'hiddenReceivedEmails', 'storeOrders', 'storeCustomers', 'storePayouts', 'companyMessages', 'notes']
+const MAIL = ['emailMessages', 'emailLists', 'emailDrafts', 'emailTemplates', 'hiddenReceivedEmails']
+const COMPANY = ['documents', 'customers', 'visitors', 'storeOrders', 'storeCustomers', 'storePayouts', 'companyMessages', 'notes']
 before(async () => {
   env = await initializeTestEnvironment({ projectId: 'demo-visualhq-portal', firestore: { host: '127.0.0.1', port: 8088, rules: fs.readFileSync('firestore.rules', 'utf8') } })
   await env.clearFirestore()
@@ -26,6 +27,11 @@ before(async () => {
       'platform/settings': { name: 'VisualCNS' }, 'platform/secrets': { KEY: 'x' }, 'platform/usage': { emailsSent: 1 },
       'invoices/i-a': { companyId: 'company-a', status: 'sent' }, 'invoices/draft': { companyId: 'company-a', status: 'draft' },
       'contracts/c-a': { companyId: 'company-a', status: 'sent' },
+    }
+    for (const kind of MAIL) {
+      data[`${kind}/legacy`] = { companyId: 'company-a' }
+      data[`platformMail/shared/${kind}/one`] = { companyId: '@platform', relatedCompanyId: 'company-a' }
+      data[`companyMail/company-a/${kind}/one`] = { companyId: 'company-a' }
     }
     for (const name of COMPANY) data[`${name}/a`] = { companyId: 'company-a', createdBy: 'client-a' }
     for (const name of NO_COMPANY) {
@@ -107,5 +113,30 @@ test('sent invoices and contracts open from their link, drafts do not', async ()
       await assertFails(getDocs(query(collection(db, name), where('status', '==', 'sent'))))
     }
     await assertFails(getDocs(query(collection(a, name), where('companyId', '==', 'company-a'))))
+  }
+})
+
+test('mailbox isolation, legacy quarantine and server-owned sent records', async () => {
+  for (const kind of MAIL) {
+    const platform = `platformMail/shared/${kind}`
+    const company = `companyMail/company-a/${kind}`
+    await assertSucceeds(getDocs(collection(boss, platform)))
+    for (const db of [a, admin, b, anon]) {
+      await assertFails(getDoc(doc(db, kind, 'legacy')))
+      await assertFails(getDocs(collection(db, platform)))
+      await assertFails(setDoc(doc(db, platform, 'new'), { companyId: 'company-a' }))
+    }
+    await assertFails(getDocs(collection(b, company)))
+    await assertFails(getDocs(collection(a, 'companyMail/company-b/' + kind)))
+    if (kind === 'hiddenReceivedEmails') continue
+    await assertSucceeds(getDocs(collection(a, company)))
+    const record = { companyId: 'company-a', createdBy: 'client-a' }
+    await assertFails(setDoc(doc(b, company, 'new'), record))
+    await assertFails(setDoc(doc(a, company, 'new'), { ...record, companyId: 'company-b' }))
+    if (kind === 'emailMessages') {
+      await assertFails(setDoc(doc(a, company, 'new'), record))
+      await assertFails(updateDoc(doc(a, company, 'one'), { bodyText: 'changed' }))
+      await assertSucceeds(updateDoc(doc(a, company, 'one'), { trashedAt: 'today' }))
+    } else await assertSucceeds(setDoc(doc(a, company, 'new'), record))
   }
 })

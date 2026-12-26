@@ -1,5 +1,6 @@
 "use client"
 
+import { PLATFORM_MAIL, companyMailbox } from "@/lib/mailbox"
 import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 
@@ -109,10 +110,10 @@ export function QuickEmailComposer({
   onDraftTrashed?: (draft: EmailDraftRecord) => void
 }) {
   const { user, appUser, isAdmin, isImpersonating } = useAuth()
-  const scopedToCompany = Boolean(companyScope)
+  const scopedToCompany = Boolean(companyScope) || !isAdmin || isImpersonating
   // An admin "viewing as" a client sees only what that client sees.
   const showOpsDetail = !scopedToCompany && isAdmin && !isImpersonating
-  const workspaceId = companyScope?.id || appUser?.companyId || user?.uid || "workspace"
+  const workspaceId = showOpsDetail ? PLATFORM_MAIL : companyScope?.id ? companyMailbox(companyScope.id) : appUser?.companyId || ""
   const firstName = name?.trim().split(/\s+/)[0] || "there"
   const startingBody = initialBody
     ? (initialBody.includes("<") ? initialBody : plainTextToEditorHtml(initialBody))
@@ -188,7 +189,7 @@ export function QuickEmailComposer({
     setDraftId(draft?.id ?? null)
     setDraftStatus(draft ? "saved" : "idle")
     draftIdRef.current = draft?.id ?? null
-    draftCompanyRef.current = draft?.companyId || workspaceId
+    draftCompanyRef.current = workspaceId
     startingRef.current = draftKey(start.to, start.cc, start.listId, start.subject, start.previewText, start.body)
     // Only on opening; the props are the starting point, not live values.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -197,7 +198,7 @@ export function QuickEmailComposer({
   useEffect(() => {
     if (!user?.uid) return
     let active = true
-    getEmailTemplates(workspaceId, showOpsDetail)
+    getEmailTemplates(workspaceId)
       .then((rows) => { if (active) setTemplates(rows) })
       .catch(() => { if (active) setTemplates([]) })
     return () => { active = false }
@@ -214,7 +215,7 @@ export function QuickEmailComposer({
   useEffect(() => {
     if (!open || !user?.uid) return
     let active = true
-    getEmailLists(workspaceId, showOpsDetail)
+    getEmailLists(workspaceId)
       .then((rows) => { if (active) setLists(rows) })
       .catch(() => { if (active) setLists([]) })
     // VisualCNS people only: a client's view doesn't list everyone. Company pages load their own Marketing leads.
@@ -282,9 +283,10 @@ export function QuickEmailComposer({
       return
     }
     let active = true
+    if (scopedToCompany) return
     void getBusinessProfile().then((profile) => { if (active) setBusinessProfile(profile) })
     return () => { active = false }
-  }, [companyScope])
+  }, [companyScope, scopedToCompany])
 
   const selectedList = lists.find((list) => list.id === selectedListId) ?? null
   /** The message as one person will get it: the recipient, or the first named person on the list. Unchanged until someone is picked. */
@@ -366,7 +368,7 @@ export function QuickEmailComposer({
   async function removeDraft(id: string) {
     const trashedAt = new Date().toISOString()
     try {
-      await setEmailDraftTrashed(id, trashedAt)
+      await setEmailDraftTrashed(workspaceId, id, trashedAt)
     } catch {
       setSendNotice({ tone: "error", text: "The draft could not be moved to Bin." })
       return
@@ -392,24 +394,27 @@ export function QuickEmailComposer({
 
   useEffect(() => {
     let active = true
-    fetch("/api/email/send", { cache: "no-store" })
+    setSenderConfigured(false)
+    setSenderOptions([])
+    setSenderAddress("")
+    if (scopedToCompany || !user) return
+    void user.getIdToken().then((token) => fetch("/api/email/send", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" }))
       .then(async (response) => {
         const result = await response.json() as { configured?: boolean; from?: string | null; senders?: string[] }
         if (!active) return
         const from = result.from || ""
-        // Companies never see the platform's own addresses; their Gmail (below) replaces this default.
-        const options = scopedToCompany ? (from ? [from] : []) : Array.isArray(result.senders) ? result.senders : from ? [from] : []
+        const options = Array.isArray(result.senders) ? result.senders : from ? [from] : []
         setSenderConfigured((current) => current || Boolean(result.configured))
         setSenderAddress((current) => current || from)
-        setSenderOptions((current) => (scopedToCompany && current.length ? current : options))
+        setSenderOptions(options)
       })
       .catch(() => undefined)
 
     return () => { active = false }
-  }, [scopedToCompany])
+  }, [scopedToCompany, user, workspaceId])
 
   useEffect(() => {
-    if (!user) return
+    if (!user || !workspaceId) return
     let active = true
     const statusUrl = scopedToCompany ? `/api/email/google/status?companyId=${encodeURIComponent(workspaceId)}` : "/api/email/google/status"
     void user.getIdToken()
@@ -478,6 +483,7 @@ export function QuickEmailComposer({
 
   /** Anyone emailed who isn't a contact yet is saved as a platform contact, so they're there next time. */
   async function saveNewContacts(emails: string[]) {
+    if (!showOpsDetail) return false
     const known = new Set(contacts.map((contact) => contact.email))
     const fresh = [...new Set(emails.map(recipientEmail))].filter((address) => EMAIL_PATTERN.test(address) && !known.has(address))
     await Promise.all(fresh.map((address) =>
@@ -530,7 +536,7 @@ export function QuickEmailComposer({
         }
       })
       const idToken = await user.getIdToken()
-      const response = await fetch("/api/email/send", {
+      const response = await fetch(scopedToCompany ? "/api/company-email/send" : "/api/email/send", {
         method: "POST",
         headers: { Authorization: `Bearer ${idToken}`, "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -547,7 +553,7 @@ export function QuickEmailComposer({
           from: senderAddress,
           brand: businessProfile,
           cta: composeContext?.ctaUrl ? { text: composeContext.ctaText || "Open your company page", url: composeContext.ctaUrl } : undefined,
-          companyId: composeContext?.companyId || (scopedToCompany ? workspaceId : undefined),
+          companyId: scopedToCompany ? workspaceId : composeContext?.companyId,
           projectId: composeContext?.projectId,
           documentType: composeContext?.documentType,
           documentId: composeContext?.documentId,
@@ -555,7 +561,7 @@ export function QuickEmailComposer({
           attachments: uploaded,
           threading,
           history: {
-            companyId: composeContext?.companyId || workspaceId,
+            companyId: workspaceId,
             to: recipientsLabel,
             createdAt: new Date().toISOString(),
             recipients: recipientRecords,
@@ -614,7 +620,7 @@ export function QuickEmailComposer({
       draftIdRef.current = null
       setDraftId(null)
       setDraftStatus("idle")
-      if (sentDraftId) void deleteEmailDraft(sentDraftId).catch(() => undefined)
+      if (sentDraftId) void deleteEmailDraft(workspaceId, sentDraftId).catch(() => undefined)
       close()
     } catch (error) {
       if (uploaded.length) await removeUploadedEmailAttachments(uploaded)
@@ -681,7 +687,7 @@ export function QuickEmailComposer({
       clearComposer={clearComposer}
       htmlToText={htmlToText}
       composerPreviewOpen={composerPreviewOpen}
-      composerPreviewHtml={() => composedEmailPreview({ subject, body: asReceived(body), branded: brandedEmail, brand: businessProfile, ctaText: composeContext?.ctaText, ctaUrl: composeContext?.ctaUrl, marketingRecipient: messageKind === "marketing" ? (parseEmailList(to).valid[0] || "the recipient's email") : undefined })}
+      composerPreviewHtml={() => composedEmailPreview({ company: scopedToCompany, subject, body: asReceived(body), branded: brandedEmail, brand: businessProfile, ctaText: composeContext?.ctaText, ctaUrl: composeContext?.ctaUrl, marketingRecipient: messageKind === "marketing" ? (parseEmailList(to).valid[0] || "the recipient's email") : undefined })}
       sendNotice={sendNotice}
     />
   )

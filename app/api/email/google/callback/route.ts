@@ -57,6 +57,11 @@ export async function GET(request: Request) {
     const tokens = await tokenResponse.json().catch(() => ({})) as { refresh_token?: string; scope?: string; id_token?: string; error_description?: string; error?: string }
     if (!tokenResponse.ok || !tokens.refresh_token) throw new Error(tokens.error_description || tokens.error || "Google did not return a refresh token.")
     const companyId = decoded.companyId?.trim() || ""
+    // Company connections can't read the Gmail profile; the sign-in token (straight from Google) carries the address.
+    const tokenEmail = (() => {
+      try { return String(JSON.parse(Buffer.from((tokens.id_token || "").split(".")[1] || "", "base64url").toString("utf8")).email || "") } catch { return "" }
+    })()
+    if (companyId && !tokenEmail) throw new Error("Google did not confirm the company email address. Reconnect Gmail.")
     const writeSecret = (name: string, value: string) => companyId
       ? setCompanySecret(companyId, name, value)
       : setPlatformSecret(name, value)
@@ -64,12 +69,9 @@ export async function GET(request: Request) {
     if (!companyId) await setPlatformSecret("GMAIL_OAUTH_CLIENT", config.client)
     const grantedScopes = (tokens.scope || "").split(/\s+/)
     await writeSecret("GOOGLE_CALENDAR_CONNECTED", String(grantedScopes.includes(GOOGLE_CALENDAR_EVENTS_SCOPE)))
-    // Company connections can't read the Gmail profile; the sign-in token (straight from Google) carries the address.
-    const tokenEmail = (() => {
-      try { return String(JSON.parse(Buffer.from((tokens.id_token || "").split(".")[1] || "", "base64url").toString("utf8")).email || "") } catch { return "" }
-    })()
     const connectedEmail = companyId ? tokenEmail : (await gmailProfile())?.emailAddress || tokenEmail
-    await writeSecret("GMAIL_CONNECTED_EMAIL", connectedEmail || "info@visualcns.com")
+    if (!connectedEmail) throw new Error("Google did not return an email address.")
+    await writeSecret("GMAIL_CONNECTED_EMAIL", connectedEmail)
     await writeSecret("GMAIL_CONNECTED_AT", new Date().toISOString())
     return redirect(request, "connected", undefined, returnTo)
   } catch (error) {
