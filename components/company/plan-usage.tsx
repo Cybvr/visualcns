@@ -5,10 +5,10 @@ import { useEffect, useState } from "react"
 import type { PlanUsage as Usage } from "@/app/api/billing/usage/route"
 import { useAuth } from "@/components/auth-provider"
 
-/** What the company has used of its plan: undefined while loading or if it failed, null when the plan isn't counted. */
+/** What the company has used of its plan: undefined while loading or if it failed. */
 export function useUsage(companyId: string) {
   const { user } = useAuth()
-  const [usage, setUsage] = useState<Usage | null | undefined>(undefined)
+  const [usage, setUsage] = useState<Usage | undefined>(undefined)
   const [paid, setPaid] = useState(0)
 
   // A payment just confirmed on this page changes the numbers.
@@ -25,7 +25,7 @@ export function useUsage(companyId: string) {
     user.getIdToken()
       .then((token) => fetch(`/api/billing/usage?companyId=${encodeURIComponent(companyId)}`, { headers: { Authorization: `Bearer ${token}` } }))
       .then((response) => (response.ok ? response.json() : Promise.reject()))
-      .then((body: { usage: Usage | null }) => { if (live) setUsage(body.usage) })
+      .then((body: { usage: Usage }) => { if (live) setUsage(body.usage) })
       .catch(() => undefined)
     return () => { live = false }
   }, [user, companyId, paid])
@@ -33,14 +33,14 @@ export function useUsage(companyId: string) {
   return usage
 }
 
-/** AI credits and projects used on the company's plan. Shows nothing on an older plan, which has no counts. */
+/** AI credits, and open campaigns on plans that limit them. */
 export function PlanUsage({ companyId }: { companyId: string }) {
   const usage = useUsage(companyId)
 
   if (!usage) return null
   const rows = [
-    { label: "AI credits this month", ...usage.credits },
-    { label: "Open campaigns", ...usage.projects },
+    { label: "AI credits", ...usage.credits },
+    ...(usage.projects ? [{ label: "Open campaigns", ...usage.projects }] : []),
   ]
   return (
     <div className="mt-4 grid gap-4 sm:grid-cols-2">

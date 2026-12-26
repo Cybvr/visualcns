@@ -142,7 +142,7 @@ export const PLANS_COMPARISON: { title: string; rows: { label: string; cells: [C
     title: "Projects and AI",
     rows: [
       { label: "Business and website projects", cells: ["1", "5", "15", "Custom"] },
-      { label: "AI credits a month", cells: ["250", "2,500", "10,000", "25,000+"] },
+      { label: "AI credits every 5 hours", cells: ["50", "250", "1,000", "1,000+"] },
       { label: "Leads and email drafts", cells: [true, true, true, true] },
       { label: "Ads with images and video", cells: [true, true, true, true] },
       { label: "Articles and social posts", cells: [true, true, true, true] },
@@ -171,15 +171,15 @@ export const PLANS_COMPARISON: { title: string; rows: { label: string; cells: [C
 export type PlanLimits = {
   /** Projects open at once. */
   projects: number
-  /** AI credits a month. */
+  /** AI credits every 5 hours. */
   credits: number
   /** People on the team. */
   seats: number
 }
 export const PLAN_LIMITS: Record<string, PlanLimits> = {
-  "plan-starter": { projects: 1, credits: 250, seats: 5 },
-  "plan-growth": { projects: 5, credits: 2500, seats: 5 },
-  "plan-scale": { projects: 15, credits: 10000, seats: 5 },
+  "plan-starter": { projects: 1, credits: 50, seats: 5 },
+  "plan-growth": { projects: 5, credits: 250, seats: 5 },
+  "plan-scale": { projects: 15, credits: 1000, seats: 5 },
 }
 
 /** What AI work costs in credits. */
@@ -207,11 +207,11 @@ export const planRows: ServiceRow[] = [
     description: "For solo founders",
     price: { amount: 20000, suffix: "/mo", usd: 39 },
     timeline: "Monthly",
-    included: "1 project, 250 AI credits and a website",
+    included: "1 project, AI credits and a website",
     icon: "globe",
     features: [
       "1 business and website project",
-      "250 AI credits a month for leads, email drafts and ads",
+      "50 AI credits every 5 hours for leads, email drafts and ads",
       "Website and analytics audit",
       "Email writing and templates",
       "Website, built and edited with AI",
@@ -226,11 +226,11 @@ export const planRows: ServiceRow[] = [
     description: "For teams growing their sales",
     price: { amount: 65000, suffix: "/mo", usd: 129 },
     timeline: "Monthly",
-    included: "5 projects, 2,500 AI credits, priority support",
+    included: "5 projects, more AI credits, priority support",
     icon: "trending",
     features: [
       "5 business and website projects",
-      "2,500 AI credits a month for leads, emails and ads",
+      "250 AI credits every 5 hours for leads, emails and ads",
       "Ads for each audience, with images and video",
       "Analytics advice and article ideas",
       "Multi-page website on your own domain",
@@ -244,11 +244,11 @@ export const planRows: ServiceRow[] = [
     description: "For businesses with several brands",
     price: { amount: 150000, suffix: "/mo", usd: 299 },
     timeline: "Monthly",
-    included: "15 projects, 10,000 AI credits, priority support",
+    included: "15 projects, the most AI credits, priority support",
     icon: "rocket",
     features: [
       "15 business and website projects",
-      "10,000 AI credits a month",
+      "1,000 AI credits every 5 hours",
       "Campaigns by email, social and ads",
       "Detailed advice and action plans",
       "Your own domains",
@@ -265,7 +265,7 @@ export const enterprisePlan = {
   price: { amount: 300000, usd: 599, suffix: "+/mo" } satisfies Price,
   features: [
     "Separate workspaces for your clients",
-    "25,000+ shared AI credits a month",
+    "1,000+ shared AI credits every 5 hours",
     "Custom webhooks and integrations",
     "Custom domain hosting",
     "More team seats and permissions",

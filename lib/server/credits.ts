@@ -3,19 +3,22 @@ import { FieldValue, type Firestore } from "firebase-admin/firestore"
 import type { FlowState } from "@/lib/marketing-flow"
 import { PROJECTS_COLLECTION, type MarketingProject } from "@/lib/marketing-projects"
 import type { PlanLimits } from "@/lib/plans"
-import { planLimits } from "@/lib/subscription"
+import { CREDIT_WINDOW_MS, creditLimit, planLimits } from "@/lib/subscription"
 
 /**
- * AI credits and project limits for the plans sold now. Credits are counted per
- * company per calendar month in creditUsage/{companyId}_{YYYY-MM} (server only).
- * Bought credits sit in creditBalance/{companyId}.extra, are used once the
- * month's own run out, and don't expire.
- * Older plans have no limits here: `limits` is null and nothing is counted.
+ * AI credits and project limits. Every company gets credits for each 5 hour
+ * window (creditLimit), counted in creditUsage/{companyId}_{window start},
+ * server only. Bought credits sit in creditBalance/{companyId}.extra, are used
+ * once the window's own run out, and don't expire. Project limits apply only to
+ * the plans sold now.
  */
 
 type Billing = Parameters<typeof planLimits>[0]
 
-const usageRef = (db: Firestore, companyId: string) => db.collection("creditUsage").doc(`${companyId}_${new Date().toISOString().slice(0, 7)}`)
+/** When the current window of credits ends. */
+export const creditsResetAt = (now = Date.now()) => (Math.floor(now / CREDIT_WINDOW_MS) + 1) * CREDIT_WINDOW_MS
+
+const usageRef = (db: Firestore, companyId: string) => db.collection("creditUsage").doc(`${companyId}_${creditsResetAt() - CREDIT_WINDOW_MS}`)
 
 export async function creditsUsed(db: Firestore, companyId: string) {
   return Number((await usageRef(db, companyId).get()).data()?.count || 0)
@@ -28,15 +31,15 @@ export async function extraCredits(db: Firestore, companyId: string) {
   return Number((await balanceRef(db, companyId).get()).data()?.extra || 0)
 }
 
-async function takeCredits(tx: FirebaseFirestore.Transaction, ref: FirebaseFirestore.DocumentReference, balance: FirebaseFirestore.DocumentReference, companyId: string, limits: PlanLimits, count: number, atLeast: number) {
+async function takeCredits(tx: FirebaseFirestore.Transaction, ref: FirebaseFirestore.DocumentReference, balance: FirebaseFirestore.DocumentReference, companyId: string, limit: number, count: number, atLeast: number) {
   const used = Number((await tx.get(ref)).data()?.count || 0)
   const extra = Math.max(0, Number((await tx.get(balance)).data()?.extra || 0))
-  const monthLeft = Math.max(0, limits.credits - used)
+  const monthLeft = Math.max(0, limit - used)
   const left = monthLeft + extra
   if (left < atLeast) return { ok: false as const, left }
   const take = Math.min(count, left)
   const month = Math.min(take, monthLeft)
-  tx.set(ref, { companyId, month: ref.id.slice(-7), count: used + month, updatedAt: FieldValue.serverTimestamp() }, { merge: true })
+  tx.set(ref, { companyId, count: used + month, updatedAt: FieldValue.serverTimestamp() }, { merge: true })
   if (take > month) tx.set(balance, { extra: extra - (take - month), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
   return { ok: true as const, month, extra: take - month }
 }
@@ -49,12 +52,11 @@ export type CreditHold = { ok: true; taken: number; giveBack: (count: number) =>
  * Give back what the work didn't use, or all of it if it failed.
  */
 export async function holdCredits(db: Firestore, companyId: string, billing: Billing, count: number, atLeast = count, transaction?: FirebaseFirestore.Transaction): Promise<CreditHold> {
-  const limits = planLimits(billing)
-  if (!limits) return { ok: true, taken: count, giveBack: async () => undefined }
-  // Work that started in one month gives back to that month.
+  const limit = creditLimit(billing)
+  // Work that started in one window gives back to that window.
   const ref = usageRef(db, companyId)
   const balance = balanceRef(db, companyId)
-  const reserve = (transaction: FirebaseFirestore.Transaction) => takeCredits(transaction, ref, balance, companyId, limits, count, atLeast)
+  const reserve = (transaction: FirebaseFirestore.Transaction) => takeCredits(transaction, ref, balance, companyId, limit, count, atLeast)
   const taken = transaction ? await reserve(transaction) : await db.runTransaction(reserve)
   if (!taken.ok) {
     return { ok: false, error: `This needs ${atLeast} AI ${atLeast === 1 ? "credit" : "credits"} and you have ${taken.left} left. Buy more or upgrade your plan.` }

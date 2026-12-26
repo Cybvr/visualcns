@@ -206,6 +206,18 @@ export function planLimits(billing: { growthTier?: string; trialTier?: string; p
   return PLAN_LIMITS[(access.state === "trial" ? billing?.trialTier : billing?.growthTier) ?? ""] ?? null
 }
 
+/** AI credits reset this often. */
+export const CREDIT_WINDOW_MS = 5 * 60 * 60 * 1000
+/** Credits for each window with no plan running: free, or a trial or plan that has ended. */
+export const FREE_CREDITS = 25
+const PLAN_CREDITS: Record<PlanKey, number> = { starter: 50, business: 250, pro: 1000 }
+
+/** AI credits a company gets every 5 hours. Every company has a number, whatever its plan. */
+export function creditLimit(billing: { plan?: string; growthTier?: string; trialTier?: string; paidUntil?: Stamp; trialEndsAt?: Stamp } | null | undefined, now = Date.now()): number {
+  if (!planAccess(billing, now).allowed) return FREE_CREDITS
+  return planLimits(billing, now)?.credits ?? PLAN_CREDITS[currentPlan(billing, now)]
+}
+
 /** How many Pass staff a company may have right now. */
 export function staffLimit(billing: { plan?: string; growthTier?: string; trialTier?: string; paidUntil?: Stamp; trialEndsAt?: Stamp } | null | undefined, now = Date.now()): number {
   const access = planAccess(billing, now)

@@ -10,7 +10,7 @@ import { useUsage } from "@/components/company/plan-usage"
 import { SettingsGroup } from "@/components/settings/settings-ui"
 import { useLocalCurrency } from "@/components/use-local-currency"
 
-/** Settings → Usage: AI credits used this month. */
+/** Settings → Usage: AI credits used in this 5 hour window. */
 export default function CompanyUsagePage() {
   const { company } = useCompanyPage()
   const usage = useUsage(company.id)
@@ -20,9 +20,7 @@ export default function CompanyUsagePage() {
   const used = usage?.credits.used ?? 0
   const limit = usage?.credits.limit ?? 0
   const percent = limit ? Math.min(100, Math.round((used / limit) * 100)) : 0
-  // Credits are counted by calendar month, in UTC.
-  const now = new Date()
-  const resets = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })
+  const resets = usage ? new Date(usage.resetsAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : ""
 
   return (
     <CompanySettingsLayout>
@@ -30,7 +28,7 @@ export default function CompanyUsagePage() {
         <div className="border-b border-border p-4">
           <div className="flex justify-between gap-3">
             <span className="text-foreground">AI credits</span>
-            <span className="text-muted-foreground tabular-nums">{usage ? `${percent}% used` : usage === null ? "No limit" : "…"}</span>
+            <span className="text-muted-foreground tabular-nums">{usage ? `${percent}% used` : "…"}</span>
           </div>
           {usage && (
             <>
