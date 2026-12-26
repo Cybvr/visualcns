@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { useTheme } from "next-themes"
-import { ChevronsUpDown, Eye, LogOut, LifeBuoy, Moon, Sun, UserCog, X } from "lucide-react"
+import { ChevronsUpDown, LayoutDashboard, LogOut, LifeBuoy, Moon, Sun, UserCog, X } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -85,8 +85,8 @@ export function NavUser({ variant = "sidebar", accountLabel = "Account", account
       {ownPageHref && (
         <DropdownMenuItem asChild>
           <Link href={ownPageHref}>
-            <Eye />
-            View page
+            <LayoutDashboard />
+            Workspace
           </Link>
         </DropdownMenuItem>
       )}
