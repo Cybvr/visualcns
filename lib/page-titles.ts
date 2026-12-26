@@ -44,7 +44,7 @@ const COMPANY_SECTION_TITLES: Record<string, string> = {
   outreach: "Outreach",
   ads: "Ads",
   library: "Library",
-  "marketing-projects": "Projects",
+  "marketing-projects": "Campaigns",
   assets: "Assets",
   "finance-home": "Finance",
   invoices: "Invoices",

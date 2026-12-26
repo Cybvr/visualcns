@@ -7,9 +7,9 @@ import { getPlatformSecret, recordPlatformUsage } from "@/lib/server/platform-se
 import { findEmails } from "@/lib/server/email-finder"
 import { addArticles, listArticles } from "@/lib/server/marketing-articles"
 import { resolveCaller } from "@/lib/server/marketing-caller"
-import { loadProject } from "@/lib/server/marketing-projects"
+import { FIRST_GOAL, loadProject } from "@/lib/server/marketing-projects"
 import type { MarketingProject } from "@/lib/marketing-projects"
-import { runDecisionMakers, runFlowStep, writeArticles } from "@/lib/server/marketing-flow"
+import { runDecisionMakers, runFlowStep, writeArticles, type RunState } from "@/lib/server/marketing-flow"
 import { generateMarketingImage } from "@/lib/server/marketing-image"
 import { AD_VIDEO_JOBS, adVideoJob, processAdVideo, retryAdVideo } from "@/lib/server/marketing-video"
 import { GUEST_COLLECTION, GUEST_FRESH_FOR_MS, guestDocId, type GuestRun } from "@/lib/server/marketing-guest"
@@ -52,7 +52,7 @@ async function runRef(db: FirebaseFirestore.Firestore, companyId: string, projec
   const own = db.collection(COLLECTION).doc(companyId)
   if (!projectId) return { ref: own, counter: own, project: null as MarketingProject | null }
   const project = await loadProject(db, companyId, projectId)
-  if (!project) return { error: json({ error: "Project not found." }, 404) }
+  if (!project) return { error: json({ error: "Campaign not found." }, 404) }
   return { ref: db.collection(COLLECTION).doc(project.flowId), counter: own, project }
 }
 
@@ -294,7 +294,7 @@ export async function POST(request: Request) {
 
     const destination = await runRef(db, companyId, String(body.toProjectId || ""))
     if ("error" in destination) return destination.error
-    if (!destination.project) return json({ error: "Pick a project." }, 400)
+    if (!destination.project) return json({ error: "Pick a campaign." }, 400)
     if (destination.ref.path === ref.path) return json({ flow })
     const to = destination.project
     const moved = await db.runTransaction(async (tx) => {
@@ -741,10 +741,12 @@ export async function POST(request: Request) {
   if (!hold.ok) return json({ error: hold.error }, 402)
   let kept = hold.taken
   let saved = false
+  // Every step works towards the campaign's goal. The first campaign's built-in one says nothing useful.
+  const run: RunState = { ...flow, ...(project?.goal && project.goal !== FIRST_GOAL ? { goal: project.goal } : {}) }
   try {
     let result = profile ?? (step === "articles"
-      ? { ids: await addArticles(db, companyId, await writeArticles({ firecrawl, openai }, flow, (await listArticles(db, companyId)).map((item) => item.title))) }
-      : await runFlowStep({ firecrawl, openai, hunter, apollo }, step, flow))
+      ? { ids: await addArticles(db, companyId, await writeArticles({ firecrawl, openai }, run, (await listArticles(db, companyId)).map((item) => item.title))) }
+      : await runFlowStep({ firecrawl, openai, hunter, apollo }, step, run))
     // Find leads also finds the contact at each company, with their email where one
     // can be found. No contact found is fine: the company is still a lead.
     let people: NonNullable<FlowState["people"]> | undefined
@@ -752,7 +754,7 @@ export async function POST(request: Request) {
       const customers = (result as NonNullable<FlowState["customers"]>).slice(0, hold.taken)
       result = customers
       kept = customers.length * CREDIT_COSTS.lead
-      const found = await runDecisionMakers({ firecrawl, openai, hunter, apollo }, { ...flow, customers })
+      const found = await runDecisionMakers({ firecrawl, openai, hunter, apollo }, { ...run, customers })
       people = await findEmails({ hunter, firecrawl }, found, customers)
     }
     if (step === "emails") kept = Math.min(hold.taken, (result as NonNullable<FlowState["emails"]>).length * CREDIT_COSTS.email)

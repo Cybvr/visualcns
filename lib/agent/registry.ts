@@ -4,8 +4,8 @@
  * every run records this manifest so prompt/tool changes can be evaluated and
  * compared instead of disappearing into an unversioned route edit.
  */
-export const AGENT_PROMPT_VERSION = "2026-12-26.1"
-export const AGENT_TOOLSET_VERSION = "2026-12-26.1"
+export const AGENT_PROMPT_VERSION = "2026-12-26.2"
+export const AGENT_TOOLSET_VERSION = "2026-12-26.2"
 
 export type AgentToolRisk = "read" | "draft" | "write"
 

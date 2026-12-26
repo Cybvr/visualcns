@@ -24,7 +24,7 @@ export function PlanUsage({ companyId }: { companyId: string }) {
   if (!usage) return null
   const rows = [
     { label: "AI credits this month", ...usage.credits },
-    { label: "Open projects", ...usage.projects },
+    { label: "Open campaigns", ...usage.projects },
   ]
   return (
     <div className="mt-4 grid gap-4 sm:grid-cols-2">

@@ -332,7 +332,7 @@ export function ItemPage({
           <SheetAction icon={<Share aria-hidden="true" />} disabled={working} onClick={() => void openShare()}>Share</SheetAction>
           <SheetAction icon={<Download aria-hidden="true" />} disabled={!draft.image} trailing={draft.image ? undefined : <span className="text-muted-foreground">None added</span>} onClick={() => void downloadImage()}>Download {mediaWord}</SheetAction>
           <SheetAction icon={<Copy aria-hidden="true" />} disabled={empty || working} onClick={() => void run(async () => { await saveFirst(); await onDuplicate() }).then((ok) => { if (ok) { setSheet(null); toast.success("Duplicated.") } })}>Duplicate</SheetAction>
-          <SheetAction icon={<FolderInput aria-hidden="true" />} disabled={empty} onClick={() => setSheet("move")}>Move to project</SheetAction>
+          <SheetAction icon={<FolderInput aria-hidden="true" />} disabled={empty} onClick={() => setSheet("move")}>Move to campaign</SheetAction>
           {onDelete && dialogs && (
             <SheetAction icon={<Trash2 aria-hidden="true" />} destructive disabled={!saved} onClick={() => {
               setSheet(null)
@@ -349,11 +349,11 @@ export function ItemPage({
         </SheetRows>
       </BottomSheet>
 
-      <BottomSheet open={sheet === "move"} onOpenChange={(open) => { if (!open) setSheet(null) }} title="Move to project">
-        {!projects ? <p role="status">Loading projects</p> : (
+      <BottomSheet open={sheet === "move"} onOpenChange={(open) => { if (!open) setSheet(null) }} title="Move to campaign">
+        {!projects ? <p role="status">Loading campaigns</p> : (
           <SheetRows>
             {projects.filter((project) => project.status !== "suggested" && project.status !== "dismissed").map((project) => (
-              <SheetAction key={project.id} icon={<FolderInput aria-hidden="true" />} disabled={working} trailing={project.id === currentProject ? <Check aria-label="In this project" /> : undefined} onClick={() => {
+              <SheetAction key={project.id} icon={<FolderInput aria-hidden="true" />} disabled={working} trailing={project.id === currentProject ? <Check aria-label="In this campaign" /> : undefined} onClick={() => {
                 if (project.id === currentProject) return setSheet(null)
                 void run(async () => {
                   await saveFirst()

@@ -163,7 +163,7 @@ function Library({ flow }: { flow: FlowState }) {
         })}
         columns={[
           { header: "Title", className: "max-w-md", cell: (item) => { const Icon = ICONS[item.kind]; return <span className="flex items-center gap-3">{item.imageUrl ? <img src={item.imageUrl} alt="" className="size-8 shrink-0 rounded-md object-cover" /> : <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}<span className="truncate">{item.title}</span></span> } },
-          { header: "Project", cell: (item) => item.project ?? null },
+          { header: "Campaign", cell: (item) => item.project ?? null },
           { header: "Type", cell: (item) => <span className="text-muted-foreground">{item.type}</span> },
           { header: "Status", cell: (item) => item.status ? <span className="rounded-full bg-muted px-2.5 py-0.5 surface-caption text-muted-foreground">{item.status}</span> : null },
         ] satisfies CollectionColumn<Item>[]}

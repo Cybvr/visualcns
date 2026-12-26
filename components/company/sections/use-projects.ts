@@ -31,7 +31,7 @@ export function useProjects({ includeLibrary = false } = {}) {
       setProjects((await call<{ projects: ProjectListItem[] }>()).projects)
       setError("")
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Couldn't load projects.")
+      setError(caught instanceof Error ? caught.message : "Couldn't load campaigns.")
     }
   }, [call])
 

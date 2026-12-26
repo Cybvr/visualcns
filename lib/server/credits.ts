@@ -72,5 +72,5 @@ export async function openProjects(db: Firestore, companyId: string) {
 /** Why another project can't be opened, or "" when it can. */
 export async function projectLimitProblem(db: Firestore, companyId: string, limits: PlanLimits | null) {
   if (!limits || (await openProjects(db, companyId)) < limits.projects) return ""
-  return `Your plan includes ${limits.projects} open ${limits.projects === 1 ? "project" : "projects"}. Finish or delete one, or upgrade your plan.`
+  return `Your plan includes ${limits.projects} open ${limits.projects === 1 ? "campaign" : "campaigns"}. Finish or delete one, or upgrade your plan.`
 }

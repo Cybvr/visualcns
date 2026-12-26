@@ -5,6 +5,9 @@ import { PROJECTS_COLLECTION, type MarketingProject } from "@/lib/marketing-proj
 
 export const FLOWS_COLLECTION = "marketingFlows"
 
+/** The goal the first campaign is given by itself, before the company writes one. */
+export const FIRST_GOAL = "Learn the brand and make the first marketing"
+
 /** The first project's id: one per company, so two loads at once can't make two. */
 export const firstProjectId = (companyId: string) => `first-${companyId}`
 
@@ -30,7 +33,7 @@ export async function listProjects(db: Firestore, companyId: string): Promise<Ma
   const first: Omit<MarketingProject, "id"> = {
     companyId,
     title: flow?.research?.name || "Your brand",
-    goal: "Learn the brand and make the first marketing",
+    goal: FIRST_GOAL,
     ...(flow?.website ? { website: flow.website } : {}),
     ...(flow?.research?.summary && !flow.website ? { description: flow.research.summary } : {}),
     status: "active",

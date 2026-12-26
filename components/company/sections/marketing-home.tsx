@@ -126,7 +126,7 @@ function MarketingFlow({ embedded }: { embedded: boolean }) {
     if (!gaia) return
     setFailed(null)
     // Inside a project, Gaia works on that project's run.
-    gaia.startChat(project ? `${text}\n\nProject: ${project.title} (marketing project ${project.id})` : text)
+    gaia.startChat(project ? `${text}\n\nCampaign: ${project.title} (campaign ${project.id})` : text)
   }
   // While Gaia works, the page picks up each step it saves.
   const gaiaSending = Boolean(viaGaia && gaia?.sending)

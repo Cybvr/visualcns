@@ -241,11 +241,15 @@ const list = (properties: Record<string, unknown>, description: string) => ({ ty
 
 const rowsText = (rows: Row[]) => rows.map((row) => `- ${row.title} | ${row.url}\n  ${row.snippet}`).join("\n")
 
-function about(state: FlowState) {
+/** A run, with the goal of the campaign it belongs to. The goal lives on the campaign, not in the run. */
+export type RunState = FlowState & { goal?: string }
+
+function about(state: RunState) {
   const research = state.research
   let out = `BUSINESS: ${research?.name || ""}\nWebsite: ${state.website}\nWhat they do: ${research?.summary || ""}\nKeywords: ${[...(research?.keywords ?? []), ...(state.myKeywords ?? [])].join(", ")}\n`
   if (state.competitors) out += `Product: ${state.competitors.product}\nStrengths: ${state.competitors.points.join("; ")}\n`
   if (state.competitors?.keywords?.length) out += `Google searches competitors get found for: ${state.competitors.keywords.join(", ")}\n`
+  if (state.goal) out += `Campaign goal: ${state.goal}\nChoose and write everything to help reach this goal.\n`
   return out
 }
 
@@ -253,7 +257,7 @@ function audiencesText(audiences: Audience[]) {
   return audiences.map((item) => `[${item.id}] ${item.name}: ${item.offer} Pain: ${item.pain}. Criteria: ${item.criteria.join(", ")}`).join("\n")
 }
 
-async function runResearch(tools: Tools, state: FlowState): Promise<Research> {
+async function runResearch(tools: Tools, state: RunState): Promise<Research> {
   const site = normalizeUrl(state.website)
   const host = hostOf(site)
   let links: string[] = []
@@ -284,7 +288,7 @@ async function runResearch(tools: Tools, state: FlowState): Promise<Research> {
   return { name: str(raw.name, 120) || host, website: site, summary: str(raw.summary, 600), keywords: strs(raw.keywords, 8, 40) }
 }
 
-async function runCompetitors(tools: Tools, state: FlowState): Promise<Competitors> {
+async function runCompetitors(tools: Tools, state: RunState): Promise<Competitors> {
   const plan = await tools.ask<{ product: string; points: string[]; searches: string[] }>(
     "product",
     object({
@@ -327,7 +331,7 @@ async function runCompetitors(tools: Tools, state: FlowState): Promise<Competito
   }
 }
 
-async function runAudiences(tools: Tools, state: FlowState): Promise<Audience[]> {
+async function runAudiences(tools: Tools, state: RunState): Promise<Audience[]> {
   const raw = await tools.ask<{ audiences: Omit<Audience, "id">[] }>(
     "audiences",
     object({
@@ -354,7 +358,7 @@ async function runAudiences(tools: Tools, state: FlowState): Promise<Audience[]>
   }))
 }
 
-async function runCustomers(tools: Tools, state: FlowState): Promise<Customer[]> {
+async function runCustomers(tools: Tools, state: RunState): Promise<Customer[]> {
   const audiences = state.audiences ?? []
   if (!audiences.length) throw new Error("Define audiences first.")
   const plan = await tools.ask<{ searches: { audienceId: string; query: string }[]; local: { audienceId: string; what: string; where: string }[] }>(
@@ -520,7 +524,7 @@ function pickDb(people: DbPerson[]): DbPerson | null {
   return people.find((person) => ROLE.test(person.title)) ?? people[0] ?? null
 }
 
-async function runPeople(tools: Tools, state: FlowState): Promise<Person[]> {
+async function runPeople(tools: Tools, state: RunState): Promise<Person[]> {
   const customers = (state.customers ?? []).slice(0, PEOPLE_LIMIT)
   if (!customers.length) throw new Error("No companies found.")
   // Primary source: a people database keyed by the company's domain returns the
@@ -588,7 +592,7 @@ async function runPeople(tools: Tools, state: FlowState): Promise<Person[]> {
 
 const EMAIL_LIMIT = 3
 
-async function runEmails(tools: Tools, state: FlowState): Promise<Email[]> {
+async function runEmails(tools: Tools, state: RunState): Promise<Email[]> {
   // Three emails: the first three decision makers.
   const people = (state.people ?? []).slice(0, EMAIL_LIMIT)
   if (!people.length) return runDraftEmails(tools, state)
@@ -619,7 +623,7 @@ async function runEmails(tools: Tools, state: FlowState): Promise<Email[]> {
 }
 
 /** With no decision makers, one draft per audience, for the company to address itself. */
-async function runDraftEmails(tools: Tools, state: FlowState): Promise<Email[]> {
+async function runDraftEmails(tools: Tools, state: RunState): Promise<Email[]> {
   const audiences = (state.audiences ?? []).slice(0, EMAIL_LIMIT)
   if (!audiences.length) throw new Error("Define audiences first.")
   const raw = await tools.ask<{ emails: { audienceId: string; subject: string; body: string }[] }>(
@@ -643,7 +647,7 @@ async function runDraftEmails(tools: Tools, state: FlowState): Promise<Email[]> 
     .map((item) => ({ id: id(), personId: "", audienceId: item.audienceId, subject: str(item.subject, 80), body: (typeof item.body === "string" ? item.body : "").trim().slice(0, 2000) }))
 }
 
-async function runSocial(tools: Tools, state: FlowState): Promise<SocialPlan> {
+async function runSocial(tools: Tools, state: RunState): Promise<SocialPlan> {
   const raw = await tools.ask<{ posts: { title: string; text: string }[] }>(
     "social",
     object({ posts: list({ title: text("What the post is about, in a few words."), text: text("The post, under 90 words, ready to publish.") }, "Three posts.") }),
@@ -658,7 +662,7 @@ function competitorAds(state: FlowState) {
   return ads.length ? `\n\nCOMPETITOR META ADS\n${ads.map((ad) => `- ${ad.competitor}: ${ad.headline ? `${ad.headline}. ` : ""}${ad.text}`).join("\n")}` : ""
 }
 
-async function runAds(tools: Tools, state: FlowState): Promise<Ad[]> {
+async function runAds(tools: Tools, state: RunState): Promise<Ad[]> {
   const audiences = state.audiences ?? []
   const raw = await tools.ask<{ ads: Omit<Ad, "id">[] }>(
     "ads",
@@ -686,7 +690,7 @@ async function runAds(tools: Tools, state: FlowState): Promise<Ad[]> {
 const ARTICLE_LIMIT = 3
 
 /** Article drafts for the Library, each answering something these people would search for. */
-export async function writeArticles(keys: FlowKeys, state: FlowState, existing: string[]): Promise<Pick<Article, "title" | "body" | "keyword">[]> {
+export async function writeArticles(keys: FlowKeys, state: RunState, existing: string[]): Promise<Pick<Article, "title" | "body" | "keyword">[]> {
   const raw = await new Tools(keys).ask<{ articles: { title: string; keyword: string; body: string }[] }>(
     "articles",
     object({
@@ -713,7 +717,7 @@ export async function writeArticles(keys: FlowKeys, state: FlowState, existing: 
 /** Articles are saved as they are written, so the route runs that step itself. */
 type RunnerStep = Exclude<FlowStep, "articles">
 
-const RUNNERS: { [K in RunnerStep]: (tools: Tools, state: FlowState) => Promise<NonNullable<FlowState[K]>> } = {
+const RUNNERS: { [K in RunnerStep]: (tools: Tools, state: RunState) => Promise<NonNullable<FlowState[K]>> } = {
   research: runResearch,
   competitors: runCompetitors,
   audiences: runAudiences,
@@ -724,7 +728,7 @@ const RUNNERS: { [K in RunnerStep]: (tools: Tools, state: FlowState) => Promise<
 }
 
 /** Runs one step on what the earlier steps found. */
-export async function runFlowStep<K extends RunnerStep>(keys: FlowKeys, step: K, state: FlowState): Promise<NonNullable<FlowState[K]>> {
+export async function runFlowStep<K extends RunnerStep>(keys: FlowKeys, step: K, state: RunState): Promise<NonNullable<FlowState[K]>> {
   return RUNNERS[step](new Tools(keys), state)
 }
 
@@ -733,6 +737,6 @@ export async function runFlowStep<K extends RunnerStep>(keys: FlowKeys, step: K,
  * people and emails) and the web/AI as fallback. Runs right after the customers
  * step, so finding customers and who decides is one move for the company.
  */
-export async function runDecisionMakers(keys: FlowKeys, state: FlowState): Promise<Person[]> {
+export async function runDecisionMakers(keys: FlowKeys, state: RunState): Promise<Person[]> {
   return runPeople(new Tools(keys), state)
 }

@@ -28,7 +28,7 @@ import { PROJECT_PRIORITIES, PROJECT_STATUSES, type MarketingProject } from "@/l
 const TABS = [
   { value: "overview", label: "Overview" },
   { value: "competitors", label: "Competitors" },
-  { value: "leads", label: "Leads" },
+  { value: "leads", label: "People" },
   { value: "outreach", label: "Emails" },
   { value: "social", label: "Social" },
   { value: "ads", label: "Ads" },
@@ -48,8 +48,8 @@ export default function ProjectPage() {
   if (!project) {
     return (
       <div className="mt-10 text-center">
-        <p className="text-muted-foreground">This project wasn&apos;t found.</p>
-        <Button asChild variant="outline" className="mt-4"><Link href={sectionHref("marketing-projects")}>Back to Projects</Link></Button>
+        <p className="text-muted-foreground">This campaign wasn&apos;t found.</p>
+        <Button asChild variant="outline" className="mt-4"><Link href={sectionHref("marketing-projects")}>Back to Campaigns</Link></Button>
       </div>
     )
   }
@@ -67,7 +67,7 @@ function Project({ project, save }: { project: MarketingProject; save: ReturnTyp
   const tabs = TABS
   const tab: Tab = tabs.find((item) => item.value === params.get("tab"))?.value ?? tabs[0].value
   const ask = (text: string) => {
-    gaia?.startChat(`${text}\n\nProject: ${project.title} (marketing project ${project.id})`)
+    gaia?.startChat(`${text}\n\nCampaign: ${project.title} (campaign ${project.id})`)
   }
   const change = (field: "status" | "priority") => (value: string) => {
     void save({ action: "update", id: project.id, [field]: value }).catch((caught) => toast.error(caught instanceof Error ? caught.message : "Couldn't save that."))
@@ -79,7 +79,7 @@ function Project({ project, save }: { project: MarketingProject; save: ReturnTyp
     <div className="w-full max-w-lg space-y-6 text-foreground [overflow-wrap:anywhere]">
       <div className="divide-y divide-border">
         <DetailRow label="Name">
-          <AutoSaveText key={project.title} label="Name" value={project.title} placeholder="Add a name" onSave={async (title) => { if (!title) throw new Error("Give the project a name."); await save({ action: "update", id: project.id, title }) }} />
+          <AutoSaveText key={project.title} label="Name" value={project.title} placeholder="Add a name" onSave={async (title) => { if (!title) throw new Error("Give the campaign a name."); await save({ action: "update", id: project.id, title }) }} />
         </DetailRow>
         <DetailRow label="Goal">
           <AutoSaveText key={project.goal} label="Goal" value={project.goal} placeholder="Add a goal" onSave={async (goal) => { await save({ action: "update", id: project.id, goal }) }} />
@@ -466,7 +466,7 @@ function SkippedTasks({ onStart, project, save }: { onStart: (title: string) => 
         <div className="space-y-3">
           <header>
             <h3>Tasks</h3>
-            <p className="text-muted-foreground">Add, check off, edit, or run project tasks.</p>
+            <p className="text-muted-foreground">Add, check off, edit, or run campaign tasks.</p>
           </header>
           <form onSubmit={addTask} className="flex gap-2">
             <Input

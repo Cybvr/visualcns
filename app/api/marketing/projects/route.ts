@@ -64,7 +64,7 @@ export async function POST(request: Request) {
 
   if (body.action === "duplicate" || body.action === "delete") {
     const project = await loadProject(db, companyId, String(body.id || ""))
-    if (!project) return json({ error: "Project not found." }, 404)
+    if (!project) return json({ error: "Campaign not found." }, 404)
     if (body.action === "delete") {
       await db.collection(PROJECTS_COLLECTION).doc(project.id).update({ status: "dismissed", updatedAt: new Date().toISOString() })
       return json({ project })
@@ -88,7 +88,7 @@ export async function POST(request: Request) {
 
   if (body.action === "task") {
     const project = await loadProject(db, companyId, String(body.id || ""))
-    if (!project) return json({ error: "Project not found." }, 404)
+    if (!project) return json({ error: "Campaign not found." }, 404)
     if (!["add", "update", "remove"].includes(body.operation || "")) return json({ error: "Unknown task action." }, 400)
     const title = clip(body.title, 200)
     if ((body.operation === "add" || body.title !== undefined) && !title) return json({ error: "Give the task a name." }, 400)
@@ -114,7 +114,7 @@ export async function POST(request: Request) {
     const title = clip(body.title, 120)
     const website = clip(body.website, 300)
     const description = text(body.description, 2000)
-    if (!title) return json({ error: "Give the project a name." }, 400)
+    if (!title) return json({ error: "Give the campaign a name." }, 400)
     if (!website && !description) return json({ error: "Add a website or a description." }, 400)
     // A suggestion only takes a place once the company accepts it.
     if (body.status !== "suggested") {
@@ -150,7 +150,7 @@ export async function POST(request: Request) {
 
   if (body.action === "update") {
     const project = await loadProject(db, companyId, String(body.id || ""))
-    if (!project) return json({ error: "Project not found." }, 404)
+    if (!project) return json({ error: "Campaign not found." }, 404)
     const patch: Partial<MarketingProject> = { updatedAt: new Date().toISOString() }
     if (body.title !== undefined && clip(body.title, 120)) patch.title = clip(body.title, 120)
     if (body.goal !== undefined) patch.goal = text(body.goal, 600)

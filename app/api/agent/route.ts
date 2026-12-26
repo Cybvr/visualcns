@@ -222,7 +222,7 @@ const AGENT_TOOLS = [
           type: "string",
           enum: ["organizations", "tasks", "projects", "invoices", "contracts", "companyDocuments", "documents", "users", "campaignPeople", "customers", "leads", "campaignCreatives", "storeProducts", "storeOrders"],
           description:
-            "Which records to read. organizations = client companies, tasks = this person's tasks (the Tasks page: each one's title, Gaia's latest message, and when Gaia will write there next), projects = older campaign records (not the Projects in the menu: read those with marketing_projects list), invoices/contracts = billing documents, companyDocuments = written company documents, documents = uploaded/shared files, users = people, campaignPeople = creators on campaigns, customers = a company's customers, leads = the platform's sales leads, campaignCreatives = campaign posts and media, storeProducts/storeOrders = a company's store products and orders.",
+            "Which records to read. organizations = client companies, tasks = this person's tasks (the Tasks page: each one's title, Gaia's latest message, and when Gaia will write there next), projects = older campaign records (not the Campaigns in the menu: read those with marketing_projects list), invoices/contracts = billing documents, companyDocuments = written company documents, documents = uploaded/shared files, users = people, campaignPeople = creators on campaigns, customers = a company's customers, leads = the platform's sales leads, campaignCreatives = campaign posts and media, storeProducts/storeOrders = a company's store products and orders.",
         },
         limit: { type: ["number", "null"], description: "Maximum records to return. Defaults to 100, capped at 300." },
         companyId: { type: ["string", "null"], description: "Only return records for this client company (id from find_client). Admins only." },
@@ -427,7 +427,7 @@ const AGENT_TOOLS = [
   {
     type: "function",
     name: "marketing_projects",
-    description: "The company's Projects. Each holds one goal and its own Marketing run, started from a website or a description. 'list' returns each project's id, title, goal, context, status, priority and steps done. 'create' starts a project the person asked for (title, goal, and website or description). 'suggest' adds a project for them to accept or dismiss on their Projects page (title, goal, reason, and website or description); suggest one only when what you found points to a clear next goal. 'update' changes a project's title, goal, website, description, status (active, paused, done) or priority (high, normal, low).",
+    description: "The company's Campaigns, called projects in these tools. Each holds one goal and its own Marketing run, started from a website or a description. 'list' returns each project's id, title, goal, context, status, priority and steps done. 'create' starts a project the person asked for (title, goal, and website or description). 'suggest' adds a project for them to accept or dismiss on their Campaigns page (title, goal, reason, and website or description); suggest one only when what you found points to a clear next goal. 'update' changes a project's title, goal, website, description, status (active, paused, done) or priority (high, normal, low).",
     parameters: {
       type: "object",
       properties: {
@@ -775,7 +775,7 @@ const CHOICES_MARKER = "\n␞::ngai-choices::"
 /** How Gaia markets a company from its own page: a goal and the tools to reach it, not a list of questions. */
 const PROJECTS_INSTRUCTION = `Marketing: your goal is to get this company customers. You are an agent, so do the work: use your tools to find out what you need, and only ask for what you can't find. Never ask what they sell, what it costs or who buys when there is a website to read.
 
-Projects: the company's marketing is organised in Projects, each with one goal and its own run. When they ask about their projects, read them with marketing_projects list, never query_workspace "projects", which holds older campaign records. Pass the project's projectId to run_marketing_step and edit_marketing_run. A message that ends with "Project: <title> (marketing project <id>)" is about that project. When they name a website, product or goal and no project, call marketing_projects list: use the project that is already about it. If there is none but a project has no context and no steps done, that one is waiting for them: give it the website and a short title with marketing_projects update, then use it. Only otherwise create one, naming it in a few words.
+Campaigns: the company's marketing is organised in Campaigns, each with one goal and its own run. The tools call a campaign a project; to the person always say campaign, never project. When they ask about their campaigns, read them with marketing_projects list, never query_workspace "projects", which holds older campaign records. Pass the project's projectId to run_marketing_step and edit_marketing_run. A message that ends with "Campaign: <title> (campaign <id>)", or in older chats "Project: <title> (marketing project <id>)", is about that one, and the id is its projectId. When they name a website, product or goal and no project, call marketing_projects list: use the project that is already about it. If there is none but a project has no context and no steps done, that one is waiting for them: give it the website and a short title with marketing_projects update, then use it. Only otherwise create one, naming it in a few words.
 
 Running marketing: when they give a website, say "Run marketing" or want customers, start at once. With your first tool call, write one short line saying what you are doing, e.g. "Okay, reading your website first." Then run the steps with run_marketing_step, one per turn, in this order: research, competitors, audiences, customers (finds leads), emails, social, ads, articles. The chat asks you for the next step by itself with "Continue the Marketing run": make that call straight away, with no text before it. When a project you found in the list has some steps done, carry on from the next one; when all are done, ask if they want it run again. When the message itself names the project and says "Run marketing", start again from research.
 
@@ -1055,7 +1055,7 @@ function stepLabel(name: string, rawArgs: string): string {
     case "create_agent_job": return "Queueing background work"
     case "run_marketing_step": return doingLabel(text("step"), args)
     case "edit_marketing_run": return text("action") === "read" ? "Looking at what’s done so far" : "Changing your marketing"
-    case "marketing_projects": return text("action") === "suggest" ? "Suggesting a project" : text("action") === "update" ? "Updating the project" : "Looking at your projects"
+    case "marketing_projects": return text("action") === "suggest" ? "Suggesting a campaign" : text("action") === "update" ? "Updating the campaign" : "Looking at your campaigns"
     default: return "Working on it"
   }
 }
@@ -1348,7 +1348,7 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
       step, skipped, run: marketingSummary(flow), next: next?.key ?? null,
       did: didLabels(step, saved, skipped),
       card: runCard(step, saved, skipped),
-      note: projectId ? "Saved in the project." : "Saved. The Marketing page shows it.",
+      note: projectId ? "Saved in the campaign." : "Saved. The Marketing page shows it.",
     }
   }
 
@@ -1371,13 +1371,13 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
   }
 
   if (name === "marketing_projects") {
-    if (!ownCompanyId || scope) throw new Error("Projects open from a company's own chat.")
+    if (!ownCompanyId || scope) throw new Error("Campaigns open from a company's own chat.")
     const args = JSON.parse(rawArgs) as Record<string, unknown>
     const action = String(args.action || "")
     if (action === "list") {
       const response = await projectsRead(new Request(`http://visualcns.local/api/marketing/projects?companyId=${encodeURIComponent(ownCompanyId)}`, { headers: { authorization } }))
       const data = ((await response?.json().catch(() => ({}))) ?? {}) as { error?: string; projects?: ProjectListItem[] }
-      if (!response?.ok) throw new Error(data.error || "Projects couldn't be opened.")
+      if (!response?.ok) throw new Error(data.error || "Campaigns couldn't be opened.")
       return { projects: (data.projects ?? []).map((item) => ({ id: item.id, title: item.title, goal: item.goal, context: item.website || clip(item.description ?? "", 300), status: item.status, priority: item.priority, stepsDone: item.done, skipped: item.skipped })) }
     }
     const fields = Object.fromEntries(Object.entries(args).filter(([key, value]) => key !== "action" && value !== null && value !== undefined && value !== ""))
@@ -1387,8 +1387,8 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
       body: JSON.stringify({ ...fields, companyId: ownCompanyId, action: action === "update" ? "update" : "create", ...(action === "suggest" ? { status: "suggested" } : {}) }),
     }))
     const data = ((await response?.json().catch(() => ({}))) ?? {}) as { error?: string; project?: { id: string; title: string } }
-    if (!response?.ok) throw new Error(data.error || "The project wasn't saved.")
-    return { id: data.project?.id, title: data.project?.title, note: action === "suggest" ? "On their Projects page to accept or dismiss."
+    if (!response?.ok) throw new Error(data.error || "The campaign wasn't saved.")
+    return { id: data.project?.id, title: data.project?.title, note: action === "suggest" ? "On their Campaigns page to accept or dismiss."
       : action === "create" && optionalText(args, "website") ? "Saved. Nothing has been read yet: call run_marketing_step now with step research, this website and this project's id, before you reply."
       : "Saved." }
   }

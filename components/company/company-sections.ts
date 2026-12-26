@@ -5,8 +5,8 @@ import { BookingsMark, LibraryMark, PluginsMark, ProjectsMark } from "@/componen
 /** The sections of a company page, in menu order. Plain module so server routes can check a section too. */
 export const COMPANY_SECTIONS = [
   { key: "projects", label: "Tasks", icon: ListTodo },
-  // Projects: one goal each, with its own Marketing run. Called marketing-projects because "projects" is Tasks.
-  { key: "marketing-projects", label: "Projects", icon: ProjectsMark },
+  // Campaigns: one goal each, with its own Marketing run. Called marketing-projects because "projects" is Tasks.
+  { key: "marketing-projects", label: "Campaigns", icon: ProjectsMark },
   // Old address of Leads: every campaign's people, at company level.
   { key: "creators", label: "Leads", icon: Contact },
   { key: "social", label: "Posts", icon: Share2 },

@@ -334,10 +334,10 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   const siblingPages: SiblingPage[] = (() => {
     if (section === "marketing-projects") {
       return [
-        { key: "all", label: "All projects", href: projectsBase, icon: ProjectsMark, active: !openProjectId },
+        { key: "all", label: "All campaigns", href: projectsBase, icon: ProjectsMark, active: !openProjectId },
         ...ownProjects.map((project) => ({
           key: project.id,
-          label: project.title || "Untitled project",
+          label: project.title || "Untitled campaign",
           href: `${projectsBase}/${encodeURIComponent(project.id)}`,
           icon: GalleryVerticalEnd,
           active: openProjectId === project.id,
@@ -424,7 +424,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   useEffect(() => { if (inMore) setMoreOpen(true) }, [inMore])
 
   function renderPinnedProject(project: (typeof ownProjects)[number]) {
-    const title = project.title || "Untitled project"
+    const title = project.title || "Untitled campaign"
     return (
       <SidebarMenuItem key={project.id}>
         <SidebarMenuButton asChild isActive={onPage && openProjectId === project.id} tooltip={title} className={cn(MENU_ROW, "pr-8 max-md:pr-10")}>
@@ -446,10 +446,10 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
     if (item.key === "projects") item = { ...item, label: "Tasks", icon: SchedulesMark } as SectionItem
     if (item.key === "marketing-projects") {
       const projectItems: MenuGroupItem[] = [
-        { key: "all", label: "All projects", href: projectsBase, icon: ProjectsMark },
+        { key: "all", label: "All campaigns", href: projectsBase, icon: ProjectsMark },
         ...ownProjects.map((project) => ({
           key: project.id,
-          label: project.title || "Untitled project",
+          label: project.title || "Untitled campaign",
           href: `${projectsBase}/${encodeURIComponent(project.id)}`,
           icon: GalleryVerticalEnd,
           pin: pinFor(`project:${project.id}`),

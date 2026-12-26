@@ -15,13 +15,13 @@ export function ProjectActions({ project, save, inPageHeader = false }: { projec
   const router = useRouter()
   async function change(body: Record<string, unknown>) {
     try { return await save(body) }
-    catch (error) { toast.error(error instanceof Error ? error.message : "Couldn't save project."); throw error }
+    catch (error) { toast.error(error instanceof Error ? error.message : "Couldn't save campaign."); throw error }
   }
   const actions: ItemActions = {
-    noun: "project", name: project.title,
+    noun: "campaign", name: project.title,
     onRename: async title => { await change({ action: "update", id: project.id, title }) },
-    onDuplicate: async () => { try { await change({ action: "duplicate", id: project.id }); toast.success("Project duplicated") } catch { /* change displays the error */ } },
-    deleteMessage: "This project will be removed from your projects.",
+    onDuplicate: async () => { try { await change({ action: "duplicate", id: project.id }); toast.success("Campaign duplicated") } catch { /* change displays the error */ } },
+    deleteMessage: "This campaign will be removed from your campaigns.",
     onDelete: async () => {
       await change({ action: "delete", id: project.id })
       if (location.pathname.endsWith("/" + encodeURIComponent(project.id))) router.push(sectionHref("marketing-projects"))

@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { useTheme } from "next-themes"
-import { ChevronsUpDown, LayoutDashboard, LogOut, LifeBuoy, Moon, Sun, UserCog, X } from "lucide-react"
+import { ChevronsUpDown, LayoutDashboard, LogOut, LifeBuoy, Moon, ShieldCheck, Sun, UserCog, X } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -26,7 +26,8 @@ import {
 } from "@/components/ui/sidebar"
 import { useIsMobile } from "@/hooks/use-mobile"
 
-const COMPACT_MENU = "[--surface-body-size:0.8125rem] [--surface-body-line-height:1.125rem] [&_[data-slot=dropdown-menu-item]]:gap-2 [&_[data-slot=dropdown-menu-item]]:py-1.5 [&_[data-slot=dropdown-menu-separator]]:my-1"
+// Text size comes from the dashboard's own styles; phones get taller rows to tap.
+const MENU_SPACING = "[&_[data-slot=dropdown-menu-item]]:py-2.5 md:[&_[data-slot=dropdown-menu-item]]:py-1.5"
 
 export function NavUser({ variant = "sidebar", accountLabel = "Account", accountHref = "/admin/account", backToDashboard = false, onHelp, onCloseGaia }: { variant?: "sidebar" | "header"; accountLabel?: string; accountHref?: string; backToDashboard?: boolean; onHelp?: () => void; onCloseGaia?: () => void }) {
   const isMobile = useIsMobile()
@@ -78,6 +79,7 @@ export function NavUser({ variant = "sidebar", accountLabel = "Account", account
       {backToDashboard && isAdmin && (
         <DropdownMenuItem asChild>
           <Link href="/admin" onClick={stopViewingAs}>
+            <ShieldCheck />
             Admin
           </Link>
         </DropdownMenuItem>
@@ -122,7 +124,7 @@ export function NavUser({ variant = "sidebar", accountLabel = "Account", account
             </Avatar>
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align={onCloseGaia ? "start" : "end"} side="bottom" sideOffset={8} className={cn("w-64 min-w-0 max-w-[calc(100vw-2rem)] rounded-lg", COMPACT_MENU, onCloseGaia && "z-[110]")}>
+        <DropdownMenuContent align={onCloseGaia ? "start" : "end"} side="bottom" sideOffset={8} className={cn("w-64 min-w-0 max-w-[calc(100vw-2rem)] rounded-lg", MENU_SPACING, onCloseGaia && "z-[110]")}>
           {menu}
         </DropdownMenuContent>
       </DropdownMenu>
@@ -151,7 +153,7 @@ export function NavUser({ variant = "sidebar", accountLabel = "Account", account
           </DropdownMenuTrigger>
           <DropdownMenuContent
             // The sidebar is always dark, and this menu opens from it.
-            className={cn("dark w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg", COMPACT_MENU)}
+            className={cn("dark w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg", MENU_SPACING)}
             side={isMobile ? "bottom" : "top"}
             align="end"
             sideOffset={4}

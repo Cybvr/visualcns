@@ -189,7 +189,7 @@ export async function PATCH(request: NextRequest) {
     }
     if (body.marketingProjectId) {
       const project = await loadProject(db, companyId, text(body.marketingProjectId))
-      if (!project) return NextResponse.json({ error: "Project not found." }, { status: 404 })
+      if (!project) return NextResponse.json({ error: "Campaign not found." }, { status: 404 })
       patch.marketingProjectId = project.id
     }
     // For someone who can't post themselves: hand it to the company admin with the accounts and time picked.
