@@ -5,14 +5,18 @@ import { ChevronRight, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
+import { useLocalCurrency } from "@/components/use-local-currency"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { CREDIT_PACKS } from "@/lib/credit-packs"
-import { naira } from "@/lib/subscription"
+import { billingMoney } from "@/lib/subscription"
 import { cn } from "@/lib/utils"
 
 /** The "Buy credits" row and its payment drawer. */
 export function BuyCredits({ companyId }: { companyId: string }) {
   const { user } = useAuth()
+  // The same currency as the plan prices.
+  const currency = useLocalCurrency()
+  const price = (item: (typeof CREDIT_PACKS)[number]) => billingMoney(currency === "USD" ? item.usd : item.naira, currency)
   const [picked, setPicked] = useState(CREDIT_PACKS[1].id)
   const [paying, setPaying] = useState(false)
   const pack = CREDIT_PACKS.find((item) => item.id === picked) ?? CREDIT_PACKS[1]
@@ -24,7 +28,7 @@ export function BuyCredits({ companyId }: { companyId: string }) {
       const response = await fetch("/api/billing/credits", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${await user.getIdToken()}` },
-        body: JSON.stringify({ companyId, packId: pack.id, returnTo: window.location.pathname }),
+        body: JSON.stringify({ companyId, packId: pack.id, currency, returnTo: window.location.pathname }),
       })
       const body = (await response.json().catch(() => ({}))) as { url?: string; error?: string }
       if (!response.ok || !body.url) throw new Error(body.error || "Something went wrong. Please try again.")
@@ -55,13 +59,13 @@ export function BuyCredits({ companyId }: { companyId: string }) {
               className={cn("rounded-2xl border border-border p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring", item.id === picked && "border-primary ring-1 ring-primary")}
             >
               <span className="block text-foreground">{item.credits.toLocaleString("en")} credits</span>
-              <span className="block text-muted-foreground">{naira(item.naira)}</span>
+              <span className="block text-muted-foreground">{price(item)}</span>
             </button>
           ))}
         </div>
         <button type="button" onClick={() => void pay()} disabled={paying} className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground text-background disabled:opacity-60">
           {paying && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-          Pay {naira(pack.naira)}
+          Pay {price(pack)}
         </button>
       </SheetContent>
     </Sheet>

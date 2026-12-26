@@ -3,7 +3,7 @@ import { FieldValue } from "firebase-admin/firestore"
 
 import { cartService } from "@/lib/cart"
 import { adminServices } from "@/lib/firebase-admin"
-import { grantGrowthAccess, notifyPaidOrder } from "@/lib/server/orders"
+import { grantGrowthAccess, notifyPaidOrder, settleOrder } from "@/lib/server/orders"
 import { polarSignatureProblem } from "@/lib/server/polar"
 
 export const runtime = "nodejs"
@@ -44,6 +44,13 @@ export async function POST(request: Request) {
   try {
     switch (event.type) {
       case "order.paid": {
+        // Credit packs already have their order saved; paying it adds the credits.
+        if (meta.kind === "credits") {
+          const ref = db.collection("orders").doc(String(meta.orderId || "unknown"))
+          const saved = (await ref.get()).data()
+          if (saved && await settleOrder(db, ref, saved)) await notifyPaidOrder(ref.id, { ...saved, provider: "polar", reference: String(data.id || "") }).catch((error) => console.error("Paid order email failed", error))
+          break
+        }
         const serviceId = String(meta.service_id || "")
         const service = cartService(serviceId)
         const companyId = String(meta.companyId || "")

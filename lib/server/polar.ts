@@ -108,6 +108,23 @@ export async function polarCheckout(serviceId: string, input: { successUrl: stri
   return checkout.url
 }
 
+/** A Polar checkout for a one-off credit pack. Its product is made in Polar the first time it's sold. */
+export async function polarCreditCheckout(pack: { id: string; credits: number; usd: number }, input: { successUrl: string; email: string; metadata: Record<string, string> }) {
+  const cents = pack.usd * 100
+  const { items = [] } = await polar<{ items?: Product[] }>("/products/?limit=100&is_archived=false")
+  const product = items.find((item) => !item.is_archived && !item.recurring_interval && String(item.metadata?.service_id || "") === pack.id
+    && item.prices?.some((price) => !price.is_archived && price.amount_type === "fixed" && price.price_amount === cents))
+    ?? await polar<Product>("/products/", {
+      method: "POST",
+      body: { name: `VisualCNS ${pack.credits.toLocaleString("en")} AI credits`, recurring_interval: null, prices: [{ amount_type: "fixed", price_amount: cents, price_currency: "usd" }], metadata: { service_id: pack.id } },
+    })
+  const checkout = await polar<{ url: string }>("/checkouts/", {
+    method: "POST",
+    body: { products: [product.id], success_url: input.successUrl, customer_email: input.email, metadata: input.metadata },
+  })
+  return checkout.url
+}
+
 /** A link to Polar's customer portal, where a buyer manages or cancels their subscription. */
 export async function polarPortal(customerId: string) {
   const session = await polar<{ customer_portal_url: string }>("/customer-sessions/", { method: "POST", body: { customer_id: customerId } })

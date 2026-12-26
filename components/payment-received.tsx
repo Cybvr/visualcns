@@ -22,6 +22,8 @@ export function PaymentReceived({ user, loading }: { user: User | null; loading:
       handled.add("polar")
       // Waits for the toaster to be on the page.
       window.setTimeout(() => toast.success("Payment received."))
+      // Polar tells the server separately, so give it a moment before reloading the numbers.
+      window.setTimeout(() => window.dispatchEvent(new Event("payment-received")), 5000)
       tidy(["paid", "item", "checkout_id"])
       return
     }

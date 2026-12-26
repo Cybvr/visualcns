@@ -37,14 +37,7 @@ export async function applyOrderCharge(db: Firestore, charge: Charge) {
   const order = (await ref.get()).data()
   if (!order || order.reference !== charge.reference) return ""
   if (Math.round(Number(order.total) * 100) !== charge.amount || (charge.currency && charge.currency !== (order.currency || "NGN"))) return ""
-  // The webhook and the payer's return can arrive together: only one marks it paid,
-  // and bought credits are added in the same write so they can't be added twice.
-  const first = await db.runTransaction(async (tx) => {
-    if ((await tx.get(ref)).data()?.status === "paid") return false
-    tx.set(ref, { status: "paid", paidAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
-    if (order.credits && order.companyId) tx.set(db.collection("creditBalance").doc(String(order.companyId)), { extra: FieldValue.increment(Number(order.credits)), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
-    return true
-  })
+  const first = await settleOrder(db, ref, order)
   if (first) {
     await countDiscountUse(db, String(order.discount?.code || "")).catch((error) => console.error("Discount count failed", error))
     const growth = await grantGrowthAccess(db, order).catch((error) => { console.error("Growth access grant failed", error); return null })
@@ -55,6 +48,19 @@ export async function applyOrderCharge(db: Firestore, charge: Charge) {
     await notifyPaidOrder(orderId, order).catch((error) => console.error("Paid order email failed", error))
   }
   return orderId
+}
+
+/**
+ * Marks an order paid. A webhook and the payer's return can arrive together: only
+ * one gets true, and bought credits are added in the same write, so never twice.
+ */
+export async function settleOrder(db: Firestore, ref: FirebaseFirestore.DocumentReference, order: Record<string, any>) {
+  return db.runTransaction(async (tx) => {
+    if ((await tx.get(ref)).data()?.status === "paid") return false
+    tx.set(ref, { status: "paid", paidAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
+    if (order.credits && order.companyId) tx.set(db.collection("creditBalance").doc(String(order.companyId)), { extra: FieldValue.increment(Number(order.credits)), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
+    return true
+  })
 }
 
 const MONTH_MS = 30 * 24 * 60 * 60 * 1000
