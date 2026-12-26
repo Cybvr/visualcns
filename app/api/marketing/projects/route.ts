@@ -77,6 +77,8 @@ export async function POST(request: Request) {
     const now = new Date().toISOString()
     const copy = { ...project, id: ref.id, title: project.title.slice(0, 113) + " (copy)", flowId: companyId + "__" + ref.id, createdAt: now, updatedAt: now }
     const flow = (await db.collection(FLOWS_COLLECTION).doc(project.flowId).get()).data()?.flow ?? {}
+    // A render belongs to one project and ad. Copies start without a video job.
+    for (const ad of flow.ads ?? []) delete ad.videoId
     const batch = db.batch()
     batch.set(ref, copy)
     batch.set(db.collection(FLOWS_COLLECTION).doc(copy.flowId), { companyId, projectId: ref.id, flow, updatedAt: FieldValue.serverTimestamp() })

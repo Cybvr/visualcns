@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { updateCampaignCreative, type CampaignCreative } from "@/lib/campaign-creatives"
 import type { Ad, Email, FlowState, SocialPlan } from "@/lib/marketing-flow"
+import { CREDIT_COSTS } from "@/lib/plans"
 import { PUBLISH_LABELS } from "@/lib/social"
 
 /* The emails, posts and ads a Marketing run writes, each on the shared post card. */
@@ -127,7 +128,21 @@ export function SocialPostCard({ post, copied, index, flow, act }: { post: Socia
   )
 }
 
-export function AdPostCard({ ad, index, flow, act, videoVisible = true, showVideo = true }: { ad: Ad; index?: number; flow: FlowState; act: Act; videoVisible?: boolean; /** Off where the page already shows the video draft itself. */ showVideo?: boolean }) {
+export function AdPostCard({ ad, index, flow, act, videoVisible = true }: { ad: Ad; index?: number; flow: FlowState; act: Act; videoVisible?: boolean; }) {
+  const company = useContext(CompanyPageContext)?.company
+  const [generating, setGenerating] = useState(false)
+  const [missingVideo, setMissingVideo] = useState<string>()
+  const hasVideo = ad.videoId && missingVideo !== ad.videoId
+  async function generateVideo() {
+    if (generating) return
+    setGenerating(true)
+    try {
+      await act({ action: "generate-video", id: ad.id })
+    } finally {
+      setGenerating(false)
+    }
+  }
+
   const [launching, setLaunching] = useState(false)
   const [editing, setEditing] = useState(false)
   const [drawing, setDrawing] = useState(false)
@@ -156,9 +171,17 @@ export function AdPostCard({ ad, index, flow, act, videoVisible = true, showVide
         onAction={ad.launched ? undefined : () => setLaunching(true)}
         onEdit={() => setEditing(true)}
         onDelete={() => act({ action: "remove", step: "ads", id: ad.id })}
+        footer={hasVideo && videoVisible
+          ? <AdVideoDraft key={ad.videoId} adId={ad.id} title={ad.headline} onMissing={() => setMissingVideo(ad.videoId)} />
+          : generating ? <p role="status" className="px-3 pb-3 text-sm text-muted-foreground">Queuing video…</p> : null}
         mediaBusy={drawing}
         menu={(
           <>
+            {company && !hasVideo && (
+              <DropdownMenuItem disabled={generating} onSelect={() => void generateVideo()}>
+                Generate video · {CREDIT_COSTS.video} credits
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem disabled={drawing} onSelect={() => void draw()}>{ad.image ? "Make a new image" : "Generate image"}</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => copy(words)}>Copy</DropdownMenuItem>
             {ad.launched && <DropdownMenuItem onSelect={() => void setLaunched(false)}>Mark as not launched</DropdownMenuItem>}
@@ -174,7 +197,6 @@ export function AdPostCard({ ad, index, flow, act, videoVisible = true, showVide
           note: audience ? `Audience: ${audience}` : "Ad",
         }}
       />
-      {showVideo && ad.videoId && <AdVideoDraft key={ad.videoId} adId={ad.id} visible={videoVisible} />}
       <EditAdDialog ad={ad} flow={flow} act={act} open={editing} onOpenChange={setEditing} />
       <Dialog open={launching} onOpenChange={setLaunching}>
         <DialogContent className="sm:max-w-md">

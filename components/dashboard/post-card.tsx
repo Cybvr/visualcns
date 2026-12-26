@@ -36,7 +36,7 @@ export type PostCardPost = {
  * Edit and ⋯ at the end, what it says, and the one thing to do next. Shared by Social, the campaign page
  * and the Marketing results, so all three read the same wherever they are shown.
  */
-export function PostCard({ post, noun = "post", icon: Icon = ImageIcon, actionLabel = "Schedule", onAction, onEdit, openOnClick = false, onMediaClick, mediaBusy, headerAction, menu, onDuplicate, onDelete, className }: {
+export function PostCard({ post, noun = "post", icon: Icon = ImageIcon, actionLabel = "Schedule", onAction, onEdit, openOnClick = false, onMediaClick, mediaBusy, headerAction, menu, onDuplicate, onDelete, footer, className }: {
   post: PostCardPost
   /** What it is called in button labels and the delete question. */
   noun?: string
@@ -59,6 +59,7 @@ export function PostCard({ post, noun = "post", icon: Icon = ImageIcon, actionLa
   onDuplicate?: () => void | Promise<void>
   /** Removes it, once the delete question is answered. */
   onDelete?: () => void | Promise<void>
+  footer?: ReactNode
   className?: string
 }) {
   const at = post.scheduledAt ? new Date(post.scheduledAt) : null
@@ -68,7 +69,7 @@ export function PostCard({ post, noun = "post", icon: Icon = ImageIcon, actionLa
     name: post.title || `This ${noun}`,
     onDuplicate,
     onDelete,
-    // The main action (Schedule, Send, Launch) lives in the menu now that the card has no footer.
+    // The main action (Schedule, Send, Launch) lives in the menu.
     extra: (post.href || menu || onAction) ? (
       <>
         {onAction && <DropdownMenuItem onSelect={() => onAction()}><Send className="size-4" aria-hidden="true" />{actionLabel}</DropdownMenuItem>}
@@ -149,6 +150,7 @@ export function PostCard({ post, noun = "post", icon: Icon = ImageIcon, actionLa
         </div>
 
       </div>
+      {footer && <div className="relative z-20">{footer}</div>}
     </article>
   )
 }

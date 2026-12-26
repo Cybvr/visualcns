@@ -19,6 +19,15 @@ export async function creditsUsed(db: Firestore, companyId: string) {
   return Number((await usageRef(db, companyId).get()).data()?.count || 0)
 }
 
+async function takeCredits(tx: FirebaseFirestore.Transaction, ref: FirebaseFirestore.DocumentReference, companyId: string, limits: PlanLimits, count: number, atLeast: number) {
+  const used = Number((await tx.get(ref)).data()?.count || 0)
+  const left = Math.max(0, limits.credits - used)
+  if (left < atLeast) return -left - 1
+  const take = Math.min(count, left)
+  tx.set(ref, { companyId, month: ref.id.slice(-7), count: used + take, updatedAt: FieldValue.serverTimestamp() }, { merge: true })
+  return take
+}
+
 export type CreditHold = { ok: true; taken: number; giveBack: (count: number) => Promise<void> } | { ok: false; error: string }
 
 /**
@@ -26,19 +35,13 @@ export type CreditHold = { ok: true; taken: number; giveBack: (count: number) =>
  * last ones. With `atLeast`, takes as many as are left between that and `count`.
  * Give back what the work didn't use, or all of it if it failed.
  */
-export async function holdCredits(db: Firestore, companyId: string, billing: Billing, count: number, atLeast = count): Promise<CreditHold> {
+export async function holdCredits(db: Firestore, companyId: string, billing: Billing, count: number, atLeast = count, transaction?: FirebaseFirestore.Transaction): Promise<CreditHold> {
   const limits = planLimits(billing)
   if (!limits) return { ok: true, taken: count, giveBack: async () => undefined }
   // Work that started in one month gives back to that month.
   const ref = usageRef(db, companyId)
-  const taken = await db.runTransaction(async (tx) => {
-    const used = Number((await tx.get(ref)).data()?.count || 0)
-    const left = Math.max(0, limits.credits - used)
-    if (left < atLeast) return -left - 1
-    const take = Math.min(count, left)
-    tx.set(ref, { companyId, month: ref.id.slice(-7), count: used + take, updatedAt: FieldValue.serverTimestamp() }, { merge: true })
-    return take
-  })
+  const reserve = (transaction: FirebaseFirestore.Transaction) => takeCredits(transaction, ref, companyId, limits, count, atLeast)
+  const taken = transaction ? await reserve(transaction) : await db.runTransaction(reserve)
   if (taken < 0) {
     const left = -taken - 1
     return { ok: false, error: `This needs ${atLeast} AI ${atLeast === 1 ? "credit" : "credits"} and you have ${left} left this month. Upgrade your plan for more.` }

@@ -4,7 +4,7 @@ import { useState } from "react"
 import { ImageIcon } from "lucide-react"
 
 import { useSectionCount } from "@/components/company/company-page-context"
-import { AdCard, AdVideoDraft, FieldsDialog, StepPage, adFields, type Act } from "@/components/company/sections/marketing-flow"
+import { AdCard, FieldsDialog, StepPage, adFields, type Act } from "@/components/company/sections/marketing-flow"
 import { AdPostCard } from "@/components/company/sections/marketing-cards"
 import { CollectionView } from "@/components/dashboard/collection-view"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
@@ -23,9 +23,6 @@ function AdsList({ flow, act }: { flow: FlowState; act: Act }) {
   const audienceOf = (ad: Ad) => flow.audiences?.find((item) => item.id === ad.audienceId)?.name
   return (
     <>
-      {ads.filter((ad) => ad.videoId).map((ad) => (
-        <div key={ad.videoId} className="mb-4"><AdVideoDraft adId={ad.id} /></div>
-      ))}
       <CollectionView
         items={ads}
         getKey={(ad) => ad.id}
@@ -62,7 +59,7 @@ function AdsList({ flow, act }: { flow: FlowState; act: Act }) {
           onDelete: () => act({ action: "remove", step: "ads", id: ad.id }),
           deleteMessage: "This ad will be removed.",
         })}
-        listItem={(ad) => <div className="mx-auto max-w-3xl pt-3"><AdPostCard ad={ad} flow={flow} act={act} showVideo={false} /></div>}
+        listItem={(ad) => <div className="mx-auto max-w-3xl pt-3"><AdPostCard ad={ad} flow={flow} act={act} /></div>}
       />
       <FieldsDialog open={adding} onOpenChange={setAdding} title="New ad" fields={adFields(flow)} submitLabel="Add" onSubmit={(values) => act({ action: "add", step: "ads", ...values })} />
       <FieldsDialog

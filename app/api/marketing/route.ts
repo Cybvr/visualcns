@@ -126,10 +126,47 @@ export async function POST(request: Request) {
   // The monthly count is the company's, wherever this run lives.
   const counted = separate ? (((await counter.get()).data() as Stored | undefined) ?? {}) : stored
 
+  if (body.action === "generate-video") {
+    const billing = isAdmin ? null : await ensureSubscription(db, companyId)
+    if (billing && !planAccess(billing as Parameters<typeof planAccess>[0]).allowed) {
+      return json({ error: "Your plan is paused. Choose a plan to use Marketing again." }, 402)
+    }
+    if (!await getPlatformSecret("META_MODEL_API_KEY", process.env.META_MODEL_API_KEY || "")) {
+      return json({ error: "Video generation isn't configured yet." }, 503)
+    }
+    const jobs = db.collection(AD_VIDEO_JOBS)
+    const videoRef = jobs.doc()
+    // Reserve credits and attach one job atomically, even when two tabs request the same ad.
+    const result = await db.runTransaction(async tx => {
+      const current = (await tx.get(ref)).data()?.flow as FlowState | undefined
+      const ad = current?.ads?.find(item => item.id === body.id)
+      if (!current || !ad) return { error: "That ad no longer exists.", status: 404 }
+      if (ad.videoId) {
+        const job = (await tx.get(jobs.doc(ad.videoId))).data()
+        if (job?.flowPath === ref.path && job.adId === ad.id) return { flow: current, created: false }
+      }
+      const cost = CREDIT_COSTS.video
+      const hold = await holdCredits(db, companyId, billing as Billing, cost, cost, tx)
+      if (!hold.ok) return { error: hold.error, status: 402 }
+      ad.videoId = videoRef.id
+      current.updatedAt = new Date().toISOString()
+      tx.create(videoRef, adVideoJob(ad, current, ref.path, caller.uid))
+      tx.update(ref, { "flow.ads": current.ads, "flow.updatedAt": current.updatedAt })
+      return { flow: current, created: true }
+    })
+    if ("error" in result) return json({ error: result.error }, result.status)
+    if (result.created) after(async () => {
+      await processAdVideo(videoRef).catch(error => console.error("Starting Marketing video failed", error))
+    })
+    return json({ flow: result.flow })
+  }
+
   if (body.action === "ad-video-status" || body.action === "ad-video-retry") {
     const ad = flow.ads?.find((item) => item.id === body.id)
     if (!ad?.videoId) return json({ error: "Video draft not found." }, 404)
     const videoRef = db.collection(AD_VIDEO_JOBS).doc(ad.videoId)
+    const job = (await videoRef.get()).data()
+    if (job?.flowPath !== ref.path || job.adId !== ad.id) return json({ error: "Video draft not found." }, 404)
     if (body.action === "ad-video-retry") {
       const billing = isAdmin ? null : await ensureSubscription(db, companyId)
       if (billing && !planAccess(billing as Parameters<typeof planAccess>[0]).allowed) {
@@ -613,11 +650,9 @@ export async function POST(request: Request) {
         getPlatformSecret("HUNTER_API_KEY", process.env.HUNTER_API_KEY || ""),
       ])
     : ["", ""]
-  // The ads step also makes one video, once video is set up.
-  const withVideo = step === "ads" && Boolean(await getPlatformSecret("META_MODEL_API_KEY", process.env.META_MODEL_API_KEY || ""))
   const cost = step === "customers" ? LEADS_PER_SEARCH * CREDIT_COSTS.lead
     : step === "emails" ? EMAILS_PER_RUN * CREDIT_COSTS.email
-    : CREDIT_COSTS.step + (withVideo ? CREDIT_COSTS.video : 0)
+    : CREDIT_COSTS.step
   // Leads are found up to the credits left; everything else needs its full cost.
   const hold: CreditHold = profile
     ? { ok: true, taken: 0, giveBack: async () => undefined }
@@ -651,23 +686,13 @@ export async function POST(request: Request) {
     for (const later of stepsAfter(step)) delete next[later]
     // People live with customers: clear them whenever the customers they belong to go.
     if (!next.customers) delete next.people
-    // Queue one video as part of the new ad drafts. Save the job and its ad together.
-    const videoAd = step === "ads" ? next.ads?.[0] : undefined
-    const videoRef = videoAd ? db.collection(AD_VIDEO_JOBS).doc() : null
     const batch = db.batch()
-    if (videoAd && videoRef) {
-      videoAd.videoId = videoRef.id
-      batch.create(videoRef, adVideoJob(videoAd, next, ref.path, caller.uid))
-    }
     // set without merge, so cleared steps are really gone.
     batch.set(ref, { companyId, ...(project ? { projectId: project.id } : {}), flow: next, runMonth: thisMonth(), runsThisMonth: runs, updatedAt: FieldValue.serverTimestamp() })
     if (separate) batch.set(counter, { runMonth: thisMonth(), runsThisMonth: runs }, { merge: true })
     await batch.commit()
     await hold.giveBack(hold.taken - kept).catch((error) => console.error("Returning unused credits failed", error))
     saved = true
-    if (videoRef) after(async () => {
-      await processAdVideo(videoRef).catch((error) => console.error("Starting Marketing video failed", error))
-    })
     if (step === "research" && !caller.website && flow.website) {
       await db.collection("organizations").doc(companyId).set({ website: flow.website }, { merge: true })
     }

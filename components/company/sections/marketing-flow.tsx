@@ -15,6 +15,7 @@ import { QuickEmailComposer } from "@/components/dashboard/email/quick-email-com
 import { SocialDraftCard } from "@/components/social/social-draft-card"
 import { SocialPostDialog } from "@/components/social/social-post-editor"
 import { Button } from "@/components/ui/button"
+import { VideoThumbnail } from "@/components/ui/video-thumbnail"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
@@ -58,7 +59,10 @@ function useFlowApi(companyId: string) {
   }, [companyId, projectId])
 }
 
-export function AdVideoDraft({ adId, visible = true }: { adId: string; visible?: boolean }) {
+export function AdVideoDraft({ adId, title, onMissing }: { adId: string; title: string; onMissing: () => void }) {
+  const [playing, setPlaying] = useState(false)
+  const missing = useRef(onMissing)
+  missing.current = onMissing
   const companyId = useContext(CompanyPageContext)?.company.id ?? ""
   const api = useFlowApi(companyId)
   const [video, setVideo] = useState<AdVideo>({ status: "queued" })
@@ -80,7 +84,7 @@ export function AdVideoDraft({ adId, visible = true }: { adId: string; visible?:
       } catch (error) {
         if (stopped) return
         if ((error as { status?: number }).status === 404) {
-          setVideo({ status: "failed", message: "This video draft is no longer available.", retryable: false })
+          missing.current()
           return
         }
         setProblem("Couldn't check video status. Checking again shortly.")
@@ -103,29 +107,37 @@ export function AdVideoDraft({ adId, visible = true }: { adId: string; visible?:
     }
   }
 
-  if (!companyId || !visible) return null
+  if (!companyId) return null
   return (
-    <section aria-label="Video ad draft" className="mt-2 rounded-xl border border-border bg-card p-4">
-      <h5>Video ad draft</h5>
+    <div className="mx-3 flex items-center gap-3 border-t border-border py-2 text-sm text-muted-foreground">
       {video.status === "ready" ? (
         <>
-          <video controls playsInline preload="metadata" src={video.url} aria-label="Video ad preview" className="mt-3 max-h-80 w-full max-w-56 rounded-lg bg-black" />
-          <Button asChild variant="outline" size="sm" className="mt-3">
-            <a href={video.url} download="marketing-ad.mp4"><Download className="size-4" aria-hidden="true" />Download MP4</a>
+          <button type="button" className="flex items-center gap-2 text-foreground" onClick={() => setPlaying(true)} aria-label={`Play video for ${title || "this ad"}`}>
+            <VideoThumbnail src={video.url} className="size-12 overflow-hidden rounded-md" />
+            Play video
+          </button>
+          <Button asChild variant="ghost" size="sm" className="ml-auto">
+            <a href={video.url} download="marketing-ad.mp4"><Download className="size-4" aria-hidden="true" />MP4</a>
           </Button>
+          <Dialog open={playing} onOpenChange={setPlaying}>
+            <DialogContent className="max-w-sm">
+              <DialogHeader><DialogTitle>{title || "Video ad"}</DialogTitle></DialogHeader>
+              <video controls autoPlay playsInline src={video.url} aria-label="Video ad preview" className="max-h-[70dvh] w-full rounded-lg bg-black" />
+            </DialogContent>
+          </Dialog>
         </>
       ) : video.status === "failed" ? (
-        <div role="status" className="mt-2 flex flex-wrap items-center gap-3 text-muted-foreground">
-          <span>{video.message}</span>
-          {video.retryable && <Button type="button" variant="outline" size="sm" disabled={retrying} onClick={() => void retry()}>{retrying ? "Retrying…" : "Retry video"}</Button>}
-        </div>
+        <>
+          <span role="status">{video.retryable ? "Video failed" : video.message}</span>
+          {video.retryable && <Button type="button" variant="ghost" size="sm" className="ml-auto" disabled={retrying} onClick={() => void retry()}>{retrying ? "Retrying…" : "Retry video"}</Button>}
+        </>
       ) : (
-        <div role="status" className="mt-2 flex items-center gap-2 text-muted-foreground">
+        <div role="status" className="flex items-center gap-2">
           <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden="true" />
           <span>{problem || (video.status === "queued" ? "Video queued" : "Rendering video…")}</span>
         </div>
       )}
-    </section>
+    </div>
   )
 }
 
