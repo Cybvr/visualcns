@@ -286,12 +286,23 @@
     --button: #000000;
     --button-foreground: #ffffff;
   }
-  .company-shell [data-slot="button"] {
-    border-radius: var(--radius) !important;
-  }
-  /* Gaia's send, attach and voice buttons stay circles. */
-  .company-shell .agent-chat-root [data-slot="button"].rounded-full {
+  /* Dashboard buttons: black with white text, fully rounded, words only.
+     Icon-only buttons (square sizes or a label for screen readers) keep their icon; delete buttons stay red. */
+  .dashboard-body [data-slot="button"] {
     border-radius: 9999px !important;
+  }
+  .dashboard-body [data-slot="button"]:not([class~="size-6"], [class~="size-7"], [class~="size-8"], [class~="size-9"], [class~="size-10"], [class~="size-11"], [class~="size-12"], [aria-label], [class~="bg-destructive"]) {
+    background-color: #000000 !important;
+    color: #ffffff !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    text-decoration: none !important;
+  }
+  .dashboard-body [data-slot="button"]:not([class~="size-6"], [class~="size-7"], [class~="size-8"], [class~="size-9"], [class~="size-10"], [class~="size-11"], [class~="size-12"], [aria-label], [class~="bg-destructive"]):hover {
+    background-color: #262626 !important;
+  }
+  .dashboard-body [data-slot="button"]:not([class~="size-6"], [class~="size-7"], [class~="size-8"], [class~="size-9"], [class~="size-10"], [class~="size-11"], [class~="size-12"], [aria-label]) svg {
+    display: none !important;
   }
   .dashboard-body:not([data-slot="dialog-content"]) :where(p, a, button, label, input, textarea, select, option, th, td, [data-slot="dropdown-menu-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):not(.surface-caption, .surface-title, .surface-section-label, .surface-table-header, .surface-metric, .surface-record-title, .surface-nav) {
     font-family: inherit;
