@@ -88,6 +88,7 @@ export function GaiaHeader({ layout, onClose, closeControl, heading, actions, on
             className={cn("group flex items-center gap-2 pr-1", conversation.id === activeConversationId && "")}
           >
             <span className="min-w-0 flex-1 truncate">{conversation.title}</span>
+            {conversation.task && <span className="shrink-0 surface-caption">Task</span>}
             {/* Shown on hover (always on touch screens); opens the confirm dialog rather than the chat. */}
             <button
               type="button"
@@ -205,7 +206,7 @@ export function GaiaHeader({ layout, onClose, closeControl, heading, actions, on
 }
 
 /** "9m", "3h", "2d", or a date for older chats. */
-function shortAgo(time: number, now: number) {
+export function shortAgo(time: number, now: number) {
   const minutes = Math.max(0, Math.round((now - time) / 60000))
   if (minutes < 1) return "now"
   if (minutes < 60) return `${minutes}m`
@@ -301,6 +302,7 @@ export function GaiaConversations({ layout, onBack, onClose, closeControl }: { l
                     className={cn("flex w-full items-center gap-3 rounded-lg px-1 py-2.5 text-left outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring", chat.id === activeConversationId && "")}
                   >
                     <span className="min-w-0 flex-1 truncate">{chat.title}</span>
+                    {chat.task && <span className="shrink-0 surface-caption">Task</span>}
                     {chat.updatedAt && <span className="shrink-0 text-muted-foreground transition-opacity group-hover:opacity-0">{shortAgo(chat.updatedAt, now)}</span>}
                   </button>
                   <button
@@ -409,7 +411,6 @@ export function GaiaConversation({ layout, startingOptions, onOpenArtifact, acti
   return (
     <>
     {/* A chat started beside a document or invoice, reopened here, shows that item as a card to go back to it. */}
-    {/* An automation's chat stays on its own page, so it gets no card here. */}
     {conversationContext && (conversationContext.kind === "document" || conversationContext.kind === "invoice") && messages.length > 0 && (
       <div className={cn("shrink-0 pt-2", layout === "page" ? "mx-auto w-full max-w-4xl px-4" : "px-4")}>
         <ArtifactCard artifact={{ kind: conversationContext.kind, id: conversationContext.id, title: conversationContext.title }} onOpen={() => openItem({ kind: conversationContext.kind as "document" | "invoice", id: conversationContext.id, title: conversationContext.title })} />

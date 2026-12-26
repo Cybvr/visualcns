@@ -4,8 +4,8 @@
  * every run records this manifest so prompt/tool changes can be evaluated and
  * compared instead of disappearing into an unversioned route edit.
  */
-export const AGENT_PROMPT_VERSION = "2026-12-22.2"
-export const AGENT_TOOLSET_VERSION = "2026-12-24.1"
+export const AGENT_PROMPT_VERSION = "2026-12-26.1"
+export const AGENT_TOOLSET_VERSION = "2026-12-26.1"
 
 export type AgentToolRisk = "read" | "draft" | "write"
 
@@ -36,7 +36,8 @@ export const AGENT_TOOL_MANIFEST: Record<string, { risk: AgentToolRisk; idempote
   create_reminder: { risk: "write", idempotent: false, skill: "follow-up" },
   create_agent_job: { risk: "write", idempotent: false, skill: "durable-work" },
   update_record: { risk: "write", idempotent: false, skill: "guided-creation" },
-  update_automation: { risk: "write", idempotent: false, skill: "guided-creation" },
+  message_later: { risk: "write", idempotent: false, skill: "follow-up" },
+  save_draft: { risk: "draft", idempotent: false, skill: "guided-creation" },
   create_company: { risk: "write", idempotent: false, skill: "guided-creation" },
   create_project: { risk: "write", idempotent: false, skill: "guided-creation" },
   create_task: { risk: "write", idempotent: false, skill: "guided-creation" },
@@ -58,7 +59,7 @@ export const AGENT_SKILLS: AgentSkillManifest[] = [
   { id: "client-communication", version: "1.0.0", description: "Prepare reviewable client email drafts.", tools: ["draft_email"] },
   { id: "marketing-projects", version: "1.0.0", description: "List, create and suggest the company's Projects.", tools: ["marketing_projects"] },
   { id: "marketing-library", version: "1.0.0", description: "Read the company's marketing work and save article drafts.", tools: ["marketing_library"] },
-  { id: "follow-up", version: "1.0.0", description: "Create private follow-up reminders.", tools: ["create_reminder"] },
+  { id: "follow-up", version: "1.0.0", description: "Create private follow-up reminders.", tools: ["create_reminder", "message_later"] },
   { id: "durable-work", version: "1.0.0", description: "Queue resumable background agent work with retries.", tools: ["create_agent_job"] },
   { id: "campaign-research", version: "1.0.0", description: "Research and add public creator profiles to a campaign.", tools: ["research_campaign_creators"] },
   { id: "campaign-planning", version: "1.0.0", description: "Fill campaign briefs, create content drafts, set creator targets, and add execution tasks.", tools: ["generate_campaign_parts", "update_record"] },

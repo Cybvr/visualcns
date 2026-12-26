@@ -13,7 +13,7 @@ import { SidebarMenuAction, SidebarMenuButton, SidebarMenuItem, useSidebar } fro
 const ROW = "h-8 gap-2 px-2 max-md:h-10 max-md:min-h-10 max-md:gap-3 max-md:px-3 [&>svg]:size-[18px] [&>svg]:max-md:size-5"
 
 /** Opens Gaia from the menu, on a new chat or a past one. */
-function useOpenGaia() {
+export function useOpenGaia() {
   const gaia = useCompanyGaia()
   const history = useGaiaHistory()
   const { setOpenMobile } = useSidebar()
@@ -112,13 +112,25 @@ export function SidebarPinnedChat({ pin, ...pinning }: ChatPins & { pin: string 
 /** How many more chats show each time the end of the list scrolls into view. */
 const CHATS_PER_STEP = 20
 
-/** Every Gaia chat that isn't pinned, newest first, with more rows added as the menu scrolls. */
+/** How many tasks have a message from Gaia you haven't opened. Shows nothing at none. */
+export function SidebarUnreadTasks() {
+  const gaia = useCompanyGaia()
+  const unread = (gaia?.conversations ?? []).filter((conversation) => conversation.task && conversation.unread).length
+  if (!unread) return null
+  return (
+    <span aria-label={`${unread} new`} className="ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1 text-xs tabular-nums text-primary-foreground group-data-[collapsible=icon]:hidden">
+      {unread > 99 ? "99+" : unread}
+    </span>
+  )
+}
+
+/** Every Gaia chat that isn't pinned or a task, newest first, with more rows added as the menu scrolls. */
 export function SidebarRecentChats({ pins, onTogglePin }: ChatPins) {
   const chat = useOpenGaia()
   const [shown, setShown] = useState(CHATS_PER_STEP)
   const endRef = useRef<HTMLLIElement>(null)
   const chats = (chat?.gaia.conversations ?? [])
-    .filter((conversation) => conversation.messages.length > 0 && !pins.includes(chatPin(conversation.id)))
+    .filter((conversation) => conversation.messages.length > 0 && !conversation.task && !pins.includes(chatPin(conversation.id)))
     .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
   const hasMore = chats.length > shown
   // Watched afresh after each step, so a tall screen keeps filling until the end is out of view.

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import dynamic from "next/dynamic"
 import Link from "next/link"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useRouter } from "next/navigation"
 import { ArrowLeft, Mail, MoreHorizontal, Trash2 } from "lucide-react"
 
 import { ArtifactTitleMenu } from "@/components/agent/artifact-title-menu"
@@ -52,27 +52,17 @@ function usePhone() {
 export type { CompanyPageAdmin, CompanyPageCompany, CompanyPagePerson } from "@/components/company/company-page-context"
 
 function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean; onBack?: () => void }) {
-  const { company, people, admin, sections, section, sectionHref, tasks, updateParams } = useCompanyPage()
-  const searchParams = useSearchParams()
+  const { company, people, admin, sections, section, sectionHref } = useCompanyPage()
 
-  // On phones an open campaign takes the whole pane: the client's tabs hide and the
-  // header shows the campaign's name, with Back closing it. Otherwise the header
-  // shows the company's name, with Back to the companies list.
+  // On phones the header shows the company's name, with Back to the companies list.
   const phone = usePhone()
-  const campaignId = section === "projects" ? searchParams.get("automation") ?? searchParams.get("campaign") : null
-  const campaignTitle = campaignId ? tasks?.find((task) => task.id === campaignId)?.title : undefined
-  const campaignOpen = Boolean(campaignTitle)
-  const latest = useRef({ updateParams, onBack })
-  latest.current = { updateParams, onBack }
-  const headerTitle = phone ? (campaignTitle ?? null) : null
+  const latest = useRef({ onBack })
+  latest.current = { onBack }
   const headerBack = useMemo(() => {
     if (!phone) return null
-    if (campaignOpen) return { label: "Back to tasks", onClick: () => latest.current.updateParams({ automation: null, campaign: null, view: null, task: null }) }
     return onBack ? { label: "Back to companies", onClick: () => latest.current.onBack?.() } : null
-  }, [phone, campaignOpen, onBack])
-  usePageHeaderTitle(useMemo(() => headerTitle
-    ? <span className="block truncate">{headerTitle}</span>
-    : phone ? <span className="sr-only">{company.name}</span> : null, [headerTitle, phone, company.name]))
+  }, [phone, onBack])
+  usePageHeaderTitle(useMemo(() => phone ? <span className="sr-only">{company.name}</span> : null, [phone, company.name]))
   usePageHeaderBack(headerBack)
 
   // The dashboard sidebar stays as it is; the company's sections are tabs above its content.
@@ -220,13 +210,13 @@ function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean
             onRename={admin ? (name) => admin.onUpdateCompany({ name }) : undefined}
             onShare={() => setSharing(true)}
             onDelete={async () => { await deleteOrganization(company.id); goBack() }}
-            deleteDescription={`${company.name} and its page will be removed for good. Its automations, invoices and documents are not deleted. This cannot be undone.`}
+            deleteDescription={`${company.name} and its page will be removed for good. Its invoices and documents are not deleted. This cannot be undone.`}
           />
           <div className="ml-auto">{headerActions}</div>
           <ShareDialog showTrigger={false} open={sharing} onOpenChange={setSharing} path={publicHref} title={company.name} />
         </header>
         <section className="flex min-w-0 flex-1 flex-col lg:min-h-0">
-          <div className={cn("sticky top-0 z-30 flex shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-4 py-2 print:hidden sm:px-6 lg:hidden", campaignOpen && "max-sm:hidden")}>
+          <div className={cn("sticky top-0 z-30 flex shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-4 py-2 print:hidden sm:px-6 lg:hidden")}>
             <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0 max-md:hidden lg:hidden" onClick={goBack} aria-label="Back to Companies"><ArrowLeft className="size-4" aria-hidden="true" /></Button>
             <div className="ml-auto">{headerActions}</div>
           </div>
@@ -251,7 +241,7 @@ function DashboardCompanyView({ embedded = false, onBack }: { embedded?: boolean
         </aside>
         <div className="min-w-0">
           {/* Keep the phone navigation horizontal; desktop uses the vertical rail. */}
-          <div className={cn((campaignOpen || inSidebar) && "hidden", embedded
+          <div className={cn(inSidebar && "hidden", embedded
             ? "sticky top-0 z-30 border-b border-border bg-background print:hidden max-sm:-mx-4 md:hidden"
             : "sticky top-14 z-30 -mx-4 -mt-4 border-b border-border bg-background print:hidden sm:-mx-6 sm:-mt-6 md:hidden")}
           >

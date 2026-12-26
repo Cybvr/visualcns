@@ -8,7 +8,7 @@ import OpenAI from "openai"
 import mammoth from "mammoth"
 import { cert, getApps, initializeApp } from "firebase-admin/app"
 import { getAuth as getAdminAuth } from "firebase-admin/auth"
-import { FieldPath, FieldValue, getFirestore as getAdminFirestore } from "firebase-admin/firestore"
+import { FieldPath, FieldValue, getFirestore as getAdminFirestore, Timestamp } from "firebase-admin/firestore"
 import type { OwnTool } from "@/lib/own-keys"
 import { aiKeysFor, findWithExa, ownKeyProblem, readWithFirecrawl, researchWithParallel, type OwnKeys } from "@/lib/server/own-keys"
 import { recordPlatformUsage } from "@/lib/server/platform-secrets"
@@ -22,9 +22,9 @@ import { worksAt } from "@/lib/company-membership"
 import { markdownToHtml } from "@/lib/markdown"
 import { didLabels, doingLabel, runCard, type RunCard } from "@/lib/agent/marketing-trail"
 import { FLOW_STEPS, isFlowStep, type Article, type FlowState } from "@/lib/marketing-flow"
-import { canOpenTask, TASKS } from "@/lib/server/tasks"
-import { AUTOMATION_STATES, automationState } from "@/lib/automations"
-import { checkTool, lawsText, AUTOMATION_TOOL_NAMES, type AutomationScope } from "@/lib/server/automation-laws"
+import { localTime, momentOf, REPEATS, validTimeZone, type Repeat } from "@/lib/gaia-later"
+import { companyChats, REMINDERS, remindersFor } from "@/lib/server/gaia-tasks"
+import { CHANGE_TOOLS, refusal, unattendedText, UNATTENDED_TOOLS, type UnattendedChat } from "@/lib/server/unattended"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -37,10 +37,9 @@ type AttachedFile = { name?: string; url?: string; mimeType?: string }
 type ChatMention = { type?: string; id?: string; label?: string; companyId?: string }
 type ChatMessage = { role: "user" | "assistant"; content: string; images?: string[]; files?: AttachedFile[]; mentions?: ChatMention[] }
 type Surface = "client_portal" | "platform_dashboard"
-type AgentBody = { messages?: ChatMessage[]; firstName?: string; surface?: Surface; companyContext?: { id?: string; name?: string }; campaignContext?: { id?: string; title?: string }; documentContext?: { id?: string; title?: string }; invoiceContext?: { id?: string; title?: string }; automationContext?: AutomationChatContext; conversationId?: string }
-/** An automation the chat is open inside, with what it can do and use, sent by its page. */
-type AutomationChatContext = { id?: string; title?: string; setup?: string; contentLabel?: string; items?: { id?: string; title?: string }[] }
-const AUTOMATION_CONTENT_TYPES = ["leads", "customers", "campaigns", "products", "projects", "invoices", "audiences", "everything"]
+type AgentBody = { messages?: ChatMessage[]; firstName?: string; surface?: Surface; companyContext?: { id?: string; name?: string }; campaignContext?: { id?: string; title?: string }; documentContext?: { id?: string; title?: string }; invoiceContext?: { id?: string; title?: string }; conversationId?: string; timeZone?: string }
+/** The saved chat a message came from, and the person's own clock. */
+type ChatPlace = { id: string; timeZone: string }
 
 function adminServices() {
   const app = getApps()[0] ?? initializeApp({
@@ -186,7 +185,7 @@ You can also search the live web with the web_search tool for public information
 research the portal does not hold. Use query_workspace for their own account data and web_search for
 anything external, and cite the sources you used.`
 
-/** Autopilot runs only: saves what a run made as a draft a person checks. */
+/** In a company's chat: saves what Gaia wrote as a draft a person checks. */
 const SAVE_DRAFT_TOOL = {
   type: "function",
   name: "save_draft",
@@ -223,7 +222,7 @@ const AGENT_TOOLS = [
           type: "string",
           enum: ["organizations", "tasks", "projects", "invoices", "contracts", "companyDocuments", "documents", "users", "campaignPeople", "customers", "leads", "campaignCreatives", "storeProducts", "storeOrders"],
           description:
-            "Which records to read. organizations = client companies, tasks = the company's tasks (the Tasks page: each task's title, what it does, and whether it is running, paused or not set up), projects = older campaign records (not the Projects in the menu: read those with marketing_projects list), invoices/contracts = billing documents, companyDocuments = written company documents, documents = uploaded/shared files, users = people, campaignPeople = creators on campaigns, customers = a company's customers, leads = the platform's sales leads, campaignCreatives = campaign posts and media, storeProducts/storeOrders = a company's store products and orders.",
+            "Which records to read. organizations = client companies, tasks = this person's tasks (the Tasks page: each one's title, Gaia's latest message, and when Gaia will write there next), projects = older campaign records (not the Projects in the menu: read those with marketing_projects list), invoices/contracts = billing documents, companyDocuments = written company documents, documents = uploaded/shared files, users = people, campaignPeople = creators on campaigns, customers = a company's customers, leads = the platform's sales leads, campaignCreatives = campaign posts and media, storeProducts/storeOrders = a company's store products and orders.",
         },
         limit: { type: ["number", "null"], description: "Maximum records to return. Defaults to 100, capped at 300." },
         companyId: { type: ["string", "null"], description: "Only return records for this client company (id from find_client). Admins only." },
@@ -351,23 +350,20 @@ const AGENT_TOOLS = [
   },
   {
     type: "function",
-    name: "update_automation",
+    name: "message_later",
     description:
-      "Save the setup of the automation this chat is open inside. Send only what changes; leave the rest null. Call it as soon as the person answers a setup question, and again whenever they ask for a change.",
+      "Send the person a message in this same chat at a later time, as a reminder or after doing some work. 'set' adds one. 'list' returns the ones still to come in this chat, with their ids. 'cancel' removes one by id. To change one, cancel it and set a new one.",
     parameters: {
       type: "object",
       properties: {
-        projectId: { type: "string", description: "The automation's id, from the chat's context." },
-        instructions: { type: ["string", "null"], description: "What it should do each run, in plain words, as its instruction." },
-        contentType: { type: ["string", "null"], enum: [...AUTOMATION_CONTENT_TYPES, null], description: "What it works on." },
-        allItems: { type: ["boolean", "null"], description: "True to use every item of its type." },
-        itemIds: { type: ["array", "null"], items: { type: "string" }, description: "Only these items, by the exact ids listed in the context." },
-        days: { type: ["array", "null"], items: { type: "number" }, description: "Weekdays it runs on, 0 for Sunday to 6 for Saturday. All seven for every day." },
-        hour: { type: ["number", "null"], description: "The hour it runs, 0 to 23, in the person's time zone." },
-        enabled: { type: ["boolean", "null"], description: "True to enable scheduled runs, false to pause. Only administrators can change this." },
-        manual: { type: ["boolean", "null"], description: "True when it should only run when the person presses Run." },
+        action: { type: "string", enum: ["set", "list", "cancel"] },
+        at: { type: ["string", "null"], description: "For set: the date and time on the person's own clock, like 2026-12-28T09:00. For a repeating one, the first time." },
+        repeat: { type: ["string", "null"], enum: [...REPEATS, null], description: "For set: null for once. For certain days, such as Monday and Thursday, set one weekly message for each day." },
+        work: { type: ["boolean", "null"], description: "For set: true when there is something to do or look up first, false when you only need to say something." },
+        message: { type: ["string", "null"], description: "For set. Without work: the exact message to send, written as you would say it then, e.g. 'Time to chase those invoices.' With work: the full instruction to yourself, with everything you need to know." },
+        id: { type: ["string", "null"], description: "For cancel: its id from list." },
       },
-      required: ["projectId", "instructions", "contentType", "allItems", "itemIds", "days", "hour", "manual", "enabled"],
+      required: ["action", "at", "repeat", "work", "message", "id"],
       additionalProperties: false,
     },
   },
@@ -720,7 +716,7 @@ const AGENT_TOOLS = [
 ] as const
 
 /** Read-only lookups plus the few writes a client is allowed to make in the portal. */
-const CLIENT_ACTION_TOOLS = ["run_marketing_step", "marketing_projects", "marketing_library", "update_automation", "offer_choices"]
+const CLIENT_ACTION_TOOLS = ["run_marketing_step", "marketing_projects", "marketing_library", "offer_choices"]
 /** Offered only when the company has connected its own account for them. Key: the tool, value: whose account it runs on. */
 const OWN_KEY_TOOLS: Record<string, OwnTool> = { exa_search: "exa", read_web_page: "firecrawl", deep_research: "parallel" }
 const OWN_KEY_TOOL_SPECS = [
@@ -779,7 +775,7 @@ const CHOICES_MARKER = "\n␞::ngai-choices::"
 /** How Gaia markets a company from its own page: a goal and the tools to reach it, not a list of questions. */
 const PROJECTS_INSTRUCTION = `Marketing: your goal is to get this company customers. You are an agent, so do the work: use your tools to find out what you need, and only ask for what you can't find. Never ask what they sell, what it costs or who buys when there is a website to read.
 
-Projects: the company's marketing is organised in Projects, each with one goal and its own run. When they ask about their projects, read them with marketing_projects list, never query_workspace "projects", which holds older campaign records. When they ask about tasks, read query_workspace "tasks". Pass the project's projectId to run_marketing_step and edit_marketing_run. Projects are not tasks: a task's projectId is never a project's. A message that ends with "Project: <title> (marketing project <id>)" is about that project. When they name a website, product or goal and no project, call marketing_projects list: use the project that is already about it. If there is none but a project has no context and no steps done, that one is waiting for them: give it the website and a short title with marketing_projects update, then use it. Only otherwise create one, naming it in a few words.
+Projects: the company's marketing is organised in Projects, each with one goal and its own run. When they ask about their projects, read them with marketing_projects list, never query_workspace "projects", which holds older campaign records. Pass the project's projectId to run_marketing_step and edit_marketing_run. A message that ends with "Project: <title> (marketing project <id>)" is about that project. When they name a website, product or goal and no project, call marketing_projects list: use the project that is already about it. If there is none but a project has no context and no steps done, that one is waiting for them: give it the website and a short title with marketing_projects update, then use it. Only otherwise create one, naming it in a few words.
 
 Running marketing: when they give a website, say "Run marketing" or want customers, start at once. With your first tool call, write one short line saying what you are doing, e.g. "Okay, reading your website first." Then run the steps with run_marketing_step, one per turn, in this order: research, competitors, audiences, customers (finds leads), emails, social, ads, articles. The chat asks you for the next step by itself with "Continue the Marketing run": make that call straight away, with no text before it. When a project you found in the list has some steps done, carry on from the next one; when all are done, ask if they want it run again. When the message itself names the project and says "Run marketing", start again from research.
 
@@ -788,6 +784,12 @@ After each step, reply in one or two short, natural sentences: what you found, n
 Stop only when a step fails or finds nothing: say so plainly and ask "Try again or skip?" with offer_choices ["Try again", "Skip"]. If the website can't be read, ask for another address or a sentence about what they do. With no website at all, ask "In a sentence or two, what do you do, and who for?", then run research with businessName, businessSummary and businessKeywords written from their answer. Skip a step with run_marketing_step skip true.
 
 When they ask for a change ("make them shorter", "remove number 2"), make it with edit_marketing_run and say what changed. Never send, publish or spend money without its own separate yes. If what you found points to a clear next goal, you can suggest it with marketing_projects suggest once the run is over.`
+/** How Gaia does things later: by writing in the same chat when the time comes. */
+const LATER_INSTRUCTION = `Tasks: a task is just a chat where the person asked you to do something, now or later. The Tasks page lists those chats. There is nothing to set up, turn on, run, pause or stop, so never mention settings, schedules or automations.
+
+When they ask for something now, do it now. When they ask for something at a later time, or regularly, call message_later: you will write to them in this same chat when the time comes. Take the time from their words. "Monday" means 9:00 that morning unless they say otherwise. Ask one short question only when you can't tell when they mean. Then confirm in one short sentence, e.g. "Okay, I'll remind you on Monday at 9." When they want it changed or stopped, do that with message_later list and cancel, and say so briefly. When they ask about their tasks, read query_workspace "tasks".
+
+At that time you can read their records, search the web, tidy customers and products, and write drafts and documents, but you can't send, publish or pay. If what they ask for later needs that, say you'll have it ready for them to send. Your message shows in the app, not by email.`
 /** Same, for the Marketing step this turn ran, so the chat labels it and carries the run on. */
 const RUN_MARKER = "\n␞::ngai-run::"
 /** Same, for a Marketing run the user confirms before it starts on their Marketing page. */
@@ -798,6 +800,8 @@ const STEP_MARKER = "␞::ngai-step::"
 const SAY_MARKER = "␞::ngai-say::"
 const DID_MARKER = "␞::ngai-did::"
 const ANSWER_MARKER = "␞::ngai-answer::"
+/** Sent once the chat has been labelled a task. */
+const TASK_MARKER = "␞::ngai-task::\n"
 /** Documents a tool made this turn, so the chat can open them beside the conversation. */
 const ARTIFACT_MARKER = "\n␞::ngai-artifacts::"
 const ARTIFACT_KINDS = ["document", "invoice", "contract"]
@@ -850,6 +854,11 @@ function safeRecord(collectionName: string, data: FirebaseFirestore.DocumentData
   const copy = { ...data }
   for (const field of hidden) delete copy[field]
   return copy
+}
+
+/** The chat's id, when it can be one. It comes from the browser and is only ever used under the person's own chats. */
+function savedChatId(value: unknown) {
+  return typeof value === "string" && value.length <= 200 && value === value.trim() && !value.includes("/") && value !== "." && value !== ".." ? value : ""
 }
 
 function today() {
@@ -1032,7 +1041,7 @@ function stepLabel(name: string, rawArgs: string): string {
     case "save_draft": return text("kind") === "email" ? `Drafted email${text("subject") ? ` “${text("subject")}”` : ""}`
       : text("kind") === "lead" ? `Added lead ${text("title")}`.trim()
       : `Drafted ${text("kind") === "ad" ? "ad" : "post"}${text("title") ? ` “${text("title")}”` : ""}`
-    case "update_automation": return "Saving the automation"
+    case "message_later": return text("action") === "list" ? "Checking what's coming up" : text("action") === "cancel" ? "Cancelling it" : "Noting the time"
     case "open_item": return "Opening it beside the chat"
     case "create_company": return `Adding ${text("name") || "the client"}`
     case "create_project": return `Creating project ${text("title")}`.trim()
@@ -1091,7 +1100,7 @@ async function runOwnKeyTool(name: string, rawArgs: string, own: OwnKeys) {
   return researchWithParallel(key, requireText(args, "question"), optionalText(args, "runId"))
 }
 
-async function runAgentTool(name: string, rawArgs: string, uid: string, authorization: string, pageCompanyId = "", scope: AutomationScope | null = null) {
+async function runAgentTool(name: string, rawArgs: string, uid: string, authorization: string, pageCompanyId = "", scope: UnattendedChat | null = null, chat: ChatPlace = { id: "", timeZone: "UTC" }) {
   const { db } = adminServices()
   const userSnapshot = await db.collection("users").doc(uid).get()
   const userData = userSnapshot.data()
@@ -1100,7 +1109,7 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
   }
   if (!userData?.role) throw new Error("Your account setup is incomplete.")
 
-  // An Autopilot run reads like a client of its own company, whoever owns it.
+  // Working while nobody is watching, Gaia reads like a client of the one company, whoever asked.
   const isAdmin = userData?.role === "superadmin" && !scope
   const canWrite = userData?.role === "superadmin"
   // A client's lookups stay inside one company: the one whose page the chat is on, when
@@ -1111,6 +1120,40 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
 
   // Reads from a company page stay pinned even for a platform administrator.
   const platformRead = isAdmin && !pageCompanyId
+  /** Leads are the platform's own, so only its own company's chats reach them. */
+  const hasLeads = async () => scope ? scope.ownerCompany
+    : isAdmin && Boolean(ownCompanyId) && (await db.collection("organizations").doc(ownCompanyId).get()).get("isOwner") === true
+
+  if (name === "message_later") {
+    if (scope || !pageCompanyId || !chat.id) throw new Error("Messages for later are set in a company's own chat.")
+    const laterArgs = JSON.parse(rawArgs) as Record<string, unknown>
+    const action = requireText(laterArgs, "action")
+    const upcoming = await remindersFor(db, uid, pageCompanyId, chat.id)
+    if (action === "list") {
+      return { type: "messages_later", messages: upcoming.map((item) => ({ id: item.id, at: localTime(item.get("at").toMillis(), item.get("timeZone")), repeat: item.get("repeat"), message: item.get("message"), work: item.get("work") })) }
+    }
+    if (action === "cancel") {
+      const found = upcoming.find((item) => item.id === requireText(laterArgs, "id"))
+      if (!found) throw new Error("That one isn't in this chat. List them to get the ids.")
+      await found.ref.delete()
+      return { type: "message_cancelled", id: found.id }
+    }
+    if (upcoming.length >= 20) throw new Error("This chat already has 20 messages to come. Cancel one first.")
+    const first = requireText(laterArgs, "at").slice(0, 16)
+    const at = momentOf(first, chat.timeZone)
+    if (at === null) throw new Error("Give the time like 2026-12-28T09:00.")
+    if (at <= Date.now()) throw new Error(`That time has passed. It is ${localTime(Date.now(), chat.timeZone)} for them now.`)
+    const repeat = REPEATS.includes(laterArgs.repeat as Repeat) ? laterArgs.repeat as Repeat : null
+    const ref = db.collection(REMINDERS).doc()
+    const batch = db.batch()
+    batch.set(ref, {
+      uid, companyId: pageCompanyId, chatId: chat.id, at: Timestamp.fromMillis(at), first, timeZone: chat.timeZone, repeat,
+      message: requireText(laterArgs, "message").slice(0, 4000), work: laterArgs.work === true, createdAt: FieldValue.serverTimestamp(),
+    })
+    batch.set(companyChats(db, uid, pageCompanyId).doc(chat.id), { task: true }, { merge: true })
+    await batch.commit()
+    return { type: "message_set", id: ref.id, at: first, repeat }
+  }
   if (name === "query_workspace") {
     const readArgs = JSON.parse(rawArgs) as Record<string, unknown>
     const collectionName = requireText(readArgs, "collection")
@@ -1119,28 +1162,30 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     }
     const limit = Math.min(Math.max(Number(readArgs.limit) || 100, 1), 300)
 
-    // Tasks live with the chats, one record each; you see your own and the ones shared with the team.
+    // A task is one of the person's own chats, labelled.
     if (collectionName === "tasks") {
-      const taskCompany = (platformRead ? optionalText(readArgs, "companyId") : "") || ownCompanyId
-      if (!taskCompany) throw new Error("Open a company first, so I know whose tasks to read.")
-      const found = await db.collection(TASKS).where("companyId", "==", taskCompany).get()
+      if (!ownCompanyId || platformRead) throw new Error("Open a company first, so I know whose tasks to read.")
+      const [found, upcoming] = await Promise.all([
+        companyChats(db, uid, ownCompanyId).where("task", "==", true).get(),
+        remindersFor(db, uid, ownCompanyId),
+      ])
       const search = optionalText(readArgs, "search").toLowerCase()
-      const viewer = { uid, data: userData, superadmin: platformRead }
       const records = found.docs
-        .filter((task) => canOpenTask(task, viewer))
         .filter((task) => !search || String(task.get("title") || "").toLowerCase().includes(search))
         .slice(0, limit)
         .map((task) => {
-          const data = task.data()
-          const state = automationState({ description: data.description, status: data.status, isArchived: data.isArchived, automation: data.automation, automationStats: data.automationStats })
-          return { id: task.id, title: String(data.title || "Untitled task"), instruction: String(data.description || "").slice(0, 400), state: AUTOMATION_STATES[state].label, shared: data.shared === true, archived: data.isArchived === true }
+          const said = ((task.get("messages") ?? []) as ChatMessage[]).filter((message) => message.role === "assistant").at(-1)
+          return {
+            id: task.id, title: String(task.get("title") || "Untitled task"), latest: String(said?.content || "").slice(0, 400), unread: task.get("unread") === true,
+            comingUp: upcoming.filter((item) => item.get("chatId") === task.id).map((item) => ({ at: localTime(item.get("at").toMillis(), item.get("timeZone")), repeat: item.get("repeat"), message: String(item.get("message") || "").slice(0, 200) })),
+          }
         })
-      return { type: "records", collection: "tasks", count: records.length, scope: "this company's tasks you can open", records }
+      return { type: "records", collection: "tasks", count: records.length, scope: "this person's tasks", records }
     }
 
 
     let query: FirebaseFirestore.Query = db.collection(collectionName)
-    if (PLATFORM_COLLECTIONS.includes(collectionName) && !platformRead && !scope?.ownerCompany) {
+    if (PLATFORM_COLLECTIONS.includes(collectionName) && !platformRead && !await hasLeads()) {
       throw new Error(`Only the platform reads ${collectionName}.`)
     }
     if (!platformRead && !PLATFORM_COLLECTIONS.includes(collectionName)) {
@@ -1387,50 +1432,50 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     return { total: wanted.length, items: wanted.slice(0, 150).map(({ text, ...item }) => ({ ...item, starts: clip(stripHtml(text), 160) })) }
   }
 
-  // The company's own team changes that company's records; a task's owner sets up their own task.
+  // The company's own team changes that company's records.
   const companyScope = scope ? scope.companyId : platformRead ? "" : worksAt(userData, ownCompanyId) || isAdmin ? ownCompanyId : ""
-  if (!canWrite && !companyScope && name !== "update_automation") {
+  if (!canWrite && !companyScope) {
     throw new Error("You can only change your own company's records.")
   }
   if (!platformRead && !scope && MEMBER_HIDDEN_TOOLS.includes(name)) throw new Error("That stays with VisualCNS.")
 
   const args = JSON.parse(rawArgs) as Record<string, unknown>
   const now = FieldValue.serverTimestamp()
-  // An Autopilot run, or someone on the company's team, makes things for that company only.
+  // In a company's chat, things are made for that company only.
   if (companyScope) {
     args.companyId = companyScope
     args.client = String((await db.collection("organizations").doc(companyScope).get()).get("name") || "")
   }
 
   if (name === "save_draft") {
-    if (!scope) throw new Error("Drafts are saved by Autopilot runs.")
+    if (!companyScope) throw new Error("Open a company first, so I know whose drafts these are.")
     const kind = requireText(args, "kind")
     const body = clip(requireText(args, "body"), 8000)
-    const from = { companyId: scope.companyId, automationId: scope.projectId, automationRunId: scope.runId }
+    const from = { companyId: companyScope }
     if (kind === "email") {
-      const ref = db.collection(mailCollection(companyMailbox(scope.companyId), "emailDrafts")).doc()
+      const ref = db.collection(mailCollection(companyMailbox(companyScope), "emailDrafts")).doc()
       await ref.set({ ...from, createdBy: uid, to: optionalText(args, "to"), subject: optionalText(args, "subject"), body, messageKind: "transactional", updatedAt: new Date().toISOString() })
       return { type: "email_draft", id: ref.id, note: "Saved to Email > Drafts. Not sent." }
     }
     if (kind === "post") {
       const projectId = requireText(args, "projectId")
       const project = await db.collection("projects").doc(projectId).get()
-      if (project.get("companyId") !== scope.companyId) throw new Error("That campaign isn't this company's.")
-      if (scope.contentType === "campaigns" && scope.ids && !scope.ids.includes(projectId)) throw new Error("That campaign isn't one of the chosen ones.")
+      if (project.get("companyId") !== companyScope) throw new Error("That campaign isn't this company's.")
       const ref = db.collection("campaignCreatives").doc()
       await ref.set({ ...from, projectId, title: optionalText(args, "title") || body.split("\n")[0].slice(0, 80), url: "", type: "text", kind: "content", body, status: "Draft", createdAt: now, updatedAt: now })
       return { type: "post_draft", id: ref.id, projectId }
     }
     if (kind === "ad") {
-      const ref = db.collection("marketingFlows").doc(scope.companyId)
+      const ref = db.collection("marketingFlows").doc(companyScope)
       const ad = { id: `ad-${Date.now().toString(36)}`, audienceId: "", headline: optionalText(args, "title") || "New ad", text: body, cta: optionalText(args, "cta") || "Learn more", jobTitles: [] }
       await ref.set({ ads: FieldValue.arrayUnion(ad) }, { merge: true })
       return { type: "ad_draft", id: ad.id }
     }
     if (kind === "lead") {
+      if (!await hasLeads()) throw new Error("Leads can only be added for the platform's own company.")
       const ref = db.collection("leads").doc()
       const stamp = new Date().toISOString()
-      await ref.set({ createdBy: uid, name: requireText(args, "title"), company: optionalText(args, "company"), website: optionalText(args, "website"), email: optionalText(args, "email"), notes: body, source: "Autopilot", stage: "new", doNotCall: false, value: 0, createdAt: stamp, updatedAt: stamp })
+      await ref.set({ createdBy: uid, name: requireText(args, "title"), company: optionalText(args, "company"), website: optionalText(args, "website"), email: optionalText(args, "email"), notes: body, source: "Gaia", stage: "new", doNotCall: false, value: 0, createdAt: stamp, updatedAt: stamp })
       return { type: "lead", id: ref.id }
     }
     throw new Error(`"${kind}" isn't a kind of draft.`)
@@ -1490,39 +1535,6 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     return { type: kind, id, title: String(data.title || data.invoiceNumber || data.estimateNumber || "") }
   }
 
-  if (name === "update_automation") {
-    const projectId = requireText(args, "projectId")
-    const ref = db.collection(TASKS).doc(projectId)
-    const snapshot = await ref.get()
-    if (!canOpenTask(snapshot, { uid, data: userData, superadmin: isAdmin })) throw new Error("That task no longer exists.")
-    const project = snapshot.data() ?? {}
-    if (!isAdmin && project.ownerUid !== uid) throw new Error("Only the task's owner can change its settings.")
-    const automation: Record<string, unknown> = { ...(project.automation ?? {}) }
-    const before = JSON.stringify([automation.days, automation.hour, automation.manual])
-    const savedType = (automation.content as { type?: string } | undefined)?.type
-    const type = typeof args.contentType === "string" && AUTOMATION_CONTENT_TYPES.includes(args.contentType) ? args.contentType
-      : savedType && AUTOMATION_CONTENT_TYPES.includes(savedType) ? savedType : "everything"
-    if (type !== savedType) automation.content = { type }
-    if (args.allItems === true) automation.content = { type }
-    else if (Array.isArray(args.itemIds)) automation.content = { type, ids: [...new Set(args.itemIds.filter((id): id is string => typeof id === "string" && id.length > 0 && id.length < 200))].slice(0, 500) }
-    if (Array.isArray(args.days)) {
-      const days = [...new Set(args.days.filter((day): day is number => Number.isInteger(day) && day >= 0 && day <= 6))]
-      if (days.length) { automation.days = days; automation.manual = false }
-    }
-    if (typeof args.hour === "number" && Number.isInteger(args.hour) && args.hour >= 0 && args.hour <= 23) automation.hour = args.hour
-    if (typeof args.manual === "boolean") automation.manual = args.manual
-    // A new time waits for the next start time; alerts go to whoever changed it last.
-    if (JSON.stringify([automation.days, automation.hour, automation.manual]) !== before) automation.activeFrom = new Date().toISOString()
-    automation.notifyUid = String(project.ownerUid || uid)
-    const instructions = typeof args.instructions === "string" ? args.instructions.trim().slice(0, 2000) : ""
-    if (args.enabled === true && !(instructions || String(project.description || "").trim())) throw new Error("Add an instruction before turning this task on.")
-    const status = typeof args.enabled === "boolean" ? (args.enabled ? "in-progress" : "on-hold") : project.status
-    if (args.enabled === true && (project.status !== "in-progress" || automation.enabled !== true)) automation.activeFrom = new Date().toISOString()
-    if (typeof args.enabled === "boolean") automation.enabled = args.enabled
-    await ref.set({ automation, ...(typeof args.enabled === "boolean" ? { status } : {}), ...(instructions ? { description: instructions } : {}), updatedAt: now }, { merge: true })
-    return { type: "updated", projectId, automation, status, enabled: status === "in-progress" && automation.enabled === true, running: Boolean(project.timerStartedAt) }
-  }
-
   if (name === "update_record") {
     const collectionName = requireText(args, "collection")
     if (!UPDATABLE_COLLECTIONS.includes(collectionName)) {
@@ -1549,7 +1561,7 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
       const ownerOf = collectionName === "organizations" ? existing.id : existing.get("companyId")
       if (ownerOf !== companyScope) throw new Error("That record isn't this company's.")
     }
-    if (!scope && !platformRead && PLATFORM_COLLECTIONS.includes(collectionName)) throw new Error("That record isn't this company's.")
+    if (!platformRead && PLATFORM_COLLECTIONS.includes(collectionName) && !await hasLeads()) throw new Error("That record isn't this company's.")
     // Recalculate money so stored totals always match the lines.
     if (Array.isArray(patch.lineItems)) {
       const rows = patch.lineItems as Record<string, unknown>[]
@@ -1911,18 +1923,13 @@ export async function POST(request: Request) {
     const invoiceInstruction = invoiceId && !portal
       ? `${documentInstruction}\n\nThis chat is open beside the invoice "${invoiceTitle || "Invoice"}" (collection invoices, id ${invoiceId}). "This invoice", "it" and "the invoice" mean that one. Read it with read_file (collection invoices, id ${invoiceId}) before changing it. To change it, call update_record on collection invoices with id ${invoiceId} and a patchJson holding only the fields that change; send the full lineItems list when any line changes, since totals are recalculated from it. The invoice beside the chat updates by itself, so just say briefly what you changed.`
       : documentInstruction
-    const automation = body.automationContext
-    const automationId = typeof automation?.id === "string" ? automation.id.trim().slice(0, 200) : ""
-    const clean = (value: unknown, max: number) => typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : ""
-    // Open inside an automation: Gaia sets it up by asking, and saves each answer.
-    const automationInstruction = automationId
-      ? `${invoiceInstruction}\n\nThis is the chat of the task "${clean(automation?.title, 200) || "Untitled task"}" (projectId ${automationId}). Call it a task, never an automation. Some of your earlier messages report how a run went, and people on the company's team may write here too. A task is routine work you carry out on your own, on a schedule or when the person presses Run. It has three settings: what to do (an instruction in plain words), what it works on (a content type, all items or selected ones) and when it runs. When a message describes the work, such as "Draft a welcome email for each new customer", don't do the work yet. If the task has no instruction, save the message as its instruction with update_automation. Then ask about the schedule, one short question at a time, each answered with buttons: ask "Would you like this task to run once or regularly?" and call offer_choices with ["Once", "Regularly"]. If regularly, ask "Which days?" and call offer_choices with multiple true and ["Every day", "Weekdays", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]. Then ask "What time?" and call offer_choices with ["8:00 am", "9:00 am", "10:00 am", "12:00 pm", "4:00 pm"]; they can still type another time. Skip anything they already said. If they want it once, do the work now, here in the chat, with your tools, and say what you made. If they want it regularly, save the days and time, say the schedule back in one sentence and ask "Turn it on?", calling offer_choices with ["Turn on", "Not now"]. Turn it on only after they say yes. When the work itself is still unclear, ask one question at a time, in this order, skipping any that are already answered: "What should this task do?", "What content should it use?", "How often should it run?". Keep every message to one or two short sentences. Save each answer with update_automation as soon as you have it. Content types: leads, customers, products, invoices, audiences, everything. The current setup includes the saved status. Saving settings does not enable a task. When the person requests a scheduled task, enable it with update_automation enabled=true once its settings are complete. Only claim it is enabled after the tool confirms enabled=true. If paused, stopped or not started, say so plainly. Never say it is running unless an actual run is in progress. Once all three are set, reply "Set up." and then one sentence saying when it runs, what it does and what it works on. Afterwards, change whatever the person asks with update_automation and reply "Updated." and one sentence saying what it now does. When a run will need something the app can't do, such as sending, paying, publishing or anything outside the app, say so plainly: runs only make drafts and changes inside the app. A user message that starts with "Settings change:" is a change they already made and saved in Settings; don't save it again.\n\nCurrent setup: ${clean(automation?.setup, 600) || "nothing set yet"}\n\n${clean(automation?.contentLabel, 60) || "Items"} it can work with (id: name):\n${(automation?.items ?? []).slice(0, 300).map((item) => `- ${clean(item.id, 200)}: ${clean(item.title, 120)}`).join("\n") || "none yet"}`
-      : invoiceInstruction
-    const scope = internalJob?.automation ?? null
-    // An Autopilot run: nobody is watching, so Gaia works to the end within the laws.
-    const runInstruction = scope
-      ? `${automationInstruction}\n\nThis is an Autopilot run. Nobody is watching, so never ask questions or wait for answers: do the work, then reply with a short report of what you did. Use companyId ${scope.companyId} for everything.\n\n${lawsText(scope)}`
-      : automationInstruction
+    const scope = internalJob?.chat ?? null
+    const place: ChatPlace = { id: savedChatId(body.conversationId), timeZone: validTimeZone(body.timeZone) }
+    const canMessageLater = Boolean(companyId && place.id) && !portal && !scope
+    // At an agreed time nobody is watching, so Gaia works to the end within limits.
+    const runInstruction = scope ? `${invoiceInstruction}\n\n${unattendedText(scope)}`
+      : canMessageLater ? `${invoiceInstruction}\n\n${LATER_INSTRUCTION}\n\nOn their clock it is now ${new Date().toLocaleDateString("en-GB", { weekday: "long", timeZone: place.timeZone })} ${localTime(Date.now(), place.timeZone)} (${place.timeZone}).`
+        : invoiceInstruction
     const systemInstruction = `${runInstruction}\n\nWhen a user selects a campaign with the @ picker, the message contains its exact projectId and companyId. Treat that selected record as the campaign they mean, use projectId to scope query_workspace, and do not resolve it again from its display name.\n\nAgent prompt version: ${AGENT_PROMPT_VERSION}. Toolset version: ${AGENT_TOOLSET_VERSION}.`
 
     // The page's company comes from the browser, so its own keys are only used for people who work there.
@@ -1975,13 +1982,14 @@ export async function POST(request: Request) {
     // web_search is a hosted tool: OpenAI runs it and returns the results as a
     // web_search_call output item, so it never enters the function_call loop below.
     const baseTools = scope
-      ? [...AGENT_TOOLS.filter((tool) => AUTOMATION_TOOL_NAMES.has(tool.name)), SAVE_DRAFT_TOOL]
-      : (portal ? PORTAL_TOOLS : AGENT_TOOLS)
+      ? [...AGENT_TOOLS.filter((tool) => UNATTENDED_TOOLS.has(tool.name)), SAVE_DRAFT_TOOL]
+      : (portal ? PORTAL_TOOLS : companyId ? [...AGENT_TOOLS, SAVE_DRAFT_TOOL] : AGENT_TOOLS)
         // Marketing runs here in the chat now, a step at a time, so the old Start card is gone.
         .filter((tool) => tool.name !== "start_marketing_run")
         .filter((tool) => (tool.name !== "run_marketing_step" && tool.name !== "edit_marketing_run" && tool.name !== "marketing_library") || Boolean(companyId))
         .filter((tool) => tool.name !== "marketing_projects" || projectsOn)
-        .filter((tool) => (tool.name !== "update_automation" && tool.name !== "offer_choices") || Boolean(automationId) || (tool.name === "offer_choices" && projectsOn))
+        .filter((tool) => tool.name !== "offer_choices" || projectsOn)
+        .filter((tool) => tool.name !== "message_later" || canMessageLater)
         // Other companies and the platform's own settings stay with VisualCNS.
         .filter((tool) => (role === "superadmin" && !companyId) || !MEMBER_HIDDEN_TOOLS.includes(tool.name))
     let tools = [...baseTools, ...OWN_KEY_TOOL_SPECS.filter((tool) => own[OWN_KEY_TOOLS[tool.name]]), { type: "web_search" }] as any[]
@@ -2012,9 +2020,8 @@ export async function POST(request: Request) {
         // Gaia's opening line shows once. When the chat carries a run on, the last reply already said what's next.
         let said = String(messages[messages.length - 1]?.content ?? "").startsWith("Continue the Marketing run")
         const artifacts: { kind: string; id: string; title: string }[] = []
-        // An Autopilot run's log: each change it made, and each one the laws stopped.
-        const done: string[] = []
-        const blocked: string[] = []
+        // How many changes Gaia has made while nobody is watching.
+        let changes = 0
         const finish =(value: string, outcome: AgentOutcome = "answered") => {
           if (closed) return
           closed = true
@@ -2025,16 +2032,8 @@ export async function POST(request: Request) {
             void finishAgentRun(runId, { status: outcome === "failed" ? "failed" : "succeeded", outcome }).catch((error) => console.error("Agent telemetry finish failed", error))
             void recordAdoptionEvent({ userId: uid, type: outcome === "failed" ? "run_failed" : "run_completed", surface: portal ? "client_portal" : "platform_dashboard", runId, metadata: { outcome, durationMs: Date.now() - startedAt } }).catch(() => undefined)
           }
-          const close = () => {
-            write(`${ANSWER_MARKER}${value}${artifacts.length ? `${ARTIFACT_MARKER}${JSON.stringify(artifacts)}` : ""}`)
-            controller.close()
-          }
-          // An Autopilot run's log is saved before the stream ends, so the worker reads it when it finishes the run.
-          if (!scope) return close()
-          adminServices().db.collection("automationRuns").doc(scope.runId)
-            .set({ answer: value.slice(0, 6000), outcome, actions: done.slice(0, 100), blocked: blocked.slice(0, 50) }, { merge: true })
-            .catch((error) => console.error("Couldn't save the automation run's log", error))
-            .finally(close)
+          write(`${ANSWER_MARKER}${value}${artifacts.length ? `${ARTIFACT_MARKER}${JSON.stringify(artifacts)}` : ""}`)
+          controller.close()
         }
 
         try {
@@ -2094,7 +2093,10 @@ export async function POST(request: Request) {
                   for (const call of toolCalls.filter((item) => item !== choicesCall && item.name !== "offer_choices")) {
                     step(stepLabel(call.name || "", call.arguments || "{}"))
                     try {
-                      if (uid && !((call.name || "") in OWN_KEY_TOOLS)) await runAgentTool(call.name || "", call.arguments || "{}", uid, authorization, companyId, scope)
+                      if (uid && !scope && !((call.name || "") in OWN_KEY_TOOLS)) {
+                        const made = await runAgentTool(call.name || "", call.arguments || "{}", uid, authorization, companyId, scope, place)
+                        if ((made as { type?: string } | null)?.type === "message_set") write(TASK_MARKER)
+                      }
                     } catch (error) {
                       console.error("Agent tool before choices failed", error)
                     }
@@ -2155,18 +2157,14 @@ export async function POST(request: Request) {
                 if (scope && !(toolName in OWN_KEY_TOOLS)) {
                   let parsed: Record<string, unknown> = {}
                   try { parsed = JSON.parse(call.arguments || "{}") } catch { /* checked as empty */ }
-                  const law = checkTool(scope, toolName, parsed, done.length)
-                  if (!law.ok) {
-                    blocked.push(law.reason)
-                    throw new Error(`Blocked by this automation's laws: ${law.reason}`)
-                  }
+                  const reason = refusal(scope, toolName, parsed, changes)
+                  if (reason) throw new Error(reason)
                 }
                 result = toolName in OWN_KEY_TOOLS
                   ? await runOwnKeyTool(toolName, call.arguments || "{}", own)
-                  : await runAgentTool(call.name || "", call.arguments || "{}", uid, authorization, companyId, scope)
-                if (scope && ["update_record", "create_document", "save_draft"].includes(toolName)) {
-                  done.push(stepLabel(toolName, call.arguments || "{}"))
-                }
+                  : await runAgentTool(call.name || "", call.arguments || "{}", uid, authorization, companyId, scope, place)
+                if ((result as { type?: string } | null)?.type === "message_set") write(TASK_MARKER)
+                if (scope && CHANGE_TOOLS.includes(toolName)) changes += 1
               } catch (error) {
                 toolOk = false
                 toolError = error instanceof Error ? error.message : "That could not be completed."

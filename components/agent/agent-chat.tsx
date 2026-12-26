@@ -907,13 +907,13 @@ export function AgentChat({
     }
   }
 
-  // The message box: under the greeting on a new chat, pinned to the bottom once it has messages.
+  // The message box: under the greeting on a new chat, floating over the bottom once it has messages.
   const composer = (
-      <div className={cn("sticky bottom-0 z-10 shrink-0", compact ? "border-t border-border/60 bg-background/95 px-4 supports-[backdrop-filter]:backdrop-blur-sm pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2" : "px-2 pb-[calc(0.25rem+env(safe-area-inset-bottom))] pt-1 sm:px-3")}>
+      <div className={cn(compact ? "pointer-events-none absolute inset-x-0 bottom-0 z-10 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2" : "sticky bottom-0 z-10 shrink-0 px-2 pb-[calc(0.25rem+env(safe-area-inset-bottom))] pt-1 sm:px-3")}>
         <form
           onSubmit={submit}
           className={cn(
-            "mx-auto flex w-full flex-col gap-2",
+            "pointer-events-auto mx-auto flex w-full flex-col gap-2",
             !compact && "max-w-3xl",
           )}
         >
@@ -1021,7 +1021,7 @@ export function AgentChat({
               </div>
             )}
             {/* The message field: a rounded pill with attach and voice inside, the round send button beside it. */}
-            <div className="flex min-h-12 min-w-0 flex-1 items-end gap-1 rounded-[1.5rem] border border-border bg-muted/40 px-1.5 py-1.5">
+            <div className={cn("flex min-h-10 min-w-0 flex-1 items-end gap-1 rounded-[1.5rem] border border-border bg-card px-1 py-[3px]", compact && "shadow-sm")}>
             {allowAttachments ? (
               <Button
                 type="button"
@@ -1030,9 +1030,9 @@ export function AgentChat({
                 aria-label="Attach file"
                 disabled={uploading || streaming}
                 onClick={() => fileInput.current?.click()}
-                className="size-9 shrink-0 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="size-8 shrink-0 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
               >
-                <Plus className="size-5" aria-hidden="true" />
+                <Plus className="size-4" aria-hidden="true" />
               </Button>
             ) : null}
             <Textarea
@@ -1050,7 +1050,7 @@ export function AgentChat({
               aria-expanded={campaignMentions ? Boolean(mentionTrigger) : undefined}
               aria-controls={mentionTrigger ? "gaia-campaign-mentions" : undefined}
               aria-activedescendant={mentionTrigger && matchingCampaigns[activeMentionIndex] ? `gaia-campaign-${matchingCampaigns[activeMentionIndex].id}` : undefined}
-              className="agent-composer-input h-auto min-h-0 max-h-40 min-w-0 flex-1 resize-none overflow-y-auto rounded-none border-0 bg-transparent! px-2 py-1.5 !text-foreground placeholder:!text-muted-foreground shadow-none outline-none focus:border-transparent focus-visible:border-transparent focus:ring-0 focus-visible:ring-0"
+              className="agent-composer-input h-auto min-h-0 max-h-40 min-w-0 flex-1 resize-none overflow-y-auto rounded-none border-0 bg-transparent! px-2 py-1 !text-foreground placeholder:!text-muted-foreground shadow-none outline-none focus:border-transparent focus-visible:border-transparent focus:ring-0 focus-visible:ring-0"
             />
             {voiceSupported && (
               <Button
@@ -1062,11 +1062,11 @@ export function AgentChat({
                 disabled={streaming}
                 onClick={toggleVoice}
                 className={cn(
-                  "size-9 shrink-0 rounded-full hover:bg-muted hover:text-foreground",
+                  "size-8 shrink-0 rounded-full hover:bg-muted hover:text-foreground",
                   listening ? "text-destructive" : "text-muted-foreground",
                 )}
               >
-                <Mic className={cn("size-5", listening && "animate-pulse")} aria-hidden="true" />
+                <Mic className={cn("size-4", listening && "animate-pulse")} aria-hidden="true" />
               </Button>
             )}
             </div>
@@ -1075,9 +1075,9 @@ export function AgentChat({
               size="icon"
               aria-label="Send message"
               disabled={!canSend}
-              className="size-12 shrink-0 rounded-full bg-foreground text-background hover:bg-foreground/90 disabled:opacity-40"
+              className={cn("size-10 shrink-0 rounded-full bg-foreground text-background hover:bg-foreground/90 disabled:opacity-40", compact && "shadow-sm")}
             >
-              <ArrowUp className="size-5" aria-hidden="true" />
+              <ArrowUp className="size-4" aria-hidden="true" />
             </Button>
           </div>
           {attachError && <p role="alert" className="px-1 surface-caption text-destructive">{attachError}</p>}
@@ -1103,7 +1103,7 @@ export function AgentChat({
       )}
       {messages.length === 0 && welcomeContent ? (
         // Opening messages sit on the same grey transcript as the chat itself.
-        <div className={cn("scrollbar-none flex w-full min-h-0 flex-1 flex-col overflow-y-auto bg-muted/50", compact ? "px-4 py-5" : "px-4 py-8 sm:px-[max(1.5rem,calc((100%-48rem)/2))]")}>{welcomeContent}</div>
+        <div className={cn("scrollbar-none flex w-full min-h-0 flex-1 flex-col overflow-y-auto bg-muted/50", compact ? "px-4 pb-24 pt-5" : "px-4 py-8 sm:px-[max(1.5rem,calc((100%-48rem)/2))]")}>{welcomeContent}</div>
       ) : messages.length === 0 && minimalWelcome ? (
         <div className="flex min-h-0 flex-1 items-center justify-center px-4 py-6">
           <p className="text-muted-foreground">{welcome ?? "How can I help?"}</p>
@@ -1132,7 +1132,7 @@ export function AgentChat({
         <div
           className={cn(
             "scrollbar-none flex w-full min-h-0 flex-1 flex-col overflow-y-auto bg-muted/50",
-            compact ? "gap-4 px-4 py-5" : "gap-5 px-4 py-8 sm:px-[max(1.5rem,calc((100%-48rem)/2))]",
+            compact ? "gap-4 px-4 pb-24 pt-5" : "gap-5 px-4 py-8 sm:px-[max(1.5rem,calc((100%-48rem)/2))]",
           )}
         >
           {messages.map((message, messageIndex) => message.hidden ? null : message.note ? (

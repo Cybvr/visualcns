@@ -18,14 +18,3 @@ export const homeViewAllClass = "surface-caption shrink-0 hover:underline"
 export function HomeViewAll({ href }: { href: string }) {
   return <Link href={href} className={homeViewAllClass}>All</Link>
 }
-
-export function HomeActionRow({ href, title, detail, alert = false, leading }: { href: string; title: string; detail?: string; alert?: boolean; leading?: ReactNode }) {
-  return (
-    <li>
-      <Link href={href} scroll={false} className="inline-flex max-w-full flex-col py-1 hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-        <span className="flex min-w-0 items-center gap-2 text-foreground">{leading}<span className="truncate">{title}</span></span>
-        {detail && <span className={` ${alert ? " text-destructive" : "truncate surface-caption"}`}>{detail}</span>}
-      </Link>
-    </li>
-  )
-}

@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useAuth } from "@/components/auth-provider"
 import type { RunCard } from "@/lib/agent/marketing-trail"
 import { toast } from "sonner"
-import { updateTask } from "@/lib/tasks"
+import { withLaterMessages } from "@/lib/gaia-later"
 
 
 /** One field in an inline form the agent asks the user to fill in. */
@@ -68,7 +68,7 @@ export type AgentMessage = {
   trail?: AgentTrailItem[]
   /** Documents the agent made in this reply, opened beside the chat. */
   artifacts?: AgentArtifact[]
-  /** A change made outside the chat, e.g. in an automation's Settings, shown as a small line. */
+  /** A change made outside the chat, shown as a small line. */
   note?: boolean
   /** Who was writing, in a task's chat that several people share. */
   author?: { uid: string; name: string }
@@ -136,6 +136,8 @@ const STEP_MARKER = "␞::ngai-step::"
 const SAY_MARKER = "␞::ngai-say::"
 const DID_MARKER = "␞::ngai-did::"
 const ANSWER_MARKER = "␞::ngai-answer::"
+/** Gaia labelled the chat a task, because it will write there later. */
+const TASK_MARKER = "␞::ngai-task::"
 const ARTIFACT_MARKER = "\n␞::ngai-artifacts::"
 const MARKETING_MARKER = "\n␞::ngai-marketing::"
 
@@ -229,21 +231,12 @@ function splitStream(raw: string): { steps: string[]; trail?: AgentTrailItem[]; 
 
 /** The document or invoice a chat was started beside. It travels with the chat. */
 /** What a chat is about. "marketing" is a Marketing run: its id is the company's, its title the website. */
-export type AgentChatContext = { kind: "document" | "invoice" | "automation" | "marketing"; id: string; title: string }
-
-/** The automation a chat is open inside: what it can work on, and how it is set up now. */
-export type AgentAutomationContext = {
-  id: string
-  title: string
-  setup: string
-  contentLabel: string
-  items: { id: string; title: string }[]
-}
+export type AgentChatContext = { kind: "document" | "invoice" | "marketing"; id: string; title: string }
 
 function validChatContext(value: unknown): AgentChatContext | undefined {
   if (!value || typeof value !== "object") return undefined
   const { kind, id, title } = value as Record<string, unknown>
-  if ((kind !== "document" && kind !== "invoice" && kind !== "automation" && kind !== "marketing") || typeof id !== "string" || !id) return undefined
+  if ((kind !== "document" && kind !== "invoice" && kind !== "marketing") || typeof id !== "string" || !id) return undefined
   return { kind, id, title: typeof title === "string" ? title : "" }
 }
 
@@ -253,7 +246,13 @@ export type AgentConversation = {
   messages: AgentMessage[]
   updatedAt?: number
   context?: AgentChatContext
+  /** You asked Gaia to do something here, now or later. Listed on the Tasks page rather than with the chats. */
+  task?: boolean
+  /** Gaia wrote here by itself and you haven't opened it since. */
+  unread?: boolean
 }
+
+type SendOptions = { hidden?: boolean; skipOpening?: boolean; task?: boolean }
 
 interface AgentContextValue {
   open: boolean
@@ -265,7 +264,7 @@ interface AgentContextValue {
   activeConversationId: string
   sending: boolean
   firstName: string
-  send: (text: string, images?: string[], files?: AgentFile[], mentions?: AgentMention[], options?: { hidden?: boolean; skipOpening?: boolean }) => void
+  send: (text: string, images?: string[], files?: AgentFile[], mentions?: AgentMention[], options?: SendOptions) => void
   /** Gaia's first message for a new chat. Shown while the chat is empty, and saved as the chat's first message once you reply. */
   opening: AgentMessage | null
   setOpening: (message: AgentMessage | null) => void
@@ -278,16 +277,10 @@ interface AgentContextValue {
   /** Tells the chat which document or invoice is open beside it, or null when none is. */
   setItemContext: (context: AgentChatContext | null) => void
   renameConversation: (id: string, title: string) => void
-  /** Adds lines to the open chat without asking the model, e.g. a change made in Settings and what it means now. */
-  addNotes: (lines: Pick<AgentMessage, "role" | "content" | "note">[]) => void
   /** Adds messages to a chat by id without asking the model, making the chat if it is new. A Marketing run writes itself down this way. */
   appendToConversation: (id: string, title: string, lines: Omit<AgentMessage, "id">[], context?: AgentChatContext) => void
-  /** Keeps a task's setup current, for whenever the open chat is that task's. */
-  setTaskContext: (context: AgentAutomationContext) => void
-  /** Opens a new chat about a task and sends its first message, e.g. a template's prompt. */
-  startTaskChat: (context: AgentAutomationContext, text: string) => void
-  /** Opens a new chat and sends its first message, e.g. the Marketing page's Start. */
-  startChat: (text: string) => void
+  /** Opens a new chat and sends its first message, e.g. the Marketing page's Start. With task, the chat is labelled a task. */
+  startChat: (text: string, options?: { task?: boolean }) => void
 }
 
 const AgentContext = createContext<AgentContextValue | null>(null)
@@ -317,16 +310,6 @@ function validMentions(value: unknown): AgentMention[] {
     }))
 }
 
-/** A task's own chat: one shared record rather than one of the person's chats. */
-export type AgentTaskChat = {
-  id: string
-  title: string
-  /** What is saved, or null while it loads. */
-  messages: AgentMessage[] | null
-  /** Called when Gaia has answered, since it may have changed the task's settings. */
-  onAnswered: () => void
-}
-
 function restoreChat(chat: AgentConversation): AgentConversation {
   const stored: unknown = chat.messages
   const chatMessages = Array.isArray(stored)
@@ -340,13 +323,13 @@ function restoreChat(chat: AgentConversation): AgentConversation {
         .slice(-MAX_HISTORY_MESSAGES)
         .map((message) => ({ ...message, id: String(message.id), ...(Array.isArray(message.images) ? { images: message.images.filter((url): url is string => typeof url === "string") } : {}), ...(Array.isArray(message.files) ? { files: message.files.filter((file): file is AgentFile => Boolean(file) && typeof file.url === "string" && typeof file.name === "string") } : {}), ...(validMentions(message.mentions).length ? { mentions: validMentions(message.mentions) } : {}) }))
     : []
-  return { id: chat.id, title: chat.title || NEW_CHAT_TITLE, messages: chatMessages, updatedAt: chat.updatedAt, context: validChatContext(chat.context) }
+  return { id: chat.id, title: chat.title || NEW_CHAT_TITLE, messages: chatMessages, updatedAt: chat.updatedAt, context: validChatContext(chat.context), ...(chat.task ? { task: true } : {}), ...(chat.unread ? { unread: true } : {}) }
 }
 
 /** `surface` picks which Gaia the server runs; context keeps a company-page chat focused on that company. */
 export function AgentProvider(props: Parameters<typeof WorkspaceAgent>[0]) {
   const { user, isViewingAs, isAdmin } = useAuth()
-  const key = JSON.stringify([user?.uid, isAdmin, isViewingAs, props.companyContext?.id, props.taskChat?.id])
+  const key = JSON.stringify([user?.uid, isAdmin, isViewingAs, props.companyContext?.id])
   return <WorkspaceAgent key={key} {...props} />
 }
 
@@ -358,15 +341,9 @@ function WorkspaceAgent({
   campaignContext,
   documentContext: documentContextProp,
   invoiceContext: invoiceContextProp,
-  automationContext: automationContextProp,
-  taskChat,
   initialConversationId,
 }: {
   platform?: boolean
-  /** Open on a task, so this chat is the task's own. */
-  taskChat?: AgentTaskChat
-  /** Open inside an automation, so Gaia sets that automation up. */
-  automationContext?: AgentAutomationContext
   /** Opens this chat once the chats load, e.g. one carried over from the main chat. */
   initialConversationId?: string
   children: ReactNode
@@ -392,40 +369,11 @@ function WorkspaceAgent({
   const documentContext = useMemo(() => documentContextProp ?? (itemContext?.kind === "document" ? { id: itemContext.id, title: itemContext.title } : undefined), [documentContextProp, itemContext])
   const invoiceContext = useMemo(() => invoiceContextProp ?? (itemContext?.kind === "invoice" ? { id: itemContext.id, title: itemContext.title } : undefined), [invoiceContextProp, itemContext])
   const nextId = useRef(1)
-  // A task talked about in the shared chat: its latest setup, and the task a new chat was just started for.
-  const [taskContext, setTaskContext] = useState<AgentAutomationContext | null>(null)
-  const [startingTask, setStartingTask] = useState<{ id: string; text: string } | null>(null)
-  const [queuedText, setQueuedText] = useState("")
+  const [queued, setQueued] = useState<{ text: string; task: boolean } | null>(null)
   const [carryOn, setCarryOn] = useState<{ conversationId: string; text: string } | null>(null)
-  const activeChatContext = conversations.find((conversation) => conversation.id === activeConversationId)?.context
-  const automationContext = useMemo(() => {
-    if (automationContextProp) return automationContextProp
-    if (!taskContext) return undefined
-    const isTaskChat = activeChatContext?.kind === "automation" && activeChatContext.id === taskContext.id
-    const isStarting = !activeConversationId && startingTask?.id === taskContext.id
-    return isTaskChat || isStarting ? taskContext : undefined
-  }, [automationContextProp, taskContext, activeChatContext, activeConversationId, startingTask])
-  const taskId = taskChat?.id
-  const taskMessages = taskChat?.messages
-  const taskTitle = taskChat?.title
-  /** What the task's chat holds on the server, by message, so only new or changed ones are sent. */
-  const savedMessages = useRef(new Map<string, string>())
-
-  // A task's chat follows its record: what a run or someone else writes shows up here too.
-  useEffect(() => {
-    if (!taskId || !taskMessages || sending) return
-    savedMessages.current = new Map(taskMessages.map((message) => [message.id, JSON.stringify(message)]))
-    // Lines written here that haven't been saved yet stay at the end.
-    const merge = (current: AgentMessage[]) => [...taskMessages, ...current.filter((message) => !savedMessages.current.has(message.id))].slice(-MAX_HISTORY_MESSAGES)
-    setMessages(merge)
-    setConversations((current) => [{ id: taskId, title: taskTitle || NEW_CHAT_TITLE, messages: merge(current[0]?.messages ?? []) }])
-    setActiveConversationId(taskId)
-    setConversationsLoading(false)
-  }, [taskId, taskTitle, taskMessages, sending])
-
   const companyId = companyContext?.id
   const canUsePlatform = platform && isAdmin && !companyContext
-  const enabled = !!user && !taskId && !isViewingAs && (!!companyId || canUsePlatform)
+  const enabled = !!user && !isViewingAs && (!!companyId || canUsePlatform)
   const requestHistory = useCallback(async (action: string, fields: Record<string, unknown> = {}) => {
     if (!user || !enabled) throw new Error("Chat history unavailable")
     const response = await fetch("/api/agent/history", {
@@ -437,19 +385,21 @@ function WorkspaceAgent({
     return response.json()
   }, [enabled, user, canUsePlatform, companyId])
 
+  /** The newest change seen from the server, by its clock, so a look for news asks only for what came after. */
+  const seenUntil = useRef(0)
   useEffect(() => {
-    if (taskId) return
     if (!enabled) { setConversationsLoading(false); return }
     let active = true
     void requestHistory("list").then((rows: AgentConversation[]) => {
       if (!active) return
       const restored = rows.map(restoreChat)
+      seenUntil.current = Math.max(1, ...restored.map(row => row.updatedAt ?? 0))
       setConversations(current => [...current, ...restored.filter(row => !current.some(chat => chat.id === row.id))])
     }).catch(() => {
       if (active) toast.error("Couldn't load Gaia conversations.")
     }).finally(() => { if (active) setConversationsLoading(false) })
     return () => { active = false }
-  }, [enabled, requestHistory, taskId])
+  }, [enabled, requestHistory])
 
   // Serialize saves so the pending message cannot overwrite a completed reply.
   const writes = useRef(Promise.resolve())
@@ -472,36 +422,30 @@ function WorkspaceAgent({
   const persistConversation = useCallback(
     (conversation: AgentConversation) => {
       if (!user?.uid) return
-      if (taskId) {
-        const changed = conversation.messages.slice(-MAX_HISTORY_MESSAGES).filter((message) => savedMessages.current.get(message.id) !== JSON.stringify(message))
-        if (!changed.length) return
-        void updateTask(taskId, { messages: changed })
-          .then(() => { for (const message of changed) savedMessages.current.set(message.id, JSON.stringify(message)) })
-          .catch((error) => console.error("Task chat save failed", error))
-        return
-      }
       if (!enabled) return
       writes.current = writes.current.then(async () => {
         await requestHistory("save", { ...conversation, messages: conversation.messages.slice(-MAX_HISTORY_MESSAGES) })
       }).catch(() => { toast.error("Couldn't save this conversation.") })
     },
-    [user?.uid, taskId, enabled, requestHistory],
+    [user?.uid, enabled, requestHistory],
   )
 
   const rememberConversation = useCallback(
     (conversation: AgentConversation) => {
       const updated = { ...conversation, updatedAt: Date.now() }
-      setConversations((current) => [updated, ...current.filter((item) => item.id !== conversation.id)])
+      setConversations((current) => {
+        // The labels stay, whoever is saving, and so does a message Gaia sent in the meantime.
+        const known = current.find((item) => item.id === conversation.id)
+        const next = known ? { ...updated, messages: withLaterMessages(updated.messages, known.messages), ...(known.task ? { task: true } : {}), ...(known.unread ? { unread: true } : {}) } : updated
+        return [next, ...current.filter((item) => item.id !== conversation.id)]
+      })
       persistConversation(updated)
     },
     [persistConversation],
   )
 
-  const onAnsweredRef = useRef(taskChat?.onAnswered)
-  onAnsweredRef.current = taskChat?.onAnswered
-
   const send = useCallback(
-    (text: string, images?: string[], files?: AgentFile[], mentions?: AgentMention[], options?: { hidden?: boolean; skipOpening?: boolean }) => {
+    (text: string, images?: string[], files?: AgentFile[], mentions?: AgentMention[], options?: SendOptions) => {
       const content = text.trim()
       const attachments = (images ?? []).filter((url) => typeof url === "string" && url)
       const fileAttachments = (files ?? []).filter((file) => file && typeof file.url === "string" && file.url && typeof file.name === "string")
@@ -529,16 +473,14 @@ function WorkspaceAgent({
       const title = existing?.title && existing.title !== NEW_CHAT_TITLE ? existing.title : fallbackTitle
       const pending = [...history, { id: assistantId, role: "assistant" as const, content: "" }]
       // Beside a document or invoice, the chat remembers it; reopened elsewhere, it still points there.
-      const context: AgentChatContext | undefined = automationContext
-        ? { kind: "automation", id: automationContext.id, title: automationContext.title }
-        : documentContext
+      const context: AgentChatContext | undefined = documentContext
         ? { kind: "document", ...documentContext }
         : invoiceContext
           ? { kind: "invoice", ...invoiceContext }
           : existing?.context
       const sentDocumentContext = documentContext ?? (context?.kind === "document" ? { id: context.id, title: context.title } : undefined)
       const sentInvoiceContext = invoiceContext ?? (context?.kind === "invoice" ? { id: context.id, title: context.title } : undefined)
-      const remember = (list: AgentMessage[]) => rememberConversation({ id: conversationId, title, messages: list, ...(context ? { context } : {}) })
+      const remember = (list: AgentMessage[]) => rememberConversation({ id: conversationId, title, messages: list, ...(context ? { context } : {}), ...(options?.task ? { task: true } : {}) })
 
       setActiveConversationId(conversationId)
       setMessages(pending)
@@ -565,7 +507,7 @@ function WorkspaceAgent({
           const response = await fetch("/api/agent", {
             method: "POST",
             headers: { "content-type": "application/json", Authorization: `Bearer ${await currentUser.getIdToken()}` },
-            body: JSON.stringify({ messages: payload, firstName, surface, companyContext, campaignContext, documentContext: sentDocumentContext, invoiceContext: sentInvoiceContext, automationContext, conversationId }),
+            body: JSON.stringify({ messages: payload, firstName, surface, companyContext, campaignContext, documentContext: sentDocumentContext, invoiceContext: sentInvoiceContext, ...(enabled ? { conversationId } : {}), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
           })
 
           if (!response.ok || !response.body) {
@@ -594,6 +536,7 @@ function WorkspaceAgent({
             )
           }
           const { steps, trail, answer } = splitStream(acc)
+          const labelled = acc.slice(0, Math.max(0, acc.indexOf(ANSWER_MARKER))).includes(TASK_MARKER)
           const { rest: withoutArtifacts, artifacts } = splitArtifacts(answer)
           const { rest: withoutRun, runStep, more, next } = splitRun(withoutArtifacts)
           const { rest, marketingRun } = splitMarketingRun(withoutRun)
@@ -602,6 +545,8 @@ function WorkspaceAgent({
           const completed = [...history, { id: assistantId, role: "assistant" as const, content: acc, ...(trail ? { trail } : steps.length ? { steps } : {}), ...(form ? { form } : {}), ...(plan ? { plan } : {}), ...(choices ? { choices } : {}), ...(runStep ? { runStep } : {}), ...(marketingRun ? { marketingRun } : {}), ...(artifacts ? { artifacts } : {}) }]
           setMessages(completed)
           remember(completed)
+          // The server labelled it already; this shows it at once.
+          if (labelled) setConversations((current) => current.map((chat) => chat.id === conversationId ? { ...chat, task: true } : chat))
           // A Marketing step with more after it: the chat asks for the next one by itself.
           if (more) setCarryOn({ conversationId, text: `${CONTINUE_RUN}${next ? ` The next step is ${next}.` : ""}${runStep?.projectId ? ` It is marketing project ${runStep.projectId}.` : ""}` })
         } catch {
@@ -610,23 +555,11 @@ function WorkspaceAgent({
           remember(failed)
         } finally {
           setSending(false)
-          onAnsweredRef.current?.()
         }
       })()
     },
-    [messages, opening, sending, firstName, activeConversationId, conversations, rememberConversation, user, surface, companyContext, campaignContext, documentContext, invoiceContext, automationContext, trackEvent],
+    [messages, opening, sending, firstName, activeConversationId, conversations, rememberConversation, user, surface, companyContext, campaignContext, documentContext, invoiceContext, trackEvent, enabled],
   )
-
-  const addNotes = useCallback((lines: Pick<AgentMessage, "role" | "content" | "note">[]) => {
-    if (!lines.length || !user?.uid) return
-    const conversationId = activeConversationId || messageId(nextId)
-    const existing = conversations.find((conversation) => conversation.id === conversationId)
-    const next = [...messages, ...lines.map((item) => ({ id: messageId(nextId), role: item.role, content: item.content, ...(item.note ? { note: true } : {}) }))]
-    const context: AgentChatContext | undefined = automationContext ? { kind: "automation", id: automationContext.id, title: automationContext.title } : existing?.context
-    setActiveConversationId(conversationId)
-    setMessages(next)
-    rememberConversation({ id: conversationId, title: existing?.title ?? automationContext?.title ?? NEW_CHAT_TITLE, messages: next, ...(context ? { context } : {}) })
-  }, [activeConversationId, conversations, messages, rememberConversation, user?.uid, automationContext])
 
   // The latest chats and open chat, for writes that land while a step is still running.
   const conversationsRef = useRef(conversations)
@@ -669,19 +602,67 @@ function WorkspaceAgent({
   }, [activeConversationId, conversations, messages, rememberConversation, sending])
 
   const reset = useCallback(() => {
-    // A task is one chat for good.
-    if (taskId) return
     // A new chat is only persisted once the user sends the first message.
     // Keeping the id empty preserves the welcome state without creating a blank record.
     setActiveConversationId("")
     setMessages([])
-  }, [taskId])
+  }, [])
+
+  /** Clears the unread mark, here and on the server. */
+  const markRead = useCallback((id: string) => {
+    setConversations((current) => current.map((chat) => chat.id === id && chat.unread ? { ...chat, unread: false } : chat))
+    void requestHistory("read", { id }).catch(() => undefined)
+  }, [requestHistory])
+
+  // Every minute while the page is in view, and on coming back to it: anything Gaia sent by itself.
+  const sendingRef = useRef(sending)
+  sendingRef.current = sending
+  const looking = useRef(false)
+  const watches = enabled && !!companyId && !campaignContext && !documentContextProp && !invoiceContextProp
+  const lookForNews = useCallback(async () => {
+    if (document.visibilityState !== "visible" || sendingRef.current || looking.current || !seenUntil.current) return
+    looking.current = true
+    try {
+      const rows = (await requestHistory("updates", { since: seenUntil.current }) as AgentConversation[]).map(restoreChat)
+      // A reply started meanwhile; the same news comes at the next look.
+      if (!rows.length || sendingRef.current) return
+      seenUntil.current = Math.max(seenUntil.current, ...rows.map((row) => row.updatedAt ?? 0))
+      setConversations((current) => {
+        const known = new Map(current.map((chat) => [chat.id, chat]))
+        const changed = rows.map((row) => {
+          const mine = known.get(row.id)
+          // What was written here is kept; only what Gaia added by itself is taken in.
+          return mine ? { ...mine, updatedAt: row.updatedAt, messages: withLaterMessages(mine.messages, row.messages), task: mine.task || row.task, unread: row.unread } : row
+        })
+        const ids = new Set(changed.map((chat) => chat.id))
+        return [...changed, ...current.filter((chat) => !ids.has(chat.id))]
+      })
+      const open = rows.find((row) => row.id === activeIdRef.current)
+      if (open) setMessages((current) => withLaterMessages(current, open.messages))
+    } catch {
+      // Tried again at the next look.
+    } finally {
+      looking.current = false
+    }
+  }, [requestHistory])
+  useEffect(() => {
+    if (!watches) return
+    const look = () => void lookForNews()
+    const timer = window.setInterval(look, 60_000)
+    document.addEventListener("visibilitychange", look)
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", look) }
+  }, [watches, lookForNews])
+  // A message that lands in the chat you have open is read already.
+  const openChatUnread = (open || sending) && conversations.some((chat) => chat.id === activeConversationId && chat.unread)
+  useEffect(() => { if (openChatUnread) markRead(activeConversationId) }, [openChatUnread, activeConversationId, markRead])
+
   const selectConversation = useCallback((id: string) => {
     const conversation = conversations.find((item) => item.id === id)
     if (!conversation) return
     setActiveConversationId(id)
     setMessages(conversation.messages)
-  }, [conversations])
+    if (conversation.unread) markRead(id)
+  }, [conversations, markRead])
   const deleteConversations = useCallback(async (ids: string[]) => {
     if (!user?.uid || ids.length === 0) return
     if (sending && ids.includes(activeConversationId)) {
@@ -699,37 +680,23 @@ function WorkspaceAgent({
       throw new Error("Some chats could not be deleted. Please try again.")
     }
   }, [user?.uid, sending, activeConversationId, requestHistory, reset])
-  const startChat = useCallback((text: string) => {
-    setStartingTask(null)
+  const startChat = useCallback((text: string, options?: { task?: boolean }) => {
     setActiveConversationId("")
     setMessages([])
     setOpen(true)
-    setQueuedText(text)
+    setQueued({ text, task: options?.task === true })
   }, [])
   useEffect(() => {
-    if (!queuedText || sending || conversationsLoading || activeConversationId) return
-    setQueuedText("")
-    send(queuedText, undefined, undefined, undefined, { skipOpening: true })
-  }, [queuedText, sending, conversationsLoading, activeConversationId, send])
+    if (!queued || sending || conversationsLoading || activeConversationId) return
+    setQueued(null)
+    send(queued.text, undefined, undefined, undefined, { skipOpening: true, task: queued.task })
+  }, [queued, sending, conversationsLoading, activeConversationId, send])
   // Carries a Marketing run on, while its chat is still the open one.
   useEffect(() => {
     if (!carryOn || sending) return
     setCarryOn(null)
     if (carryOn.conversationId === activeConversationId) send(carryOn.text, undefined, undefined, undefined, { hidden: true })
   }, [carryOn, sending, activeConversationId, send])
-  const startTaskChat = useCallback((context: AgentAutomationContext, text: string) => {
-    setTaskContext(context)
-    setStartingTask({ id: context.id, text })
-    setActiveConversationId("")
-    setMessages([])
-    setOpen(true)
-  }, [])
-  // The first message goes once the new chat is about the task, so Gaia is told how it is set up.
-  useEffect(() => {
-    if (!startingTask?.text || sending || conversationsLoading || automationContext?.id !== startingTask.id) return
-    setStartingTask({ id: startingTask.id, text: "" })
-    send(startingTask.text, undefined, undefined, undefined, { skipOpening: true })
-  }, [startingTask, sending, conversationsLoading, automationContext, send])
   const toggle = useCallback(() => setOpen((current) => !current), [])
   const renameConversation = useCallback((id: string, title: string) => {
     const conversation = conversations.find((item) => item.id === id)
@@ -739,24 +706,24 @@ function WorkspaceAgent({
   // Beside a document or invoice, carry on the chat you came from, or else the latest one about this item.
   const picked = useRef(false)
   useEffect(() => {
-    if (taskId || picked.current || conversationsLoading) return
+    if (picked.current || conversationsLoading) return
     picked.current = true
-    const item = automationContext ?? documentContext ?? invoiceContext
-    const kind = automationContext ? "automation" : documentContext ? "document" : "invoice"
+    const item = documentContext ?? invoiceContext
+    const kind = documentContext ? "document" : "invoice"
     const target = (initialConversationId && conversations.find((chat) => chat.id === initialConversationId))
       || (item ? conversations.find((chat) => chat.context?.kind === kind && chat.context.id === item.id && chat.messages.length > 0) : undefined)
     if (target) selectConversation(target.id)
-  }, [taskId, conversationsLoading, conversations, initialConversationId, automationContext, documentContext, invoiceContext, selectConversation])
+  }, [conversationsLoading, conversations, initialConversationId, documentContext, invoiceContext, selectConversation])
 
   // Only when this chat isn't already open beside its document or invoice.
   const conversationContext = useMemo(() => {
-    if (automationContext || documentContext || invoiceContext) return null
+    if (documentContext || invoiceContext) return null
     return conversations.find((item) => item.id === activeConversationId)?.context ?? null
-  }, [automationContext, documentContext, invoiceContext, conversations, activeConversationId])
+  }, [documentContext, invoiceContext, conversations, activeConversationId])
 
   const value = useMemo(
-    () => ({ open, setOpen, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, opening, setOpening, rateResponse, reset, selectConversation, deleteConversations, conversationContext, setItemContext, renameConversation, addNotes, appendToConversation, setTaskContext, startTaskChat, startChat }),
-    [open, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, opening, rateResponse, reset, selectConversation, deleteConversations, conversationContext, renameConversation, addNotes, appendToConversation, startTaskChat, startChat],
+    () => ({ open, setOpen, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, opening, setOpening, rateResponse, reset, selectConversation, deleteConversations, conversationContext, setItemContext, renameConversation, appendToConversation, startChat }),
+    [open, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, opening, rateResponse, reset, selectConversation, deleteConversations, conversationContext, renameConversation, appendToConversation, startChat],
   )
 
   return <AgentContext.Provider value={value}>{children}</AgentContext.Provider>

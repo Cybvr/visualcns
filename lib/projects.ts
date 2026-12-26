@@ -13,7 +13,6 @@ import {
 } from "firebase/firestore"
 import { db } from "./firebase"
 import { tsToMillis } from "./timestamps"
-import type { AutomationContentType } from "./automations"
 import type { CampaignBrief } from "./campaign-brief"
 
 export type ProjectStatus = "in-progress" | "review" | "done" | "on-hold"
@@ -92,38 +91,6 @@ export interface Project {
   technologies?: string[]
   /** The campaign's goal, platform and dates. See lib/campaign-brief. */
   brief?: Partial<CampaignBrief>
-  /** Its Autopilot setup. The instruction is the project's description. */
-  automation?: {
-    /** The template it started from, if any. */
-    template?: string
-    /**
-     * What it works on. Without ids it covers everything of that type; an empty list covers nothing.
-     * Ids only, never names, since this record is public.
-     */
-    content?: { type: AutomationContentType; ids?: string[] }
-    /** Someone turned it on. Without this it never runs by itself, whatever its status. */
-    enabled?: boolean
-    /** Runs only when someone presses Run now. Otherwise it follows its days. */
-    manual?: boolean
-    /** Weekdays it runs on, 0 for Sunday, in timeZone. Empty means every day. */
-    days?: number[]
-    /** The hour it runs, 0 to 23, in timeZone. Without both it runs at 8:00 UTC. */
-    hour?: number
-    timeZone?: string
-    /** ISO time it was turned on or rescheduled. Start times before this are skipped. */
-    activeFrom?: string
-    /** Scheduled runs wait for someone to approve them. */
-    approval?: boolean
-    /** Try a failed run a second time. On unless turned off. */
-    retry?: boolean
-    /** Email notifyUid when a run fails or waits. On unless turned off. */
-    notifyFailure?: boolean
-    notifySuccess?: boolean
-    /** Who the alerts go to. An id, not an address, since this record is public. */
-    notifyUid?: string
-  }
-  /** How the job is doing. Written by the server only. This record is public, so no client details go here. */
-  automationStats?: { runs?: number; successful?: number; failed?: number; actions?: number; lastRunAt?: string; lastError?: string; waiting?: number }
   createdAt?: Timestamp
   updatedAt?: Timestamp
 }
@@ -289,7 +256,6 @@ export async function duplicateProject(project: Project): Promise<string> {
   const {
     id: _id, createdAt: _createdAt, updatedAt: _updatedAt,
     isCaseStudy: _isCaseStudy, caseStudyStatus: _caseStudyStatus, featured: _featured, order: _order, legacyPortfolioId: _legacyPortfolioId,
-    automationStats: _automationStats,
     ...fields
   } = project
   /* eslint-enable @typescript-eslint/no-unused-vars */
@@ -297,9 +263,7 @@ export async function duplicateProject(project: Project): Promise<string> {
   const copyId = await createProject({
     ...fields,
     title: copyTitle,
-    // A copied automation starts switched off, with its own history.
-    status: project.automation ? "on-hold" : "in-progress",
-    ...(project.automation ? { automation: { ...project.automation, enabled: false } } : {}),
+    status: "in-progress",
     isArchived: false,
     progress: 0,
     slug: `${slugify(project.title)}-copy-${Date.now()}`,

@@ -1,7 +1,7 @@
 import { FieldValue } from "firebase-admin/firestore"
 
 import { adminServices } from "@/lib/firebase-admin"
-import type { AutomationScope } from "@/lib/server/automation-laws"
+import type { UnattendedChat } from "@/lib/server/unattended"
 
 export type AgentJobStatus = "queued" | "running" | "waiting" | "succeeded" | "failed" | "cancelled"
 
@@ -20,8 +20,8 @@ export type AgentJob = {
   checkpoint?: string
   result?: string
   lastError?: string
-  /** Set when the job is an Autopilot run: the laws it works within. */
-  automation?: AutomationScope
+  /** Set when Gaia does this at an agreed time: the chat its answer goes to, and what it may touch. */
+  chat?: UnattendedChat
 }
 
 export async function createAgentJob(input: Omit<AgentJob, "id" | "status" | "attempts" | "maxAttempts"> & { maxAttempts?: number }) {

@@ -19,7 +19,7 @@ import { MobileNav } from "@/components/company/mobile-nav"
 import { OrganizationSwitcher } from "@/components/company/organization-switcher"
 import { CompanyGaiaPanel } from "@/components/company/ngai-panel"
 import { ItemActionsProvider } from "@/components/dashboard/item-menu"
-import { SidebarNewChat, SidebarPinnedChat, SidebarPinnedHeading, SidebarRecentChats } from "@/components/company/sidebar-chats"
+import { SidebarNewChat, SidebarPinnedChat, SidebarPinnedHeading, SidebarRecentChats, SidebarUnreadTasks } from "@/components/company/sidebar-chats"
 import { useSidebarPins } from "@/components/company/use-sidebar-pins"
 import { SidebarTakeoverMenu, SidebarTakeoverProvider } from "@/components/company/sidebar-takeover"
 import { companySettingsPath, SettingsPanel } from "@/components/company/settings-sidebar"
@@ -32,7 +32,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb"
 import { invoiceIsOverdue } from "@/lib/invoice-reminders"
 import { planAccess } from "@/lib/subscription"
-import { tsToMillis } from "@/lib/timestamps"
 import {
   Sidebar,
   SidebarContent,
@@ -263,11 +262,10 @@ function PhoneHeaderAccount() {
  * card on the tinted background and the page header inside the card.
  */
 export function CompanyProfileShell({ children }: { children: ReactNode }) {
-  const { company, sections, section, sectionHref, tasks, invoices, sectionCount } = useCompanyPage()
+  const { company, sections, section, sectionHref, invoices, sectionCount } = useCompanyPage()
   const { hidePageTitle, hideHeader, recordTitle } = usePageHeaderOverride()
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const openCampaignId = searchParams.get("automation") ?? searchParams.get("campaign")
   // The panel is the scroll container, so nothing resets it between pages: a page opened
   // from a scrolled list kept the list's offset and showed up with its top cut off. Reset
   // on the address, and again on the next frame in case the new page lays out taller.
@@ -279,7 +277,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
     reset()
     const frame = requestAnimationFrame(reset)
     return () => cancelAnimationFrame(frame)
-  }, [pathname, openCampaignId])
+  }, [pathname])
   // Dashboard company pages are /dashboard/{company}/...; the public company page is /{company}/....
   const segments = pathname.split("/").filter(Boolean)
   const baseIndex = segments[0] === "dashboard" ? 2 : 1
@@ -310,7 +308,6 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   const reportParent = reportDetail ? pathname.slice(0, pathname.lastIndexOf("/")) + (searchParams.size ? "?" + searchParams.toString() : "") : sectionHref("analytics")
   const reportParentLabel = reportDetail ? "Reports" : "Analytics"
   const pageLabel = inReports ? (reportDetail ? "Report" : "Reports") : isSettingsPage ? settingsPageLabel : isCheckoutPage ? "Checkout" : isPricingPage ? "Pricing" : isCartPage ? "Cart" : isBrandKitPage ? "Brand Kit" : sectionLabel
-  const openTasks = (tasks ?? []).filter((task) => !task.isArchived)
   const { projects: marketingProjects } = useProjects()
   const ownProjects = (marketingProjects ?? []).filter((project) => project.status !== "suggested" && project.status !== "dismissed")
   const projectsBase = sectionHref("marketing-projects")
@@ -338,13 +335,6 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   // The same sub-menu the sidebar shows for this page, with the same icons.
   type SiblingPage = { key: string; label: string; href: string; icon?: ComponentType<{ className?: string }>; active: boolean }
   const siblingPages: SiblingPage[] = (() => {
-    if (section === "projects") {
-      const recent = [...openTasks].sort((a, b) => (tsToMillis(b.updatedAt) || tsToMillis(b.createdAt)) - (tsToMillis(a.updatedAt) || tsToMillis(a.createdAt))).slice(0, 8)
-      return [
-        { key: "all", label: "All tasks", href: sectionHref("projects"), icon: SchedulesMark, active: !openCampaignId },
-        ...recent.map((project) => ({ key: project.id, label: project.title || "Untitled task", href: sectionHref("projects", { automation: project.id }), active: openCampaignId === project.id })),
-      ]
-    }
     if (section === "marketing-projects") {
       return [
         { key: "all", label: "All projects", href: projectsBase, icon: ProjectsMark, active: !openProjectId },
@@ -457,7 +447,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   function renderItem(item: SectionItem) {
     const isActive = onPage && section === item.key
     const source = item
-    // Tasks is a plain link with its open count; the Tasks page lists them.
+    // Tasks is a plain link, with how many have something new; the Tasks page lists them.
     if (item.key === "projects") item = { ...item, label: "Tasks", icon: SchedulesMark } as SectionItem
     if (item.key === "marketing-projects") {
       const projectItems: MenuGroupItem[] = [
@@ -527,11 +517,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               <ItemIcon className="h-4 w-4" aria-hidden="true" />
             ) : null}
             <span className="sidebar-nav-label">{item.label}</span>
-            {item.key === "projects" && (
-              <span className="ml-auto inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs tabular-nums text-primary-foreground group-data-[collapsible=icon]:hidden">
-                {openTasks.length}
-              </span>
-            )}
+            {item.key === "projects" && <SidebarUnreadTasks />}
             {item.key === "billings" && overdueInvoiceCount > 0 && (
               <span
                 className="ml-auto inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-destructive px-1.5 text-xs tabular-nums text-destructive-foreground group-data-[collapsible=icon]:hidden"
@@ -557,7 +543,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
       <DashboardSidebarFrame
         open={inSettings ? false : sidebarOpen}
         onOpenChange={(next) => { if (!inSettings) setSidebarOpen(next) }}
-        className={!gaiaOpen ? "md:ml-2" : undefined}
+        className={cn("[--sidebar:var(--card)]", !gaiaOpen && "md:ml-2")}
       >
         {/* On phones the sidebar is the full-screen menu: no brand or search (the bar has its own), a bar of actions at the foot. */}
         <Sidebar collapsible="icon" className="dashboard-sidebar bg-sidebar text-muted-foreground group-data-[side=left]:!border-r-0 max-md:!w-full max-md:!max-w-none md:absolute md:!h-full print:hidden">
@@ -679,7 +665,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                     {/* Only a page inside another one (an open record, a settings page, a report) gets a back arrow.
                         Top pages such as Tasks, Library, Plugins and Projects have none. */}
                     {(() => {
-                      const toList = hasRecordParent || (section === "projects" && openCampaignId)
+                      const toList = hasRecordParent
                       // A settings page goes back to the settings list.
                       const toSettings = isSettingsPage && Boolean(settingsSubpage)
                       if (!toList && !toSettings && !inReports) return null
@@ -689,8 +675,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                       </Link>
                       )
                     })()}
-                    {/* An open automation is titled by its own name, cut short if it's long. */}
-                    <span className="min-w-0 truncate text-foreground">{isSettingsPage && !settingsSubpage ? "Settings" : section === "projects" && openCampaignId && recordTitle ? recordTitle : pageLabel}</span>
+                    <span className="min-w-0 truncate text-foreground">{isSettingsPage && !settingsSubpage ? "Settings" : pageLabel}</span>
                     {siblingPages.length > 1 && (
                       <DropdownMenu>
                         <DropdownMenuTrigger className="ml-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Pages in ${breadcrumbGroup?.label}`}>
@@ -815,8 +800,8 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               {children}
             </main>
           </div>
-          {/* Phones get the floating bar instead of the sidebar rail, except on an open automation, whose chat sits at the bottom. */}
-          {!(section === "projects" && openCampaignId) && <MobileNav />}
+          {/* Phones get the floating bar instead of the sidebar rail. */}
+          <MobileNav />
         </SidebarInset>
       </DashboardSidebarFrame>
     </div>

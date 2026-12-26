@@ -49,11 +49,6 @@ export interface AppUser {
     updates?: { inApp?: boolean; email?: boolean }
     tips?: { inApp?: boolean; email?: boolean }
   }
-  /** Emails about every task at once. On unless turned off; each task also has its own switch. */
-  taskNotifications?: {
-    failed?: { email?: boolean }
-    waiting?: { email?: boolean }
-  }
   phone?: string
   website?: string
   linkedIn?: string

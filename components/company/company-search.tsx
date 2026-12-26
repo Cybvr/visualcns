@@ -3,15 +3,17 @@
 import { useCallback, useMemo, useState } from "react"
 
 import { useCompanyPage } from "@/components/company/company-page-context"
+import { useCompanyGaia } from "@/components/company/ngai-panel"
 import { GlobalSearchDialog, SearchTrigger, useSearchHotkey, type SearchResult } from "@/components/search/global-search"
 
 /**
- * The dashboard's own search: jump to a page, or find a campaign, task,
+ * The dashboard's own search: jump to a page, or find a task,
  * document, invoice or contract. Everything it searches is already loaded for
  * the company, so opening it costs no extra reads.
  */
 export function useCompanySearch({ hotkey = true }: { hotkey?: boolean } = {}) {
-  const { company, sections, sectionHref, tasks, invoices, contracts, documents } = useCompanyPage()
+  const { company, sections, sectionHref, invoices, contracts, documents } = useCompanyPage()
+  const conversations = useCompanyGaia()?.conversations
   const [open, setOpen] = useState(false)
   const openSearch = useCallback(() => setOpen(true), [])
   useSearchHotkey(openSearch, hotkey)
@@ -23,12 +25,11 @@ export function useCompanySearch({ hotkey = true }: { hotkey?: boolean } = {}) {
       label: section.label,
       href: sectionHref(section.key),
     }))
-    const taskResults: SearchResult[] = (tasks ?? []).map((task) => ({
+    const taskResults: SearchResult[] = (conversations ?? []).filter((chat) => chat.task && chat.messages.length > 0).map((task) => ({
       id: `task-${task.id}`,
       group: "Tasks",
       label: task.title,
-      href: sectionHref("projects", { automation: task.id }),
-      keywords: task.description,
+      href: sectionHref("projects", { chat: task.id }),
     }))
     const documentResults: SearchResult[] = documents.map((document) => ({
       id: `document-${document.id}`,
@@ -52,7 +53,7 @@ export function useCompanySearch({ hotkey = true }: { hotkey?: boolean } = {}) {
       href: sectionHref("documents", { doc: `contract:${contract.id}` }),
     }))
     return [...pages, ...taskResults, ...documentResults, ...invoiceResults, ...contractResults]
-  }, [sections, sectionHref, tasks, documents, invoices, contracts])
+  }, [sections, sectionHref, conversations, documents, invoices, contracts])
 
   return { open, setOpen, openSearch, results, company }
 }

@@ -32,7 +32,9 @@ test("private Gaia chats stay with their user and workspace", async () => {
     "@/lib/firebase-admin": { adminServices: () => ({ db, auth: { verifyIdToken: async uid => ({ uid }) } }) },
     "@/lib/company-membership": loadSource("lib/company-membership.ts", {}),
   }
-  imports["@/lib/server/tasks"] = loadSource("lib/server/tasks.ts", imports)
+  imports["@/lib/gaia-later"] = loadSource("lib/gaia-later.ts", {})
+  imports["@/lib/server/viewer"] = loadSource("lib/server/viewer.ts", imports)
+  imports["@/lib/server/gaia-tasks"] = loadSource("lib/server/gaia-tasks.ts", imports)
   const { POST } = loadSource("app/api/agent/history/route.ts", imports)
   const call = (uid, companyId, action, fields = {}) => POST(new Request("http://localhost/api/agent/history", {
     method: "POST", headers: { Authorization: "Bearer " + uid },
