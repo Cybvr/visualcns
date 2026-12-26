@@ -290,6 +290,15 @@
      and slightly rounded on larger screens. Icon buttons (a row's ⋮ menu, close) keep their own look; delete stays red. */
   .dashboard-body [data-slot="button"]:not([class~="size-6"], [class~="size-7"], [class~="size-8"], [class~="size-9"], [class~="size-10"], [class~="size-11"], [class~="size-12"], [aria-label]) {
     border-radius: 9999px !important;
+    /* Real buttons, not badges: 44px to tap on phones, 40px on larger screens. */
+    height: auto !important;
+    min-height: 2.75rem !important;
+    padding-inline: 1.25rem !important;
+  }
+  @media (min-width: 768px) {
+    .dashboard-body [data-slot="button"]:not([class~="size-6"], [class~="size-7"], [class~="size-8"], [class~="size-9"], [class~="size-10"], [class~="size-11"], [class~="size-12"], [aria-label]) {
+      min-height: 2.5rem !important;
+    }
   }
   @media (min-width: 768px) {
     .dashboard-body [data-slot="button"]:not([class~="size-6"], [class~="size-7"], [class~="size-8"], [class~="size-9"], [class~="size-10"], [class~="size-11"], [class~="size-12"], [aria-label]) {
