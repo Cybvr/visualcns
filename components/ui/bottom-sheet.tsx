@@ -33,7 +33,7 @@ export function BottomSheet({ open, onOpenChange, title, description, children, 
           <div aria-hidden className="mx-auto mb-4 h-1.5 w-10 shrink-0 rounded-full bg-muted-foreground/25 sm:hidden" />
           <div className="flex items-start justify-between gap-3 px-1">
             <div className="min-w-0">
-              <DialogPrimitive.Title className="truncate text-lg text-foreground">{title}</DialogPrimitive.Title>
+              <DialogPrimitive.Title className="truncate text-xl text-foreground">{title}</DialogPrimitive.Title>
               {description ? <DialogPrimitive.Description className="mt-0.5 text-sm! text-muted-foreground">{description}</DialogPrimitive.Description> : <DialogPrimitive.Description className="sr-only">{title}</DialogPrimitive.Description>}
             </div>
             <DialogPrimitive.Close className="grid size-10 shrink-0 place-items-center rounded-full bg-muted text-foreground/80 transition-colors hover:bg-muted/70 focus-visible:outline-2 focus-visible:outline-ring">

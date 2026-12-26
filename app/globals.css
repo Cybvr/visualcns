@@ -5,14 +5,26 @@
 
 :root {
   --radius: 0.5rem;
-  --surface-title-size: 0.8125rem;
-  --surface-title-line-height: 1.25rem;
-  --surface-body-size: 0.875rem;
-  --surface-body-line-height: 1.5rem;
-  --surface-nav-size: 0.8125rem;
-  --surface-nav-line-height: 1.25rem;
-  --surface-section-label-size: 0.75rem;
-  --surface-section-label-line-height: 1rem;
+  /* Dashboard type scale: five sizes, the same on every screen.
+     XS captions and dates, SM menus and buttons, MD body and inputs, LG section headings, XL page headings. */
+  --type-xs: 0.75rem;
+  --type-xs-lh: 1rem;
+  --type-sm: 0.875rem;
+  --type-sm-lh: 1.25rem;
+  --type-md: 1rem;
+  --type-md-lh: 1.5rem;
+  --type-lg: 1.25rem;
+  --type-lg-lh: 1.75rem;
+  --type-xl: 1.5rem;
+  --type-xl-lh: 2rem;
+  --surface-title-size: var(--type-md);
+  --surface-title-line-height: var(--type-md-lh);
+  --surface-body-size: var(--type-md);
+  --surface-body-line-height: var(--type-md-lh);
+  --surface-nav-size: var(--type-sm);
+  --surface-nav-line-height: var(--type-sm-lh);
+  --surface-section-label-size: var(--type-sm);
+  --surface-section-label-line-height: var(--type-sm-lh);
   --background: #f9fafe;
   --foreground: oklch(0.145 0 0);
   --muted: oklch(0.97 0 0);
@@ -51,22 +63,6 @@
   --sidebar-ring: var(--primary);
   --sidebar-scrollbar-thumb: #b0b0b0;
   --sidebar-scrollbar-thumb-hover: #888;
-}
-
-/* Dashboard/portal text runs small on phones. Bump the shared typography
-   scale on narrow screens; every surface role derives from these tokens,
-   so this one block enlarges body, titles, nav and labels together. */
-@media (max-width: 767px) {
-  :root {
-    --surface-title-size: 0.9375rem;
-    --surface-title-line-height: 1.375rem;
-    --surface-body-size: 1.0625rem;
-    --surface-body-line-height: 1.5rem;
-    --surface-nav-size: 0.9375rem;
-    --surface-nav-line-height: 1.375rem;
-    --surface-section-label-size: 0.8125rem;
-    --surface-section-label-line-height: 1.125rem;
-  }
 }
 
 .dark {
@@ -272,12 +268,12 @@
   }
   /* Heading sizes: the page heading, a section, then card titles at body size. */
   .dashboard-body :is(h1) {
-    font-size: 1.375rem;
-    line-height: 1.75rem;
+    font-size: var(--type-xl);
+    line-height: var(--type-xl-lh);
   }
   .dashboard-body :is(h2) {
-    font-size: 1.125rem;
-    line-height: 1.5rem;
+    font-size: var(--type-lg);
+    line-height: var(--type-lg-lh);
   }
   .dashboard-body :is(h3, h4, h5, h6) {
     font-size: var(--surface-body-size);
@@ -303,8 +299,17 @@
     line-height: inherit !important;
   }
   .dashboard-body:not([data-slot="dialog-content"]) textarea {
-    font-size: 0.875rem !important;
-    line-height: 1.5rem !important;
+    font-size: var(--type-md) !important;
+    line-height: var(--type-md-lh) !important;
+  }
+  /* Fields stay at 16px so phones don't zoom in; buttons use the small size. */
+  .dashboard-body :is(input, textarea, select, [data-slot="select-trigger"]) {
+    font-size: var(--type-md) !important;
+    line-height: var(--type-md-lh) !important;
+  }
+  html .dashboard-body [data-slot="button"]:not(.surface-caption) {
+    font-size: var(--type-sm) !important;
+    line-height: var(--type-sm-lh) !important;
   }
   /* A text box that reads as body text, at the dashboard body size. */
   .dashboard-body textarea.surface-body-field {
@@ -318,8 +323,8 @@
     border-radius: 0 !important;
     background: transparent !important;
     padding: 0 !important;
-    font-size: 1.25rem !important;
-    line-height: 1.25 !important;
+    font-size: var(--type-xl) !important;
+    line-height: var(--type-xl-lh) !important;
     font-weight: 500 !important;
     color: var(--muted-foreground) !important;
     box-shadow: none !important;
@@ -329,11 +334,11 @@
     opacity: 0.6;
   }
   @media (min-width: 768px) {
-    .dashboard-body .product-title-field { font-size: 1.5rem !important; }
+    .dashboard-body .product-title-field { font-size: var(--type-xl) !important; }
   }
   /* Phones: the campaign's name sits under the page heading, so it steps down to body-title size. */
   @media (max-width: 767px) {
-    .dashboard-body .product-title-field.campaign-title-field { font-size: 0.875rem !important; line-height: 1.25rem !important; }
+    .dashboard-body .product-title-field.campaign-title-field { font-size: var(--type-md) !important; line-height: var(--type-md-lh) !important; }
   }
   /* The campaign's plain-text write-up: small type in a short box. Wins over the
      dashboard's inherited textarea sizing, which is more specific than one class. */
@@ -342,8 +347,8 @@
     height: 9rem !important;
     min-height: 9rem !important;
     max-height: 9rem !important;
-    font-size: 0.875rem !important;
-    line-height: 1.25rem !important;
+    font-size: var(--type-sm) !important;
+    line-height: var(--type-sm-lh) !important;
     padding: 0.5rem 0.75rem !important;
   }
   .dashboard-body[data-slot="dialog-content"] :where(p, a, button, label, input, textarea, select, option, th, td) {
@@ -362,8 +367,8 @@
   .billing-editor {
     color: var(--foreground) !important;
     font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif !important;
-    font-size: 0.9375rem !important;
-    line-height: 1.375rem !important;
+    font-size: var(--type-md) !important;
+    line-height: var(--type-md-lh) !important;
     font-weight: 400 !important;
   }
   .billing-editor :where(p, a, button, label, input, textarea, select, option, span, h1, h2, h3, th, td) {
@@ -373,8 +378,8 @@
   }
   .billing-editor :where(label) {
     color: var(--muted-foreground) !important;
-    font-size: 0.8125rem !important;
-    line-height: 1.125rem !important;
+    font-size: var(--type-sm) !important;
+    line-height: var(--type-sm-lh) !important;
     font-weight: 400 !important;
   }
   .billing-editor :is([data-slot="input"], [data-slot="select-trigger"], .billing-editor-combobox) {
@@ -401,12 +406,12 @@
     outline: none;
   }
   .billing-editor .billing-editor-brand {
-    font-size: 1.125rem !important;
-    line-height: 1.5rem !important;
+    font-size: var(--type-lg) !important;
+    line-height: var(--type-lg-lh) !important;
     font-weight: 500 !important;
   }
   .billing-editor .billing-editor-number {
-    font-size: 1rem !important;
+    font-size: var(--type-md) !important;
     font-weight: 500 !important;
   }
   .billing-editor .billing-editor-section {
@@ -418,16 +423,16 @@
     font-weight: 400 !important;
   }
   .billing-editor .billing-editor-action {
-    font-size: 0.8125rem !important;
-    line-height: 1.125rem !important;
+    font-size: var(--type-sm) !important;
+    line-height: var(--type-sm-lh) !important;
   }
   .billing-editor .billing-editor-total-label {
-    font-size: 0.9375rem !important;
-    line-height: 1.375rem !important;
+    font-size: var(--type-md) !important;
+    line-height: var(--type-md-lh) !important;
   }
   .billing-editor .billing-editor-strong {
-    font-size: 1.125rem !important;
-    line-height: 1.5rem !important;
+    font-size: var(--type-lg) !important;
+    line-height: var(--type-lg-lh) !important;
     font-weight: 500 !important;
   }
   /* Document editor: sans-serif bold headings and a phone-first top bar. */
@@ -439,17 +444,17 @@
     font-family: inherit !important;
   }
   .doc-editor .doc-editor-bar-title {
-    font-size: 1.0625rem !important;
-    line-height: 1.5rem !important;
+    font-size: var(--type-md) !important;
+    line-height: var(--type-md-lh) !important;
     font-weight: 500 !important;
     color: var(--foreground);
   }
   .doc-editor .doc-editor-bar-status {
-    font-size: 0.8125rem !important;
-    line-height: 1.125rem !important;
+    font-size: var(--type-sm) !important;
+    line-height: var(--type-sm-lh) !important;
   }
   .doc-editor :is(.doc-editor-save, .doc-editor-details-title) {
-    font-size: 1rem !important;
+    font-size: var(--type-md) !important;
     font-weight: 400 !important;
   }
   .doc-editor .doc-editor-details-title {
@@ -459,20 +464,20 @@
     color: var(--foreground);
   }
   .doc-editor .doc-editor-pill {
-    font-size: 0.875rem !important;
+    font-size: var(--type-sm) !important;
     font-weight: 400 !important;
     white-space: nowrap;
   }
   .doc-editor .doc-editor-title {
-    font-size: 1.625rem !important;
-    line-height: 2.25rem !important;
+    font-size: var(--type-xl) !important;
+    line-height: var(--type-xl-lh) !important;
     font-weight: 500 !important;
     letter-spacing: -0.01em;
   }
   .doc-editor :is(.doc-editor-meta-label, label) {
     color: var(--muted-foreground) !important;
-    font-size: 0.8125rem !important;
-    line-height: 1.125rem !important;
+    font-size: var(--type-sm) !important;
+    line-height: var(--type-sm-lh) !important;
     font-weight: 400 !important;
   }
   .doc-editor .doc-editor-meta-label {
@@ -548,15 +553,15 @@
 
   .surface-record-title {
     color: var(--foreground) !important;
-    font-size: 1.125rem !important;
-    line-height: 1.5rem !important;
+    font-size: var(--type-lg) !important;
+    line-height: var(--type-lg-lh) !important;
     font-weight: 500 !important;
   }
 
   .surface-metric {
     color: var(--foreground) !important;
-    font-size: 1.875rem !important;
-    line-height: 2.25rem !important;
+    font-size: var(--type-xl) !important;
+    line-height: var(--type-xl-lh) !important;
     font-weight: 500 !important;
     letter-spacing: -0.03em;
   }
@@ -572,8 +577,8 @@
   .dashboard-body .surface-caption {
     font-family: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif !important;
     color: var(--muted-foreground) !important;
-    font-size: 11px !important;
-    line-height: 16px !important;
+    font-size: var(--type-xs) !important;
+    line-height: var(--type-xs-lh) !important;
     font-weight: 400 !important;
   }
 
@@ -586,24 +591,17 @@
 
   .dashboard-sidebar .surface-section-label {
     color: var(--sidebar-foreground) !important;
-    font-size: 0.8125rem !important;
-    line-height: 1.25rem !important;
+    font-size: var(--type-sm) !important;
+    line-height: var(--type-sm-lh) !important;
   }
 
   /* Keep dashboard nav labels identical to Gaia chat message copy. */
   .dashboard-sidebar .sidebar-nav-label {
-    font-size: 0.875rem !important;
-    line-height: 1.5rem !important;
+    font-size: var(--type-sm) !important;
+    line-height: var(--type-sm-lh) !important;
     font-weight: 400 !important;
   }
 
-  /* On phones the menu fills the screen, so its labels are bigger and its rows shorter. */
-  @media (max-width: 767px) {
-    .dashboard-sidebar .sidebar-nav-label {
-      font-size: 1.0625rem !important;
-      line-height: 1.5rem !important;
-    }
-  }
 
   /* Notification settings: group titles and delivery labels are small captions, not row text. */
   .dashboard-body .notification-settings-group-label,
@@ -634,8 +632,8 @@
   }
 
   .dashboard-sidebar .sidebar-chat-label {
-    font-size: 0.8125rem !important;
-    line-height: 1.25rem !important;
+    font-size: var(--type-sm) !important;
+    line-height: var(--type-sm-lh) !important;
   }
 
   .dashboard-sidebar [data-slot="sidebar-content"] {
@@ -728,14 +726,14 @@
   }
 
   .sidebar-recent-label {
-    font-size: 0.8125rem !important;
-    line-height: 1.25rem !important;
+    font-size: var(--type-sm) !important;
+    line-height: var(--type-sm-lh) !important;
   }
 
   @media (max-width: 767px) {
     .sidebar-recent-label {
-      font-size: 0.875rem !important;
-      line-height: 1.5rem !important;
+      font-size: var(--type-sm) !important;
+      line-height: var(--type-sm-lh) !important;
     }
   }
 

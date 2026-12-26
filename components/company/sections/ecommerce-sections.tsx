@@ -623,7 +623,7 @@ function CheckoutSuccess({ product, store, order, onBack }: { product: StoreProd
               <FileText className="size-8 shrink-0 text-muted-foreground" />
               <div className="min-w-0">
                 <p>{product.title}</p>
-                <p className="truncate text-muted-foreground">{fileLabel(product.title)} • 14.2 MB</p>
+                <p className="truncate surface-caption">{fileLabel(product.title)} • 14.2 MB</p>
               </div>
             </div>
             <Button size="lg"><Download /> Download File</Button>
@@ -880,7 +880,7 @@ function CustomerDetail({ customer, orders, products, onBack, onOpenOrder }: {
           <span className="grid size-16 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">{initials(customer.name)}</span>
           <div className="min-w-0 flex-1">
             <h2 className="truncate">{customer.name}</h2>
-            <p className="truncate text-muted-foreground">{customer.email}</p>
+            <p className="truncate surface-caption">{customer.email}</p>
           </div>
           <div className="flex gap-6 text-right">
             <div>

@@ -244,7 +244,7 @@ export function CalendarPage() {
                   <div key={booking.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                     <div className="min-w-0 flex-1">
                       <p className={`truncate ${booking.status === "cancelled" ? "text-muted-foreground line-through" : ""}`}>{booking.title}</p>
-                      <p className="mt-1 truncate text-muted-foreground">{booking.companyName}{booking.projectName ? ` · ${booking.projectName}` : ""}</p>
+                      <p className="mt-1 truncate surface-caption">{booking.companyName}{booking.projectName ? ` · ${booking.projectName}` : ""}</p>
                       <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 surface-caption text-muted-foreground">
                         <span className="inline-flex items-center gap-1"><Clock3 className="size-3.5" />{bookingTime(booking)} · {booking.durationMinutes} min</span>
                         {booking.location && <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{booking.location}</span>}

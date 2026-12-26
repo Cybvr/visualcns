@@ -47,7 +47,7 @@ export function PluginRow({ slot, icon, iconClassName, name, detail, status, act
           <span className={cn("grid size-11 shrink-0 place-items-center rounded-2xl sm:size-12", iconClassName)} aria-hidden="true">{icon}</span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-foreground">{name}</p>
-            <p className="mt-0.5 truncate text-muted-foreground">{detail}</p>
+            <p className="mt-0.5 truncate surface-caption">{detail}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1">
             {status && (

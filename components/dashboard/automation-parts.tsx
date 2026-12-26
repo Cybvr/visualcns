@@ -109,7 +109,7 @@ export function AutomationTemplateCard({ template, onUse }: { template: Automati
     >
       <AutomationIcon template={template.key} hoverPlus />
       <p className="mt-4 text-foreground">{template.title}</p>
-      <p className="mt-1 truncate text-muted-foreground">{template.description}</p>
+      <p className="mt-1 truncate surface-caption">{template.description}</p>
     </button>
   )
 }

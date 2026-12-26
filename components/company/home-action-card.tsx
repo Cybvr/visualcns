@@ -24,7 +24,7 @@ export function HomeActionRow({ href, title, detail, alert = false, leading }: {
     <li>
       <Link href={href} scroll={false} className="inline-flex max-w-full flex-col py-1 hover:underline focus-visible:ring-2 focus-visible:ring-ring">
         <span className="flex min-w-0 items-center gap-2 text-foreground">{leading}<span className="truncate">{title}</span></span>
-        {detail && <span className={` ${alert ? " text-destructive" : "truncate text-muted-foreground"}`}>{detail}</span>}
+        {detail && <span className={` ${alert ? " text-destructive" : "truncate surface-caption"}`}>{detail}</span>}
       </Link>
     </li>
   )

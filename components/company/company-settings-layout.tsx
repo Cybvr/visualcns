@@ -62,7 +62,7 @@ function MobileSettingsList({ settingsPath, pages }: { settingsPath: string; pag
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-foreground">{name}</span>
-            {email && <span className="block truncate text-muted-foreground">{email}</span>}
+            {email && <span className="block truncate surface-caption">{email}</span>}
           </span>
           <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
         </Link>

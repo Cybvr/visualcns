@@ -203,7 +203,7 @@ export function MarketingResults({ flow, act, justFinished, problem, onRunAgain,
                       <Favicon url={item.url} name={item.name} large />
                       <span className="min-w-0">
                         <span className="block truncate">{item.name}</span>
-                        <span className="block truncate text-muted-foreground">{hostOf(item.url)}</span>
+                        <span className="block truncate surface-caption">{hostOf(item.url)}</span>
                       </span>
                     </a>
                   </li>
@@ -267,7 +267,7 @@ function ResultCard({ label, meta, title, text, image, children }: { label: stri
     <article className="flex min-w-0 flex-col rounded-lg border border-border bg-card p-3">
       <div className="flex items-center justify-between gap-3">
         <span className="shrink-0 surface-caption text-muted-foreground">{label}</span>
-        {meta && <span className="min-w-0 truncate text-muted-foreground">{meta}</span>}
+        {meta && <span className="min-w-0 truncate surface-caption">{meta}</span>}
       </div>
       {image && (
         // eslint-disable-next-line @next/next/no-img-element

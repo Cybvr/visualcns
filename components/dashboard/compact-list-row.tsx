@@ -122,7 +122,7 @@ export function MobileListRow({ className, avatar, avatarActions, onAvatarClick,
         {meta !== undefined && meta !== null && <span className={cn("shrink-0 surface-caption tabular-nums text-muted-foreground", metaClassName)}>{meta}</span>}
       </span>
       {lines.map((line, index) => line !== undefined && line !== null && line !== "" && (
-        <span key={index} className={cn("mt-0.5 block truncate text-muted-foreground", lineClassNames[index])}>{line}</span>
+        <span key={index} className={cn("mt-0.5 block truncate surface-caption", lineClassNames[index])}>{line}</span>
       ))}
     </>
   )

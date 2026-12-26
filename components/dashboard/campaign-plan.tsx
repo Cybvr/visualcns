@@ -195,7 +195,7 @@ export function CampaignPlan({ project, posts, onPatched }: {
                 {!chosenItems.length && !extra && <p className="text-muted-foreground">None selected</p>}
                 <div className="space-y-3">{chosenItems.map(item => <div key={item.id} className="flex min-w-0 items-center gap-3">
                   {item.thumbnail ? <img src={item.thumbnail} alt="" className="size-10 shrink-0 rounded-md object-cover" onError={event => { event.currentTarget.style.visibility = "hidden" }} /> : <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"><ImageIcon className="size-4" /></span>}
-                  <div className="min-w-0 flex-1"><p className="truncate">{item.label}</p>{action === "Outreach" && item.detail && <p className="truncate text-muted-foreground">{item.detail}</p>}</div>
+                  <div className="min-w-0 flex-1"><p className="truncate">{item.label}</p>{action === "Outreach" && item.detail && <p className="truncate surface-caption">{item.detail}</p>}</div>
                   {item.status && <Badge variant="secondary" className="shrink-0 rounded-full">{item.status}</Badge>}
                 </div>)}</div>
                 {extra && <p className={chosenItems.length ? "mt-3" : ""}>{extra}</p>}
