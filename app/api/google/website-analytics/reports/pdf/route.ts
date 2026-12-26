@@ -40,7 +40,7 @@ function extrasFrom(value: unknown): ReportExtras | undefined {
       bar: list(overview.bar, 3).map(b => ({ sentiment: sentiment(b.sentiment), size: size(b.size), value: printable(b.value, 10), label: printable(b.label, 30), details: [] })),
       chart: chart ? { title: printable(chart.title, 80), note: printable(chart.note, 60), suffix: printable(chart.suffix, 2), points: list(chart.points, 100).map(r => ({ label: printable(r.label, 20), value: size(r.value) })) } : null,
       boxes: list(overview.boxes, 4).map(b => ({ title: printable(b.title, 60), sentiment: sentiment(b.sentiment), rows: list(b.rows, 12).map(r => ({ label: printable(r.label, 60), value: printable(r.value, 12), size: size(r.size) })) })),
-      recommendations: list(overview.recommendations, 5).filter(r => RECOMMENDATION_KINDS.includes(r.kind as RecommendationKind)).map(r => ({ kind: r.kind as RecommendationKind, text: printable(r.text, 120), reason: printable(r.reason, 80) })),
+      recommendations: list(overview.recommendations, 5).filter(r => RECOMMENDATION_KINDS.includes(r.kind as RecommendationKind)).map(r => ({ kind: r.kind as RecommendationKind, text: printable(r.text, 120), reason: printable(r.reason, 200) })),
     } : null,
     ads: ads && spent ? {
       brand: printable(ads.brand, 80),

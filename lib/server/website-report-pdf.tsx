@@ -300,8 +300,10 @@ function OverviewCards({ overview }: { overview: ReportOverview }) {
       <Text style={{ fontSize: px(18), fontWeight: 600, marginBottom: px(10) }}>Recommendations</Text>
       {overview.recommendations.map(item => <View key={item.kind} style={{ flexDirection: "row", alignItems: "center", gap: px(12), paddingVertical: px(9), borderTopWidth: 1, borderTopColor: BORDER }}>
         <Icon name={RECOMMENDATION_ICONS[item.kind]} size={18} color={MUTED} />
-        <Text style={{ flex: 1, fontSize: px(15) }}>{item.text}</Text>
-        <Text style={{ maxWidth: "40%", textAlign: "right", fontSize: px(14), color: MUTED }}>{item.reason}</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: px(15) }}>{item.text}</Text>
+          <Text style={{ marginTop: px(2), fontSize: px(14), color: MUTED }}>{item.reason}</Text>
+        </View>
       </View>)}
     </View> : null}
   </>

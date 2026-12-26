@@ -2,7 +2,7 @@
 
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from "recharts"
 
-import { ChevronRight, Globe, Mail, Megaphone, Share2, Star } from "lucide-react"
+import { ArrowRight, Globe, Mail, Megaphone, Share2, Star } from "lucide-react"
 
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
@@ -44,24 +44,26 @@ export function MoodLabel({ view }: { view: SentimentView }) {
 
 const ICONS: Record<RecommendationKind, typeof Globe> = { website: Globe, ads: Megaphone, social: Share2, email: Mail, reviews: Star }
 
-/** One line each. With `onPick`, a line opens the work. */
+/** What to do and why. With `onPick`, each has a link that opens the work. */
 function Recommendations({ items, onPick }: { items: Recommendation[]; onPick?: (item: Recommendation) => void }) {
   return (
-    <section className={cn(BOX, "pb-1")}>
-      <h3>Recommendations</h3>
-      <ul className="mt-2">
+    <section className="pt-2">
+      <h3 className="pb-3 text-lg">Recommendations</h3>
+      <ul className="divide-y border-y">
         {items.map((item) => {
           const Icon = ICONS[item.kind]
-          const line = <>
-            <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <span className="min-w-0 flex-1">{item.text}</span>
-            <span className="shrink-0 text-right text-muted-foreground max-sm:max-w-[40%]">{item.reason}</span>
-          </>
           return (
-            <li key={item.kind} className="border-t">
-              {onPick
-                ? <button type="button" onClick={() => onPick(item)} className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-md px-2 py-2.5 text-left hover:bg-muted/50">{line}<ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /></button>
-                : <div className="flex items-center gap-3 py-2.5">{line}</div>}
+            <li key={item.kind} className="flex gap-3.5 py-5">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted"><Icon className="size-[18px]" aria-hidden="true" /></span>
+              <div className="min-w-0 flex-1">
+                <h4 className="text-base">{item.text}</h4>
+                <p className="mt-1 text-muted-foreground">{item.reason}</p>
+                {onPick && (
+                  <button type="button" onClick={() => onPick(item)} aria-label={`${item.action || "Get started"}: ${item.text}`} className="-mb-2 mt-1 inline-flex min-h-10 items-center gap-1.5 rounded-md text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+                    {item.action || "Get started"}<ArrowRight className="size-4" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
             </li>
           )
         })}

@@ -39,11 +39,13 @@ export type SignalSource = keyof typeof SIGNAL_SOURCES
 export const RECOMMENDATION_KINDS = ["website", "ads", "social", "email", "reviews"] as const
 export type RecommendationKind = (typeof RECOMMENDATION_KINDS)[number]
 
-/** One line: what to do, and the number behind it. */
+/** What to do, why with the number behind it, and what its link says. */
 export interface Recommendation {
   kind: RecommendationKind
   text: string
   reason: string
+  /** Two or three words, e.g. "Add link". */
+  action?: string
 }
 
 /** The AI's overall reading, pieced together from everything the company has connected. */

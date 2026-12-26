@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { formatDistanceToNow } from "date-fns"
-import { LoaderCircle } from "lucide-react"
+import { ChevronRight, LoaderCircle } from "lucide-react"
 import { toast } from "sonner"
 
 import { RefreshButton } from "@/components/company/analytics-header"
@@ -187,7 +187,7 @@ export function SentimentOverview({ companyId, onConnect }: { companyId: string;
             </div>
           </div>
           <div className="mt-4 space-y-4">
-            {view ? <SentimentVisual view={view} onPick={gaia ? ({ text, reason }) => gaia.startChat(`Help me do this: ${text}. ${reason}, over the last ${days} days.`) : undefined} />
+            {view ? <SentimentVisual view={view} onPick={gaia ? ({ text, reason }) => gaia.startChat(`Help me do this: ${text}. ${reason} This is from the last ${days} days.`) : undefined} />
               : <p role="status" className="text-muted-foreground">{report.hasData ? <>Couldn&apos;t read your numbers just now. <button type="button" className="underline" disabled={refreshing} onClick={() => void load(true)}>Try again</button></> : "Your connected accounts have no numbers yet."}</p>}
             {report.recent.length > 0 && (
               <div>
@@ -206,8 +206,8 @@ export function SentimentOverview({ companyId, onConnect }: { companyId: string;
           </div>
           {report.unsorted > 0 && <p role="status" className="mt-3 text-muted-foreground">{report.unsorted.toLocaleString()} not sorted yet. <button type="button" className="underline" disabled={refreshing} onClick={() => void load(true)}>Try again</button></p>}
           {report.partial && <p role="status" className="mt-3 text-muted-foreground">Some accounts couldn&apos;t be reached, so something may be missing.</p>}
-          <details className="mt-3">
-            <summary className="cursor-pointer text-muted-foreground">How this works</summary>
+          <details className="group mt-3">
+            <summary className="flex w-fit cursor-pointer list-none items-center gap-1 text-muted-foreground [&::-webkit-details-marker]:hidden">How this works<ChevronRight className="size-3.5 transition-transform group-open:rotate-90" aria-hidden="true" /></summary>
             <p className="mt-2">AI reads your website, social, business and ad numbers, plus any comments, messages, reviews and mentions, and works out how people feel. Numbers show what people do rather than what they say, so treat it as a guide. The bar counts good and bad signs in your numbers. With {MIN_SENTIMENT_ITEMS} or more comments, messages, reviews or mentions, it counts those instead and you also get a score: the positive share minus the negative share, from −100 to +100.</p>
           </details>
         </section>
