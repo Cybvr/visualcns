@@ -1,6 +1,5 @@
 "use client"
 
-import { ChatArchive } from "@/components/agent/chat-archive"
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { GaiaMark } from "@/components/agent/ngai-mark"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
@@ -287,7 +286,6 @@ export function GaiaConversations({ layout, onBack, onClose, closeControl }: { l
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
-        <ChatArchive />
         {groups.length === 0 ? (
           <p className="px-1 pt-4 text-muted-foreground">No conversations yet.</p>
         ) : groups.map((group) => (

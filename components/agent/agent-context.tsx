@@ -255,12 +255,7 @@ export type AgentConversation = {
   context?: AgentChatContext
 }
 
-export type ArchivedChat = AgentConversation & { root: boolean; revision: string }
-
 interface AgentContextValue {
-  historyWorkspace: string
-  loadArchive: () => Promise<ArchivedChat[]>
-  assignChat: (chat: ArchivedChat) => Promise<void>
   open: boolean
   setOpen: (open: boolean) => void
   toggle: () => void
@@ -431,7 +426,6 @@ function WorkspaceAgent({
   const companyId = companyContext?.id
   const canUsePlatform = platform && isAdmin && !companyContext
   const enabled = !!user && !taskId && !isViewingAs && (!!companyId || canUsePlatform)
-  const historyWorkspace = enabled ? (canUsePlatform ? "VisualCNS Admin" : companyContext?.name || companyId || "") : ""
   const requestHistory = useCallback(async (action: string, fields: Record<string, unknown> = {}) => {
     if (!user || !enabled) throw new Error("Chat history unavailable")
     const response = await fetch("/api/agent/history", {
@@ -442,15 +436,6 @@ function WorkspaceAgent({
     if (!response.ok) throw new Error("Unable to access chat history")
     return response.json()
   }, [enabled, user, canUsePlatform, companyId])
-
-  const loadArchive = useCallback(async () => {
-    const rows: ArchivedChat[] = await requestHistory("archive")
-    return rows.map(row => ({ ...restoreChat(row), root: row.root, revision: row.revision }))
-  }, [requestHistory])
-  const assignChat = useCallback(async ({ id, root, revision }: ArchivedChat) => {
-    const chat = restoreChat(await requestHistory("assign", { id, root, revision }))
-    setConversations(current => [chat, ...current.filter(item => item.id !== chat.id)])
-  }, [requestHistory])
 
   useEffect(() => {
     if (taskId) return
@@ -770,8 +755,8 @@ function WorkspaceAgent({
   }, [automationContext, documentContext, invoiceContext, conversations, activeConversationId])
 
   const value = useMemo(
-    () => ({ historyWorkspace, loadArchive, assignChat, open, setOpen, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, opening, setOpening, rateResponse, reset, selectConversation, deleteConversations, conversationContext, setItemContext, renameConversation, addNotes, appendToConversation, setTaskContext, startTaskChat, startChat }),
-    [historyWorkspace, loadArchive, assignChat, open, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, opening, rateResponse, reset, selectConversation, deleteConversations, conversationContext, renameConversation, addNotes, appendToConversation, startTaskChat, startChat],
+    () => ({ open, setOpen, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, opening, setOpening, rateResponse, reset, selectConversation, deleteConversations, conversationContext, setItemContext, renameConversation, addNotes, appendToConversation, setTaskContext, startTaskChat, startChat }),
+    [open, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, opening, rateResponse, reset, selectConversation, deleteConversations, conversationContext, renameConversation, addNotes, appendToConversation, startTaskChat, startChat],
   )
 
   return <AgentContext.Provider value={value}>{children}</AgentContext.Provider>
