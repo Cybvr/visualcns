@@ -1035,7 +1035,8 @@ export function AgentChat({
         </div>
       )}
       {messages.length === 0 && welcomeContent ? (
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 py-5">{welcomeContent}</div>
+        // Opening messages sit on the same grey transcript as the chat itself.
+        <div className={cn("scrollbar-none flex w-full min-h-0 flex-1 flex-col overflow-y-auto bg-muted/50", compact ? "px-4 py-5" : "px-4 py-8 sm:px-[max(1.5rem,calc((100%-48rem)/2))]")}>{welcomeContent}</div>
       ) : messages.length === 0 && minimalWelcome ? (
         <div className="flex min-h-0 flex-1 items-center justify-center px-4 py-6">
           <p className="text-muted-foreground">{welcome ?? "How can I help?"}</p>

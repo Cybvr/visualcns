@@ -110,7 +110,8 @@ export function GaiaHeader({ layout, onClose, closeControl, heading, actions, on
       // The same grey as the chat below, so the header has no background of its own.
       <div className="shrink-0 bg-background">
       <div className="flow-root bg-muted/50">
-        <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 rounded-full bg-muted-foreground/25 md:hidden" />
+        {/* The grab bar belongs to the sheet you can close; the phone's Home chat can't be closed. */}
+        {onClose && <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 rounded-full bg-muted-foreground/25 md:hidden" />}
         {/* Equal side columns keep the title centred whatever sits on either side. */}
         <div className="flex h-14 items-center gap-2 px-3">
           <div className="flex flex-1 basis-0 items-center">
@@ -521,7 +522,7 @@ export function CompanyGaiaProvider({ children }: { children: ReactNode }) {
   )
 }
 
-export function Gaia({ scope, layout = "page", onClose, closeControl, menuInSidebar = false, className, heading, headerActions }: {
+export function Gaia({ scope, layout = "page", onClose, closeControl, menuInSidebar = false, className, heading, headerActions, fitToWindow = false }: {
   scope: GaiaScope
   layout?: GaiaLayout
   onClose?: () => void
@@ -533,6 +534,8 @@ export function Gaia({ scope, layout = "page", onClose, closeControl, menuInSide
   heading?: ReactNode
   /** Extra buttons before New chat and history. */
   headerActions?: ReactNode
+  /** A panel placed in a page (the phone's Home) runs down to the window's bottom, as a page does. */
+  fitToWindow?: boolean
 }) {
   const access = useCompanyAccess()
   const sharedCompanyChat = useContext(CompanyGaiaContext)
@@ -546,7 +549,7 @@ export function Gaia({ scope, layout = "page", onClose, closeControl, menuInSide
   // rather than guessed, so the composer always sits at the bottom edge.
   useLayoutEffect(() => {
     const element = pageRef.current
-    if (layout !== "page" || !element) return
+    if ((layout !== "page" && !fitToWindow) || !element) return
     const scroller = element.closest("[data-slot=sidebar-inset]")
     const fit = () => {
       const top = element.getBoundingClientRect().top + (scroller?.scrollTop ?? window.scrollY)
@@ -570,7 +573,7 @@ export function Gaia({ scope, layout = "page", onClose, closeControl, menuInSide
       observer.disconnect()
       window.removeEventListener("resize", fit)
     }
-  }, [layout, access.allowed])
+  }, [layout, fitToWindow, access.allowed])
 
   // A chat opened from a card elsewhere (?chat=) carries on in this item's Gaia panel.
   const chatParam = useSearchParams().get("chat") ?? undefined
@@ -579,7 +582,7 @@ export function Gaia({ scope, layout = "page", onClose, closeControl, menuInSide
 
   const frame = (body: ReactNode) => (
     // A page takes the colour of the page it sits on; a panel is its own card.
-    <div ref={pageRef} data-gaia-page={layout === "page" ? "" : undefined} className={cn("flex min-h-0 flex-col overflow-hidden", layout === "panel" && "h-full bg-card", className)}>
+    <div ref={pageRef} data-gaia-page={layout === "page" || fitToWindow ? "" : undefined} className={cn("flex min-h-0 flex-col overflow-hidden", layout === "panel" && !fitToWindow && "h-full", layout === "panel" && "bg-card", className)}>
       {body}
     </div>
   )

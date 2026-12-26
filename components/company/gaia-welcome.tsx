@@ -2,13 +2,11 @@
 
 import { useEffect, useState, type ReactNode } from "react"
 import Link from "next/link"
-import { ArrowRight } from "lucide-react"
 
 import { HomeActionRow } from "@/components/company/home-action-card"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { useWebsiteSummary } from "@/components/company/use-website-summary"
 import { useAgent } from "@/components/agent/agent-context"
-import { GaiaMark } from "@/components/agent/ngai-mark"
 import { AutomationStatus } from "@/components/dashboard/automation-parts"
 import { Button } from "@/components/ui/button"
 import { useIsMobile } from "@/hooks/use-mobile"
@@ -23,64 +21,72 @@ const templates = OFFERED_TEMPLATES.filter((template) => template.homeAction)
 const count = (value: number) => new Intl.NumberFormat("en-US").format(value)
 const plural = (value: number, word: string) => `${count(value)} ${word}${value === 1 ? "" : "s"}`
 
-/** A button under Gaia's message that takes you somewhere. */
+/** A button under Gaia's message, the chat's own small button. */
 function Action({ href, children, external = false }: { href: string; children: ReactNode; external?: boolean }) {
   return (
-    <Button asChild variant="outline" className="h-9 rounded-full px-4">
-      {external
-        ? <a href={href} target="_blank" rel="noreferrer">{children}</a>
-        : <Link href={href}>{children} <ArrowRight className="size-4" aria-hidden="true" /></Link>}
+    <Button asChild size="sm">
+      {external ? <a href={href} target="_blank" rel="noreferrer">{children}</a> : <Link href={href}>{children}</Link>}
     </Button>
   )
 }
 
 function Actions({ children }: { children: ReactNode }) {
-  return <div className="flex flex-wrap gap-2">{children}</div>
+  return <div className="mt-2 flex flex-wrap gap-2">{children}</div>
 }
 
-/** The day and a greeting, filled in by the browser, whose day and hour can differ from the server's. */
+/** One of Gaia's messages: the same white bubble as its replies, with any buttons under it. */
+function GaiaMessage({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
+  return (
+    <div className="flex w-full items-start">
+      <div className="max-w-[88%]">
+        <div className="rounded-[1.5rem] border border-border bg-card px-5 py-3 text-foreground">{children}</div>
+        {actions && <Actions>{actions}</Actions>}
+      </div>
+    </div>
+  )
+}
+
+/** A greeting for the hour, filled in by the browser, whose hour can differ from the server's. */
 function useToday() {
-  const [today, setToday] = useState<{ date: string; greeting: string } | null>(null)
+  const [today, setToday] = useState<{ greeting: string } | null>(null)
   useEffect(() => {
     const now = new Date()
     const hour = now.getHours()
     setToday({
-      date: new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day: "numeric" }).format(now),
       greeting: hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening",
     })
   }, [])
   return today
 }
 
-function WebsiteLine() {
+function WebsiteMessage() {
   const { sectionHref } = useCompanyPage()
   const summary = useWebsiteSummary()
   const analytics = sectionHref("analytics")
 
-  if (summary.state === "loading") return <p className="text-muted-foreground" aria-busy="true">Checking your website…</p>
-  if (summary.state === "setup") return <>
-    <p>Connect Google Analytics and I'll tell you how many people visit your website.</p>
-    <Actions><Action href={analytics}>Connect analytics</Action></Actions>
-  </>
-  if (summary.state === "error") return <>
-    <p>I couldn't load your website numbers just now.</p>
-    <Actions><Action href={analytics}>View analytics</Action></Actions>
-  </>
+  if (summary.state === "loading") return <GaiaMessage><span className="text-muted-foreground">Checking your website…</span></GaiaMessage>
+  if (summary.state === "setup") return (
+    <GaiaMessage actions={<Action href={analytics}>Connect analytics</Action>}>
+      Connect Google Analytics and I&apos;ll tell you how many people visit your website.
+    </GaiaMessage>
+  )
+  if (summary.state === "error") return (
+    <GaiaMessage actions={<Action href={analytics}>View analytics</Action>}>I couldn&apos;t load your website numbers just now.</GaiaMessage>
+  )
 
   const { visitors, pageViews, keyEvents } = summary
   const perVisitor = visitors ? (pageViews / visitors).toFixed(1) : "0"
-  return <>
-    <p>
+  return (
+    <GaiaMessage actions={<>
+      <Action href={analytics}>View analytics</Action>
+      {!keyEvents && <Action href={KEY_EVENTS_HELP} external>Set up key events</Action>}
+    </>}>
       Your website had {plural(visitors, "visitor")} in the last 30 days, with {plural(pageViews, "page view")}, about {perVisitor} pages each.{" "}
       {keyEvents
         ? `They did ${plural(keyEvents, "key event")}, like sign-ups or contact clicks.`
         : "You aren't tracking key events yet, like sign-ups or contact clicks."}
-    </p>
-    <Actions>
-      <Action href={analytics}>View analytics</Action>
-      {!keyEvents && <Action href={KEY_EVENTS_HELP} external>Set up key events</Action>}
-    </Actions>
-  </>
+    </GaiaMessage>
+  )
 }
 
 /** Gaia's first message on the company dashboard: your day, with buttons to act on it. */
@@ -98,37 +104,30 @@ export function GaiaWelcome() {
   const hasTasks = has("projects")
 
   return (
-    <section aria-label="Gaia" className="mx-auto w-full max-w-xl shrink-0" onClick={(event) => {
+    <section aria-label="Gaia" className="flex w-full shrink-0 flex-col gap-4" onClick={(event) => {
       // In the full-screen chat on a phone, a link leaves the chat for its page.
       if (isMobile && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && (event.target as Element).closest("a")) setOpen(false)
     }}>
-      <p className="surface-caption min-h-4 text-center">{today?.date}</p>
+      <GaiaMessage actions={has("email") && <Action href={sectionHref("email")}>Inbox</Action>}>{today?.greeting ?? "Hello"}{firstName ? `, ${firstName}` : ""}. Here&apos;s your day.</GaiaMessage>
 
-      <div className="mt-4 flex items-center gap-2">
-        <span className="flex size-6 items-center justify-center rounded-full bg-foreground text-background"><GaiaMark className="size-3" /></span>
-        <span className="surface-caption">Gaia</span>
-      </div>
+      <WebsiteMessage />
 
-      <div className="mt-2 space-y-3 text-foreground">
-        <p>{today?.greeting ?? "Hello"}{firstName ? `, ${firstName}` : ""}. Here&apos;s your day.</p>
-
-        <WebsiteLine />
-
-        {openTasks.length > 0 && <>
-          <p>{openTasks.length === 1 ? "You have 1 task going:" : `You have ${count(openTasks.length)} tasks going:`}</p>
-          <ul>
+      {openTasks.length > 0 && (
+        <GaiaMessage actions={hasTasks && <Action href={sectionHref("projects")}>Tasks</Action>}>
+          {openTasks.length === 1 ? "You have 1 task going:" : `You have ${count(openTasks.length)} tasks going:`}
+          <ul className="mt-1">
             {openTasks.slice(0, 3).map((task) => (
               <HomeActionRow key={task.id} href={sectionHref("projects", { automation: task.id })} title={task.title || "Untitled task"} leading={<AutomationStatus project={task} compact />} />
             ))}
           </ul>
-        </>}
+        </GaiaMessage>
+      )}
 
-        {openInvoices.length > 0 && <>
-          <p>
-            {openInvoices.length === 1 ? "1 invoice is unpaid" : `${count(openInvoices.length)} invoices are unpaid`}
-            {overdue ? `, ${overdue === openInvoices.length ? (overdue === 1 ? "and it's" : "all") : count(overdue)} overdue.` : "."}
-          </p>
-          <ul>
+      {openInvoices.length > 0 && (
+        <GaiaMessage actions={<Action href={sectionHref("invoices")}>Invoices</Action>}>
+          {openInvoices.length === 1 ? "1 invoice is unpaid" : `${count(openInvoices.length)} invoices are unpaid`}
+          {overdue ? `, ${overdue === openInvoices.length ? (overdue === 1 ? "and it's" : "all") : count(overdue)} overdue:` : ":"}
+          <ul className="mt-1">
             {openInvoices.slice(0, 3).map((invoice) => (
               <HomeActionRow
                 key={invoice.id}
@@ -139,25 +138,16 @@ export function GaiaWelcome() {
               />
             ))}
           </ul>
-        </>}
+        </GaiaMessage>
+      )}
 
-        {(hasTasks || has("email") || openInvoices.length > 0) && (
-          <Actions>
-            {has("email") && <Action href={sectionHref("email")}>Inbox</Action>}
-            {hasTasks && <Action href={sectionHref("projects")}>Tasks</Action>}
-            {openInvoices.length > 0 && <Action href={sectionHref("invoices")}>Invoices</Action>}
-          </Actions>
-        )}
-
-        {hasTasks && templates.length > 0 && <>
-          <p>I can also start one of these for you, or just ask me below.</p>
-          <Actions>
-            {templates.slice(0, 3).map((template) => (
-              <Action key={template.key} href={sectionHref("projects", { template: template.key })}>{template.title}</Action>
-            ))}
-          </Actions>
-        </>}
-      </div>
+      {hasTasks && templates.length > 0 && (
+        <GaiaMessage actions={templates.slice(0, 3).map((template) => (
+          <Action key={template.key} href={sectionHref("projects", { template: template.key })}>{template.title}</Action>
+        ))}>
+          I can also start one of these for you, or just ask me below.
+        </GaiaMessage>
+      )}
     </section>
   )
 }
