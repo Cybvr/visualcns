@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, GalleryVerticalEnd, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, Package, PenSquare, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Users, UsersRound, Wallet } from "lucide-react"
+import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, GalleryVerticalEnd, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, Package, PenSquare, Pin, PinOff, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Users, UsersRound, Wallet } from "lucide-react"
 
 import { CompanyGaiaProvider } from "@/components/agent/ngai"
 import { BookingsMark, CampaignsMark, SchedulesMark, ContactsMark, EcommerceMark, InboxMark, InsightsMark, LibraryMark, MarketResearchMark, PluginsMark, ProjectsMark, SitesMark } from "@/components/brand/product-marks"
@@ -19,6 +19,8 @@ import { MobileNav } from "@/components/company/mobile-nav"
 import { OrganizationSwitcher } from "@/components/company/organization-switcher"
 import { CompanyGaiaPanel } from "@/components/company/ngai-panel"
 import { ItemActionsProvider } from "@/components/dashboard/item-menu"
+import { SidebarNewChat, SidebarRecentChats } from "@/components/company/sidebar-chats"
+import { useSidebarPins } from "@/components/company/use-sidebar-pins"
 import { SidebarTakeoverMenu, SidebarTakeoverProvider } from "@/components/company/sidebar-takeover"
 import { companySettingsPath, SettingsPanel } from "@/components/company/settings-sidebar"
 import { NotificationsButton } from "@/components/dashboard/notifications-button"
@@ -40,6 +42,7 @@ import {
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
+  SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
@@ -49,7 +52,26 @@ import {
 } from "@/components/ui/sidebar"
 import { cn } from "@/lib/utils"
 
-type MenuGroupItem = { key: string; label: string; href: string; /** Opens in a new window on larger screens. */ newWindow?: boolean; icon?: ComponentType<{ className?: string }>; count?: number; alert?: number; /** A green dot for a running campaign. */ running?: boolean }
+type MenuGroupItem = { key: string; label: string; href: string; /** Opens in a new window on larger screens. */ newWindow?: boolean; icon?: ComponentType<{ className?: string }>; count?: number; alert?: number; /** A green dot for a running campaign. */ running?: boolean; pin?: PinControl }
+
+type PinControl = { pinned: boolean; onToggle: () => void }
+
+/** Pins a menu row, or takes the pin off. Shows on hover, and always on phones, where there is no hover. */
+function PinButton({ pin, label, className }: { pin?: PinControl; label: string; className?: string }) {
+  if (!pin) return null
+  const Icon = pin.pinned ? PinOff : Pin
+  return (
+    <SidebarMenuAction
+      type="button"
+      onClick={pin.onToggle}
+      aria-label={`${pin.pinned ? "Unpin" : "Pin"} ${label}`}
+      title={pin.pinned ? "Unpin" : "Pin"}
+      className={cn("top-1.5 text-muted-foreground focus-visible:opacity-100 max-md:top-2.5! max-md:right-3 md:opacity-0", className)}
+    >
+      <Icon aria-hidden="true" />
+    </SidebarMenuAction>
+  )
+}
 
 /** Icons for the pages under each menu heading. */
 const SUBMENU_ICONS: Record<string, ComponentType<{ className?: string }>> = {
@@ -88,12 +110,15 @@ const SUBMENU_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   visitors: Users,
 }
 
+const MENU_ROW = "h-8 gap-2 px-2 max-md:h-10 max-md:min-h-10 max-md:gap-3 max-md:px-3 [&>svg]:size-[18px] [&>svg]:max-md:size-5"
+
 /** A main menu heading that opens to its pages. */
-function MenuGroup({ icon: Icon, label, items, active }: {
+function MenuGroup({ icon: Icon, label, items, active, pin }: {
   icon: ComponentType<{ className?: string }>
   label: string
   items: MenuGroupItem[]
   active: string | null
+  pin?: PinControl
 }) {
   const { state, isMobile } = useSidebar()
   const [open, setOpen] = useState(active !== null)
@@ -116,7 +141,7 @@ function MenuGroup({ icon: Icon, label, items, active }: {
           onClick={() => setOpen((value) => !value)}
           isActive={active !== null && !open}
           tooltip={label}
-          className="h-8 gap-2 px-2 max-md:h-10 max-md:min-h-10 max-md:gap-3 max-md:px-3 [&>svg]:size-[18px] [&>svg]:max-md:size-5"
+          className={cn(MENU_ROW, "max-md:pr-3!")}
         >
           <Icon className="h-4 w-4" />
           <span className="sidebar-nav-label">{label}</span>
@@ -124,11 +149,12 @@ function MenuGroup({ icon: Icon, label, items, active }: {
           <ChevronDown className={cn("ml-auto transition-transform md:hidden", open && "rotate-180")} aria-hidden="true" />
         </SidebarMenuButton>
       )}
+      <PinButton pin={pin} label={label} className="group-hover/menu-item:opacity-100 max-md:right-11" />
       {open && !collapsed && (
         <SidebarMenuSub>
           {items.map((item) => (
             <SidebarMenuSubItem key={item.key}>
-              <SidebarMenuSubButton asChild isActive={active === item.key} className="h-7 max-md:h-9">
+              <SidebarMenuSubButton asChild isActive={active === item.key} className={cn("h-7 max-md:h-9", item.pin && "pr-8")}>
                 <CompanySidebarLink href={item.href} {...(item.newWindow && !isMobile ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
                   {item.icon && <item.icon className="size-4 shrink-0 max-md:size-[18px]" aria-hidden="true" />}
                   <span className="sidebar-nav-label min-w-0 flex-1 truncate">{item.label}</span>
@@ -151,6 +177,7 @@ function MenuGroup({ icon: Icon, label, items, active }: {
                   )}
                 </CompanySidebarLink>
               </SidebarMenuSubButton>
+              <PinButton pin={item.pin} label={item.label} className="top-1 group-hover/menu-sub-item:opacity-100 max-md:top-2!" />
             </SidebarMenuSubItem>
           ))}
         </SidebarMenuSub>
@@ -399,13 +426,40 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
     if (group.key === "contacts") return false
     return group.items.find((entry) => sidebarSections.some((s) => s.key === entry.key))?.key === item.key
   })
-  const moreSections = menuSections.filter((item) => {
-    const key = groupOf(item.key)?.key
-    return key === "websites" || key === "ecommerce"
+  // The pages everyone works from, in this order. Every other page is a tool, which people can pin.
+  const mainSections = ["about", "projects", "marketing-projects", "library", "analytics"]
+    .flatMap((key) => menuSections.filter((item) => (groupOf(item.key)?.key === "insights" ? "analytics" : item.key) === key))
+  const toolSections = menuSections.filter((item) => !mainSections.includes(item))
+  const { pins, toggle: togglePin } = useSidebarPins(company.id)
+  const pinFor = (key: string): PinControl | undefined => togglePin && { pinned: pins.includes(key), onToggle: () => togglePin(key) }
+  const toolPin = (item: SectionItem) => `tool:${groupOf(item.key)?.key ?? item.key}`
+  const pinnedRows = pins.flatMap((pin) => {
+    const tool = toolSections.find((item) => toolPin(item) === pin)
+    if (tool) return [renderItem(tool)]
+    const project = ownProjects.find((entry) => `project:${entry.id}` === pin)
+    return project ? [renderPinnedProject(project)] : []
   })
+  const openTools = toolSections.filter((item) => !pins.includes(toolPin(item)))
+  const [toolsOpen, setToolsOpen] = useState(true)
+
+  function renderPinnedProject(project: (typeof ownProjects)[number]) {
+    const title = project.title || "Untitled project"
+    return (
+      <SidebarMenuItem key={project.id}>
+        <SidebarMenuButton asChild isActive={onPage && openProjectId === project.id} tooltip={title} className={cn(MENU_ROW, "pr-8 max-md:pr-10")}>
+          <CompanySidebarLink href={`${projectsBase}/${encodeURIComponent(project.id)}`}>
+            <GalleryVerticalEnd className="h-4 w-4" aria-hidden="true" />
+            <span className="sidebar-nav-label">{title}</span>
+          </CompanySidebarLink>
+        </SidebarMenuButton>
+        <PinButton pin={pinFor(`project:${project.id}`)} label={title} className="group-hover/menu-item:opacity-100" />
+      </SidebarMenuItem>
+    )
+  }
 
   function renderItem(item: SectionItem) {
     const isActive = onPage && section === item.key
+    const source = item
     // Tasks is a plain link with its open count; the Tasks page lists them.
     if (item.key === "projects") item = { ...item, label: "Tasks", icon: SchedulesMark } as SectionItem
     if (item.key === "marketing-projects") {
@@ -416,6 +470,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
           label: project.title || "Untitled project",
           href: `${projectsBase}/${encodeURIComponent(project.id)}`,
           icon: GalleryVerticalEnd,
+          pin: pinFor(`project:${project.id}`),
         })),
       ]
       return (
@@ -424,7 +479,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
           icon={ProjectsMark}
           label={item.label}
           items={projectItems}
-          active={onPage && section === "marketing-projects" ? (openProjectId ?? "all") : null}
+          active={onPage && section === "marketing-projects" && !pins.includes(`project:${openProjectId}`) ? (openProjectId ?? "all") : null}
         />
       )
     }
@@ -433,7 +488,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
       const inboxBase = sectionHref("email")
       const folder = inboxBase && pathname.startsWith(`${inboxBase}/`) ? pathname.slice(inboxBase.length + 1).split("/")[0] : "sent"
       const folders = INBOX_FOLDERS.map((entry): MenuGroupItem => ({ key: entry.key, label: entry.label, icon: entry.icon, href: `${inboxBase}/${entry.key}` }))
-      return <MenuGroup key="email" icon={InboxMark} label="Email" items={folders} active={onPage && section === "email" ? folder : null} />
+      return <MenuGroup key="email" icon={InboxMark} label="Email" items={folders} active={onPage && section === "email" ? folder : null} pin={pinFor("tool:email")} />
     }
     const group = groupOf(item.key)
     if (group) {
@@ -455,6 +510,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
             label={group.label}
             items={items}
             active={onPage && items.some((entry) => entry.key === section) ? section : null}
+            pin={toolSections.includes(source) ? pinFor(toolPin(source)) : undefined}
           />
         )
       }
@@ -467,7 +523,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
           asChild
           isActive={isActive}
           tooltip={item.label}
-          className="h-8 gap-2 px-2 max-md:h-10 max-md:min-h-10 max-md:gap-3 max-md:px-3 [&>svg]:size-[18px] [&>svg]:max-md:size-5"
+          className={MENU_ROW}
         >
           <CompanySidebarLink href={sectionHref(item.key)}>
             {ItemIcon ? (
@@ -489,6 +545,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
             )}
           </CompanySidebarLink>
         </SidebarMenuButton>
+        {toolSections.includes(source) && <PinButton pin={pinFor(toolPin(source))} label={item.label} className="group-hover/menu-item:opacity-100" />}
       </SidebarMenuItem>
     )
   }
@@ -527,13 +584,24 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               <SidebarGroup className="group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2 !pt-1">
                 <SidebarMenu className="gap-0 max-md:gap-0.5 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:gap-1">
                   <SidebarTakeoverMenu sections={<>
-                    {menuSections.filter((item) => !moreSections.includes(item)).map(renderItem)}
-                    {moreSections.length > 0 && (
-                      <SidebarMenuItem className="mt-3 px-2 group-data-[collapsible=icon]:hidden">
-                        <span className="surface-caption">More</span>
+                    <SidebarNewChat />
+                    {mainSections.map(renderItem)}
+                    {pinnedRows.length > 0 && (
+                      <SidebarMenuItem className="mt-3 px-2 max-md:px-3 group-data-[collapsible=icon]:hidden">
+                        <span className="surface-caption">Pinned</span>
                       </SidebarMenuItem>
                     )}
-                    {moreSections.map(renderItem)}
+                    {pinnedRows}
+                    <SidebarRecentChats />
+                    {openTools.length > 0 && (
+                      <SidebarMenuItem className="mt-3 group-data-[collapsible=icon]:hidden">
+                        <button type="button" aria-expanded={toolsOpen} onClick={() => setToolsOpen((open) => !open)} className="flex w-full items-center justify-between rounded-md px-2 pb-1 outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:px-3">
+                          <span className="surface-caption">Tools</span>
+                          <ChevronDown className={cn("size-4 transition-transform", toolsOpen && "rotate-180")} aria-hidden="true" />
+                        </button>
+                      </SidebarMenuItem>
+                    )}
+                    {toolsOpen && openTools.map(renderItem)}
                   </>} />
                 </SidebarMenu>
               </SidebarGroup>
@@ -552,10 +620,17 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               </div>
             )}
             {!inSettings && (
-              <nav aria-label="Company plan" className="mt-auto px-4 pt-3 group-data-[collapsible=icon]:px-2">
-                <CompanySidebarLink href={pricingHref} aria-label={`${planStatus} · Upgrade`} title="Upgrade" className="flex items-center justify-between gap-2 pt-1.5 text-muted-foreground hover:text-foreground">
-                  <span className="group-data-[collapsible=icon]:hidden">{planStatus}</span>
-                  <span className="text-muted-foreground group-data-[collapsible=icon]:hidden">Upgrade</span>
+              <nav aria-label="Settings and plan" className="mt-auto flex items-center justify-between gap-2 border-t border-border px-4 py-3 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:px-2">
+                {/* Phones have Settings in the bar at the foot. */}
+                <CompanySidebarLink href={settingsBase} title="Settings" className="flex items-center gap-2 text-muted-foreground hover:text-foreground max-md:hidden">
+                  <Settings className="size-[18px]" aria-hidden="true" />
+                  <span className="sidebar-nav-label group-data-[collapsible=icon]:sr-only">Settings</span>
+                </CompanySidebarLink>
+                <span className="md:hidden">{planStatus}</span>
+                {/* An ended plan says so here; otherwise it is just the way to the plans. */}
+                <CompanySidebarLink href={pricingHref} aria-label={`${planStatus} · Upgrade`} title={planStatus} className="flex items-center text-muted-foreground hover:text-foreground">
+                  <span className="sidebar-nav-label group-data-[collapsible=icon]:hidden md:hidden">Upgrade</span>
+                  <span className="sidebar-nav-label group-data-[collapsible=icon]:hidden max-md:hidden">{planState === "paused" || planState === "grace" ? planStatus : "Upgrade"}</span>
                   <ArrowUpRight className="mx-auto hidden size-4 group-data-[collapsible=icon]:block" aria-hidden="true" />
                 </CompanySidebarLink>
               </nav>

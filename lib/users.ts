@@ -38,6 +38,8 @@ export interface AppUser {
   /** Additional company teams this person belongs to; does not change their own workspace. */
   companyIds?: string[]
   monthlyAnalyticsCompanyIds?: string[]
+  /** What they pinned in each company's menu, by company id. */
+  sidebarPins?: Record<string, string[]>
   /** Whether the in-app activity feed notifications are shown. Defaults to on. */
   activityFeedEnabled?: boolean
   /** Companies whose monthly analytics report is muted in the in-app activity feed. */
