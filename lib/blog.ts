@@ -32,6 +32,64 @@ export interface BlogPost {
 
 export const blogPosts: BlogPost[] = [
   {
+    slug: "what-is-gtm-engineering",
+    title: "Your Sales Problem Is Really a Plumbing Problem",
+    excerpt: "Most small businesses don't have a lead problem. Their leads are stuck between tools. Here's what GTM engineering means and how to fix the gaps.",
+    categories: ["Digital marketing"],
+    source: "VisualCNS",
+    author: "VisualCNS Editorial",
+    date: "December 26, 2026",
+    readTime: "2 min read",
+    url: "/blog/what-is-gtm-engineering",
+    image: "/blog/what-is-gtm-engineering.webp",
+    imageAlt: "Fix your sales plumbing",
+    body: [
+      {
+        paragraphs: [
+          "Most small businesses don't have a lead problem. They have a plumbing problem.",
+          "The leads are there. They're just stuck in five places that don't talk to each other. Someone fills in your contact form, their details sit in a spreadsheet for three days, and by the time you reply they've bought from someone else.",
+        ],
+      },
+      {
+        heading: "What GTM engineering means",
+        paragraphs: [
+          "GTM stands for go-to-market: everything you do to find customers, reach them and win them. A GTM engineer builds the systems behind that work, so leads move on their own instead of waiting for someone to copy and paste them.",
+        ],
+        list: [
+          "Finding the right businesses and people to contact, automatically",
+          "Adding useful facts before anyone reaches out, like company size, the tools they use and whether they're hiring",
+          "Sending each lead to the right person at the right time",
+          "Cutting the steps your team repeats by hand every day",
+        ],
+      },
+      {
+        heading: "It's not about sending more emails",
+        paragraphs: [
+          "The goal isn't more messages. It's fewer, better ones, sent to people who actually need what you sell.",
+          "The teams that do this well treat their sales and marketing like a product. They test, measure and fix what breaks.",
+        ],
+      },
+      {
+        heading: "What to do",
+        paragraphs: [],
+        list: [
+          "List every place a lead can come from: your website, social pages, email, calls and referrals.",
+          "Follow one lead from first contact to your reply. Count how many times someone copied it by hand.",
+          "Put every lead in one list, so nothing waits in an inbox or a spreadsheet.",
+          "Reply fast. The first business to get back to someone often wins the sale.",
+          "Each month, check which steps still need a person, and hand off the rest.",
+        ],
+        ordered: true,
+      },
+      {
+        paragraphs: [
+          "If you spend more time copying details than talking to customers, start there.",
+          "You don't need to hire a GTM engineer to get the benefits. VisualCNS finds leads that fit your business, keeps them in one list and drafts the first email for you. Start on VisualCNS.",
+        ],
+      },
+    ],
+  },
+  {
     slug: "the-citation-mix",
     title: "The Citation Mix: Why \"Get More Backlinks\" Is the Wrong AEO Strategy",
     excerpt: "Every AI answer is assembled from somewhere. Before you optimize anything, you need to know which \"somewheres\" your industry's models actually trust and where your brand is invisible.",
