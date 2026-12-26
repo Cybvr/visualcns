@@ -89,7 +89,7 @@ export default function CompanyHomePage() {
   // On phones Home is the Gaia chat: its first message is your day, with buttons to act on it.
   // The margin keeps the composer above the floating bottom bar.
   if (isMobile && canChat) return (
-    <Gaia scope={{ kind: "company" }} layout="panel" fitToWindow className="-mx-4 -mt-4 mb-[calc(4.75rem+env(safe-area-inset-bottom))]" />
+    <Gaia scope={{ kind: "company" }} layout="panel" fitToWindow menuInSidebar className="-mx-4 -mt-4 mb-[calc(4.75rem+env(safe-area-inset-bottom))]" />
   )
 
   return (

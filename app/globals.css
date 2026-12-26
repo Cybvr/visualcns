@@ -617,6 +617,13 @@
     line-height: var(--type-sm-lh) !important;
     font-weight: 400 !important;
   }
+  /* The phone menu fills the screen, so its items use the dashboard body size. */
+  @media (max-width: 767px) {
+    .dashboard-sidebar .sidebar-nav-label {
+      font-size: var(--surface-body-size) !important;
+      line-height: var(--surface-body-line-height) !important;
+    }
+  }
 
 
   /* Notification settings: group titles and delivery labels are small captions, not row text. */

@@ -518,6 +518,11 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               <CompanySearch />
             </SidebarHeader>
             <SidebarContent className="max-md:pt-[max(0.75rem,env(safe-area-inset-top))]">
+              {/* Phones: your profile and alerts sit at the top of the menu, not in the page header. */}
+              <div className="flex items-center justify-between gap-2 px-2 pb-2 md:hidden">
+                <PhoneHeaderAccount />
+                {user && <NotificationsButton activity={activity} hrefFor={activityHref} />}
+              </div>
               <div className="px-2 md:hidden"><OrganizationSwitcher className="h-11" /></div>
               <SidebarGroup className="group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2 !pt-1">
                 <SidebarMenu className="gap-0 max-md:gap-0.5 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:gap-1">
@@ -565,9 +570,6 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
         <SidebarInset className={cn(dashboardInsetClass, dashboardChromeInset)}>
           {/* On desktop the header only holds the page's (screen-reader) title, so it takes no room. */}
           <header className={cn("surface-nav sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 bg-sidebar px-4 text-foreground max-md:h-16 md:h-0 md:px-0 print:hidden", showPageHeader && "max-md:hidden")}>
-            <div className="flex w-12 shrink-0 items-center md:hidden">
-              <PhoneHeaderAccount />
-            </div>
             <div className="flex min-w-0 flex-1 items-center justify-center gap-1 md:justify-start md:gap-3">
               {/* Pages with their own phone header show the title there, not in this bar. */}
               <h1 className={cn("surface-title flex min-w-0 items-center gap-2 truncate max-md:[--surface-title-size:19px] md:sr-only", showPageHeader && "max-md:sr-only")}>
@@ -578,9 +580,6 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                 <span className="truncate">{onPage && section === "about" ? company.name : pageLabel ?? company.name}</span>
                 {pageLabel && section !== "about" && shownCount !== null && <span className="shrink-0 surface-caption tabular-nums text-muted-foreground">{shownCount}</span>}
               </h1>
-            </div>
-            <div className="flex w-12 shrink-0 items-center justify-end md:hidden">
-              {user && <NotificationsButton activity={activity} hrefFor={activityHref} />}
             </div>
           </header>
           {/* The active section fills the content area below the header. */}
