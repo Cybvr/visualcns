@@ -115,7 +115,7 @@ export function GaiaHeader({ layout, onClose, closeControl, heading, actions, on
         {onClose && <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 rounded-full bg-muted-foreground/25 md:hidden" />}
         {/* Equal side columns keep the title centred whatever sits on either side. */}
         <div className="flex h-14 items-center gap-2 px-3">
-          <div className="flex flex-1 basis-0 items-center">
+          {!historyInSidebar && <div className="flex flex-1 basis-0 items-center">
             {closeControl ?? (onClose ? (
               <button type="button" onClick={onClose} aria-label="Close Gaia" title="Close Gaia" className={roundButton}>
                 <X className="size-4" aria-hidden="true" />
@@ -123,8 +123,8 @@ export function GaiaHeader({ layout, onClose, closeControl, heading, actions, on
             ) : (
               <span className="size-9 shrink-0" aria-hidden="true" />
             ))}
-          </div>
-          <div className="flex min-w-0 justify-center">
+          </div>}
+          <div className={historyInSidebar ? "flex min-w-0 flex-1" : "flex min-w-0 justify-center"}>
             {historyInSidebar ? (
               <span className="truncate">{title}</span>
             ) : onShowHistory ? (
@@ -151,14 +151,14 @@ export function GaiaHeader({ layout, onClose, closeControl, heading, actions, on
               </button>,
             )}
           </div>
-          <div className="flex flex-1 basis-0 items-center justify-end gap-1.5">
+          <div className={cn("flex items-center justify-end gap-1.5", !historyInSidebar && "flex-1 basis-0")}>
             {actions}
             <button type="button" onClick={reset} disabled={sending} aria-label="New chat" title="New chat" className={roundButton}>
               <SquarePen className="size-4" aria-hidden="true" />
             </button>
             <GaiaPanelToggle />
             {/* When the avatar holds the left corner, phones still get a plain close button here. */}
-            {closeControl && onClose && (
+            {(historyInSidebar || closeControl) && onClose && (
               <button type="button" onClick={onClose} aria-label="Close Gaia" title="Close Gaia" className={cn(roundButton, "md:hidden")}>
                 <X className="size-4" aria-hidden="true" />
               </button>

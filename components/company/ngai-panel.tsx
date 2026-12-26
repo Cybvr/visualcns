@@ -1,11 +1,7 @@
 "use client"
 
-import { useRouter } from "next/navigation"
 import { useOptionalAgent } from "@/components/agent/agent-context"
 import { Gaia, useHasCompanyGaia } from "@/components/agent/ngai"
-import { useCompanyPage } from "@/components/company/company-page-context"
-import { companySettingsPath } from "@/components/company/settings-sidebar"
-import { NavUser } from "@/components/nav-user"
 import { GaiaPanelFrame } from "@/components/agent/gaia-panel-frame"
 
 /**
@@ -24,8 +20,6 @@ export function useCompanyGaia() {
  */
 export function CompanyGaiaPanel() {
   const gaia = useCompanyGaia()
-  const { company } = useCompanyPage()
-  const router = useRouter()
   if (!gaia) return null
   const close = () => gaia.setOpen(false)
 
@@ -36,7 +30,6 @@ export function CompanyGaiaPanel() {
         layout="panel"
         className="min-h-0 flex-1"
         onClose={close}
-        closeControl={<NavUser variant="header" accountLabel="Settings" accountHref={companySettingsPath(company)} backToDashboard onHelp={() => router.push("/help")} onCloseGaia={close} />}
       />
     </GaiaPanelFrame>
   )

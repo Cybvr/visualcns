@@ -545,7 +545,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
         className="[--sidebar:var(--card)] md:ml-2 md:gap-2 md:rounded-none md:bg-[var(--shell-frame)] md:[clip-path:none]"
       >
         {/* On phones the sidebar is the full-screen menu: no brand or search (the bar has its own), a bar of actions at the foot. */}
-        <Sidebar collapsible="icon" className="dashboard-sidebar bg-sidebar text-muted-foreground group-data-[side=left]:!border-r-0 max-md:!w-full max-md:!max-w-none md:absolute md:!h-full md:overflow-hidden md:rounded-xl print:hidden">
+        <Sidebar collapsible="icon" className="dashboard-sidebar bg-sidebar text-muted-foreground group-data-[side=left]:!border-r-0 max-md:!w-full max-md:!max-w-none md:absolute md:!h-full md:overflow-hidden md:[--sidebar:transparent] md:[--foreground:#fff] md:[--muted-foreground:#ccc] md:[--muted:#292929] md:[--border:#393939] md:[--sidebar-accent:#333] md:[--sidebar-accent-foreground:#fff] print:hidden">
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden text-muted-foreground">
             <SidebarHeader className="gap-0.5 max-md:hidden group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2 !pb-1">
               <div className="flex h-10 items-center gap-1 group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:justify-center">
@@ -558,10 +558,8 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               <CompanySearch />
             </SidebarHeader>
             <SidebarContent className="max-md:pt-[max(0.75rem,env(safe-area-inset-top))]">
-              {/* Phones: one row at the top of the menu, your profile, then the company picker. */}
-              <div className="flex items-center gap-2 px-2 md:hidden">
-                <PhoneHeaderAccount />
-                <div className="min-w-0 flex-1"><OrganizationSwitcher className="h-11" /></div>
+              <div className="px-2 md:hidden">
+                <OrganizationSwitcher className="h-11" />
               </div>
               <SidebarGroup className="group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2 !pt-1">
                 <SidebarMenu className="gap-0 max-md:gap-0.5 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:gap-1">
@@ -627,7 +625,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
           {/* The active section fills the content area below the header. */}
           <div className={cn("flex min-w-0 flex-1", !showPageHeader && !hideHeader && "max-md:bg-sidebar")}>
             <main className={cn(
-              "min-w-0 flex-1 bg-card px-4 sm:px-6 lg:px-8",
+              "min-w-0 flex-1 bg-card px-4 sm:px-6 md:px-4",
               !showPageHeader && !hideHeader && "max-md:rounded-t-[1.75rem]",
               // With no bar above it, the page header clears the phone status bar.
               showPageHeader && "max-md:pt-[env(safe-area-inset-top)]",
@@ -638,7 +636,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               hideHeader && "flex flex-col p-0 sm:p-0 md:p-0 lg:p-0",
             )}>
               {showPageHeader && (
-                <Breadcrumb className="-mx-4 -mb-1 flex items-center justify-between gap-3 bg-card px-4 pt-2 pb-1 max-md:mx-0 max-md:mb-2 max-md:px-0 max-md:pt-4 sm:-mx-6 sm:px-6 md:pt-0 lg:-mx-8 lg:px-8">
+                <Breadcrumb className="-mx-4 -mb-1 flex items-center justify-between gap-3 bg-card px-4 pt-2 pb-1 max-md:mx-0 max-md:mb-2 max-md:px-0 max-md:pt-4 sm:-mx-6 sm:px-6 md:-mx-4 md:px-4 md:pt-0">
                   {/* Phones, as in Shopify: a big title that opens the pages beside it, ⊕ for the page's main action and ⋮ for the rest. */}
                   <div className="relative flex min-h-11 min-w-0 flex-1 items-center gap-1 md:hidden">
                     {/* An open record shows its own name below, so the heading stays the page's name; the

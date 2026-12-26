@@ -70,7 +70,7 @@ export function SearchTrigger({ onOpen }: { onOpen: () => void }) {
         type="button"
         onClick={onOpen}
         aria-label="Search"
-        className="relative flex h-9 w-full items-center gap-2 rounded-md border border-input bg-muted px-3 text-muted-foreground transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-data-[collapsible=icon]:hidden"
+        className="relative flex h-9 w-full items-center gap-2 rounded-md border border-border bg-muted px-3 text-muted-foreground transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-data-[collapsible=icon]:hidden"
       >
         <Search className="size-4 shrink-0" aria-hidden="true" />
         <span>Search</span>
