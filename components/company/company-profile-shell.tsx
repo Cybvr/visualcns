@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, GalleryVerticalEnd, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, Package, PenSquare, Pin, PinOff, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Users, UsersRound, Wallet } from "lucide-react"
+import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Ellipsis, Mail, CreditCard, FileText, GalleryVerticalEnd, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, Package, PenSquare, Pin, PinOff, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Users, UsersRound, Wallet } from "lucide-react"
 
 import { CompanyGaiaProvider } from "@/components/agent/ngai"
 import { BookingsMark, CampaignsMark, SchedulesMark, ContactsMark, EcommerceMark, InboxMark, InsightsMark, LibraryMark, MarketResearchMark, PluginsMark, ProjectsMark, SitesMark } from "@/components/brand/product-marks"
@@ -426,10 +426,12 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
     if (group.key === "contacts") return false
     return group.items.find((entry) => sidebarSections.some((s) => s.key === entry.key))?.key === item.key
   })
-  // The pages everyone works from, in this order. Every other page is a tool, which people can pin.
-  const mainSections = ["about", "projects", "marketing-projects", "library", "analytics"]
-    .flatMap((key) => menuSections.filter((item) => (groupOf(item.key)?.key === "insights" ? "analytics" : item.key) === key))
-  const toolSections = menuSections.filter((item) => !mainSections.includes(item))
+  // The pages everyone works from, in this order. Every other page is a tool under More, Insights first, which people can pin.
+  const mainSections = ["about", "projects", "marketing-projects", "library"]
+    .flatMap((key) => menuSections.filter((item) => item.key === key))
+  const isInsights = (item: SectionItem) => groupOf(item.key)?.key === "insights"
+  const otherSections = menuSections.filter((item) => !mainSections.includes(item))
+  const toolSections = [...otherSections.filter(isInsights), ...otherSections.filter((item) => !isInsights(item))]
   const { pins, toggle: togglePin } = useSidebarPins(company.id)
   const pinFor = (key: string): PinControl | undefined => togglePin && { pinned: pins.includes(key), onToggle: () => togglePin(key) }
   const toolPin = (item: SectionItem) => `tool:${groupOf(item.key)?.key ?? item.key}`
@@ -440,7 +442,10 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
     return project ? [renderPinnedProject(project)] : []
   })
   const openTools = toolSections.filter((item) => !pins.includes(toolPin(item)))
-  const [toolsOpen, setToolsOpen] = useState(true)
+  // More opens by itself when the current page is inside it.
+  const inMore = onPage && openTools.some((item) => item.key === section || (groupOf(item.key) && groupOf(item.key) === groupOf(section)))
+  const [moreOpen, setMoreOpen] = useState(inMore)
+  useEffect(() => { if (inMore) setMoreOpen(true) }, [inMore])
 
   function renderPinnedProject(project: (typeof ownProjects)[number]) {
     const title = project.title || "Untitled project"
@@ -586,6 +591,23 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                   <SidebarTakeoverMenu sections={<>
                     <SidebarNewChat />
                     {mainSections.map(renderItem)}
+                    {openTools.length > 0 && (
+                      <SidebarMenuItem>
+                        <SidebarMenuButton type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen((open) => !open)} isActive={inMore && !moreOpen} tooltip="More" className={MENU_ROW}>
+                          <Ellipsis className="h-4 w-4" aria-hidden="true" />
+                          <span className="sidebar-nav-label">More</span>
+                          <ChevronDown className={cn("ml-auto transition-transform md:hidden", moreOpen && "rotate-180")} aria-hidden="true" />
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    )}
+                    {/* Its own row rather than inside More's, so hovering one tool doesn't show every tool's pin. */}
+                    {moreOpen && openTools.length > 0 && (
+                      <li className="list-none">
+                        <ul className="ml-3.5 flex min-w-0 flex-col border-l border-sidebar-border pl-2 max-md:gap-1.5 group-data-[collapsible=icon]:ml-0 group-data-[collapsible=icon]:border-l-0 group-data-[collapsible=icon]:pl-0">
+                          {openTools.map(renderItem)}
+                        </ul>
+                      </li>
+                    )}
                     {pinnedRows.length > 0 && (
                       <SidebarMenuItem className="mt-3 px-2 max-md:px-3 group-data-[collapsible=icon]:hidden">
                         <span className="surface-caption">Pinned</span>
@@ -593,15 +615,6 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                     )}
                     {pinnedRows}
                     <SidebarRecentChats />
-                    {openTools.length > 0 && (
-                      <SidebarMenuItem className="mt-3 group-data-[collapsible=icon]:hidden">
-                        <button type="button" aria-expanded={toolsOpen} onClick={() => setToolsOpen((open) => !open)} className="flex w-full items-center justify-between rounded-md px-2 pb-1 outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:px-3">
-                          <span className="surface-caption">Tools</span>
-                          <ChevronDown className={cn("size-4 transition-transform", toolsOpen && "rotate-180")} aria-hidden="true" />
-                        </button>
-                      </SidebarMenuItem>
-                    )}
-                    {toolsOpen && openTools.map(renderItem)}
                   </>} />
                 </SidebarMenu>
               </SidebarGroup>
