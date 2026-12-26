@@ -5,21 +5,29 @@ import { useEffect, useState } from "react"
 import type { PlanUsage as Usage } from "@/app/api/billing/usage/route"
 import { useAuth } from "@/components/auth-provider"
 
-/** AI credits and projects used on the company's plan. Shows nothing on an older plan, which has no counts. */
-export function PlanUsage({ companyId }: { companyId: string }) {
+/** What the company has used of its plan: undefined while loading or if it failed, null when the plan isn't counted. */
+export function useUsage(companyId: string) {
   const { user } = useAuth()
-  const [usage, setUsage] = useState<Usage | null>(null)
+  const [usage, setUsage] = useState<Usage | null | undefined>(undefined)
 
   useEffect(() => {
+    setUsage(undefined)
     if (!user || !companyId) return
     let live = true
     user.getIdToken()
       .then((token) => fetch(`/api/billing/usage?companyId=${encodeURIComponent(companyId)}`, { headers: { Authorization: `Bearer ${token}` } }))
-      .then((response) => (response.ok ? response.json() : { usage: null }))
+      .then((response) => (response.ok ? response.json() : Promise.reject()))
       .then((body: { usage: Usage | null }) => { if (live) setUsage(body.usage) })
       .catch(() => undefined)
     return () => { live = false }
   }, [user, companyId])
+
+  return usage
+}
+
+/** AI credits and projects used on the company's plan. Shows nothing on an older plan, which has no counts. */
+export function PlanUsage({ companyId }: { companyId: string }) {
+  const usage = useUsage(companyId)
 
   if (!usage) return null
   const rows = [

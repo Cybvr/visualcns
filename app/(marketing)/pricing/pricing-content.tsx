@@ -12,7 +12,7 @@ export function PricingContent({ only }: { only?: string }) {
           <PageHeading title="Pricing" subtitle="Everything you need to grow your business." />
 
           {/* Leave a small gap below the floating site header. */}
-          <PricingView cartHref="/cart" freeHref="/signup" basePath="/pricing" only={only} stickyTop="top-[82px] md:top-[90px]" />
+          <PricingView freeHref="/signup" basePath="/pricing" only={only} stickyTop="top-[82px] md:top-[90px]" />
         </div>
       </main>
       <Footer />

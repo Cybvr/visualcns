@@ -3,12 +3,13 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useState, type ReactNode } from "react"
-import { Bell, Building2, ChevronRight, CreditCard, Gem, LogOut, Palette, Receipt, ShieldCheck, User, Users } from "lucide-react"
+import { Bell, Building2, ChevronRight, CreditCard, Gauge, Gem, LogOut, Palette, Receipt, ShieldCheck, User, Users } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
 
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { useSubscription } from "@/components/company/company-plan"
+import { useUsage } from "@/components/company/plan-usage"
 import { PLANS } from "@/lib/subscription"
 import { cn } from "@/lib/utils"
 
@@ -26,15 +27,32 @@ export const SETTINGS_PAGES = [
   ["security", "Security", ShieldCheck, "about"],
   ["appearance", "Appearance", Palette, "about"],
   ["plan", "Plan", Gem, "billings"],
+  ["usage", "Usage", Gauge, "billings"],
   ["billing", "Billing", Receipt, "billings"],
   ["payments", "Payments", CreditCard, "billings"],
 ] as const
+
+/** How much of the month's AI credits is used, as a small ring. */
+function UsageRing({ percent }: { percent: number }) {
+  return (
+    <span className="relative flex size-8 shrink-0 items-center justify-center text-foreground">
+      <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90" aria-hidden="true">
+        <circle cx="18" cy="18" r="16" fill="none" strokeWidth="3" className="stroke-muted" />
+        <circle cx="18" cy="18" r="16" fill="none" strokeWidth="3" pathLength="100" strokeDasharray={`${percent} 100`} className={percent >= 100 ? "stroke-destructive" : percent >= 80 ? "stroke-amber-600" : "stroke-primary"} />
+      </svg>
+      <span className="surface-caption tabular-nums">{percent}</span>
+      <span className="sr-only">% used</span>
+    </span>
+  )
+}
 
 /** Phones: the settings home, as plain rows in rounded groups. Rows match the phone sidebar menu: 17px labels, 40px tall. */
 function MobileSettingsList({ settingsPath, pages }: { settingsPath: string; pages: readonly (typeof SETTINGS_PAGES)[number][] }) {
   const { company } = useCompanyPage()
   const { user, appUser, signOut } = useAuth()
   const billing = useSubscription(company.id)
+  const credits = useUsage(company.id)?.credits
+  const percent = credits?.limit ? Math.min(100, Math.round((credits.used / credits.limit) * 100)) : null
   const planName = billing?.plan ? PLANS[billing.plan]?.name : undefined
   const name = appUser?.displayName || user?.displayName || user?.email?.split("@")[0] || "You"
   const email = appUser?.email || user?.email || ""
@@ -77,6 +95,7 @@ function MobileSettingsList({ settingsPath, pages }: { settingsPath: string; pag
               >
                 <Icon className="size-[22px] shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate">{label}</span>
+                {path === "usage" && percent !== null && <UsageRing percent={percent} />}
                 {path === "plan" && planName && <span className="shrink-0 text-muted-foreground">{planName}</span>}
               </Link>
             </li>

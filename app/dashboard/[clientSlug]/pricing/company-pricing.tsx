@@ -9,7 +9,7 @@ export function CompanyPricing({ tab }: { tab?: string }) {
   const companyPath = `/dashboard/${encodeURIComponent(company.slug || company.id)}`
   return (
     <main className="mx-auto w-full max-w-7xl px-4 pt-4 pb-12 sm:px-6">
-      <PricingView cartHref={`${companyPath}/cart`} freeHref={companyPath} stickyTop="top-14 md:top-[72px]" basePath={`${companyPath}/pricing`} initialTab={tab} />
+      <PricingView freeHref={companyPath} stickyTop="top-14 md:top-[72px]" basePath={`${companyPath}/pricing`} initialTab={tab} />
     </main>
   )
 }

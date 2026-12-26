@@ -89,7 +89,7 @@ export default function EnterprisePage() {
             Every Enterprise plan carries Pass, Gaia and our team&apos;s work on your marketing. When you need a site, an app or a platform built, that sits here too.
           </p>
           <div className="mt-8">
-            <PricingView cartHref="/cart" freeHref="/signup" tabs={[ENTERPRISE_GROUP, "Development"]} />
+            <PricingView freeHref="/signup" tabs={[ENTERPRISE_GROUP, "Development"]} />
           </div>
         </section>
 

@@ -58,7 +58,8 @@ export function usePaymentReturn(companyId: string, setBusy?: (busy: boolean) =>
 
   useEffect(() => {
     const reference = searchParams?.get("reference") || searchParams?.get("trxref")
-    if (!user || !reference || confirmedReferences.has(reference)) return
+    // "vcns_" payments are one-off orders, confirmed by PaymentReceived.
+    if (!user || !reference || reference.startsWith("vcns_") || confirmedReferences.has(reference)) return
     confirmedReferences.add(reference)
     setBusy?.(true)
     call("verify", { reference })
@@ -77,7 +78,7 @@ export function usePaymentReturn(companyId: string, setBusy?: (busy: boolean) =>
 
 /**
  * The company's VisualCNS plan: trial, paid or paused, with the Growth plans to
- * buy through the cart. Also confirms a payment when Paystack sends a payer of
+ * pay for by card. Also confirms a payment when Paystack sends a payer of
  * an older subscription back.
  */
 export function CompanyPlan({ companyId, billing, seats = null, className, expanded = false, showSummary = true, showPlans = true }: { companyId: string; billing: Subscription | null | undefined; seats?: number | null; className?: string; /** Shows the plans straight away with no toggle, for use inside a modal. */ expanded?: boolean; /** Hides the current-plan summary when the plan picker is displayed separately. */ showSummary?: boolean; /** Hides the plan picker when only the current-plan summary is needed. */ showPlans?: boolean }) {
@@ -106,7 +107,7 @@ export function CompanyPlan({ companyId, billing, seats = null, className, expan
   const plan: PlanKey | null = isPlanKey(billing?.plan) ? billing.plan : null
   const paidInterval: PlanInterval = isPlanInterval(billing?.interval) ? billing.interval : "monthly"
   const growth = activeGrowthTier(billing)
-  // A Growth plan bought through the cart, or an older Starter/Business/Pro subscription.
+  // A Growth plan or an older Starter/Business/Pro subscription.
   const paidName = growth?.name ?? (plan ? PLANS[plan].name : "")
   const paidPrice = growth ? formatPrice(serviceFor(growth, paidInterval).price, currency) : plan ? `${naira(planPrice(plan, paidInterval))}/${paidInterval === "yearly" ? "yr" : "mo"}` : ""
   const endsLabel = (ms: number) => growth && !subscribed ? `Runs until ${shortDate(ms)}. Buy again to keep it going.` : `Next payment ${shortDate(billing?.nextPaymentAt?.toMillis?.() ?? ms)}.`

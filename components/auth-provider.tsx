@@ -17,6 +17,7 @@ import {
 } from "firebase/auth"
 import { doc, onSnapshot } from "firebase/firestore"
 import { clearDevice, forgetDevice, readDevice, saveDevice, serialize, setKeepOnDevice } from "@/lib/device-cache"
+import { PaymentReceived } from "@/components/payment-received"
 import { auth, db, googleProvider } from "@/lib/firebase"
 import { ensureAdminBusinessOrganization } from "@/lib/business-profile"
 import { getUser, upsertUserOnLogin, type AppUser, type UserRole } from "@/lib/users"
@@ -311,6 +312,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }}
     >
       {children}
+      <PaymentReceived user={user} loading={loading} />
     </AuthContext.Provider>
   )
 }

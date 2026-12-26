@@ -11,10 +11,8 @@ export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
 /**
- * The services checkout, on the site and on company pages. Signed in or not:
- * a guest gives an email instead. Actions:
- * - discount: checks a discount code against the cart and says how much it takes off
- * - pay: saves the cart as an order and returns a Paystack checkout link for its total, less any code
+ * One-off Naira payments for services, by signed-in buyers. Actions:
+ * - pay: saves the order and returns a Paystack checkout link for its price, less any code
  * - verify: after Paystack sends the payer back, confirms the payment
  * Prices come from lib/cart, never from the request.
  */
@@ -22,7 +20,6 @@ export const dynamic = "force-dynamic"
 class Refused extends Error {}
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const CHANNELS = new Set(["card", "bank_transfer", "ussd"])
 
 /** The billing details the payer typed, trimmed and capped; empty strings for anything missing. */
 function billingDetails(value: unknown) {
@@ -47,37 +44,27 @@ function siteOrigin(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const body = (await request.json().catch(() => ({}))) as { action?: string; items?: unknown; reference?: string; note?: string; returnTo?: string; email?: string; currency?: string; details?: Record<string, unknown>; channel?: string; code?: string }
+  const body = (await request.json().catch(() => ({}))) as { action?: string; items?: unknown; reference?: string; returnTo?: string; details?: Record<string, unknown>; code?: string }
 
   try {
     const { db, uid, user, email: accountEmail } = await buyer(request)
 
-    if (body.action === "discount") {
-      const services = cartServices(body.items)
-      if (services.length === 0) return NextResponse.json({ error: "Your cart is empty." }, { status: 400 })
-      if (body.currency === "USD") return NextResponse.json({ error: "For dollar payments, enter your code on the Polar payment page." }, { status: 400 })
-      const discount = await discountFor(db, body.code, cartTotal(services, "NGN"), "NGN")
-      return NextResponse.json(discount)
-    }
-
     if (body.action === "pay") {
-      const guestEmail = typeof body.email === "string" ? body.email.trim().toLowerCase().slice(0, 200) : ""
+      // The plan is switched on for the buyer's company, so they need an account.
+      if (!uid) return NextResponse.json({ error: "Sign in to pay." }, { status: 401 })
       const billing = billingDetails(body.details)
-      const email = EMAIL_PATTERN.test(billing.email) ? billing.email : accountEmail || (EMAIL_PATTERN.test(guestEmail) ? guestEmail : "")
-      if (!email) return NextResponse.json({ error: "Enter your email address to pay." }, { status: 400 })
+      const email = EMAIL_PATTERN.test(billing.email) ? billing.email : accountEmail
+      if (!email) return NextResponse.json({ error: "Your account needs an email address to pay." }, { status: 400 })
       if (!billing.name) return NextResponse.json({ error: "Add your name." }, { status: 400 })
-      // Paystack offers every payment method on its own page unless one was picked.
-      const channel = typeof body.channel === "string" && CHANNELS.has(body.channel) ? body.channel : ""
       const services = cartServices(body.items)
       if (services.length === 0) return NextResponse.json({ error: "Your cart is empty." }, { status: 400 })
       // Paystack takes Naira only; dollar payments go through Polar (/api/checkout/polar).
-      if (body.currency === "USD") return NextResponse.json({ error: "Dollar payments go through Polar. Please refresh the page." }, { status: 400 })
       const currency = "NGN"
       const subtotal = cartTotal(services, currency)
       const discount = body.code ? await discountFor(db, body.code, subtotal, currency) : null
       const total = subtotal - (discount?.amount ?? 0)
-      // Back to the checkout they paid from: the site's, or a company page's at /dashboard/{company}/checkout.
-      const returnTo = typeof body.returnTo === "string" && /^(?:\/dashboard\/[A-Za-z0-9%._~-]+)?\/checkout$/.test(body.returnTo) ? body.returnTo : "/checkout"
+      // Back to the page they paid from, on this site only.
+      const returnTo = typeof body.returnTo === "string" && /^\/(?:[A-Za-z0-9%._~-]+(?:\/[A-Za-z0-9%._~-]+)*\/?)?$/.test(body.returnTo) ? body.returnTo : "/pricing"
       const ref = db.collection("orders").doc()
       const reference = `vcns_${ref.id}`
       await ref.set({
@@ -90,8 +77,6 @@ export async function POST(request: NextRequest) {
         total,
         currency,
         billing,
-        channel,
-        note: typeof body.note === "string" ? body.note.trim().slice(0, 2000) : "",
         status: "pending",
         reference,
         createdAt: FieldValue.serverTimestamp(),
@@ -103,7 +88,6 @@ export async function POST(request: NextRequest) {
           email,
           amount: Math.round(total * 100),
           currency,
-          ...(channel ? { channels: [channel] } : {}),
           reference,
           callback_url: `${siteOrigin(request)}${returnTo}`,
           metadata: {

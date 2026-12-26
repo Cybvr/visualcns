@@ -6,18 +6,17 @@ import { toast } from "sonner"
 import { useOptionalAuth } from "@/components/auth-provider"
 
 /**
- * Naira Growth plans skip the cart for signed-in buyers: "Get started" opens
- * Paystack for that one plan, using the account's name and email. Paystack
- * sends them back to checkoutPath, which confirms the payment. Guests have no
- * email on file, so open() returns false and the caller uses the cart instead.
+ * Click to pay in Naira: opens Paystack for one item, using the account's name
+ * and email. Paystack sends the payer back to this page, where PaymentReceived
+ * confirms it. Guests have no account, so open() returns false.
  */
-export function usePaystackCheckout(checkoutPath: string) {
+export function usePaystackCheckout() {
   const auth = useOptionalAuth()
   const user = auth?.user ?? null
   const appUser = auth?.appUser ?? null
   const [opening, setOpening] = useState("")
 
-  async function open(serviceId: string) {
+  async function open(serviceId: string, code = "") {
     const email = user?.email || appUser?.email || ""
     if (!user || !email) return false
     setOpening(serviceId)
@@ -28,9 +27,9 @@ export function usePaystackCheckout(checkoutPath: string) {
         body: JSON.stringify({
           action: "pay",
           items: [serviceId],
-          currency: "NGN",
           details: { name: appUser?.displayName || user.displayName || email, email, company: appUser?.company || "" },
-          returnTo: checkoutPath,
+          returnTo: window.location.pathname,
+          code: code.trim(),
         }),
       })
       const body = (await response.json().catch(() => ({}))) as { url?: string; error?: string }

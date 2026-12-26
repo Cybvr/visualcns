@@ -6,7 +6,7 @@ import { PricingView } from "@/components/pricing-view"
 import { PLANS_GROUP } from "@/lib/cart"
 
 /**
- * The pricing page's plans as a home page section: the same cards and cart,
+ * The pricing page's plans as a home page section: the same cards and buttons,
  * without the page header. Switching tabs here leaves the address alone.
  */
 export function HomePricing() {
@@ -24,7 +24,7 @@ export function HomePricing() {
       </div>
       {/* Signed-in buyers pay for Naira Growth plans straight through Paystack, as on the pricing page. */}
       <AuthProvider>
-        <PricingView cartHref="/cart" freeHref="/signup" showCompare={false} compact pastelPlans only={PLANS_GROUP} />
+        <PricingView freeHref="/signup" showCompare={false} compact pastelPlans only={PLANS_GROUP} />
       </AuthProvider>
     </section>
   )

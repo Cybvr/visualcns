@@ -20,6 +20,11 @@ const nextConfig = {
       { source: "/:clientSlug/services", destination: "/dashboard/:clientSlug/pricing", permanent: true },
       // The rate card page was removed; Pricing has the same services.
       { source: "/ratecard", destination: "/pricing", permanent: true },
+      // Cart and checkout were removed: Buy buttons open the payment page.
+      { source: "/cart", destination: "/pricing", permanent: false },
+      { source: "/checkout", destination: "/pricing", permanent: false },
+      { source: "/dashboard/:clientSlug/cart", destination: "/dashboard/:clientSlug/pricing", permanent: false },
+      { source: "/dashboard/:clientSlug/checkout", destination: "/dashboard/:clientSlug/pricing", permanent: false },
     ]
   },
 }

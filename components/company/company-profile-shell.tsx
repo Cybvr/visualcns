@@ -282,9 +282,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   const isDashboardHome = segments[0] === "dashboard" && !pageSegment
   const settingsSubpage = segments[baseIndex + 1]
   const isSettingsPage = pageSegment === "settings"
-  const isCheckoutPage = pageSegment === "checkout"
   const isPricingPage = pageSegment === "pricing"
-  const isCartPage = pageSegment === "cart"
   const isBrandKitPage = pageSegment === "brand-kit"
   const settingsBase = companySettingsPath(company)
   const billing = useSubscription(company.id)
@@ -304,7 +302,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   const reportDetail = inReports && Boolean(segments[baseIndex + 3])
   const reportParent = reportDetail ? pathname.slice(0, pathname.lastIndexOf("/")) + (searchParams.size ? "?" + searchParams.toString() : "") : sectionHref("analytics")
   const reportParentLabel = reportDetail ? "Reports" : "Analytics"
-  const pageLabel = inReports ? (reportDetail ? "Report" : "Reports") : isSettingsPage ? settingsPageLabel : isCheckoutPage ? "Checkout" : isPricingPage ? "Pricing" : isCartPage ? "Cart" : isBrandKitPage ? "Brand Kit" : sectionLabel
+  const pageLabel = inReports ? (reportDetail ? "Report" : "Reports") : isSettingsPage ? settingsPageLabel : isPricingPage ? "Pricing" : isBrandKitPage ? "Brand Kit" : sectionLabel
   const { projects: marketingProjects } = useProjects()
   const ownProjects = (marketingProjects ?? []).filter((project) => project.status !== "suggested" && project.status !== "dismissed")
   const projectsBase = sectionHref("marketing-projects")
@@ -314,7 +312,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   const overdueInvoiceCount = invoices.filter((invoice) => invoiceIsOverdue(invoice)).length
 
   type SectionItem = (typeof sections)[number]
-  const onPage = !isSettingsPage && !isCheckoutPage && !isPricingPage && !isCartPage && !isBrandKitPage
+  const onPage = !isSettingsPage && !isPricingPage && !isBrandKitPage
   // Notifications and the old Security group are off the menu; Security pages stay addressable.
   // Research and Campaigns live inside each project and Business goes:
   // their pages still open from old links, they just leave the menu.
@@ -327,7 +325,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   // the page's own submenu icon, else its group's mark, else the section's icon.
   const PageIcon = breadcrumbGroup?.icon ?? SUBMENU_ICONS[section] ?? sections.find((item) => item.key === section)?.icon
   // Phones: the page's own header (as in Shopify) on every page but Home, which keeps its bar.
-  const showPageHeader = (isSettingsPage || isCheckoutPage || isPricingPage || isCartPage || isBrandKitPage || section !== "about") && Boolean(pageLabel) && !hidePageTitle && !hideHeader
+  const showPageHeader = (isSettingsPage || isPricingPage || isBrandKitPage || section !== "about") && Boolean(pageLabel) && !hidePageTitle && !hideHeader
   // The pages beside this one, for the title's dropdown on phones.
   // The same sub-menu the sidebar shows for this page, with the same icons.
   type SiblingPage = { key: string; label: string; href: string; icon?: ComponentType<{ className?: string }>; active: boolean }

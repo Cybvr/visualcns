@@ -2,7 +2,7 @@ import { ECOMMERCE_TIER_PREFIX, PLAN_TIER_PREFIX, type PlanKey } from "@/lib/sub
 import { BUILD_FEATURES, customDevelopmentRows, ecommercePlanRows, growthPlanRows, marketingPlanRows, oldPlanRows, planRows, sitesPlanRows, ngnToUsd, platformRows, retainers, type Currency, type Price, type ServiceRow } from "@/lib/plans"
 
 /**
- * The services someone can buy from the dashboard checkout. Prices
+ * The services someone can buy from the pricing pages. Prices
  * come from lib/plans, so the server charges from this list and never trusts
  * an amount sent by the browser. Free and hourly rows can't be bought here.
  */
@@ -144,7 +144,7 @@ const YEARLY_SERVICES: CartService[] = [...LISTED_SERVICES, ...LEGACY_PLAN_TIERS
   .filter((service) => service.price.suffix === "/mo")
   .map((service) => ({ ...service, id: yearlyId(service.id), price: yearlyPrice(service) }))
 
-/** Every service the cart and checkout accept: the listed ones, the retired plans, and their yearly versions. */
+/** Every service payments accept: the listed ones, the retired plans, and their yearly versions. */
 export const CART_SERVICES: CartService[] = [...LISTED_SERVICES, ...LEGACY_PLAN_TIERS, ...LEGACY_SUPPORT_TIERS, ...YEARLY_SERVICES]
 
 /** The service to show for a listed one at the chosen billing: its yearly version if it has one. */

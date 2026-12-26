@@ -1,14 +1,13 @@
 "use client"
 
 import { useState, type ReactNode } from "react"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
 
 import { useOptionalCompanyPage } from "@/components/company/company-page-context"
 import { usePolarCheckout } from "@/components/use-polar-checkout"
 import { usePaystackCheckout } from "@/components/use-paystack-checkout"
-import { useCart } from "@/components/dashboard/use-cart"
 import { OfferCard } from "@/components/offer-card"
 import { Button } from "@/components/ui/button"
 import { useLocalCurrency } from "@/components/use-local-currency"
@@ -53,13 +52,12 @@ export function PlanPricing({ billing, seats = null, free, onBeforeSubscribe, he
   const page = useOptionalCompanyPage()
   const pricingBase = page ? `/dashboard/${encodeURIComponent(page.company.slug || page.company.id)}/pricing` : "/pricing"
   const router = useRouter()
-  const { add, has } = useCart()
   const currency = useLocalCurrency()
   const [busy, setBusy] = useState("")
   const [interval, setInterval] = useState<BillingInterval>("monthly")
   const polar = usePolarCheckout()
-  const cartHref = page ? `/dashboard/${encodeURIComponent(page.company.slug || page.company.id)}/cart` : "/cart"
-  const paystack = usePaystackCheckout(cartHref.replace(/\/cart$/, "/checkout"))
+  const pathname = usePathname() ?? "/pricing"
+  const paystack = usePaystackCheckout()
   const current = activeGrowthTier(billing)
   // The plans (do it yourself: Marketing, Sites and eCommerce) or Growth (our team does it); opens on Growth for a Growth customer.
   const [family, setFamily] = useState<PlanFamily>(() => (current?.group === ENTERPRISE_GROUP ? "Enterprise" : "Plans"))
@@ -69,15 +67,14 @@ export function PlanPricing({ billing, seats = null, free, onBeforeSubscribe, he
     setBusy(id)
     try {
       await onBeforeSubscribe?.()
-      // Dollars go straight to Polar for the plan; Naira straight to Paystack, or the cart for guests.
+      // Dollars go to Polar, Naira to Paystack. Naira guests sign up first.
       if (currency === "USD") {
         await polar.open(id)
         setBusy("")
         return
       }
       if (await paystack.open(id)) return
-      add(id)
-      router.push(cartHref)
+      router.push(`/signup?next=${encodeURIComponent(pathname)}`)
     } catch (reason) {
       toast.error(reason instanceof Error ? reason.message : "Something went wrong. Please try again.")
       setBusy("")
@@ -134,7 +131,6 @@ export function PlanPricing({ billing, seats = null, free, onBeforeSubscribe, he
           const isCurrent = current?.id === listed.id
           const tooSmall = seats !== null && seats > staff
           const popular = POPULAR.has(listed.id)
-          const inCart = has(tier.id)
           // On auto-renew already: buying the same plan again would charge twice.
           const renewing = isCurrent && Boolean(billing?.subscriptionCode || billing?.polarSubscriptionId) && billing?.status !== "cancelled"
           return (
@@ -148,7 +144,7 @@ export function PlanPricing({ billing, seats = null, free, onBeforeSubscribe, he
               price={formatPrice(tier.price, currency)}
               badge={isCurrent ? "Current" : popular ? "Most popular" : undefined}
               highlighted={isCurrent}
-              ctaLabel={busy === tier.id ? "Opening checkout…" : tooSmall ? `You have ${seats} staff` : renewing ? "Your plan" : isCurrent ? "Renew" : inCart ? "View cart" : "Get started"}
+              ctaLabel={busy === tier.id ? "Opening payment…" : tooSmall ? `You have ${seats} staff` : renewing ? "Your plan" : isCurrent ? "Renew" : "Get started"}
               ctaDisabled={busy !== "" || Boolean(free?.busy) || tooSmall || renewing}
               onCtaClick={() => void choose(tier.id)}
             />

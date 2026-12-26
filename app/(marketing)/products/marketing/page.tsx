@@ -78,7 +78,7 @@ export default function MarketingSuitePage() {
             <h2>Pick a plan that fits your business</h2>
             <p className="mb-8 mt-4 max-w-2xl text-muted-foreground">You can try everything free for {TRIAL_DAYS} days and move up to a bigger plan whenever you need more.</p>
             <AuthProvider>
-              <PricingView cartHref="/cart" freeHref={START_HREF} only="Plans" />
+              <PricingView freeHref={START_HREF} only="Plans" />
             </AuthProvider>
           </div>
         </section>

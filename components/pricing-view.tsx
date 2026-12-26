@@ -3,18 +3,19 @@
 import { useEffect, useState, type MouseEvent } from "react"
 import { toast } from "sonner"
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 
 import { OfferCard } from "@/components/offer-card"
 import { useOptionalAuth } from "@/components/auth-provider"
 import { PLAN_CARD_ROW } from "@/components/plan-card-row"
 import { PricingCompare } from "@/components/pricing-compare"
-import { useCart } from "@/components/dashboard/use-cart"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useLocalCurrency } from "@/components/use-local-currency"
 import { usePolarCheckout } from "@/components/use-polar-checkout"
 import { usePaystackCheckout } from "@/components/use-paystack-checkout"
-import { cartService, ENTERPRISE_GROUP, isPlanService, LISTED_SERVICES, PLANS_GROUP, PRICING_TABS, serviceFor, YEARLY_SAVING, type BillingInterval, type CartService } from "@/lib/cart"
+import { ENTERPRISE_GROUP, LISTED_SERVICES, PLANS_GROUP, PRICING_TABS, serviceFor, YEARLY_SAVING, type BillingInterval, type CartService } from "@/lib/cart"
 import { enterprisePlan, formatPrice } from "@/lib/plans"
 import { PLAN_TIER_PREFIX, TRIAL_DAYS, TRIAL_TIER } from "@/lib/subscription"
 import { cn } from "@/lib/utils"
@@ -41,8 +42,7 @@ const TRIGGER = "h-9 shrink-0 flex-none rounded-full px-4 text-muted-foreground 
  * Everything VisualCNS sells, as cards that go in the cart: the plans (Marketing, Sites and eCommerce in one),
  * Enterprise plans (which include Pass, Pulse, Gaia and support), and development work.
  */
-export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTab, showCompare = true, compact = false, pastelPlans = false, only, tabs }: {
-  cartHref: string
+export function PricingView({ freeHref, stickyTop, basePath, initialTab, showCompare = true, compact = false, pastelPlans = false, only, tabs }: {
   freeHref: string
   /** Offset for the comparison table's sticky header. */
   stickyTop?: string
@@ -52,7 +52,7 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
   initialTab?: string
   /** The full "Compare plans" table under the plans; off where only the plan cards fit, as on the home page. */
   showCompare?: boolean
-  /** Home page version: no cart bar or custom quote box, and the cards swipe sideways on phones. The monthly/yearly switch still shows. */
+  /** Home page version: no discount field or custom quote box, and the cards swipe sideways on phones. The monthly/yearly switch still shows. */
   compact?: boolean
   /** Soft plan colors, including when shown on the dark home page. */
   pastelPlans?: boolean
@@ -61,7 +61,8 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
   /** The tabs to offer, in order, when a page sells a subset of everything, e.g. Enterprise and Development on /enterprise. Omit for all of them. */
   tabs?: string[]
 }) {
-  const { items, add, has } = useCart()
+  const pathname = usePathname() ?? "/pricing"
+  const [code, setCode] = useState("")
   const signedIn = Boolean(useOptionalAuth()?.user)
   const currency = useLocalCurrency()
   const groups = only ? [only] : tabs && tabs.length > 0 ? tabs : GROUPS
@@ -74,39 +75,19 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
   }
   const [interval, setInterval] = useState<BillingInterval>("monthly")
   const polar = usePolarCheckout()
-  // Naira Enterprise plans go straight to Paystack for signed-in buyers; everything else uses the cart.
-  const paystack = usePaystackCheckout(cartHref.replace(/\/cart$/, "/checkout"))
-  // Dollar buyers go straight to Polar for the one item; Naira buyers use the cart.
+  // Click to pay: Naira through Paystack, dollars through Polar.
+  const paystack = usePaystackCheckout()
   const dollars = currency === "USD"
-
-  // Back from Polar: say it worked and tidy the address.
-  useEffect(() => {
-    const url = new URL(window.location.href)
-    if (url.searchParams.get("paid") !== "polar") return
-    toast.success("Payment received. Your plan will be on in a moment.")
-    url.searchParams.delete("paid")
-    url.searchParams.delete("checkout_id")
-    window.history.replaceState(window.history.state, "", url.toString())
-  }, [])
+  // Paystack needs an account to switch the plan on, so Naira guests sign up first and come back.
+  const signupHref = `/signup?next=${encodeURIComponent(basePath ?? (pathname === "/" ? "/pricing" : pathname))}`
+  const buyHref = signedIn || dollars ? pathname : signupHref
 
   function buy(serviceId: string) {
     return (event: MouseEvent<HTMLElement>) => {
-      if (dollars) {
-        event.preventDefault()
-        if (!polar.opening) void polar.open(serviceId)
-        return
-      }
-      if (isPlanService(cartService(serviceId))) {
-        event.preventDefault()
-        if (paystack.opening) return
-        void paystack.open(serviceId).then((opened) => {
-          if (opened) return
-          add(serviceId)
-          window.location.assign(cartHref)
-        })
-        return
-      }
-      add(serviceId)
+      if (!dollars && !signedIn) return
+      event.preventDefault()
+      if (polar.opening || paystack.opening) return
+      void (dollars ? polar.open(serviceId) : paystack.open(serviceId, code))
     }
   }
 
@@ -115,9 +96,7 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
   const trialLabel = `Start ${TRIAL_DAYS}-day trial`
 
   function label(serviceId: string) {
-    if (dollars) return polar.opening === serviceId ? "Opening checkout…" : "Get started"
-    if (paystack.opening === serviceId) return "Opening checkout…"
-    return has(serviceId) ? "View cart" : "Get started"
+    return polar.opening === serviceId || paystack.opening === serviceId ? "Opening payment…" : "Get started"
   }
 
   function ctaFor(plan: string) {
@@ -125,7 +104,7 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
     if (!listed) return { href: "/contact", label: "Contact sales" }
     if (startsTrial(listed)) return { href: freeHref, label: trialLabel }
     const service = serviceFor(listed, interval)
-    return { href: cartHref, onClick: buy(service.id), label: label(service.id) }
+    return { href: buyHref, onClick: buy(service.id), label: label(service.id) }
   }
 
   function planCardClass(index: number) {
@@ -146,7 +125,7 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
         description={service.description ?? service.scope}
         features={listed.group === ENTERPRISE_GROUP ? ["Includes Scale plan websites and marketing", ...(service.features ?? [])] : recurring || !service.timeline ? service.features ?? [] : [...(service.features ?? []), `Delivery: ${service.timeline}`]}
         ctaLabel={startsTrial(listed) ? trialLabel : label(service.id)}
-        ctaHref={startsTrial(listed) ? freeHref : cartHref}
+        ctaHref={startsTrial(listed) ? freeHref : buyHref}
         onCtaClick={startsTrial(listed) ? undefined : buy(service.id)}
         maxFeatures={compact ? HOME_FEATURES : undefined}
         moreHref={compact ? (listed.group === PLANS_GROUP ? "/pricing" : "/enterprise") : undefined}
@@ -167,13 +146,6 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
 
   return (
     <div className="space-y-8">
-      {!compact && items.length > 0 && !dollars && (
-        <div className="flex items-center justify-between gap-3 rounded-2xl bg-muted/50 px-4 py-3">
-          <span className="text-foreground">{items.length} in your cart</span>
-          <Button asChild><Link href={cartHref}>View cart</Link></Button>
-        </div>
-      )}
-
       <Tabs value={tab} onValueChange={changeTab} className="gap-8">
         <div className={cn("flex flex-wrap items-center gap-4", !only && groups.length > 1 ? "justify-between" : "justify-center")}>
           {!only && groups.length > 1 && (
@@ -197,6 +169,10 @@ export function PricingView({ cartHref, freeHref, stickyTop, basePath, initialTa
             </div>
           )}
         </div>
+
+        {!compact && signedIn && !dollars && (
+          <Input value={code} onChange={(event) => setCode(event.target.value)} placeholder="Discount code" aria-label="Discount code" autoCapitalize="characters" className="mx-auto max-w-56" />
+        )}
 
         {groups.map((group) => (
           <TabsContent key={group} value={group}>
