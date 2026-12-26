@@ -432,29 +432,26 @@ function WebsiteReportPdf({ report }: { report: WebsiteReportPdfData }) {
         <Link src="https://visualcns.com/privacy" style={styles.body}>Privacy Policy</Link>
       </View>
   </>
-  // Each part starts on its own page and runs onto the next when it's long.
+  // Let sections flow together; only paginate when the paper is full.
   return <Document title={report.title} author="VisualCNS">
-    {overview && <Page size="A4" style={[styles.page, { paddingBottom: px(14) }]}>
-      <Header report={report} />
-      <SectionHeading id="overview" title="Overview" period={overview.period} />
-      <OverviewCards overview={overview} />
-    </Page>}
     <Page size="A4" style={styles.page}>
-      {!overview && <Header report={report} />}
+      <Header report={report} />
+      {overview && <>
+        <SectionHeading id="overview" title="Overview" period={overview.period} />
+        <OverviewCards overview={overview} />
+      </>}
       {(overview || ads || social) && <SectionHeading id="website" title="Website" period={rangeText(report.startDate, report.endDate)} />}
       {website}
-      {!ads && !social && footer}
-    </Page>
-    {ads && <Page size="A4" style={styles.page}>
-      <SectionHeading id="ads" title="Ads" period={`Last ${ads.numbers.period} days`} />
-      <AdsCards ads={ads} />
-      {!social && footer}
-    </Page>}
-    {social && <Page size="A4" style={styles.page}>
-      <SectionHeading id="social" title="Social" period={social.period} />
-      <SocialCards social={social} />
+      {ads && <>
+        <SectionHeading id="ads" title="Ads" period={`Last ${ads.numbers.period} days`} />
+        <AdsCards ads={ads} />
+      </>}
+      {social && <>
+        <SectionHeading id="social" title="Social" period={social.period} />
+        <SocialCards social={social} />
+      </>}
       {footer}
-    </Page>}
+    </Page>
   </Document>
 }
 

@@ -140,8 +140,8 @@ function topTopics(labels: Label[], field: "liked" | "disliked"): TopicCount[] {
 const dayLabel = (date: Date) => date.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })
 
 /** What people wrote, sorted and counted. `words` are the newest items, for the overall reading. */
-async function readFeedback(db: FirebaseFirestore.Firestore, companyId: string, days: number): Promise<{ report: SentimentReport; words: FeedbackWords[] }> {
-  const now = Date.now()
+async function readFeedback(db: FirebaseFirestore.Firestore, companyId: string, days: number, until = Date.now()): Promise<{ report: SentimentReport; words: FeedbackWords[] }> {
+  const now = until
   const start = now - days * DAY_MS
   const since = now - days * 2 * DAY_MS
   const { items: inbox, missed, accountIds } = await readInbox(db, companyId, INBOX_LIMIT)
@@ -157,7 +157,7 @@ async function readFeedback(db: FirebaseFirestore.Firestore, companyId: string, 
   // Newest first, so the first of a conversation is the one that counts.
   const items = new Map<string, InboxItem>()
   for (const item of inbox) {
-    if (item.at < since || (!item.text.trim() && !item.rating) || own.has(plainName(item.authorName))) continue
+    if (item.at >= now || item.at < since || (!item.text.trim() && !item.rating) || own.has(plainName(item.authorName))) continue
     const id = labelId(item)
     const newer = items.get(id)
     if (!newer) items.set(id, item)
@@ -178,7 +178,7 @@ async function readFeedback(db: FirebaseFirestore.Firestore, companyId: string, 
     await batch.commit().catch((error) => console.error("Sentiment: labels could not be saved", error))
   }
 
-  const ours = [...labels.values()].filter((label) => accountIds.has(label.accountId))
+  const ours = [...labels.values()].filter((label) => accountIds.has(label.accountId) && label.at < now && label.at >= since)
   const current = ours.filter((label) => label.at >= start)
   const previous = emptyCounts()
   for (const label of ours) if (label.at < start) previous[label.sentiment] += 1
@@ -294,9 +294,9 @@ async function readOverall(companyId: string, days: number, evidence: Evidence, 
 }
 
 /** Website visits against the period before. Null when Google Analytics isn't connected. */
-async function websiteEvidence(companyId: string, days: SentimentDays) {
+async function websiteEvidence(companyId: string, days: number, range?: { start: string; end: string }) {
   try {
-    const { current, previous, sources, pages, daily } = await ga4WebsiteReport(companyId, days)
+    const { current, previous, sources, pages, daily } = await ga4WebsiteReport(companyId, range ?? (days as SentimentDays))
     const totals = (values: number[]) => ({ visitors: values[0] ?? 0, pageViews: values[1] ?? 0, keyEvents: values[2] ?? 0, secondsOnSite: Math.round(values[3] ?? 0), averageTimeOnSite: `${Math.floor((values[3] ?? 0) / 60)}m ${Math.floor((values[3] ?? 0) % 60)}s` })
     return { thisPeriod: totals(current), periodBefore: totals(previous), visitsBySource: sources, topPages: pages, dailyVisitors: daily }
   } catch (error) {
@@ -305,7 +305,7 @@ async function websiteEvidence(companyId: string, days: SentimentDays) {
   }
 }
 
-async function adsEvidence(org: Record<string, unknown>, days: number) {
+async function adsEvidence(org: Record<string, unknown>, days: number, before = 0) {
   if (!text(org.zernioProfileId) || !(await zernioKey())) return null
   const account = await metaAdsConnection(org)
   if (!account) return null
@@ -316,7 +316,7 @@ async function adsEvidence(org: Record<string, unknown>, days: number) {
     const { daily: _daily, ...numbers } = await metaAdsNumbers(account.id, adAccount.id, days, before)
     return { ...numbers, costPerClick: numbers.clicks ? Math.round((numbers.spend / numbers.clicks) * 100) / 100 : null }
   }
-  const [thisPeriod, periodBefore] = await Promise.all([totals(0), totals(days)])
+  const [thisPeriod, periodBefore] = await Promise.all([totals(before), totals(before + days)])
   // Amounts in two currencies can't be compared.
   return { ...thisPeriod, periodBefore: periodBefore.days && periodBefore.currency === thisPeriod.currency ? periodBefore : null }
 }
@@ -331,7 +331,7 @@ async function emailEvidence(db: FirebaseFirestore.Firestore, companyId: string)
 }
 
 /** How people feel about a company, pieced together from its website, social, business and ad numbers and what people wrote. */
-export async function buildSentimentReport(db: FirebaseFirestore.Firestore, companyId: string, org: Record<string, unknown>, role: SocialRole, days: SentimentDays): Promise<SentimentReport> {
+export async function buildSentimentReport(db: FirebaseFirestore.Firestore, companyId: string, org: Record<string, unknown>, role: SocialRole, days: number, range?: { start: string; end: string }): Promise<SentimentReport> {
   let missed = false
   const attempt = <T>(label: string, run: Promise<T>) => run.catch((error) => {
     console.error(`Sentiment: ${label} couldn't be read`, error)
@@ -339,10 +339,10 @@ export async function buildSentimentReport(db: FirebaseFirestore.Firestore, comp
     return null
   })
   const [{ report, words }, website, social, ads, emails] = await Promise.all([
-    readFeedback(db, companyId, days),
-    attempt("website analytics", websiteEvidence(companyId, days)),
+    readFeedback(db, companyId, days, range ? Date.parse(range.end + "T00:00:00Z") + DAY_MS : Date.now()),
+    attempt("website analytics", websiteEvidence(companyId, days, range)),
     attempt("social numbers", readSocialNumbers(db, companyId, role)),
-    attempt("Meta ads", adsEvidence(org, days)),
+    attempt("Meta ads", adsEvidence(org, days, range ? Math.round((Date.parse(new Date().toISOString().slice(0, 10)) - Date.parse(range.end)) / DAY_MS) : 0)),
     attempt("drafted emails", emailEvidence(db, companyId)),
   ])
 
@@ -394,7 +394,7 @@ export async function buildSentimentReport(db: FirebaseFirestore.Firestore, comp
   report.hasData = hasNumbers
   if (report.hasData) report.reading = await readOverall(companyId, days, { ...evidence, ...(Object.keys(changes).length ? { changesFromPeriodBefore: changes } : {}) } as Evidence, possible)
   // A failed reading isn't kept, so it's tried again and never replaces a good one.
-  if (report.connected && (report.reading || !report.hasData)) {
+  if (!range && report.connected && (report.reading || !report.hasData)) {
     await savedOf(db, companyId).doc(String(days)).set({ version: SAVED_VERSION, report: JSON.stringify(report) }).catch((error) => console.error("Sentiment: the report could not be saved", error))
   }
   return report

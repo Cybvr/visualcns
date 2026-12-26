@@ -4,6 +4,6 @@
     { "path": "/api/cron/automations", "schedule": "0 7 * * *" },
     { "path": "/api/cron/agent-jobs", "schedule": "0 9 * * *" },
     { "path": "/api/cron/marketing-videos", "schedule": "0 10 * * *" },
-    { "path": "/api/cron/website-analytics", "schedule": "0 8 1 * *" }
+    { "path": "/api/cron/website-analytics", "schedule": "0 8 2 * *" }
   ]
 }
