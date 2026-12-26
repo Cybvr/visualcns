@@ -7,6 +7,9 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { isCompanySection, useCompanyPage } from "@/components/company/company-page-context"
 import { HomeHeading, HomeShortcut, HomeShortcuts, HomeStats } from "@/components/company/home-overview"
 import MarketingHome from "@/components/company/sections/marketing-home"
+import { Gaia } from "@/components/agent/ngai"
+import { useCompanyGaia } from "@/components/company/ngai-panel"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { AnalyticsSetupCard, useAnalytics, type AnalyticsConnection, type Report } from "./marketing/analytics/report-ui"
 
 function HomeAnalytics() {
@@ -47,6 +50,8 @@ function HomeAnalytics() {
 
 export default function CompanyHomePage() {
   const { sections, sectionHref } = useCompanyPage()
+  const isMobile = useIsMobile()
+  const canChat = Boolean(useCompanyGaia())
   const searchParams = useSearchParams()
   const router = useRouter()
   const redirected = useRef(false)
@@ -80,6 +85,12 @@ export default function CompanyHomePage() {
   if (legacySection || legacySettings) return null
 
   const has = (key: string) => sections.some((section) => section.key === key)
+
+  // On phones Home is the Gaia chat: its first message is your day, with buttons to act on it.
+  // The margin keeps the composer above the floating bottom bar.
+  if (isMobile && canChat) return (
+    <Gaia scope={{ kind: "company" }} layout="page" className="-mx-4 mb-[calc(4.75rem+env(safe-area-inset-bottom))]" />
+  )
 
   return (
     <div className="mx-auto w-full max-w-5xl min-w-0 px-1 pt-4 sm:pt-6">

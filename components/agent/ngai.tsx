@@ -552,7 +552,9 @@ export function Gaia({ scope, layout = "page", onClose, closeControl, menuInSide
       const top = element.getBoundingClientRect().top + (scroller?.scrollTop ?? window.scrollY)
       // The page's own bottom margin and padding sit below the frame.
       const main = element.closest("main:not([data-slot])")
-      const below = main ? parseFloat(getComputedStyle(main).paddingBottom) + parseFloat(getComputedStyle(main).marginBottom) : 0
+      const below = (main ? parseFloat(getComputedStyle(main).paddingBottom) + parseFloat(getComputedStyle(main).marginBottom) : 0)
+        // Room the page keeps below itself, e.g. for the phone's bottom bar.
+        + (parseFloat(getComputedStyle(element).marginBottom) || 0)
       // Never taller than the room left, however short the window.
       element.style.height = `${Math.max(200, Math.floor(window.innerHeight - top - below - 4))}px`
     }
@@ -582,8 +584,9 @@ export function Gaia({ scope, layout = "page", onClose, closeControl, menuInSide
     </div>
   )
 
-  const welcomeContent = layout === "panel" && (
-    scope.kind === "company" ? <GaiaWelcome /> : scope.kind === "app" ? (
+  // The company chat opens with Gaia's message about your day, as a panel and as the phone's Home.
+  const welcomeContent = scope.kind === "company" ? <GaiaWelcome /> : layout === "panel" && (
+    scope.kind === "app" ? (
       <section className="mx-auto w-full max-w-xl"><GaiaWelcomeHeading detail="How can I help?" /></section>
     ) : null
   )
