@@ -45,19 +45,27 @@ const values = [
   },
 ]
 
-const work = [
-  { company: "BBDO West Africa", role: "Chief Creative Director", years: "2026" },
-  { company: "Pasive.cc", role: "Founder", years: "2023–26" },
-  { company: "Umba", role: "Head of Design", years: "2022–23" },
-  { company: "Working Group", role: "Product Designer", years: "2022–23" },
-  { company: "Fennel Markets", role: "Product Designer", years: "2022" },
-  { company: "User XD", role: "Product Designer", years: "2021–22" },
-  { company: "YellowBrickRoad", role: "Senior Art Director", years: "2014–20" },
-]
-
 const team = getTeamMembers()
 
 function TeamMemberCard({ member }: { member: TeamMember }) {
+  if (!member.description) {
+    return (
+      <div>
+        <div className="grid aspect-square place-items-center overflow-hidden rounded-lg bg-muted">
+          {member.image ? (
+            <img src={member.image} alt="" className="size-full object-cover" />
+          ) : (
+            <span aria-hidden="true" className="text-5xl text-muted-foreground">
+              {member.name.split(" ").map((part) => part[0]).join("")}
+            </span>
+          )}
+        </div>
+        <h3 className="mt-5">{member.name}</h3>
+        {member.role && <p className="type-caption text-primary">{member.role}</p>}
+      </div>
+    )
+  }
+
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -124,15 +132,16 @@ export default function AboutPage() {
       <Header />
 
       {/* Hero Section */}
-      <section className="px-4 pb-20 pt-32 sm:px-8 md:px-20">
+      <section className="px-4 pb-28 pt-40 sm:px-8 md:px-20">
         <div className="max-w-7xl mx-auto">
           <PageHeading
+            className="mx-auto text-center [&>p]:mx-auto [&>p]:text-balance"
             title={
               <>
-                Building brands that <span className="text-primary">matter</span>
+                Be the next business <span className="text-primary">people recommend</span>
               </>
             }
-            subtitle="A global creative consultancy that develops digital experiences, brand systems, and technology solutions for modern businesses."
+            subtitle="We built VisualCNS to help small businesses reach new customers and keep them coming back with automated marketing campaigns."
           />
         </div>
       </section>
@@ -143,22 +152,23 @@ export default function AboutPage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <div>
               <h2 className="mb-6">Our Story</h2>
-              <div className="space-y-4 text-muted-foreground">
-                <p>
-                  Founded in Lagos, Nigeria, VisualHQ emerged from a passion for design excellence and technical
-                  innovation. We recognized that businesses in our region deserved world-class creative services without
-                  compromising on quality or understanding.
-                </p>
-                <p>
-                  Today, we've grown into a team of dedicated designers and developers who combine local market
-                  knowledge with global standards. We've helped startups launch, established businesses rebrand, and
-                  enterprises scale their digital presence.
-                </p>
-                <p>
-                  Our location in Lagos gives us unique insight into the African market while our commitment to
-                  excellence ensures we deliver work that stands up anywhere in the world.
-                </p>
-              </div>
+              <p className="text-muted-foreground">
+                We started Visual.NG in Lagos to give Nigerian creatives a place to show their work.
+                Over time, we went from showcasing creative work to helping businesses build their brands.
+                That’s how VisualHQ, our brand consultancy, came about.
+              </p>
+              <p className="mt-4 text-muted-foreground">
+                Once a brand was out in the world, the next question was always the same. How do we keep
+                bringing in customers? That’s what led us to build VisualCNS, a marketing automation
+                platform for small businesses.
+              </p>
+              <img
+                src="/images/jide-pinheiro-signature.png"
+                alt="Jide Pinheiro"
+                width={168}
+                height={56}
+                className="mt-5 dark:invert"
+              />
             </div>
             <div className="aspect-square bg-muted rounded-lg overflow-hidden">
               <img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/pexels-eniforo-kelvin-2147697922-29715199-xWkruvbP3vXKzdsjBdSomWtqM5Y8r7.jpg" alt="VisualHQ Office" className="w-full h-full object-cover" />
@@ -167,24 +177,14 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Work Section */}
-      <section className="px-4 py-20 sm:px-8 md:px-20">
+      {/* Team Section */}
+      <section className="bg-secondary px-4 py-20 sm:px-8 md:px-20">
         <div className="max-w-7xl mx-auto">
           <div className="mb-12">
-            <p className="text-muted-foreground mb-2">Experience</p>
-            <h2>Work</h2>
+            <p className="text-muted-foreground mb-2">Our Team</p>
+            <h2>The people behind the work</h2>
           </div>
-          <div className="max-w-2xl divide-y divide-border">
-            {work.map((item) => (
-              <div key={item.company} className="flex items-baseline justify-between gap-6 py-4">
-                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <span>{item.company}</span>
-                  <span className="text-muted-foreground">{item.role}</span>
-                </div>
-                <span className="shrink-0 tabular-nums text-muted-foreground">{item.years}</span>
-              </div>
-            ))}
-          </div>
+          <TeamLightbox />
         </div>
       </section>
 
@@ -204,17 +204,6 @@ export default function AboutPage() {
               </div>
             ))}
           </div>
-        </div>
-      </section>
-
-      {/* Team Section */}
-      <section className="bg-secondary px-4 py-20 sm:px-8 md:px-20">
-        <div className="max-w-7xl mx-auto">
-          <div className="mb-12">
-            <p className="text-muted-foreground mb-2">Our Team</p>
-            <h2>The people behind the work</h2>
-          </div>
-          <TeamLightbox />
         </div>
       </section>
 

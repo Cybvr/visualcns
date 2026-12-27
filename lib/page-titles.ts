@@ -115,6 +115,7 @@ export function dashboardPageTitle(pathname: string, searchParams?: SearchParams
     }
     return record ? accountTitles[record] || readableUrlPart(record) : "Account"
   }
+  if (section === "email" && record === "lists") return "Lists"
   if (section === "admin") return "Admin"
   if (section === "settings") return record === "business" ? "Organization Profile" : "Settings"
   if (section === "clients" || section === "companies") {

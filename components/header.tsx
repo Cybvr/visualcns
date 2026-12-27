@@ -9,7 +9,7 @@ import { BrandLockup } from "@/components/brand-lockup"
 import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { auth } from "@/lib/firebase"
-import { consultingNavItems, customerNavItems, helpNavItems, trailingNavItems } from "@/lib/navigation"
+import { consultingNavItems, customerNavItems, enterpriseNavItem, helpNavItems, trailingNavItems } from "@/lib/navigation"
 import { solutions } from "@/lib/solutions"
 import { stageProducts } from "@/lib/products"
 
@@ -35,7 +35,10 @@ const helpLinks: MenuLink[] = helpNavItems.map((item) => ({ title: item.name, hr
 const solutionGroups: Array<{ title: string; links: MenuLink[] }> = [
   {
     title: "For Teams",
-    links: solutions.map((solution) => ({ title: solution.name, href: `/solutions/${solution.slug}`, description: solution.description })),
+    links: [
+      ...solutions.map((solution) => ({ title: solution.name, href: `/solutions/${solution.slug}`, description: solution.description })),
+      { title: enterpriseNavItem.name, href: enterpriseNavItem.href, description: enterpriseNavItem.description },
+    ],
   },
   {
     title: "Customers",
@@ -62,7 +65,7 @@ const MENU_TITLES: Record<MenuKind, string> = {
 
 const MONO_LABEL = "type-caption"
 // Top-nav links use the body (sans) font, not the mono label style.
-const NAV_LABEL = ""
+const NAV_LABEL = "text-sm"
 
 /**
  * `pinned` (default) keeps the bar fixed to the top of the viewport. Pages with their
@@ -200,7 +203,7 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
                 aria-expanded={activeMenu === "solutions"}
                 aria-controls="site-menu"
                 className={`inline-flex items-center gap-1 outline-none transition-colors hover:text-primary focus-visible:text-primary ${NAV_LABEL} ${
-                  activeMenu === "solutions" || isCurrent("/solutions") || isCurrent("/capabilities") || isCurrent("/stories") || isCurrent("/case-studies") ? "text-primary" : ""
+                  activeMenu === "solutions" || isCurrent("/solutions") || isCurrent("/capabilities") || isCurrent(enterpriseNavItem.href) || isCurrent("/stories") || isCurrent("/case-studies") ? "text-primary" : ""
                 }`}
               >
                 Solutions
@@ -214,7 +217,7 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
                 aria-expanded={activeMenu === "help"}
                 aria-controls="site-menu"
                 className={`inline-flex items-center gap-1 outline-none transition-colors hover:text-primary focus-visible:text-primary ${NAV_LABEL} ${
-                  activeMenu === "help" || isCurrent("/help") ? "text-primary" : ""
+                  activeMenu === "help" || isCurrent("/help") || isCurrent("/integrations") ? "text-primary" : ""
                 }`}
               >
                 Resources

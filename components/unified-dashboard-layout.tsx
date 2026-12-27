@@ -4,7 +4,7 @@ import dynamic from "next/dynamic"
 import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react"
 import Image from "next/image"
 import { usePathname, useRouter } from "next/navigation"
-import { BarChart3, Building2, Contact, Eye, FolderOpen, LogOut, Plus } from "lucide-react"
+import { BarChart3, Building2, Contact, Eye, FolderOpen, List, LogOut, Plus } from "lucide-react"
 import { FiMail } from "react-icons/fi"
 import { AuthProvider, useAuth } from "@/components/auth-provider"
 import { AgentProvider } from "@/components/agent/agent-context"
@@ -22,6 +22,7 @@ const AgentDock = dynamic(() => import("@/components/agent/agent-dock").then((mo
 const DASHBOARD_NAV: NavLink[] = [
   { label: "New", href: "/admin", icon: Plus, startsNewChat: true },
   { label: "Email", href: "/admin/email/inbox", icon: FiMail, alsoActive: ["/admin/email"] },
+  { label: "Lists", href: "/admin/email/lists", icon: List, adminOnly: true },
   { label: "Library", href: "/admin/artifacts", icon: FolderOpen, adminOnly: true, alsoActive: ["/admin/drive", "/admin/documents", "/admin/notes", "/admin/invoices"] },
   { label: "Companies", href: "/admin/companies", icon: Building2, adminOnly: true },
   { label: "Contacts", href: "/admin/users", icon: Contact, adminOnly: true, alsoActive: ["/admin/leads"] },
@@ -107,6 +108,7 @@ function UnifiedDashboardShell({ children, requireAdmin = false }: { children: R
               .filter((link) => !link.superAdminOnly || role === "superadmin")
               .map((link) => ({
                 ...link,
+                alsoActive: isAdmin && pathname === "/admin/email/lists" ? undefined : link.alsoActive,
                 items: link.items?.filter((item) => !item.adminOnly || isAdmin),
               }))}
             banner={isViewingAs ? (

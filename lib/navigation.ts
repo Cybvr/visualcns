@@ -31,16 +31,14 @@ export const customerNavItems: NavItem[] = [
 ]
 
 export const consultingNavItems: NavItem[] = [
-  { name: "VisualHQ", href: "/visualhq", description: "Who we are and what we do." },
   { name: "About", href: "/about", description: "Our story, values, and team." },
   { name: "FAQ", href: "/faq", description: "Answers about VisualCNS and our services." },
 ]
 
-// Rendered after the Resources dropdown so the order reads:
-// Platform, Solutions, Resources, Integrations, Enterprise, Pricing.
+export const enterpriseNavItem = { name: "Enterprise", href: "/enterprise", description: "Managed security and intelligence for your organization." }
+
+// Rendered after the Resources dropdown.
 export const trailingNavItems: NavItem[] = [
-  { name: "Integrations", href: "/integrations" },
-  { name: "Enterprise", href: "/enterprise" },
   { name: "Pricing", href: "/pricing" },
 ]
 
@@ -48,4 +46,5 @@ export const helpNavItems: NavItem[] = [
   { name: "Ask Gaia", href: "/help", description: "Ask a question and get an answer." },
   { name: "FAQs", href: "/help?tab=faqs", description: "The questions we get most." },
   { name: "Blog", href: "/blog", description: "Articles and updates from VisualCNS." },
+  { name: "Integrations", href: "/integrations", description: "Explore the tools you can connect to VisualCNS." },
 ]

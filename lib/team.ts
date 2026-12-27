@@ -1,8 +1,8 @@
 export interface TeamMember {
   name: string
-  role: string
-  image: string
-  description: string
+  role?: string
+  image?: string
+  description?: string
   profileUrl?: string
 }
 
@@ -91,6 +91,10 @@ export const teamMembers: TeamMember[] = [
       "Abayomi is a product designer based in Lagos. He focuses on strong ideas and brilliant creative work that solve business and organisational objectives.",
     profileUrl: "https://www.behance.net/semudaraabayomi",
   },
+  { name: "Chibuzo Anazodo" },
+  { name: "Alabi Emmanuel" },
+  { name: "Suziette Ukey-Agazie" },
+  { name: "Maryam AbdulWahab" },
 ]
 
 export function getTeamMembers(): TeamMember[] {

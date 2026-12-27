@@ -609,6 +609,8 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
       : tab === "templates"
         ? templateFilterBar
         : listFilterBar
+  const listsInMainMenu = isAdmin && !companyScope
+  const adminLists = listsInMainMenu && tab === "lists"
   const EMAIL_FOLDERS: { key: EmailTab; label: string; icon: typeof Inbox; count: () => number }[] = [
     // Companies have no inbox: their Google connection is send-only.
     ...(companyScope ? [] : [{ key: "inbox" as EmailTab, label: "Inbox", icon: Inbox, count: () => unreadReceivedCount }]),
@@ -616,7 +618,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
     { key: "drafts", label: "Drafts", icon: FileText, count: () => drafts.length },
     { key: "messages", label: "Sent", icon: Send, count: () => messages.length },
     { key: "templates", label: "Templates", icon: FileText, count: () => templates.length },
-    { key: "lists", label: "Lists", icon: List, count: () => lists.length },
+    ...(listsInMainMenu ? [] : [{ key: "lists" as const, label: "Lists", icon: List, count: () => lists.length }]),
     { key: "bin", label: "Bin", icon: Trash2, count: () => binItems.length },
   ]
   // On company pages the folders are the sidebar's Inbox dropdown, so the page neither takes over the sidebar nor lists them itself.
@@ -624,7 +626,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
   // With no folder column, Compose sits in the page title bar the company shell provides.
   const titleActions = useTitleActionsSlot(foldersInMenu, true)
   // Elsewhere the folders replace the dashboard sidebar links while Email is open; Back shows the main menu.
-  const inSidebar = useSidebarTakeover(foldersInMenu ? null : {
+  const inSidebar = useSidebarTakeover(foldersInMenu || adminLists ? null : {
     title: "Inbox",
     backLabel: "Back",
     items: EMAIL_FOLDERS.map((folder) => ({ key: folder.key, label: folder.label, icon: folder.icon, count: folder.count() })),
@@ -1761,7 +1763,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
       mobileReaderOpen && "max-sm:px-0 max-sm:pt-0 max-sm:pb-0",
     )}>
       {foldersInMenu && titleActions && createPortal(<Button type="button" data-primary onClick={() => openCompose()}><Plus aria-hidden="true" />Compose</Button>, titleActions)}
-      <nav className={cn("dashboard-sidebar hidden shrink-0 text-foreground lg:w-52 lg:flex-col", !inSidebar && !foldersInMenu && "lg:flex")} aria-label="Email folders">
+      <nav className={cn("dashboard-sidebar hidden shrink-0 text-foreground lg:w-52 lg:flex-col", !inSidebar && !foldersInMenu && !adminLists && "lg:flex")} aria-label="Email folders">
         {!receivedRouteId && !selectedReceived && <Button type="button" size="lg" className="mb-3 w-fit justify-start gap-2 rounded-full px-4 shadow-none" onClick={() => openCompose()}>
           <Plus aria-hidden="true" />Compose
         </Button>}
