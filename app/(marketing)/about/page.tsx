@@ -138,10 +138,10 @@ export default function AboutPage() {
             className="mx-auto text-center [&>p]:mx-auto [&>p]:text-balance"
             title={
               <>
-                Be the next business <span className="text-primary">people recommend</span>
+                We’ve always believed in <span className="text-primary">small beginnings.</span>
               </>
             }
-            subtitle="We built VisualCNS to help small businesses reach new customers and keep them coming back with automated marketing campaigns."
+            subtitle="We started with a simple love for creativity and the people behind it. Over the years, that curiosity has grown into a deeper interest in how people build businesses, find their audience and make a living doing what they love."
           />
         </div>
       </section>
