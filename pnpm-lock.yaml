@@ -216,6 +216,9 @@ importers:
       sonner:
         specifier: ^1.7.4
         version: 1.7.4(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
+      stripe:
+        specifier: ^23.4.0
+        version: 23.4.0(@types/node@22.20.4)
       tailwind-merge:
         specifier: ^2.5.5
         version: 2.5.5
@@ -3940,6 +3943,15 @@ packages:
   strip-ansi@7.2.0:
     resolution: {integrity: sha512-yDPMNjp4WyfYBkHnjIRLfca1i6KMyGCtsVgoKe/z1+6vukgaENdgGBZt+ZmKPc4gavvEZ5OgHfHdrazhgNyG7w==}
     engines: {node: '>=12'}
+
+  stripe@23.4.0:
+    resolution: {integrity: sha512-9TCSxe0M1pQheiq1CwF0at7AOLZn3FWQma5KOk3k239jNZRMbknTsMeNPQO2xCxXEzDAoYn9LNznScfroZq91A==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      '@types/node': '>=20'
+    peerDependenciesMeta:
+      '@types/node':
+        optional: true
 
   strnum@2.4.2:
     resolution: {integrity: sha512-rDG3Ah4TV0k1hWvLSzkZtMmLN9+eS+h3knq4MP6A42Y3Yh5qGNnOUs1jJkoSr8FG5dsL28c7KgkIBzSEykqtuw==}
@@ -8316,6 +8328,10 @@ snapshots:
     dependencies:
       ansi-regex: 6.3.0
     optional: true
+
+  stripe@23.4.0(@types/node@22.20.4):
+    optionalDependencies:
+      '@types/node': 22.20.4
 
   strnum@2.4.2:
     dependencies:

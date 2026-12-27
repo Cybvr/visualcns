@@ -48,7 +48,7 @@ export async function POST(request: Request) {
         if (meta.kind === "credits") {
           const ref = db.collection("orders").doc(String(meta.orderId || "unknown"))
           const saved = (await ref.get()).data()
-          if (saved && await settleOrder(db, ref, saved)) await notifyPaidOrder(ref.id, { ...saved, provider: "polar", reference: String(data.id || "") }).catch((error) => console.error("Paid order email failed", error))
+          if (saved && !saved.provider && await settleOrder(db, ref, saved)) await notifyPaidOrder(ref.id, { ...saved, provider: "polar", reference: String(data.id || "") }).catch((error) => console.error("Paid order email failed", error))
           break
         }
         const serviceId = String(meta.service_id || "")

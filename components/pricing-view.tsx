@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useLocalCurrency } from "@/components/use-local-currency"
-import { usePolarCheckout } from "@/components/use-polar-checkout"
+import { useStripeCheckout } from "@/components/use-stripe-checkout"
 import { usePaystackCheckout } from "@/components/use-paystack-checkout"
 import { ENTERPRISE_GROUP, LISTED_SERVICES, PLANS_GROUP, PRICING_TABS, serviceFor, YEARLY_SAVING, type BillingInterval, type CartService } from "@/lib/cart"
 import { enterprisePlan, formatPrice } from "@/lib/plans"
@@ -74,8 +74,8 @@ export function PricingView({ freeHref, stickyTop, basePath, initialTab, showCom
     if (slug && basePath) window.history.replaceState(window.history.state, "", `${basePath}/${slug}${window.location.search}`)
   }
   const [interval, setInterval] = useState<BillingInterval>("monthly")
-  const polar = usePolarCheckout()
-  // Click to pay: Naira through Paystack, dollars through Polar.
+  const stripe = useStripeCheckout()
+  // Click to pay: Naira through Paystack, dollars through Stripe.
   const paystack = usePaystackCheckout()
   const dollars = currency === "USD"
   // Paystack needs an account to switch the plan on, so Naira guests sign up first and come back.
@@ -86,8 +86,8 @@ export function PricingView({ freeHref, stickyTop, basePath, initialTab, showCom
     return (event: MouseEvent<HTMLElement>) => {
       if (!dollars && !signedIn) return
       event.preventDefault()
-      if (polar.opening || paystack.opening) return
-      void (dollars ? polar.open(serviceId) : paystack.open(serviceId, code))
+      if (stripe.opening || paystack.opening) return
+      void (dollars ? stripe.open(serviceId) : paystack.open(serviceId, code))
     }
   }
 
@@ -96,7 +96,7 @@ export function PricingView({ freeHref, stickyTop, basePath, initialTab, showCom
   const trialLabel = `Start ${TRIAL_DAYS}-day trial`
 
   function label(serviceId: string) {
-    return polar.opening === serviceId || paystack.opening === serviceId ? "Opening payment…" : "Get started"
+    return stripe.opening === serviceId || paystack.opening === serviceId ? "Opening payment…" : "Get started"
   }
 
   function ctaFor(plan: string) {

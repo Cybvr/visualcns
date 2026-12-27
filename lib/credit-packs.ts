@@ -1,4 +1,4 @@
-/** Extra AI credits sold on Settings → Usage, in Naira (Paystack) or dollars (Polar). The server charges from this list. */
+/** Extra AI credits sold on Settings → Usage, in Naira (Paystack) or dollars (Stripe). The server charges from this list. */
 export const CREDIT_PACKS = [
   { id: "credits-125", credits: 125, naira: 5000, usd: 10 },
   { id: "credits-250", credits: 250, naira: 10000, usd: 20 },

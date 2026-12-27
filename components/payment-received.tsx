@@ -13,11 +13,17 @@ function tidy(keys: string[]) {
   window.history.replaceState(window.history.state, "", url.toString())
 }
 
-/** Says a payment worked on whichever page Paystack or Polar sent the payer back to. */
+/** Says a payment worked on whichever page the payment provider sent the payer back to. */
 export function PaymentReceived({ user, loading }: { user: User | null; loading: boolean }) {
   useEffect(() => {
     if (loading) return
     const params = new URLSearchParams(window.location.search)
+    if (params.get("paid") === "stripe") {
+      tidy(["paid", "item"])
+      window.setTimeout(() => toast.info("Checkout complete. Waiting for payment confirmation."))
+      window.setTimeout(() => window.dispatchEvent(new Event("payment-received")), 5000)
+      return
+    }
     if (params.get("paid") === "polar" && !handled.has("polar")) {
       handled.add("polar")
       // Waits for the toaster to be on the page.

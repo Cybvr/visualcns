@@ -4,14 +4,14 @@ import { CREDIT_PACKS } from "@/lib/credit-packs"
 import { resolveCaller } from "@/lib/server/marketing-caller"
 import { ORDER_KIND } from "@/lib/server/orders"
 import { paystack, PaystackError } from "@/lib/server/paystack"
-import { polarCreditCheckout, PolarError } from "@/lib/server/polar"
+import { stripeCreditCheckout, StripeError } from "@/lib/server/stripe"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
 /**
  * Buys a pack of extra credits for a company: saves an order and returns a
- * payment link, Paystack for Naira and Polar for dollars. The credits are added
+ * payment link, Paystack for Naira and Stripe for dollars. The credits are added
  * when the payment is confirmed (settleOrder), by a webhook or, for Paystack,
  * the payer's return.
  */
@@ -39,6 +39,7 @@ export async function POST(request: Request) {
       email,
       companyId,
       items: [{ id: pack.id, name: `${pack.credits.toLocaleString("en")} AI credits`, amount }],
+      provider: dollars ? "stripe" : "paystack",
       credits: pack.credits,
       subtotal: amount,
       total: amount,
@@ -49,8 +50,9 @@ export async function POST(request: Request) {
       updatedAt: FieldValue.serverTimestamp(),
     })
     if (dollars) {
-      const url = await polarCreditCheckout(pack, { successUrl: `${origin}${returnTo}?paid=polar`, email, metadata: { kind: "credits", orderId: ref.id } })
-      return Response.json({ url })
+      const session = await stripeCreditCheckout(pack, { successUrl: `${origin}${returnTo}?paid=stripe`, email, metadata: { kind: "credits", orderId: ref.id } })
+      await ref.update({ stripeSessionId: session.id })
+      return Response.json({ url: session.url })
     }
     const checkout = await paystack<{ authorization_url: string }>("/transaction/initialize", {
       method: "POST",
@@ -58,7 +60,7 @@ export async function POST(request: Request) {
     })
     return Response.json({ url: checkout.authorization_url })
   } catch (error) {
-    if (error instanceof PaystackError || error instanceof PolarError) return Response.json({ error: error.message }, { status: 502 })
+    if (error instanceof PaystackError || error instanceof StripeError) return Response.json({ error: error.message }, { status: 502 })
     console.error("Credit purchase failed", error)
     return Response.json({ error: "Something went wrong. Please try again." }, { status: 500 })
   }

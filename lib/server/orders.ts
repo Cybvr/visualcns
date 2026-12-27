@@ -35,7 +35,7 @@ export async function applyOrderCharge(db: Firestore, charge: Charge) {
   if (!orderId) return ""
   const ref = db.collection("orders").doc(orderId)
   const order = (await ref.get()).data()
-  if (!order || order.reference !== charge.reference) return ""
+  if (!order || order.provider === "stripe" || order.reference !== charge.reference) return ""
   if (Math.round(Number(order.total) * 100) !== charge.amount || (charge.currency && charge.currency !== (order.currency || "NGN"))) return ""
   const first = await settleOrder(db, ref, order)
   if (first) {
@@ -125,6 +125,7 @@ export async function notifyPaidOrder(orderId: string, order: Record<string, any
     ...(order.discount?.code ? [`Discount (${order.discount.code}): -${money(order.discount.amount)}`] : []),
     `Total: ${money(order.total)}`,
     order.note ? `\nNote: ${order.note}` : "",
+    order.provider === "stripe" ? `\nStripe reference: ${order.reference}` :
     order.provider === "polar" ? `\nPolar order: ${order.reference}` : `\nPaystack reference: ${order.reference}`,
   ].join("\n")
   await fetch("https://api.resend.com/emails", {

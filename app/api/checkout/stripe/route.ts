@@ -1,13 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server"
 
 import { adminServices } from "@/lib/firebase-admin"
-import { polarCheckout, PolarError } from "@/lib/server/polar"
+import { stripeCheckout, StripeError } from "@/lib/server/stripe"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
 /**
- * Dollar checkout: one item straight to Polar, no cart. Signed in or not; a
+ * Dollar checkout: one item straight to Stripe, no cart. Signed in or not; a
  * signed-in buyer's company gets the plan. Returns { url } to send them to.
  */
 export async function POST(request: NextRequest) {
@@ -32,11 +32,11 @@ export async function POST(request: NextRequest) {
   const origin = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || new URL(request.url).origin
   const returnTo = typeof body.returnTo === "string" && /^(?:\/[A-Za-z0-9%._~-]+)*\/?$/.test(body.returnTo) ? body.returnTo : "/pricing"
   const back = new URL(`${origin}${returnTo}`)
-  back.searchParams.set("paid", "polar")
+  back.searchParams.set("paid", "stripe")
   back.searchParams.set("item", serviceId)
 
   try {
-    const url = await polarCheckout(serviceId, {
+    const url = await stripeCheckout(serviceId, {
       successUrl: back.toString(),
       email,
       metadata: {
@@ -47,8 +47,8 @@ export async function POST(request: NextRequest) {
     })
     return NextResponse.json({ url })
   } catch (error) {
-    if (error instanceof PolarError) return NextResponse.json({ error: error.message }, { status: 502 })
-    console.error("Polar checkout failed", error)
+    if (error instanceof StripeError) return NextResponse.json({ error: error.message }, { status: 502 })
+    console.error("Stripe checkout failed", error)
     return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 })
   }
 }

@@ -138,6 +138,8 @@ export interface Subscription {
   growthTier?: string
   /** The plan the free trial runs on. Missing on trials from before the current plans. */
   trialTier?: string
+  stripeCustomerId?: string
+  stripeSubscriptionId?: string
   /** Set when the plan was bought in dollars through Polar. */
   polarCustomerId?: string
   polarSubscriptionId?: string

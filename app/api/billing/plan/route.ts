@@ -1,3 +1,4 @@
+import { stripeClient } from "@/lib/server/stripe"
 import { NextResponse, type NextRequest } from "next/server"
 
 import { adminServices } from "@/lib/firebase-admin"
@@ -97,7 +98,10 @@ export async function POST(request: NextRequest) {
 
     if (body.action === "manage") {
       const billing = (await db.collection("visitorBilling").doc(companyId).get()).data()
-      // Paid in dollars: Polar's own portal manages the subscription.
+      if (billing?.stripeCustomerId && billing.stripeSubscriptionId) {
+        const session = await stripeClient().billingPortal.sessions.create({ customer: billing.stripeCustomerId, return_url: new URL("/dashboard", process.env.NEXT_PUBLIC_SITE_URL || request.url).href })
+        return NextResponse.json({ url: session.url })
+      }
       if (billing && !billing.subscriptionCode && billing.polarCustomerId) return NextResponse.json({ url: await polarPortal(String(billing.polarCustomerId)) })
       if (billing && !billing.subscriptionCode) await linkSubscription(db, companyId)
       const code = String((await db.collection("visitorBilling").doc(companyId).get()).data()?.subscriptionCode || "")

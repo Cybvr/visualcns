@@ -6,7 +6,7 @@ import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
 
 import { useOptionalCompanyPage } from "@/components/company/company-page-context"
-import { usePolarCheckout } from "@/components/use-polar-checkout"
+import { useStripeCheckout } from "@/components/use-stripe-checkout"
 import { usePaystackCheckout } from "@/components/use-paystack-checkout"
 import { OfferCard } from "@/components/offer-card"
 import { Button } from "@/components/ui/button"
@@ -55,7 +55,7 @@ export function PlanPricing({ billing, seats = null, free, onBeforeSubscribe, he
   const currency = useLocalCurrency()
   const [busy, setBusy] = useState("")
   const [interval, setInterval] = useState<BillingInterval>("monthly")
-  const polar = usePolarCheckout()
+  const stripe = useStripeCheckout()
   const pathname = usePathname() ?? "/pricing"
   const paystack = usePaystackCheckout()
   const current = activeGrowthTier(billing)
@@ -67,9 +67,9 @@ export function PlanPricing({ billing, seats = null, free, onBeforeSubscribe, he
     setBusy(id)
     try {
       await onBeforeSubscribe?.()
-      // Dollars go to Polar, Naira to Paystack. Naira guests sign up first.
+      // Dollars go to Stripe, Naira to Paystack. Naira guests sign up first.
       if (currency === "USD") {
-        await polar.open(id)
+        await stripe.open(id)
         setBusy("")
         return
       }
@@ -132,7 +132,7 @@ export function PlanPricing({ billing, seats = null, free, onBeforeSubscribe, he
           const tooSmall = seats !== null && seats > staff
           const popular = POPULAR.has(listed.id)
           // On auto-renew already: buying the same plan again would charge twice.
-          const renewing = isCurrent && Boolean(billing?.subscriptionCode || billing?.polarSubscriptionId) && billing?.status !== "cancelled"
+          const renewing = isCurrent && Boolean(billing?.subscriptionCode || billing?.stripeSubscriptionId) && billing?.status !== "cancelled"
           return (
             <OfferCard
               key={listed.id}

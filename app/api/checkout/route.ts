@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
       if (!billing.name) return NextResponse.json({ error: "Add your name." }, { status: 400 })
       const services = cartServices(body.items)
       if (services.length === 0) return NextResponse.json({ error: "Your cart is empty." }, { status: 400 })
-      // Paystack takes Naira only; dollar payments go through Polar (/api/checkout/polar).
+      // Paystack takes Naira only; dollar payments go through Stripe (/api/checkout/stripe).
       const currency = "NGN"
       const subtotal = cartTotal(services, currency)
       const discount = body.code ? await discountFor(db, body.code, subtotal, currency) : null

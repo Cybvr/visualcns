@@ -26,7 +26,7 @@ export default function CompanyPaymentsPage() {
   const planHref = `/dashboard/${encodeURIComponent(company.slug || company.id)}/settings/plan`
 
   async function managePaymentMethod() {
-    if (!billing?.subscriptionCode && !billing?.polarSubscriptionId) {
+    if (!billing?.subscriptionCode && !billing?.stripeSubscriptionId && !billing?.polarSubscriptionId) {
       router.push(planHref)
       return
     }
@@ -52,8 +52,8 @@ export default function CompanyPaymentsPage() {
               <div><p className="surface-caption">Next charge</p><p className="surface-body mt-1 text-foreground">{nextPaymentDate}</p></div>
             </div>
             <Button type="button" variant="outline" className="mt-4 w-full" onClick={() => void managePaymentMethod()} disabled={paymentBusy}>
-              {billing?.subscriptionCode || billing?.polarSubscriptionId ? <CreditCard className="size-4" aria-hidden="true" /> : <Plus className="size-4" aria-hidden="true" />}
-              {billing?.subscriptionCode || billing?.polarSubscriptionId ? "Manage payment method" : "Choose a plan"}
+              {billing?.subscriptionCode || billing?.stripeSubscriptionId || billing?.polarSubscriptionId ? <CreditCard className="size-4" aria-hidden="true" /> : <Plus className="size-4" aria-hidden="true" />}
+              {billing?.subscriptionCode || billing?.stripeSubscriptionId || billing?.polarSubscriptionId ? "Manage payment method" : "Choose a plan"}
             </Button>
           </div>
         </section>
