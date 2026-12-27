@@ -46,5 +46,6 @@ export const helpNavItems: NavItem[] = [
   { name: "Ask Gaia", href: "/help", description: "Ask a question and get an answer." },
   { name: "FAQs", href: "/help?tab=faqs", description: "The questions we get most." },
   { name: "Blog", href: "/blog", description: "Articles and updates from VisualCNS." },
+  { name: "VS50", href: "/vs50", description: "Explore past and present editions of VS50." },
   { name: "Integrations", href: "/integrations", description: "Explore the tools you can connect to VisualCNS." },
 ]
