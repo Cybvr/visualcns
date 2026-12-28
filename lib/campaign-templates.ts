@@ -23,3 +23,7 @@ export const CAMPAIGN_TEMPLATES: CampaignTemplate[] = [
 /** The message Start sends to Gaia. */
 export const campaignPrompt = ({ title, goal }: CampaignTemplate) =>
   `Start a new campaign called "${title}". Goal: ${goal} Create it with what you already know about our company, then suggest the first step.`
+
+/** The message New campaign sends to Gaia. */
+export const NEW_CAMPAIGN_PROMPT =
+  "I want to start a new campaign. Ask me what it should achieve, then create it with what you already know about our company and suggest the first step."
