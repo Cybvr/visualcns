@@ -107,7 +107,7 @@ export function BuyCredits({ companyId, planTitle }: { companyId: string; planTi
       )}
       <p className="surface-caption">
         You’ll be charged {price(pack)} once when you confirm payment at checkout. Purchased AI credits never expire
-        and are used after your plan’s included credits run out.{" "}
+        and are used when you reach a limit on your plan.{" "}
         <Link href="/terms" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">
           Terms of Service
         </Link>

@@ -33,23 +33,24 @@ export function useUsage(companyId: string) {
   return usage
 }
 
-/** This month's AI credits and leads, and open campaigns on plans that limit them. */
+/** The AI limits, this month's leads, and open campaigns on plans that limit them. */
 export function PlanUsage({ companyId }: { companyId: string }) {
   const usage = useUsage(companyId)
 
   if (!usage) return null
   const rows = [
-    { label: "AI credits this month", ...usage.credits },
-    { label: "Leads this month", ...usage.leads },
-    ...(usage.projects ? [{ label: "Open campaigns", ...usage.projects }] : []),
+    ...(usage.session ? [{ label: "5-hour AI limit", used: usage.session.percent, limit: 100, share: true }] : []),
+    { label: "Weekly AI limit", used: usage.week.percent, limit: 100, share: true },
+    { label: "Leads this month", ...usage.leads, share: false },
+    ...(usage.projects ? [{ label: "Open campaigns", ...usage.projects, share: false }] : []),
   ]
   return (
     <div className="mt-4 grid gap-4 sm:grid-cols-2">
-      {rows.map(({ label, used, limit }) => (
+      {rows.map(({ label, used, limit, share }) => (
         <div key={label}>
           <div className="flex justify-between gap-3">
             <span className="surface-body">{label}</span>
-            <span className="surface-body tabular-nums">{used.toLocaleString("en")} of {limit.toLocaleString("en")}</span>
+            <span className="surface-body tabular-nums">{share ? `${used}% used` : `${used.toLocaleString("en")} of ${limit.toLocaleString("en")}`}</span>
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={label} aria-valuenow={Math.min(used, limit)} aria-valuemin={0} aria-valuemax={limit}>
             <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, (used / limit) * 100)}%` }} />

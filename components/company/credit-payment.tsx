@@ -157,7 +157,7 @@ export function CreditPayment({ orderId, clientSecret, total, label, backHref, c
       <div ref={address} className="flow-root w-full min-w-0 shrink-0 overflow-visible" aria-busy={!addressReady} />
       <p className="surface-caption">
         By confirming payment, you authorize VisualCNS to charge your selected payment method {total} once.
-        Your company’s AI credits never expire and are used only after your plan’s included credits run out.{" "}
+        Your company’s AI credits never expire and are used only when you reach a limit on your plan.{" "}
         <Link href="/terms" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">
           Terms of Service
         </Link>

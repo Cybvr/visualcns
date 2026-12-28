@@ -4,25 +4,28 @@ import { adminServices } from "@/lib/firebase-admin"
 import type { FlowState } from "@/lib/marketing-flow"
 import { PROJECTS_COLLECTION, type MarketingProject } from "@/lib/marketing-projects"
 import type { PlanLimits } from "@/lib/plans"
-import { monthlyLimits, planAccess, type planLimits } from "@/lib/subscription"
+import { planAccess, usageLimits, type planLimits } from "@/lib/subscription"
+import { resetsIn, SESSION_MS, WEEK_MS } from "@/lib/usage-limits"
 
 /**
- * AI credits, leads and project limits. Every company gets credits for each calendar
- * month (monthlyLimits), counted in creditUsage/{companyId}_{YYYY-MM}, server only.
- * Bought credits sit in creditBalance/{companyId}.extra, are used once the month's own
- * run out, and don't expire. Work is charged by its real AI cost (lib/server/ai-meter.ts).
+ * AI limits, leads and project limits. Every company has a 5-hour and a weekly limit
+ * (usageLimits), each starting at its first use, kept in creditUsage/{companyId}_limits.
+ * Leads are counted by calendar month in creditUsage/{companyId}_{YYYY-MM}. Both server only.
+ * Bought credits sit in creditBalance/{companyId}.extra, are used once a limit is
+ * reached, and don't expire. Work is charged by its real AI cost (lib/server/ai-meter.ts).
  */
 
 type Billing = Parameters<typeof planLimits>[0]
 type Transaction = FirebaseFirestore.Transaction
 
-/** When this month's credits end. */
-export function creditsResetAt(now = Date.now()) {
+/** When this month's leads start again. */
+export function leadsResetAt(now = Date.now()) {
   const date = new Date(now)
   return Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1)
 }
 
 const usageRef = (db: Firestore, companyId: string) => db.collection("creditUsage").doc(`${companyId}_${new Date().toISOString().slice(0, 7)}`)
+const limitsRef = (db: Firestore, companyId: string) => db.collection("creditUsage").doc(`${companyId}_limits`)
 const balanceRef = (db: Firestore, companyId: string) => db.collection("creditBalance").doc(companyId)
 
 /** Marks balances and orders counted in today's credits. */
@@ -43,8 +46,51 @@ export async function leadsUsed(db: Firestore, companyId: string) {
   return Number((await usageRef(db, companyId).get()).data()?.leads || 0)
 }
 
-export async function creditsUsed(db: Firestore, companyId: string) {
-  return Number((await usageRef(db, companyId).get()).data()?.count || 0)
+/** What was used since `startedAt`. Over once its time is up, and the next use starts another. */
+type Period = { startedAt: number; used: number }
+type Used = { session?: Period; week?: Period } | undefined
+const running = (period: Period | undefined, length: number, now: number) => period && now < period.startedAt + length ? period : null
+
+/** Where a company stands against its limits. */
+function standing(billing: Billing, used: Used, extra: number, now = Date.now()) {
+  const limits = usageLimits(billing, now)
+  const session = running(used?.session, SESSION_MS, now)
+  const week = running(used?.week, WEEK_MS, now)
+  const sessionLeft = limits.session === null ? Infinity : Math.max(0, limits.session - (session?.used ?? 0))
+  const weekLeft = Math.max(0, limits.week - (week?.used ?? 0))
+  const planLeft = Math.min(sessionLeft, weekLeft)
+  return { limits, session, week, sessionLeft, weekLeft, planLeft, extra, left: planLeft + extra }
+}
+type Standing = ReturnType<typeof standing>
+
+/** Why work that needs this many credits can't start, or "" when it can. */
+function limitProblem(at: Standing, needs: number) {
+  if (at.left >= needs) return ""
+  const more = "Buy extra credits or upgrade your plan to keep going."
+  if (needs > Math.min(at.limits.session ?? Infinity, at.limits.week)) return `This needs more AI than your plan includes. ${more}`
+  const weekly = at.weekLeft < needs
+  const resets = weekly ? at.week && at.week.startedAt + WEEK_MS : at.session && at.session.startedAt + SESSION_MS
+  const reached = at.planLeft > 0 ? `There isn't enough of your ${weekly ? "weekly" : "5-hour"} limit left for this.` : `You've reached your ${weekly ? "weekly" : "5-hour"} limit.`
+  return `${reached} ${resets ? `It resets ${resetsIn(resets)}. ` : ""}${more}`
+}
+
+async function standingOf(db: Firestore, companyId: string, billing: Billing) {
+  const [used, extra] = await Promise.all([limitsRef(db, companyId).get(), extraCredits(db, companyId)])
+  return standing(billing, used.data() as Used, extra)
+}
+
+/** The limits as Settings shows them: a percentage each and when it resets, null until it's next used. */
+export async function limitsUsed(db: Firestore, companyId: string, billing: Billing) {
+  const at = await standingOf(db, companyId, billing)
+  const share = (period: Period | null, limit: number, length: number) => ({
+    percent: Math.min(100, Math.ceil(((period?.used ?? 0) / limit) * 100)),
+    resetsAt: period ? period.startedAt + length : null,
+  })
+  return {
+    session: at.limits.session === null ? null : share(at.session, at.limits.session, SESSION_MS),
+    week: share(at.week, at.limits.week, WEEK_MS),
+    extra: at.extra,
+  }
 }
 
 /** Bought credits not yet used. */
@@ -65,22 +111,25 @@ export async function addBoughtCredits(tx: Transaction, db: Firestore, companyId
 }
 
 /**
- * Takes credits, the month's own first. Refuses when there aren't enough, unless the work
- * is already done (`partial`), when it takes what there is.
+ * Takes credits, the plan's own first, then bought ones. Refuses when there aren't enough,
+ * unless the work is already done (`partial`): then what's over goes on the weekly limit too.
  */
-export async function takeCredits(tx: Transaction, db: Firestore, companyId: string, billing: Billing, credits: number, partial = false): Promise<{ ok: boolean; left: number }> {
-  const usage = usageRef(db, companyId)
-  const used = Number((await tx.get(usage)).data()?.count || 0)
+export async function takeCredits(tx: Transaction, db: Firestore, companyId: string, billing: Billing, credits: number, partial = false): Promise<{ ok: true } | { ok: false; problem: string }> {
+  const now = Date.now()
+  const used = (await tx.get(limitsRef(db, companyId))).data() as Used
   const balance = (await tx.get(balanceRef(db, companyId))).data()
-  const extra = inToday(balance, balance?.extra)
-  const monthLeft = Math.max(0, monthlyLimits(billing).credits - used)
-  const left = monthLeft + extra
-  if (left < credits && !partial) return { ok: false, left }
-  const month = Math.min(credits, monthLeft)
-  const bought = Math.min(credits - month, extra)
-  if (month) tx.set(usage, { companyId, count: used + month, updatedAt: FieldValue.serverTimestamp() }, { merge: true })
-  if (bought) tx.set(balanceRef(db, companyId), { extra: extra - bought, unit: CREDIT_UNIT, updatedAt: FieldValue.serverTimestamp() }, { merge: true })
-  return { ok: true, left: left - month - bought }
+  const at = standing(billing, used, inToday(balance, balance?.extra), now)
+  const problem = partial ? "" : limitProblem(at, credits)
+  if (problem) return { ok: false, problem }
+  const own = Math.min(credits, at.planLeft)
+  const bought = Math.min(credits - own, at.extra)
+  const plan = own + Math.min(credits - own - bought, at.weekLeft - own)
+  if (plan) {
+    const add = (period: Period | null) => ({ startedAt: period?.startedAt ?? now, used: (period?.used ?? 0) + plan })
+    tx.set(limitsRef(db, companyId), { companyId, session: add(at.session), week: add(at.week), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
+  }
+  if (bought) tx.set(balanceRef(db, companyId), { extra: at.extra - bought, unit: CREDIT_UNIT, updatedAt: FieldValue.serverTimestamp() }, { merge: true })
+  return { ok: true }
 }
 
 /** Takes the credits for work already done. */
@@ -89,22 +138,26 @@ export async function spendCredits(db: Firestore, companyId: string, credits: nu
   await db.runTransaction((tx) => takeCredits(tx, db, companyId, billing, credits, true))
 }
 
-export const notEnoughCredits = (left: number, needs: number) => left > 0 && needs > 1
-  ? `This needs about ${needs.toLocaleString("en")} AI credits and you have ${left.toLocaleString("en")} left. Buy more or upgrade your plan.`
-  : "You've used all your AI credits. Buy more or upgrade your plan."
-
-/** Why this person can't use AI for the company right now, or "" when they can. Leave uid out for work nobody asked for in person. */
-export async function creditProblem(db: Firestore, companyId: string, uid = "", needs = 1) {
+/**
+ * Why this person can't use AI for the company right now, or "" when they can. Leave uid out for work nobody asked for in person.
+ * `chatUntil` is set when a paid plan has only reached its 5-hour limit: Gaia V1 may keep chatting on the weekly one until then.
+ */
+export async function creditStatus(db: Firestore, companyId: string, uid = "", needs = 1): Promise<{ problem: string; chatUntil: number | null }> {
   const billing = await billingOf(db, companyId)
   const { state } = planAccess(billing)
-  // Free credits need a real email address, so new accounts can't be opened just for more of them.
-  if (uid && state !== "active" && state !== "grace") {
+  const paid = state === "active" || state === "grace"
+  // Free use needs a real email address, so new accounts can't be opened just for more of it.
+  if (uid && !paid) {
     const person = await adminServices().auth.getUser(uid)
-    if (person.email && !person.emailVerified) return "Verify your email address to use AI. You can send the link again from Settings, Security."
+    if (person.email && !person.emailVerified) return { problem: "Verify your email address to use AI. You can send the link again from Settings, Security.", chatUntil: null }
   }
-  const [used, extra] = await Promise.all([creditsUsed(db, companyId), extraCredits(db, companyId)])
-  const left = Math.max(0, monthlyLimits(billing).credits - used) + extra
-  return left < needs ? notEnoughCredits(left, needs) : ""
+  const at = await standingOf(db, companyId, billing)
+  const problem = limitProblem(at, needs)
+  return { problem, chatUntil: problem && paid && at.session && at.sessionLeft < 1 && at.weekLeft >= 1 ? at.session.startedAt + SESSION_MS : null }
+}
+
+export async function creditProblem(db: Firestore, companyId: string, uid = "", needs = 1) {
+  return (await creditStatus(db, companyId, uid, needs)).problem
 }
 
 export type LeadHold = { ok: true; taken: number; giveBack: (count: number) => Promise<void> } | { ok: false; error: string }
@@ -114,7 +167,7 @@ export type LeadHold = { ok: true; taken: number; giveBack: (count: number) => P
  * take the last ones. Give back the ones it didn't find. `always` never refuses, for VisualCNS staff.
  */
 export async function holdLeads(db: Firestore, companyId: string, count: number, always = false): Promise<LeadHold> {
-  const limit = monthlyLimits(await billingOf(db, companyId)).leads
+  const limit = usageLimits(await billingOf(db, companyId)).leads
   const ref = usageRef(db, companyId)
   let taken = await db.runTransaction(async (tx) => {
     const used = Number((await tx.get(ref)).data()?.leads || 0)

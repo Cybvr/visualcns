@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 
+import type { PlanUsage } from "@/app/api/billing/usage/route"
 import { BuyCredits } from "@/components/company/buy-credits"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { useSubscription } from "@/components/company/company-plan"
@@ -11,6 +12,7 @@ import { activeGrowthTier } from "@/components/company/plan-pricing"
 import { useUsage } from "@/components/company/plan-usage"
 import { SettingsGroup } from "@/components/settings/settings-ui"
 import { isPlanKey, planAccess, PLANS, type Subscription } from "@/lib/subscription"
+import { resetsIn } from "@/lib/usage-limits"
 
 /** The plan running now, as the card's title. */
 function planTitle(billing: Subscription | null) {
@@ -21,32 +23,38 @@ function planTitle(billing: Subscription | null) {
   return name ? `${name} plan` : "Your plan"
 }
 
-/** Settings → Usage: how much of this month's AI credits is used. */
+/** One limit: how much is used and when it's full again. Undefined while loading. */
+function LimitBar({ label, limit }: { label: string; limit: PlanUsage["week"] | undefined }) {
+  const percent = limit?.percent ?? 0
+  return (
+    <div className="border-b border-border py-4">
+      <div className="flex justify-between gap-3">
+        <span className="text-foreground">{label}</span>
+        <span className="shrink-0 text-muted-foreground tabular-nums">{limit ? `${percent}% used` : "…"}</span>
+      </div>
+      <p className="text-muted-foreground tabular-nums">{!limit ? "…" : limit.resetsAt ? `Resets ${resetsIn(limit.resetsAt)}` : "Not used yet"}</p>
+      <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={label} aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
+        <div className={`h-full rounded-full ${percent >= 100 ? "bg-destructive" : percent >= 80 ? "bg-amber-600" : "bg-primary"}`} style={{ width: `${percent}%` }} />
+      </div>
+    </div>
+  )
+}
+
+/** Settings → Usage: how much of the 5-hour and weekly AI limits is used. */
 export default function CompanyUsagePage() {
   const { company, people } = useCompanyPage()
   const usage = useUsage(company.id)
   const billing = useSubscription(company.id)
   const title = billing === undefined ? undefined : planTitle(billing)
   const [choosing, setChoosing] = useState(false)
-  const used = usage?.credits.used ?? 0
-  const limit = usage?.credits.limit ?? 0
-  const percent = limit ? Math.min(100, Math.round((used / limit) * 100)) : 0
-  const resets = usage ? new Date(usage.resetsAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }) : ""
 
   return (
     <CompanySettingsLayout>
       <SettingsGroup>
         <div className="px-4">
-          <div className="border-b border-border py-4">
-            <div className="flex justify-between gap-3">
-              <span className="text-foreground">{title ?? "…"}</span>
-              <span className="shrink-0 text-muted-foreground tabular-nums">{usage ? `${percent}% used` : "…"}</span>
-            </div>
-            <p className="text-muted-foreground tabular-nums">{usage ? `Resets on ${resets}` : "…"}</p>
-            <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Monthly AI credit usage" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
-              <div className={`h-full rounded-full ${percent >= 100 ? "bg-destructive" : percent >= 80 ? "bg-amber-600" : "bg-primary"}`} style={{ width: `${percent}%` }} />
-            </div>
-          </div>
+          <div className="pt-4 text-foreground">{title ?? "…"}</div>
+          {usage?.session !== null && <LimitBar label="5-hour limit" limit={usage?.session} />}
+          <LimitBar label="Weekly limit" limit={usage?.week} />
         </div>
         <button type="button" onClick={() => setChoosing(true)} className="flex h-14 w-full items-center px-4 text-primary outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
           Upgrade

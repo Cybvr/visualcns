@@ -67,7 +67,7 @@ const GROUPS: { title: string; items: Integration[] }[] = [
   {
     title: "AI models",
     items: [
-      { name: "OpenAI", description: "Gaia runs on OpenAI using your plan’s AI credits", logo: <OpenAILogo className={LOGO} /> },
+      { name: "OpenAI", description: "Gaia runs on OpenAI using your plan’s AI usage", logo: <OpenAILogo className={LOGO} /> },
     ],
   },
 ]

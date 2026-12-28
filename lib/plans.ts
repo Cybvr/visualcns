@@ -142,7 +142,8 @@ export const PLANS_COMPARISON: { title: string; rows: { label: string; cells: [C
     title: "Projects and AI",
     rows: [
       { label: "Business and website projects", cells: ["1", "1", "5", "15"] },
-      { label: "AI credits a month", cells: ["500", "10,000", "32,000", "75,000"] },
+      { label: "AI usage", cells: ["Limited", "20x Free", "3x Starter", "7x Starter"] },
+      { label: "No 5-hour limit", cells: [false, false, false, true] },
       { label: "New leads a month", cells: ["25", "1,000", "3,200", "7,500"] },
       { label: "Leads and email drafts", cells: [true, true, true, true] },
       { label: "Ads with images and video", cells: [true, true, true, true] },
@@ -171,20 +172,22 @@ export const PLANS_COMPARISON: { title: string; rows: { label: string; cells: [C
 export type PlanLimits = {
   /** Projects open at once. */
   projects: number
-  /** AI credits a month. */
-  credits: number
+  /** AI credits every 5 hours, or null for no 5-hour limit. Customers see a percentage, never these numbers. */
+  session: number | null
+  /** AI credits a week. */
+  week: number
   /** New leads and contacts found a month. They use paid data services, which credits don't cover. */
   leads: number
   /** People on the team. */
   seats: number
 }
 export const PLAN_LIMITS: Record<string, PlanLimits> = {
-  "plan-starter": { projects: 1, credits: 10_000, leads: 1000, seats: 5 },
-  "plan-growth": { projects: 5, credits: 32_000, leads: 3200, seats: 5 },
-  "plan-scale": { projects: 15, credits: 75_000, leads: 7500, seats: 5 },
+  "plan-starter": { projects: 1, session: 1000, week: 2500, leads: 1000, seats: 5 },
+  "plan-growth": { projects: 5, session: 3200, week: 8000, leads: 3200, seats: 5 },
+  "plan-scale": { projects: 15, session: null, week: 18_750, leads: 7500, seats: 5 },
 }
 /** With no plan running: never bought one, or a trial or plan that has ended. */
-export const FREE_LIMITS: PlanLimits = { projects: 1, credits: 500, leads: 25, seats: 5 }
+export const FREE_LIMITS: PlanLimits = { projects: 1, session: 50, week: 125, leads: 25, seats: 5 }
 
 /** Credits follow what the AI really costs us (lib/server/ai-meter.ts): a dollar of AI is this many. */
 export const CREDITS_PER_DOLLAR = 1000
@@ -204,11 +207,11 @@ export const planRows: ServiceRow[] = [
     description: "For solo founders",
     price: { amount: 20000, suffix: "/mo", usd: 39 },
     timeline: "Monthly",
-    included: "1 project, AI credits and a website",
+    included: "1 project, AI tools and a website",
     icon: "globe",
     features: [
       "1 business and website project",
-      "10,000 AI credits a month",
+      "20x the AI usage of Free",
       "Website and analytics audit",
       "Email writing and templates",
       "Website, built and edited with AI",
@@ -223,11 +226,11 @@ export const planRows: ServiceRow[] = [
     description: "For teams growing their sales",
     price: { amount: 65000, suffix: "/mo", usd: 129 },
     timeline: "Monthly",
-    included: "5 projects, more AI credits, priority support",
+    included: "5 projects, more AI usage, priority support",
     icon: "trending",
     features: [
       "5 business and website projects",
-      "32,000 AI credits a month",
+      "3x the AI usage of Starter",
       "Ads for each audience, with images and video",
       "Analytics advice and article ideas",
       "Multi-page website on your own domain",
@@ -241,11 +244,12 @@ export const planRows: ServiceRow[] = [
     description: "For businesses with several brands",
     price: { amount: 150000, suffix: "/mo", usd: 299 },
     timeline: "Monthly",
-    included: "15 projects, the most AI credits, priority support",
+    included: "15 projects, the most AI usage, priority support",
     icon: "rocket",
     features: [
       "15 business and website projects",
-      "75,000 AI credits a month",
+      "7x the AI usage of Starter",
+      "No 5-hour limit",
       "Campaigns by email, social and ads",
       "Detailed advice and action plans",
       "Your own domains",
@@ -261,7 +265,7 @@ export const freePlan = {
   description: "For trying it out",
   features: [
     "1 business project",
-    "500 AI credits a month",
+    "Limited AI usage",
     "Up to 25 new leads a month",
     "Gaia, your AI assistant",
     "Visitor sign-in for up to 5 staff",
@@ -275,7 +279,7 @@ export const enterprisePlan = {
   price: { amount: 300000, usd: 599, suffix: "+/mo" } satisfies Price,
   features: [
     "Separate workspaces for your clients",
-    "More AI credits, shared across workspaces",
+    "More AI usage, shared across workspaces",
     "Custom webhooks and integrations",
     "Custom domain hosting",
     "More team seats and permissions",

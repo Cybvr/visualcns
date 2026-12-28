@@ -16,7 +16,7 @@ import { GUEST_COLLECTION, GUEST_FRESH_FOR_MS, guestDocId, type GuestRun } from 
 import { ensureSubscription } from "@/lib/server/paystack"
 import { IMAGE_CREDITS, VIDEO_CREDITS } from "@/lib/plans"
 import { AiMeter } from "@/lib/server/ai-meter"
-import { creditProblem, holdLeads, notEnoughCredits, takeCredits, type LeadHold } from "@/lib/server/credits"
+import { creditProblem, holdLeads, takeCredits, type LeadHold } from "@/lib/server/credits"
 import { createShare, removeShare, SHARES_COLLECTION } from "@/lib/server/marketing-shares"
 import { currentPlan, PLANS, planLimits } from "@/lib/subscription"
 
@@ -169,7 +169,7 @@ export async function POST(request: Request) {
         if (job?.flowPath === ref.path && job.adId === ad.id) return { flow: current, created: false }
       }
       const spent = await takeCredits(tx, db, companyId, billing, VIDEO_CREDITS, isAdmin)
-      if (!spent.ok) return { error: notEnoughCredits(spent.left, VIDEO_CREDITS), status: 402 }
+      if (!spent.ok) return { error: spent.problem, status: 402 }
       ad.videoId = videoRef.id
       current.updatedAt = new Date().toISOString()
       tx.create(videoRef, adVideoJob(ad, current, ref.path, caller.uid))

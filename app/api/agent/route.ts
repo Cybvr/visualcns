@@ -14,7 +14,8 @@ import { getAuth as getAdminAuth } from "firebase-admin/auth"
 import { FieldPath, FieldValue, getFirestore as getAdminFirestore, Timestamp } from "firebase-admin/firestore"
 import { isChatModel, routerImageModels, routerModels } from "@/lib/agent/models"
 import { AiMeter } from "@/lib/server/ai-meter"
-import { creditProblem } from "@/lib/server/credits"
+import { creditProblem, creditStatus } from "@/lib/server/credits"
+import { resetsIn } from "@/lib/usage-limits"
 import { generateMarketingImage, generateRouterImage } from "@/lib/server/marketing-image"
 import { IMAGE_CREDITS } from "@/lib/plans"
 import { getPlatformSecret, recordPlatformUsage } from "@/lib/server/platform-secrets"
@@ -1905,24 +1906,28 @@ export async function POST(request: Request) {
     const systemInstruction = `${runInstruction}\n\nWhen a user selects a campaign with the @ picker, the message contains its exact projectId and companyId. Treat that selected record as the campaign they mean, use projectId to scope query_workspace, and do not resolve it again from its display name.\n\nAgent prompt version: ${AGENT_PROMPT_VERSION}. Toolset version: ${AGENT_TOOLSET_VERSION}.`
 
     const keyCompanyId = scope?.companyId || (companyId && (role === "superadmin" || worksAt(caller, companyId)) ? companyId : role !== "superadmin" ? String(caller.companyId || "") : "")
-    const choice = internalJob || body.model === undefined ? "gaia" : body.model
-    if (!isChatModel(choice)) return Response.json({ error: "Unknown model." }, { status: 400 })
-    const routed = choice !== "gaia"
-    if (routed && (!companyId || (role !== "superadmin" && !worksAt(caller, companyId)))) {
+    const asked = internalJob || body.model === undefined ? "gaia" : body.model
+    if (!isChatModel(asked)) return Response.json({ error: "Unknown model." }, { status: 400 })
+    if (asked !== "gaia" && (!companyId || (role !== "superadmin" && !worksAt(caller, companyId)))) {
       return Response.json({ error: "Select a company workspace first." }, { status: 403 })
     }
+    const meter = keyCompanyId ? new AiMeter() : null
+    // At the 5-hour limit a paid plan keeps chatting, on Gaia V1 and its weekly limit.
+    let chatUntil: number | null = null
+    if (meter && role !== "superadmin") {
+      const status = await creditStatus(adminServices().db, keyCompanyId, uid)
+      if (status.problem && !status.chatUntil) return Response.json({ error: status.problem }, { status: 402 })
+      chatUntil = status.chatUntil
+    }
+    const choice = chatUntil ? "gaia" : asked
+    const routed = choice !== "gaia"
     const model = routed ? routerModels[choice].id : MODEL
     const apiKey = routed ? routerKey() : await getPlatformSecret("OPENAI_API_KEY", process.env.OPENAI_API_KEY)
     if (!apiKey) return new Response(JSON.stringify({ error: "The assistant is not configured yet." }), { status: 503, headers: { "content-type": "application/json" } })
-    const meter = keyCompanyId ? new AiMeter() : null
-    if (meter && role !== "superadmin") {
-      const problem = await creditProblem(adminServices().db, keyCompanyId, uid)
-      if (problem) return Response.json({ error: problem }, { status: 402 })
-    }
-    // Someone has to pay for each image: the company's credits, or VisualCNS for its own superadmin.
+    // Someone has to pay for each image: the company's plan, or VisualCNS for its own superadmin.
     const canMakeImages = !scope && (role === "superadmin" || Boolean(meter))
     const client = new OpenAI({ apiKey, baseURL: routed ? "https://openrouter.ai/api/v1" : undefined })
-    const casual = routed || internalJob || campaignId || documentId || invoiceId ? null : casualInput(messages)
+    const casual = routed || chatUntil || internalJob || campaignId || documentId || invoiceId ? null : casualInput(messages)
     if (casual) {
       const id = randomUUID()
       const started = Date.now()
@@ -2121,6 +2126,8 @@ export async function POST(request: Request) {
           write(`${ANSWER_MARKER}${value}${artifacts.length ? `${ARTIFACT_MARKER}${JSON.stringify(artifacts)}` : ""}`)
           controller.close()
         }
+
+        if (chatUntil) step(`5-hour limit reached. Gaia V1 is answering until it resets ${resetsIn(chatUntil)}`)
 
         try {
           const callModel = async (requestInput: unknown) => {

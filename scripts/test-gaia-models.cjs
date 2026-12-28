@@ -7,6 +7,7 @@ const pictures = []
 let charges = 0
 let asksForPicture = 0
 let credit = null
+let status = { problem: "", chatUntil: null }
 process.env.OPENROUTER_API_KEY = "router"
 const mocks = {
   "@/lib/gaia-later": { REPEATS: [], validTimeZone: () => "UTC" },
@@ -24,7 +25,7 @@ const mocks = {
   "@/lib/agent/memory": { getApprovedAgentMemories: async () => [] },
   "@/lib/agent/casual": { casualInput: () => null },
   "@/lib/agent/telemetry": { recordAdoptionEvent: async () => {}, startAgentRun: async () => "run", recordAgentModelCall: async () => {}, recordAgentToolEvent: async () => {}, finishAgentRun: async () => {}, inferAgentOutcome: () => "answered" },
-  "@/lib/server/credits": { creditProblem: async (db, company, uid, needs = 1) => needs > 1 ? credit : null },
+  "@/lib/server/credits": { creditProblem: async (db, company, uid, needs = 1) => needs > 1 ? credit : null, creditStatus: async () => status },
   "@/lib/server/ai-meter": { AiMeter: class { text() {} async charge() { charges += 1 } } },
   "@/lib/plans": { IMAGE_CREDITS: 10 },
   "@/lib/agent/registry": { AGENT_TOOL_MANIFEST: {} },
@@ -53,6 +54,7 @@ global.fetch = async (url, init) => {
   return Response.json({ id: "response", object: "response", output: [{ type: "message", role: "assistant", content: [{ type: "output_text", text: "Test reply", annotations: [] }] }], usage: { cost: 0.02 } })
 }
 const models = mocks["@/lib/agent/models"] = load("lib/agent/models.ts")
+mocks["@/lib/usage-limits"] = load("lib/usage-limits.ts")
 const route = load("app/api/agent/route.ts")
 const post = model => route.POST(new Request("https://example.org/api/agent", {
   method: "POST", headers: { Authorization: "Bearer test" },
@@ -94,6 +96,13 @@ async function test() {
   assert.doesNotMatch(await (await post("gaia")).text(), /!\[/)
   assert.equal(pictures.length, 0)
   assert.match(JSON.stringify(calls.at(-1).body.input), /Not enough credits/)
+  // At the 5-hour limit a paid plan carries on with Gaia V1; at the weekly one it stops.
+  status = { problem: "Limit", chatUntil: Date.now() + 3_600_000 }
+  assert.match(await (await post("claude")).text(), /5-hour limit reached[^]*Test reply/)
+  assert.equal(calls.at(-1).auth, "Bearer native")
+  status = { problem: "Limit", chatUntil: null }
+  assert.equal((await post("claude")).status, 402)
+  status = { problem: "", chatUntil: null }
   const count = calls.length
   assert.equal((await post("__proto__")).status, 400)
   assert.equal((await post("arbitrary/provider")).status, 400)

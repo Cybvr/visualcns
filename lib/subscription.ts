@@ -208,17 +208,17 @@ export function planLimits(billing: { growthTier?: string; trialTier?: string; p
   return PLAN_LIMITS[(access.state === "trial" ? billing?.trialTier : billing?.growthTier) ?? ""] ?? null
 }
 
-/** The free trial's credits and leads: a week's worth of Starter, so sign-ups can't run up a full month's AI. */
-const TRIAL_LIMITS = { credits: 2500, leads: 250 }
-/** Older and Enterprise plans get the monthly credits and leads of the current plan closest to them. */
-const PLAN_MONTHLY: Record<PlanKey, PlanLimits> = { starter: PLAN_LIMITS["plan-starter"], business: PLAN_LIMITS["plan-growth"], pro: PLAN_LIMITS["plan-scale"] }
+/** The free trial has Starter's AI limits for its week, and a week's worth of its leads. */
+const TRIAL_LIMITS = { session: PLAN_LIMITS[TRIAL_TIER].session, week: PLAN_LIMITS[TRIAL_TIER].week, leads: 250 }
+/** Older and Enterprise plans get the AI limits and leads of the current plan closest to them. */
+const CLOSEST_LIMITS: Record<PlanKey, PlanLimits> = { starter: PLAN_LIMITS["plan-starter"], business: PLAN_LIMITS["plan-growth"], pro: PLAN_LIMITS["plan-scale"] }
 
-/** AI credits and new leads a company gets each month. Every company has both, whatever its plan. */
-export function monthlyLimits(billing: { plan?: string; growthTier?: string; trialTier?: string; paidUntil?: Stamp; trialEndsAt?: Stamp } | null | undefined, now = Date.now()): { credits: number; leads: number } {
+/** The AI a company can use every 5 hours and every week, and its new leads each month. Every company has these, whatever its plan. */
+export function usageLimits(billing: { plan?: string; growthTier?: string; trialTier?: string; paidUntil?: Stamp; trialEndsAt?: Stamp } | null | undefined, now = Date.now()): { session: number | null; week: number; leads: number } {
   const { state } = planAccess(billing, now)
   if (state === "trial") return TRIAL_LIMITS
-  const { credits, leads } = planLimits(billing, now) ?? PLAN_MONTHLY[currentPlan(billing, now)]
-  return { credits, leads }
+  const { session, week, leads } = planLimits(billing, now) ?? CLOSEST_LIMITS[currentPlan(billing, now)]
+  return { session, week, leads }
 }
 
 /** How many Pass staff a company may have right now. */

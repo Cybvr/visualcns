@@ -30,7 +30,7 @@ export const SETTINGS_PAGES = [
   ["billing", "Billing", Receipt, "billings"],
 ] as const
 
-/** How much of the month's AI credits is used, as a small ring. */
+/** How much of the AI limit closest to running out is used, as a small ring. */
 function UsageRing({ percent }: { percent: number }) {
   return (
     <span className="relative flex size-8 shrink-0 items-center justify-center text-foreground">
@@ -49,8 +49,8 @@ function MobileSettingsList({ settingsPath, pages }: { settingsPath: string; pag
   const { company } = useCompanyPage()
   const { user, appUser, signOut } = useAuth()
   const billing = useSubscription(company.id)
-  const credits = useUsage(company.id)?.credits
-  const percent = credits?.limit ? Math.min(100, Math.round((credits.used / credits.limit) * 100)) : null
+  const usage = useUsage(company.id)
+  const percent = usage ? Math.max(usage.week.percent, usage.session?.percent ?? 0) : null
   const planName = billing?.plan ? PLANS[billing.plan]?.name : undefined
   const name = appUser?.displayName || user?.displayName || user?.email?.split("@")[0] || "You"
   const email = appUser?.email || user?.email || ""
