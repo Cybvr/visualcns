@@ -269,8 +269,8 @@ interface AgentContextValue {
   appendToConversation: (id: string, title: string, lines: Omit<AgentMessage, "id">[], context?: AgentChatContext) => void
   /** The campaign running from the open chat, if any. */
   activeRun: AgentCampaignRun | null
-  /** Stops it, once the step being done now is saved. */
-  stopRun: () => Promise<void>
+  /** Stops the reply being written, or the campaign once the step being done now is saved. */
+  stop: () => Promise<void>
   /** Opens a new chat and sends its first message, e.g. the Marketing page's Start. With task, the chat is labelled a task. */
   startChat: (text: string, options?: { task?: boolean }) => void
 }
@@ -439,6 +439,8 @@ function WorkspaceAgent({
     [persistConversation],
   )
 
+  /** The reply being written, so it can be stopped. */
+  const reply = useRef<AbortController | null>(null)
   const send = useCallback(
     (text: string, images?: string[], files?: AgentFile[], mentions?: AgentMention[], options?: SendOptions) => {
       const content = text.trim()
@@ -502,9 +504,13 @@ function WorkspaceAgent({
       void (async () => {
         // A Marketing run that carries on by itself notifies once, at its end.
         let carriesOn = false
+        let written = ""
+        const abort = new AbortController()
+        reply.current = abort
         try {
           const response = await fetch("/api/agent", {
             method: "POST",
+            signal: abort.signal,
             headers: { "content-type": "application/json", Authorization: `Bearer ${await currentUser.getIdToken()}` },
             body: JSON.stringify({ model, messages: payload, firstName, surface, companyContext, campaignContext, documentContext: sentDocumentContext, invoiceContext: sentInvoiceContext, ...(enabled ? { conversationId } : {}), page: window.location.pathname, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
           })
@@ -532,6 +538,7 @@ function WorkspaceAgent({
             // Show progress lines as they land, and hide any trailing form or plan spec.
             const live = splitStream(acc)
             const visible = splitForm(splitMarketingRun(splitRun(splitArtifacts(live.answer).rest).rest).rest).text
+            written = visible
             setMessages((current) =>
               current.map((m) => (m.id === assistantId ? { ...m, content: visible, steps: live.steps, ...(live.trail ? { trail: live.trail } : {}) } : m)),
             )
@@ -554,7 +561,8 @@ function WorkspaceAgent({
             setConversations((current) => current.map((chat) => chat.id === conversationId ? { ...chat, run } : chat))
           }
         } catch {
-          const failed = [...history, { id: assistantId, role: "assistant" as const, content: "Something went wrong reaching the assistant." }]
+          const failed = [...history, { id: assistantId, role: "assistant" as const, content: abort.signal.aborted ? written.trim() || "Stopped." : "Something went wrong reaching the assistant." }]
+          if (abort.signal.aborted) carriesOn = true
           setMessages(failed)
           remember(failed)
         } finally {
@@ -671,7 +679,11 @@ function WorkspaceAgent({
     if (conversation.unread) markRead(id)
   }, [conversations, markRead])
   const activeRun = conversations.find((chat) => chat.id === activeConversationId)?.run ?? null
-  const stopRun = useCallback(async () => {
+  const stop = useCallback(async () => {
+    if (sendingRef.current) {
+      reply.current?.abort()
+      return
+    }
     const id = activeIdRef.current
     await requestHistory("stop-run", { id })
     setConversations((current) => current.map((chat) => chat.id === id && chat.run ? { ...chat, run: { ...chat.run, label: "Stopping after this step", stopping: true } } : chat))
@@ -757,8 +769,8 @@ function WorkspaceAgent({
   }, [documentContext, invoiceContext, conversations, activeConversationId])
 
   const value = useMemo(
-    () => ({ model, setModel, open, setOpen, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, opening, setOpening, rateResponse, reset, selectConversation, deleteConversations, conversationContext, setItemContext, renameConversation, appendToConversation, startChat, activeRun, stopRun }),
-    [model, open, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, opening, rateResponse, reset, selectConversation, deleteConversations, conversationContext, renameConversation, appendToConversation, startChat, activeRun, stopRun],
+    () => ({ model, setModel, open, setOpen, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, opening, setOpening, rateResponse, reset, selectConversation, deleteConversations, conversationContext, setItemContext, renameConversation, appendToConversation, startChat, activeRun, stop }),
+    [model, open, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, opening, rateResponse, reset, selectConversation, deleteConversations, conversationContext, renameConversation, appendToConversation, startChat, activeRun, stop],
   )
 
   return <AgentContext.Provider value={value}>{children}</AgentContext.Provider>

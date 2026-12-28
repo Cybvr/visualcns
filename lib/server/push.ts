@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
 import { FieldValue, type Firestore } from "firebase-admin/firestore"
-import webpush from "web-push"
+import { generateVAPIDKeys, sendNotification } from "web-push"
 
 import { decryptSecret, encryptSecret } from "@/lib/server/platform-secrets"
 
@@ -21,7 +21,7 @@ async function signingKeys(db: Firestore) {
   const saved = await db.runTransaction(async (transaction) => {
     const current = (await transaction.get(ref)).data() as { publicKey: string; privateKey: string } | undefined
     if (current) return current
-    const made = webpush.generateVAPIDKeys()
+    const made = generateVAPIDKeys()
     const next = { publicKey: made.publicKey, privateKey: encryptSecret(made.privateKey) }
     transaction.set(ref, next)
     return next
@@ -60,7 +60,7 @@ export async function notify(db: Firestore, uid: string, message: { title: strin
   const keys = await signingKeys(db)
   await Promise.all(found.docs.map(async (item) => {
     try {
-      await webpush.sendNotification(item.get("subscription") as PushSubscriptionData, JSON.stringify(message), {
+      await sendNotification(item.get("subscription") as PushSubscriptionData, JSON.stringify(message), {
         vapidDetails: { subject: "https://visualcns.com", ...keys }, TTL: 86_400, urgency: "high", timeout: 10_000,
       })
     } catch (error) {

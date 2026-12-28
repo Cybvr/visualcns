@@ -5,7 +5,7 @@ import dynamic from "next/dynamic"
 import Link from "next/link"
 import { PLUGINS, type PluginKey } from "@/lib/plugins"
 import { Camera, ChevronRight, Library, FolderKanban } from "lucide-react"
-import { ArrowUp, Check, ChevronDown, CircleAlert, CircleCheck, Copy, Ellipsis, FileText, ListChecks, Loader2, Megaphone, MessageSquare, Mic, Plus, Receipt, RotateCcw, SlidersHorizontal, ThumbsDown, ThumbsUp, UploadCloud, X } from "lucide-react"
+import { ArrowUp, Check, ChevronDown, CircleAlert, CircleCheck, Copy, Ellipsis, FileText, ListChecks, Loader2, Megaphone, MessageSquare, Mic, Plus, Receipt, RotateCcw, SlidersHorizontal, Square, ThumbsDown, ThumbsUp, UploadCloud, X } from "lucide-react"
 import { toast } from "sonner"
 
 import { useOptionalAgent } from "@/components/agent/agent-context"
@@ -17,7 +17,6 @@ import { FLOW_STEPS } from "@/lib/marketing-flow"
 import { CampaignsMark, ContactsMark, InsightsMark } from "@/components/brand/product-marks"
 import { ArtifactCard } from "@/components/dashboard/document-artifact"
 import { GaiaOpenItemContext, itemFromHref } from "@/components/agent/open-item-context"
-import { canNotify, turnOnNotifications } from "@/lib/gaia-reply-notification"
 import { uploadFileToStorage } from "@/lib/documents"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -470,27 +469,8 @@ function AgentFormCard({ form, disabled, onSubmit }: { form: AgentForm; disabled
  * What Gaia did while working. Live, the last line spins; afterwards the list
  * folds into one line the user can open.
  */
-/** What a campaign is doing now, with a way to stop it and to be told when it's done. */
-function CampaignProgress({ run, onStop }: { run: AgentCampaignRun; onStop?: () => Promise<void> }) {
-  const { user, appUser, isViewingAs } = useAuth()
-  const [busy, setBusy] = useState(false)
-  const [allowed, setAllowed] = useState(true)
-  useEffect(() => { setAllowed(canNotify() && Notification.permission === "granted") }, [])
-  const told = isViewingAs || (allowed && appUser?.gaiaNotifications?.replies?.inApp === true)
-
-  async function stop() {
-    setBusy(true)
-    try { await onStop?.() } catch { toast.error("Couldn't stop it. Please try again.") } finally { setBusy(false) }
-  }
-  async function notifyMe() {
-    if (!user) return
-    setBusy(true)
-    const problem = await turnOnNotifications(user)
-    setBusy(false)
-    if (problem) toast.error(problem)
-    else setAllowed(true)
-  }
-
+/** What a campaign is doing now. */
+function CampaignProgress({ run }: { run: AgentCampaignRun }) {
   return (
     <div className="w-full max-w-lg space-y-2.5">
       <div className="flex items-start gap-2 text-muted-foreground" role="status">
@@ -498,12 +478,6 @@ function CampaignProgress({ run, onStop }: { run: AgentCampaignRun; onStop?: () 
         {run.label}
       </div>
       {!run.stopping && <StepSkeleton />}
-      {!run.stopping && (
-        <div className="flex flex-wrap gap-2">
-          {onStop && <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void stop()}>Stop</Button>}
-          {!told && <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void notifyMe()}>Notify me when it’s done</Button>}
-        </div>
-      )}
     </div>
   )
 }
@@ -796,7 +770,7 @@ export function AgentChat({
   activeConversationId,
   sending,
   run = null,
-  onStopRun,
+  onStop,
   onSend,
   onFeedback,
   onSelectConversation,
@@ -818,7 +792,8 @@ export function AgentChat({
   sending: boolean
   /** A campaign running on the server from this chat. */
   run?: AgentCampaignRun | null
-  onStopRun?: () => Promise<void>
+  /** Stops the reply being written, or the campaign. */
+  onStop?: () => Promise<void>
   onSend: (text: string, images?: string[], files?: AgentFile[], mentions?: AgentMention[]) => void
   onFeedback?: (messageId: string, feedback: AgentMessage["feedback"] | null) => void
   onSelectConversation: (id: string) => void
@@ -876,6 +851,8 @@ export function AgentChat({
   const streaming = sending && messages[messages.length - 1]?.content === ""
   const latestRunStep = messages.findLast((message) => message.runStep)?.id
   const canSend = (input.trim().length > 0 || attachments.length > 0) && !uploading && !streaming
+  // While Gaia works, the send button stops it. With something typed, it sends again.
+  const canStop = Boolean(onStop) && !canSend && !uploading && (streaming || Boolean(run && !run.stopping))
   const matchingCampaigns = mentionTrigger
     ? (campaignMentions ?? [])
         .filter((campaign) => !selectedMentions.some((selected) => selected.id === campaign.id))
@@ -1295,13 +1272,16 @@ export function AgentChat({
               </Button>
             )}
             <Button
-              type="submit"
+              // Its own button, so a tap meant for one never lands on the other.
+              key={canStop ? "stop" : "send"}
+              type={canStop ? "button" : "submit"}
               size="icon"
-              aria-label="Send message"
-              disabled={!canSend}
+              aria-label={canStop ? "Stop" : "Send message"}
+              disabled={!canSend && !canStop}
+              onClick={canStop ? () => void onStop?.().catch(() => toast.error("Couldn't stop it. Please try again.")) : undefined}
               className="size-8 shrink-0 rounded-full bg-foreground text-background hover:bg-foreground/90 disabled:opacity-40"
             >
-              <ArrowUp className="size-4" aria-hidden="true" />
+              {canStop ? <Square className="size-3 fill-current" aria-hidden="true" /> : <ArrowUp className="size-4" aria-hidden="true" />}
             </Button>
             </div>
           </div>
@@ -1518,7 +1498,7 @@ export function AgentChat({
               )}
             </div>
           ))}
-          {run && !(sending && !messages[messages.length - 1]?.content) && <CampaignProgress run={run} onStop={onStopRun} />}
+          {run && !(sending && !messages[messages.length - 1]?.content) && <CampaignProgress run={run} />}
           <div ref={transcriptEnd} />
         </div>
       )}
