@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { SiMinimax, SiMoonshotai, SiQwen } from "react-icons/si"
 import { Check, ChevronDown } from "lucide-react"
 
 import { useAgent } from "@/components/agent/agent-context"
@@ -10,7 +11,16 @@ import { GaiaMark } from "@/components/agent/ngai-mark"
 import { ClaudeLogo, DeepSeekLogo, GeminiLogo, MuseLogo } from "@/components/brand/integration-logos"
 import { BottomSheet } from "@/components/ui/bottom-sheet"
 
-const logos = { gaia: GaiaMark, claude: ClaudeLogo, gemini: GeminiLogo, deepseek: DeepSeekLogo, muse: MuseLogo }
+const logos = {
+  gaia: GaiaMark,
+  claude: ClaudeLogo,
+  gemini: GeminiLogo,
+  deepseek: DeepSeekLogo,
+  muse: MuseLogo,
+  kimi: SiMoonshotai,
+  minimax: SiMinimax,
+  qwen: SiQwen,
+}
 const options = Object.keys(logos) as ChatModel[]
 
 const ROW = "flex min-h-16 w-full items-center gap-3.5 border-t border-border px-1 py-2.5 text-left outline-none first:border-t-0 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"

@@ -4,6 +4,9 @@ export const routerModels = {
   gemini: { name: "Gemini", version: "4 Neon", id: "google/gemini-4-neon" },
   deepseek: { name: "DeepSeek", version: "V4.1 Flash", id: "deepseek/deepseek-v4.1-flash" },
   muse: { name: "Muse", version: "Spark 1.3", id: "meta/muse-spark-1.3" },
+  kimi: { name: "Kimi", version: "K3.2 Flash", id: "moonshotai/kimi-k3.2-flash" },
+  minimax: { name: "MiniMax", version: "M3", id: "minimax/minimax-m3" },
+  qwen: { name: "Qwen", version: "4 35B", id: "qwen/qwen4-35b-a3b" },
 } as const
 
 export type ChatModel = "gaia" | keyof typeof routerModels
