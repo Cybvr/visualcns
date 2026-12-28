@@ -67,7 +67,6 @@ export function ModelPicker({ disabled }: { disabled?: boolean }) {
               </button>
             )
           })}
-          <p className="py-2 text-sm text-muted-foreground">Other models use your company’s AI credits and send chat history and attachments through OpenRouter to the selected provider.</p>
         </div>
       </BottomSheet>
     </>
