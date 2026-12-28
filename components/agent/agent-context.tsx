@@ -5,7 +5,6 @@ import type { ChatModel } from "@/lib/agent/models"
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react"
 
 import { useAuth } from "@/components/auth-provider"
-import type { RunCard } from "@/lib/agent/marketing-trail"
 import { toast } from "sonner"
 import { withLaterMessages } from "@/lib/gaia-later"
 import { notifyGaiaReply } from "@/lib/gaia-reply-notification"
@@ -97,8 +96,8 @@ export type AgentMarketingRun = { website: string }
 /** A line of a Marketing run: what Gaia says, or something it is doing, did, or couldn't do. */
 export type AgentTrailItem = { kind: "say" | "doing" | "did" | "failed"; text: string }
 
-/** A step of a Marketing run: what it made, and what the chat needs to carry the run on. */
-export type AgentRunStep = { number: number; title: string; ok: boolean; projectId?: string; card?: RunCard }
+/** A step of a Marketing run. Its results are read from the campaign. `more` means the run went on to the next step. */
+export type AgentRunStep = { number: number; title: string; ok: boolean; projectId?: string; more?: boolean }
 
 /** Answers to pick from under Gaia's question. With multiple, several are picked and then sent together. */
 export type AgentChoices = { options: string[]; multiple?: boolean }
@@ -125,7 +124,7 @@ function splitRun(raw: string): { rest: string; runStep?: AgentRunStep; more?: b
         runStep: {
           number: spec.number, title: spec.title, ok: spec.ok !== false,
           ...(typeof spec.projectId === "string" && spec.projectId ? { projectId: spec.projectId } : {}),
-          ...(spec.card && typeof spec.card.title === "string" ? { card: spec.card as RunCard } : {}),
+          ...(spec.more === true ? { more: true } : {}),
         },
         more: spec.more === true,
         next: typeof spec.next === "string" ? spec.next : "",

@@ -27,7 +27,7 @@ import { createAgentJob, getAgentJob } from "@/lib/agent/jobs"
 import { getApprovedAgentMemories, proposeAgentMemory } from "@/lib/agent/memory"
 import { worksAt } from "@/lib/company-membership"
 import { markdownToHtml } from "@/lib/markdown"
-import { didLabels, doingLabel, runCard, type RunCard } from "@/lib/agent/marketing-trail"
+import { didLabels, doingLabel } from "@/lib/agent/marketing-trail"
 import { FLOW_STEPS, isFlowStep, type Article, type FlowState } from "@/lib/marketing-flow"
 import { localTime, momentOf, REPEATS, validTimeZone, type Repeat } from "@/lib/gaia-later"
 import { companyChats, REMINDERS, remindersFor } from "@/lib/server/gaia-tasks"
@@ -760,7 +760,7 @@ Campaigns: the company's marketing is organised in Campaigns, each with one goal
 
 Running marketing: when they give a website, say "Run marketing" or want customers, start at once. With your first tool call, write one short line saying what you are doing, e.g. "Okay, reading your website first." Then run the steps with run_marketing_step, one per turn, in this order: research, competitors, audiences, customers (finds leads), emails, social, ads, articles. The chat asks you for the next step by itself with "Continue the Marketing run": make that call straight away, with no text before it. When a project you found in the list has some steps done, carry on from the next one; when all are done, ask if they want it run again. When the message itself names the project and says "Run marketing", start again from research.
 
-After each step, reply in one or two short, natural sentences: what you found, naming things and what stands out, then what you are doing next. E.g. "Got it. You bind theses, dissertations and books. Now checking who else does this." or "Found 6. Most only talk to students, and nobody is really talking to universities. Working out who to go after." Only say what the results show. No lists, no questions and no "Want me to". After articles, one short sentence on what they cover, with no summary of the run.
+The chat shows each step's results as cards, so never list them. After each step, reply in one short sentence on what stands out, e.g. "Most only talk to students, and nobody is really talking to universities." Only say what the results show. No lists, no questions and no "Want me to". After articles, one short sentence on what they cover, with no summary of the run.
 
 Stop only when a step fails or finds nothing: say so plainly and ask "Try again or skip?" with offer_choices ["Try again", "Skip"]. If the website can't be read, ask for another address or a sentence about what they do. With no website at all, ask "In a sentence or two, what do you do, and who for?", then run research with businessName, businessSummary and businessKeywords written from their answer. Skip a step with run_marketing_step skip true.
 
@@ -1316,7 +1316,6 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     return {
       step, skipped, run: marketingSummary(flow), next: next?.key ?? null,
       did: didLabels(step, saved, skipped),
-      card: runCard(step, saved, skipped),
       note: projectId ? "Saved in the campaign." : "Saved. The Marketing page shows it.",
     }
   }
@@ -2069,7 +2068,7 @@ export async function POST(request: Request) {
         const step = (label: string) => write(`${STEP_MARKER}${label.replace(/\n/g, " ")}\n`)
         let closed = false
         // The Marketing step this turn ran: the chat labels the reply with it, and carries on when more are left.
-        let marketingStep: { step: string; number: number; title: string; ok: boolean; more: boolean; next: string; projectId: string; card: RunCard | null } | null = null
+        let marketingStep: { step: string; number: number; title: string; ok: boolean; more: boolean; next: string; projectId: string } | null = null
         // Gaia's opening line shows once. When the chat carries a run on, the last reply already said what's next.
         let said = String(messages[messages.length - 1]?.content ?? "").startsWith("Continue the Marketing run")
         const artifacts: { kind: string; id: string; title: string }[] = []
@@ -2277,7 +2276,6 @@ export async function POST(request: Request) {
                   more: toolOk && Boolean((result as { next?: unknown } | null)?.next),
                   next: String((result as { next?: unknown } | null)?.next ?? ""),
                   projectId: typeof ran.projectId === "string" ? ran.projectId.trim() : "",
-                  card: (toolOk && (result as { card?: RunCard | null }).card) || null,
                 }
                 const did = toolOk ? (result as { did?: string[] }).did ?? [] : [`Couldn’t finish: ${(FLOW_STEPS[index]?.title ?? "this step").toLowerCase()}`]
                 write(`${DID_MARKER}${JSON.stringify({ ok: toolOk, labels: did })}\n`)

@@ -1,12 +1,9 @@
 "use client"
 
-import Link from "next/link"
-import { Check, ChevronRight, CircleAlert, FileText, Loader2, Mail, Megaphone, MessageSquare, Users } from "lucide-react"
+import { Check, CircleAlert, Loader2 } from "lucide-react"
 
-import type { AgentRunStep, AgentTrailItem } from "@/components/agent/agent-context"
-import { useOptionalAgent } from "@/components/agent/agent-context"
-import { useOptionalCompanyPage } from "@/components/company/company-page-context"
-import type { RunCard } from "@/lib/agent/marketing-trail"
+import type { AgentTrailItem } from "@/components/agent/agent-context"
+import { isStepLabel } from "@/lib/agent/marketing-trail"
 
 /** What Gaia is doing before its first word of a reply. */
 export function TrailThinking() {
@@ -33,44 +30,24 @@ export function MarketingTrail({ trail, live }: { trail: AgentTrailItem[]; live:
         </div>
       ))}
       {live && trail[trail.length - 1]?.kind !== "doing" && <TrailThinking />}
+      {live && trail[trail.length - 1]?.kind === "doing" && isStepLabel(trail[trail.length - 1].text) && <div className="pt-1.5"><StepSkeleton /></div>}
     </div>
   )
 }
 
-const ICONS: Partial<Record<RunCard["step"], typeof Mail>> = { customers: Users, emails: Mail, social: MessageSquare, ads: Megaphone, articles: FileText }
-/** Where each result lives: a tab of its project, or its own page. */
-const PLACES = { customers: "leads", emails: "outreach", social: "social", ads: "ads", articles: "library" } as const
-
-/** What a step made. It opens on the page beside the chat. */
-export function MarketingCard({ card, projectId }: { card: RunCard; projectId: AgentRunStep["projectId"] }) {
-  const page = useOptionalCompanyPage()
-  const gaia = useOptionalAgent()
-  const Icon = ICONS[card.step] ?? FileText
-  const place = PLACES[card.step as keyof typeof PLACES]
-  const inside = (
-    <>
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"><Icon className="size-4" aria-hidden="true" /></span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-foreground">{card.title}</span>
-        {card.detail && <span className="block truncate text-muted-foreground">{card.detail}</span>}
-      </span>
-    </>
-  )
-  const box = "mt-3 flex w-full items-center gap-3 rounded-xl border border-border bg-card p-2.5 text-left"
-  if (!page || !place) return <div className={box}>{inside}</div>
-  // The Library holds every project's articles together.
-  const href = projectId && place !== "library"
-    ? `${page.sectionHref("marketing-projects")}/${encodeURIComponent(projectId)}?tab=${place}`
-    : page.sectionHref(place)
+/** Holds the place of a step's results until they arrive. */
+export function StepSkeleton() {
   return (
-    <Link
-      href={href}
-      // On a phone the chat covers the page, so it steps aside.
-      onClick={() => { if (window.matchMedia("(max-width: 767px)").matches) gaia?.setOpen(false) }}
-      className={`${box} outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring`}
-    >
-      {inside}
-      <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-    </Link>
+    <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card" aria-hidden="true">
+      {[0, 1, 2].map((row) => (
+        <div key={row} className="flex items-center gap-3 px-4 py-2.5">
+          <span className="size-10 shrink-0 animate-pulse rounded-lg bg-muted motion-reduce:animate-none" />
+          <span className="flex-1 space-y-2">
+            <span className="block h-3 w-2/5 animate-pulse rounded bg-muted motion-reduce:animate-none" />
+            <span className="block h-3 w-3/5 animate-pulse rounded bg-muted motion-reduce:animate-none" />
+          </span>
+        </div>
+      ))}
+    </div>
   )
 }

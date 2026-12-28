@@ -1,6 +1,7 @@
 "use client"
 
 import { useContext, useEffect, useRef, useState, type ChangeEvent, type ClipboardEvent, type DragEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react"
+import dynamic from "next/dynamic"
 import Link from "next/link"
 import { PLUGINS, type PluginKey } from "@/lib/plugins"
 import { Camera, ChevronRight, Library, FolderKanban } from "lucide-react"
@@ -10,7 +11,8 @@ import { toast } from "sonner"
 import { useOptionalAgent } from "@/components/agent/agent-context"
 import type { AgentArtifact, AgentChoices, AgentConversation, AgentFile, AgentForm, AgentMarketingRun, AgentMention, AgentMessage, AgentPlan } from "@/components/agent/agent-context"
 import { ModelPicker } from "@/components/agent/model-picker"
-import { MarketingCard, MarketingTrail, TrailThinking } from "@/components/agent/marketing-trail"
+import { MarketingTrail, StepSkeleton, TrailThinking } from "@/components/agent/marketing-trail"
+import { isStepLabel } from "@/lib/agent/marketing-trail"
 import { useOptionalCompanyPage } from "@/components/company/company-page-context"
 import { FLOW_STEPS } from "@/lib/marketing-flow"
 import { CampaignsMark, ContactsMark, InsightsMark } from "@/components/brand/product-marks"
@@ -468,6 +470,8 @@ function AgentFormCard({ form, disabled, onSubmit }: { form: AgentForm; disabled
  * What Gaia did while working. Live, the last line spins; afterwards the list
  * folds into one line the user can open.
  */
+const StepResults = dynamic(() => import("@/components/agent/step-results"), { loading: () => <StepSkeleton /> })
+
 function AgentSteps({ steps, live }: { steps: string[]; live: boolean }) {
   const [open, setOpen] = useState(false)
   if (!steps.length) return null
@@ -827,6 +831,7 @@ export function AgentChat({
   const transcriptEnd = useRef<HTMLDivElement>(null)
   // The last assistant message is empty while its stream is still arriving.
   const streaming = sending && messages[messages.length - 1]?.content === ""
+  const latestRunStep = messages.findLast((message) => message.runStep)?.id
   const canSend = (input.trim().length > 0 || attachments.length > 0) && !uploading && !streaming
   const matchingCampaigns = mentionTrigger
     ? (campaignMentions ?? [])
@@ -1073,9 +1078,9 @@ export function AgentChat({
     }
   }
 
-  // The message box: under the greeting on a new chat, floating over the bottom once it has messages.
+  // The message box: under the greeting on a new chat, under the messages once there are some.
   const composer = (
-      <div className={cn(compact ? "pointer-events-none absolute inset-x-0 bottom-0 z-10 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2" : "sticky bottom-0 z-10 shrink-0 px-2 pb-[calc(0.25rem+env(safe-area-inset-bottom))] pt-1 sm:px-3")}>
+      <div className={cn(compact ? "z-10 shrink-0 bg-muted/50 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2" : "sticky bottom-0 z-10 shrink-0 px-2 pb-[calc(0.25rem+env(safe-area-inset-bottom))] pt-1 sm:px-3")}>
         <form
           onSubmit={submit}
           className={cn(
@@ -1280,7 +1285,7 @@ export function AgentChat({
       )}
       {messages.length === 0 && welcomeContent ? (
         // Opening messages sit on the same grey transcript as the chat itself.
-        <div className={cn("scrollbar-none flex w-full min-h-0 flex-1 flex-col overflow-y-auto bg-muted/50", compact ? "px-4 pb-24 pt-5" : "px-4 py-8 sm:px-[max(1.5rem,calc((100%-48rem)/2))]")}>{welcomeContent}</div>
+        <div className={cn("scrollbar-none flex w-full min-h-0 flex-1 flex-col overflow-y-auto bg-muted/50", compact ? "px-4 py-5" : "px-4 py-8 sm:px-[max(1.5rem,calc((100%-48rem)/2))]")}>{welcomeContent}</div>
       ) : messages.length === 0 && minimalWelcome ? (
         <div className="flex min-h-0 flex-1 items-center justify-center px-4 py-6">
           <p className="text-muted-foreground">{welcome ?? "How can I help?"}</p>
@@ -1309,7 +1314,7 @@ export function AgentChat({
         <div
           className={cn(
             "scrollbar-none flex w-full min-h-0 flex-1 flex-col overflow-y-auto bg-muted/50",
-            compact ? "gap-4 px-4 pb-24 pt-5" : "gap-5 px-4 py-8 sm:px-[max(1.5rem,calc((100%-48rem)/2))]",
+            compact ? "gap-4 px-4 py-5" : "gap-5 px-4 py-8 sm:px-[max(1.5rem,calc((100%-48rem)/2))]",
           )}
         >
           {messages.map((message, messageIndex) => message.hidden ? null : message.note ? (
@@ -1328,12 +1333,15 @@ export function AgentChat({
               )}
               {message.role === "assistant" && !message.content ? (
                 message.trail?.length ? (
-                  <div className="w-full max-w-[88%]"><MarketingTrail trail={message.trail} live /></div>
+                  <div className="w-full max-w-lg"><MarketingTrail trail={message.trail} live /></div>
                 ) : !message.steps?.length && messages[messageIndex - 1]?.hidden ? (
                   // The chat is carrying a run on: no new bubble for each step.
                   <TrailThinking />
                 ) : message.steps?.length ? (
-                  <AgentSteps steps={message.steps} live />
+                  <div className="w-full max-w-lg space-y-3">
+                    <AgentSteps steps={message.steps} live />
+                    {isStepLabel(message.steps[message.steps.length - 1]) && <StepSkeleton />}
+                  </div>
                 ) : (
                   <span className="flex items-center gap-2 rounded-[1.5rem] border border-border bg-card px-5 py-3 text-muted-foreground" role="status" aria-live="polite">
                     <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -1344,7 +1352,7 @@ export function AgentChat({
                 <div
                   className={cn(
                     "",
-                    compact ? "max-w-[88%]" : "max-w-[85%]",
+                    message.runStep ? "w-full max-w-lg" : compact ? "max-w-[88%]" : "max-w-[85%]",
                     message.role === "user"
                       ? "whitespace-pre-wrap rounded-[1.5rem] bg-foreground px-5 py-3 text-background"
                       : "text-foreground",
@@ -1388,9 +1396,19 @@ export function AgentChat({
                       )}
                       {message.steps && message.steps.length > 0 && <AgentSteps steps={message.steps} live={false} />}
                       {message.trail && <MarketingTrail trail={message.trail} live={false} />}
-                      {message.runStep?.card && <MarketingCard card={message.runStep.card} projectId={message.runStep.projectId} />}
+                      {message.runStep?.ok && FLOW_STEPS[message.runStep.number - 1] && (
+                        <div className="mt-2.5">
+                          <StepResults
+                            step={FLOW_STEPS[message.runStep.number - 1].key}
+                            projectId={message.runStep.projectId}
+                            refresh={message.id === latestRunStep && !sending}
+                            onReady={message.id === latestRunStep ? () => transcriptEnd.current?.scrollIntoView({ behavior: "smooth", block: "end" }) : undefined}
+                          />
+                        </div>
+                      )}
                       {/* Gaia's reply sits in a white bubble on the grey transcript. A Marketing run reads as one long reply, so it has none. */}
-                      <AgentReply content={message.content} tight={message.intro} className={message.trail ? "mt-4" : cn("w-fit max-w-full border border-border bg-card", message.intro ? "rounded-[1.25rem] rounded-tl-md px-4 py-3" : "rounded-[1.5rem] px-5 py-3")} />
+                      {/* While a run goes on, the cards say what each step found. */}
+                      {!(message.runStep?.ok && (message.runStep.more || messages[messageIndex + 1]?.hidden)) && <AgentReply content={message.content} tight={message.intro} className={message.trail ? "mt-4" : cn("w-fit max-w-full border border-border bg-card", message.intro ? "rounded-[1.25rem] rounded-tl-md px-4 py-3" : "rounded-[1.5rem] px-5 py-3")} />}
                     </>
                   )}
                   {message.form && (
