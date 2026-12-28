@@ -26,6 +26,7 @@ export function CreditPayment({ orderId, clientSecret, total, label, backHref, c
   const address = useRef<HTMLDivElement>(null)
   const submit = useRef<(() => void) | null>(null)
   const [ready, setReady] = useState(false)
+  const [addressReady, setAddressReady] = useState(false)
   const [working, setWorking] = useState(false)
   const [error, setError] = useState("")
   const [wallets, setWallets] = useState(false)
@@ -44,6 +45,7 @@ export function CreditPayment({ orderId, clientSecret, total, label, backHref, c
         clientSecret,
         elementsOptions: {
           appearance: {
+            disableAnimations: true,
             theme: dark ? "night" : "stripe",
             variables: { borderRadius: "12px", colorPrimary: dark ? "#90adff" : "#2448ee", fontFamily: "system-ui, sans-serif" },
           },
@@ -82,18 +84,23 @@ export function CreditPayment({ orderId, clientSecret, total, label, backHref, c
           if (active) setWorking(false)
         }
       }
+      const billing = checkout.createBillingAddressElement()
+      mounted.push(billing)
+      billing.on("ready", () => { if (active) setAddressReady(true) })
+      billing.on("loaderror", () => {
+        if (!active) return
+        setAddressReady(false)
+        setError("Billing address could not load. Refresh the page to try again.")
+      })
+      billing.mount(address.current!)
       if (method) {
-        const billing = checkout.createBillingAddressElement()
-        mounted.push(billing)
-        billing.mount(address.current!)
         submit.current = () => void confirm()
         setReady(true)
         return
       }
       const express = checkout.createExpressCheckoutElement()
       const card = checkout.createPaymentElement({ layout: "tabs" })
-      const billing = checkout.createBillingAddressElement()
-      mounted.push(express, card, billing)
+      mounted.push(express, card)
       express.on("ready", event => setWallets(!!event.availablePaymentMethods))
       express.on("confirm", event => void confirm(event))
       card.on("ready", () => setReady(true))
@@ -103,7 +110,6 @@ export function CreditPayment({ orderId, clientSecret, total, label, backHref, c
       })
       express.mount(wallet.current!)
       card.mount(payment.current!)
-      billing.mount(address.current!)
       submit.current = () => void confirm()
     }
     start().catch(reason => {
@@ -119,7 +125,7 @@ export function CreditPayment({ orderId, clientSecret, total, label, backHref, c
   }, [clientSecret, complete, orderId, chooseAnother])
 
   return (
-    <form className="space-y-4" onSubmit={event => { event.preventDefault(); submit.current?.() }}>
+    <form className="min-w-0 w-full space-y-4" onSubmit={event => { event.preventDefault(); submit.current?.() }}>
       {/* Phones have the page header's back arrow. */}
       {!working && (
         <Link href={backHref} className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground max-md:hidden">
@@ -137,6 +143,7 @@ export function CreditPayment({ orderId, clientSecret, total, label, backHref, c
           <button type="button" disabled={working} className="underline" onClick={() => {
             setSaved(undefined)
             setReady(false)
+            setAddressReady(false)
             setError("")
             setChooseAnother(true)
           }}>Change</button>
@@ -147,8 +154,8 @@ export function CreditPayment({ orderId, clientSecret, total, label, backHref, c
       {!ready && !error && <p role="status" className="text-sm text-muted-foreground">Loading secure payment options…</p>}
       <div ref={payment} hidden={!!saved} />
       <h3 className="font-semibold">Billing address</h3>
-      <div ref={address} />
-      <p className="text-sm leading-5 text-muted-foreground">
+      <div ref={address} className="flow-root w-full min-w-0 shrink-0 overflow-visible" aria-busy={!addressReady} />
+      <p className="surface-caption">
         By confirming payment, you authorize VisualCNS to charge your selected payment method {total} once.
         Your company’s AI credits never expire and are used only after your plan’s included credits run out.{" "}
         <Link href="/terms" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">
@@ -156,7 +163,7 @@ export function CreditPayment({ orderId, clientSecret, total, label, backHref, c
         </Link>
       </p>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <button type="submit" disabled={!ready || working} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground font-medium text-background disabled:opacity-60">
+      <button type="submit" disabled={!ready || !addressReady || working} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground font-medium text-background disabled:opacity-60">
         {working ? <Loader2 className="size-4 animate-spin" /> : <LockKeyhole className="size-4" />}
         {working ? "Processing…" : "Pay " + total + " now"}
       </button>
