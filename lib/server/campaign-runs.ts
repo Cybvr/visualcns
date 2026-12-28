@@ -19,6 +19,8 @@ import { notify } from "@/lib/server/push"
 const RUNS = "campaignRuns"
 /** A step gets five minutes. Quiet for longer than this means it was cut off. */
 const CUT_OFF_MS = 6 * 60_000
+/** The longest one step may take. */
+const STEP_MS = 270_000
 const MAX_MESSAGES = 100
 
 /** Steps whose results are shown as cards with a picture. */
@@ -183,10 +185,13 @@ export async function advanceCampaignRun(db: Firestore, origin: string, id: stri
     return
   }
   try {
-    const response = await marketingRoute(actAs(new Request("http://visualcns.local/api/marketing", {
+    const work = marketingRoute(actAs(new Request("http://visualcns.local/api/marketing", {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ ...given, action: run.pictures ? "pictures" : skip ? "skip" : "run", ...(run.pictures && run.attempt > 1 ? { none: true } : {}), step, companyId, ...(projectId ? { projectId } : {}) }),
     }), run.uid))
+    // Given up on before the server cuts this request off, so it is tried again or said in the chat.
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const response = await Promise.race([work, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("Took too long")), STEP_MS) })]).finally(() => clearTimeout(timer))
     if (response) {
       status = response.status
       data = await response.json()

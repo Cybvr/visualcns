@@ -41,7 +41,7 @@ class Tools {
   meter?: AiMeter
   constructor(keys: FlowKeys) {
     this.firecrawl = new Firecrawl({ apiKey: keys.firecrawl, apiUrl: process.env.FIRECRAWL_API_URL || undefined })
-    this.openai = new OpenAI({ apiKey: keys.openai })
+    this.openai = new OpenAI({ apiKey: keys.openai, timeout: 100_000, maxRetries: 1 })
     this.hunter = keys.hunter || ""
     this.apollo = keys.apollo || ""
     this.meter = keys.meter
