@@ -2078,7 +2078,7 @@ export async function POST(request: Request) {
           const prompt = clip(requireText(args, "prompt"), 4000)
           const title = (optionalText(args, "title") || "Image").replace(/[[\]\s]+/g, " ").trim().slice(0, 120)
           const { db } = adminServices()
-          // Gemini and Qwen draw their own; models without an image model here use OpenAI's.
+          // Drawn by the chat model's own maker where it has an image model, otherwise by OpenAI.
           const imageModel = routerImageModels[choice]
           if (meter && role !== "superadmin") {
             const problem = await creditProblem(db, keyCompanyId, uid, imageModel?.credits ?? IMAGE_CREDITS)

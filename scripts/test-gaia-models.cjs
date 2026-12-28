@@ -74,8 +74,8 @@ async function test() {
       assert.equal(body.store, false)
     }
   }
-  // Gemini and Qwen draw with their own maker's model, the rest with OpenAI's. Pictures are kept under the person's own id, and shown after the words.
-  for (const [model, key, drawnBy] of [["gaia", "native", "openai"], ["claude", "native", "openai"], ["gemini", "router", "google/gemini-nano-banana-2.1"], ["qwen", "router", "qwen/qwen-image-3"]]) {
+  // Each chat model draws with its own maker's image model if there is one, otherwise with OpenAI's. Pictures are kept under the person's own id, and shown after the words.
+  for (const [model, key, drawnBy] of [["gaia", "native", "openai"], ["claude", "native", "openai"], ["gemini", "router", "google/gemini-nano-banana-2.1"], ["qwen", "router", "qwen/qwen-image-3"], ["muse", "router", "meta/muse-image-2"], ["minimax", "router", "minimax/minimax-h3-image"]]) {
     asksForPicture = 1
     pictures.length = 0
     const text = await (await post(model)).text()

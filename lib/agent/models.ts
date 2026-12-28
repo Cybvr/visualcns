@@ -12,11 +12,14 @@ export const routerModels = {
 export type ChatModel = "gaia" | keyof typeof routerModels
 
 /**
- * Chat models that draw with their own maker's image model, through OpenRouter. The rest use OpenAI's.
+ * Chat models that draw with their own maker's image model, through OpenRouter. Claude, DeepSeek and Kimi have
+ * none there, so they use OpenAI's, like Gaia.
  * Credits are roughly what one image takes; the real cost is charged once it's made.
  */
 export const routerImageModels: Partial<Record<ChatModel, { id: string; credits: number }>> = {
   gemini: { id: "google/gemini-nano-banana-2.1", credits: 35 },
+  muse: { id: "meta/muse-image-2", credits: 10 },
+  minimax: { id: "minimax/minimax-h3-image", credits: 20 },
   qwen: { id: "qwen/qwen-image-3", credits: 30 },
 }
 
