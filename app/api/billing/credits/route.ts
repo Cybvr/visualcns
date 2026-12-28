@@ -1,6 +1,7 @@
 import { FieldValue } from "firebase-admin/firestore"
 
-import { CREDIT_PACKS } from "@/lib/credit-packs"
+import { creditCustomer } from "@/lib/server/credit-customer"
+import { creditPacks } from "@/lib/credit-packs"
 import { resolveCaller } from "@/lib/server/marketing-caller"
 import { ORDER_KIND } from "@/lib/server/orders"
 import { paystack, PaystackError } from "@/lib/server/paystack"
@@ -16,11 +17,19 @@ export const dynamic = "force-dynamic"
  * the payer's return.
  */
 export async function POST(request: Request) {
-  const body = (await request.json().catch(() => ({}))) as { companyId?: string; packId?: string; returnTo?: string; currency?: string }
+  const body = (await request.json().catch(() => ({}))) as { companyId?: string; embedded?: boolean; orderId?: string; packId?: string; returnTo?: string; currency?: string }
   const caller = await resolveCaller(request, typeof body.companyId === "string" ? body.companyId : "")
   if ("error" in caller) return caller.error
   const { db, companyId, uid } = caller
-  const pack = CREDIT_PACKS.find((item) => item.id === body.packId)
+  if (typeof body.orderId === "string" && /^[a-zA-Z0-9]{20}$/.test(body.orderId)) {
+    const order = (await db.collection("orders").doc(body.orderId).get()).data()
+    if (!order || order.uid !== uid || order.companyId !== companyId || !order.credits || order.provider !== "stripe") {
+      return Response.json({ error: "Order not found." }, { status: 404 })
+    }
+    return Response.json({ paid: order.status === "paid" })
+  }
+  const currency = body.currency === "USD" ? "USD" : "NGN"
+  const pack = creditPacks(currency).find((item) => item.id === body.packId)
   if (!pack) return Response.json({ error: "Choose a pack." }, { status: 400 })
 
   try {
@@ -30,8 +39,8 @@ export async function POST(request: Request) {
     const returnTo = typeof body.returnTo === "string" && /^\/dashboard\/[A-Za-z0-9%._~-]+\/settings\/usage$/.test(body.returnTo) ? body.returnTo : "/dashboard"
     const origin = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || new URL(request.url).origin
     const ref = db.collection("orders").doc()
-    const dollars = body.currency === "USD"
-    const amount = dollars ? pack.usd : pack.naira
+    const dollars = currency === "USD"
+    const amount = pack.amount
     // Paystack sends "vcns_" references back to PaymentReceived.
     const reference = `vcns_${ref.id}`
     await ref.set({
@@ -43,25 +52,28 @@ export async function POST(request: Request) {
       credits: pack.credits,
       subtotal: amount,
       total: amount,
-      currency: dollars ? "USD" : "NGN",
+      currency,
       status: "pending",
       reference,
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     })
     if (dollars) {
-      const session = await stripeCreditCheckout(pack, { successUrl: `${origin}${returnTo}?paid=stripe`, email, metadata: { kind: "credits", orderId: ref.id } })
+      const embedded = body.embedded === true && !!process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim()
+      const customer = embedded ? await creditCustomer(db, uid, companyId, email) : undefined
+      const session = await stripeCreditCheckout({ credits: pack.credits, usd: amount }, { embedded, customer, successUrl: `${origin}${returnTo}?paid=stripe`, email, metadata: { kind: "credits", orderId: ref.id } })
       await ref.update({ stripeSessionId: session.id })
+      if (embedded) return Response.json({ clientSecret: session.client_secret, orderId: ref.id, email })
       return Response.json({ url: session.url })
     }
     const checkout = await paystack<{ authorization_url: string }>("/transaction/initialize", {
       method: "POST",
-      body: { email, amount: pack.naira * 100, currency: "NGN", reference, callback_url: `${origin}${returnTo}`, metadata: { kind: ORDER_KIND, orderId: ref.id, uid } },
+      body: { email, amount: amount * 100, currency: "NGN", reference, callback_url: `${origin}${returnTo}`, metadata: { kind: ORDER_KIND, orderId: ref.id, uid } },
     })
     return Response.json({ url: checkout.authorization_url })
   } catch (error) {
     if (error instanceof PaystackError || error instanceof StripeError) return Response.json({ error: error.message }, { status: 502 })
-    console.error("Credit purchase failed", error)
+    console.error("Credit purchase failed", error instanceof Error ? error.name : "Unknown")
     return Response.json({ error: "Something went wrong. Please try again." }, { status: 500 })
   }
 }

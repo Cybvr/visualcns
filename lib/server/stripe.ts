@@ -9,16 +9,25 @@ export function stripeClient() {
   return new Stripe(key)
 }
 
-type Checkout = { successUrl: string; email?: string; metadata: Record<string, string> }
+type Checkout = { embedded?: boolean; customer?: string; successUrl: string; email?: string; metadata: Record<string, string> }
 
 async function checkout(input: Checkout, name: string, cents: number, interval?: "month" | "year") {
   if (!Number.isSafeInteger(cents) || cents <= 0) throw new StripeError("That item isn't available in dollars.")
   const metadata = { ...input.metadata, cents: String(cents) }
   const session = await stripeClient().checkout.sessions.create({
     mode: interval ? "subscription" : "payment",
-    customer_email: input.email || undefined,
-    success_url: input.successUrl,
-    cancel_url: input.successUrl.split("?")[0],
+    ...(input.customer ? {
+      customer: input.customer,
+      saved_payment_method_options: { payment_method_save: "enabled" as const },
+    } : { customer_email: input.email || undefined }),
+    ...(input.embedded ? {
+      ui_mode: "elements" as const,
+      return_url: input.successUrl,
+      billing_address_collection: "required" as const,
+    } : {
+      success_url: input.successUrl,
+      cancel_url: input.successUrl.split("?")[0],
+    }),
     adaptive_pricing: { enabled: false },
     metadata,
     subscription_data: interval ? { metadata } : undefined,
@@ -32,7 +41,7 @@ async function checkout(input: Checkout, name: string, cents: number, interval?:
       },
     }],
   })
-  if (!session.url) throw new StripeError("Couldn't open checkout.")
+  if (input.embedded ? !session.client_secret : !session.url) throw new StripeError("Couldn't open checkout.")
   return session
 }
 

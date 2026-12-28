@@ -8,6 +8,7 @@ import { toast } from "sonner"
 import { usePlanBilling, useSubscription } from "@/components/company/company-plan"
 import { CompanySettingsLayout } from "@/components/company/company-settings-layout"
 import { useCompanyPage } from "@/components/company/company-page-context"
+import { CreditCards } from "@/components/company/credit-cards"
 import { Button } from "@/components/ui/button"
 import { formatDate } from "@/lib/billing"
 import { planAccess } from "@/lib/subscription"
@@ -57,6 +58,7 @@ export default function CompanyPaymentsPage() {
             </Button>
           </div>
         </section>
+        <CreditCards key={company.id} companyId={company.id} />
       </div>
     </CompanySettingsLayout>
   )

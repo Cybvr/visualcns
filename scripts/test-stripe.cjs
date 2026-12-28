@@ -26,6 +26,7 @@ const modules = {
   "@/lib/server/discounts": {}, "@/lib/server/growth-subscriptions": {}, "@/lib/server/paystack": {},
 }
 function load(name) {
+  if (name === "stripe" && modules.stripe) return modules.stripe
   if (!name.startsWith("@/")) return require(name)
   if (modules[name]) return modules[name]
   const code = fs.readFileSync(name.slice(2) + ".ts", "utf8")
@@ -60,6 +61,39 @@ async function test() {
   assert.equal(billing().paidUntil.toMillis(), 2000000000000)
   await send("customer.subscription.deleted", {id:"sub_test",metadata,status:"canceled"})
   assert.equal(billing().status, "cancelled")
-  console.log("Stripe webhook tests passed")
+  const { creditPacks } = load("@/lib/credit-packs")
+  assert.deepEqual(creditPacks("USD").map(p => p.amount), [3, 10, 20, 50, 100])
+  assert.deepEqual(creditPacks("NGN").map(p => p.amount), [5000, 10000, 25000, 50000])
+  let params
+  class MockStripe {
+    checkout = { sessions: { create: async input => {
+      params = input
+      return input.ui_mode === "elements" ? { client_secret: "cs_fake" } : { url: "https://checkout.stripe.com" }
+    } } }
+  }
+  modules.stripe = MockStripe
+  delete modules["@/lib/server/stripe"]
+  const api = load("@/lib/server/stripe")
+  const pack = {credits:38, usd:3}
+  const input = {successUrl:"https://example.org/usage?paid=stripe",email:"buyer@example.org",metadata:{kind:"credits",orderId:"test"}}
+  await api.stripeCreditCheckout(pack, {...input, embedded:true, customer:"cus_test"})
+  assert.equal(params.ui_mode, "elements")
+  assert.equal(params.line_items[0].price_data.unit_amount, 300)
+  assert.equal(params.return_url, input.successUrl)
+  assert.equal(params.success_url, undefined)
+  assert.equal(params.customer, "cus_test")
+  assert.equal(params.customer_email, undefined)
+  await api.stripeCreditCheckout(pack, input)
+  assert.equal(params.success_url, input.successUrl)
+  assert.equal(params.ui_mode, undefined)
+  modules["@/lib/server/marketing-caller"] = {resolveCaller: async () => ({db, uid:"buyer", companyId:"company"})}
+  modules["@/lib/server/credit-customer"] = {creditCustomer: async () => "cus_test"}
+  const cards = load("@/app/api/billing/credit-cards/route")
+  api.stripeClient = () => ({customers:{listPaymentMethods: async () => ({data:[{id:"pm_mine"}]})}})
+  for (const action of ["remove","default"]) {
+    const result = await cards.POST(new Request("https://example.org", {method:"POST",body:JSON.stringify({companyId:"company",action,id:"pm_foreign"})}))
+    assert.equal(result.status,404)
+  }
+  console.log("Stripe webhook, checkout and card ownership tests passed")
 }
 test().catch(error => { console.error(error); process.exitCode = 1 })
