@@ -483,7 +483,7 @@ export const growthPlanRows: GrowthPlan[] = [
     price: { amount: 200000, suffix: "/mo", usd: 500 },
     timeline: "Monthly",
     included: "Social",
-    features: ["2 hrs consulting a month, in 1 meeting", "5 social media posts and replies a month", "2 newsletters a month, written for you", "2 brand campaigns a month, built for you", "2 content edits a month", "Monthly site, social and ads audits", "2 Google Business updates a month", "A report every month", "Replies within 48 hours", "Pass visitor sign-in for up to 25 staff", "Marketing: 4 updates a month", "Gaia assistant", "1,000 emails a month", "Client portal for your team", "Slack, Teams and webhook alerts", "Use your own OpenAI, Exa, Firecrawl and Parallel accounts"],
+    features: ["2 hrs consulting a month, in 1 meeting", "5 social media posts and replies a month", "2 newsletters a month, written for you", "2 brand campaigns a month, built for you", "2 content edits a month", "Monthly site, social and ads audits", "2 Google Business updates a month", "A report every month", "Replies within 48 hours", "Pass visitor sign-in for up to 25 staff", "Marketing: 4 updates a month", "Gaia assistant", "1,000 emails a month", "Client portal for your team", "Slack, Teams and webhook alerts", "Use your own Exa, Firecrawl and Parallel accounts"],
   },
   {
     service: "Max",

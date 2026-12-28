@@ -62,14 +62,14 @@ export async function appendAgentEvent(runId: string, type: AgentEventType, data
   await db.collection("agentRuns").doc(runId).collection("events").add({ type, ...safeData, createdAt: FieldValue.serverTimestamp() })
 }
 
-export async function recordAgentModelCall(runId: string, data: { durationMs: number; responseId?: string; inputTokens?: number; outputTokens?: number; totalTokens?: number }) {
+export async function recordAgentModelCall(runId: string, data: { durationMs: number; /** The person paid for it on their own AI account, so it cost VisualCNS nothing. */ ownAccount?: boolean; responseId?: string; inputTokens?: number; outputTokens?: number; totalTokens?: number }) {
   const { db } = adminServices()
   const inputTokens = Number.isFinite(data.inputTokens) ? Number(data.inputTokens) : 0
   const outputTokens = Number.isFinite(data.outputTokens) ? Number(data.outputTokens) : 0
   const totalTokens = Number.isFinite(data.totalTokens) ? Number(data.totalTokens) : inputTokens + outputTokens
   const inputRate = Number(process.env.OPENAI_INPUT_COST_PER_1M_USD || 0)
   const outputRate = Number(process.env.OPENAI_OUTPUT_COST_PER_1M_USD || 0)
-  const estimatedCostUsd = inputRate || outputRate ? (inputTokens / 1_000_000) * inputRate + (outputTokens / 1_000_000) * outputRate : null
+  const estimatedCostUsd = data.ownAccount ? 0 : inputRate || outputRate ? (inputTokens / 1_000_000) * inputRate + (outputTokens / 1_000_000) * outputRate : null
   await appendAgentEvent(runId, "model_call", { durationMs: data.durationMs, responseId: data.responseId, inputTokens, outputTokens, totalTokens, estimatedCostUsd })
   await db.collection("agentRuns").doc(runId).set({
     modelCalls: FieldValue.increment(1),

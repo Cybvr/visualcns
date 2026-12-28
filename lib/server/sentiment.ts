@@ -109,10 +109,10 @@ async function sortItems(db: FirebaseFirestore.Firestore, companyId: string, ite
     else if (item.rating) readings.set(item, readStars(item.rating))
   }
   if (!wordy.length) return readings
-  const { openai: apiKey, own } = await aiKeysFor(companyId)
+  const { openai: apiKey } = await aiKeysFor(companyId)
   // Out of credits works like no AI at all: the numbers still show.
-  if (!apiKey || (!own.openai && await creditProblem(db, companyId))) return readings
-  const meter = own.openai ? undefined : new AiMeter()
+  if (!apiKey || await creditProblem(db, companyId)) return readings
+  const meter = new AiMeter()
   const client = new OpenAI({ apiKey, timeout: 45_000, maxRetries: 0 })
   const batches: InboxItem[][] = []
   for (let start = 0; start < Math.min(wordy.length, MAX_NEW); start += BATCH) batches.push(wordy.slice(start, Math.min(start + BATCH, MAX_NEW)))
@@ -273,9 +273,9 @@ type Evidence = Partial<Record<SignalSource | "emails", unknown>>
 /** Asks the AI for the overall reading. `possible` are the kinds of recommendation there is something behind. */
 async function readOverall(db: FirebaseFirestore.Firestore, companyId: string, days: number, evidence: Evidence, possible: RecommendationKind[]): Promise<SentimentReading | null> {
   try {
-    const { openai: apiKey, own } = await aiKeysFor(companyId)
-    if (!apiKey || (!own.openai && await creditProblem(db, companyId))) return null
-    const meter = own.openai ? undefined : new AiMeter()
+    const { openai: apiKey } = await aiKeysFor(companyId)
+    if (!apiKey || await creditProblem(db, companyId)) return null
+    const meter = new AiMeter()
     const response = await new OpenAI({ apiKey, timeout: 45_000, maxRetries: 0 }).responses.create({
       model: MODEL,
       instructions: READING_INSTRUCTIONS,

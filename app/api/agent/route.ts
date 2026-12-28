@@ -13,7 +13,9 @@ import { cert, getApps, initializeApp } from "firebase-admin/app"
 import { getAuth as getAdminAuth } from "firebase-admin/auth"
 import { FieldPath, FieldValue, getFirestore as getAdminFirestore, Timestamp } from "firebase-admin/firestore"
 import type { OwnTool } from "@/lib/own-keys"
-import { aiKeysFor, findWithExa, ownKeyProblem, readWithFirecrawl, researchWithParallel, type OwnKeys } from "@/lib/server/own-keys"
+import { createBrain } from "@/lib/server/gaia-brain"
+import { myAiInUse, myAiProblem } from "@/lib/server/my-ai"
+import { aiKeysFor, findWithExa, readWithFirecrawl, researchWithParallel, type OwnKeys } from "@/lib/server/own-keys"
 import { AiMeter } from "@/lib/server/ai-meter"
 import { creditProblem } from "@/lib/server/credits"
 import { recordPlatformUsage } from "@/lib/server/platform-secrets"
@@ -1939,21 +1941,23 @@ export async function POST(request: Request) {
 
     // The page's company comes from the browser, so its own keys are only used for people who work there.
     const keyCompanyId = scope?.companyId || (companyId && (role === "superadmin" || worksAt(caller, companyId)) ? companyId : role !== "superadmin" ? String(caller.companyId || "") : "")
-    const { openai: apiKey, own } = await aiKeysFor(keyCompanyId)
+    // A person's own AI runs their chats. Autopilot works for the company, so it stays on VisualCNS's account.
+    const [{ openai: platformKey, own }, mine] = await Promise.all([aiKeysFor(keyCompanyId), scope ? null : myAiInUse(uid, keyCompanyId)])
+    const apiKey = mine?.key || platformKey
     if (!apiKey) return new Response(JSON.stringify({ error: "The assistant is not configured yet." }), { status: 503, headers: { "content-type": "application/json" } })
-    // Chats use the company's AI credits, unless its own OpenAI key pays. VisualCNS staff are never stopped.
-    const meter = keyCompanyId && !own.openai ? new AiMeter() : null
+    // Chats use the company's AI credits, unless the person's own AI account pays. VisualCNS staff are never stopped.
+    const meter = keyCompanyId && !mine ? new AiMeter() : null
     if (meter && role !== "superadmin") {
       const problem = await creditProblem(adminServices().db, keyCompanyId, uid)
       if (problem) return Response.json({ error: problem }, { status: 402 })
     }
-    const client = new OpenAI({ apiKey })
+    const brain = createBrain(mine?.ai ?? "openai", apiKey)
     const casual = internalJob || campaignId || documentId || invoiceId ? null : casualInput(messages)
     if (casual) {
       const id = randomUUID()
       const started = Date.now()
       const surface = portal ? "client_portal" : "platform_dashboard"
-      const telemetry = startAgentRun({ userId: uid, conversationId: body.conversationId, surface, model: MODEL }, id)
+      const telemetry = startAgentRun({ userId: uid, conversationId: body.conversationId, surface, model: brain.model }, id)
         .catch(() => null)
       const encoder = new TextEncoder()
       let disconnected = false
@@ -1969,20 +1973,20 @@ export async function POST(request: Request) {
             let stats: Parameters<typeof recordAgentModelCall>[1] | undefined
             let charge: Promise<void> | undefined
             try {
-              const reply = client.responses.stream({
-                model: MODEL,
-                instructions: "You are Gaia, the VisualCNS assistant. Respond naturally to this casual exchange in one brief sentence. Never claim to perform actions or access workspace data.",
-                input: casual,
-              })
-              reply.on("response.output_text.delta", ({ delta }) => {
-                if (!delta) return
-                send((wrote ? "" : ANSWER_MARKER) + delta)
-                wrote = true
-              })
-              const result = await reply.finalResponse()
+              const instructions = "You are Gaia, the VisualCNS assistant. Respond naturally to this casual exchange in one brief sentence. Never claim to perform actions or access workspace data."
+              const streamed = async () => {
+                const reply = new OpenAI({ apiKey }).responses.stream({ model: MODEL, instructions, input: casual })
+                reply.on("response.output_text.delta", ({ delta }) => {
+                  if (!delta) return
+                  send((wrote ? "" : ANSWER_MARKER) + delta)
+                  wrote = true
+                })
+                return reply.finalResponse()
+              }
+              const result = mine && mine.ai !== "openai" ? { status: "completed", ...await brain.ask({ instructions, input: casual, quick: true }) } : await streamed()
               meter?.text(result)
               charge = meter?.charge(adminServices().db, keyCompanyId)
-              stats = { durationMs: Date.now() - started, responseId: result.id, inputTokens: result.usage?.input_tokens, outputTokens: result.usage?.output_tokens, totalTokens: result.usage?.total_tokens }
+              stats = { durationMs: Date.now() - started, ownAccount: Boolean(mine), responseId: result.id, inputTokens: result.usage?.input_tokens, outputTokens: result.usage?.output_tokens, totalTokens: result.usage?.total_tokens }
               if (!wrote && result.output_text) {
                 send(ANSWER_MARKER + result.output_text)
                 wrote = true
@@ -1990,6 +1994,11 @@ export async function POST(request: Request) {
               succeeded = wrote && result.status === "completed"
             } catch (error) {
               console.error("Gaia casual reply failed", error instanceof Error ? error.name : "Unknown")
+              const problem = mine && !wrote ? myAiProblem(mine.ai, error) : ""
+              if (problem) {
+                send(`${ANSWER_MARKER}${problem} Check it in Plugins.`)
+                wrote = true
+              }
             } finally {
               if (!wrote) send(ANSWER_MARKER + "Sorry, I couldn't reply just now. Please try again.")
               if (!disconnected) controller.close()
@@ -2017,7 +2026,7 @@ export async function POST(request: Request) {
     // collection has not been deployed yet.
     let runId = ""
     try {
-      runId = await startAgentRun({ userId: uid, conversationId: body.conversationId, surface: portal ? "client_portal" : "platform_dashboard", model: MODEL, jobId: internalJob?.id })
+      runId = await startAgentRun({ userId: uid, conversationId: body.conversationId, surface: portal ? "client_portal" : "platform_dashboard", model: brain.model, jobId: internalJob?.id })
     } catch (error) {
       console.error("Agent telemetry start failed; continuing without telemetry:", error)
     }
@@ -2112,22 +2121,18 @@ export async function POST(request: Request) {
         }
 
         try {
-          const callModel = async (requestInput: unknown) => {
+          const callModel = async (requestInput: any[]) => {
             const modelStartedAt = Date.now()
-            const nextResponse = await client.responses.create({
-              model: MODEL,
-              instructions,
-              input: requestInput as any,
-              tools,
-            })
+            const nextResponse = await brain.ask({ instructions, input: requestInput, tools })
             meter?.text(nextResponse)
             // Taken call by call, so a chat that breaks off is still counted.
             await meter?.charge(adminServices().db, keyCompanyId)
-            const usage = (nextResponse as unknown as { usage?: { input_tokens?: number; output_tokens?: number; total_tokens?: number } }).usage
+            const usage = nextResponse.usage
             if (runId) {
               void recordAgentModelCall(runId, {
                 durationMs: Date.now() - modelStartedAt,
-                responseId: (nextResponse as unknown as { id?: string }).id,
+                ownAccount: Boolean(mine),
+                responseId: nextResponse.id,
                 inputTokens: usage?.input_tokens,
                 outputTokens: usage?.output_tokens,
                 totalTokens: usage?.total_tokens,
@@ -2221,6 +2226,8 @@ export async function POST(request: Request) {
 
             const toolOutputs: any[] = []
             const attachments: ToolAttachment[] = []
+            // Claude and Gemini are still shown a tool that was withdrawn earlier this turn, so it's refused here.
+            const offered = new Set(tools.map((tool) => tool.name))
             for (const call of toolCalls) {
               // Finding or making the project is housekeeping, not something to report.
               const housekeeping = call.name === "marketing_projects" && /"action"\s*:\s*"(list|create|update)"/.test(call.arguments || "")
@@ -2232,6 +2239,7 @@ export async function POST(request: Request) {
               let toolError = ""
               try {
                 if (!uid) throw new Error("Please sign in before using platform tools.")
+                if (!offered.has(toolName)) throw new Error("That tool isn't available again in this reply. Answer with what you have.")
                 if (scope && !(toolName in OWN_KEY_TOOLS)) {
                   let parsed: Record<string, unknown> = {}
                   try { parsed = JSON.parse(call.arguments || "{}") } catch { /* checked as empty */ }
@@ -2288,7 +2296,7 @@ export async function POST(request: Request) {
                 attachments.push(__attach)
                 result = rest
               }
-              toolOutputs.push({ type: "function_call_output", call_id: call.call_id, output: JSON.stringify(result) })
+              toolOutputs.push({ type: "function_call_output", call_id: call.call_id, output: JSON.stringify(result), ...(mine && mine.ai !== "openai" && !toolOk ? { failed: true } : {}) })
             }
 
             // Files opened with read_file are handed over as real content, so
@@ -2317,8 +2325,8 @@ export async function POST(request: Request) {
           finish(answer, inferAgentOutcome(answer, false, false))
         } catch (error) {
           console.error("Agent request error:", error)
-          const problem = await ownKeyProblem(own, ["openai"]).catch(() => "")
-          finish(problem || "Sorry, I couldn't finish that just now. Please try again.", "failed")
+          const problem = mine ? myAiProblem(mine.ai, error) : ""
+          finish(problem ? `${problem} Check it in Plugins.` : "Sorry, I couldn't finish that just now. Please try again.", "failed")
         }
       },
     })

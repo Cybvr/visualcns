@@ -5,7 +5,7 @@ import { BsMicrosoftTeams } from "react-icons/bs"
 import { FaSlack } from "react-icons/fa"
 import { SiGmail, SiGoogleanalytics, SiGooglecalendar, SiGoogledrive, SiMeta } from "react-icons/si"
 
-import { ExaLogo, FirecrawlLogo, OpenAILogo, ParallelLogo } from "@/components/brand/integration-logos"
+import { ClaudeLogo, ExaLogo, FirecrawlLogo, GeminiLogo, OpenAILogo, ParallelLogo } from "@/components/brand/integration-logos"
 import { GoogleBusinessLogo } from "@/components/company/google-business-logo"
 import { SocialIcon } from "@/components/company/social-icon"
 import { Footer } from "@/components/footer"
@@ -28,7 +28,7 @@ const LOGO = "size-6"
 
 /**
  * Everything on this page, by type. The untagged ones connect from Plugins in the dashboard
- * (components/company/plugins-view.tsx), and so do the AI and web search ones on an Enterprise
+ * (components/company/plugins-view.tsx), and so do the web search ones on an Enterprise
  * plan. Slack and Teams connect from Pass.
  */
 const GROUPS: { title: string; items: Integration[] }[] = [
@@ -74,7 +74,11 @@ const GROUPS: { title: string; items: Integration[] }[] = [
   },
   {
     title: "AI models",
-    items: [{ name: "OpenAI", description: "Run Gaia on your own OpenAI account", logo: <OpenAILogo className={LOGO} />, tag: "Enterprise" }],
+    items: [
+      { name: "OpenAI", description: "Use your own OpenAI account for your Gaia chats", logo: <OpenAILogo className={LOGO} /> },
+      { name: "Claude", description: "Use your own Claude account for your Gaia chats", logo: <ClaudeLogo className={LOGO} /> },
+      { name: "Gemini", description: "Use your own Gemini account for your Gaia chats", logo: <GeminiLogo className={LOGO} /> },
+    ],
   },
 ]
 
@@ -152,7 +156,7 @@ export default function IntegrationsPage() {
               ))}
             </div>
             <p className="mt-10 max-w-2xl text-muted-foreground">
-              Gaia works without your own OpenAI, Exa, Firecrawl or Parallel account. If you connect one on an <Link href="/enterprise#plans" className="text-foreground underline underline-offset-4">Enterprise plan</Link>, that company bills you directly for what Gaia uses.
+              Gaia works without any of these AI or web search accounts. You can use your own OpenAI, Claude or Gemini on every plan, and your own Exa, Firecrawl or Parallel on an <Link href="/enterprise#plans" className="text-foreground underline underline-offset-4">Enterprise plan</Link>. That company then bills you directly for what Gaia uses.
             </p>
           </section>
 

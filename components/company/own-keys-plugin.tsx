@@ -5,7 +5,7 @@ import Link from "next/link"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
-import { ExaLogo, FirecrawlLogo, OpenAILogo, ParallelLogo } from "@/components/brand/integration-logos"
+import { ExaLogo, FirecrawlLogo, ParallelLogo } from "@/components/brand/integration-logos"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { ConnectButton, DisconnectDialog, PluginError, PluginLoading, PluginRow } from "@/components/company/plugin-row"
 import { Button } from "@/components/ui/button"
@@ -15,9 +15,9 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { OWN_TOOL_KEYS, OWN_TOOLS, type OwnKeysStatus, type OwnTool } from "@/lib/own-keys"
 
-const LOGOS = { openai: OpenAILogo, exa: ExaLogo, firecrawl: FirecrawlLogo, parallel: ParallelLogo }
+const LOGOS = { exa: ExaLogo, firecrawl: FirecrawlLogo, parallel: ParallelLogo }
 
-/** The company's own OpenAI, Exa, Firecrawl and Parallel accounts, for Enterprise plans. */
+/** The company's own Exa, Firecrawl and Parallel accounts, for Enterprise plans. */
 export function OwnKeysPlugin() {
   const { company } = useCompanyPage()
   const { user } = useAuth()
@@ -89,7 +89,7 @@ export function OwnKeysPlugin() {
     setBusy(false)
   }
 
-  if (loadError) return <PluginError slot="openai" error={loadError} onRetry={() => void load()} />
+  if (loadError) return <PluginError slot="exa" error={loadError} onRetry={() => void load()} />
   if (!status) return <>{OWN_TOOL_KEYS.map((tool) => <PluginLoading key={tool} slot={tool} />)}</>
 
   return (

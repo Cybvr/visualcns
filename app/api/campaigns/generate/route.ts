@@ -5,7 +5,7 @@ import { FieldValue } from "firebase-admin/firestore"
 
 import { adminServices } from "@/lib/firebase-admin"
 import { worksAt } from "@/lib/company-membership"
-import { aiKeysFor, ownKeyProblem } from "@/lib/server/own-keys"
+import { aiKeysFor } from "@/lib/server/own-keys"
 import { AiMeter } from "@/lib/server/ai-meter"
 import { creditProblem } from "@/lib/server/credits"
 import { recordPlatformUsage } from "@/lib/server/platform-secrets"
@@ -199,13 +199,12 @@ export async function POST(request: Request) {
   const about = String(project.about || "").trim()
   if (!about) return json({ error: "Write the About first." }, 400)
 
-  const { openai: apiKey, firecrawl: firecrawlKey, own } = await aiKeysFor(project.companyId)
+  const { openai: apiKey, firecrawl: firecrawlKey } = await aiKeysFor(project.companyId)
   if (!apiKey) return json({ error: "Gaia isn't set up yet." }, 503)
 
-  // A company's own OpenAI key pays its own bill.
-  const problem = isAdmin || own.openai ? "" : await creditProblem(db, project.companyId, uid)
+  const problem = isAdmin ? "" : await creditProblem(db, project.companyId, uid)
   if (problem) return json({ error: problem }, 402)
-  const meter = own.openai ? undefined : new AiMeter()
+  const meter = new AiMeter()
 
   const openai = new OpenAI({ apiKey })
   let creatorEvidence: CreatorEvidence[] = []
@@ -235,7 +234,7 @@ export async function POST(request: Request) {
     result = JSON.parse(response.output_text || "{}")
   } catch (error) {
     console.error("Campaign generation failed", error)
-    return json({ error: (await ownKeyProblem(own, ["openai"])) || "Gaia couldn't write it this time. Try again." }, 502)
+    return json({ error: "Gaia couldn't write it this time. Try again." }, 502)
   }
 
   if (result.creatorSuggestions) {

@@ -1,5 +1,4 @@
 import Firecrawl from "firecrawl"
-import OpenAI from "openai"
 
 import { adminServices } from "@/lib/firebase-admin"
 import { OWN_TOOL_KEYS, OWN_TOOLS, type OwnTool } from "@/lib/own-keys"
@@ -7,14 +6,13 @@ import { decryptSecret, getPlatformSecret, setCompanySecret } from "@/lib/server
 import { hasEnterprisePlan } from "@/lib/subscription"
 
 /*
- * An Enterprise company's own OpenAI, Exa, Firecrawl and Parallel keys, kept encrypted
- * in companySecrets/{companyId}. OpenAI and Firecrawl fall back to VisualCNS's keys when
+ * An Enterprise company's own Exa, Firecrawl and Parallel keys, kept encrypted
+ * in companySecrets/{companyId}. Firecrawl falls back to VisualCNS's key when
  * there isn't one; Exa and Parallel only work with the company's own. A saved key is
  * left alone, but not used, while the company isn't on an Enterprise plan.
  */
 
-const SECRET: Record<OwnTool, string> = { openai: "OWN_OPENAI_API_KEY", exa: "OWN_EXA_API_KEY", firecrawl: "OWN_FIRECRAWL_API_KEY", parallel: "OWN_PARALLEL_API_KEY" }
-const MODEL = process.env.OPENAI_MODEL || "gpt-6-luna"
+const SECRET: Record<OwnTool, string> = { exa: "OWN_EXA_API_KEY", firecrawl: "OWN_FIRECRAWL_API_KEY", parallel: "OWN_PARALLEL_API_KEY" }
 
 export type OwnKeys = Partial<Record<OwnTool, string>>
 
@@ -41,11 +39,11 @@ export async function ownKeysInUse(companyId: string): Promise<OwnKeys> {
   return enterprise ? keys : {}
 }
 
-/** The OpenAI and Firecrawl keys to work for this company with: its own first, then VisualCNS's. */
+/** The keys to work for this company with: VisualCNS's OpenAI, and its own Firecrawl before VisualCNS's. */
 export async function aiKeysFor(companyId: string): Promise<{ openai: string; firecrawl: string; own: OwnKeys }> {
   const own = await ownKeysInUse(companyId)
   const [openai, firecrawl] = await Promise.all([
-    own.openai || getPlatformSecret("OPENAI_API_KEY", process.env.OPENAI_API_KEY || ""),
+    getPlatformSecret("OPENAI_API_KEY", process.env.OPENAI_API_KEY || ""),
     own.firecrawl || getPlatformSecret("FIRECRAWL_API_KEY", process.env.FIRECRAWL_API_KEY || ""),
   ])
   return { openai, firecrawl, own }
@@ -66,17 +64,13 @@ function problemFor(tool: OwnTool, status: number, message = "") {
   if (status === 402 || /quota|no credits|out of credits|billing/i.test(message)) return `Your ${name} account is out of credit.`
   if (status === 401 || status === 403) return `${name} didn't accept the key.`
   if (status === 429) return `${name} is limiting your account right now. Try again in a minute.`
-  if (tool === "openai" && status === 404) return "This OpenAI account can't use the AI model Gaia runs on."
   return `Couldn't check the key with ${name}. Try again.`
 }
 
 /** Tries a key with its own service. Returns what's wrong in plain words, or "" when it works. */
 export async function checkOwnKey(tool: OwnTool, key: string): Promise<string> {
   try {
-    if (tool === "openai") {
-      // A tiny real reply, because listing models works even when the account has no credit.
-      await new OpenAI({ apiKey: key, timeout: 30_000, maxRetries: 0 }).responses.create({ model: MODEL, input: "Reply with OK.", max_output_tokens: 16 })
-    } else if (tool === "firecrawl") {
+    if (tool === "firecrawl") {
       const usage = await new Firecrawl({ apiKey: key }).getCreditUsage()
       if (usage.remainingCredits <= 0) return problemFor(tool, 402)
     } else if (tool === "exa") {
@@ -93,11 +87,10 @@ export async function checkOwnKey(tool: OwnTool, key: string): Promise<string> {
   }
 }
 
-/** After something failed: which of the company's own keys is to blame, or "" if none is. */
-export async function ownKeyProblem(own: OwnKeys, tools: OwnTool[] = ["openai", "firecrawl"]): Promise<string> {
-  const problems = await Promise.all(tools.map(async (tool) => (own[tool] ? checkOwnKey(tool, own[tool]) : "")))
-  const problem = problems.find((item) => item && !item.startsWith("Couldn't check"))
-  return problem ? `${problem} Check it in Plugins.` : ""
+/** After something failed: what's wrong with the company's own Firecrawl key, or "" if it isn't to blame. */
+export async function ownKeyProblem(own: OwnKeys): Promise<string> {
+  const problem = own.firecrawl ? await checkOwnKey("firecrawl", own.firecrawl) : ""
+  return problem && !problem.startsWith("Couldn't check") ? `${problem} Check it in Plugins.` : ""
 }
 
 class ServiceError extends Error {

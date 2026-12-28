@@ -2,7 +2,7 @@ import OpenAI from "openai"
 import { cert, getApps, initializeApp } from "firebase-admin/app"
 import { getAuth as getAdminAuth } from "firebase-admin/auth"
 import { FieldValue, getFirestore as getAdminFirestore } from "firebase-admin/firestore"
-import { aiKeysFor, ownKeyProblem } from "@/lib/server/own-keys"
+import { aiKeysFor } from "@/lib/server/own-keys"
 import { AiMeter } from "@/lib/server/ai-meter"
 import { creditProblem } from "@/lib/server/credits"
 import { recordPlatformUsage } from "@/lib/server/platform-secrets"
@@ -240,12 +240,11 @@ async function readStored(db: FirebaseFirestore.Firestore, companyId: string): P
 }
 
 async function buildAndStore({ db, companyId, uid, isAdmin }: { db: FirebaseFirestore.Firestore; companyId: string; uid: string; isAdmin: boolean }): Promise<Response> {
-  const { openai: apiKey, own } = await aiKeysFor(companyId)
+  const { openai: apiKey } = await aiKeysFor(companyId)
   if (!apiKey) return jsonResponse({ error: "The recommendations engine is not set up yet." }, 503)
-  // A company's own OpenAI key pays its own bill.
-  const problem = isAdmin || own.openai ? "" : await creditProblem(db, companyId, uid)
+  const problem = isAdmin ? "" : await creditProblem(db, companyId, uid)
   if (problem) return jsonResponse({ error: problem }, 402)
-  const meter = own.openai ? undefined : new AiMeter()
+  const meter = new AiMeter()
 
   const { context, clientName } = await buildContext(db, companyId)
   let categories: StoredCategory[]
@@ -253,7 +252,7 @@ async function buildAndStore({ db, companyId, uid, isAdmin }: { db: FirebaseFire
     categories = await generate(apiKey, context, clientName, meter)
   } catch (error) {
     console.error("Recommendations generation failed", error)
-    return jsonResponse({ error: (await ownKeyProblem(own, ["openai"])) || "Could not put recommendations together right now." }, 502)
+    return jsonResponse({ error: "Could not put recommendations together right now." }, 502)
   }
 
   const generatedAt = new Date().toISOString()

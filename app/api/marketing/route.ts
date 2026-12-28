@@ -502,12 +502,11 @@ export async function POST(request: Request) {
       body.step === "social" ? flow.social?.posts : forAds ? flow.ads : undefined
     const row = rows?.find((item) => item.id === body.id)
     if (!row) return json({ error: "That post or ad doesn't exist." }, 404)
-    const { openai: openaiKey, own } = await aiKeysFor(companyId)
+    const { openai: openaiKey } = await aiKeysFor(companyId)
     if (!openaiKey) return json({ error: "The AI isn't set up yet. Add an OpenAI API key." }, 503)
-    // A company's own OpenAI key pays its own bill.
-    const problem = own.openai ? "" : await aiProblem(IMAGE_CREDITS)
+    const problem = await aiProblem(IMAGE_CREDITS)
     if (problem) return json({ error: problem }, 402)
-    const meter = own.openai ? undefined : new AiMeter()
+    const meter = new AiMeter()
     const business = flow.research?.name || hostOf(flow.website) || "the business"
     const summary = flow.research?.summary || ""
     const audience = forAds ? flow.audiences?.find((item) => item.id === row.audienceId)?.name : ""
@@ -526,9 +525,9 @@ export async function POST(request: Request) {
     } catch (error) {
       console.error("Marketing image generation failed", error)
       const text = error instanceof Error ? error.message : ""
-      const message = (await ownKeyProblem(own, ["openai"])) || (/OpenAI API key/.test(text) ? text
+      const message = /OpenAI API key/.test(text) ? text
         : /quota|credit|billing|exceeded|RESOURCE_EXHAUSTED|429/i.test(text) ? "Out of image credits."
-        : "Couldn't generate the image.")
+        : "Couldn't generate the image."
       return json({ error: message }, 502)
     }
   }
@@ -570,16 +569,16 @@ export async function POST(request: Request) {
   }
 
   const loadLeadTools = async () => {
-    const [{ firecrawl, openai, own }, apollo, hunter] = await Promise.all([
+    const [{ firecrawl, openai }, apollo, hunter] = await Promise.all([
       aiKeysFor(companyId),
       getPlatformSecret("APOLLO_API_KEY", process.env.APOLLO_API_KEY || ""),
       getPlatformSecret("HUNTER_API_KEY", process.env.HUNTER_API_KEY || ""),
     ])
     if (!firecrawl) return { error: json({ error: "Web research isn't set up yet. Add a Firecrawl API key." }, 503) }
     if (!openai) return { error: json({ error: "The AI isn't set up yet. Add an OpenAI API key." }, 503) }
-    const problem = own.openai ? "" : await aiProblem()
+    const problem = await aiProblem()
     if (problem) return { error: json({ error: problem }, 402) }
-    return { firecrawl, openai, apollo, hunter, meter: own.openai ? undefined : new AiMeter() }
+    return { firecrawl, openai, apollo, hunter, meter: new AiMeter() }
   }
 
   // find-contacts: look up decision makers (and their emails) for companies without one yet. ids limits it to specific companies.
@@ -726,9 +725,9 @@ export async function POST(request: Request) {
         getPlatformSecret("HUNTER_API_KEY", process.env.HUNTER_API_KEY || ""),
       ])
     : ["", ""]
-  const problem = profile || own.openai ? "" : await aiProblem()
+  const problem = profile ? "" : await aiProblem()
   if (problem) return json({ error: problem }, 402)
-  const meter = own.openai ? undefined : new AiMeter()
+  const meter = new AiMeter()
   // Finding leads also counts towards the month's leads.
   const hold: LeadHold = step === "customers"
     ? await holdLeads(db, companyId, LEADS_PER_SEARCH, isAdmin)

@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic"
 export const maxDuration = 60
 
 /**
- * An Enterprise company's own OpenAI, Exa, Firecrawl and Parallel keys.
+ * An Enterprise company's own Exa, Firecrawl and Parallel keys.
  * - GET ?companyId=                                which are saved (last four characters only)
  * - POST { companyId, action: "save", tool, key }   tries the key, then saves it
  * - POST { companyId, action: "remove", tool }      deletes it
