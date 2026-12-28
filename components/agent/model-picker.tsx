@@ -1,26 +1,14 @@
 "use client"
 
 import { useState } from "react"
-import { SiMinimax, SiMoonshotai, SiQwen } from "react-icons/si"
 import { Check, ChevronDown, Search } from "lucide-react"
 
 import { useAgent } from "@/components/agent/agent-context"
 import { routerModels, type ChatModel } from "@/lib/agent/models"
-import { GaiaMark } from "@/components/agent/ngai-mark"
-import { ClaudeLogo, DeepSeekLogo, GeminiLogo, MuseLogo } from "@/components/brand/integration-logos"
+import { modelLogos as logos } from "@/components/brand/model-logos"
 import { BottomSheet } from "@/components/ui/bottom-sheet"
 import { cn } from "@/lib/utils"
 
-const logos = {
-  gaia: GaiaMark,
-  claude: ClaudeLogo,
-  gemini: GeminiLogo,
-  deepseek: DeepSeekLogo,
-  muse: MuseLogo,
-  kimi: SiMoonshotai,
-  minimax: SiMinimax,
-  qwen: SiQwen,
-}
 const options = Object.keys(logos) as ChatModel[]
 // Short lists are quicker to scan than to search.
 const SEARCHABLE = options.length > 10

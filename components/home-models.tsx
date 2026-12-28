@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useState } from "react"
 
+import { modelLogos } from "@/components/brand/model-logos"
 import { Button } from "@/components/ui/button"
 import { routerModels, type ChatModel } from "@/lib/agent/models"
 
@@ -56,10 +57,7 @@ const MODELS = (["gaia", ...Object.keys(routerModels)] as ChatModel[]).map((id) 
   ...SAMPLES[id],
 }))
 
-// The chat's own switch: until it is on, the other models show as coming soon there and here.
-const AVAILABLE = process.env.GAIA_ROUTER_ENABLED === "true"
-
-/** Every AI model the chat can use, as a wall of names. The open one grows and shows a sample. */
+/** Every AI model the chat can use, as a wall of names. The open one grows, shows a sample, and fills its band with its logo. */
 export function HomeModels() {
   const [active, setActive] = useState<ChatModel>("claude")
 
@@ -79,14 +77,24 @@ export function HomeModels() {
       <div className="border-b border-border">
         {MODELS.map((model) => {
           const open = model.id === active
+          const Logo = modelLogos[model.id]
           return (
             <div
               key={model.id}
-              className={`border-t border-border transition-colors duration-300 motion-reduce:transition-none ${
+              className={`relative overflow-hidden border-t border-border transition-colors duration-300 motion-reduce:transition-none ${
                 open ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-muted"
               }`}
             >
-              <h3>
+              {/* One tone darker than the band, and cropped by its edges. */}
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute -right-[6vw] top-1/2 -translate-y-1/2 text-black/15 transition-[opacity,scale,rotate] duration-700 ease-out motion-reduce:transition-none ${
+                  open ? "rotate-0 scale-100 opacity-100" : "rotate-45 scale-50 opacity-0"
+                }`}
+              >
+                <Logo className="size-[clamp(18rem,44vw,42rem)] text-current! [&_path]:fill-current" />
+              </span>
+              <h3 className="relative">
                 <button
                   type="button"
                   id={`model-${model.id}`}
@@ -102,9 +110,9 @@ export function HomeModels() {
                   >
                     {model.name}
                   </span>
-                  <span className="shrink-0 text-right text-base">
-                    {model.maker}
-                    {model.id !== "gaia" && !AVAILABLE && <span className="block">Coming soon</span>}
+                  <span className="flex shrink-0 items-center gap-3 text-right text-base">
+                    {model.maker !== model.name && model.maker}
+                    {!open && <Logo className="size-6 shrink-0" />}
                   </span>
                 </button>
               </h3>
@@ -113,7 +121,7 @@ export function HomeModels() {
                 role="region"
                 aria-labelledby={`model-${model.id}`}
                 inert={!open}
-                className={`grid transition-[grid-template-rows] duration-500 ease-out motion-reduce:transition-none ${
+                className={`relative grid transition-[grid-template-rows] duration-500 ease-out motion-reduce:transition-none ${
                   open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
                 }`}
               >
