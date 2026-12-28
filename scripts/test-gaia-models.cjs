@@ -3,6 +3,10 @@ const assert = require("node:assert/strict")
 const fs = require("node:fs")
 const ts = require("typescript")
 const calls = []
+const pictures = []
+let charges = 0
+let asksForPicture = 0
+let credit = null
 process.env.OPENROUTER_API_KEY = "router"
 const mocks = {
   "@/lib/gaia-later": { REPEATS: [], validTimeZone: () => "UTC" },
@@ -19,9 +23,15 @@ const mocks = {
   "@/lib/server/platform-knowledge": { platformKnowledge: async () => "" },
   "@/lib/agent/memory": { getApprovedAgentMemories: async () => [] },
   "@/lib/agent/casual": { casualInput: () => null },
-  "@/lib/agent/telemetry": { recordAdoptionEvent: async () => {}, startAgentRun: async () => "run", recordAgentModelCall: async () => {}, finishAgentRun: async () => {}, inferAgentOutcome: () => "answered" },
-  "@/lib/server/credits": { creditProblem: async () => null },
-  "@/lib/server/ai-meter": { AiMeter: class { text() {} async charge() {} } },
+  "@/lib/agent/telemetry": { recordAdoptionEvent: async () => {}, startAgentRun: async () => "run", recordAgentModelCall: async () => {}, recordAgentToolEvent: async () => {}, finishAgentRun: async () => {}, inferAgentOutcome: () => "answered" },
+  "@/lib/server/credits": { creditProblem: async (db, company, uid, needs = 1) => needs > 1 ? credit : null },
+  "@/lib/server/ai-meter": { AiMeter: class { text() {} async charge() { charges += 1 } } },
+  "@/lib/plans": { IMAGE_CREDITS: 10 },
+  "@/lib/agent/registry": { AGENT_TOOL_MANIFEST: {} },
+  "@/lib/server/marketing-image": { generateMarketingImage: async (key, prompt, path) => {
+    pictures.push({ key, prompt, path })
+    return `https://firebasestorage.googleapis.com/v0/b/bucket/o/${encodeURIComponent(path)}%2F${pictures.length}.png?alt=media&token=t`
+  } },
 }
 function load(path) {
   const output = {}
@@ -32,6 +42,11 @@ function load(path) {
 process.env.OPENAI_BASE_URL = "https://api.openai.com/v1"
 global.fetch = async (url, init) => {
   calls.push({ url: String(url), auth: new Headers(init.headers).get("authorization"), body: JSON.parse(init.body) })
+  if (asksForPicture > 0) {
+    const count = asksForPicture
+    asksForPicture = 0
+    return Response.json({ id: "response", object: "response", output: Array.from({ length: count }, (_, i) => ({ type: "function_call", name: "make_image", call_id: `call${i}`, arguments: JSON.stringify({ title: "A [red] kite", prompt: "A red kite" }) })), usage: { cost: 0.02 } })
+  }
   return Response.json({ id: "response", object: "response", output: [{ type: "message", role: "assistant", content: [{ type: "output_text", text: "Test reply", annotations: [] }] }], usage: { cost: 0.02 } })
 }
 const models = mocks["@/lib/agent/models"] = load("lib/agent/models.ts")
@@ -56,6 +71,26 @@ async function test() {
       assert.equal(body.store, false)
     }
   }
+  // A picture is made with OpenAI for any chat model, kept under the person's own id, and shown after the words.
+  for (const model of ["gaia", "gemini"]) {
+    asksForPicture = 1
+    pictures.length = 0
+    const text = await (await post(model)).text()
+    assert.deepEqual(pictures, [{ key: "native", prompt: "A red kite", path: "chat-images/member" }])
+    assert.match(text, /Test reply\n\n!\[A red kite\]\(https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/bucket\/o\/chat-images%2Fmember%2F1\.png\?alt=media&token=t\)$/)
+  }
+  assert.ok(charges > 0)
+  asksForPicture = 6
+  pictures.length = 0
+  await (await post("gaia")).text()
+  assert.equal(pictures.length, 4)
+  // Without the credits, no picture is made and Gaia is told why.
+  credit = "Not enough credits"
+  asksForPicture = 1
+  pictures.length = 0
+  assert.doesNotMatch(await (await post("gaia")).text(), /!\[/)
+  assert.equal(pictures.length, 0)
+  assert.match(JSON.stringify(calls.at(-1).body.input), /Not enough credits/)
   const count = calls.length
   assert.equal((await post("__proto__")).status, 400)
   assert.equal((await post("arbitrary/provider")).status, 400)

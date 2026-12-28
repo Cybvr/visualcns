@@ -2086,7 +2086,7 @@ export async function POST(request: Request) {
           const imageKey = await getPlatformSecret("OPENAI_API_KEY", process.env.OPENAI_API_KEY)
           let url = ""
           try {
-            url = await generateMarketingImage(imageKey ?? "", prompt, `chat-images/${keyCompanyId || uid}`, meter ?? undefined)
+            url = await generateMarketingImage(imageKey ?? "", prompt, `chat-images/${uid}`, meter ?? undefined)
           } catch (error) {
             console.error("Gaia image failed", error)
             const detail = error instanceof Error ? error.message : ""

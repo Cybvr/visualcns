@@ -19,6 +19,7 @@ import { GaiaOpenItemContext, itemFromHref } from "@/components/agent/open-item-
 import { uploadFileToStorage } from "@/lib/documents"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { MediaLightbox } from "@/components/ui/media-lightbox"
 import {
   Select,
   SelectContent,
@@ -212,6 +213,44 @@ function chatImage(line: string) {
   return match && (!bucket || match[3] === bucket) ? { alt: match[1] || "Image", url: match[2] } : null
 }
 
+/** The pictures in a reply, and the words without them. */
+function splitImages(content: string) {
+  const images: { alt: string; url: string }[] = []
+  const words = content.split("\n").filter((line) => {
+    const image = chatImage(line)
+    if (image) images.push(image)
+    return !image
+  })
+  return { text: words.join("\n").trim(), images }
+}
+
+/** Pictures Gaia made, on their own under the reply. A tap opens them in the same viewer as the Library. */
+function ChatImages({ images }: { images: { alt: string; url: string }[] }) {
+  const [openUrl, setOpenUrl] = useState<string | null>(null)
+  return (
+    <div className="mt-2 flex max-w-sm flex-col gap-2">
+      {images.map((image) => (
+        <button key={image.url} type="button" onClick={() => setOpenUrl(image.url)} aria-label={`Open ${image.alt}`} className="block w-full overflow-hidden rounded-[1.5rem] outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={image.url} alt={image.alt} width={1024} height={1024} className="h-auto w-full bg-muted" />
+        </button>
+      ))}
+      <MediaLightbox items={images.map((image) => ({ id: image.url, title: image.alt, url: image.url, type: "image" }))} activeId={openUrl} onChange={setOpenUrl} />
+    </div>
+  )
+}
+
+/** One reply from Gaia: the words in their bubble, then any pictures. */
+function AgentReply({ content, tight, className }: { content: string; tight?: boolean; className: string }) {
+  const { text, images } = splitImages(content)
+  return (
+    <>
+      {(text || !images.length) && <div className={className}><AgentMarkdown content={text} tight={tight} /></div>}
+      {images.length > 0 && <ChatImages images={images} />}
+    </>
+  )
+}
+
 /** The markdown the agent actually returns: paragraphs, bullet and numbered lists. */
 function AgentMarkdown({ content, tight = false }: { content: string; tight?: boolean }) {
   const blocks: ReactNode[] = []
@@ -274,16 +313,6 @@ function AgentMarkdown({ content, tight = false }: { content: string; tight?: bo
     }
     flushBullets()
     flushNumbers()
-    const image = chatImage(line)
-    if (image) {
-      blocks.push(
-        <a key={`img-${blocks.length}`} href={image.url} target="_blank" rel="noreferrer" className="block max-w-sm rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={image.url} alt={image.alt} width={1024} height={1024} className="h-auto w-full rounded-xl bg-muted" />
-        </a>,
-      )
-      continue
-    }
     if (line.trim()) blocks.push(<p key={`p-${blocks.length}`}>{formatInline(line, `p-${blocks.length}`)}</p>)
   }
   flushBullets()
@@ -1361,9 +1390,7 @@ export function AgentChat({
                       {message.trail && <MarketingTrail trail={message.trail} live={false} />}
                       {message.runStep?.card && <MarketingCard card={message.runStep.card} projectId={message.runStep.projectId} />}
                       {/* Gaia's reply sits in a white bubble on the grey transcript. A Marketing run reads as one long reply, so it has none. */}
-                      <div className={message.trail ? "mt-4" : cn("border border-border bg-card", message.intro ? "rounded-[1.25rem] rounded-tl-md px-4 py-3" : "rounded-[1.5rem] px-5 py-3")}>
-                        <AgentMarkdown content={message.content} tight={message.intro} />
-                      </div>
+                      <AgentReply content={message.content} tight={message.intro} className={message.trail ? "mt-4" : cn("w-fit max-w-full border border-border bg-card", message.intro ? "rounded-[1.25rem] rounded-tl-md px-4 py-3" : "rounded-[1.5rem] px-5 py-3")} />
                     </>
                   )}
                   {message.form && (
