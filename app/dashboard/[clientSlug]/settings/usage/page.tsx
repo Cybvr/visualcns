@@ -41,7 +41,7 @@ export default function CompanyUsagePage() {
               <span className="text-foreground">{title ?? "…"}</span>
               <span className="shrink-0 text-muted-foreground tabular-nums">{usage ? `${used.toLocaleString("en")} of ${limit.toLocaleString("en")} credits used` : "…"}</span>
             </div>
-            <p className="text-muted-foreground tabular-nums">{usage ? `Resets on ${resets} · ${usage.leads.used.toLocaleString("en")} of ${usage.leads.limit.toLocaleString("en")} leads used` : "…"}</p>
+            <p className="text-muted-foreground tabular-nums">{usage ? `Resets on ${resets}` : "…"}</p>
             <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Plan usage" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
               <div className={`h-full rounded-full ${percent >= 100 ? "bg-destructive" : percent >= 80 ? "bg-amber-600" : "bg-primary"}`} style={{ width: `${percent}%` }} />
             </div>
