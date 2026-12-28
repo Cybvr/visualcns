@@ -95,9 +95,10 @@ async function test() {
   assert(calls.every(call => call.uid === "me" && call.projectId === "p"))
   assert.equal(calls[0].website, "bread.com")
   assert.equal(calls[1].website, undefined)
-  assert.equal(chat().messages.length, 9)
-  assert(chat().messages.slice(1).every(line => line.id.startsWith("later-") && line.runStep.ok))
-  assert.deepEqual(chat().messages.slice(1).map(line => line.runStep.more), [true, true, true, true, true, true, true, false])
+  assert.equal(chat().messages.length, 10)
+  assert(chat().messages.slice(1, -1).every(line => line.id.startsWith("later-") && line.runStep.ok))
+  assert.equal(chat().messages.at(-1).content, "Your campaign is ready.")
+  assert.deepEqual(chat().messages.slice(1, -1).map(line => line.runStep.more), Array(8).fill(true))
   assert.match(chat().messages[2].content, /Found 1 competitor: Semrush/)
   assert.equal(chat().run, undefined)
   assert.equal(chat().unread, true)
@@ -127,7 +128,7 @@ async function test() {
   answer = body => body.action === "pictures" && !body.none ? new Response("{}", { status: 500 }) : null
   await start(); await work()
   assert.equal(calls.filter(call => call.action === "pictures" && call.step === "social").length, 3)
-  assert.equal(chat().messages.length, 9)
+  assert.equal(chat().messages.length, 10)
   assert.equal(chat().messages.at(-1).content, "Your campaign is ready.")
 
   // Out of AI: not tried again

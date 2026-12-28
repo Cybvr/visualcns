@@ -525,36 +525,37 @@ export async function POST(request: Request) {
     while (count && await aiProblem(count * IMAGE_CREDITS + (step === "articles" ? 0 : KEEP_CREDITS))) count -= 1
     if (!count) return json({ flow })
     const meter = new AiMeter()
-    const made = new Map<string, string>()
+    // Saved one by one, so each shows in the chat as soon as it is made.
+    const save = async (id: string, image: string) => {
+      if (step === "articles") {
+        await db.collection(ARTICLES).doc(id).update({ image })
+        return
+      }
+      // Read again, as someone may have edited the campaign meanwhile.
+      await db.runTransaction(async (transaction) => {
+        const latest = ((await transaction.get(ref)).data() as Stored | undefined)?.flow
+        const rows: { id: string; image?: string }[] = (step === "social" ? latest?.social?.posts : latest?.ads) ?? []
+        const row = rows.find((item) => item.id === id)
+        if (!latest || !row || row.image) return
+        row.image = image
+        latest.updatedAt = new Date().toISOString()
+        transaction.set(ref, { flow: withoutUndefined(latest) }, { merge: true })
+      }, { maxAttempts: 10 })
+      if (step !== "social") return
+      // The copy in Posts gets it too.
+      const copies = await db.collection("campaignCreatives").where("marketingPostId", "==", id).get()
+      await Promise.all(copies.docs.filter((item) => item.get("companyId") === companyId && !item.get("mediaUrl")).map((item) => item.ref.update({ mediaUrl: image, mediaType: "image" })))
+    }
     await Promise.all(wanted.slice(0, count).map(async ({ id, subject }) => {
       try {
-        made.set(id, await generateMarketingImage(openaiKey, picturePrompt(flow, subject), `marketing/${companyId}/${step}`, meter))
+        await save(id, await generateMarketingImage(openaiKey, picturePrompt(flow, subject), `marketing/${companyId}/${step}`, meter))
         void recordPlatformUsage("marketingImages").catch(() => undefined)
       } catch (error) {
         console.error("Campaign picture failed", error)
       }
     }))
     await meter.charge(db, companyId).catch((error) => console.error("Charging for pictures failed", error))
-    if (!made.size) return json({ flow })
-    if (step === "articles") {
-      await Promise.all([...made].map(([id, image]) => db.collection(ARTICLES).doc(id).update({ image }).catch((error) => console.error("Saving an article's picture failed", error))))
-      return json({ flow })
-    }
-    // Read again, as someone may have edited the campaign meanwhile.
-    const next = await db.runTransaction(async (transaction) => {
-      const latest = ((await transaction.get(ref)).data() as Stored | undefined)?.flow ?? flow
-      const rows: { id: string; image?: string }[] = (step === "social" ? latest.social?.posts : latest.ads) ?? []
-      for (const row of rows) if (!row.image && made.has(row.id)) row.image = made.get(row.id)
-      latest.updatedAt = new Date().toISOString()
-      transaction.set(ref, { flow: withoutUndefined(latest) }, { merge: true })
-      return latest
-    })
-    if (step === "social") {
-      // The copies in Posts get them too.
-      const copies = await db.collection("campaignCreatives").where("marketingPostId", "in", [...made.keys()]).get()
-      await Promise.all(copies.docs.filter((item) => item.get("companyId") === companyId && !item.get("mediaUrl")).map((item) => item.ref.update({ mediaUrl: made.get(item.get("marketingPostId")), mediaType: "image" }))).catch((error) => console.error("Adding pictures to Posts failed", error))
-    }
-    return json({ flow: next })
+    return json({ flow: ((await ref.get()).data() as Stored | undefined)?.flow ?? flow })
   }
 
   // generate-image: make an image for a post or ad with OpenAI's image model. Running it again retries.

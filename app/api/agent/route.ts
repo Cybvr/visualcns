@@ -2042,7 +2042,7 @@ export async function POST(request: Request) {
         const step = (label: string) => write(`${STEP_MARKER}${label.replace(/\n/g, " ")}\n`)
         let closed = false
         // The campaign run this turn started. It carries on by itself, and the chat shows how far it is.
-        let campaignRun: { id: string; label: string; cards?: boolean } | null = null
+        let campaignRun: { id: string; label: string; cards?: boolean; pictures?: boolean } | null = null
         let campaignRefused = ""
         // Gaia's opening line shows once.
         let said = false

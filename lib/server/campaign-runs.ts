@@ -86,7 +86,7 @@ export async function startCampaignRun(db: Firestore, origin: string, input: Pic
     // Asked to carry on with what is still under way here, or was just stopped: it goes on from there.
     const order = (step: FlowStep) => FLOW_STEPS.findIndex((item) => item.key === step)
     if (current && working(current) && current.chatId === input.chatId && chat.exists && !input.args.skip && order(input.step) >= order(current.step)) {
-      const now = { id: current.runId, label: current.pictures ? PICTURED[current.step] ?? "" : doingLabel(current.step, {}), ...cards(current.step) }
+      const now = { id: current.runId, label: current.pictures ? PICTURED[current.step] ?? "" : doingLabel(current.step, {}), ...cards(current.step), ...(current.pictures ? { pictures: true } : {}) }
       transaction.update(ref, { status: "running" })
       transaction.update(chatRef, { run: { campaign: ref.id, ...now }, updatedAt: FieldValue.serverTimestamp() })
       return now
@@ -122,9 +122,9 @@ export async function claimCampaignRun(db: Firestore, id: string, token: string)
 
 type Settled = {
   /** What the chat gets for the step. */
-  line?: { content: string; trail: { kind: "did" | "failed"; text: string }[]; runStep: { number: number; title: string; ok: boolean; projectId?: string; more?: boolean }; choices?: { options: string[] } }
+  line?: { content: string; trail: { kind: "did" | "failed"; text: string }[]; runStep?: { number: number; title: string; ok: boolean; projectId?: string; more?: boolean }; choices?: { options: string[] } }
   next?: FlowStep
-  /** Its pictures come first, and then its line in the chat. */
+  /** Its pictures are made next. */
   pictures?: boolean
   retry?: boolean
   end?: boolean
@@ -149,11 +149,11 @@ async function settle(db: Firestore, id: string, token: string, result: Settled)
     const mine = chat.run?.id === run.runId
     const messages = (chat.messages ?? []) as unknown[]
     // They were told it stopped already, so a step that finished after that just shows its card.
-    const line = !result.line || (going && result.pictures) || (stopped && !result.line.runStep.ok) ? null
-      : { ...result.line, runStep: { ...result.line.runStep, more: going || stopped } }
+    const line = !result.line || (stopped && !result.line.runStep?.ok) ? null
+      : { ...result.line, ...(result.line.runStep ? { runStep: { ...result.line.runStep, more: going || stopped } } : {}) }
     transaction.update(chatRef, {
       ...(line ? { messages: [...messages, { id: `${LATER_ID}run-${nextToken}`, role: "assistant", ...line }].slice(-MAX_MESSAGES) } : {}),
-      ...(mine ? { run: going ? { campaign: id, id: run.runId, label: result.pictures ? PICTURED[run.step] : result.next ? doingLabel(result.next, {}) : chat.run.label, ...cards(result.next ?? run.step) } : FieldValue.delete() } : {}),
+      ...(mine ? { run: going ? { campaign: id, id: run.runId, label: result.pictures ? PICTURED[run.step] : result.next ? doingLabel(result.next, {}) : chat.run.label, ...cards(result.next ?? run.step), ...(result.pictures || (result.retry && run.pictures) ? { pictures: true } : {}) } : FieldValue.delete() } : {}),
       ...(!going && line && !stopped ? { unread: true } : {}),
       updatedAt: FieldValue.serverTimestamp(),
     })
@@ -213,7 +213,9 @@ export async function advanceCampaignRun(db: Firestore, origin: string, id: stri
       const pictures = !skip && !run.pictures && Boolean(PICTURED[step])
       const next = pictures ? undefined : FLOW_STEPS.find((item) => !flow[item.key])?.key
       news = { title: "Your campaign is ready", body: "Gaia has finished every step. Open the chat to see it." }
-      settled = await settle(db, id, run.token, { next, pictures, line: { content: next || pictures ? stepSummary(step, flow, Boolean(skip)) : "Your campaign is ready.", trail, runStep: { ...about, ok: true } } })
+      // With its pictures made, the step's card is in the chat already.
+      if (run.pictures) settled = await settle(db, id, run.token, { next, ...(next ? {} : { line: { content: "Your campaign is ready.", trail: [] } }) })
+      else settled = await settle(db, id, run.token, { next, pictures, line: { content: next || pictures ? stepSummary(step, flow, Boolean(skip)) : "Your campaign is ready.", trail, runStep: { ...about, ok: true } } })
     }
   } else if (status >= 500 && run.attempt < (run.pictures ? 2 : 1)) {
     // Often a slow website or a busy service, so once more before asking.

@@ -27,8 +27,8 @@ export function copyArticle(title: string, html: string) {
   void copied.then(() => toast.success("Copied."), () => toast.error("Couldn't copy."))
 }
 
-/** The company's Library articles. Pass the run's article ids so a new run brings its own in. */
-export function useArticles(runIds?: string[]) {
+/** The company's Library articles. Pass the run's article ids so a new run brings its own in, and `drawing` while their pictures are being made. */
+export function useArticles(runIds?: string[], drawing = false) {
   const { user } = useAuth()
   const companyId = useContext(CompanyPageContext)?.company.id ?? ""
   const userRef = useRef(user)
@@ -56,12 +56,14 @@ export function useArticles(runIds?: string[]) {
   useEffect(() => {
     if (!companyId || !signedIn || gaiaBusy) return
     let active = true
-    request().then(
+    const load = () => request().then(
       ({ articles: rows }) => { if (active) { setArticles(rows); setError("") } },
       (caught) => { if (active) setError(caught instanceof Error ? caught.message : "Couldn't load articles.") },
     )
-    return () => { active = false }
-  }, [companyId, signedIn, gaiaBusy, runKey, request])
+    void load()
+    const timer = drawing ? window.setInterval(load, 5_000) : undefined
+    return () => { active = false; window.clearInterval(timer) }
+  }, [companyId, signedIn, gaiaBusy, runKey, request, drawing])
 
   /** Saves or removes one and updates the list. Throws when it didn't go through. */
   const change = useCallback(async (body: Record<string, unknown>) => {

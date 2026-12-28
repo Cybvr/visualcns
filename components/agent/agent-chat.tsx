@@ -477,7 +477,7 @@ function CampaignProgress({ run }: { run: AgentCampaignRun }) {
         <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
         {run.label}
       </div>
-      <StepSkeleton cards={run.cards} />
+      {!run.pictures && <StepSkeleton cards={run.cards} />}
     </div>
   )
 }
@@ -1422,6 +1422,7 @@ export function AgentChat({
                             step={FLOW_STEPS[message.runStep.number - 1].key}
                             projectId={message.runStep.projectId}
                             refresh={message.id === latestRunStep && !sending}
+                            drawing={message.id === latestRunStep && Boolean(run?.pictures)}
                             onReady={message.id === latestRunStep ? () => transcriptEnd.current?.scrollIntoView({ behavior: "smooth", block: "end" }) : undefined}
                           />
                         </div>

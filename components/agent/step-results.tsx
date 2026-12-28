@@ -1,6 +1,6 @@
 "use client"
 
-import { FileText, Megaphone, MessageSquare, type LucideIcon } from "lucide-react"
+import { FileText, Loader2, Megaphone, MessageSquare, type LucideIcon } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 
@@ -83,14 +83,16 @@ function Rows({ rows, leave }: { rows: Row[]; leave: () => void }) {
 type Card = { key: string; title: string; detail: string; image?: string; href: string }
 
 /** Posts, ads and articles, to swipe through. */
-function Cards({ cards, label, icon: Icon, leave }: { cards: Card[]; label: string; icon: LucideIcon; leave: () => void }) {
+function Cards({ cards, label, icon: Icon, drawing, leave }: { cards: Card[]; label: string; icon: LucideIcon; drawing: boolean; leave: () => void }) {
   return (
     <ul aria-label={label} className="scrollbar-none flex snap-x snap-mandatory gap-2.5 overflow-x-auto">
       {cards.map((card) => (
         <li key={card.key} className="flex w-[64%] shrink-0 snap-start">
           <Link href={card.href} onClick={leave} className={cn(BOX, "block w-full transition-colors hover:bg-muted/50", FOCUS)}>
             <span className="relative flex aspect-[4/3] items-center justify-center bg-muted text-muted-foreground">
-              <Icon className="size-6" aria-hidden="true" />
+              {drawing && !card.image
+                ? <span className="flex items-center gap-2 surface-caption"><Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />Making picture</span>
+                : <Icon className="size-6" aria-hidden="true" />}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {card.image && <img src={card.image} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />}
             </span>
@@ -109,16 +111,16 @@ function Message({ children }: { children: ReactNode }) {
   return <p className={cn(BOX, "px-4 py-3 text-muted-foreground")}>{children}</p>
 }
 
-function ArticleCards({ ids, href, leave }: { ids: string[]; href: string; leave: () => void }) {
-  const { articles, error } = useArticles(ids)
+function ArticleCards({ ids, href, drawing, leave }: { ids: string[]; href: string; drawing: boolean; leave: () => void }) {
+  const { articles, error } = useArticles(ids, drawing)
   if (!articles) return error ? <Message>{error}</Message> : <StepSkeleton cards />
   const cards = articles.filter((item) => ids.includes(item.id)).map((item) => ({ key: item.id, title: item.title, detail: oneLine(item.body).slice(0, 200), image: item.image, href: `${href}/${item.id}` }))
-  return cards.length ? <Cards cards={cards} label="Articles" icon={FileText} leave={leave} /> : <Message>These articles aren’t in your Library any more.</Message>
+  return cards.length ? <Cards cards={cards} label="Articles" icon={FileText} drawing={drawing} leave={leave} /> : <Message>These articles aren’t in your Library any more.</Message>
 }
 
-type Props = { step: FlowStep; projectId?: string; /** The newest step in the chat and Gaia is done, so read the campaign again. */ refresh: boolean; onReady?: () => void }
+type Props = { step: FlowStep; projectId?: string; /** The newest step in the chat and Gaia is done, so read the campaign again. */ refresh: boolean; /** Its pictures are being made now. */ drawing: boolean; onReady?: () => void }
 
-function Results({ step, projectId, refresh, onReady }: Props) {
+function Results({ step, projectId, refresh, drawing, onReady }: Props) {
   const page = useOptionalCompanyPage()
   const gaia = useOptionalAgent()
   const { flow, error, api, set } = useFlow()
@@ -128,9 +130,12 @@ function Results({ step, projectId, refresh, onReady }: Props) {
   useEffect(() => {
     if (!refresh || !signedIn) return
     let live = true
-    api().then(({ flow: latest }) => { if (live) set(latest) }).catch(() => undefined).finally(() => { if (live) setUpdating(false) })
-    return () => { live = false }
-  }, [api, refresh, set, signedIn])
+    const load = () => api().then(({ flow: latest }) => { if (live) set(latest) }).catch(() => undefined).finally(() => { if (live) setUpdating(false) })
+    void load()
+    // Each picture shows as it is made.
+    const timer = drawing ? window.setInterval(load, 5_000) : undefined
+    return () => { live = false; window.clearInterval(timer) }
+  }, [api, refresh, drawing, set, signedIn])
 
   const has = Boolean(flow?.[step])
   const loading = !flow || (updating && !has)
@@ -150,7 +155,7 @@ function Results({ step, projectId, refresh, onReady }: Props) {
   const href = TABS[step] ? `${campaign}?tab=${TABS[step]}` : campaign
 
   if (step === "articles") {
-    return flow.articles?.ids.length ? <ArticleCards ids={flow.articles.ids} href={page.sectionHref("library")} leave={leave} /> : <Message>No articles in this campaign.</Message>
+    return flow.articles?.ids.length ? <ArticleCards ids={flow.articles.ids} href={page.sectionHref("library")} drawing={drawing} leave={leave} /> : <Message>No articles in this campaign.</Message>
   }
 
   if (step === "research") {
@@ -188,10 +193,10 @@ function Results({ step, projectId, refresh, onReady }: Props) {
   }
 
   if (step === "social" && flow.social?.posts.length) {
-    return <Cards label="Posts" icon={MessageSquare} leave={leave} cards={flow.social.posts.map((post) => ({ key: post.id, title: post.title || "Post", detail: oneLine(post.text), image: post.image, href }))} />
+    return <Cards label="Posts" icon={MessageSquare} drawing={drawing} leave={leave} cards={flow.social.posts.map((post) => ({ key: post.id, title: post.title || "Post", detail: oneLine(post.text), image: post.image, href }))} />
   }
   if (step === "ads" && flow.ads?.length) {
-    return <Cards label="Ads" icon={Megaphone} leave={leave} cards={flow.ads.map((ad) => ({ key: ad.id, title: ad.headline || "Ad", detail: oneLine(ad.text), image: ad.image, href }))} />
+    return <Cards label="Ads" icon={Megaphone} drawing={drawing} leave={leave} cards={flow.ads.map((ad) => ({ key: ad.id, title: ad.headline || "Ad", detail: oneLine(ad.text), image: ad.image, href }))} />
   }
 
   const rows = rowsOf(step, flow, href)
