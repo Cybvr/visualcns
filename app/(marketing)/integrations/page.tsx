@@ -5,7 +5,7 @@ import { BsMicrosoftTeams } from "react-icons/bs"
 import { FaSlack } from "react-icons/fa"
 import { SiGmail, SiGoogleanalytics, SiGooglecalendar, SiGoogledrive, SiMeta } from "react-icons/si"
 
-import { ClaudeLogo, DeepSeekLogo, ExaLogo, FirecrawlLogo, GeminiLogo, OpenAILogo, ParallelLogo } from "@/components/brand/integration-logos"
+import { ClaudeLogo, DeepSeekLogo, ExaLogo, FirecrawlLogo, GeminiLogo, MuseLogo, OpenAILogo, ParallelLogo } from "@/components/brand/integration-logos"
 import { GoogleBusinessLogo } from "@/components/company/google-business-logo"
 import { SocialIcon } from "@/components/company/social-icon"
 import { Footer } from "@/components/footer"
@@ -79,6 +79,7 @@ const GROUPS: { title: string; items: Integration[] }[] = [
       { name: "Claude", description: "Use your own Claude account for your Gaia chats", logo: <ClaudeLogo className={LOGO} /> },
       { name: "Gemini", description: "Use your own Gemini account for your Gaia chats", logo: <GeminiLogo className={LOGO} /> },
       { name: "DeepSeek", description: "Use your own DeepSeek account for your Gaia chats", logo: <DeepSeekLogo className={LOGO} /> },
+      { name: "Muse", description: "Use your own Meta account for your Gaia chats", logo: <MuseLogo className={LOGO} /> },
     ],
   },
 ]
@@ -157,7 +158,7 @@ export default function IntegrationsPage() {
               ))}
             </div>
             <p className="mt-10 max-w-2xl text-muted-foreground">
-              Gaia works without any of these AI or web search accounts. You can use your own OpenAI, Claude, Gemini or DeepSeek on every plan, and your own Exa, Firecrawl or Parallel on an <Link href="/enterprise#plans" className="text-foreground underline underline-offset-4">Enterprise plan</Link>. That company then bills you directly for what Gaia uses.
+              Gaia works without any of these AI or web search accounts. You can use your own OpenAI, Claude, Gemini, DeepSeek or Muse on every plan, and your own Exa, Firecrawl or Parallel on an <Link href="/enterprise#plans" className="text-foreground underline underline-offset-4">Enterprise plan</Link>. That company then bills you directly for what Gaia uses.
             </p>
           </section>
 

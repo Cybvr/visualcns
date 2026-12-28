@@ -19,6 +19,7 @@ export const OPENAI_MODEL = process.env.OPENAI_MODEL || "gpt-6-luna"
 const CLAUDE_MODEL = process.env.GAIA_CLAUDE_MODEL || "claude-opus-5-6"
 const GEMINI_MODEL = process.env.GAIA_GEMINI_MODEL || "gemini-3.8-flash"
 const DEEPSEEK_MODEL = process.env.GAIA_DEEPSEEK_MODEL || "deepseek-flash"
+const MUSE_MODEL = process.env.GAIA_MUSE_MODEL || "muse-spark-1.3"
 
 /** A Responses API input item: a message, a tool's result, or something from an earlier answer. */
 type Item = Record<string, any>
@@ -40,7 +41,7 @@ export type Brain = {
 }
 
 export function createBrain(ai: MyAi, key: string): Brain {
-  return ai === "claude" ? claudeBrain(key) : ai === "gemini" ? geminiBrain(key) : ai === "deepseek" ? deepseekBrain(key) : openaiBrain(key)
+  return ai === "claude" ? claudeBrain(key) : ai === "gemini" ? geminiBrain(key) : ai === "deepseek" ? deepseekBrain(key) : ai === "muse" ? museBrain(key) : openaiBrain(key)
 }
 
 function openaiBrain(key: string): Brain {
@@ -49,6 +50,23 @@ function openaiBrain(key: string): Brain {
     model: OPENAI_MODEL,
     ask: ({ instructions, input, tools }) => client.responses.create({ model: OPENAI_MODEL, instructions, input: input as any, ...(tools ? { tools: tools as any } : {}) }) as Promise<BrainAnswer>,
     check: () => client.responses.create({ model: OPENAI_MODEL, input: "Reply with OK.", max_output_tokens: 16 }, { timeout: 30_000, maxRetries: 0 }),
+  }
+}
+
+/** Meta's Muse takes OpenAI's format as it is, web search, pictures and PDFs included. */
+function museBrain(key: string): Brain {
+  const client = new OpenAI({ apiKey: key, baseURL: "https://api.meta.ai/v1" })
+  return {
+    model: MUSE_MODEL,
+    ask: ({ instructions, input, tools }) => client.responses.create({
+      model: MUSE_MODEL,
+      instructions,
+      input: input.map(({ failed: _failed, ...item }) => item) as any,
+      ...(tools ? { tools: tools as any } : {}),
+      // Its thinking comes back sealed, so it can carry on from it after a tool runs.
+      include: ["reasoning.encrypted_content"],
+    }) as Promise<BrainAnswer>,
+    check: () => client.responses.create({ model: MUSE_MODEL, input: "Reply with OK.", max_output_tokens: 16 }, { timeout: 30_000, maxRetries: 0 }),
   }
 }
 

@@ -4,6 +4,7 @@ export const MY_AIS = {
   claude: { name: "Claude", keyPage: "https://platform.claude.com/settings/keys" },
   gemini: { name: "Gemini", keyPage: "https://aistudio.google.com/apikey" },
   deepseek: { name: "DeepSeek", keyPage: "https://platform.deepseek.com/api_keys" },
+  muse: { name: "Muse", keyPage: "https://dev.meta.ai" },
 } as const
 
 export type MyAi = keyof typeof MY_AIS
