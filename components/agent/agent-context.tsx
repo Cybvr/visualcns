@@ -113,7 +113,7 @@ const CHOICES_MARKER = "\n␞::ngai-choices::"
 const RUN_MARKER = "\n␞::ngai-run::"
 
 /** A campaign being run on the server from this chat, and what it is doing now. */
-export type AgentCampaignRun = { id: string; label: string; stopping?: boolean }
+export type AgentCampaignRun = { id: string; label: string; /** Its results are cards with pictures. */ cards?: boolean; stopping?: boolean }
 
 /** Takes the campaign run this reply started off the end. */
 function splitRun(raw: string): { rest: string; run?: AgentCampaignRun } {
@@ -122,7 +122,7 @@ function splitRun(raw: string): { rest: string; run?: AgentCampaignRun } {
   const rest = raw.slice(0, at)
   try {
     const spec = JSON.parse(raw.slice(at + RUN_MARKER.length))
-    if (spec && typeof spec.id === "string" && typeof spec.label === "string") return { rest, run: { id: spec.id, label: spec.label } }
+    if (spec && typeof spec.id === "string" && typeof spec.label === "string") return { rest, run: { id: spec.id, label: spec.label, ...(spec.cards === true ? { cards: true } : {}) } }
   } catch {
     // Still streaming, or cut short.
   }

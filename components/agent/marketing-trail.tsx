@@ -34,7 +34,20 @@ export function MarketingTrail({ trail, live }: { trail: AgentTrailItem[]; live:
 }
 
 /** Holds the place of a step's results until they arrive. */
-export function StepSkeleton() {
+export function StepSkeleton({ cards = false }: { cards?: boolean }) {
+  if (cards) return (
+    <div className="flex gap-2.5 overflow-hidden" aria-hidden="true">
+      {[0, 1].map((card) => (
+        <div key={card} className="w-[64%] shrink-0 overflow-hidden rounded-xl border border-border bg-card">
+          <span className="block aspect-[4/3] animate-pulse bg-muted motion-reduce:animate-none" />
+          <span className="block space-y-2 px-3.5 pt-3 pb-3.5">
+            <span className="block h-3 w-4/5 animate-pulse rounded bg-muted motion-reduce:animate-none" />
+            <span className="block h-3 w-1/2 animate-pulse rounded bg-muted motion-reduce:animate-none" />
+          </span>
+        </div>
+      ))}
+    </div>
+  )
   return (
     <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card" aria-hidden="true">
       {[0, 1, 2].map((row) => (

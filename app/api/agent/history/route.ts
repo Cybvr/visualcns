@@ -18,7 +18,7 @@ function row(id: string, data: FirebaseFirestore.DocumentData) {
     id, title: data.title || "Previous chat", messages: data.messages ?? [],
     updatedAt: data.updatedAt?.toMillis?.() ?? 0, context: data.context,
     ...(data.task === true ? { task: true } : {}), ...(data.unread === true ? { unread: true } : {}),
-    ...(data.run ? { run: { id: data.run.id, label: data.run.label, ...(data.run.stopping ? { stopping: true } : {}) } } : {}),
+    ...(data.run ? { run: { id: data.run.id, label: data.run.label, ...(data.run.cards ? { cards: true } : {}), ...(data.run.stopping ? { stopping: true } : {}) } } : {}),
   }
 }
 

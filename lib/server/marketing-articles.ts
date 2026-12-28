@@ -16,6 +16,7 @@ export async function listArticles(db: Db, companyId: string): Promise<Article[]
         title: String(data.title || ""),
         body: String(data.body || ""),
         ...(data.keyword ? { keyword: String(data.keyword) } : {}),
+        ...(data.image ? { image: String(data.image) } : {}),
         status: data.status === "Published" ? "Published" : "Draft",
         createdAt: String(data.createdAt || ""),
         updatedAt: String(data.updatedAt || ""),

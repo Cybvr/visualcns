@@ -47,7 +47,7 @@ const modules = {
     await during?.()
     const special = answer?.(body)
     if (special) return special
-    flow = { ...flow, [body.step]: results[body.step] }
+    if (body.action !== "pictures") flow = { ...flow, [body.step]: results[body.step] }
     return Response.json({ flow })
   } },
   "@/lib/server/gaia-tasks": { companyChats: (_, uid, companyId) => collection(`chats/${uid}/${companyId}`) },
@@ -88,8 +88,9 @@ async function test() {
   await assert.rejects(start(), /still running/)
   assert.equal(await runs.campaignBusy(db, "co", "p"), true)
   await work()
-  assert.deepEqual(calls.map(call => call.step), Object.keys(results))
-  assert(calls.every(call => call.uid === "me" && call.projectId === "p" && call.action === "run"))
+  assert.deepEqual(calls.filter(call => call.action === "run").map(call => call.step), Object.keys(results))
+  assert.deepEqual(calls.filter(call => call.action === "pictures").map(call => call.step), ["social", "ads", "articles"])
+  assert(calls.every(call => call.uid === "me" && call.projectId === "p"))
   assert.equal(calls[0].website, "bread.com")
   assert.equal(calls[1].website, undefined)
   assert.equal(chat().messages.length, 9)
@@ -117,6 +118,14 @@ async function test() {
   await queue.shift()()
   assert.equal(calls.at(-1).action, "skip")
   await work()
+  assert.equal(chat().messages.at(-1).content, "Your campaign is ready.")
+
+  // Pictures that can't be made are given up on, and the run goes on
+  reset()
+  answer = body => body.action === "pictures" && !body.none ? new Response("{}", { status: 500 }) : null
+  await start(); await work()
+  assert.equal(calls.filter(call => call.action === "pictures" && call.step === "social").length, 3)
+  assert.equal(chat().messages.length, 9)
   assert.equal(chat().messages.at(-1).content, "Your campaign is ready.")
 
   // Out of AI: not tried again

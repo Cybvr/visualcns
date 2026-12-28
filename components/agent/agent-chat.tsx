@@ -477,7 +477,7 @@ function CampaignProgress({ run }: { run: AgentCampaignRun }) {
         <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
         {run.label}
       </div>
-      {!run.stopping && <StepSkeleton />}
+      {!run.stopping && <StepSkeleton cards={run.cards} />}
     </div>
   )
 }

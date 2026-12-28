@@ -5,7 +5,7 @@ import { EMPTY_STEP, FLOW_STEPS, hostOf, isFlowStep, stepsAfter, type Ad, type E
 import { platformAiKeys } from "@/lib/server/platform-ai"
 import { getPlatformSecret, recordPlatformUsage } from "@/lib/server/platform-secrets"
 import { findEmails } from "@/lib/server/email-finder"
-import { addArticles, listArticles } from "@/lib/server/marketing-articles"
+import { addArticles, ARTICLES, listArticles } from "@/lib/server/marketing-articles"
 import { resolveCaller } from "@/lib/server/marketing-caller"
 import { FIRST_GOAL, loadProject } from "@/lib/server/marketing-projects"
 import type { MarketingProject } from "@/lib/marketing-projects"
@@ -73,6 +73,19 @@ async function copySocialPosts(db: FirebaseFirestore.Firestore, ref: FirebaseFir
   await batch.commit()
 }
 
+const postSubject = (post: { title?: string; text?: string }) => `social media post titled "${post.title ?? ""}". ${post.text ?? ""}`
+const adSubject = (flow: FlowState, ad: { headline?: string; text?: string; audienceId?: string }) => {
+  const audience = flow.audiences?.find((item) => item.id === ad.audienceId)?.name
+  return `advertisement. Headline: "${ad.headline ?? ""}". ${ad.text ?? ""}${audience ? ` Aimed at ${audience}.` : ""}`
+}
+function picturePrompt(flow: FlowState, subject: string) {
+  const business = flow.research?.name || hostOf(flow.website) || "the business"
+  const summary = flow.research?.summary || ""
+  return `A clean, modern, professional marketing image for ${business}${summary ? ` (${summary})` : ""}. It accompanies a ${subject} Tasteful composition and lighting, brand-neutral. Avoid long text, watermarks, logos or gibberish lettering.`.slice(0, 1800)
+}
+/** What a campaign keeps for the steps still to come when it makes pictures, so they don't use up the limit first. */
+const KEEP_CREDITS = 30
+
 export async function GET(request: Request) {
   const caller = await resolveCaller(request, new URL(request.url).searchParams.get("companyId") || "")
   if ("error" in caller) return caller.error
@@ -84,7 +97,7 @@ export async function GET(request: Request) {
   return json({ flow: stored?.flow ?? { website: target.project ? target.project.website ?? "" : caller.website } })
 }
 
-type Body = { personId?: string; title?: string; image?: string; previewText?: string; listId?: string; link?: string; toProjectId?: string; anyone?: boolean; previewOnly?: boolean; companyId?: string; projectId?: string; action?: string; step?: string; website?: string; id?: string; ids?: unknown[]; url?: string; subject?: string; body?: string; to?: string; keywords?: unknown[]; name?: string; audienceId?: string; headline?: string; text?: string; cta?: string; sent?: boolean; done?: boolean; scheduledAt?: string; description?: string; country?: string; industry?: string; contactName?: string; contactTitle?: string; contactEmail?: string; contactLinkedin?: string }
+type Body = { /** For pictures: go on without making any. */ none?: boolean; personId?: string; title?: string; image?: string; previewText?: string; listId?: string; link?: string; toProjectId?: string; anyone?: boolean; previewOnly?: boolean; companyId?: string; projectId?: string; action?: string; step?: string; website?: string; id?: string; ids?: unknown[]; url?: string; subject?: string; body?: string; to?: string; keywords?: unknown[]; name?: string; audienceId?: string; headline?: string; text?: string; cta?: string; sent?: boolean; done?: boolean; scheduledAt?: string; description?: string; country?: string; industry?: string; contactName?: string; contactTitle?: string; contactEmail?: string; contactLinkedin?: string }
 
 const REMOVABLE = ["customers", "people", "emails", "competitors", "ads"] as const
 const adFields = (body: Body, flow: FlowState) => ({
@@ -495,6 +508,55 @@ export async function POST(request: Request) {
     return json({ flow })
   }
 
+  // pictures: make one for each post, ad or article in this campaign that has none. What can't be made is left without.
+  if (body.action === "pictures") {
+    const step = body.step
+    if (step !== "social" && step !== "ads" && step !== "articles") return json({ error: "Unknown action." }, 400)
+    if (body.none === true) return json({ flow })
+    const ids = flow.articles?.ids ?? []
+    const wanted: { id: string; subject: string }[] = step === "social"
+      ? (flow.social?.posts ?? []).filter((post) => !post.image).map((post) => ({ id: post.id, subject: postSubject(post) }))
+      : step === "ads"
+        ? (flow.ads ?? []).filter((ad) => !ad.image).map((ad) => ({ id: ad.id, subject: adSubject(flow, ad) }))
+        : ids.length ? (await listArticles(db, companyId)).filter((item) => ids.includes(item.id) && !item.image).map((item) => ({ id: item.id, subject: `blog article titled "${item.title}".` })) : []
+    const { openai: openaiKey } = await platformAiKeys()
+    let count = openaiKey ? Math.min(wanted.length, 8) : 0
+    // As many as there is room for.
+    while (count && await aiProblem(count * IMAGE_CREDITS + (step === "articles" ? 0 : KEEP_CREDITS))) count -= 1
+    if (!count) return json({ flow })
+    const meter = new AiMeter()
+    const made = new Map<string, string>()
+    await Promise.all(wanted.slice(0, count).map(async ({ id, subject }) => {
+      try {
+        made.set(id, await generateMarketingImage(openaiKey, picturePrompt(flow, subject), `marketing/${companyId}/${step}`, meter))
+        void recordPlatformUsage("marketingImages").catch(() => undefined)
+      } catch (error) {
+        console.error("Campaign picture failed", error)
+      }
+    }))
+    await meter.charge(db, companyId).catch((error) => console.error("Charging for pictures failed", error))
+    if (!made.size) return json({ flow })
+    if (step === "articles") {
+      await Promise.all([...made].map(([id, image]) => db.collection(ARTICLES).doc(id).update({ image }).catch((error) => console.error("Saving an article's picture failed", error))))
+      return json({ flow })
+    }
+    // Read again, as someone may have edited the campaign meanwhile.
+    const next = await db.runTransaction(async (transaction) => {
+      const latest = ((await transaction.get(ref)).data() as Stored | undefined)?.flow ?? flow
+      const rows: { id: string; image?: string }[] = (step === "social" ? latest.social?.posts : latest.ads) ?? []
+      for (const row of rows) if (!row.image && made.has(row.id)) row.image = made.get(row.id)
+      latest.updatedAt = new Date().toISOString()
+      transaction.set(ref, { flow: withoutUndefined(latest) }, { merge: true })
+      return latest
+    })
+    if (step === "social") {
+      // The copies in Posts get them too.
+      const copies = await db.collection("campaignCreatives").where("marketingPostId", "in", [...made.keys()]).get()
+      await Promise.all(copies.docs.filter((item) => item.get("companyId") === companyId && !item.get("mediaUrl")).map((item) => item.ref.update({ mediaUrl: made.get(item.get("marketingPostId")), mediaType: "image" }))).catch((error) => console.error("Adding pictures to Posts failed", error))
+    }
+    return json({ flow: next })
+  }
+
   // generate-image: make an image for a post or ad with OpenAI's image model. Running it again retries.
   if (body.action === "generate-image") {
     const forAds = body.step === "ads"
@@ -507,13 +569,8 @@ export async function POST(request: Request) {
     const problem = await aiProblem(IMAGE_CREDITS)
     if (problem) return json({ error: problem }, 402)
     const meter = new AiMeter()
-    const business = flow.research?.name || hostOf(flow.website) || "the business"
-    const summary = flow.research?.summary || ""
-    const audience = forAds ? flow.audiences?.find((item) => item.id === row.audienceId)?.name : ""
-    const subject = forAds
-      ? `advertisement. Headline: "${row.headline ?? ""}". ${row.text ?? ""}${audience ? ` Aimed at ${audience}.` : ""}`
-      : `social media post titled "${row.title ?? ""}". ${row.text ?? ""}`
-    const prompt = `A clean, modern, professional marketing image for ${business}${summary ? ` (${summary})` : ""}. It accompanies a ${subject} Tasteful composition and lighting, brand-neutral. Avoid long text, watermarks, logos or gibberish lettering.`.slice(0, 1800)
+    const subject = forAds ? adSubject(flow, row) : postSubject(row)
+    const prompt = picturePrompt(flow, subject)
     try {
       const image = await generateMarketingImage(openaiKey, prompt, `marketing/${companyId}/${forAds ? "ads" : "social"}`, meter)
       await meter?.charge(db, companyId)

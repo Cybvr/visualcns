@@ -1,5 +1,6 @@
 "use client"
 
+import { FileText, Megaphone, MessageSquare, type LucideIcon } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 
@@ -28,12 +29,6 @@ type Row = { key: string; title: string; detail: string; icon?: ReactNode; href:
 const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((word) => word.charAt(0).toUpperCase()).join("")
 const oneLine = (text: string) => text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
 
-function Thumb({ src }: { src?: string }) {
-  if (!src) return null
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt="" loading="lazy" className="size-10 shrink-0 rounded-lg object-cover" />
-}
-
 function rowsOf(step: FlowStep, flow: FlowState, href: string): Row[] {
   switch (step) {
     case "competitors": return (flow.competitors?.competitors ?? []).map((item, index) => ({
@@ -55,8 +50,6 @@ function rowsOf(step: FlowStep, flow: FlowState, href: string): Row[] {
       const to = flow.people?.find((person) => person.id === email.personId)?.name || email.to
       return { key: email.id, title: email.subject || "Email", detail: to ? `To ${to}` : oneLine(email.previewText || email.body), href }
     })
-    case "social": return (flow.social?.posts ?? []).map((post) => ({ key: post.id, title: post.title || "Post", detail: oneLine(post.text), href, icon: post.image ? <Thumb src={post.image} /> : undefined }))
-    case "ads": return (flow.ads ?? []).map((ad) => ({ key: ad.id, title: ad.headline || "Ad", detail: oneLine(ad.text), href, icon: ad.image ? <Thumb src={ad.image} /> : undefined }))
     default: return []
   }
 }
@@ -87,15 +80,40 @@ function Rows({ rows, leave }: { rows: Row[]; leave: () => void }) {
   )
 }
 
+type Card = { key: string; title: string; detail: string; image?: string; href: string }
+
+/** Posts, ads and articles, to swipe through. */
+function Cards({ cards, label, icon: Icon, leave }: { cards: Card[]; label: string; icon: LucideIcon; leave: () => void }) {
+  return (
+    <ul aria-label={label} className="scrollbar-none flex snap-x snap-mandatory gap-2.5 overflow-x-auto">
+      {cards.map((card) => (
+        <li key={card.key} className="flex w-[64%] shrink-0 snap-start">
+          <Link href={card.href} onClick={leave} className={cn(BOX, "block w-full transition-colors hover:bg-muted/50", FOCUS)}>
+            <span className="relative flex aspect-[4/3] items-center justify-center bg-muted text-muted-foreground">
+              <Icon className="size-6" aria-hidden="true" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {card.image && <img src={card.image} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />}
+            </span>
+            <span className="block px-3.5 pt-3 pb-3.5">
+              <span className="line-clamp-2 text-foreground">{card.title}</span>
+              {card.detail && <span className="mt-1 line-clamp-2 surface-caption text-muted-foreground">{card.detail}</span>}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 function Message({ children }: { children: ReactNode }) {
   return <p className={cn(BOX, "px-4 py-3 text-muted-foreground")}>{children}</p>
 }
 
-function ArticleRows({ ids, href, leave }: { ids: string[]; href: string; leave: () => void }) {
+function ArticleCards({ ids, href, leave }: { ids: string[]; href: string; leave: () => void }) {
   const { articles, error } = useArticles(ids)
-  if (!articles) return error ? <Message>{error}</Message> : <StepSkeleton />
-  const rows = articles.filter((item) => ids.includes(item.id)).map((item) => ({ key: item.id, title: item.title, detail: item.keyword ? `Answers: ${item.keyword}` : item.status, href: `${href}/${item.id}` }))
-  return rows.length ? <Rows rows={rows} leave={leave} /> : <Message>These articles aren’t in your Library any more.</Message>
+  if (!articles) return error ? <Message>{error}</Message> : <StepSkeleton cards />
+  const cards = articles.filter((item) => ids.includes(item.id)).map((item) => ({ key: item.id, title: item.title, detail: oneLine(item.body).slice(0, 200), image: item.image, href: `${href}/${item.id}` }))
+  return cards.length ? <Cards cards={cards} label="Articles" icon={FileText} leave={leave} /> : <Message>These articles aren’t in your Library any more.</Message>
 }
 
 type Props = { step: FlowStep; projectId?: string; /** The newest step in the chat and Gaia is done, so read the campaign again. */ refresh: boolean; onReady?: () => void }
@@ -123,7 +141,7 @@ function Results({ step, projectId, refresh, onReady }: Props) {
   }, [loading])
 
   if (!page) return null
-  if (loading) return error ? <Message>{error}</Message> : <StepSkeleton />
+  if (loading) return error ? <Message>{error}</Message> : <StepSkeleton cards={step === "social" || step === "ads" || step === "articles"} />
   if (flow.skipped?.includes(step)) return null
 
   // On a phone the chat covers the page, so it steps aside.
@@ -132,7 +150,7 @@ function Results({ step, projectId, refresh, onReady }: Props) {
   const href = TABS[step] ? `${campaign}?tab=${TABS[step]}` : campaign
 
   if (step === "articles") {
-    return flow.articles?.ids.length ? <ArticleRows ids={flow.articles.ids} href={page.sectionHref("library")} leave={leave} /> : <Message>No articles in this campaign.</Message>
+    return flow.articles?.ids.length ? <ArticleCards ids={flow.articles.ids} href={page.sectionHref("library")} leave={leave} /> : <Message>No articles in this campaign.</Message>
   }
 
   if (step === "research") {
@@ -167,6 +185,13 @@ function Results({ step, projectId, refresh, onReady }: Props) {
         ))}
       </ul>
     )
+  }
+
+  if (step === "social" && flow.social?.posts.length) {
+    return <Cards label="Posts" icon={MessageSquare} leave={leave} cards={flow.social.posts.map((post) => ({ key: post.id, title: post.title || "Post", detail: oneLine(post.text), image: post.image, href }))} />
+  }
+  if (step === "ads" && flow.ads?.length) {
+    return <Cards label="Ads" icon={Megaphone} leave={leave} cards={flow.ads.map((ad) => ({ key: ad.id, title: ad.headline || "Ad", detail: oneLine(ad.text), image: ad.image, href }))} />
   }
 
   const rows = rowsOf(step, flow, href)
