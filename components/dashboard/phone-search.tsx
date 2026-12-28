@@ -6,6 +6,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { ListFilter, Search } from "lucide-react"
 
 import type { FilterBarProps, SortDirection } from "@/components/dashboard/filter-bar"
+import { useDragToClose } from "@/hooks/use-drag-to-close"
 import { cn } from "@/lib/utils"
 
 /** Where a page header lets the list put its search and filter buttons. The header's row must be positioned. */
@@ -120,6 +121,7 @@ export function MobileSearchBar({ query, onQueryChange, sorts, sortKey, onSortKe
   const [searching, setSearching] = useState(false)
   const [filtering, setFiltering] = useState(false)
   const searchButton = useRef<HTMLButtonElement>(null)
+  const dragRef = useDragToClose(() => setFiltering(false))
 
   const sorting = sortGroups({ sorts, sortKey, onSortKeyChange, direction, onDirectionChange })
   const narrowed = phoneFilters.some((group) => group.value !== group.options[0]?.value)
@@ -163,6 +165,7 @@ export function MobileSearchBar({ query, onQueryChange, sorts, sortKey, onSortKe
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/30 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
         <DialogPrimitive.Content
+          ref={dragRef}
           aria-describedby={undefined}
           className="dashboard-body fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col rounded-t-[20px] bg-card text-foreground outline-none data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=closed]:slide-out-to-bottom data-[state=open]:animate-in data-[state=open]:duration-300 data-[state=open]:slide-in-from-bottom"
         >

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from "react"
+import { useCallback, useEffect, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Ellipsis, Mail, CreditCard, FileText, GalleryVerticalEnd, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, Package, PenSquare, Pin, PinOff, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Users, UsersRound, Wallet } from "lucide-react"
@@ -48,6 +48,7 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
 } from "@/components/ui/sidebar"
+import { useDragToClose } from "@/hooks/use-drag-to-close"
 import { cn } from "@/lib/utils"
 
 type MenuGroupItem = { key: string; label: string; href: string; /** Opens in a new window on larger screens. */ newWindow?: boolean; icon?: ComponentType<{ className?: string }>; count?: number; alert?: number; /** A green dot for a running campaign. */ running?: boolean; pin?: PinControl }
@@ -374,7 +375,9 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   // The page's buttons are portalled into this sheet, so React click events from them bubble
   // through the page, not the shell. Listen on the DOM itself so any tap closes the sheet
   // before the action opens a dialog or preview, which would otherwise sit under it.
-  const actionsSheetRef = useRef<HTMLDivElement>(null)
+  const actionsSheetRef = useRef<HTMLDivElement | null>(null)
+  const actionsDragRef = useDragToClose(() => setActionsOpen(false), { media: "(max-width: 767px)" })
+  const setActionsSheet = useCallback((node: HTMLDivElement | null) => { actionsSheetRef.current = node; actionsDragRef(node) }, [actionsDragRef])
   useEffect(() => {
     const sheet = actionsSheetRef.current
     if (!sheet) return
@@ -718,7 +721,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                   <div
                     role={actionsOpen ? "dialog" : undefined}
                     aria-label="Actions"
-                    ref={actionsSheetRef}
+                    ref={setActionsSheet}
                     className={cn(
                       "md:contents",
                       "max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-[70] max-md:rounded-t-[1.75rem] max-md:bg-card max-md:px-4 max-md:pb-[max(1.5rem,env(safe-area-inset-bottom))] max-md:pt-3 max-md:shadow-2xl max-md:transition-transform",

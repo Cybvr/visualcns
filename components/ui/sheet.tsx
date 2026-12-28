@@ -4,6 +4,7 @@ import * as React from 'react'
 import * as SheetPrimitive from '@radix-ui/react-dialog'
 import { XIcon } from 'lucide-react'
 
+import { useDragToClose } from '@/hooks/use-drag-to-close'
 import { cn } from '@/lib/utils'
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
@@ -46,10 +47,13 @@ function SheetContent({
   /** Off when the sheet puts its own close button in its header row. */
   showClose?: boolean
 }) {
+  const dragCloseRef = React.useRef<HTMLButtonElement>(null)
+  const dragRef = useDragToClose(() => dragCloseRef.current?.click(), { enabled: side === 'bottom' })
   return (
     <SheetPortal>
       <SheetOverlay />
       <SheetPrimitive.Content
+        ref={dragRef}
         data-slot="sheet-content"
         className={cn(
           // Portalled outside .dashboard-body, so re-apply the dashboard font here.
@@ -67,6 +71,7 @@ function SheetContent({
         {...props}
       >
         {children}
+        {side === 'bottom' && <SheetPrimitive.Close ref={dragCloseRef} hidden />}
         {showClose && <SheetPrimitive.Close className="data-[state=open]:bg-secondary absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:outline-hidden disabled:pointer-events-none">
           <XIcon className="size-4" />
           <span className="sr-only">Close</span>
