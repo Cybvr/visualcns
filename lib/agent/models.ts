@@ -11,6 +11,15 @@ export const routerModels = {
 
 export type ChatModel = "gaia" | keyof typeof routerModels
 
+/**
+ * Chat models that draw with their own maker's image model, through OpenRouter. The rest use OpenAI's.
+ * Credits are roughly what one image takes; the real cost is charged once it's made.
+ */
+export const routerImageModels: Partial<Record<ChatModel, { id: string; credits: number }>> = {
+  gemini: { id: "google/gemini-nano-banana-2.1", credits: 35 },
+  qwen: { id: "qwen/qwen-image-3", credits: 30 },
+}
+
 export function isChatModel(value: unknown): value is ChatModel {
   return value === "gaia" || (typeof value === "string" && Object.hasOwn(routerModels, value))
 }

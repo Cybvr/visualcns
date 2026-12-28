@@ -12,10 +12,10 @@ import mammoth from "mammoth"
 import { cert, getApps, initializeApp } from "firebase-admin/app"
 import { getAuth as getAdminAuth } from "firebase-admin/auth"
 import { FieldPath, FieldValue, getFirestore as getAdminFirestore, Timestamp } from "firebase-admin/firestore"
-import { isChatModel, routerModels } from "@/lib/agent/models"
+import { isChatModel, routerImageModels, routerModels } from "@/lib/agent/models"
 import { AiMeter } from "@/lib/server/ai-meter"
 import { creditProblem } from "@/lib/server/credits"
-import { generateMarketingImage } from "@/lib/server/marketing-image"
+import { generateMarketingImage, generateRouterImage } from "@/lib/server/marketing-image"
 import { IMAGE_CREDITS } from "@/lib/plans"
 import { getPlatformSecret, recordPlatformUsage } from "@/lib/server/platform-secrets"
 import { buildEmailComposeHref } from "@/lib/email-composer"
@@ -2078,15 +2078,17 @@ export async function POST(request: Request) {
           const prompt = clip(requireText(args, "prompt"), 4000)
           const title = (optionalText(args, "title") || "Image").replace(/[[\]\s]+/g, " ").trim().slice(0, 120)
           const { db } = adminServices()
+          // Gemini and Qwen draw their own; models without an image model here use OpenAI's.
+          const imageModel = routerImageModels[choice]
           if (meter && role !== "superadmin") {
-            const problem = await creditProblem(db, keyCompanyId, uid, IMAGE_CREDITS)
+            const problem = await creditProblem(db, keyCompanyId, uid, imageModel?.credits ?? IMAGE_CREDITS)
             if (problem) throw new Error(problem)
           }
-          // Always OpenAI's image model, whichever model is writing the replies.
-          const imageKey = await getPlatformSecret("OPENAI_API_KEY", process.env.OPENAI_API_KEY)
           let url = ""
           try {
-            url = await generateMarketingImage(imageKey ?? "", prompt, `chat-images/${uid}`, meter ?? undefined)
+            url = imageModel
+              ? await generateRouterImage(apiKey, imageModel, prompt, `chat-images/${uid}`, meter ?? undefined)
+              : await generateMarketingImage(await getPlatformSecret("OPENAI_API_KEY", process.env.OPENAI_API_KEY) ?? "", prompt, `chat-images/${uid}`, meter ?? undefined)
           } catch (error) {
             console.error("Gaia image failed", error)
             const detail = error instanceof Error ? error.message : ""

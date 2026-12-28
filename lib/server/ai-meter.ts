@@ -68,6 +68,11 @@ export class AiMeter {
     this.dollars += imageCost(usage)
   }
 
+  /** A cost the provider reports itself, in dollars. */
+  cost(dollars: number) {
+    this.dollars += dollars
+  }
+
   /** Takes what hasn't been taken yet, in whole credits. The work is already done, so a failure here is only logged. */
   async charge(db: Firestore, companyId: string) {
     const due = Math.ceil(this.dollars * CREDITS_PER_DOLLAR - 1e-6) - this.charged

@@ -28,8 +28,11 @@ const mocks = {
   "@/lib/server/ai-meter": { AiMeter: class { text() {} async charge() { charges += 1 } } },
   "@/lib/plans": { IMAGE_CREDITS: 10 },
   "@/lib/agent/registry": { AGENT_TOOL_MANIFEST: {} },
-  "@/lib/server/marketing-image": { generateMarketingImage: async (key, prompt, path) => {
-    pictures.push({ key, prompt, path })
+  "@/lib/server/marketing-image": { generateRouterImage: async (key, model, prompt, path) => {
+    pictures.push({ key, model: model.id, prompt, path })
+    return `https://firebasestorage.googleapis.com/v0/b/bucket/o/${encodeURIComponent(path)}%2F${pictures.length}.png?alt=media&token=t`
+  }, generateMarketingImage: async (key, prompt, path) => {
+    pictures.push({ key, model: "openai", prompt, path })
     return `https://firebasestorage.googleapis.com/v0/b/bucket/o/${encodeURIComponent(path)}%2F${pictures.length}.png?alt=media&token=t`
   } },
 }
@@ -71,12 +74,12 @@ async function test() {
       assert.equal(body.store, false)
     }
   }
-  // A picture is made with OpenAI for any chat model, kept under the person's own id, and shown after the words.
-  for (const model of ["gaia", "gemini"]) {
+  // Gemini and Qwen draw with their own maker's model, the rest with OpenAI's. Pictures are kept under the person's own id, and shown after the words.
+  for (const [model, key, drawnBy] of [["gaia", "native", "openai"], ["claude", "native", "openai"], ["gemini", "router", "google/gemini-nano-banana-2.1"], ["qwen", "router", "qwen/qwen-image-3"]]) {
     asksForPicture = 1
     pictures.length = 0
     const text = await (await post(model)).text()
-    assert.deepEqual(pictures, [{ key: "native", prompt: "A red kite", path: "chat-images/member" }])
+    assert.deepEqual(pictures, [{ key, model: drawnBy, prompt: "A red kite", path: "chat-images/member" }])
     assert.match(text, /Test reply\n\n!\[A red kite\]\(https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/bucket\/o\/chat-images%2Fmember%2F1\.png\?alt=media&token=t\)$/)
   }
   assert.ok(charges > 0)
