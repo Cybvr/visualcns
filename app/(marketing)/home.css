@@ -66,7 +66,25 @@
   animation-delay: 0.36s;
 }
 
+/* An app landing in the sentence. */
+@keyframes home-app-drop {
+  from {
+    transform: translateY(-0.35em) rotate(-3deg);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.home-app-pill {
+  animation: home-app-drop 0.35s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .home-app-pill {
+    animation: none;
+  }
+
   .home-marquee-track {
     animation: none;
   }
