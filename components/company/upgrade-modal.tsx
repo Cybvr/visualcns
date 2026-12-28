@@ -71,10 +71,6 @@ export function UpgradeModal({ open, onOpenChange, companyId, companyName, billi
     badge = billing?.status === "past_due" ? "Payment failed" : "Ended"
     headline = `${left} ${left === 1 ? "day" : "days"} left`
     detail = `Everything stops after the ${GRACE_DAYS}-day grace. Choose a plan to keep going.`
-  } else if (access?.state === "paused") {
-    badge = "Free"
-    headline = "Free plan"
-    detail = "500 AI credits a month and Pass for up to 5 staff. Choose a plan for more."
   }
 
   return (
@@ -85,19 +81,21 @@ export function UpgradeModal({ open, onOpenChange, companyId, companyName, billi
           <DialogDescription className="sr-only">Pick a plan. Change or cancel any time.</DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-blue-50 px-3 py-2 surface-caption dark:bg-blue-950/30">
-          <span className="rounded-full bg-blue-600 px-2 py-0.5 surface-caption text-white">{badge}</span>
-          <span className="text-foreground">{headline}</span>
-          <span className="text-muted-foreground">{detail}</span>
-          {subscribed && (
-            <Button type="button" variant="outline" size="sm" className="ml-auto" onClick={() => void manage()} disabled={managing}>
-              {managing && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-              Manage billing
-            </Button>
-          )}
-        </div>
+        {access && access.state !== "paused" && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-blue-50 px-3 py-2 surface-caption dark:bg-blue-950/30">
+            <span className="rounded-full bg-blue-600 px-2 py-0.5 surface-caption text-white">{badge}</span>
+            <span className="text-foreground">{headline}</span>
+            <span className="text-muted-foreground">{detail}</span>
+            {subscribed && (
+              <Button type="button" variant="outline" size="sm" className="ml-auto" onClick={() => void manage()} disabled={managing}>
+                {managing && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                Manage billing
+              </Button>
+            )}
+          </div>
+        )}
 
-        <PlanPricing companyId={companyId} billing={billing} seats={seats} />
+        <PlanPricing hideFamilyTabs companyId={companyId} billing={billing} seats={seats} />
       </DialogContent>
     </Dialog>
   )

@@ -42,9 +42,8 @@ function clean(value: unknown, max = 400): string | undefined {
   return trimmed ? trimmed.slice(0, max) : undefined
 }
 
-export async function startAgentRun(input: AgentRunInput): Promise<string> {
+export async function startAgentRun(input: AgentRunInput, id: string = randomUUID()): Promise<string> {
   const { db } = adminServices()
-  const id = randomUUID()
   await db.collection("agentRuns").doc(id).set({
     ...input,
     id,

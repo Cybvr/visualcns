@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useState, type ReactNode } from "react"
-import { Bell, Building2, ChevronRight, Gauge, Gem, LogOut, Palette, Receipt, ShieldCheck, User, Users } from "lucide-react"
+import { Bell, Building2, ChevronRight, Gauge, LogOut, Palette, Receipt, ShieldCheck, User, Users } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
 
@@ -26,7 +26,6 @@ export const SETTINGS_PAGES = [
   ["notifications", "Notifications", Bell, "about"],
   ["security", "Security", ShieldCheck, "about"],
   ["appearance", "Appearance", Palette, "about"],
-  ["plan", "Plan", Gem, "billings"],
   ["usage", "Usage", Gauge, "billings"],
   ["billing", "Billing", Receipt, "billings"],
 ] as const
@@ -95,7 +94,7 @@ function MobileSettingsList({ settingsPath, pages }: { settingsPath: string; pag
                 <Icon className="size-[22px] shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate">{label}</span>
                 {path === "usage" && percent !== null && <UsageRing percent={percent} />}
-                {path === "plan" && planName && <span className="shrink-0 text-muted-foreground">{planName}</span>}
+                {path === "billing" && planName && <span className="shrink-0 text-muted-foreground">{planName}</span>}
               </Link>
             </li>
           ))}

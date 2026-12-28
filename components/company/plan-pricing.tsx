@@ -41,9 +41,10 @@ export type FreePlanCard = {
  * company's cart. `free` is what the Free card's button does; `onBeforeSubscribe` runs
  * before going to the cart.
  */
-export function PlanPricing({ billing, seats = null, free, onBeforeSubscribe, header }: {
+export function PlanPricing({ hideFamilyTabs = false, billing, seats = null, free, onBeforeSubscribe, header }: {
   companyId?: string
   billing: Subscription | null | undefined
+  hideFamilyTabs?: boolean
   seats?: number | null
   free?: FreePlanCard
   onBeforeSubscribe?: () => Promise<void>
@@ -88,20 +89,22 @@ export function PlanPricing({ billing, seats = null, free, onBeforeSubscribe, he
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           {header}
-          <div className="inline-flex shrink-0 rounded-lg bg-muted p-0.5 surface-caption" role="tablist" aria-label="Plan type">
-            {FAMILIES.map((option) => (
-              <button
-                key={option}
-                type="button"
-                role="tab"
-                onClick={() => setFamily(option)}
-                aria-selected={family === option}
-                className={cn("rounded-md px-3 py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring", family === option ? "bg-background text-foreground shadow-sm" : "text-muted-foreground")}
-              >
-                {option}
-              </button>
-            ))}
-          </div>
+          {!hideFamilyTabs && (
+            <div className="inline-flex shrink-0 rounded-lg bg-muted p-0.5 surface-caption" role="tablist" aria-label="Plan type">
+              {FAMILIES.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  role="tab"
+                  onClick={() => setFamily(option)}
+                  aria-selected={family === option}
+                  className={cn("rounded-md px-3 py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring", family === option ? "bg-background text-foreground shadow-sm" : "text-muted-foreground")}
+                >
+                  {option}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         <div className="inline-flex shrink-0 rounded-lg bg-muted p-0.5 surface-caption" role="group" aria-label="Billing">
           {(["monthly", "yearly"] as const).map((option) => (

@@ -12,6 +12,7 @@ import { formatDate } from "@/lib/billing"
 import { activeGrowthTier } from "@/components/company/plan-pricing"
 import { isPlanKey, PLANS, planAccess } from "@/lib/subscription"
 import { CompanyDocuments } from "@/components/company/company-documents"
+import { UpgradeModal } from "@/components/company/upgrade-modal"
 import { CompanySettingsLayout } from "@/components/company/company-settings-layout"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { SectionHeader } from "@/components/dashboard/section-header"
@@ -46,8 +47,7 @@ function InvoiceHistory() {
 }
 
 function Payments() {
-  const { company } = useCompanyPage()
-  const router = useRouter()
+  const { company, people } = useCompanyPage()
   const billing = useSubscription(company.id)
   const planBilling = usePlanBilling(company.id)
   const [paymentBusy, setPaymentBusy] = useState(false)
@@ -68,11 +68,11 @@ function Payments() {
     return `Your plan ends on ${endDate} and won’t renew automatically.`
   }
   const details = planDescription()
-  const planHref = `/dashboard/${encodeURIComponent(company.slug || company.id)}/settings/plan`
+  const [choosing, setChoosing] = useState(false)
 
   async function managePaymentMethod() {
     if (!billing?.subscriptionCode && !billing?.stripeSubscriptionId && !billing?.polarSubscriptionId) {
-      router.push(planHref)
+      setChoosing(true)
       return
     }
     setPaymentBusy(true)
@@ -101,6 +101,7 @@ function Payments() {
           {subscribed || paid ? "Adjust plan" : "Choose a plan"}
         </Button>
       </div>
+      <UpgradeModal open={choosing} onOpenChange={setChoosing} companyId={company.id} companyName={company.name} billing={billing} seats={people.length} />
       <CreditCards key={company.id} companyId={company.id} />
     </section>
   )

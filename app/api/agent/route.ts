@@ -1,3 +1,6 @@
+import { after } from "next/server"
+import { randomUUID } from "node:crypto"
+import { casualInput } from "@/lib/agent/casual"
 import { companyMailbox, mailCollection } from "@/lib/mailbox"
 import { GET as articlesRead, POST as articlesRoute } from "@/app/api/marketing/articles/route"
 import { GET as marketingRead, POST as marketingRoute } from "@/app/api/marketing/route"
@@ -1945,6 +1948,70 @@ export async function POST(request: Request) {
       if (problem) return Response.json({ error: problem }, { status: 402 })
     }
     const client = new OpenAI({ apiKey })
+    const casual = internalJob || campaignId || documentId || invoiceId ? null : casualInput(messages)
+    if (casual) {
+      const id = randomUUID()
+      const started = Date.now()
+      const surface = portal ? "client_portal" : "platform_dashboard"
+      const telemetry = startAgentRun({ userId: uid, conversationId: body.conversationId, surface, model: MODEL }, id)
+        .catch(() => null)
+      const encoder = new TextEncoder()
+      let disconnected = false
+      let work!: Promise<void>
+      const stream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          const send = (text: string) => {
+            if (!disconnected) controller.enqueue(encoder.encode(text))
+          }
+          work = (async () => {
+            let wrote = false
+            let succeeded = false
+            let stats: Parameters<typeof recordAgentModelCall>[1] | undefined
+            let charge: Promise<void> | undefined
+            try {
+              const reply = client.responses.stream({
+                model: MODEL,
+                instructions: "You are Gaia, the VisualCNS assistant. Respond naturally to this casual exchange in one brief sentence. Never claim to perform actions or access workspace data.",
+                input: casual,
+              })
+              reply.on("response.output_text.delta", ({ delta }) => {
+                if (!delta) return
+                send((wrote ? "" : ANSWER_MARKER) + delta)
+                wrote = true
+              })
+              const result = await reply.finalResponse()
+              meter?.text(result)
+              charge = meter?.charge(adminServices().db, keyCompanyId)
+              stats = { durationMs: Date.now() - started, responseId: result.id, inputTokens: result.usage?.input_tokens, outputTokens: result.usage?.output_tokens, totalTokens: result.usage?.total_tokens }
+              if (!wrote && result.output_text) {
+                send(ANSWER_MARKER + result.output_text)
+                wrote = true
+              }
+              succeeded = wrote && result.status === "completed"
+            } catch (error) {
+              console.error("Gaia casual reply failed", error instanceof Error ? error.name : "Unknown")
+            } finally {
+              if (!wrote) send(ANSWER_MARKER + "Sorry, I couldn't reply just now. Please try again.")
+              if (!disconnected) controller.close()
+            }
+            await charge
+            await recordPlatformUsage("agentCalls").catch(() => undefined)
+            if (await telemetry) {
+              if (stats) await recordAgentModelCall(id, stats).catch(() => undefined)
+              await Promise.allSettled([
+                finishAgentRun(id, { status: succeeded ? "succeeded" : "failed", outcome: succeeded ? "answered" : "failed" }),
+                recordAdoptionEvent({ userId: uid, type: succeeded ? "run_completed" : "run_failed", surface, runId: id, metadata: { outcome: succeeded ? "answered" : "failed", durationMs: Date.now() - started } }),
+              ])
+            }
+          })()
+        },
+        cancel() { disconnected = true },
+      })
+      // Keep metering alive after the client receives the final text or disconnects.
+      after(work)
+      return new Response(stream, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store, no-transform", "x-agent-run-id": id } })
+    }
+
     // Observability and shared memory are useful, but neither is allowed to
     // take the assistant offline when Firestore is unavailable or a new
     // collection has not been deployed yet.
