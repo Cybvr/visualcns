@@ -10,7 +10,7 @@ import { companyChats } from "@/lib/server/gaia-chats"
 import { notify } from "@/lib/server/push"
 
 /*
- * The Gaia chat: one lasting chat per person, across every company they work with. Gaia
+ * The Gaia chat: one lasting chat per person in each company, about that company only. Gaia
  * talks there and never works there. Work gets a chat of its own in its company, done on
  * the server, and the Gaia chat is told how it went. gaiaHomes holds the chat, and how
  * each chat it opened is going. The browser can't read it: everything goes through the server.
@@ -29,25 +29,25 @@ export type HomeCompany = { id: string; name: string; slug: string }
 type Place = { uid: string; companyId: string; chatId: string }
 type WorkRun = { id: string; label: string; at?: number; campaign?: string }
 
-export const homeRef = (db: Firestore, uid: string) => db.collection(HOMES).doc(uid)
+export const homeRef = (db: Firestore, uid: string, companyId: string) => db.collection(HOMES).doc(`${uid}_${companyId}`)
 const laterId = () => `${LATER_ID}${randomUUID()}`
 
 const companyFrom = (id: string, data: DocumentData | undefined): HomeCompany => ({ id, name: String(data?.name || "Your company"), slug: String(data?.slug || id) })
 
-/** The companies someone works with: all of them for the superadmin. */
-export async function companiesOf(db: Firestore, person: DocumentData): Promise<HomeCompany[]> {
-  const all = db.collection("organizations")
-  if (person.role === "superadmin") return (await all.select("name", "slug").get()).docs.map((item) => companyFrom(item.id, item.data()))
-  const ids = [...new Set([person.companyId, ...(Array.isArray(person.companyIds) ? person.companyIds : [])])].filter((id): id is string => typeof id === "string" && Boolean(id) && !id.includes("/"))
-  return (await Promise.all(ids.map((id) => all.doc(id).get()))).filter((item) => item.exists).map((item) => companyFrom(item.id, item.data()))
+/** A company this person works with, or null. The superadmin works with them all. */
+export async function companyOf(db: Firestore, person: DocumentData, companyId: string): Promise<HomeCompany | null> {
+  if (!companyId || companyId.includes("/")) return null
+  const theirs = person.role === "superadmin" || person.companyId === companyId || (Array.isArray(person.companyIds) && person.companyIds.includes(companyId))
+  const company = theirs ? await db.collection("organizations").doc(companyId).get() : null
+  return company?.exists ? companyFrom(companyId, company.data()) : null
 }
 
 /** The newest jobs, so a chat that never ends doesn't outgrow its record. */
 const keep = (jobs: Record<string, HomeJob>) => Object.fromEntries(Object.entries(jobs).sort(([, a], [, b]) => b.at - a.at).slice(0, MAX_JOBS))
 
 /** Changes the Gaia chat, for someone who has one. */
-async function changeHome(db: Firestore, uid: string, change: (home: DocumentData) => DocumentData | null) {
-  const ref = homeRef(db, uid)
+async function changeHome(db: Firestore, uid: string, companyId: string, change: (home: DocumentData) => DocumentData | null) {
+  const ref = homeRef(db, uid, companyId)
   await db.runTransaction(async (transaction) => {
     const home = (await transaction.get(ref)).data()
     const next = home && change(home)
@@ -65,16 +65,16 @@ export async function tellHome(db: Firestore, { uid, companyId, chatId }: Place,
   // The chat has the whole of it; here a line or two is enough.
   const first = (words.split(/\n\s*\n/)[0] || words).slice(0, 300)
   const short = first.endsWith(":") ? `"${link.title}" is ready.` : first
-  await changeHome(db, uid, (home) => ({
-    messages: [...(home.messages ?? []), { id: laterId(), role: "assistant", at: Date.now(), content: `${name}: ${short}`, chats: [link], ...(news.choices ? { choices: news.choices } : {}) }].slice(-MAX_MESSAGES),
+  await changeHome(db, uid, companyId, (home) => ({
+    messages: [...(home.messages ?? []), { id: laterId(), role: "assistant", at: Date.now(), content: short, chats: [link], ...(news.choices ? { choices: news.choices } : {}) }].slice(-MAX_MESSAGES),
     jobs: keep({ ...home.jobs, [chatId]: { ...link, state: news.state, at: Date.now() } }),
     unread: true, unreadCount: (home.unreadCount ?? 0) + 1,
   }))
 }
 
 /** Marks how a chat the Gaia chat opened is going, without saying anything. Null forgets it. */
-export async function markJob(db: Firestore, uid: string, chatId: string, state: HomeJobState | null) {
-  await changeHome(db, uid, (home) => {
+export async function markJob(db: Firestore, uid: string, companyId: string, chatId: string, state: HomeJobState | null) {
+  await changeHome(db, uid, companyId, (home) => {
     const job = home.jobs?.[chatId] as HomeJob | undefined
     if (!job || job.state === state) return null
     const { [chatId]: _, ...others } = home.jobs as Record<string, HomeJob>
@@ -105,7 +105,7 @@ export async function giveWork(db: Firestore, uid: string, company: HomeCompany,
     return name
   })
   const link: HomeChatLink = { id: chatId, companyId: company.id, company: company.name, slug: company.slug, title }
-  await changeHome(db, uid, (home) => ({ jobs: keep({ ...home.jobs, [chatId]: { ...link, state: "working", at: Date.now() } }) }))
+  await changeHome(db, uid, company.id, (home) => ({ jobs: keep({ ...home.jobs, [chatId]: { ...link, state: "working", at: Date.now() } }) }))
   return { link, runId: run.id }
 }
 
@@ -169,7 +169,7 @@ export async function doWork(db: Firestore, worker: Worker, { link, runId }: Awa
   const { content, choices } = reply.message
   const state: HomeJobState = failed || asks(reply.message) ? "needs" : "done"
   await tellHome(db, { uid, companyId: link.companyId, chatId: link.id }, { content, state, choices })
-  await notify(db, uid, { title: state === "needs" ? "Gaia needs you" : "Gaia has finished", body: link.title, chatId: link.id, url: `/dashboard/${encodeURIComponent(link.slug)}` }).catch((error) => console.error("Notification not sent", error))
+  await notify(db, uid, { title: state === "needs" ? "Gaia needs you" : "Gaia has finished", body: link.title, companyId: link.companyId, chatId: link.id, url: `/dashboard/${encodeURIComponent(link.slug)}` }).catch((error) => console.error("Notification not sent", error))
 }
 
 /** Work the server was cut off from says so, rather than looking busy for good. */
@@ -191,21 +191,15 @@ async function settleCutOff(db: Firestore, uid: string, jobs: Record<string, Hom
       return "cut"
     })
     if (found === "cut") await tellHome(db, { uid, companyId: job.companyId, chatId: job.id }, { content, state: "needs" })
-    else if (found !== "busy") await markJob(db, uid, job.id, found)
+    else if (found !== "busy") await markJob(db, uid, job.companyId, job.id, found)
   }
 }
 
 type Finding = { key: string; content: string; options: string[] }
 
 /** The most useful thing to bring up, or null. Read from the records alone, so looking costs nothing. */
-async function lookAround(db: Firestore, companies: HomeCompany[], told: Record<string, number>, now: number): Promise<Finding | null> {
-  const names = new Map(companies.map((company) => [company.id, company.name]))
-  const rows = async (name: string, fields: string[]) => {
-    const ids = [...names.keys()]
-    const groups = Array.from({ length: Math.ceil(ids.length / 30) }, (_, index) => ids.slice(index * 30, index * 30 + 30))
-    const found = await Promise.all(groups.map((group) => db.collection(name).where("companyId", "in", group).select("companyId", ...fields).get()))
-    return found.flatMap((snapshot) => snapshot.docs)
-  }
+async function lookAround(db: Firestore, companyId: string, told: Record<string, number>, now: number): Promise<Finding | null> {
+  const rows = async (name: string, fields: string[]) => (await db.collection(name).where("companyId", "==", companyId).select(...fields).get()).docs
   const fresh = (key: string) => !(now - (told[key] ?? 0) < REPEAT_MS)
   const [projects, customers, invoices] = await Promise.all([
     rows("marketingProjects", ["title", "status", "flowId"]), rows("customers", ["status", "email", "createdAt"]), rows("invoices", ["status"]),
@@ -219,39 +213,29 @@ async function lookAround(db: Firestore, companies: HomeCompany[], told: Record<
     const next = NEEDED_STEPS.find((step) => !flow?.[step.key])
     const last = Date.parse(flow?.updatedAt ?? "")
     if (!flow?.research || !next || !(now - last > DAY_MS) || now - last > 60 * DAY_MS) continue
-    return { key: `campaign-${item.id}`, content: `${names.get(item.get("companyId"))}: the campaign "${item.get("title")}" stopped part way. The next step is "${next.title.toLowerCase()}". Want me to carry on?`, options: ["Yes, carry on", "Not now"] }
+    return { key: `campaign-${item.id}`, content: `The campaign "${item.get("title")}" stopped part way. The next step is "${next.title.toLowerCase()}". Want me to carry on?`, options: ["Yes, carry on", "Not now"] }
   }
 
-  // New leads this week, by company.
-  const leads = new Map<string, number>()
-  for (const item of customers) {
+  const leads = customers.filter((item) => {
     const added = item.get("createdAt") instanceof Timestamp ? item.get("createdAt").toMillis() : 0
-    if (item.get("status") !== "customer" && item.get("email") && now - added < 7 * DAY_MS) leads.set(item.get("companyId"), (leads.get(item.get("companyId")) ?? 0) + 1)
-  }
-  for (const [companyId, count] of [...leads].sort(([, a], [, b]) => b - a)) {
-    if (!fresh(`leads-${companyId}`)) continue
-    return { key: `leads-${companyId}`, content: `${names.get(companyId)}: ${count === 1 ? "1 new lead was" : `${count} new leads were`} added this week. Want me to draft a first email to ${count === 1 ? "them" : "send them"}?`, options: ["Yes, draft it", "Not now"] }
-  }
+    return item.get("status") !== "customer" && item.get("email") && now - added < 7 * DAY_MS
+  }).length
+  if (leads && fresh("leads")) return { key: "leads", content: `${leads === 1 ? "1 new lead was" : `${leads} new leads were`} added this week. Want me to draft a first email to ${leads === 1 ? "them" : "send them"}?`, options: ["Yes, draft it", "Not now"] }
 
-  const overdue = new Map<string, number>()
-  for (const item of invoices) if (item.get("status") === "overdue") overdue.set(item.get("companyId"), (overdue.get(item.get("companyId")) ?? 0) + 1)
-  for (const [companyId, count] of overdue) {
-    if (!fresh(`overdue-${companyId}`)) continue
-    return { key: `overdue-${companyId}`, content: `${names.get(companyId)}: ${count === 1 ? "1 invoice is" : `${count} invoices are`} overdue. Want to see ${count === 1 ? "it" : "them"}?`, options: ["Yes, show me", "Not now"] }
-  }
+  const overdue = invoices.filter((item) => item.get("status") === "overdue").length
+  if (overdue && fresh("overdue")) return { key: "overdue", content: `${overdue === 1 ? "1 invoice is" : `${overdue} invoices are`} overdue. Want to see ${overdue === 1 ? "it" : "them"}?`, options: ["Yes, show me", "Not now"] }
   return null
 }
 
 /** Once a day, in the morning or when they next open the app: has a look, and writes only if there is something to say. */
-async function checkUp(db: Firestore, uid: string, person: DocumentData, home: DocumentData, here: boolean) {
+async function checkUp(db: Firestore, uid: string, company: HomeCompany, home: DocumentData, here: boolean) {
   const now = Date.now()
   const clock = localTime(now, validTimeZone(home.timeZone))
   const day = clock.slice(0, 10)
   if (home.checkedOn === day || (!here && Number(clock.slice(11, 13)) < 8)) return
-  const companies = await companiesOf(db, person)
-  const finding = companies.length ? await lookAround(db, companies, home.told ?? {}, now) : null
+  const finding = await lookAround(db, company.id, home.told ?? {}, now)
   let wrote = false
-  await changeHome(db, uid, (current) => {
+  await changeHome(db, uid, company.id, (current) => {
     if (current.checkedOn === day) return null
     wrote = Boolean(finding)
     return {
@@ -262,17 +246,17 @@ async function checkUp(db: Firestore, uid: string, person: DocumentData, home: D
       } : {}),
     }
   })
-  if (wrote && finding && !here) await notify(db, uid, { title: "Gaia", body: finding.content, chatId: HOME_CHAT_ID, url: `/dashboard/${encodeURIComponent(companies[0].slug)}` }).catch((error) => console.error("Notification not sent", error))
+  if (wrote && finding && !here) await notify(db, uid, { title: company.name, body: finding.content, companyId: company.id, chatId: HOME_CHAT_ID, url: `/dashboard/${encodeURIComponent(company.slug)}` }).catch((error) => console.error("Notification not sent", error))
 }
 
-/** Someone's Gaia chat, made the first time they open the app, with anything new in it. */
-export async function openHome(db: Firestore, uid: string, person: DocumentData, sent: { firstName: string; timeZone: string }) {
-  const ref = homeRef(db, uid)
+/** Someone's Gaia chat in a company, made the first time they open its dashboard, with anything new in it. */
+export async function openHome(db: Firestore, uid: string, company: HomeCompany, sent: { firstName: string; timeZone: string }) {
+  const ref = homeRef(db, uid, company.id)
   let home = (await ref.get()).data()
   if (!home) {
-    const hello = `Hi${sent.firstName ? ` ${sent.firstName}` : ""}, I'm Gaia. I help run the marketing for your ${(await companiesOf(db, person)).length > 1 ? "companies" : "company"}.\n\nYou can ask me anything here. When there's work to do, I'll open a new chat for it and tell you when it's ready.`
+    const hello = `Hi${sent.firstName ? ` ${sent.firstName}` : ""}, I'm Gaia. I help run the marketing for ${company.name}.\n\nYou can ask me anything here. When there's work to do, I'll open a new chat for it and tell you when it's ready.`
     home = {
-      title: "Gaia", timeZone: sent.timeZone, jobs: {}, unread: true, unreadCount: 1, updatedAt: FieldValue.serverTimestamp(),
+      uid, companyId: company.id, title: "Gaia", timeZone: sent.timeZone, jobs: {}, unread: true, unreadCount: 1, updatedAt: FieldValue.serverTimestamp(),
       messages: [
         { id: laterId(), role: "assistant", at: Date.now(), content: hello, intro: true },
         { id: laterId(), role: "assistant", at: Date.now(), content: greetingFor(Number(localTime(Date.now(), sent.timeZone).slice(11, 13)), "").split("\n\n")[1], intro: true, prompts: STARTERS },
@@ -283,7 +267,7 @@ export async function openHome(db: Firestore, uid: string, person: DocumentData,
   } else if (home.timeZone !== sent.timeZone) await ref.update({ timeZone: sent.timeZone })
   try {
     await settleCutOff(db, uid, home.jobs ?? {})
-    await checkUp(db, uid, person, { ...home, timeZone: sent.timeZone }, true)
+    await checkUp(db, uid, company, { ...home, timeZone: sent.timeZone }, true)
   } catch (error) {
     // The chat still opens; this is tried again next time.
     console.error("Couldn't bring the Gaia chat up to date", error)
@@ -294,22 +278,21 @@ export async function openHome(db: Firestore, uid: string, person: DocumentData,
 /** Looks around for everyone who has a Gaia chat and hasn't had today's look yet. */
 export async function checkUpAll(db: Firestore) {
   for (const home of (await db.collection(HOMES).get()).docs) {
+    const { uid, companyId } = home.data()
+    // Kept from when one chat covered every company. Nothing shows it now.
+    if (!uid || !companyId) continue
     try {
-      const person = (await db.collection("users").doc(home.id).get()).data()
-      if (person?.role) await checkUp(db, home.id, person, home.data(), false)
+      const person = (await db.collection("users").doc(uid).get()).data()
+      const company = person && await companyOf(db, person, companyId)
+      if (company) await checkUp(db, uid, company, home.data(), false)
     } catch (error) {
       console.error(`Couldn't look around for ${home.id}`, error)
     }
   }
 }
 
-/** What Gaia knows before it answers in the Gaia chat: the companies, and how the chats it opened are going. */
-export function homeText(companies: HomeCompany[], openCompanyId: string, jobs: Record<string, HomeJob>) {
-  const open = companies.find((company) => company.id === openCompanyId)
+/** What Gaia knows before it answers in the Gaia chat: the company, and how the chats it opened are going. */
+export function homeText(company: HomeCompany, jobs: Record<string, HomeJob>) {
   const recent = Object.values(jobs).sort((a, b) => b.at - a.at).slice(0, 20)
-  return [
-    `Their companies:\n${companies.map((company) => `- ${company.name} (company id ${company.id})`).join("\n")}`,
-    open ? `They have ${open.name}'s dashboard open. When they don't say which company and the chat doesn't make it clear, use that one and name it in your reply.` : "",
-    recent.length ? `Chats you opened from here, newest first:\n${recent.map((job) => `- "${job.title}" for ${job.company}: ${job.state === "needs" ? "waiting for their answer" : job.state} (chat id ${job.id}, company id ${job.companyId})`).join("\n")}` : "You haven't opened any chats from here yet.",
-  ].filter(Boolean).join("\n\n")
+  return `The company: ${company.name}.\n\n${recent.length ? `Chats you opened from here, newest first:\n${recent.map((job) => `- "${job.title}": ${job.state === "needs" ? "waiting for their answer" : job.state} (chat id ${job.id})`).join("\n")}` : "You haven't opened any chats from here yet."}`
 }

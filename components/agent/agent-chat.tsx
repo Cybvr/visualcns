@@ -3,7 +3,6 @@
 import { Fragment, useContext, useEffect, useRef, useState, type ChangeEvent, type ClipboardEvent, type DragEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react"
 import dynamic from "next/dynamic"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { HOME_CHAT_ID, JOB_STATES, timeLabel, type HomeChatLink } from "@/lib/gaia-home"
 import { PLUGINS, type PluginKey } from "@/lib/plugins"
 import { Camera, ChevronRight, Library, FolderKanban } from "lucide-react"
@@ -218,17 +217,11 @@ function TimeDivider({ at, before }: { at?: number; before?: number }) {
 /** A chat the Gaia chat opened, how it is going, and the way into it. */
 function LinkedChatCard({ link }: { link: HomeChatLink }) {
   const agent = useOptionalAgent()
-  const router = useRouter()
-  const page = useOptionalCompanyPage()
   const job = agent?.home?.jobs?.[link.id]
-  const open = () => {
-    if (page?.company.id === link.companyId) agent?.openLinkedChat(link.id)
-    else router.push(`/dashboard/${encodeURIComponent(link.slug)}?gaia=${encodeURIComponent(link.id)}`)
-  }
   return (
     <button
       type="button"
-      onClick={open}
+      onClick={() => agent?.openLinkedChat(link.id)}
       disabled={!agent || agent.sending}
       className="flex w-full items-center gap-3 rounded-[1.25rem] border border-border bg-card py-3 pl-5 pr-4 text-left text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
     >
@@ -237,8 +230,6 @@ function LinkedChatCard({ link }: { link: HomeChatLink }) {
         <span className="flex items-center gap-1.5 surface-caption">
           {job?.state === "working" && <Loader2 className="size-3 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
           {job && <span className={cn("shrink-0", job.state === "needs" && "text-amber-700 dark:text-amber-400", job.state === "done" && "text-emerald-700 dark:text-emerald-400")}>{JOB_STATES[job.state]}</span>}
-          {job && <span aria-hidden="true">·</span>}
-          <span className="min-w-0 truncate">{link.company}</span>
         </span>
       </span>
       <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

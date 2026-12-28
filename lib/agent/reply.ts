@@ -157,7 +157,7 @@ export const replyPayload = (history: AgentMessage[]) => history.map(({ id, role
       made?.length ? `Created: ${made.map((item) => `${item.kind} "${item.title}" (id ${item.id})`).join(", ")}` : "",
       prompts?.length ? `Suggested replies: ${prompts.join(", ")}.` : "",
       links?.length ? `Buttons under this message: ${links.map((item) => item.label).join(", ")}.` : "",
-      chats?.length ? `Chats linked here: ${chats.map((item) => `"${item.title}" for ${item.company} (chat id ${item.id}, company id ${item.companyId})`).join(", ")}.` : "",
+      chats?.length ? `Chats linked here: ${chats.map((item) => `"${item.title}" (chat id ${item.id})`).join(", ")}.` : "",
     ].filter(Boolean).join("\n\n"),
     ...(im?.length ? { images: im } : {}),
     ...(fl?.length ? { files: fl } : {}),

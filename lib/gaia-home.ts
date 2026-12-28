@@ -1,6 +1,6 @@
 // No Firebase imports: the server and the chat both use this.
 
-/** The Gaia chat: each person's one lasting chat, the same in every company they work with. */
+/** The Gaia chat: each person's one lasting chat in a company. */
 export const HOME_CHAT_ID = "gaia-home"
 
 /** The cards under Gaia's greeting in the Gaia chat. */

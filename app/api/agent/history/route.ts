@@ -5,7 +5,7 @@ import { worksAt } from "@/lib/company-membership"
 import { withLaterMessages } from "@/lib/gaia-later"
 import { HOME_CHAT_ID } from "@/lib/gaia-home"
 import { validTimeZone } from "@/lib/gaia-later"
-import { homeRef, markJob, openHome, stateOf } from "@/lib/server/gaia-home"
+import { companyOf, homeRef, markJob, openHome, stateOf } from "@/lib/server/gaia-home"
 import { bringOldTasks, companyChats, deliverDue, remindersFor } from "@/lib/server/gaia-tasks"
 import { reviveCampaignRuns, stopCampaignRun } from "@/lib/server/campaign-runs"
 import { signedInViewer } from "@/lib/server/viewer"
@@ -61,12 +61,13 @@ export async function POST(request: NextRequest) {
     const newest = chats.orderBy("updatedAt", "desc")
     const snapshot = await (since ? newest.where("updatedAt", ">", Timestamp.fromMillis(since + 1)) : newest).get()
     const rows = snapshot.docs.map(chat => row(chat.id, chat.data()))
-    // The Gaia chat comes along in every company. The platform's own Gaia has none.
+    // Their Gaia chat in this company comes along. The platform's own Gaia has none.
     // Its changes are counted apart, as a chat and its news here are saved one after the other.
     if (company) {
       try {
         const firstName = typeof body.firstName === "string" ? body.firstName.trim().slice(0, 60) : ""
-        const home = body.home === true ? await openHome(db, viewer.uid, viewer.data, { firstName, timeZone: validTimeZone(body.timeZone) }) : null
+        const mine = body.home === true ? await companyOf(db, viewer.data, companyId) : null
+        const home = mine ? await openHome(db, viewer.uid, mine, { firstName, timeZone: validTimeZone(body.timeZone) }) : null
         const chat = home && row(HOME_CHAT_ID, home.data() ?? {})
         if (chat && chat.updatedAt > (Number(body.homeSince) || 0)) rows.unshift(chat)
       } catch (error) {
@@ -78,7 +79,7 @@ export async function POST(request: NextRequest) {
   if (!valid(id)) return Response.json({}, { status: 400 })
   if (id === HOME_CHAT_ID) {
     if (!company) return Response.json({}, { status: 400 })
-    const home = homeRef(db, viewer.uid)
+    const home = homeRef(db, viewer.uid, companyId)
     if (action === "read") {
       if ((await home.get()).get("unread")) await home.update({ unread: FieldValue.delete(), unreadCount: FieldValue.delete() })
       return Response.json({})
@@ -92,13 +93,13 @@ export async function POST(request: NextRequest) {
   }
   if (action === "delete") {
     await chats.doc(id).delete()
-    await markJob(db, viewer.uid, id, null)
+    await markJob(db, viewer.uid, companyId, id, null)
     if (company) await Promise.all((await remindersFor(db, viewer.uid, companyId, id)).map(reminder => reminder.ref.delete()))
     return Response.json({})
   }
   if (action === "stop-run") {
     await stopCampaignRun(db, chats.doc(id))
-    await markJob(db, viewer.uid, id, "stopped")
+    await markJob(db, viewer.uid, companyId, id, "stopped")
     return Response.json({})
   }
   if (action === "read") {
@@ -124,7 +125,7 @@ export async function POST(request: NextRequest) {
       return saved?.fromHome === true && !saved.run
     })
     // They carried on in the chat itself, so its card in the Gaia chat keeps up.
-    if (fromHome) await markJob(db, viewer.uid, id, body.messages.at(-1)?.role === "user" ? "working" : stateOf(body.messages))
+    if (fromHome) await markJob(db, viewer.uid, companyId, id, body.messages.at(-1)?.role === "user" ? "working" : stateOf(body.messages))
     return Response.json({})
   }
   return Response.json({}, { status: 400 })

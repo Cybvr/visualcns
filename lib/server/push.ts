@@ -53,10 +53,10 @@ export async function saveSubscription(db: Firestore, uid: string, subscription:
 }
 
 /** Tells someone on every browser they allowed, if they have notifications on and it isn't their quiet hours. */
-export async function notify(db: Firestore, uid: string, message: { title: string; body: string; chatId: string; url: string }) {
+export async function notify(db: Firestore, uid: string, { companyId, ...message }: { title: string; body: string; companyId: string; chatId: string; url: string }) {
   const [person, home, found] = await Promise.all([
     db.collection("users").doc(uid).get(),
-    db.collection("gaiaHomes").doc(uid).get(),
+    db.collection("gaiaHomes").doc(`${uid}_${companyId}`).get(),
     db.collection(SUBSCRIPTIONS).where("uid", "==", uid).get(),
   ])
   if (person.get("gaiaNotifications.replies.inApp") !== true || found.empty) return

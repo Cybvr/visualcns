@@ -324,7 +324,7 @@ service cloud.firestore {
     match /agentJobs/{id} { allow read, write: if false; }
     // When Gaia writes in a chat next. Read and written only by the server.
     match /gaiaReminders/{id} { allow read, write: if false; }
-    // Each person's Gaia chat. Read and written only by the server.
+    // Each person's Gaia chat in each company. Read and written only by the server.
     match /gaiaHomes/{id} { allow read, write: if false; }
     match /agentMemories/{id} {
       allow read: if isSuperAdmin();

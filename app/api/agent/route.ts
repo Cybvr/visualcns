@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto"
 import { casualInput, isGreeting } from "@/lib/agent/casual"
 import { HOME_MARKER } from "@/lib/agent/reply"
 import { greetingFor, HOME_CHAT_ID, STARTERS, type HomeChatLink, type HomeJob } from "@/lib/gaia-home"
-import { companiesOf, doWork, giveWork, homeRef, homeText } from "@/lib/server/gaia-home"
+import { companyOf, doWork, giveWork, homeRef, homeText } from "@/lib/server/gaia-home"
 import { companyMailbox, mailCollection } from "@/lib/mailbox"
 import { GET as articlesRead, POST as articlesRoute } from "@/app/api/marketing/articles/route"
 import { GET as marketingRead, POST as marketingRoute } from "@/app/api/marketing/route"
@@ -774,37 +774,34 @@ When they ask for something now, do it now. When they ask for something at a lat
 
 At that time you can read their records, search the web, tidy customers and products, and write drafts and documents, but you can't send, publish or pay. If what they ask for later needs that, say you'll have it ready for them to send. Your message shows in the app, not by email.`
 /** The Gaia chat: where Gaia talks with someone about all their work, and hands the work itself to other chats. */
-const HOME_PROMPT = `You are Gaia, the VisualCNS assistant. This is the Gaia chat: one conversation with this person that never ends, covering every company they work with. Talk like a normal person: short, plain and warm. No headings and no long lists.
+const HOME_PROMPT = `You are Gaia, the VisualCNS assistant. This is the Gaia chat: one conversation with this person that never ends, about the one company whose dashboard they have open. Talk like a normal person: short, plain and warm. No headings and no long lists.
 
 Here you answer questions, say how things are going, and recommend what to do next. You never do the work itself here. Anything that makes, writes, finds, changes, runs or schedules something, such as ads, posts, emails, articles, a campaign, a search for customers, an invoice, a document or a reminder, gets a chat of its own:
 - New work: call open_chat, one for each separate job. Write the brief as the person would ask for it, with everything they told you that matters. The chat can't see this one. Ask first only when you can't tell what they want; never ask for details the new chat can find or ask for itself.
 - Something about work in a chat you already opened (an answer it is waiting for, a change such as "make it shorter"): call tell_chat with that chat's id, passing on what they said in full.
-Then reply in one short sentence, such as "On it. I've opened a chat for that in Acme." A card that opens the chat shows under your reply, so never write links or ids. The work goes on by itself, and a message comes here when it's ready or needs them. Never say it's done before then, and never promise a time.
+Then reply in one short sentence, such as "On it. I've opened a chat for that." A card that opens the chat shows under your reply, so never write links or ids. The work goes on by itself, and a message comes here when it's ready or needs them. Never say it's done before then, and never promise a time.
 
-For questions about a company's records or campaigns, look them up with the tools and answer here. Use the company id from the list below. If it could be one of several companies, ask with offer_choices.
+For questions about the company's records or campaigns, look them up with the tools and answer here. You only know about this company. If they ask about another one, say its own dashboard has a Gaia chat for it.
 When they ask what to do, recommend one thing, say why in a sentence from what you found, and offer to start it.
 "Yes" or "Not now" answers your last question. For "Not now", say okay and leave it.
 Never send, publish or pay for anything.`
-const COMPANY_ID = { type: "string", description: "The company's id, from the list in your instructions." }
 const HOME_READS = ["query_workspace", "workspace_summary", "marketing_projects"]
 const HOME_TOOLS = [
-  // The same lookups as in a company's chat, told which company.
   ...AGENT_TOOLS.filter((tool) => HOME_READS.includes(tool.name)).map((tool) => tool.name === "marketing_projects"
-    ? { ...tool, description: "The company's campaigns: each one's title, goal, status, priority and steps done.", parameters: { type: "object", properties: { companyId: COMPANY_ID }, required: ["companyId"], additionalProperties: false } }
-    : { ...tool, parameters: { ...tool.parameters, properties: { ...tool.parameters.properties, companyId: COMPANY_ID }, required: [...tool.parameters.required, "companyId"] } }),
+    ? { ...tool, description: "The company's campaigns: each one's title, goal, status, priority and steps done.", parameters: { type: "object", properties: {}, required: [], additionalProperties: false } }
+    : tool),
   ...AGENT_TOOLS.filter((tool) => tool.name === "offer_choices"),
   {
     type: "function",
     name: "open_chat",
-    description: "Open a new chat in one company for a piece of work, and start it there.",
+    description: "Open a new chat for a piece of work, and start it there.",
     parameters: {
       type: "object",
       properties: {
-        companyId: COMPANY_ID,
         title: { type: "string", description: "What the chat is for, in two to five words, e.g. New year ads." },
         brief: { type: "string", description: "The request, written as the person's own message." },
       },
-      required: ["companyId", "title", "brief"],
+      required: ["title", "brief"],
       additionalProperties: false,
     },
   },
@@ -814,8 +811,8 @@ const HOME_TOOLS = [
     description: "Pass on what the person said to a chat you opened before, which carries on from it.",
     parameters: {
       type: "object",
-      properties: { companyId: COMPANY_ID, chatId: { type: "string", description: "The chat's id." }, message: { type: "string", description: "What they said, as their own message." } },
-      required: ["companyId", "chatId", "message"],
+      properties: { chatId: { type: "string", description: "The chat's id." }, message: { type: "string", description: "What they said, as their own message." } },
+      required: ["chatId", "message"],
       additionalProperties: false,
     },
   },
@@ -1895,7 +1892,8 @@ export async function POST(request: Request) {
       const hour = Number(localTime(Date.now(), validTimeZone(body.timeZone)).slice(11, 13))
       return new Response(`${ANSWER_MARKER}${greetingFor(hour, body.firstName ?? "")}${HOME_MARKER}${JSON.stringify({ prompts: STARTERS })}`, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } })
     }
-    const homeCompanies = home ? await companiesOf(adminServices().db, caller) : []
+    const homeCompany = home ? await companyOf(adminServices().db, caller, pageCompanyId) : null
+    if (home && !homeCompany) return Response.json({ error: "You don't have access to this company." }, { status: 403 })
     // The dashboard Gaia is for the superadmin and for the company's own team on its dashboard,
     // where it works on that company only. Everyone else gets the client one.
     const portal = body.surface === "client_portal" || (role !== "superadmin" && !worksAt(caller, pageCompanyId))
@@ -1934,8 +1932,8 @@ export async function POST(request: Request) {
     const runInstruction = scope ? `${invoiceInstruction}\n\n${unattendedText(scope)}`
       : canMessageLater ? `${invoiceInstruction}\n\n${LATER_INSTRUCTION}\n\nOn their clock it is now ${new Date().toLocaleDateString("en-GB", { weekday: "long", timeZone: place.timeZone })} ${localTime(Date.now(), place.timeZone)} (${place.timeZone}).`
         : invoiceInstruction
-    const homeInstruction = home
-      ? `${HOME_PROMPT}${body.firstName ? `\n\nThe person you are speaking with is called ${body.firstName}.` : ""}\n\n${homeText(homeCompanies, companyId, ((await homeRef(adminServices().db, uid).get()).get("jobs") ?? {}) as Record<string, HomeJob>)}`
+    const homeInstruction = homeCompany
+      ? `${HOME_PROMPT}${body.firstName ? `\n\nThe person you are speaking with is called ${body.firstName}.` : ""}\n\n${homeText(homeCompany, ((await homeRef(adminServices().db, uid, homeCompany.id).get()).get("jobs") ?? {}) as Record<string, HomeJob>)}`
       : ""
     const systemInstruction = homeInstruction || `${runInstruction}\n\nWhen a user selects a campaign with the @ picker, the message contains its exact projectId and companyId. Treat that selected record as the campaign they mean, use projectId to scope query_workspace, and do not resolve it again from its display name.\n\nAgent prompt version: ${AGENT_PROMPT_VERSION}. Toolset version: ${AGENT_TOOLSET_VERSION}.`
 
@@ -2178,9 +2176,7 @@ export async function POST(request: Request) {
         }
         const homeTool = async (name: string, rawArgs: string) => {
           const args = JSON.parse(rawArgs) as Record<string, unknown>
-          // Only the companies this person works with, whatever id comes back.
-          const company = homeCompanies.find((item) => item.id === args.companyId)
-          if (!company) throw new Error("That isn't one of their companies. Use an id from the list.")
+          const company = homeCompany!
           const { db } = adminServices()
           if (name === "open_chat" || name === "tell_chat") {
             if (given.length >= MAX_WORK) throw new Error(`Only ${MAX_WORK} chats can be started per message.`)

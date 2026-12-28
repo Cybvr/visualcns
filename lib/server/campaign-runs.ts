@@ -236,7 +236,7 @@ export async function advanceCampaignRun(db: Firestore, origin: string, id: stri
     })
   }
   if (settled.told) await tellHome(db, run, { content: news.body === READY ? "Your campaign is ready." : news.body, state: news.body === READY ? "done" : "needs" }).catch((error) => console.error("Couldn't tell the Gaia chat", error))
-  if (settled.told) await notify(db, run.uid, { ...news, chatId: run.chatId, url: run.page }).catch((error) => console.error("Notification not sent", error))
+  if (settled.told) await notify(db, run.uid, { ...news, companyId: run.companyId, chatId: run.chatId, url: run.page }).catch((error) => console.error("Notification not sent", error))
   // If this doesn't get through, the run is picked up again once it has been quiet for a while.
   if (settled.token) await handOn(origin, id, settled.token)
 }
