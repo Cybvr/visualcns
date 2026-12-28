@@ -617,7 +617,9 @@ export function Gaia({ scope, layout = "page", onClose, closeControl, menuInSide
   const awayFromHome = Boolean(fitToWindow && agent?.home && agent.activeConversationId !== agent.home.id)
   const unseen = Boolean(fitToWindow && agent?.home?.unread && !awayFromHome)
   const openHome = agent?.openHome
-  useEffect(() => { if (unseen) openHome?.() }, [unseen, openHome])
+  // Other chats open over Home. Closing one shows the Gaia chat again.
+  const comeBack = awayFromHome && !agent?.open && !agent?.sending
+  useEffect(() => { if (unseen || comeBack) openHome?.() }, [unseen, comeBack, openHome])
 
   // The chat on its own. Items it makes show as cards that open them in the standard layout.
   const chat = (startingOptions?: string[], chatsInSidebar = menuInSidebar) => showHistory ? (

@@ -519,7 +519,10 @@ function WorkspaceAgent({
     rememberConversation({ ...conversation, messages: updated })
   }, [activeConversationId, allConversations, messages, rememberConversation, sending])
 
+  /** Set once a chat has been picked to start on, or they have asked for a new one. */
+  const picked = useRef(false)
   const reset = useCallback(() => {
+    picked.current = true
     // A new chat is only persisted once the user sends the first message.
     // Keeping the id empty preserves the welcome state without creating a blank record.
     setActiveConversationId("")
@@ -669,7 +672,6 @@ function WorkspaceAgent({
   }, [conversations, rememberConversation])
 
   // Beside a document or invoice, carry on the chat you came from, or else the latest one about this item.
-  const picked = useRef(false)
   useEffect(() => {
     if (picked.current || conversationsLoading) return
     picked.current = true

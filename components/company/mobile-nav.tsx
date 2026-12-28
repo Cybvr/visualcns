@@ -39,9 +39,9 @@ export function MobileNav() {
         items={items.map((item) => ({ ...item, active: section === item.key }))}
         searchOpen={search.open}
         onSearchChange={setSearchOpen}
-        // Always the Gaia chat. Other chats are in the menu.
-        onGaia={gaia ? () => { if (!gaia.sending) gaia.openHome(); gaia.setOpen(true) } : undefined}
-        gaiaUnread={gaia?.home?.unread ? gaia.home.unreadCount || 1 : 0}
+        // Always a blank new chat. The Gaia chat is Home.
+        onGaia={gaia ? () => { gaia.reset(); gaia.setOpen(true) } : undefined}
+        homeUnread={gaia?.home?.unread ? gaia.home.unreadCount || 1 : 0}
       />
     </>
   )
