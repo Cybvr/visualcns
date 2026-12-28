@@ -1,4 +1,4 @@
-/** A ready-made campaign. Start fills in the new campaign form with its name and goal, which can be changed first. */
+/** A ready-made campaign. Start sends it to Gaia as the first message of a new chat, and Gaia sets the campaign up. */
 export type CampaignTemplate = { key: string; icon: string; title: string; goal: string }
 
 export const CAMPAIGN_TEMPLATES: CampaignTemplate[] = [
@@ -19,3 +19,7 @@ export const CAMPAIGN_TEMPLATES: CampaignTemplate[] = [
   { key: "get-known", icon: "/task-icons/newsletter.svg", title: "Get known",
     goal: "Help more of the right people know who we are and what we do, with useful posts and articles." },
 ]
+
+/** The message Start sends to Gaia. */
+export const campaignPrompt = ({ title, goal }: CampaignTemplate) =>
+  `Start a new campaign called "${title}". Goal: ${goal} Create it with what you already know about our company, then suggest the first step.`

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type FormEvent } from "react"
+import { useEffect, useState, type FormEvent } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -10,25 +10,32 @@ import { toast } from "sonner"
 import { ProjectActions } from "@/components/company/project-actions"
 import { useOptionalAgent } from "@/components/agent/agent-context"
 import { useCompanyPage } from "@/components/company/company-page-context"
+import { useCompanyGaia } from "@/components/company/ngai-panel"
 import { SectionTabs } from "@/components/company/section-tabs"
 import { useProjects } from "@/components/company/sections/use-projects"
 import { PageActions, PageActionsHeading } from "@/components/company/page-actions"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { CAMPAIGN_TEMPLATES, type CampaignTemplate } from "@/lib/campaign-templates"
+import { CAMPAIGN_TEMPLATES, campaignPrompt } from "@/lib/campaign-templates"
 import { type ProjectListItem } from "@/lib/marketing-projects"
 
 const TABS = [{ value: "campaigns", label: "Campaigns" }, { value: "templates", label: "Templates" }] as const
 
 /** Campaigns: one goal each, started from a website or a description. */
 export default function ProjectsPage() {
-  const { projects, error, save } = useProjects()
+  const { projects, error, reload, save } = useProjects()
   const { updateParams } = useCompanyPage()
   const tab = useSearchParams().get("tab") === "templates" ? "templates" : "campaigns"
   const [creating, setCreating] = useState(false)
-  const [template, setTemplate] = useState<CampaignTemplate | null>(null)
-  const open = (from: CampaignTemplate | null) => { setTemplate(from); setCreating(true) }
+  const gaia = useCompanyGaia()
+  // A campaign Gaia made shows here once it replies.
+  const gaiaBusy = Boolean(gaia?.sending)
+  const loaded = Boolean(projects)
+  useEffect(() => {
+    if (loaded && !gaiaBusy) void reload()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gaiaBusy])
 
   if (error && !projects) return <p role="alert" className="mt-6 text-destructive">{error}</p>
   if (!projects) return <div className="mt-6 h-60 w-full animate-pulse rounded-xl bg-muted/50" aria-busy="true" />
@@ -36,12 +43,12 @@ export default function ProjectsPage() {
   const suggested = projects.filter((project) => project.status === "suggested")
   const own = projects.filter((project) => project.status !== "suggested")
 
-  if (creating) return <div className="mt-6"><NewProject template={template} save={save} onCancel={() => setCreating(false)} /></div>
+  if (creating) return <div className="mt-6"><NewProject save={save} onCancel={() => setCreating(false)} /></div>
 
   return (
     <div className="@container mt-6 space-y-6">
       <PageActions heading={<PageActionsHeading title="Campaigns" />}>
-        <Button type="button" data-primary onClick={() => open(null)}><Plus aria-hidden="true" />New campaign</Button>
+        <Button type="button" data-primary onClick={() => setCreating(true)}><Plus aria-hidden="true" />New campaign</Button>
       </PageActions>
       <SectionTabs tabs={TABS} value={tab} onChange={(value) => updateParams({ tab: value === "templates" ? value : null }, true)} />
 
@@ -70,7 +77,7 @@ export default function ProjectsPage() {
                   <span className="block truncate text-foreground">{item.title}</span>
                   <span className="block truncate surface-caption" title={item.goal}>{item.goal}</span>
                 </span>
-                <Button type="button" variant="outline" size="sm" aria-label={`Start ${item.title}`} onClick={() => open(item)}>Start</Button>
+                {gaia && <Button type="button" variant="outline" size="sm" disabled={gaia.sending} aria-label={`Start ${item.title}`} onClick={() => gaia.startChat(campaignPrompt(item))}>Start</Button>}
               </li>
             ))}
           </ul>
@@ -126,12 +133,12 @@ function Suggested({ project, save }: { project: ProjectListItem; save: Save }) 
   )
 }
 
-function NewProject({ template, save, onCancel }: { template: CampaignTemplate | null; save: Save; onCancel: () => void }) {
+function NewProject({ save, onCancel }: { save: Save; onCancel: () => void }) {
   const { company, sectionHref } = useCompanyPage()
   const router = useRouter()
   const gaia = useOptionalAgent()
-  const [title, setTitle] = useState(template?.title ?? "")
-  const [goal, setGoal] = useState(template?.goal ?? "")
+  const [title, setTitle] = useState("")
+  const [goal, setGoal] = useState("")
   const [source, setSource] = useState(company.website ?? "")
   const [busy, setBusy] = useState(false)
 
@@ -156,7 +163,7 @@ function NewProject({ template, save, onCancel }: { template: CampaignTemplate |
     <form onSubmit={submit} className="space-y-3 rounded-xl border border-border p-4">
       <h2>New campaign</h2>
       <Input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Name, e.g. Launch the sunscreen" aria-label="Campaign name" maxLength={120} required />
-      <Textarea autoFocus={Boolean(template)} value={goal} onChange={(event) => setGoal(event.target.value)} placeholder="Goal, e.g. first 50 online orders" aria-label="Goal" rows={2} maxLength={600} />
+      <Textarea value={goal} onChange={(event) => setGoal(event.target.value)} placeholder="Goal, e.g. first 50 online orders" aria-label="Goal" rows={2} maxLength={600} />
       <Textarea value={source} onChange={(event) => setSource(event.target.value)} placeholder="Your website, or a few words about your brand or product" aria-label="Website or description" rows={3} maxLength={2000} required />
       <div className="flex gap-2">
         <Button type="submit" disabled={busy}>{busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}Create</Button>
