@@ -10,7 +10,7 @@ import { CompanySettingsLayout } from "@/components/company/company-settings-lay
 import { CreditPayment } from "@/components/company/credit-payment"
 import { companySettingsPath } from "@/components/company/settings-sidebar"
 
-type Order = { paid: boolean; state?: "open" | "complete" | "expired" | null; clientSecret?: string | null; email?: string; credits?: number; total?: number; error?: string }
+type Order = { paid: boolean; state?: "open" | "complete" | "expired" | null; clientSecret?: string | null; credits?: number; total?: number; error?: string }
 type Status = "loading" | "form" | "confirming" | "pending" | "paid" | "expired" | "failed"
 
 /** Pays for one credit order, at /settings/usage/checkout?order={id}. A refresh opens the same order. */
@@ -85,7 +85,6 @@ export default function CreditCheckoutPage() {
           key={orderId}
           orderId={orderId}
           clientSecret={order.clientSecret}
-          email={order.email ?? ""}
           total={`$${(order.total ?? 0).toFixed(2)}`}
           label={label}
           backHref={usageHref}

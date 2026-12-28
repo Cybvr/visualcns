@@ -12,14 +12,13 @@ export const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.tr
 type Props = {
   orderId: string
   clientSecret: string
-  email: string
   total: string
   label: string
   backHref: string
   complete: () => void
 }
 
-export function CreditPayment({ orderId, clientSecret, email, total, label, backHref, complete }: Props) {
+export function CreditPayment({ orderId, clientSecret, total, label, backHref, complete }: Props) {
   const [saved, setSaved] = useState<Card>()
   const [chooseAnother, setChooseAnother] = useState(false)
   const wallet = useRef<HTMLDivElement>(null)
@@ -43,7 +42,6 @@ export function CreditPayment({ orderId, clientSecret, email, total, label, back
       const dark = document.documentElement.classList.contains("dark")
       const checkout = stripe.initCheckoutElementsSdk({
         clientSecret,
-        defaultValues: { email },
         elementsOptions: {
           appearance: {
             theme: dark ? "night" : "stripe",
@@ -118,7 +116,7 @@ export function CreditPayment({ orderId, clientSecret, email, total, label, back
       submit.current = null
       for (const element of mounted) element.destroy()
     }
-  }, [clientSecret, email, complete, orderId, chooseAnother])
+  }, [clientSecret, complete, orderId, chooseAnother])
 
   return (
     <form className="space-y-4" onSubmit={event => { event.preventDefault(); submit.current?.() }}>

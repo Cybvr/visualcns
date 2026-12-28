@@ -35,7 +35,6 @@ export async function POST(request: Request) {
         paid: false,
         state: session.status,
         clientSecret: session.status === "open" ? session.client_secret : null,
-        email: order.email,
         credits: order.credits,
         total: order.total,
       })
