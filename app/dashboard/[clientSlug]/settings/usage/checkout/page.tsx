@@ -82,6 +82,8 @@ export default function CreditCheckoutPage() {
     <CompanySettingsLayout>
       {status === "form" && order?.clientSecret ? (
         <CreditPayment
+          key={orderId}
+          orderId={orderId}
           clientSecret={order.clientSecret}
           email={order.email ?? ""}
           total={`$${(order.total ?? 0).toFixed(2)}`}

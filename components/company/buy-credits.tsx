@@ -1,13 +1,17 @@
 "use client"
 
+import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useState } from "react"
-import { ChevronRight, Loader2 } from "lucide-react"
+import { ChevronRight } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
+import { useCreditCards } from "./credit-cards"
+import { CreditCardPicker } from "./credit-card-picker"
 import { publishableKey } from "@/components/company/credit-payment"
 import { useLocalCurrency } from "@/components/use-local-currency"
+import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { SheetContent } from "@/components/ui/sheet"
 import { useIsMobile } from "@/hooks/use-mobile"
@@ -16,7 +20,7 @@ import { billingMoney } from "@/lib/subscription"
 import { cn } from "@/lib/utils"
 
 /** The "Buy credits" row and its packs: a dialog, or a bottom drawer on phones. Dollars are paid on the checkout page, Naira on Paystack. */
-export function BuyCredits({ companyId }: { companyId: string }) {
+export function BuyCredits({ companyId, planTitle }: { companyId: string; planTitle?: string }) {
   const { user } = useAuth()
   const router = useRouter()
   const pathname = usePathname()
@@ -32,6 +36,10 @@ export function BuyCredits({ companyId }: { companyId: string }) {
   const [open, setOpen] = useState(false)
   const embedded = currency === "USD" && !!publishableKey
 
+  const methods = useCreditCards(companyId, open && embedded)
+  const [choice, setChoice] = useState<string>()
+  const selected = choice === undefined ? methods.cards.find(card => card.preferred) ?? methods.cards[0] : methods.cards.find(card => card.id === choice)
+
   async function pay() {
     if (!user) return
     setPaying(true)
@@ -43,6 +51,9 @@ export function BuyCredits({ companyId }: { companyId: string }) {
       })
       const body = (await response.json().catch(() => ({}))) as { url?: string; error?: string; orderId?: string }
       if (response.ok && body.orderId) {
+        if (selected) {
+          try { sessionStorage.setItem("credit-card:" + body.orderId, selected.id) } catch { /* Stripe can still offer saved cards. */ }
+        }
         router.push(`${pathname}/checkout?order=${body.orderId}`)
         return
       }
@@ -56,10 +67,15 @@ export function BuyCredits({ companyId }: { companyId: string }) {
 
   const picker = (
     <>
-      <DialogHeader className={cn(phone && "pt-4")}>
-        <DialogTitle>Buy credits</DialogTitle>
+      <DialogHeader className={cn("gap-0.5 text-left", phone && "pt-2")}>
+        <DialogTitle className="surface-title pr-8">Need more usage?</DialogTitle>
+        <p className="surface-body">Choose an amount to start. You can always buy more later.</p>
       </DialogHeader>
-      <div className="grid grid-cols-2 gap-2">
+      <p className="rounded-2xl bg-muted px-4 py-2.5 surface-body [overflow-wrap:anywhere]">
+        Usage credits go to <strong className="font-semibold text-foreground">your {planTitle && planTitle !== "Your plan" ? planTitle : "plan"}</strong>
+        {user?.email && <span> · {user.email}</span>}
+      </p>
+      <div className="grid min-w-0 shrink-0 auto-cols-[minmax(7.5rem,1fr)] md:auto-cols-[minmax(6rem,1fr)] grid-flow-col gap-2 overflow-x-auto p-0.5">
         {packs.map((item) => (
           <button
             key={item.id}
@@ -67,30 +83,51 @@ export function BuyCredits({ companyId }: { companyId: string }) {
             disabled={paying}
             aria-pressed={item.id === pack.id}
             onClick={() => setPicked(item.id)}
-            className={cn("rounded-2xl border border-border p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring", item.id === pack.id && "border-primary ring-1 ring-primary")}
+            className={cn("aspect-square w-full whitespace-nowrap rounded-md bg-card px-2 text-left surface-body outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", item.id === pack.id ? "bg-primary/10" : "hover:bg-muted")}
           >
             <span className="block text-foreground">{item.credits.toLocaleString("en")} credits</span>
             <span className="block text-muted-foreground">{price(item)}</span>
           </button>
         ))}
       </div>
-      <button type="button" onClick={() => void pay()} disabled={paying} className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground text-background disabled:opacity-60">
-        {paying && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-        {embedded ? "Continue · " : "Pay "}{price(pack)}
-      </button>
+      {embedded && (
+        <div className="space-y-2">
+          <CreditCardPicker
+            cards={methods.cards}
+            selected={selected}
+            disabled={paying || methods.busy}
+            choose={setChoice}
+            add={() => {
+              setOpen(false)
+              router.push(pathname.replace(/\/usage\/?$/, "/billing#payments"))
+            }}
+          />
+          {methods.error && <p role="alert" className="surface-caption">{methods.error}</p>}
+        </div>
+      )}
+      <p className="surface-caption">
+        You’ll be charged {price(pack)} once when you confirm payment at checkout. Purchased AI credits never expire
+        and are used after your plan’s included credits run out.{" "}
+        <Link href="/terms" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">
+          Terms of Service
+        </Link>
+      </p>
+      <Button type="button" onClick={() => void pay()} disabled={paying || (embedded && methods.busy)} className="ml-auto w-fit">
+        {paying ? "Opening checkout…" : `${embedded ? "Continue · " : "Pay "}${price(pack)}`}
+      </Button>
     </>
   )
 
   return (
-    <Dialog open={open} onOpenChange={value => { if (!paying) setOpen(value) }}>
+    <Dialog open={open} onOpenChange={value => { if (!paying) { setOpen(value); if (!value) setChoice(undefined) } }}>
       <DialogTrigger className="flex h-14 w-full items-center justify-between px-4 text-foreground outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
         Buy credits
         <ChevronRight className="size-5 text-muted-foreground" aria-hidden="true" />
       </DialogTrigger>
       {phone ? (
-        <SheetContent side="bottom" aria-describedby={undefined} className="mx-auto max-h-[92dvh] max-w-md overflow-y-auto overscroll-contain rounded-t-3xl px-4 pb-6">{picker}</SheetContent>
+        <SheetContent side="bottom" aria-describedby={undefined} className="mx-auto max-h-[92dvh] max-w-xl gap-3 overflow-y-auto overscroll-contain rounded-t-3xl px-4 pb-4">{picker}</SheetContent>
       ) : (
-        <DialogContent aria-describedby={undefined} className="max-w-md">{picker}</DialogContent>
+        <DialogContent aria-describedby={undefined} className="max-h-[92dvh] w-[calc(100%-2rem)] max-w-xl gap-3 overflow-y-auto overscroll-contain p-5">{picker}</DialogContent>
       )}
     </Dialog>
   )

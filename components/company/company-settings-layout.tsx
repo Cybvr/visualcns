@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useState, type ReactNode } from "react"
-import { Bell, Building2, ChevronRight, CreditCard, Gauge, Gem, LogOut, Palette, Receipt, ShieldCheck, User, Users } from "lucide-react"
+import { Bell, Building2, ChevronRight, Gauge, Gem, LogOut, Palette, Receipt, ShieldCheck, User, Users } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
 
@@ -29,7 +29,6 @@ export const SETTINGS_PAGES = [
   ["plan", "Plan", Gem, "billings"],
   ["usage", "Usage", Gauge, "billings"],
   ["billing", "Billing", Receipt, "billings"],
-  ["payments", "Payments", CreditCard, "billings"],
 ] as const
 
 /** How much of the month's AI credits is used, as a small ring. */

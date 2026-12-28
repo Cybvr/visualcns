@@ -1,5 +1,7 @@
 "use client"
 
+import { CardLabel } from "./credit-card-picker"
+import type { Card } from "./credit-cards"
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { ChevronLeft, Loader2, LockKeyhole } from "lucide-react"
@@ -8,6 +10,7 @@ import type { StripeExpressCheckoutElementConfirmEvent } from "@stripe/stripe-js
 export const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim()
 
 type Props = {
+  orderId: string
   clientSecret: string
   email: string
   total: string
@@ -16,7 +19,9 @@ type Props = {
   complete: () => void
 }
 
-export function CreditPayment({ clientSecret, email, total, label, backHref, complete }: Props) {
+export function CreditPayment({ orderId, clientSecret, email, total, label, backHref, complete }: Props) {
+  const [saved, setSaved] = useState<Card>()
+  const [chooseAnother, setChooseAnother] = useState(false)
   const wallet = useRef<HTMLDivElement>(null)
   const payment = useRef<HTMLDivElement>(null)
   const address = useRef<HTMLDivElement>(null)
@@ -50,13 +55,21 @@ export function CreditPayment({ clientSecret, email, total, label, backHref, com
       if (!active) return
       if (result.type === "error") throw new Error(result.error.message)
       const { actions } = result
+      let requested: string | null = null
+      try { requested = sessionStorage.getItem("credit-card:" + orderId) } catch { /* Storage disabled */ }
+      // Only accept a card returned by Stripe for this customer and checkout.
+      const method = chooseAnother ? undefined : actions.getSession().savedPaymentMethods?.find(item => item.id === requested)
+      if (method) {
+        const { brand, last4, expMonth, expYear } = method.card
+        setSaved({ id: method.id, brand, last4, month: expMonth, year: expYear, preferred: false })
+      }
       async function confirm(expressCheckoutConfirmEvent?: StripeExpressCheckoutElementConfirmEvent) {
         if (locked || !active) return
         locked = true
         setWorking(true)
         setError("")
         try {
-          const response = await actions.confirm({ redirect: "if_required", expressCheckoutConfirmEvent })
+          const response = await actions.confirm({ redirect: "if_required", paymentMethod: method?.id, expressCheckoutConfirmEvent })
           if (!active) return
           if (response.type === "success") {
             complete()
@@ -70,6 +83,14 @@ export function CreditPayment({ clientSecret, email, total, label, backHref, com
         } finally {
           if (active) setWorking(false)
         }
+      }
+      if (method) {
+        const billing = checkout.createBillingAddressElement()
+        mounted.push(billing)
+        billing.mount(address.current!)
+        submit.current = () => void confirm()
+        setReady(true)
+        return
       }
       const express = checkout.createExpressCheckoutElement()
       const card = checkout.createPaymentElement({ layout: "tabs" })
@@ -97,7 +118,7 @@ export function CreditPayment({ clientSecret, email, total, label, backHref, com
       submit.current = null
       for (const element of mounted) element.destroy()
     }
-  }, [clientSecret, email, complete])
+  }, [clientSecret, email, complete, orderId, chooseAnother])
 
   return (
     <form className="space-y-4" onSubmit={event => { event.preventDefault(); submit.current?.() }}>
@@ -112,12 +133,30 @@ export function CreditPayment({ clientSecret, email, total, label, backHref, com
         <strong className="text-xl">{total}</strong>
       </div>
       <h3 className="font-semibold">Pay with</h3>
-      <div ref={wallet} />
+      {saved && (
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-muted px-4 py-3">
+          <CardLabel card={saved} expiry />
+          <button type="button" disabled={working} className="underline" onClick={() => {
+            setSaved(undefined)
+            setReady(false)
+            setError("")
+            setChooseAnother(true)
+          }}>Change</button>
+        </div>
+      )}
+      <div ref={wallet} hidden={!!saved} />
       {wallets && <div className="flex items-center gap-3 text-xs text-muted-foreground"><hr className="flex-1" />OR<hr className="flex-1" /></div>}
       {!ready && !error && <p role="status" className="text-sm text-muted-foreground">Loading secure payment options…</p>}
-      <div ref={payment} />
+      <div ref={payment} hidden={!!saved} />
       <h3 className="font-semibold">Billing address</h3>
       <div ref={address} />
+      <p className="text-sm leading-5 text-muted-foreground">
+        By confirming payment, you authorize VisualCNS to charge your selected payment method {total} once.
+        Your company’s AI credits never expire and are used only after your plan’s included credits run out.{" "}
+        <Link href="/terms" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">
+          Terms of Service
+        </Link>
+      </p>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <button type="submit" disabled={!ready || working} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground font-medium text-background disabled:opacity-60">
         {working ? <Loader2 className="size-4 animate-spin" /> : <LockKeyhole className="size-4" />}

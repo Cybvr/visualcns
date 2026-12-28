@@ -1,14 +1,16 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { CreditCard, Plus } from "lucide-react"
+import { MoreHorizontal } from "lucide-react"
+import { CardLabel } from "./credit-card-picker"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useAuth } from "@/components/auth-provider"
 import { Button } from "@/components/ui/button"
 import { publishableKey } from "./credit-payment"
 
-type Card = { id: string; brand: string; last4: string; month: number; year: number; preferred: boolean }
+export type Card = { id: string; brand: string; last4: string; month: number; year: number; preferred: boolean }
 
-export function CreditCards({ companyId }: { companyId: string }) {
+export function useCreditCards(companyId: string, enabled = true) {
   const { user } = useAuth()
   const [cards, setCards] = useState<Card[]>([])
   const [busy, setBusy] = useState(false)
@@ -33,7 +35,7 @@ export function CreditCards({ companyId }: { companyId: string }) {
     setBusy(true)
     void request("list").then(data => setCards(data.cards)).catch(err => setError(err.message)).finally(() => setBusy(false))
   }, [request])
-  useEffect(() => { if (publishableKey && user) refresh() }, [refresh, user])
+  useEffect(() => { if (enabled && publishableKey && user) refresh() }, [enabled, refresh, user])
   async function change(action: string, id?: string) {
     setError("")
     setBusy(true)
@@ -47,43 +49,53 @@ export function CreditCards({ companyId }: { companyId: string }) {
       setBusy(false)
     }
   }
+  return { user, cards, busy, secret, error, remove, setRemove, change, refresh, setSecret }
+}
+
+export function CreditCards({ companyId }: { companyId: string }) {
+  const { user, cards, busy, secret, error, remove, setRemove, change, refresh, setSecret } = useCreditCards(companyId)
   if (!publishableKey || !user) return null
   return (
-    <section className="mt-4 space-y-4 rounded-2xl border border-border bg-card p-5">
-      <div>
-        <h3 className="font-semibold">Your saved cards</h3>
-        <p className="text-sm text-muted-foreground">For your USD credit purchases at this company. Subscription billing is managed separately.</p>
+    <section className="mt-8 space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-[1_1_18rem] space-y-1">
+          <h3 className="surface-title">Payment</h3>
+          <p className="surface-caption">Your default card is selected when you buy AI credits in USD. You can choose another card before paying. Subscription payments are managed separately.</p>
+        </div>
+        {!secret && <Button disabled={busy} onClick={() => void change("add")}>Add payment method</Button>}
       </div>
       {cards.map(card => (
-        <div key={card.id} className="space-y-3 border-t pt-4">
-          <div className="flex items-center gap-3">
-            <CreditCard className="size-5" />
-            <div>
-              <p className="font-medium capitalize">{card.brand} •••• {card.last4}</p>
-              <p className="text-sm text-muted-foreground">Expires {String(card.month).padStart(2, "0")}/{card.year}</p>
-            </div>
-            {card.preferred && <span className="ml-auto text-xs">Default</span>}
-          </div>
-          <div className="flex flex-wrap gap-3 text-sm">
-            {remove === card.id ? <>
+        <div key={card.id} className="flex flex-wrap items-center gap-3">
+          <CardLabel card={card} expiry />
+          {card.preferred && <span className="surface-caption">Default</span>}
+          {remove === card.id ? (
+            <div className="ml-auto flex flex-wrap items-center gap-2">
               <span>Remove this card?</span>
-              <button disabled={busy} onClick={() => setRemove("")}>Cancel</button>
-              <button disabled={busy} className="text-destructive" onClick={() => void change("remove", card.id)}>Confirm removal</button>
-            </> : <>
-              {!card.preferred && <button disabled={busy} onClick={() => void change("default", card.id)}>Set as default</button>}
-              <button disabled={busy} className="text-destructive" onClick={() => setRemove(card.id)}>Remove</button>
-            </>}
-          </div>
+              <Button disabled={busy} onClick={() => setRemove("")}>Cancel</Button>
+              <Button variant="destructive" disabled={busy} onClick={() => void change("remove", card.id)}>Remove</Button>
+            </div>
+          ) : (
+            <DropdownMenu>
+              <DropdownMenuTrigger disabled={busy} aria-label={`Manage card ending in ${card.last4}`} className="ml-auto rounded-md p-2 hover:bg-muted">
+                <MoreHorizontal className="size-5" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {!card.preferred && <DropdownMenuItem onSelect={() => void change("default", card.id)}>Set as default</DropdownMenuItem>}
+                <DropdownMenuItem onSelect={() => setRemove(card.id)}>Remove card</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </div>
       ))}
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      {secret ? <AddCard secret={secret} onSaved={refresh} cancel={() => setSecret("")} /> :
-        <Button variant="outline" disabled={busy} onClick={() => void change("add")}><Plus className="size-4" />Add card</Button>}
+      {error && <p role="alert" className="text-destructive">{error}</p>}
+      {secret && <AddCard secret={secret} onSaved={refresh} cancel={() => setSecret("")} />}
     </section>
   )
 }
 
-function AddCard({ secret, onSaved, cancel }: { secret: string; onSaved: () => void; cancel: () => void }) {
+export function AddCard({ secret, onSaved, cancel }: { secret: string; onSaved: (id?: string) => void; cancel: () => void }) {
+  const savedCallback = useRef(onSaved)
+  useEffect(() => { savedCallback.current = onSaved }, [onSaved])
   const mount = useRef<HTMLDivElement>(null)
   const save = useRef<() => void>(null)
   const [error, setError] = useState("")
@@ -111,7 +123,10 @@ function AddCard({ secret, onSaved, cancel }: { secret: string; onSaved: () => v
             confirmParams: { return_url: window.location.origin + window.location.pathname, payment_method_data: { allow_redisplay: "always" } },
           })
           if (result.error) setError(result.error.message || "Check your card details.")
-          else if (active) onSaved()
+          else if (active) {
+            const method = result.setupIntent.payment_method
+            savedCallback.current(typeof method === "string" ? method : method?.id)
+          }
         } catch { setError("Couldn't save this card.") }
         finally { setBusy(false) }
       }
@@ -122,12 +137,14 @@ function AddCard({ secret, onSaved, cancel }: { secret: string; onSaved: () => v
       setError("Couldn't load Stripe.")
     })
     return () => { active = false; destroy?.() }
-  }, [secret, onSaved])
+  }, [secret])
   return <div className="space-y-3">
     <div ref={mount} />
     <p className="text-sm text-muted-foreground">Save this card with Stripe for future purchases you approve.</p>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-    <Button disabled={!ready || busy} onClick={() => save.current?.()}>Save card</Button>
-    <Button variant="ghost" disabled={busy} onClick={cancel}>Cancel</Button>
+    <div className="flex gap-2">
+      <Button disabled={!ready || busy} onClick={() => save.current?.()}>Save card</Button>
+      <Button variant="ghost" disabled={busy} onClick={cancel}>Cancel</Button>
+    </div>
   </div>
 }

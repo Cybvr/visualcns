@@ -25,6 +25,7 @@ export default function CompanyUsagePage() {
   const { company } = useCompanyPage()
   const usage = useUsage(company.id)
   const billing = useSubscription(company.id)
+  const title = billing === undefined ? undefined : planTitle(billing)
   const planHref = `/dashboard/${encodeURIComponent(company.slug || company.id)}/settings/plan`
   const used = usage?.credits.used ?? 0
   const limit = usage?.credits.limit ?? 0
@@ -37,7 +38,7 @@ export default function CompanyUsagePage() {
         <div className="px-4">
           <div className="border-b border-border py-4">
             <div className="flex justify-between gap-3">
-              <span className="text-foreground">{billing === undefined ? "…" : planTitle(billing)}</span>
+              <span className="text-foreground">{title ?? "…"}</span>
               <span className="shrink-0 text-muted-foreground tabular-nums">{usage ? `${percent}% used` : "…"}</span>
             </div>
             <p className="text-muted-foreground tabular-nums">{usage ? `Limit resets at ${resets}` : "…"}</p>
@@ -57,7 +58,7 @@ export default function CompanyUsagePage() {
               <span className="text-foreground">Balance</span>
               <span className="text-muted-foreground tabular-nums">{usage.extra.toLocaleString("en")}</span>
             </div>
-            <BuyCredits companyId={company.id} />
+            <BuyCredits companyId={company.id} planTitle={title} />
           </SettingsGroup>
         </div>
       )}
