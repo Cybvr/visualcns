@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
-import { ClaudeLogo, GeminiLogo, OpenAILogo } from "@/components/brand/integration-logos"
+import { ClaudeLogo, DeepSeekLogo, GeminiLogo, OpenAILogo } from "@/components/brand/integration-logos"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { ConnectButton, DisconnectDialog, PluginError, PluginLoading, PluginRow } from "@/components/company/plugin-row"
 import { Button } from "@/components/ui/button"
@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { MY_AI_KEYS, MY_AIS, type MyAi, type MyAiStatus } from "@/lib/my-ai"
 
-const LOGOS = { openai: OpenAILogo, claude: ClaudeLogo, gemini: GeminiLogo }
+const LOGOS = { openai: OpenAILogo, claude: ClaudeLogo, gemini: GeminiLogo, deepseek: DeepSeekLogo }
 
 /** The signed-in person's own AI for their Gaia chats. Unlike the other plugins, it isn't shared with the company. */
 export function MyAiPlugin() {
@@ -125,7 +125,7 @@ export function MyAiPlugin() {
         <div className="flex items-center justify-between gap-4 rounded-3xl border border-border bg-card px-4 py-4 sm:px-5">
           <div className="min-w-0">
             <Label htmlFor="allow-own-ai">Let your team use their own AI</Label>
-            <p id="allow-own-ai-help" className="mt-0.5 surface-caption">When someone does, the company information in their Gaia chats goes to their own OpenAI, Claude or Gemini account.</p>
+            <p id="allow-own-ai-help" className="mt-0.5 surface-caption">When someone does, the company information in their Gaia chats goes to their own OpenAI, Claude, Gemini or DeepSeek account.</p>
           </div>
           <Switch id="allow-own-ai" aria-describedby="allow-own-ai-help" checked={status.allowed} disabled={busy}
             onCheckedChange={(allowed) => void change({ action: "allow", allowed }, allowed ? "Your team can use their own AI." : "Everyone's Gaia chats now run on VisualCNS's AI.")} />

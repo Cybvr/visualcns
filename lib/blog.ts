@@ -436,10 +436,10 @@ export const blogPosts: BlogPost[] = [
       {
         heading: "Your own AI and research accounts",
         paragraphs: [
-          "Gaia, the assistant in VisualCNS, works without any setup. If you'd rather use your own accounts, connect them in Plugins: make a key in your account, paste it in, and we check that it works. Your own OpenAI, Claude or Gemini works on every plan and only changes your own chats. Exa, Firecrawl and Parallel are for the whole company, on Enterprise plans.",
+          "Gaia, the assistant in VisualCNS, works without any setup. If you'd rather use your own accounts, connect them in Plugins: make a key in your account, paste it in, and we check that it works. Your own OpenAI, Claude, Gemini or DeepSeek works on every plan and only changes your own chats. Exa, Firecrawl and Parallel are for the whole company, on Enterprise plans.",
         ],
         list: [
-          "OpenAI, Claude or Gemini: run your Gaia chats on your own account.",
+          "OpenAI, Claude, Gemini or DeepSeek: run your Gaia chats on your own account.",
           "Exa: find companies and people.",
           "Firecrawl: read public websites, such as a competitor's price page.",
           "Parallel: research a market or company in depth.",

@@ -1,16 +1,16 @@
-import { randomUUID } from "node:crypto"
+import { createHash, randomUUID } from "node:crypto"
 import Anthropic from "@anthropic-ai/sdk"
 import { FunctionCallingConfigMode, GoogleGenAI, type Content, type GenerateContentConfig, type Part } from "@google/genai"
-import OpenAI from "openai"
+import OpenAI, { toFile } from "openai"
 
 import type { MyAi } from "@/lib/my-ai"
 
 /*
- * The AI behind Gaia's chat. The chat is written in OpenAI's Responses format; Claude and
- * Gemini are put behind the same shape here, so the tools and the loop that runs them are
- * the same whichever one answers.
+ * The AI behind Gaia's chat. The chat is written in OpenAI's Responses format; Claude,
+ * Gemini and DeepSeek are put behind the same shape here, so the tools and the loop that
+ * runs them are the same whichever one answers.
  *
- * Claude and Gemini need their own turns handed back exactly as they wrote them, so each
+ * They need their own turns handed back exactly as they wrote them, so each
  * answer carries the original as a `native_turn` item beside the readable ones. A brain is
  * made for one chat turn and keeps what that turn needs, so don't share one between chats.
  */
@@ -18,6 +18,7 @@ import type { MyAi } from "@/lib/my-ai"
 export const OPENAI_MODEL = process.env.OPENAI_MODEL || "gpt-6-luna"
 const CLAUDE_MODEL = process.env.GAIA_CLAUDE_MODEL || "claude-opus-5-6"
 const GEMINI_MODEL = process.env.GAIA_GEMINI_MODEL || "gemini-3.8-flash"
+const DEEPSEEK_MODEL = process.env.GAIA_DEEPSEEK_MODEL || "deepseek-flash"
 
 /** A Responses API input item: a message, a tool's result, or something from an earlier answer. */
 type Item = Record<string, any>
@@ -39,7 +40,7 @@ export type Brain = {
 }
 
 export function createBrain(ai: MyAi, key: string): Brain {
-  return ai === "claude" ? claudeBrain(key) : ai === "gemini" ? geminiBrain(key) : openaiBrain(key)
+  return ai === "claude" ? claudeBrain(key) : ai === "gemini" ? geminiBrain(key) : ai === "deepseek" ? deepseekBrain(key) : openaiBrain(key)
 }
 
 function openaiBrain(key: string): Brain {
@@ -247,5 +248,133 @@ function geminiBrain(key: string): Brain {
       }
     },
     check: () => client.models.generateContent({ model: GEMINI_MODEL, contents: "Reply with OK.", config: { maxOutputTokens: 16, abortSignal: AbortSignal.timeout(30_000) } }),
+  }
+}
+
+/* --------------------------------- DeepSeek --------------------------------- */
+
+/** DeepSeek speaks OpenAI's format, but takes PDFs only as uploads (`files` maps each address to its id). */
+export function toDeepSeek(input: Item[], files: Map<string, string>): Item[] {
+  return input.flatMap((item): Item[] => {
+    if (item.type === "native_turn") return item.turns
+    if (item.type === "function_call_output") return [{ type: item.type, call_id: item.call_id, output: item.output }]
+    if (!item.role) return [] // The readable copy of a turn that was just handed back whole.
+    if (item.role === "assistant") {
+      const text = partsOf(item.content).map((part) => part.text ?? "").join("\n")
+      return text ? [{ role: "assistant", content: text }] : []
+    }
+    const content = partsOf(item.content).map((part) => {
+      if (part.type !== "input_file") return part
+      const id = files.get(part.file_url)
+      return id ? { type: "input_file", file_id: id } : { type: "input_text", text: `(${part.filename || "A PDF"} couldn't be opened, so you haven't seen what's in it.)` }
+    })
+    return content.length ? [{ role: "user", content }] : []
+  })
+}
+
+const DEEPSEEK_SEARCH = {
+  type: "function",
+  name: "web_search",
+  description: "Search the web for current public information. When you use a result, link to its page in Markdown.",
+  parameters: { type: "object", properties: { query: { type: "string", description: "What to search for" } }, required: ["query"], additionalProperties: false },
+}
+const MAX_SEARCH_ROUNDS = 5
+
+function deepseekBrain(key: string): Brain {
+  const client = new OpenAI({ apiKey: key, baseURL: "https://api.deepseek.com" })
+  const files = new Map<string, string>()
+  let think = true
+
+  /** Hands a PDF from our own storage to DeepSeek. It's deleted there after a day, and reused until then. */
+  async function upload(url: string) {
+    // The address comes from the browser, so nothing but our file storage is opened.
+    if (!url.startsWith("https://firebasestorage.googleapis.com/")) return
+    const name = `gaia-${createHash("sha256").update(url).digest("hex").slice(0, 32)}.pdf`
+    try {
+      const recent = await client.files.list({ purpose: "rich_layout_recognition", order: "desc", limit: 100 })
+      let id = recent.data.find((file) => file.filename === name)?.id
+      if (!id) {
+        const response = await fetch(url, { signal: AbortSignal.timeout(30_000), redirect: "error" })
+        if (!response.ok) throw new Error(`File storage ${response.status}`)
+        id = (await client.files.create({
+          purpose: "rich_layout_recognition" as OpenAI.FilePurpose,
+          file: await toFile(response, name, { type: "application/pdf" }),
+          expires_after: { anchor: "created_at", seconds: 86_400 },
+        }, { timeout: 120_000, maxRetries: 0 })).id
+      }
+      files.set(url, id)
+    } catch (error) {
+      console.error("Handing a PDF to DeepSeek failed", (error as { status?: unknown } | null)?.status ?? (error instanceof Error ? error.name : "Unknown"))
+    }
+  }
+
+  async function search(args: string) {
+    try {
+      const query = String(JSON.parse(args || "{}").query ?? "").trim().slice(0, 1000)
+      if (!query) return { error: "Say what to search for." }
+      const { results } = await client.post<{ results?: Item[] }>("/v1/tools/search", { body: { query, count: 8 }, timeout: 30_000 })
+      return { results: (results ?? []).map((page) => ({ title: page.title, url: page.url, summary: page.summary || page.snippet })) }
+    } catch (error) {
+      console.error("DeepSeek search failed", (error as { status?: unknown } | null)?.status ?? "no status")
+      return { error: "The search didn't work." }
+    }
+  }
+
+  return {
+    model: DEEPSEEK_MODEL,
+    async ask({ instructions, input, tools: offered, quick }) {
+      const addresses = new Set(input.flatMap((item) => (item.role === "user" ? partsOf(item.content) : []).flatMap((part) => (part.type === "input_file" && !files.has(part.file_url) ? [part.file_url as string] : []))))
+      await Promise.all([...addresses].map(upload))
+      const past = toDeepSeek(input, files)
+      const canSearch = offered?.some((tool) => tool.type === "web_search")
+      const functions = offered?.filter((tool) => tool.type === "function").map(({ type, name, description, parameters }) => ({ type, name, description, parameters })) ?? []
+      const turns: Item[] = []
+      let read = 0
+      let wrote = 0
+      let searched = false
+      for (let round = 0; ; round += 1) {
+        const tools = canSearch && round < MAX_SEARCH_ROUNDS ? [...functions, DEEPSEEK_SEARCH] : functions
+        const send = () => client.responses.create({
+          model: DEEPSEEK_MODEL,
+          instructions,
+          input: [...past, ...turns] as any,
+          ...(tools.length ? { tools: tools as any } : {}),
+          reasoning: { effort: think && !quick ? "high" : "none" },
+        })
+        let answer: Awaited<ReturnType<typeof send>>
+        try {
+          answer = await send().catch((error) => {
+            // Earlier replies are kept without their thinking, which DeepSeek can insist on. It doesn't when it isn't thinking.
+            if (!think || error?.status !== 400 || !/reasoning/i.test(String(error?.message))) throw error
+            think = false
+            return send()
+          })
+        } catch (error) {
+          if ((error as { status?: unknown } | null)?.status === 400 && /content exists risk/i.test(String((error as Error).message))) return { model: DEEPSEEK_MODEL, output: [], output_text: DECLINED }
+          throw error
+        }
+        read += answer.usage?.input_tokens ?? 0
+        wrote += answer.usage?.output_tokens ?? 0
+        const base = { id: answer.id, model: answer.model, usage: { input_tokens: read, output_tokens: wrote, total_tokens: read + wrote } }
+        if (answer.incomplete_details?.reason === "content_filter") return { ...base, output: [], output_text: DECLINED }
+        // DeepSeek reports a reply that broke off as a success with this status.
+        if (answer.status === "failed") throw new Error(CUT_SHORT)
+
+        const whole = answer.status === "completed"
+        const calls = whole ? (answer.output as Item[]).filter((item) => item.type === "function_call") : []
+        const searches = canSearch ? calls.filter((call) => call.name === "web_search") : []
+        const others = calls.filter((call) => !searches.includes(call))
+        turns.push(...(answer.output as Item[]).filter((item) => whole || item.type !== "function_call"))
+        if (searches.length) {
+          searched = true
+          turns.push(...await Promise.all(searches.map(async (call) => ({ type: "function_call_output", call_id: call.call_id, output: JSON.stringify(await search(call.arguments)) }))))
+          if (!others.length && round < MAX_SEARCH_ROUNDS) continue
+        }
+        const text = answer.output_text ?? ""
+        if (!others.length && !text.trim()) throw new Error(CUT_SHORT)
+        return { ...base, output: [{ type: "native_turn", turns }, ...(searched ? [{ type: "web_search_call" }] : []), ...others], output_text: text }
+      }
+    },
+    check: () => client.responses.create({ model: DEEPSEEK_MODEL, input: "Reply with OK.", max_output_tokens: 16, reasoning: { effort: "none" } }, { timeout: 30_000, maxRetries: 0 }),
   }
 }

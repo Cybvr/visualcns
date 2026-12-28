@@ -2226,7 +2226,7 @@ export async function POST(request: Request) {
 
             const toolOutputs: any[] = []
             const attachments: ToolAttachment[] = []
-            // Claude and Gemini are still shown a tool that was withdrawn earlier this turn, so it's refused here.
+            // Claude, Gemini and DeepSeek can still ask for a tool that was withdrawn earlier this turn, so it's refused here.
             const offered = new Set(tools.map((tool) => tool.name))
             for (const call of toolCalls) {
               // Finding or making the project is housekeeping, not something to report.

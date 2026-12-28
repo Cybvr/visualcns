@@ -6,7 +6,7 @@ import { createBrain } from "@/lib/server/gaia-brain"
 import { decryptSecret, encryptSecret } from "@/lib/server/platform-secrets"
 
 /*
- * A person's own OpenAI, Claude and Gemini keys, kept encrypted in userSecrets/{uid}, with
+ * A person's own OpenAI, Claude, Gemini and DeepSeek keys, kept encrypted in userSecrets/{uid}, with
  * the one their Gaia chats run on in `using`. They follow the person to every company they
  * work at, unless that company's admin has turned them off (companySecrets.personalAiOff).
  */

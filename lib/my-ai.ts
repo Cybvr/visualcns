@@ -3,6 +3,7 @@ export const MY_AIS = {
   openai: { name: "OpenAI", keyPage: "https://platform.openai.com/api-keys" },
   claude: { name: "Claude", keyPage: "https://platform.claude.com/settings/keys" },
   gemini: { name: "Gemini", keyPage: "https://aistudio.google.com/apikey" },
+  deepseek: { name: "DeepSeek", keyPage: "https://platform.deepseek.com/api_keys" },
 } as const
 
 export type MyAi = keyof typeof MY_AIS
