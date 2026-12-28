@@ -5,7 +5,7 @@ import { BsMicrosoftTeams } from "react-icons/bs"
 import { FaSlack } from "react-icons/fa"
 import { SiGmail, SiGoogleanalytics, SiGooglecalendar, SiGoogledrive, SiMeta } from "react-icons/si"
 
-import { ClaudeLogo, DeepSeekLogo, ExaLogo, FirecrawlLogo, GeminiLogo, MuseLogo, OpenAILogo, ParallelLogo } from "@/components/brand/integration-logos"
+import { OpenAILogo } from "@/components/brand/integration-logos"
 import { GoogleBusinessLogo } from "@/components/company/google-business-logo"
 import { SocialIcon } from "@/components/company/social-icon"
 import { Footer } from "@/components/footer"
@@ -65,21 +65,9 @@ const GROUPS: { title: string; items: Integration[] }[] = [
     ],
   },
   {
-    title: "Web search",
-    items: [
-      { name: "Exa", description: "Connect Exa and VisualCNS so Gaia can find companies and people", logo: <ExaLogo className={LOGO} />, tag: "Enterprise" },
-      { name: "Firecrawl", description: "Connect Firecrawl and VisualCNS so Gaia can read public websites", logo: <FirecrawlLogo className={LOGO} />, tag: "Enterprise" },
-      { name: "Parallel", description: "Connect Parallel and VisualCNS so Gaia can do deep research", logo: <ParallelLogo className={LOGO} />, tag: "Enterprise" },
-    ],
-  },
-  {
     title: "AI models",
     items: [
-      { name: "OpenAI", description: "Use your own OpenAI account for your Gaia chats", logo: <OpenAILogo className={LOGO} /> },
-      { name: "Claude", description: "Use your own Claude account for your Gaia chats", logo: <ClaudeLogo className={LOGO} /> },
-      { name: "Gemini", description: "Use your own Gemini account for your Gaia chats", logo: <GeminiLogo className={LOGO} /> },
-      { name: "DeepSeek", description: "Use your own DeepSeek account for your Gaia chats", logo: <DeepSeekLogo className={LOGO} /> },
-      { name: "Muse", description: "Use your own Meta account for your Gaia chats", logo: <MuseLogo className={LOGO} /> },
+      { name: "OpenAI", description: "Gaia runs on OpenAI using your plan’s AI credits", logo: <OpenAILogo className={LOGO} /> },
     ],
   },
 ]
@@ -157,9 +145,6 @@ export default function IntegrationsPage() {
                 </div>
               ))}
             </div>
-            <p className="mt-10 max-w-2xl text-muted-foreground">
-              Gaia works without any of these AI or web search accounts. You can use your own OpenAI, Claude, Gemini, DeepSeek or Muse on every plan, and your own Exa, Firecrawl or Parallel on an <Link href="/enterprise#plans" className="text-foreground underline underline-offset-4">Enterprise plan</Link>. That company then bills you directly for what Gaia uses.
-            </p>
           </section>
 
           <section aria-labelledby="suggest" className="mt-20 grid gap-8 rounded-3xl border border-border bg-card p-6 md:mt-28 md:grid-cols-2 md:p-12">

@@ -5,7 +5,7 @@ import { FieldValue } from "firebase-admin/firestore"
 
 import { adminServices } from "@/lib/firebase-admin"
 import { worksAt } from "@/lib/company-membership"
-import { aiKeysFor } from "@/lib/server/own-keys"
+import { platformAiKeys } from "@/lib/server/platform-ai"
 import { AiMeter } from "@/lib/server/ai-meter"
 import { creditProblem } from "@/lib/server/credits"
 import { recordPlatformUsage } from "@/lib/server/platform-secrets"
@@ -199,7 +199,7 @@ export async function POST(request: Request) {
   const about = String(project.about || "").trim()
   if (!about) return json({ error: "Write the About first." }, 400)
 
-  const { openai: apiKey, firecrawl: firecrawlKey } = await aiKeysFor(project.companyId)
+  const { openai: apiKey, firecrawl: firecrawlKey } = await platformAiKeys()
   if (!apiKey) return json({ error: "Gaia isn't set up yet." }, 503)
 
   const problem = isAdmin ? "" : await creditProblem(db, project.companyId, uid)
@@ -209,7 +209,7 @@ export async function POST(request: Request) {
   const openai = new OpenAI({ apiKey })
   let creatorEvidence: CreatorEvidence[] = []
   if (parts.includes("creatorSuggestions")) {
-    if (!firecrawlKey) return json({ error: "Creator research isn't set up yet. Add a Firecrawl API key." }, 503)
+    if (!firecrawlKey) return json({ error: "Creator research isn't set up yet. Please contact support." }, 503)
     creatorEvidence = await discoverCreators(openai, firecrawlKey, project, about, meter)
     if (!creatorEvidence.length) return json({ error: "No public creator accounts were found. Add more audience and location detail to About, then try again." }, 404)
   }

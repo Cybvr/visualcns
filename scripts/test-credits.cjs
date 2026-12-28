@@ -54,6 +54,7 @@ async function test() {
   assert.equal(monthlyLimits({ growthTier: "plan-scale", paidUntil: at(-30 * DAY) }).credits, 500)
 
   // What AI costs
+  near(textCost({ model: "anthropic/claude-haiku-5.5", usage: { cost: 0.021 }, output: [{ type: "web_search_call" }] }), 0.021)
   near(textCost({ model: "gpt-6-luna", usage: { input_tokens: 1_000, output_tokens: 1_000 } }), 0.0006)
   near(textCost({ model: "gpt-6-luna-2026", usage: { input_tokens: 1_000, input_tokens_details: { cached_tokens: 1_000 }, output_tokens: 0 }, output: [{ type: "web_search_call", action: { type: "search" } }, { type: "web_search_call", action: { type: "open_page" } }] }), 0.01001)
   near(textCost({ model: "gpt-6-luna", usage: { input_tokens: 300_000, output_tokens: 0 } }), 0.06)

@@ -12,13 +12,10 @@ import mammoth from "mammoth"
 import { cert, getApps, initializeApp } from "firebase-admin/app"
 import { getAuth as getAdminAuth } from "firebase-admin/auth"
 import { FieldPath, FieldValue, getFirestore as getAdminFirestore, Timestamp } from "firebase-admin/firestore"
-import type { OwnTool } from "@/lib/own-keys"
-import { createBrain } from "@/lib/server/gaia-brain"
-import { myAiInUse, myAiProblem } from "@/lib/server/my-ai"
-import { aiKeysFor, findWithExa, readWithFirecrawl, researchWithParallel, type OwnKeys } from "@/lib/server/own-keys"
+import { isChatModel, routerModels } from "@/lib/agent/models"
 import { AiMeter } from "@/lib/server/ai-meter"
 import { creditProblem } from "@/lib/server/credits"
-import { recordPlatformUsage } from "@/lib/server/platform-secrets"
+import { getPlatformSecret, recordPlatformUsage } from "@/lib/server/platform-secrets"
 import { buildEmailComposeHref } from "@/lib/email-composer"
 import { POST as generateCampaignParts } from "@/app/api/campaigns/generate/route"
 import { AGENT_PROMPT_VERSION, AGENT_TOOL_MANIFEST, AGENT_TOOLSET_VERSION } from "@/lib/agent/registry"
@@ -44,7 +41,7 @@ type AttachedFile = { name?: string; url?: string; mimeType?: string }
 type ChatMention = { type?: string; id?: string; label?: string; companyId?: string }
 type ChatMessage = { role: "user" | "assistant"; content: string; images?: string[]; files?: AttachedFile[]; mentions?: ChatMention[] }
 type Surface = "client_portal" | "platform_dashboard"
-type AgentBody = { messages?: ChatMessage[]; firstName?: string; surface?: Surface; companyContext?: { id?: string; name?: string }; campaignContext?: { id?: string; title?: string }; documentContext?: { id?: string; title?: string }; invoiceContext?: { id?: string; title?: string }; conversationId?: string; timeZone?: string }
+type AgentBody = { model?: unknown; messages?: ChatMessage[]; firstName?: string; surface?: Surface; companyContext?: { id?: string; name?: string }; campaignContext?: { id?: string; title?: string }; documentContext?: { id?: string; title?: string }; invoiceContext?: { id?: string; title?: string }; conversationId?: string; timeZone?: string }
 /** The saved chat a message came from, and the person's own clock. */
 type ChatPlace = { id: string; timeZone: string }
 
@@ -724,51 +721,6 @@ const AGENT_TOOLS = [
 
 /** Read-only lookups plus the few writes a client is allowed to make in the portal. */
 const CLIENT_ACTION_TOOLS = ["run_marketing_step", "marketing_projects", "marketing_library", "offer_choices"]
-/** Offered only when the company has connected its own account for them. Key: the tool, value: whose account it runs on. */
-const OWN_KEY_TOOLS: Record<string, OwnTool> = { exa_search: "exa", read_web_page: "firecrawl", deep_research: "parallel" }
-const OWN_KEY_TOOL_SPECS = [
-  {
-    type: "function",
-    name: "exa_search",
-    description: "Find companies, people, news or web pages that match a description, with the company's own Exa account. Best for building lists, such as '50 private clinics in Lagos'. Give the link for anything you use.",
-    parameters: {
-      type: "object",
-      properties: {
-        query: { type: "string", description: "What to find, described in plain words." },
-        kind: { type: "string", enum: ["company", "people", "news", "any"], description: "What sort of result to return." },
-        limit: { type: ["number", "null"], description: "How many results, up to 50. Defaults to 10." },
-      },
-      required: ["query", "kind"],
-      additionalProperties: false,
-    },
-  },
-  {
-    type: "function",
-    name: "read_web_page",
-    description: "Read the text of one public web page, such as a competitor's price page, with the company's own Firecrawl account. Use it when you know the address.",
-    parameters: {
-      type: "object",
-      properties: { url: { type: "string", description: "The page's web address." } },
-      required: ["url"],
-      additionalProperties: false,
-    },
-  },
-  {
-    type: "function",
-    name: "deep_research",
-    description: "Research a market, company or question across many sources, with the company's own Parallel account. It can take a few minutes, so use it only when the person asks for research, not for quick facts. If it comes back unfinished, tell the person it is still running and give them the runId; when they ask again, call this with that runId.",
-    parameters: {
-      type: "object",
-      properties: {
-        question: { type: "string", description: "What to research, with any limits such as place or date." },
-        runId: { type: ["string", "null"], description: "The id of research already started, to pick up its answer." },
-      },
-      required: ["question"],
-      additionalProperties: false,
-    },
-  },
-]
-
 const PORTAL_TOOLS = AGENT_TOOLS.filter(
   (tool) => tool.name === "query_workspace" || tool.name === "workspace_summary" || CLIENT_ACTION_TOOLS.includes(tool.name),
 )
@@ -1037,9 +989,6 @@ function stepLabel(name: string, rawArgs: string): string {
     case "find_client": return `Looking up “${text("name")}”`
     case "client_overview": return text("client") ? `Reading ${text("client")}'s records` : "Reading the client's records"
     case "read_file": return "Opening a file"
-    case "exa_search": return "Searching with Exa"
-    case "read_web_page": return `Reading ${text("url").replace(/^https?:\/\/(www\.)?/, "").split("/")[0] || "a web page"}`
-    case "deep_research": return "Researching with Parallel. This can take a few minutes"
     case "query_workspace": return `Checking ${readable[text("collection")] ?? "records"}${text("search") ? ` for “${text("search")}”` : ""}`
     case "workspace_summary": return "Pulling together an overview"
     case "research_campaign_creators": return "Finding creators for the campaign"
@@ -1095,16 +1044,6 @@ function marketingSummary(saved: Record<string, unknown>) {
       articlesWritten: flow.articles?.ids.length ?? 0,
       skipped: flow.skipped ?? [],
     }
-}
-
-/** Runs a tool on the company's own account. These only read public information. */
-async function runOwnKeyTool(name: string, rawArgs: string, own: OwnKeys) {
-  const key = own[OWN_KEY_TOOLS[name]]
-  if (!key) throw new Error("That account isn't connected.")
-  const args = JSON.parse(rawArgs) as Record<string, unknown>
-  if (name === "exa_search") return { results: await findWithExa(key, requireText(args, "query"), optionalText(args, "kind"), Number(args.limit) || 10) }
-  if (name === "read_web_page") return readWithFirecrawl(key, requireText(args, "url"))
-  return researchWithParallel(key, requireText(args, "question"), optionalText(args, "runId"))
 }
 
 async function runAgentTool(name: string, rawArgs: string, uid: string, authorization: string, pageCompanyId = "", scope: UnattendedChat | null = null, chat: ChatPlace = { id: "", timeZone: "UTC" }) {
@@ -1822,6 +1761,18 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
   throw new Error(`Unknown agent tool: ${name}`)
 }
 
+function routerKey() {
+  return process.env.OPENROUTER_API_KEY?.trim()
+}
+
+export async function GET(request: Request) {
+  const token = request.headers.get("authorization")?.match(/^Bearer (.+)$/i)?.[1]
+  if (!token || !await adminServices().auth.verifyIdToken(token).catch(() => null)) {
+    return Response.json({ available: false }, { status: 401 })
+  }
+  return Response.json({ available: Boolean(routerKey()) }, { headers: { "Cache-Control": "private, no-store" } })
+}
+
 export async function POST(request: Request) {
   let body: AgentBody
   try {
@@ -1939,25 +1890,28 @@ export async function POST(request: Request) {
         : invoiceInstruction
     const systemInstruction = `${runInstruction}\n\nWhen a user selects a campaign with the @ picker, the message contains its exact projectId and companyId. Treat that selected record as the campaign they mean, use projectId to scope query_workspace, and do not resolve it again from its display name.\n\nAgent prompt version: ${AGENT_PROMPT_VERSION}. Toolset version: ${AGENT_TOOLSET_VERSION}.`
 
-    // The page's company comes from the browser, so its own keys are only used for people who work there.
     const keyCompanyId = scope?.companyId || (companyId && (role === "superadmin" || worksAt(caller, companyId)) ? companyId : role !== "superadmin" ? String(caller.companyId || "") : "")
-    // A person's own AI runs their chats. Autopilot works for the company, so it stays on VisualCNS's account.
-    const [{ openai: platformKey, own }, mine] = await Promise.all([aiKeysFor(keyCompanyId), scope ? null : myAiInUse(uid, keyCompanyId)])
-    const apiKey = mine?.key || platformKey
+    const choice = internalJob || body.model === undefined ? "gaia" : body.model
+    if (!isChatModel(choice)) return Response.json({ error: "Unknown model." }, { status: 400 })
+    const routed = choice !== "gaia"
+    if (routed && (!companyId || (role !== "superadmin" && !worksAt(caller, companyId)))) {
+      return Response.json({ error: "Select a company workspace first." }, { status: 403 })
+    }
+    const model = routed ? routerModels[choice].id : MODEL
+    const apiKey = routed ? routerKey() : await getPlatformSecret("OPENAI_API_KEY", process.env.OPENAI_API_KEY)
     if (!apiKey) return new Response(JSON.stringify({ error: "The assistant is not configured yet." }), { status: 503, headers: { "content-type": "application/json" } })
-    // Chats use the company's AI credits, unless the person's own AI account pays. VisualCNS staff are never stopped.
-    const meter = keyCompanyId && !mine ? new AiMeter() : null
+    const meter = keyCompanyId ? new AiMeter() : null
     if (meter && role !== "superadmin") {
       const problem = await creditProblem(adminServices().db, keyCompanyId, uid)
       if (problem) return Response.json({ error: problem }, { status: 402 })
     }
-    const brain = createBrain(mine?.ai ?? "openai", apiKey)
-    const casual = internalJob || campaignId || documentId || invoiceId ? null : casualInput(messages)
+    const client = new OpenAI({ apiKey, baseURL: routed ? "https://openrouter.ai/api/v1" : undefined })
+    const casual = routed || internalJob || campaignId || documentId || invoiceId ? null : casualInput(messages)
     if (casual) {
       const id = randomUUID()
       const started = Date.now()
       const surface = portal ? "client_portal" : "platform_dashboard"
-      const telemetry = startAgentRun({ userId: uid, conversationId: body.conversationId, surface, model: brain.model }, id)
+      const telemetry = startAgentRun({ userId: uid, conversationId: body.conversationId, surface, model }, id)
         .catch(() => null)
       const encoder = new TextEncoder()
       let disconnected = false
@@ -1973,20 +1927,20 @@ export async function POST(request: Request) {
             let stats: Parameters<typeof recordAgentModelCall>[1] | undefined
             let charge: Promise<void> | undefined
             try {
-              const instructions = "You are Gaia, the VisualCNS assistant. Respond naturally to this casual exchange in one brief sentence. Never claim to perform actions or access workspace data."
-              const streamed = async () => {
-                const reply = new OpenAI({ apiKey }).responses.stream({ model: MODEL, instructions, input: casual })
-                reply.on("response.output_text.delta", ({ delta }) => {
-                  if (!delta) return
-                  send((wrote ? "" : ANSWER_MARKER) + delta)
-                  wrote = true
-                })
-                return reply.finalResponse()
-              }
-              const result = mine && mine.ai !== "openai" ? { status: "completed", ...await brain.ask({ instructions, input: casual, quick: true }) } : await streamed()
+              const reply = client.responses.stream({
+                model,
+                instructions: "You are Gaia, the VisualCNS assistant. Respond naturally to this casual exchange in one brief sentence. Never claim to perform actions or access workspace data.",
+                input: casual,
+              })
+              reply.on("response.output_text.delta", ({ delta }) => {
+                if (!delta) return
+                send((wrote ? "" : ANSWER_MARKER) + delta)
+                wrote = true
+              })
+              const result = await reply.finalResponse()
               meter?.text(result)
               charge = meter?.charge(adminServices().db, keyCompanyId)
-              stats = { durationMs: Date.now() - started, ownAccount: Boolean(mine), responseId: result.id, inputTokens: result.usage?.input_tokens, outputTokens: result.usage?.output_tokens, totalTokens: result.usage?.total_tokens }
+              stats = { durationMs: Date.now() - started, responseId: result.id, inputTokens: result.usage?.input_tokens, outputTokens: result.usage?.output_tokens, totalTokens: result.usage?.total_tokens }
               if (!wrote && result.output_text) {
                 send(ANSWER_MARKER + result.output_text)
                 wrote = true
@@ -1994,11 +1948,6 @@ export async function POST(request: Request) {
               succeeded = wrote && result.status === "completed"
             } catch (error) {
               console.error("Gaia casual reply failed", error instanceof Error ? error.name : "Unknown")
-              const problem = mine && !wrote ? myAiProblem(mine.ai, error) : ""
-              if (problem) {
-                send(`${ANSWER_MARKER}${problem} Check it in Plugins.`)
-                wrote = true
-              }
             } finally {
               if (!wrote) send(ANSWER_MARKER + "Sorry, I couldn't reply just now. Please try again.")
               if (!disconnected) controller.close()
@@ -2026,7 +1975,7 @@ export async function POST(request: Request) {
     // collection has not been deployed yet.
     let runId = ""
     try {
-      runId = await startAgentRun({ userId: uid, conversationId: body.conversationId, surface: portal ? "client_portal" : "platform_dashboard", model: brain.model, jobId: internalJob?.id })
+      runId = await startAgentRun({ userId: uid, conversationId: body.conversationId, surface: portal ? "client_portal" : "platform_dashboard", model, jobId: internalJob?.id })
     } catch (error) {
       console.error("Agent telemetry start failed; continuing without telemetry:", error)
     }
@@ -2063,8 +2012,7 @@ export async function POST(request: Request) {
         ],
       }
     })
-    // web_search is a hosted tool: OpenAI runs it and returns the results as a
-    // web_search_call output item, so it never enters the function_call loop below.
+    // Each provider runs its own hosted search outside the local function-call loop.
     const baseTools = scope
       ? [...AGENT_TOOLS.filter((tool) => UNATTENDED_TOOLS.has(tool.name)), SAVE_DRAFT_TOOL]
       : (portal ? PORTAL_TOOLS : companyId ? [...AGENT_TOOLS, SAVE_DRAFT_TOOL] : AGENT_TOOLS)
@@ -2076,7 +2024,7 @@ export async function POST(request: Request) {
         .filter((tool) => tool.name !== "message_later" || canMessageLater)
         // Other companies and the platform's own settings stay with VisualCNS.
         .filter((tool) => (role === "superadmin" && !companyId) || !MEMBER_HIDDEN_TOOLS.includes(tool.name))
-    let tools = [...baseTools, ...OWN_KEY_TOOL_SPECS.filter((tool) => own[OWN_KEY_TOOLS[tool.name]]), { type: "web_search" }] as any[]
+    let tools = [...baseTools, { type: routed ? "openrouter:web_search" : "web_search" }] as any[]
     const [style, knowledge, memories] = await Promise.all([
       portal || companyId ? "" : platformStyle(),
       platformKnowledge().catch((error) => {
@@ -2121,18 +2069,23 @@ export async function POST(request: Request) {
         }
 
         try {
-          const callModel = async (requestInput: any[]) => {
+          const callModel = async (requestInput: unknown) => {
             const modelStartedAt = Date.now()
-            const nextResponse = await brain.ask({ instructions, input: requestInput, tools })
+            const nextResponse = await client.responses.create({
+              model,
+              instructions,
+              ...(routed ? { store: false } : {}),
+              input: requestInput as any,
+              tools,
+            })
             meter?.text(nextResponse)
             // Taken call by call, so a chat that breaks off is still counted.
             await meter?.charge(adminServices().db, keyCompanyId)
-            const usage = nextResponse.usage
+            const usage = (nextResponse as unknown as { usage?: { input_tokens?: number; output_tokens?: number; total_tokens?: number } }).usage
             if (runId) {
               void recordAgentModelCall(runId, {
                 durationMs: Date.now() - modelStartedAt,
-                ownAccount: Boolean(mine),
-                responseId: nextResponse.id,
+                responseId: (nextResponse as unknown as { id?: string }).id,
                 inputTokens: usage?.input_tokens,
                 outputTokens: usage?.output_tokens,
                 totalTokens: usage?.total_tokens,
@@ -2176,7 +2129,7 @@ export async function POST(request: Request) {
                   for (const call of toolCalls.filter((item) => item !== choicesCall && item.name !== "offer_choices")) {
                     step(stepLabel(call.name || "", call.arguments || "{}"))
                     try {
-                      if (uid && !scope && !((call.name || "") in OWN_KEY_TOOLS)) {
+                      if (uid && !scope) {
                         const made = await runAgentTool(call.name || "", call.arguments || "{}", uid, authorization, companyId, scope, place)
                         if ((made as { type?: string } | null)?.type === "message_set") write(TASK_MARKER)
                       }
@@ -2226,8 +2179,6 @@ export async function POST(request: Request) {
 
             const toolOutputs: any[] = []
             const attachments: ToolAttachment[] = []
-            // Claude, Gemini and DeepSeek can still ask for a tool that was withdrawn earlier this turn, so it's refused here.
-            const offered = new Set(tools.map((tool) => tool.name))
             for (const call of toolCalls) {
               // Finding or making the project is housekeeping, not something to report.
               const housekeeping = call.name === "marketing_projects" && /"action"\s*:\s*"(list|create|update)"/.test(call.arguments || "")
@@ -2239,16 +2190,13 @@ export async function POST(request: Request) {
               let toolError = ""
               try {
                 if (!uid) throw new Error("Please sign in before using platform tools.")
-                if (!offered.has(toolName)) throw new Error("That tool isn't available again in this reply. Answer with what you have.")
-                if (scope && !(toolName in OWN_KEY_TOOLS)) {
+                if (scope) {
                   let parsed: Record<string, unknown> = {}
                   try { parsed = JSON.parse(call.arguments || "{}") } catch { /* checked as empty */ }
                   const reason = refusal(scope, toolName, parsed, changes)
                   if (reason) throw new Error(reason)
                 }
-                result = toolName in OWN_KEY_TOOLS
-                  ? await runOwnKeyTool(toolName, call.arguments || "{}", own)
-                  : await runAgentTool(call.name || "", call.arguments || "{}", uid, authorization, companyId, scope, place)
+                result = await runAgentTool(call.name || "", call.arguments || "{}", uid, authorization, companyId, scope, place)
                 if ((result as { type?: string } | null)?.type === "message_set") write(TASK_MARKER)
                 if (scope && CHANGE_TOOLS.includes(toolName)) changes += 1
               } catch (error) {
@@ -2296,7 +2244,7 @@ export async function POST(request: Request) {
                 attachments.push(__attach)
                 result = rest
               }
-              toolOutputs.push({ type: "function_call_output", call_id: call.call_id, output: JSON.stringify(result), ...(mine && mine.ai !== "openai" && !toolOk ? { failed: true } : {}) })
+              toolOutputs.push({ type: "function_call_output", call_id: call.call_id, output: JSON.stringify(result) })
             }
 
             // Files opened with read_file are handed over as real content, so
@@ -2325,8 +2273,7 @@ export async function POST(request: Request) {
           finish(answer, inferAgentOutcome(answer, false, false))
         } catch (error) {
           console.error("Agent request error:", error)
-          const problem = mine ? myAiProblem(mine.ai, error) : ""
-          finish(problem ? `${problem} Check it in Plugins.` : "Sorry, I couldn't finish that just now. Please try again.", "failed")
+          finish("Sorry, I couldn't finish that just now. Please try again.", "failed")
         }
       },
     })

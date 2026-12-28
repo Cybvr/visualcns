@@ -2,7 +2,7 @@ import { FieldValue } from "firebase-admin/firestore"
 import { after } from "next/server"
 
 import { EMPTY_STEP, FLOW_STEPS, hostOf, isFlowStep, stepsAfter, type Ad, type Email, type FlowState, type FlowStep } from "@/lib/marketing-flow"
-import { aiKeysFor, ownKeyProblem } from "@/lib/server/own-keys"
+import { platformAiKeys } from "@/lib/server/platform-ai"
 import { getPlatformSecret, recordPlatformUsage } from "@/lib/server/platform-secrets"
 import { findEmails } from "@/lib/server/email-finder"
 import { addArticles, listArticles } from "@/lib/server/marketing-articles"
@@ -502,8 +502,8 @@ export async function POST(request: Request) {
       body.step === "social" ? flow.social?.posts : forAds ? flow.ads : undefined
     const row = rows?.find((item) => item.id === body.id)
     if (!row) return json({ error: "That post or ad doesn't exist." }, 404)
-    const { openai: openaiKey } = await aiKeysFor(companyId)
-    if (!openaiKey) return json({ error: "The AI isn't set up yet. Add an OpenAI API key." }, 503)
+    const { openai: openaiKey } = await platformAiKeys()
+    if (!openaiKey) return json({ error: "The AI isn't set up yet. Please contact support." }, 503)
     const problem = await aiProblem(IMAGE_CREDITS)
     if (problem) return json({ error: problem }, 402)
     const meter = new AiMeter()
@@ -525,7 +525,7 @@ export async function POST(request: Request) {
     } catch (error) {
       console.error("Marketing image generation failed", error)
       const text = error instanceof Error ? error.message : ""
-      const message = /OpenAI API key/.test(text) ? text
+      const message = /^Image generation isn.t set up/.test(text) ? text
         : /quota|credit|billing|exceeded|RESOURCE_EXHAUSTED|429/i.test(text) ? "Out of image credits."
         : "Couldn't generate the image."
       return json({ error: message }, 502)
@@ -538,7 +538,7 @@ export async function POST(request: Request) {
     if (!isAdmin) await ensureSubscription(db, companyId)
     const [hunter, { firecrawl }] = await Promise.all([
       getPlatformSecret("HUNTER_API_KEY", process.env.HUNTER_API_KEY || ""),
-      aiKeysFor(companyId),
+      platformAiKeys(),
     ])
     if (!hunter && !firecrawl) return json({ error: "Email finding isn't set up yet. Add a Hunter or Firecrawl API key." }, 503)
     const only = Array.isArray(body.ids) ? new Set(body.ids.map(String)) : null
@@ -570,12 +570,12 @@ export async function POST(request: Request) {
 
   const loadLeadTools = async () => {
     const [{ firecrawl, openai }, apollo, hunter] = await Promise.all([
-      aiKeysFor(companyId),
+      platformAiKeys(),
       getPlatformSecret("APOLLO_API_KEY", process.env.APOLLO_API_KEY || ""),
       getPlatformSecret("HUNTER_API_KEY", process.env.HUNTER_API_KEY || ""),
     ])
-    if (!firecrawl) return { error: json({ error: "Web research isn't set up yet. Add a Firecrawl API key." }, 503) }
-    if (!openai) return { error: json({ error: "The AI isn't set up yet. Add an OpenAI API key." }, 503) }
+    if (!firecrawl) return { error: json({ error: "Web research isn't set up yet. Please contact support." }, 503) }
+    if (!openai) return { error: json({ error: "The AI isn't set up yet. Please contact support." }, 503) }
     const problem = await aiProblem()
     if (problem) return { error: json({ error: problem }, 402) }
     return { firecrawl, openai, apollo, hunter, meter: new AiMeter() }
@@ -713,9 +713,9 @@ export async function POST(request: Request) {
       }
     : null
 
-  const { firecrawl, openai, own } = await aiKeysFor(companyId)
-  if (!firecrawl && !profile) return json({ error: "Web research isn't set up yet. Add a Firecrawl API key." }, 503)
-  if (!openai) return json({ error: "The AI isn't set up yet. Add an OpenAI API key." }, 503)
+  const { firecrawl, openai } = await platformAiKeys()
+  if (!firecrawl && !profile) return json({ error: "Web research isn't set up yet. Please contact support." }, 503)
+  if (!openai) return json({ error: "The AI isn't set up yet. Please contact support." }, 503)
 
   // Find leads finds the companies and a contact at each, so the contact databases
   // (Apollo, then Hunter) are loaded for it. Whichever has the person wins.
@@ -781,7 +781,7 @@ export async function POST(request: Request) {
     // Nothing was saved, so nothing is charged.
     if (!saved) await hold.giveBack(hold.taken).catch(() => undefined)
     const text = error instanceof Error ? error.message : String(error ?? "")
-    const message = (await ownKeyProblem(own)) || (/website|first\.|found\.$/.test(text) ? text
+    const message = (/website|first\.|found\.$/.test(text) ? text
       : /quota|credit|billing|insufficient/i.test(text) ? "Out of AI credits."
       : /fetch failed|network|timeout|timed out|ECONN|ENOTFOUND|socket/i.test(text) ? "Network error."
       : "That step didn't finish.")

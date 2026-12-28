@@ -1,5 +1,7 @@
 "use client"
 
+import type { ChatModel } from "@/lib/agent/models"
+
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react"
 
 import { useAuth } from "@/components/auth-provider"
@@ -257,6 +259,8 @@ export type AgentConversation = {
 type SendOptions = { hidden?: boolean; skipOpening?: boolean; task?: boolean }
 
 interface AgentContextValue {
+  model: ChatModel
+  setModel: (model: ChatModel) => void
   open: boolean
   setOpen: (open: boolean) => void
   toggle: () => void
@@ -359,6 +363,7 @@ function WorkspaceAgent({
   invoiceContext?: { id: string; title: string }
 }) {
   const { appUser, user, isAdmin, isViewingAs } = useAuth()
+  const [model, setModel] = useState<ChatModel>("gaia")
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState<AgentMessage[]>([])
   const [opening, setOpening] = useState<AgentMessage | null>(null)
@@ -515,7 +520,7 @@ function WorkspaceAgent({
           const response = await fetch("/api/agent", {
             method: "POST",
             headers: { "content-type": "application/json", Authorization: `Bearer ${await currentUser.getIdToken()}` },
-            body: JSON.stringify({ messages: payload, firstName, surface, companyContext, campaignContext, documentContext: sentDocumentContext, invoiceContext: sentInvoiceContext, ...(enabled ? { conversationId } : {}), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
+            body: JSON.stringify({ model, messages: payload, firstName, surface, companyContext, campaignContext, documentContext: sentDocumentContext, invoiceContext: sentInvoiceContext, ...(enabled ? { conversationId } : {}), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
           })
 
           if (!response.ok || !response.body) {
@@ -523,7 +528,7 @@ function WorkspaceAgent({
             const problem = response.status === 402 ? ((await response.json().catch(() => ({}))) as { error?: string }).error : ""
             const message = problem ? problem
               : response.status === 503
-                ? "Gaia is not set up yet. Add an OpenAI API key to enable it."
+                ? "Gaia is unavailable. Please contact support."
                 : "Sorry, I could not respond just now. Please try again."
             const failed = [...history, { id: assistantId, role: "assistant" as const, content: message }]
             setMessages(failed)
@@ -570,7 +575,7 @@ function WorkspaceAgent({
         }
       })()
     },
-    [messages, opening, sending, firstName, activeConversationId, conversations, rememberConversation, user, surface, companyContext, campaignContext, documentContext, invoiceContext, trackEvent, enabled],
+    [model, messages, opening, sending, firstName, activeConversationId, conversations, rememberConversation, user, surface, companyContext, campaignContext, documentContext, invoiceContext, trackEvent, enabled],
   )
 
   // The latest chats and open chat, for writes that land while a step is still running.
@@ -734,8 +739,8 @@ function WorkspaceAgent({
   }, [documentContext, invoiceContext, conversations, activeConversationId])
 
   const value = useMemo(
-    () => ({ open, setOpen, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, opening, setOpening, rateResponse, reset, selectConversation, deleteConversations, conversationContext, setItemContext, renameConversation, appendToConversation, startChat }),
-    [open, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, opening, rateResponse, reset, selectConversation, deleteConversations, conversationContext, renameConversation, appendToConversation, startChat],
+    () => ({ model, setModel, open, setOpen, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, opening, setOpening, rateResponse, reset, selectConversation, deleteConversations, conversationContext, setItemContext, renameConversation, appendToConversation, startChat }),
+    [model, open, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, opening, rateResponse, reset, selectConversation, deleteConversations, conversationContext, renameConversation, appendToConversation, startChat],
   )
 
   return <AgentContext.Provider value={value}>{children}</AgentContext.Provider>

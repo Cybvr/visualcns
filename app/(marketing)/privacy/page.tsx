@@ -130,7 +130,9 @@ const sections: LegalSection[] = [
           We use third-party AI and research tools to provide features and carry out service work. These include OpenAI
           for AI-powered responses and analysis and Firecrawl for web research. We may also use Anthropic’s Claude in
           our service work. Depending on the feature or work requested, information you provide and relevant website
-          content may be sent to these providers for processing.
+          content may be sent to these providers for processing. When you choose Claude, Gemini, DeepSeek or Muse
+          in Gaia, OpenRouter routes your chat history, attachments and relevant workspace information to the
+          provider serving that model.
         </p>
         <p>
           Please do not submit sensitive personal information to an AI feature unless it is needed for your request.

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto"
 import { FieldValue } from "firebase-admin/firestore"
 import OpenAI from "openai"
 
-import { aiKeysFor } from "@/lib/server/own-keys"
+import { platformAiKeys } from "@/lib/server/platform-ai"
 import { AiMeter } from "@/lib/server/ai-meter"
 import { creditProblem } from "@/lib/server/credits"
 import { recordPlatformUsage } from "@/lib/server/platform-secrets"
@@ -109,7 +109,7 @@ async function sortItems(db: FirebaseFirestore.Firestore, companyId: string, ite
     else if (item.rating) readings.set(item, readStars(item.rating))
   }
   if (!wordy.length) return readings
-  const { openai: apiKey } = await aiKeysFor(companyId)
+  const { openai: apiKey } = await platformAiKeys()
   // Out of credits works like no AI at all: the numbers still show.
   if (!apiKey || await creditProblem(db, companyId)) return readings
   const meter = new AiMeter()
@@ -273,7 +273,7 @@ type Evidence = Partial<Record<SignalSource | "emails", unknown>>
 /** Asks the AI for the overall reading. `possible` are the kinds of recommendation there is something behind. */
 async function readOverall(db: FirebaseFirestore.Firestore, companyId: string, days: number, evidence: Evidence, possible: RecommendationKind[]): Promise<SentimentReading | null> {
   try {
-    const { openai: apiKey } = await aiKeysFor(companyId)
+    const { openai: apiKey } = await platformAiKeys()
     if (!apiKey || await creditProblem(db, companyId)) return null
     const meter = new AiMeter()
     const response = await new OpenAI({ apiKey, timeout: 45_000, maxRetries: 0 }).responses.create({

@@ -20,7 +20,7 @@ test("only explicit video requests queue a job and spend video credits", async (
   const imports = {
     "next/server": { after: fn => pending.push(fn) },
     "@/lib/server/marketing-caller": { resolveCaller: async () => ({ db, companyId, uid: "viewer" }) },
-    "@/lib/server/own-keys": { aiKeysFor: async () => ({ firecrawl: "test", openai: "test", own: {} }) },
+    "@/lib/server/platform-ai": { platformAiKeys: async () => ({ firecrawl: "test", openai: "test" }) },
     "@/lib/server/marketing-flow": { runFlowStep: async keys => { keys.meter.text({ model: "gpt-6-luna", usage: { input_tokens: 10_000, output_tokens: 4_000 } }); return ["first", "second"].map(id => ({ id, headline: id, text: id, cta: "Go" })) } },
     "@/lib/server/platform-secrets": { getPlatformSecret: async () => "test", recordPlatformUsage: async () => {} },
     "@/lib/server/paystack": { ensureSubscription: async () => ({}) },
@@ -48,6 +48,8 @@ test("only explicit video requests queue a job and spend video credits", async (
     assert.equal((await call("run")).status, 200)
     assert.equal(pending.length, 0)
     assert.equal(await creditsUsed(db, companyId), 3)
+    // Missing ads are checked after the credit gate, so test while funded.
+    assert.equal((await call("generate-video", "removed")).status, 404)
     const responses = await Promise.all([call("generate-video", "second"), call("generate-video", "second")])
     assert.deepEqual(responses.map(r => r.status), [200, 200])
     assert.equal(pending.length, 1)
@@ -57,7 +59,6 @@ test("only explicit video requests queue a job and spend video credits", async (
     assert.equal(job.get("adId"), "second")
     assert.equal(job.get("flowPath"), flow.path)
     assert.equal((await call("generate-video", "first")).status, 402)
-    assert.equal((await call("generate-video", "removed")).status, 404)
     assert.equal(await creditsUsed(db, companyId), 3 + VIDEO_CREDITS)
     assert.equal(pending.length, 1)
   } finally { await deleteApp(app) }

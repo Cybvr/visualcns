@@ -17,7 +17,7 @@ const IMAGE_QUALITY = process.env.OPENAI_IMAGE_QUALITY || "low"
 
 /** Generate one image from a prompt, store it, and return a Firebase Storage download URL. */
 export async function generateMarketingImage(key: string, prompt: string, pathPrefix: string, meter?: AiMeter): Promise<string> {
-  if (!key) throw new Error("Image generation isn't set up yet. Add an OpenAI API key.")
+  if (!key) throw new Error("Image generation isn't set up yet. Please contact support.")
 
   const response = await fetch("https://api.openai.com/v1/images/generations", {
     method: "POST",

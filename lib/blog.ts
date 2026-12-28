@@ -434,23 +434,6 @@ export const blogPosts: BlogPost[] = [
         ],
       },
       {
-        heading: "Your own AI and research accounts",
-        paragraphs: [
-          "Gaia, the assistant in VisualCNS, works without any setup. If you'd rather use your own accounts, connect them in Plugins: make a key in your account, paste it in, and we check that it works. Your own OpenAI, Claude, Gemini, DeepSeek or Muse works on every plan and only changes your own chats. Exa, Firecrawl and Parallel are for the whole company, on Enterprise plans.",
-        ],
-        list: [
-          "OpenAI, Claude, Gemini, DeepSeek or Muse: run your Gaia chats on your own account.",
-          "Exa: find companies and people.",
-          "Firecrawl: read public websites, such as a competitor's price page.",
-          "Parallel: research a market or company in depth.",
-        ],
-      },
-      {
-        paragraphs: [
-          "If you connect one of these, that company bills you directly for what Gaia uses. If you don't, nothing changes.",
-        ],
-      },
-      {
         heading: "Missing a tool?",
         paragraphs: ["Tell us which one. There's a short form at the bottom of the Integrations page, at visualcns.com/integrations."],
       },

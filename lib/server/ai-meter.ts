@@ -23,13 +23,16 @@ const IMAGE_PRICE = { text: 5, image: 8, output: 30 }
 
 type TextResponse = {
   model?: string
-  usage?: { input_tokens?: number; output_tokens?: number; input_tokens_details?: { cached_tokens?: number; cache_write_tokens?: number } } | null
+  usage?: { cost?: number; input_tokens?: number; output_tokens?: number; input_tokens_details?: { cached_tokens?: number; cache_write_tokens?: number } } | null
   output?: unknown[]
 }
 type ImageUsage = { input_tokens?: number; output_tokens?: number; input_tokens_details?: { image_tokens?: number } }
 
 /** Dollars for one text call, web searches included. */
 export function textCost(response: TextResponse) {
+  // OpenRouter reports the total in USD, including server tools.
+  const billed = response.usage?.cost
+  if (typeof billed === "number" && Number.isFinite(billed) && billed >= 0) return billed
   const model = response.model || DEFAULT_TEXT_MODEL
   const known = Object.keys(TEXT_PRICES).find((name) => model.startsWith(name))
   if (!known) console.error(`No AI price for ${model} in ai-meter.ts; charging it as ${DEFAULT_TEXT_MODEL}.`)

@@ -2,7 +2,7 @@ import OpenAI from "openai"
 import { cert, getApps, initializeApp } from "firebase-admin/app"
 import { getAuth as getAdminAuth } from "firebase-admin/auth"
 import { FieldValue, getFirestore as getAdminFirestore } from "firebase-admin/firestore"
-import { aiKeysFor } from "@/lib/server/own-keys"
+import { platformAiKeys } from "@/lib/server/platform-ai"
 import { AiMeter } from "@/lib/server/ai-meter"
 import { creditProblem } from "@/lib/server/credits"
 import { recordPlatformUsage } from "@/lib/server/platform-secrets"
@@ -240,7 +240,7 @@ async function readStored(db: FirebaseFirestore.Firestore, companyId: string): P
 }
 
 async function buildAndStore({ db, companyId, uid, isAdmin }: { db: FirebaseFirestore.Firestore; companyId: string; uid: string; isAdmin: boolean }): Promise<Response> {
-  const { openai: apiKey } = await aiKeysFor(companyId)
+  const { openai: apiKey } = await platformAiKeys()
   if (!apiKey) return jsonResponse({ error: "The recommendations engine is not set up yet." }, 503)
   const problem = isAdmin ? "" : await creditProblem(db, companyId, uid)
   if (problem) return jsonResponse({ error: problem }, 402)
