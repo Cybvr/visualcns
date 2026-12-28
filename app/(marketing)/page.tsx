@@ -12,6 +12,7 @@ import { HomePricing } from "@/components/home-pricing"
 import { HomeSections } from "@/components/home-sections"
 import { HomeLogoCarousel } from "@/components/home-logo-carousel"
 import { HomeHeroRotator } from "@/components/home-hero-rotator"
+import { HomeApps } from "@/components/home-apps"
 import { HomeModels } from "@/components/home-models"
 import { HomeStages } from "@/components/home-stages"
 import { HomeDashboardPreview } from "@/components/home-dashboard-preview"
@@ -48,7 +49,7 @@ const HERO_WORDS = [
 /*
  * The home page tells one story, top to bottom: the ambition (hero), the tools
  * and what each does, the four stages they move you through (explore, measure,
- * act, advertise), the AI models you can pick, proof it works, the plans, one ask.
+ * act, advertise), the AI models you can pick, the apps you can connect, proof it works, the plans, one ask.
  */
 export const revalidate = 3600
 
@@ -153,6 +154,8 @@ export default async function HomePage() {
         <HomeStages />
 
         <HomeModels />
+
+        <HomeApps />
 
         <HomeSections pricing={<HomePricing />} news={getBlogPosts()} />
         </main>
