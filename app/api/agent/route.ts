@@ -1765,14 +1765,6 @@ function routerKey() {
   return process.env.OPENROUTER_API_KEY?.trim()
 }
 
-export async function GET(request: Request) {
-  const token = request.headers.get("authorization")?.match(/^Bearer (.+)$/i)?.[1]
-  if (!token || !await adminServices().auth.verifyIdToken(token).catch(() => null)) {
-    return Response.json({ available: false }, { status: 401 })
-  }
-  return Response.json({ available: Boolean(routerKey()) }, { headers: { "Cache-Control": "private, no-store" } })
-}
-
 export async function POST(request: Request) {
   let body: AgentBody
   try {

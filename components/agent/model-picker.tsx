@@ -1,11 +1,10 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { SiMinimax, SiMoonshotai, SiQwen } from "react-icons/si"
 import { Check, ChevronDown } from "lucide-react"
 
 import { useAgent } from "@/components/agent/agent-context"
-import { useAuth } from "@/components/auth-provider"
 import { routerModels, type ChatModel } from "@/lib/agent/models"
 import { GaiaMark } from "@/components/agent/ngai-mark"
 import { ClaudeLogo, DeepSeekLogo, GeminiLogo, MuseLogo } from "@/components/brand/integration-logos"
@@ -29,21 +28,9 @@ const LOGO = "grid size-10 shrink-0 place-items-center rounded-xl border border-
 export function ModelPicker({ disabled }: { disabled?: boolean }) {
   const [open, setOpen] = useState(false)
   const { model, setModel } = useAgent()
-  const { user } = useAuth()
-  const [available, setAvailable] = useState<boolean | null>(null)
+  const available = process.env.GAIA_ROUTER_ENABLED === "true"
   const ActiveLogo = logos[model]
-  const label = model === "gaia" ? "Gaia" : routerModels[model].name
-
-  useEffect(() => {
-    if (!open || !user) return
-    let active = true
-    void user.getIdToken()
-      .then(token => fetch("/api/agent", { headers: { Authorization: "Bearer " + token }, cache: "no-store" }))
-      .then(response => response.json())
-      .then(data => { if (active) setAvailable(data.available === true) })
-      .catch(() => { if (active) setAvailable(false) })
-    return () => { active = false }
-  }, [open, user])
+  const label = model === "gaia" ? "Gaia V1" : routerModels[model].name
 
   return (
     <>
@@ -66,8 +53,8 @@ export function ModelPicker({ disabled }: { disabled?: boolean }) {
           {options.map(id => {
             const Logo = logos[id]
             const native = id === "gaia"
-            const name = native ? "Gaia" : routerModels[id].name
-            const detail = native ? "OpenAI · Default" : available ? routerModels[id].version : available === null ? "Checking…" : "Coming soon"
+            const name = native ? "Gaia V1" : routerModels[id].name
+            const detail = native ? "Default" : available ? routerModels[id].version : "Coming soon"
             return (
               <button key={id} type="button" className={ROW} disabled={disabled || (!native && !available)}
                 aria-current={model === id || undefined} onClick={() => { setModel(id); setOpen(false) }}>

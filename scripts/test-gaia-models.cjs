@@ -40,12 +40,9 @@ const post = model => route.POST(new Request("https://example.org/api/agent", {
   method: "POST", headers: { Authorization: "Bearer test" },
   body: JSON.stringify({ model, companyContext: { id: "company" }, messages: [{ role: "user", content: "Review my campaign" }] }),
 }))
-async function availability() {
-  const request = new Request("https://example.org/api/agent", { headers: { Authorization: "Bearer test" } })
-  return (await route.GET(request)).json()
-}
 async function test() {
-  assert.deepEqual(await availability(), { available: true })
+  const enabled = await import("../next.config.mjs?enabled")
+  assert.deepEqual(enabled.default.env, { GAIA_ROUTER_ENABLED: "true" })
   for (const model of [undefined, "gaia", ...Object.keys(models.routerModels)]) {
     const response = await post(model)
     assert.match(await response.text(), /Test reply/)
@@ -63,7 +60,8 @@ async function test() {
   assert.equal((await post("__proto__")).status, 400)
   assert.equal((await post("arbitrary/provider")).status, 400)
   delete process.env.OPENROUTER_API_KEY
-  assert.deepEqual(await availability(), { available: false })
+  const disabled = await import("../next.config.mjs?disabled")
+  assert.equal(disabled.default.env.GAIA_ROUTER_ENABLED, "false")
   assert.equal((await post("claude")).status, 503)
   assert.equal(calls.length, count)
   console.log("Gaia model routing tests passed")

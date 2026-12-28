@@ -1,6 +1,8 @@
 /** A separate output directory lets demo-emulator verification run beside dev. */
 const nextConfig = {
   devIndicators: false,
+  // The picker needs only a deployment flag. The key stays on the server.
+  env: { GAIA_ROUTER_ENABLED: process.env.OPENROUTER_API_KEY?.trim() ? "true" : "false" },
   // The report PDF reads its fonts from disk on the server.
   outputFileTracingIncludes: { "/api/google/website-analytics/reports/pdf": ["./lib/server/report-fonts/**"] },
   distDir: process.env.NEXT_PUBLIC_FIREBASE_EMULATORS === "true" ? ".next-portal-test" : ".next",
