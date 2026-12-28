@@ -14,7 +14,10 @@ export function isMyAi(value: unknown): value is MyAi {
   return typeof value === "string" && Object.hasOwn(MY_AIS, value)
 }
 
-/** What the Plugins page is told. The keys themselves never leave the server. */
+/** Sent on the window when the person connects, switches or removes one, so an open chat shows the right model. */
+export const MY_AI_CHANGED = "my-ai-changed"
+
+/** What the Plugins page and the chat's model list are told. The keys themselves never leave the server. */
 export type MyAiStatus = {
   /** The last four characters of each saved key. */
   saved: Partial<Record<MyAi, string>>
@@ -22,5 +25,7 @@ export type MyAiStatus = {
   using: MyAi | ""
   /** Off when a company admin has stopped the team using their own AI here. */
   allowed: boolean
+  /** The model each one runs, by the name people know it by. */
+  models: Record<MyAi, string>
   canManage: boolean
 }

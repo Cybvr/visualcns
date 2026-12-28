@@ -9,6 +9,7 @@ import { toast } from "sonner"
 
 import { useOptionalAgent } from "@/components/agent/agent-context"
 import type { AgentArtifact, AgentChoices, AgentConversation, AgentFile, AgentForm, AgentMarketingRun, AgentMention, AgentMessage, AgentPlan } from "@/components/agent/agent-context"
+import { ModelPicker } from "@/components/agent/model-picker"
 import { MarketingCard, MarketingTrail, TrailThinking } from "@/components/agent/marketing-trail"
 import { useOptionalCompanyPage } from "@/components/company/company-page-context"
 import { FLOW_STEPS } from "@/lib/marketing-flow"
@@ -768,6 +769,8 @@ export function AgentChat({
   const fileInput = useRef<HTMLInputElement>(null)
   const cameraInput = useRef<HTMLInputElement>(null)
   const workspace = useOptionalCompanyPage()
+  // People who can open Plugins can choose the AI their chats run on.
+  const canPickModel = Boolean(workspace?.canSeeVisitors)
   const shortcuts = [
     { label: "Library", icon: Library, href: workspace?.sectionHref("library") ?? "/admin/artifacts" },
     { label: "Tasks", icon: ListChecks, href: workspace?.sectionHref("projects") },
@@ -1139,7 +1142,7 @@ export function AgentChat({
               </div>
             )}
             {/* The message field: a rounded pill with attach, voice and send inside. */}
-            <div className={cn("flex min-h-10 min-w-0 flex-1 items-end gap-1 rounded-[1.5rem] border border-border bg-card px-1 py-[3px] max-md:min-h-13 max-md:rounded-[1.625rem] max-md:px-2 max-md:py-[9px]", compact && "shadow-sm")}>
+            <div className={cn("flex min-h-10 min-w-0 flex-1 items-end gap-1 rounded-[1.5rem] border border-border bg-card px-1 py-[3px] max-md:min-h-13 max-md:rounded-[1.625rem] max-md:px-2 max-md:py-[9px]", compact && "shadow-sm", canPickModel && "flex-wrap items-center gap-y-1.5 py-1.5")}>
             {allowAttachments ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -1177,8 +1180,9 @@ export function AgentChat({
               aria-expanded={campaignMentions ? Boolean(mentionTrigger) : undefined}
               aria-controls={mentionTrigger ? "gaia-campaign-mentions" : undefined}
               aria-activedescendant={mentionTrigger && matchingCampaigns[activeMentionIndex] ? `gaia-campaign-${matchingCampaigns[activeMentionIndex].id}` : undefined}
-              className="agent-composer-input h-auto min-h-0 max-h-40 min-w-0 flex-1 resize-none overflow-y-auto rounded-none border-0 bg-transparent! px-2 py-1 !text-foreground placeholder:!text-muted-foreground shadow-none outline-none focus:border-transparent focus-visible:border-transparent focus:ring-0 focus-visible:ring-0"
+              className={cn("agent-composer-input h-auto min-h-0 max-h-40 min-w-0 flex-1 resize-none overflow-y-auto rounded-none border-0 bg-transparent! px-2 py-1 !text-foreground placeholder:!text-muted-foreground shadow-none outline-none focus:border-transparent focus-visible:border-transparent focus:ring-0 focus-visible:ring-0", canPickModel && "order-first basis-full")}
             />
+            {canPickModel && <div className="mr-auto flex min-w-0 flex-1"><ModelPicker disabled={streaming} /></div>}
             {voiceSupported && (
               <Button
                 type="button"

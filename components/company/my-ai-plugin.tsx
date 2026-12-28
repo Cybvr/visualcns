@@ -1,10 +1,12 @@
 "use client"
 
-import { useCallback, useEffect, useState, type FormEvent } from "react"
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
 import { toast } from "sonner"
 
+import { useOptionalAgent } from "@/components/agent/agent-context"
 import { useAuth } from "@/components/auth-provider"
-import { ClaudeLogo, DeepSeekLogo, GeminiLogo, MuseLogo, OpenAILogo } from "@/components/brand/integration-logos"
+import { MY_AI_LOGOS } from "@/components/brand/integration-logos"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { ConnectButton, DisconnectDialog, PluginError, PluginLoading, PluginRow } from "@/components/company/plugin-row"
 import { Button } from "@/components/ui/button"
@@ -13,9 +15,7 @@ import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
-import { MY_AI_KEYS, MY_AIS, type MyAi, type MyAiStatus } from "@/lib/my-ai"
-
-const LOGOS = { openai: OpenAILogo, claude: ClaudeLogo, gemini: GeminiLogo, deepseek: DeepSeekLogo, muse: MuseLogo }
+import { isMyAi, MY_AI_CHANGED, MY_AI_KEYS, MY_AIS, type MyAi, type MyAiStatus } from "@/lib/my-ai"
 
 /** The signed-in person's own AI for their Gaia chats. Unlike the other plugins, it isn't shared with the company. */
 export function MyAiPlugin() {
@@ -28,6 +28,14 @@ export function MyAiPlugin() {
   const [key, setKey] = useState("")
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
+  const router = useRouter()
+  const agent = useOptionalAgent()
+  // Gaia's model list sends people here with the AI they picked, to connect it and go back.
+  const params = useSearchParams()
+  const from = params.get("from")
+  const fromGaia = from === "gaia" || from === "gaia-panel"
+  const picked = fromGaia ? params.get("plugin") : null
+  const opened = useRef("")
 
   const call = useCallback(async (body?: Record<string, unknown>) => {
     if (!user) throw new Error("Please sign in again.")
@@ -58,11 +66,19 @@ export function MyAiPlugin() {
     setAdding(ai)
   }
 
+  useEffect(() => {
+    if (!picked) opened.current = ""
+    if (!status || !isMyAi(picked) || opened.current === picked) return
+    opened.current = picked
+    if (status.allowed && !status.saved[picked]) open(picked)
+  }, [picked, status])
+
   /** Makes a change, says so, and reads the result back. */
   async function change(body: Record<string, unknown>, done: string) {
     setBusy(true)
     try {
       await call(body)
+      window.dispatchEvent(new Event(MY_AI_CHANGED))
       toast.success(done)
       setRemoving(null)
       await load()
@@ -80,8 +96,14 @@ export function MyAiPlugin() {
     try {
       await call({ action: "save", ai: adding, key })
       toast.success(`Your Gaia chats now run on ${MY_AIS[adding].name}.`)
+      window.dispatchEvent(new Event(MY_AI_CHANGED))
       setAdding(null)
       setKey("")
+      if (fromGaia && adding === picked) {
+        router.back()
+        if (from === "gaia-panel") agent?.setOpen(true)
+        return
+      }
       await load()
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Couldn't save the key.")
@@ -95,7 +117,7 @@ export function MyAiPlugin() {
   return (
     <>
       {MY_AI_KEYS.map((ai) => {
-        const Logo = LOGOS[ai]
+        const Logo = MY_AI_LOGOS[ai]
         const { name } = MY_AIS[ai]
         const ending = status.saved[ai]
         const inUse = status.allowed && status.using === ai

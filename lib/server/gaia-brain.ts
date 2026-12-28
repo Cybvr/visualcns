@@ -21,6 +21,24 @@ const GEMINI_MODEL = process.env.GAIA_GEMINI_MODEL || "gemini-3.8-flash"
 const DEEPSEEK_MODEL = process.env.GAIA_DEEPSEEK_MODEL || "deepseek-flash"
 const MUSE_MODEL = process.env.GAIA_MUSE_MODEL || "muse-spark-1.3"
 
+const MODEL_NAMES: Record<string, string> = {
+  "gpt-6-luna": "GPT-6 Luna",
+  "claude-opus-5-6": "Claude Opus 5.6",
+  "gemini-3.8-flash": "Gemini 3.8 Flash",
+  "deepseek-flash": "DeepSeek Flash",
+  "muse-spark-1.3": "Muse Spark 1.3",
+}
+const named = (model: string) => MODEL_NAMES[model] ?? model
+
+/** The model each AI runs Gaia on, as people know it. */
+export const BRAIN_MODELS: Record<MyAi, string> = {
+  openai: named(OPENAI_MODEL),
+  claude: named(CLAUDE_MODEL),
+  gemini: named(GEMINI_MODEL),
+  deepseek: named(DEEPSEEK_MODEL),
+  muse: named(MUSE_MODEL),
+}
+
 /** A Responses API input item: a message, a tool's result, or something from an earlier answer. */
 type Item = Record<string, any>
 type Ask = { instructions: string; input: Item[]; tools?: Item[]; quick?: boolean }

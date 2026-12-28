@@ -1,5 +1,7 @@
 import { SiClaude, SiGooglegemini } from "react-icons/si"
 
+import type { MyAi } from "@/lib/my-ai"
+
 /** Marks for the AI and research tools on Plugins and /integrations. The ones react-icons doesn't ship are drawn here. */
 type LogoProps = { className?: string }
 
@@ -64,3 +66,5 @@ export function ParallelLogo({ className }: LogoProps) {
     </svg>
   )
 }
+
+export const MY_AI_LOGOS: Record<MyAi, (props: LogoProps) => React.JSX.Element> = { openai: OpenAILogo, claude: ClaudeLogo, gemini: GeminiLogo, deepseek: DeepSeekLogo, muse: MuseLogo }

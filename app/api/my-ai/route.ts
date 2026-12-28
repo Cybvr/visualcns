@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 
 import { isMyAi, MY_AI_KEYS, type MyAiStatus } from "@/lib/my-ai"
+import { BRAIN_MODELS } from "@/lib/server/gaia-brain"
 import { allowMyAi, checkMyAi, readMyAi, removeMyAi, saveMyAi, startUsingMyAi as startUsing } from "@/lib/server/my-ai"
 import { authorizeSocial, socialFailure } from "@/lib/server/social-api"
 
@@ -23,7 +24,7 @@ export async function GET(request: NextRequest) {
     const { uid, role } = await authorizeSocial(request, companyId)
     const { keys, using, allowed } = await readMyAi(uid, companyId)
     const saved = Object.fromEntries(MY_AI_KEYS.flatMap((ai) => (keys[ai] ? [[ai, keys[ai].slice(-4)]] : [])))
-    const status: MyAiStatus = { saved, using, allowed, canManage: role === "manager" }
+    const status: MyAiStatus = { saved, using, allowed, canManage: role === "manager", models: BRAIN_MODELS }
     return NextResponse.json(status, { headers: { "Cache-Control": "no-store" } })
   } catch (error) {
     const { body, status } = socialFailure(error)
