@@ -205,6 +205,13 @@ function PromptCard({ prompt, disabled, onSelect }: { prompt: string; disabled: 
   )
 }
 
+/** A picture Gaia made. Only our own storage is shown, so a reply can't load an image from anywhere else. */
+function chatImage(line: string) {
+  const match = /^!\[([^\]]*)\]\((https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/([^/]+)\/o\/chat-images%2F[^)\s]+)\)$/.exec(line.trim())
+  const bucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
+  return match && (!bucket || match[3] === bucket) ? { alt: match[1] || "Image", url: match[2] } : null
+}
+
 /** The markdown the agent actually returns: paragraphs, bullet and numbered lists. */
 function AgentMarkdown({ content, tight = false }: { content: string; tight?: boolean }) {
   const blocks: ReactNode[] = []
@@ -267,6 +274,16 @@ function AgentMarkdown({ content, tight = false }: { content: string; tight?: bo
     }
     flushBullets()
     flushNumbers()
+    const image = chatImage(line)
+    if (image) {
+      blocks.push(
+        <a key={`img-${blocks.length}`} href={image.url} target="_blank" rel="noreferrer" className="block max-w-sm rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={image.url} alt={image.alt} width={1024} height={1024} className="h-auto w-full rounded-xl bg-muted" />
+        </a>,
+      )
+      continue
+    }
     if (line.trim()) blocks.push(<p key={`p-${blocks.length}`}>{formatInline(line, `p-${blocks.length}`)}</p>)
   }
   flushBullets()

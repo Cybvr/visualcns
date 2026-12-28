@@ -4,8 +4,8 @@
  * every run records this manifest so prompt/tool changes can be evaluated and
  * compared instead of disappearing into an unversioned route edit.
  */
-export const AGENT_PROMPT_VERSION = "2026-12-26.2"
-export const AGENT_TOOLSET_VERSION = "2026-12-26.2"
+export const AGENT_PROMPT_VERSION = "2026-12-28.1"
+export const AGENT_TOOLSET_VERSION = "2026-12-28.1"
 
 export type AgentToolRisk = "read" | "draft" | "write"
 
@@ -34,6 +34,7 @@ export const AGENT_TOOL_MANIFEST: Record<string, { risk: AgentToolRisk; idempote
   create_agent_job: { risk: "write", idempotent: false, skill: "durable-work" },
   update_record: { risk: "write", idempotent: false, skill: "guided-creation" },
   message_later: { risk: "write", idempotent: false, skill: "follow-up" },
+  make_image: { risk: "draft", idempotent: false, skill: "image-making" },
   save_draft: { risk: "draft", idempotent: false, skill: "guided-creation" },
   create_company: { risk: "write", idempotent: false, skill: "guided-creation" },
   create_project: { risk: "write", idempotent: false, skill: "guided-creation" },
@@ -61,5 +62,6 @@ export const AGENT_SKILLS: AgentSkillManifest[] = [
   { id: "campaign-research", version: "1.0.0", description: "Research and add public creator profiles to a campaign.", tools: ["research_campaign_creators"] },
   { id: "campaign-planning", version: "1.0.0", description: "Fill campaign briefs, create content drafts, set creator targets, and add execution tasks.", tools: ["generate_campaign_parts", "update_record"] },
   { id: "client-portal-actions", version: "1.0.0", description: "Perform the safe client portal actions.", tools: ["complete_task"] },
+  { id: "image-making", version: "1.0.0", description: "Make pictures from a description and show them in the chat.", tools: ["make_image"] },
   { id: "external-research", version: "1.0.0", description: "Search public sources when workspace data is insufficient.", tools: ["web_search"] },
 ]
