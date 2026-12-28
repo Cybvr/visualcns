@@ -30,7 +30,7 @@ import { markdownToHtml } from "@/lib/markdown"
 import { doingLabel } from "@/lib/agent/marketing-trail"
 import { FLOW_STEPS, isFlowStep, type Article, type FlowState } from "@/lib/marketing-flow"
 import { localTime, momentOf, REPEATS, validTimeZone, type Repeat } from "@/lib/gaia-later"
-import { BUSY, campaignBusy, startCampaignRun } from "@/lib/server/campaign-runs"
+import { BUSY, campaignBusy, CampaignBusy, startCampaignRun } from "@/lib/server/campaign-runs"
 import { companyChats, REMINDERS, remindersFor } from "@/lib/server/gaia-tasks"
 import { CHANGE_TOOLS, refusal, unattendedText, UNATTENDED_TOOLS, type UnattendedChat } from "@/lib/server/unattended"
 
@@ -761,7 +761,7 @@ Campaigns: the company's marketing is organised in Campaigns, each with one goal
 
 Running marketing: when they give a website, say "Run marketing" or want customers, start at once. With your first tool call, write one short line saying what you are doing, e.g. "Okay, reading your website first." Then call run_marketing_step once with the first step to do: usually research. The rest follow by themselves on the server, in this order: research, competitors, audiences, customers (finds leads), emails, social, ads, articles. When a project you found in the list has some steps done, carry on from the next one; when all are done, ask if they want it run again. When the message itself names the project and says "Run marketing", start again from research.
 
-The chat shows each step's results as cards, so never list them. The run says so in the chat when it ends, fails or finds nothing. If the last step failed and they answer "Try again", call run_marketing_step with that step; for "Skip", the same with skip true; for "Continue", with the first step not done. Use the campaign id written beside that step. If the website couldn't be read, use the address they send, or businessName, businessSummary and businessKeywords written from their answer. With no website at all, ask "In a sentence or two, what do you do, and who for?" before you start, then run research the same way. Only one run at a time: while one is going, answer questions, but don't start or change it. They can press Stop in the chat.
+The chat shows each step's results as cards, so never list them. The run says so in the chat when it ends, fails or finds nothing. If the last step failed and they answer "Try again", call run_marketing_step with that step; for "Skip", the same with skip true; for "Continue", with the first step not done. Use the campaign id written beside that step. If the website couldn't be read, use the address they send, or businessName, businessSummary and businessKeywords written from their answer. With no website at all, ask "In a sentence or two, what do you do, and who for?" before you start, then run research the same way. Write nothing before or after that call: the chat says what is being done. "Continue", or anything like it, always means call it, also right after they pressed Stop. Never tell them to wait, and never explain how the run works. While one is going, answer other questions, but don't change it.
 
 When they ask for a change ("make them shorter", "remove number 2"), make it with edit_marketing_run and say what changed. Never send, publish or spend money without its own separate yes. If what you found points to a clear next goal, you can suggest it with marketing_projects suggest once the run is over.`
 /** How Gaia does things later: by writing in the same chat when the time comes. */
@@ -2043,6 +2043,7 @@ export async function POST(request: Request) {
         let closed = false
         // The campaign run this turn started. It carries on by itself, and the chat shows how far it is.
         let campaignRun: { id: string; label: string; cards?: boolean } | null = null
+        let campaignRefused = ""
         // Gaia's opening line shows once.
         let said = false
         const artifacts: { kind: string; id: string; title: string }[] = []
@@ -2087,6 +2088,7 @@ export async function POST(request: Request) {
           const website = optionalText(args, "website")
           const described = first === "research" && !website && typeof args.businessName === "string" && typeof args.businessSummary === "string"
           const asked = messages.findLast((message) => message.role === "user")?.content ?? ""
+          try {
           campaignRun = await startCampaignRun(adminServices().db, new URL(request.url).origin, {
             uid, companyId, chatId: place.id, projectId: savedChatId(optionalText(args, "projectId")), step: first,
             title: String(asked).slice(0, 56) || "Campaign",
@@ -2096,6 +2098,10 @@ export async function POST(request: Request) {
               ...(described ? { name: String(args.businessName), description: String(args.businessSummary), keywords: Array.isArray(args.businessKeywords) ? args.businessKeywords.map(String) : [] } : {}),
             },
           })
+          } catch (error) {
+            if (!(error instanceof CampaignBusy)) throw error
+            campaignRefused = error.message
+          }
           return { started: true }
         }
         const runTool = (name: string, rawArgs: string) => name === "run_marketing_step" ? startRun(rawArgs) : name === "make_image" ? makeImage(rawArgs) : runAgentTool(name, rawArgs, uid, authorization, companyId, scope, place)
@@ -2282,6 +2288,7 @@ export async function POST(request: Request) {
               toolOutputs.push({ type: "function_call_output", call_id: call.call_id, output: JSON.stringify(result) })
             }
 
+            if (campaignRefused) return finish(campaignRefused)
             if (campaignRun) return finish("You can leave this screen. I’ll carry on, and each result will show here.")
 
             // Files opened with read_file are handed over as real content, so

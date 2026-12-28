@@ -49,7 +49,8 @@ export async function campaignBusy(db: Firestore, companyId: string, projectId: 
   return working((await runRef(db, companyId, projectId).get()).data() as CampaignRun | undefined)
 }
 
-export const BUSY = "This campaign is still running. Wait for it to finish, or press Stop in its chat."
+export const BUSY = "This campaign is still running. Press Stop first if you want to change it."
+export class CampaignBusy extends Error {}
 
 /** Hands the run to a request of its own. That one answers at once and works on afterwards. */
 async function handOn(origin: string, id: string, token: string) {
@@ -75,19 +76,29 @@ export async function startCampaignRun(db: Firestore, origin: string, input: Pic
   const chatRef = companyChats(db, input.uid, input.companyId).doc(input.chatId)
   const run: CampaignRun = { ...rest, runId: randomUUID(), attempt: 0, status: "running", token: randomUUID(), beatAt: Date.now() }
   const label = doingLabel(input.step, { skip: input.args.skip, website: input.args.website, businessName: input.args.name })
-  await db.runTransaction(async (transaction) => {
+  const same = await db.runTransaction(async (transaction) => {
     const current = (await transaction.get(ref)).data() as CampaignRun | undefined
     const chat = await transaction.get(chatRef)
     const other = chat.get("run") as { campaign: string } | undefined
     const elsewhere = other && other.campaign !== ref.id ? (await transaction.get(db.collection(RUNS).doc(other.campaign))).data() as CampaignRun | undefined : undefined
-    if (working(current) || working(elsewhere)) throw new Error(BUSY)
+    // Asked to carry on with what is still under way here, or was just stopped: it goes on from there.
+    const order = (step: FlowStep) => FLOW_STEPS.findIndex((item) => item.key === step)
+    if (current && working(current) && current.chatId === input.chatId && chat.exists && !input.args.skip && order(input.step) >= order(current.step)) {
+      const now = { id: current.runId, label: current.pictures ? PICTURED[current.step] ?? "" : doingLabel(current.step, {}), ...cards(current.step) }
+      transaction.update(ref, { status: "running" })
+      transaction.update(chatRef, { run: { campaign: ref.id, ...now }, updatedAt: FieldValue.serverTimestamp() })
+      return now
+    }
+    if (working(current) || working(elsewhere)) throw new CampaignBusy(BUSY)
     transaction.set(ref, run)
     transaction.set(chatRef, {
       run: { campaign: ref.id, id: run.runId, label, ...cards(input.step) }, updatedAt: FieldValue.serverTimestamp(),
       // The chat page saves its own words a moment later.
       ...(chat.exists ? {} : { title, messages: [] }),
     }, { merge: true })
+    return null
   })
+  if (same) return same
   if (!(await handOn(origin, ref.id, run.token))) {
     await settle(db, ref.id, run.token, { end: true })
     throw new Error("The campaign couldn't be started just now.")
@@ -135,9 +146,9 @@ async function settle(db: Firestore, id: string, token: string, result: Settled)
     if (!chat) return { token: "", told: false }
     const mine = chat.run?.id === run.runId
     const messages = (chat.messages ?? []) as unknown[]
-    const line = !result.line || (going && result.pictures) ? null : stopped && result.line.runStep.ok
-      ? { ...result.line, content: "Stopped. Everything finished so far is saved.", runStep: { ...result.line.runStep, more: false } }
-      : { ...result.line, runStep: { ...result.line.runStep, more: going } }
+    // They were told it stopped already, so a step that finished after that just shows its card.
+    const line = !result.line || (going && result.pictures) || (stopped && !result.line.runStep.ok) ? null
+      : { ...result.line, runStep: { ...result.line.runStep, more: going || stopped } }
     transaction.update(chatRef, {
       ...(line ? { messages: [...messages, { id: `${LATER_ID}run-${nextToken}`, role: "assistant", ...line }].slice(-MAX_MESSAGES) } : {}),
       ...(mine ? { run: going ? { campaign: id, id: run.runId, label: result.pictures ? PICTURED[run.step] : result.next ? doingLabel(result.next, {}) : chat.run.label, ...cards(result.next ?? run.step) } : FieldValue.delete() } : {}),
@@ -219,20 +230,19 @@ export async function advanceCampaignRun(db: Firestore, origin: string, id: stri
   if (settled.token) await handOn(origin, id, settled.token)
 }
 
-/** Stops a chat's run. The step being done now is finished and saved first. */
+/** Stops a chat's run at once. The step being done now is still saved, and its card shows when it is. */
 export async function stopCampaignRun(db: Firestore, chatRef: FirebaseFirestore.DocumentReference) {
   await db.runTransaction(async (transaction) => {
-    const current = (await transaction.get(chatRef)).get("run") as { campaign: string; id: string; label: string } | undefined
+    const chat = await transaction.get(chatRef)
+    const current = chat.get("run") as { campaign: string; id: string; label: string } | undefined
     if (!current) return
     const ref = db.collection(RUNS).doc(current.campaign)
     const run = (await transaction.get(ref)).data() as CampaignRun | undefined
-    if (run?.runId === current.id && working(run)) {
-      transaction.update(ref, { status: "stopping" })
-      transaction.update(chatRef, { "run.label": "Stopping after this step", "run.stopping": true, updatedAt: FieldValue.serverTimestamp() })
-      return
-    }
-    if (run?.runId === current.id) transaction.update(ref, { status: "ended" })
-    transaction.update(chatRef, { run: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() })
+    if (run?.runId === current.id && run.status !== "ended") transaction.update(ref, { status: working(run) ? "stopping" : "ended" })
+    transaction.update(chatRef, {
+      run: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp(),
+      messages: [...(chat.get("messages") ?? []), { id: `${LATER_ID}stop-${randomUUID()}`, role: "assistant", content: "Stopped. Say continue to carry on." }].slice(-MAX_MESSAGES),
+    })
   })
 }
 

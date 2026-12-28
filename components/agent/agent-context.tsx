@@ -113,7 +113,7 @@ const CHOICES_MARKER = "\n␞::ngai-choices::"
 const RUN_MARKER = "\n␞::ngai-run::"
 
 /** A campaign being run on the server from this chat, and what it is doing now. */
-export type AgentCampaignRun = { id: string; label: string; /** Its results are cards with pictures. */ cards?: boolean; stopping?: boolean }
+export type AgentCampaignRun = { id: string; label: string; /** Its results are cards with pictures. */ cards?: boolean }
 
 /** Takes the campaign run this reply started off the end. */
 function splitRun(raw: string): { rest: string; run?: AgentCampaignRun } {
@@ -686,8 +686,9 @@ function WorkspaceAgent({
     }
     const id = activeIdRef.current
     await requestHistory("stop-run", { id })
-    setConversations((current) => current.map((chat) => chat.id === id && chat.run ? { ...chat, run: { ...chat.run, label: "Stopping after this step", stopping: true } } : chat))
-  }, [requestHistory])
+    setConversations((current) => current.map((chat) => chat.id === id ? { ...chat, run: undefined } : chat))
+    void lookForNews()
+  }, [requestHistory, lookForNews])
 
   // This browser is signed up again on each visit, as browsers drop it now and then.
   useEffect(() => { if (user && notifyReplies.current) void keepNotificationsOn(user) }, [user, appUser?.gaiaNotifications?.replies?.inApp])

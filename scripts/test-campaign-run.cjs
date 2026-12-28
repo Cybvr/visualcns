@@ -85,7 +85,9 @@ async function test() {
   reset()
   assert.equal((await start("research", { website: "bread.com" })).label, "Reading bread.com")
   assert.equal(chat().run.label, "Reading bread.com")
-  await assert.rejects(start(), /still running/)
+  await assert.rejects(start("research", { skip: true }), /still running/)
+  // Asked again while it runs: the same run, not a second one
+  assert.equal((await start()).id, chat().run.id)
   assert.equal(await runs.campaignBusy(db, "co", "p"), true)
   await work()
   assert.deepEqual(calls.filter(call => call.action === "run").map(call => call.step), Object.keys(results))
@@ -141,14 +143,28 @@ async function test() {
   await start(); await work()
   assert.match(chat().messages.at(-1).content, /didn’t find anything/)
 
-  // Stop: the step under way is saved, and nothing follows
+  // Stop: said at once, the step under way is saved, and nothing follows
   reset()
-  during = () => runs.stopCampaignRun(db, refOf(CHAT))
+  during = async () => {
+    await runs.stopCampaignRun(db, refOf(CHAT))
+    assert.equal(chat().run, undefined)
+    assert.match(chat().messages.at(-1).content, /^Stopped/)
+  }
   await start(); await work()
   assert.equal(calls.length, 1)
-  assert.match(chat().messages.at(-1).content, /^Stopped/)
+  assert.equal(chat().messages.at(-1).runStep.number, 1)
   assert.equal(chat().run, undefined)
   assert.equal(told.length, 0)
+  // Continue after that
+  during = null
+  await start("competitors"); await work()
+  assert.equal(chat().messages.at(-1).content, "Your campaign is ready.")
+  // Continue while the step is still under way: it isn't done twice
+  reset()
+  during = async () => { during = null; await runs.stopCampaignRun(db, refOf(CHAT)); await start() }
+  await start(); await work()
+  assert.equal(calls.filter(call => call.step === "research").length, 1)
+  assert.equal(chat().messages.at(-1).content, "Your campaign is ready.")
 
   // Chat deleted half way
   reset()

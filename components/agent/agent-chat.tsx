@@ -477,7 +477,7 @@ function CampaignProgress({ run }: { run: AgentCampaignRun }) {
         <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
         {run.label}
       </div>
-      {!run.stopping && <StepSkeleton cards={run.cards} />}
+      <StepSkeleton cards={run.cards} />
     </div>
   )
 }
@@ -852,7 +852,7 @@ export function AgentChat({
   const latestRunStep = messages.findLast((message) => message.runStep)?.id
   const canSend = (input.trim().length > 0 || attachments.length > 0) && !uploading && !streaming
   // While Gaia works, the send button stops it. With something typed, it sends again.
-  const canStop = Boolean(onStop) && !canSend && !uploading && (streaming || Boolean(run && !run.stopping))
+  const canStop = Boolean(onStop) && !canSend && !uploading && (streaming || Boolean(run))
   const matchingCampaigns = mentionTrigger
     ? (campaignMentions ?? [])
         .filter((campaign) => !selectedMentions.some((selected) => selected.id === campaign.id))
