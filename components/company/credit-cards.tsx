@@ -116,7 +116,11 @@ function AddCard({ secret, onSaved, cancel }: { secret: string; onSaved: () => v
         finally { setBusy(false) }
       }
     }
-    init().catch(() => { if (active) setError("Couldn't load Stripe.") })
+    init().catch(reason => {
+      if (!active) return
+      console.error("Stripe card form failed to load", reason)
+      setError("Couldn't load Stripe.")
+    })
     return () => { active = false; destroy?.() }
   }, [secret, onSaved])
   return <div className="space-y-3">

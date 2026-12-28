@@ -78,7 +78,7 @@ export function SettingsPanel({ footer }: { footer?: ReactNode }) {
         <nav aria-label="Settings pages" className="flex flex-col gap-0.5 pb-3">
           {pages.map(([path, label, Icon]) => {
             const href = path ? `${base}/${path}` : base
-            const isActive = pathname === href
+            const isActive = pathname === href || (Boolean(path) && pathname.startsWith(`${href}/`))
             return (
               <Link
                 key={path}

@@ -282,6 +282,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   const isDashboardHome = segments[0] === "dashboard" && !pageSegment
   const settingsSubpage = segments[baseIndex + 1]
   const isSettingsPage = pageSegment === "settings"
+  const isCreditCheckout = isSettingsPage && settingsSubpage === "usage" && segments[baseIndex + 2] === "checkout"
   const isPricingPage = pageSegment === "pricing"
   const isBrandKitPage = pageSegment === "brand-kit"
   const settingsBase = companySettingsPath(company)
@@ -293,7 +294,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   // The sidebar's own open state; settings force it to the icon rail without changing it.
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const sectionLabel = sections.find((item) => item.key === section)?.label
-  const settingsPageLabel = !settingsSubpage ? "Settings" : SETTINGS_PAGES.find(([path]) => path === settingsSubpage)?.[1]
+  const settingsPageLabel = !settingsSubpage ? "Settings" : isCreditCheckout ? "Checkout" : SETTINGS_PAGES.find(([path]) => path === settingsSubpage)?.[1]
     ?? (settingsSubpage === "social" ? "Social" : settingsSubpage === "analytics" ? "Analytics" : "Organisation")
   const inReports = section === "marketing-reports"
   const hasRecordParent = Boolean(recordTitle && section !== "marketing")
@@ -619,11 +620,11 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                         Top pages such as Tasks, Library, Plugins and Projects have none. */}
                     {(() => {
                       const toList = hasRecordParent
-                      // A settings page goes back to the settings list.
+                      // A settings page goes back to the settings list, and the credit checkout to Usage.
                       const toSettings = isSettingsPage && Boolean(settingsSubpage)
                       if (!toList && !toSettings && !inReports) return null
                       return (
-                      <Link href={inReports ? reportParent : toSettings ? settingsBase : sectionHref(section)} aria-label={inReports ? `Back to ${reportParentLabel}` : toSettings ? "Back to Settings" : `Back to ${pageLabel}`} className="-ml-2 flex size-10 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <Link href={inReports ? reportParent : isCreditCheckout ? `${settingsBase}/usage` : toSettings ? settingsBase : sectionHref(section)} aria-label={inReports ? `Back to ${reportParentLabel}` : isCreditCheckout ? "Back to Usage" : toSettings ? "Back to Settings" : `Back to ${pageLabel}`} className="-ml-2 flex size-10 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
                         <ArrowLeft className="size-5" aria-hidden="true" />
                       </Link>
                       )

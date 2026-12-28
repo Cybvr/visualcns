@@ -88,12 +88,29 @@ async function test() {
   assert.equal(params.ui_mode, undefined)
   modules["@/lib/server/marketing-caller"] = {resolveCaller: async () => ({db, uid:"buyer", companyId:"company"})}
   modules["@/lib/server/credit-customer"] = {creditCustomer: async () => "cus_test"}
+  // The checkout page reopens the buyer's own order, and only while it can still be paid.
+  const orderId = "abcdefghij0123456789"
+  const credits = load("@/app/api/billing/credits/route")
+  const order = docs["orders/" + orderId] = {provider:"stripe", stripeSessionId:"cs_test", credits:38, companyId:"company", uid:"buyer", email:"buyer@example.org", total:3, status:"pending"}
+  let stripeStatus = "open"
+  api.stripeClient = () => ({checkout:{sessions:{retrieve: async id => ({id, status:stripeStatus, client_secret:"cs_fake"})}}})
+  const reopen = async () => {
+    const result = await credits.POST(new Request("https://example.org", {method:"POST",body:JSON.stringify({companyId:"company",orderId,reopen:true})}))
+    return {status:result.status, ...(await result.json().then(data => ({data})))}
+  }
+  assert.equal((await reopen()).data.clientSecret, "cs_fake")
+  stripeStatus = "expired"
+  assert.equal((await reopen()).data.clientSecret, null)
+  order.status = "paid"
+  assert.equal((await reopen()).data.paid, true)
+  order.uid = "someone-else"
+  assert.equal((await reopen()).status, 404)
   const cards = load("@/app/api/billing/credit-cards/route")
   api.stripeClient = () => ({customers:{listPaymentMethods: async () => ({data:[{id:"pm_mine"}]})}})
   for (const action of ["remove","default"]) {
     const result = await cards.POST(new Request("https://example.org", {method:"POST",body:JSON.stringify({companyId:"company",action,id:"pm_foreign"})}))
     assert.equal(result.status,404)
   }
-  console.log("Stripe webhook, checkout and card ownership tests passed")
+  console.log("Stripe webhook, checkout, reopen and card ownership tests passed")
 }
 test().catch(error => { console.error(error); process.exitCode = 1 })

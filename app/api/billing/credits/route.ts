@@ -5,7 +5,7 @@ import { creditPacks } from "@/lib/credit-packs"
 import { resolveCaller } from "@/lib/server/marketing-caller"
 import { ORDER_KIND } from "@/lib/server/orders"
 import { paystack, PaystackError } from "@/lib/server/paystack"
-import { stripeCreditCheckout, StripeError } from "@/lib/server/stripe"
+import { stripeClient, stripeCreditCheckout, StripeError } from "@/lib/server/stripe"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic"
  * the payer's return.
  */
 export async function POST(request: Request) {
-  const body = (await request.json().catch(() => ({}))) as { companyId?: string; embedded?: boolean; orderId?: string; packId?: string; returnTo?: string; currency?: string }
+  const body = (await request.json().catch(() => ({}))) as { companyId?: string; embedded?: boolean; orderId?: string; reopen?: boolean; packId?: string; returnTo?: string; currency?: string }
   const caller = await resolveCaller(request, typeof body.companyId === "string" ? body.companyId : "")
   if ("error" in caller) return caller.error
   const { db, companyId, uid } = caller
@@ -26,7 +26,23 @@ export async function POST(request: Request) {
     if (!order || order.uid !== uid || order.companyId !== companyId || !order.credits || order.provider !== "stripe") {
       return Response.json({ error: "Order not found." }, { status: 404 })
     }
-    return Response.json({ paid: order.status === "paid" })
+    if (!body.reopen || order.status === "paid") return Response.json({ paid: order.status === "paid", credits: order.credits })
+    // The checkout page opens, and reopens after a refresh, the same Stripe session.
+    if (!order.stripeSessionId) return Response.json({ error: "Order not found." }, { status: 404 })
+    try {
+      const session = await stripeClient().checkout.sessions.retrieve(order.stripeSessionId)
+      return Response.json({
+        paid: false,
+        state: session.status,
+        clientSecret: session.status === "open" ? session.client_secret : null,
+        email: order.email,
+        credits: order.credits,
+        total: order.total,
+      })
+    } catch (error) {
+      console.error("Credit checkout reopen failed", error instanceof Error ? error.name : "Unknown")
+      return Response.json({ error: "Couldn't open checkout. Please try again." }, { status: 502 })
+    }
   }
   const currency = body.currency === "USD" ? "USD" : "NGN"
   const pack = creditPacks(currency).find((item) => item.id === body.packId)
@@ -61,9 +77,11 @@ export async function POST(request: Request) {
     if (dollars) {
       const embedded = body.embedded === true && !!process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim()
       const customer = embedded ? await creditCustomer(db, uid, companyId, email) : undefined
-      const session = await stripeCreditCheckout({ credits: pack.credits, usd: amount }, { embedded, customer, successUrl: `${origin}${returnTo}?paid=stripe`, email, metadata: { kind: "credits", orderId: ref.id } })
+      // Embedded payments that leave the site come back to their own checkout page.
+      const successUrl = embedded && returnTo !== "/dashboard" ? `${origin}${returnTo}/checkout?order=${ref.id}` : `${origin}${returnTo}?paid=stripe`
+      const session = await stripeCreditCheckout({ credits: pack.credits, usd: amount }, { embedded, customer, successUrl, email, metadata: { kind: "credits", orderId: ref.id } })
       await ref.update({ stripeSessionId: session.id })
-      if (embedded) return Response.json({ clientSecret: session.client_secret, orderId: ref.id, email })
+      if (embedded) return Response.json({ orderId: ref.id })
       return Response.json({ url: session.url })
     }
     const checkout = await paystack<{ authorization_url: string }>("/transaction/initialize", {

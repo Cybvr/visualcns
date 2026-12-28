@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { ChevronLeft, Loader2, LockKeyhole } from "lucide-react"
 import type { StripeExpressCheckoutElementConfirmEvent } from "@stripe/stripe-js"
@@ -11,12 +12,11 @@ type Props = {
   email: string
   total: string
   label: string
-  back: () => void
+  backHref: string
   complete: () => void
-  busy: (value: boolean) => void
 }
 
-export function CreditPayment({ clientSecret, email, total, label, back, complete, busy }: Props) {
+export function CreditPayment({ clientSecret, email, total, label, backHref, complete }: Props) {
   const wallet = useRef<HTMLDivElement>(null)
   const payment = useRef<HTMLDivElement>(null)
   const address = useRef<HTMLDivElement>(null)
@@ -33,7 +33,8 @@ export function CreditPayment({ clientSecret, email, total, label, back, complet
     async function start() {
       const { loadStripe } = await import("@stripe/stripe-js/pure")
       const stripe = await loadStripe(publishableKey!)
-      if (!stripe || !active) throw new Error()
+      if (!active) return
+      if (!stripe) throw new Error("Stripe.js did not load")
       const dark = document.documentElement.classList.contains("dark")
       const checkout = stripe.initCheckoutElementsSdk({
         clientSecret,
@@ -47,13 +48,12 @@ export function CreditPayment({ clientSecret, email, total, label, back, complet
       })
       const result = await checkout.loadActions()
       if (!active) return
-      if (result.type === "error") throw new Error()
+      if (result.type === "error") throw new Error(result.error.message)
       const { actions } = result
       async function confirm(expressCheckoutConfirmEvent?: StripeExpressCheckoutElementConfirmEvent) {
         if (locked || !active) return
         locked = true
         setWorking(true)
-        busy(true)
         setError("")
         try {
           const response = await actions.confirm({ redirect: "if_required", expressCheckoutConfirmEvent })
@@ -68,10 +68,7 @@ export function CreditPayment({ clientSecret, email, total, label, back, complet
           // A lost response may still mean payment succeeded. Avoid submitting again.
           if (active) complete()
         } finally {
-          if (active) {
-            setWorking(false)
-            busy(false)
-          }
+          if (active) setWorking(false)
         }
       }
       const express = checkout.createExpressCheckoutElement()
@@ -81,25 +78,35 @@ export function CreditPayment({ clientSecret, email, total, label, back, complet
       express.on("ready", event => setWallets(!!event.availablePaymentMethods))
       express.on("confirm", event => void confirm(event))
       card.on("ready", () => setReady(true))
-      card.on("loaderror", () => setError("Payment form unavailable. Go back and try again."))
+      card.on("loaderror", event => {
+        console.error("Stripe payment form failed to load", event.error)
+        setError("Payment form unavailable. Refresh the page to try again.")
+      })
       express.mount(wallet.current!)
       card.mount(payment.current!)
       billing.mount(address.current!)
       submit.current = () => void confirm()
     }
-    start().catch(() => { if (active) setError("Couldn't load Stripe. Go back and try again.") })
+    start().catch(reason => {
+      if (!active) return
+      console.error("Stripe checkout failed to load", reason)
+      setError("Couldn't load Stripe. Refresh the page to try again.")
+    })
     return () => {
       active = false
       submit.current = null
       for (const element of mounted) element.destroy()
     }
-  }, [clientSecret, email, complete, busy])
+  }, [clientSecret, email, complete])
 
   return (
     <form className="space-y-4" onSubmit={event => { event.preventDefault(); submit.current?.() }}>
-      <button type="button" disabled={working} onClick={back} className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ChevronLeft className="size-4" /> Change pack
-      </button>
+      {/* Phones have the page header's back arrow. */}
+      {!working && (
+        <Link href={backHref} className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground max-md:hidden">
+          <ChevronLeft className="size-4" /> Change pack
+        </Link>
+      )}
       <div className="flex items-center justify-between rounded-2xl bg-muted px-4 py-3">
         <div><p className="font-medium">{label}</p><p className="text-sm text-muted-foreground">One-time purchase</p></div>
         <strong className="text-xl">{total}</strong>
