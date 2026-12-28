@@ -368,7 +368,7 @@ export function DeleteChatDialog({ chat, onClose }: { chat: GaiaChatRef | null; 
 }
 
 export function GaiaConversation({ layout, startingOptions, onOpenArtifact, activeArtifactId, minimalWelcome, welcomeContent }: { layout: GaiaLayout; startingOptions?: string[]; onOpenArtifact: (artifact: ArtifactRef) => void; activeArtifactId?: string; minimalWelcome?: boolean; welcomeContent?: ReactNode }) {
-  const { messages, conversations, activeConversationId, sending, send, rateResponse, reset, selectConversation, conversationContext, firstName, setOpen, opening } = useAgent()
+  const { messages, conversations, activeConversationId, sending, send, rateResponse, reset, selectConversation, conversationContext, firstName, setOpen, opening, activeRun, stopRun } = useAgent()
   const pathname = usePathname()
   const router = useRouter()
   const isMobile = useIsMobile()
@@ -429,6 +429,8 @@ export function GaiaConversation({ layout, startingOptions, onOpenArtifact, acti
       conversations={conversations}
       activeConversationId={activeConversationId}
       sending={sending}
+      run={activeRun}
+      onStopRun={stopRun}
       onSend={send}
       onFeedback={rateResponse}
       onSelectConversation={selectConversation}

@@ -67,8 +67,37 @@ self.addEventListener("fetch", (event) => {
   }
 })
 
+// Sent by our server, so it arrives with the app closed.
+self.addEventListener("push", (event) => {
+  let news = null
+  try { news = event.data?.json() } catch { /* Not one of ours. */ }
+  if (!news?.title) return
+  event.waitUntil(
+    self.registration.showNotification(news.title, {
+      body: news.body, icon: "/gaia/icon-192.png", tag: `gaia-reply:${news.chatId}`,
+      data: { kind: "gaia-chat", chatId: news.chatId, url: news.url },
+    }),
+  )
+})
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close()
+  // Open the chat it is about, in the app if it is open already.
+  if (event.notification.data?.kind === "gaia-chat") {
+    const { chatId, url } = event.notification.data
+    const target = new URL(url || "/", self.location.origin)
+    if (target.origin !== self.location.origin) return
+    target.searchParams.set("gaia", chatId)
+    event.waitUntil(
+      self.clients.matchAll({ type: "window" }).then((clients) => {
+        const page = clients.find((client) => new URL(client.url).pathname === target.pathname)
+        if (!page) return self.clients.openWindow(target.href)
+        page.postMessage({ kind: "open-chat", chatId })
+        return page.focus()
+      }),
+    )
+    return
+  }
   // Gaia's reply: go back to the page that asked, as it is, or open it again.
   if (event.notification.data?.kind === "gaia-reply") {
     const chatUrl = new URL(event.notification.data.url || "/", self.location.origin)

@@ -85,6 +85,7 @@
     "tailwind-merge": "^2.5.5",
     "tailwindcss-animate": "^1.0.7",
     "vaul": "^1.1.2",
+    "web-push": "^4.0.0",
     "zod": "3.25.76"
   },
   "devDependencies": {
@@ -93,6 +94,7 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/web-push": "^3.6.4",
     "baseline-browser-mapping": "^2.10.43",
     "postcss": "^8.5",
     "tailwindcss": "^4.1.9",

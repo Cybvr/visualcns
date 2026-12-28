@@ -1,5 +1,6 @@
 import { worksAt } from "@/lib/company-membership"
 import { adminServices } from "@/lib/firebase-admin"
+import { actingUser } from "@/lib/server/acting-user"
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } })
@@ -8,12 +9,13 @@ function json(body: unknown, status = 200) {
 /** Signed-in superadmins, company admins, or the company's own users. */
 export async function resolveCaller(request: Request, companyId: string) {
   const authorization = request.headers.get("authorization") || ""
-  if (!authorization.startsWith("Bearer ")) return { error: json({ error: "Please sign in to use Marketing." }, 401) }
+  // A campaign run carrying on by itself. What the person may do is checked below all the same.
+  let uid = actingUser(request)
+  if (!uid && !authorization.startsWith("Bearer ")) return { error: json({ error: "Please sign in to use Marketing." }, 401) }
   if (!companyId) return { error: json({ error: "Missing company." }, 400) }
 
   const { auth, db } = adminServices()
-  let uid = ""
-  try {
+  if (!uid) try {
     uid = (await auth.verifyIdToken(authorization.slice(7))).uid
   } catch {
     return { error: json({ error: "Could not verify your account." }, 401) }

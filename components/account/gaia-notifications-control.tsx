@@ -9,7 +9,7 @@ import { NotificationChannel, NotificationList, NotificationRow } from "@/compon
 import { SettingsGroup } from "@/components/settings/settings-ui"
 import { Switch } from "@/components/ui/switch"
 import { db } from "@/lib/firebase"
-import { canNotify } from "@/lib/gaia-reply-notification"
+import { canNotify, turnOnNotifications } from "@/lib/gaia-reply-notification"
 
 const ROWS = [
   {
@@ -57,16 +57,12 @@ export function GaiaNotificationsControl() {
 
   async function saveReplies(enabled: boolean) {
     if (enabled) {
-      if (!canNotify()) {
-        toast.error("This browser can't show notifications. On iPhone, add VisualCNS to your Home Screen first.")
-        return
-      }
-      const permission = await Notification.requestPermission()
-      setAllowed(permission === "granted")
-      if (permission !== "granted") {
-        toast.error("Allow notifications for this site in your browser settings, then try again.")
-        return
-      }
+      setSaving(true)
+      const problem = await turnOnNotifications(user!)
+      setSaving(false)
+      setAllowed(canNotify() && Notification.permission === "granted")
+      if (problem) toast.error(problem)
+      return
     }
     await save("replies", "inApp", enabled)
   }
@@ -74,7 +70,7 @@ export function GaiaNotificationsControl() {
   return (
     <SettingsGroup title="Gaia notifications" titleClassName="notification-settings-group-label" card={false}>
       <NotificationList>
-        <NotificationRow title="Gaia replies" description="When Gaia finishes a reply while you're in another tab or app. VisualCNS has to be open." on={repliesChecked}>
+        <NotificationRow title="Gaia replies" description="When Gaia finishes a reply or a campaign, or needs an answer from you." on={repliesChecked}>
           <NotificationChannel label="In app">
             <Switch aria-label="Gaia replies notifications" checked={repliesChecked}
               disabled={saving} onCheckedChange={enabled => void saveReplies(enabled)} />

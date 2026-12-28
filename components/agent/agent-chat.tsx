@@ -9,15 +9,15 @@ import { ArrowUp, Check, ChevronDown, CircleAlert, CircleCheck, Copy, Ellipsis, 
 import { toast } from "sonner"
 
 import { useOptionalAgent } from "@/components/agent/agent-context"
-import type { AgentArtifact, AgentChoices, AgentConversation, AgentFile, AgentForm, AgentMarketingRun, AgentMention, AgentMessage, AgentPlan } from "@/components/agent/agent-context"
+import type { AgentArtifact, AgentCampaignRun, AgentChoices, AgentConversation, AgentFile, AgentForm, AgentMarketingRun, AgentMention, AgentMessage, AgentPlan } from "@/components/agent/agent-context"
 import { ModelPicker } from "@/components/agent/model-picker"
 import { MarketingTrail, StepSkeleton, TrailThinking } from "@/components/agent/marketing-trail"
-import { isStepLabel } from "@/lib/agent/marketing-trail"
 import { useOptionalCompanyPage } from "@/components/company/company-page-context"
 import { FLOW_STEPS } from "@/lib/marketing-flow"
 import { CampaignsMark, ContactsMark, InsightsMark } from "@/components/brand/product-marks"
 import { ArtifactCard } from "@/components/dashboard/document-artifact"
 import { GaiaOpenItemContext, itemFromHref } from "@/components/agent/open-item-context"
+import { canNotify, turnOnNotifications } from "@/lib/gaia-reply-notification"
 import { uploadFileToStorage } from "@/lib/documents"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -470,6 +470,44 @@ function AgentFormCard({ form, disabled, onSubmit }: { form: AgentForm; disabled
  * What Gaia did while working. Live, the last line spins; afterwards the list
  * folds into one line the user can open.
  */
+/** What a campaign is doing now, with a way to stop it and to be told when it's done. */
+function CampaignProgress({ run, onStop }: { run: AgentCampaignRun; onStop?: () => Promise<void> }) {
+  const { user, appUser, isViewingAs } = useAuth()
+  const [busy, setBusy] = useState(false)
+  const [allowed, setAllowed] = useState(true)
+  useEffect(() => { setAllowed(canNotify() && Notification.permission === "granted") }, [])
+  const told = isViewingAs || (allowed && appUser?.gaiaNotifications?.replies?.inApp === true)
+
+  async function stop() {
+    setBusy(true)
+    try { await onStop?.() } catch { toast.error("Couldn't stop it. Please try again.") } finally { setBusy(false) }
+  }
+  async function notifyMe() {
+    if (!user) return
+    setBusy(true)
+    const problem = await turnOnNotifications(user)
+    setBusy(false)
+    if (problem) toast.error(problem)
+    else setAllowed(true)
+  }
+
+  return (
+    <div className="w-full max-w-lg space-y-2.5">
+      <div className="flex items-start gap-2 text-muted-foreground" role="status">
+        <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+        {run.label}
+      </div>
+      {!run.stopping && <StepSkeleton />}
+      {!run.stopping && (
+        <div className="flex flex-wrap gap-2">
+          {onStop && <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void stop()}>Stop</Button>}
+          {!told && <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void notifyMe()}>Notify me when it’s done</Button>}
+        </div>
+      )}
+    </div>
+  )
+}
+
 const StepResults = dynamic(() => import("@/components/agent/step-results"), { loading: () => <StepSkeleton /> })
 
 function AgentSteps({ steps, live }: { steps: string[]; live: boolean }) {
@@ -757,6 +795,8 @@ export function AgentChat({
   conversations,
   activeConversationId,
   sending,
+  run = null,
+  onStopRun,
   onSend,
   onFeedback,
   onSelectConversation,
@@ -776,6 +816,9 @@ export function AgentChat({
   conversations: AgentConversation[]
   activeConversationId: string
   sending: boolean
+  /** A campaign running on the server from this chat. */
+  run?: AgentCampaignRun | null
+  onStopRun?: () => Promise<void>
   onSend: (text: string, images?: string[], files?: AgentFile[], mentions?: AgentMention[]) => void
   onFeedback?: (messageId: string, feedback: AgentMessage["feedback"] | null) => void
   onSelectConversation: (id: string) => void
@@ -842,7 +885,7 @@ export function AgentChat({
 
   useEffect(() => {
     transcriptEnd.current?.scrollIntoView({ behavior: "smooth", block: "end" })
-  }, [messages, sending])
+  }, [messages, sending, run?.label])
 
   const [listening, setListening] = useState(false)
   const [voiceSupported, setVoiceSupported] = useState(false)
@@ -1338,10 +1381,7 @@ export function AgentChat({
                   // The chat is carrying a run on: no new bubble for each step.
                   <TrailThinking />
                 ) : message.steps?.length ? (
-                  <div className="w-full max-w-lg space-y-3">
-                    <AgentSteps steps={message.steps} live />
-                    {isStepLabel(message.steps[message.steps.length - 1]) && <StepSkeleton />}
-                  </div>
+                  <AgentSteps steps={message.steps} live />
                 ) : (
                   <span className="flex items-center gap-2 rounded-[1.5rem] border border-border bg-card px-5 py-3 text-muted-foreground" role="status" aria-live="polite">
                     <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -1464,7 +1504,7 @@ export function AgentChat({
                       ))}
                     </div>
                   ) : null}
-                  {message.role === "assistant" && message.content && !message.intro && !(sending && messageIndex === messages.length - 1) && !(message.trail && messages[messageIndex + 1]?.hidden) && (
+                  {message.role === "assistant" && message.content && !message.intro && !(sending && messageIndex === messages.length - 1) && !(message.trail && messages[messageIndex + 1]?.hidden) && !message.runStep?.more && (
                     <ResponseActions
                       message={message}
                       latest={messageIndex === messages.length - 1}
@@ -1478,6 +1518,7 @@ export function AgentChat({
               )}
             </div>
           ))}
+          {run && !(sending && !messages[messages.length - 1]?.content) && <CampaignProgress run={run} onStop={onStopRun} />}
           <div ref={transcriptEnd} />
         </div>
       )}

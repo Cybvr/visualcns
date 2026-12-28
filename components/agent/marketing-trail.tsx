@@ -3,7 +3,6 @@
 import { Check, CircleAlert, Loader2 } from "lucide-react"
 
 import type { AgentTrailItem } from "@/components/agent/agent-context"
-import { isStepLabel } from "@/lib/agent/marketing-trail"
 
 /** What Gaia is doing before its first word of a reply. */
 export function TrailThinking() {
@@ -30,7 +29,6 @@ export function MarketingTrail({ trail, live }: { trail: AgentTrailItem[]; live:
         </div>
       ))}
       {live && trail[trail.length - 1]?.kind !== "doing" && <TrailThinking />}
-      {live && trail[trail.length - 1]?.kind === "doing" && isStepLabel(trail[trail.length - 1].text) && <div className="pt-1.5"><StepSkeleton /></div>}
     </div>
   )
 }

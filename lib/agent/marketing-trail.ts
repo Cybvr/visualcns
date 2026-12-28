@@ -1,4 +1,4 @@
-import { FLOW_STEPS, hostOf, type FlowState, type FlowStep } from "@/lib/marketing-flow"
+import { hostOf, type FlowState, type FlowStep } from "@/lib/marketing-flow"
 
 const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`
 
@@ -20,10 +20,6 @@ export function doingLabel(step: string, args: { website?: unknown; businessName
     default: return "Working on your marketing"
   }
 }
-
-const STEP_LABELS = new Set(FLOW_STEPS.map((step) => doingLabel(step.key, {})))
-/** Whether a line says a Marketing step is running. */
-export const isStepLabel = (label: string) => STEP_LABELS.has(label) || /^Reading \S+\.\S+$/.test(label)
 
 /** What a finished step did, from what it saved. Only says what the results show. */
 export function didLabels(step: FlowStep, flow: FlowState, skipped: boolean): string[] {
@@ -48,4 +44,19 @@ export function didLabels(step: FlowStep, flow: FlowState, skipped: boolean): st
     case "ads": return [`Wrote ${plural(flow.ads?.length ?? 0, "ad")}`]
     case "articles": return [`Wrote ${plural(flow.articles?.ids.length ?? 0, "article")}`]
   }
+}
+
+/** What a step found, by name. The card shows it, so this is what Gaia remembers of it. */
+export function stepSummary(step: FlowStep, flow: FlowState, skipped: boolean) {
+  const names: Partial<Record<FlowStep, string[]>> = {
+    research: [flow.research?.summary ?? ""],
+    competitors: (flow.competitors?.competitors ?? []).map((item) => item.name),
+    audiences: (flow.audiences ?? []).map((item) => item.name),
+    customers: (flow.customers ?? []).map((item) => item.name),
+    emails: (flow.emails ?? []).map((item) => item.subject),
+    social: (flow.social?.posts ?? []).map((item) => item.title),
+    ads: (flow.ads ?? []).map((item) => item.headline),
+  }
+  const list = skipped ? "" : (names[step] ?? []).filter(Boolean).slice(0, 8).join(", ").slice(0, 600)
+  return `${didLabels(step, flow, skipped).join(". ")}${list ? `: ${list}` : ""}`
 }

@@ -4,6 +4,7 @@ import { adminServices } from "@/lib/firebase-admin"
 import { worksAt } from "@/lib/company-membership"
 import { withLaterMessages } from "@/lib/gaia-later"
 import { bringOldTasks, companyChats, deliverDue, remindersFor } from "@/lib/server/gaia-tasks"
+import { reviveCampaignRuns, stopCampaignRun } from "@/lib/server/campaign-runs"
 import { signedInViewer } from "@/lib/server/viewer"
 
 // Work Gaia does at an agreed time can carry on here after the reply.
@@ -17,6 +18,7 @@ function row(id: string, data: FirebaseFirestore.DocumentData) {
     id, title: data.title || "Previous chat", messages: data.messages ?? [],
     updatedAt: data.updatedAt?.toMillis?.() ?? 0, context: data.context,
     ...(data.task === true ? { task: true } : {}), ...(data.unread === true ? { unread: true } : {}),
+    ...(data.run ? { run: { id: data.run.id, label: data.run.label, ...(data.run.stopping ? { stopping: true } : {}) } } : {}),
   }
 }
 
@@ -36,13 +38,14 @@ export async function POST(request: NextRequest) {
   // Everything, or with "updates" only the chats that changed since the last look.
   if (action === "list" || action === "updates") {
     if (company) {
+      const { origin } = new URL(request.url)
+      after(() => reviveCampaignRuns(db, origin, viewer.uid).catch((error) => console.error("Couldn't pick up campaign runs", error)))
       try {
         if (action === "list") await bringOldTasks(db, viewer.uid, companyId)
         // Whatever Gaia said it would send by now arrives with the chats.
         const jobIds = await deliverDue(db, { uid: viewer.uid, companyId })
         if (jobIds.length) {
           const { processAgentJobs } = await import("@/lib/server/agent-jobs")
-          const origin = new URL(request.url).origin
           after(() => processAgentJobs(db, origin, process.env.AGENT_JOB_SECRET || process.env.CRON_SECRET || "", jobIds))
         }
       } catch (error) {
@@ -59,6 +62,10 @@ export async function POST(request: NextRequest) {
   if (action === "delete") {
     await chats.doc(id).delete()
     if (company) await Promise.all((await remindersFor(db, viewer.uid, companyId, id)).map(reminder => reminder.ref.delete()))
+    return Response.json({})
+  }
+  if (action === "stop-run") {
+    await stopCampaignRun(db, chats.doc(id))
     return Response.json({})
   }
   if (action === "read") {
@@ -78,6 +85,7 @@ export async function POST(request: NextRequest) {
         ...(body.context ? { context: body.context } : {}),
         ...(body.task === true || saved?.task === true ? { task: true } : {}),
         ...(saved?.unread === true ? { unread: true } : {}),
+        ...(saved?.run ? { run: saved.run } : {}),
       })
     })
     return Response.json({})
