@@ -72,6 +72,8 @@ self.addEventListener("push", (event) => {
   let news = null
   try { news = event.data?.json() } catch { /* Not one of ours. */ }
   if (!news?.title) return
+  // The number on the app's icon. Zero stands for a plain dot.
+  if (typeof news.badge === "number" && navigator.setAppBadge) event.waitUntil(navigator.setAppBadge(news.badge || undefined).catch(() => undefined))
   event.waitUntil(
     self.registration.showNotification(news.title, {
       body: news.body, icon: "/gaia/icon-192.png", tag: `gaia-reply:${news.chatId}`,

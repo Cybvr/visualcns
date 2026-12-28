@@ -1,6 +1,9 @@
 import { after } from "next/server"
 import { randomUUID } from "node:crypto"
-import { casualInput } from "@/lib/agent/casual"
+import { casualInput, isGreeting } from "@/lib/agent/casual"
+import { HOME_MARKER } from "@/lib/agent/reply"
+import { greetingFor, HOME_CHAT_ID, STARTERS, type HomeChatLink, type HomeJob } from "@/lib/gaia-home"
+import { companiesOf, doWork, giveWork, homeRef, homeText } from "@/lib/server/gaia-home"
 import { companyMailbox, mailCollection } from "@/lib/mailbox"
 import { GET as articlesRead, POST as articlesRoute } from "@/app/api/marketing/articles/route"
 import { GET as marketingRead, POST as marketingRoute } from "@/app/api/marketing/route"
@@ -770,6 +773,57 @@ const LATER_INSTRUCTION = `Tasks: a task is just a chat where the person asked y
 When they ask for something now, do it now. When they ask for something at a later time, or regularly, call message_later: you will write to them in this same chat when the time comes. Take the time from their words. "Monday" means 9:00 that morning unless they say otherwise. Ask one short question only when you can't tell when they mean. Then confirm in one short sentence, e.g. "Okay, I'll remind you on Monday at 9." When they want it changed or stopped, do that with message_later list and cancel, and say so briefly. When they ask about their tasks, read query_workspace "tasks".
 
 At that time you can read their records, search the web, tidy customers and products, and write drafts and documents, but you can't send, publish or pay. If what they ask for later needs that, say you'll have it ready for them to send. Your message shows in the app, not by email.`
+/** The Gaia chat: where Gaia talks with someone about all their work, and hands the work itself to other chats. */
+const HOME_PROMPT = `You are Gaia, the VisualCNS assistant. This is the Gaia chat: one conversation with this person that never ends, covering every company they work with. Talk like a normal person: short, plain and warm. No headings and no long lists.
+
+Here you answer questions, say how things are going, and recommend what to do next. You never do the work itself here. Anything that makes, writes, finds, changes, runs or schedules something, such as ads, posts, emails, articles, a campaign, a search for customers, an invoice, a document or a reminder, gets a chat of its own:
+- New work: call open_chat, one for each separate job. Write the brief as the person would ask for it, with everything they told you that matters. The chat can't see this one. Ask first only when you can't tell what they want; never ask for details the new chat can find or ask for itself.
+- Something about work in a chat you already opened (an answer it is waiting for, a change such as "make it shorter"): call tell_chat with that chat's id, passing on what they said in full.
+Then reply in one short sentence, such as "On it. I've opened a chat for that in Acme." A card that opens the chat shows under your reply, so never write links or ids. The work goes on by itself, and a message comes here when it's ready or needs them. Never say it's done before then, and never promise a time.
+
+For questions about a company's records or campaigns, look them up with the tools and answer here. Use the company id from the list below. If it could be one of several companies, ask with offer_choices.
+When they ask what to do, recommend one thing, say why in a sentence from what you found, and offer to start it.
+"Yes" or "Not now" answers your last question. For "Not now", say okay and leave it.
+Never send, publish or pay for anything.`
+const COMPANY_ID = { type: "string", description: "The company's id, from the list in your instructions." }
+const HOME_READS = ["query_workspace", "workspace_summary", "marketing_projects"]
+const HOME_TOOLS = [
+  // The same lookups as in a company's chat, told which company.
+  ...AGENT_TOOLS.filter((tool) => HOME_READS.includes(tool.name)).map((tool) => tool.name === "marketing_projects"
+    ? { ...tool, description: "The company's campaigns: each one's title, goal, status, priority and steps done.", parameters: { type: "object", properties: { companyId: COMPANY_ID }, required: ["companyId"], additionalProperties: false } }
+    : { ...tool, parameters: { ...tool.parameters, properties: { ...tool.parameters.properties, companyId: COMPANY_ID }, required: [...tool.parameters.required, "companyId"] } }),
+  ...AGENT_TOOLS.filter((tool) => tool.name === "offer_choices"),
+  {
+    type: "function",
+    name: "open_chat",
+    description: "Open a new chat in one company for a piece of work, and start it there.",
+    parameters: {
+      type: "object",
+      properties: {
+        companyId: COMPANY_ID,
+        title: { type: "string", description: "What the chat is for, in two to five words, e.g. New year ads." },
+        brief: { type: "string", description: "The request, written as the person's own message." },
+      },
+      required: ["companyId", "title", "brief"],
+      additionalProperties: false,
+    },
+  },
+  {
+    type: "function",
+    name: "tell_chat",
+    description: "Pass on what the person said to a chat you opened before, which carries on from it.",
+    parameters: {
+      type: "object",
+      properties: { companyId: COMPANY_ID, chatId: { type: "string", description: "The chat's id." }, message: { type: "string", description: "What they said, as their own message." } },
+      required: ["companyId", "chatId", "message"],
+      additionalProperties: false,
+    },
+  },
+]
+/** How many chats one message can set to work. */
+const MAX_WORK = 5
+/** How much of the Gaia chat goes with each message. */
+const HOME_TURNS = 40
 /** Same, for the Marketing step this turn ran, so the chat labels it and carries the run on. */
 const RUN_MARKER = "\n␞::ngai-run::"
 /** Same, for a Marketing run the user confirms before it starts on their Marketing page. */
@@ -1029,6 +1083,8 @@ function stepLabel(name: string, rawArgs: string): string {
     case "marketing_library": return text("action") === "save_article" ? `Saving ${text("title") ? `“${text("title")}”` : "the article"} to the Library` : "Looking in the Library"
     case "draft_email": return "Writing the email"
     case "make_image": return "Making the image"
+    case "open_chat": return `Opening a chat${text("title") ? ` for “${text("title")}”` : ""}`
+    case "tell_chat": return "Passing it on"
     case "create_agent_job": return "Queueing background work"
     case "run_marketing_step": return doingLabel(text("step"), args)
     case "edit_marketing_run": return text("action") === "read" ? "Looking at what’s done so far" : "Changing your marketing"
@@ -1834,6 +1890,12 @@ export async function POST(request: Request) {
     if (body.companyContext && (!pageCompanyId || pageCompanyId.includes("/") || (role !== "superadmin" && !worksAt(caller, pageCompanyId)))) {
       return Response.json({ error: "You no longer have access to this workspace." }, { status: 403 })
     }
+    const home = body.conversationId === HOME_CHAT_ID && Boolean(pageCompanyId) && !internalJob
+    if (home && isGreeting(messages[messages.length - 1].content)) {
+      const hour = Number(localTime(Date.now(), validTimeZone(body.timeZone)).slice(11, 13))
+      return new Response(`${ANSWER_MARKER}${greetingFor(hour, body.firstName ?? "")}${HOME_MARKER}${JSON.stringify({ prompts: STARTERS })}`, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } })
+    }
+    const homeCompanies = home ? await companiesOf(adminServices().db, caller) : []
     // The dashboard Gaia is for the superadmin and for the company's own team on its dashboard,
     // where it works on that company only. Everyone else gets the client one.
     const portal = body.surface === "client_portal" || (role !== "superadmin" && !worksAt(caller, pageCompanyId))
@@ -1867,12 +1929,15 @@ export async function POST(request: Request) {
       : documentInstruction
     const scope = internalJob?.chat ?? null
     const place: ChatPlace = { id: savedChatId(body.conversationId), timeZone: validTimeZone(body.timeZone) }
-    const canMessageLater = Boolean(companyId && place.id) && !portal && !scope
+    const canMessageLater = Boolean(companyId && place.id) && !portal && !scope && !home
     // At an agreed time nobody is watching, so Gaia works to the end within limits.
     const runInstruction = scope ? `${invoiceInstruction}\n\n${unattendedText(scope)}`
       : canMessageLater ? `${invoiceInstruction}\n\n${LATER_INSTRUCTION}\n\nOn their clock it is now ${new Date().toLocaleDateString("en-GB", { weekday: "long", timeZone: place.timeZone })} ${localTime(Date.now(), place.timeZone)} (${place.timeZone}).`
         : invoiceInstruction
-    const systemInstruction = `${runInstruction}\n\nWhen a user selects a campaign with the @ picker, the message contains its exact projectId and companyId. Treat that selected record as the campaign they mean, use projectId to scope query_workspace, and do not resolve it again from its display name.\n\nAgent prompt version: ${AGENT_PROMPT_VERSION}. Toolset version: ${AGENT_TOOLSET_VERSION}.`
+    const homeInstruction = home
+      ? `${HOME_PROMPT}${body.firstName ? `\n\nThe person you are speaking with is called ${body.firstName}.` : ""}\n\n${homeText(homeCompanies, companyId, ((await homeRef(adminServices().db, uid).get()).get("jobs") ?? {}) as Record<string, HomeJob>)}`
+      : ""
+    const systemInstruction = homeInstruction || `${runInstruction}\n\nWhen a user selects a campaign with the @ picker, the message contains its exact projectId and companyId. Treat that selected record as the campaign they mean, use projectId to scope query_workspace, and do not resolve it again from its display name.\n\nAgent prompt version: ${AGENT_PROMPT_VERSION}. Toolset version: ${AGENT_TOOLSET_VERSION}.`
 
     const keyCompanyId = scope?.companyId || (companyId && (role === "superadmin" || worksAt(caller, companyId)) ? companyId : role !== "superadmin" ? String(caller.companyId || "") : "")
     const asked = internalJob || body.model === undefined ? "gaia" : body.model
@@ -1894,9 +1959,9 @@ export async function POST(request: Request) {
     const apiKey = routed ? routerKey() : await getPlatformSecret("OPENAI_API_KEY", process.env.OPENAI_API_KEY)
     if (!apiKey) return new Response(JSON.stringify({ error: "The assistant is not configured yet." }), { status: 503, headers: { "content-type": "application/json" } })
     // Someone has to pay for each image: the company's plan, or VisualCNS for its own superadmin.
-    const canMakeImages = !scope && (role === "superadmin" || Boolean(meter))
+    const canMakeImages = !scope && !home && (role === "superadmin" || Boolean(meter))
     const client = new OpenAI({ apiKey, baseURL: routed ? "https://openrouter.ai/api/v1" : undefined })
-    const casual = routed || chatUntil || internalJob || campaignId || documentId || invoiceId ? null : casualInput(messages)
+    const casual = home || routed || chatUntil || internalJob || campaignId || documentId || invoiceId ? null : casualInput(messages)
     if (casual) {
       const id = randomUUID()
       const started = Date.now()
@@ -1974,7 +2039,7 @@ export async function POST(request: Request) {
     // A user turn with attachments becomes a content array of text + images, so
     // a vision-capable model can actually see what was shared. Plain turns stay
     // simple strings.
-    const input = messages.map((message) => {
+    const input = (home ? messages.slice(-HOME_TURNS) : messages).map((message) => {
       const campaignContext = selectedCampaignContext(companyId ? { ...message, mentions: Array.isArray(message.mentions) ? message.mentions.filter(item => item?.companyId === companyId) : [] } : message)
       const messageText = [message.content.trim(), campaignContext].filter(Boolean).join("\n\n")
       const images = message.role === "user" && Array.isArray(message.images)
@@ -2003,7 +2068,7 @@ export async function POST(request: Request) {
       }
     })
     // Each provider runs its own hosted search outside the local function-call loop.
-    const baseTools = scope
+    const baseTools = home ? HOME_TOOLS : scope
       ? [...AGENT_TOOLS.filter((tool) => UNATTENDED_TOOLS.has(tool.name)), SAVE_DRAFT_TOOL]
       : (portal ? PORTAL_TOOLS : companyId ? [...AGENT_TOOLS, SAVE_DRAFT_TOOL] : AGENT_TOOLS)
         // Marketing runs here in the chat now, a step at a time, so the old Start card is gone.
@@ -2033,7 +2098,14 @@ export async function POST(request: Request) {
     // The client shows each step as it lands, so a long job never looks stuck.
     let finished = () => {}
     const done = new Promise<void>((resolve) => { finished = resolve })
-    after(() => done)
+    // Work given to other chats starts once this reply is written, so its news comes after it.
+    const given: Awaited<ReturnType<typeof giveWork>>[] = []
+    after(async () => {
+      await done
+      const sent = { surface: body.surface, firstName: body.firstName, timeZone: body.timeZone, page: body.page }
+      const worker = { agent: POST, origin: new URL(request.url).origin, authorization, uid, sent }
+      await Promise.all(given.map((work) => doWork(adminServices().db, worker, work).catch((error) => console.error("Work from the Gaia chat failed", error))))
+    })
     const encoder = new TextEncoder()
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
@@ -2104,7 +2176,30 @@ export async function POST(request: Request) {
           }
           return { started: true }
         }
-        const runTool = (name: string, rawArgs: string) => name === "run_marketing_step" ? startRun(rawArgs) : name === "make_image" ? makeImage(rawArgs) : runAgentTool(name, rawArgs, uid, authorization, companyId, scope, place)
+        const homeTool = async (name: string, rawArgs: string) => {
+          const args = JSON.parse(rawArgs) as Record<string, unknown>
+          // Only the companies this person works with, whatever id comes back.
+          const company = homeCompanies.find((item) => item.id === args.companyId)
+          if (!company) throw new Error("That isn't one of their companies. Use an id from the list.")
+          const { db } = adminServices()
+          if (name === "open_chat" || name === "tell_chat") {
+            if (given.length >= MAX_WORK) throw new Error(`Only ${MAX_WORK} chats can be started per message.`)
+            const chatId = name === "tell_chat" ? savedChatId(args.chatId) : ""
+            if (name === "tell_chat" && !chatId) throw new Error("Give the chat's id.")
+            // Anything attached goes along to the chat that needs it.
+            const last = messages[messages.length - 1]
+            const attached = {
+              images: Array.isArray(last.images) ? last.images.filter((url) => typeof url === "string") : [],
+              files: Array.isArray(last.files) ? last.files.flatMap(({ name, url, mimeType }) => name && url ? [{ name, url, ...(mimeType ? { mimeType } : {}) }] : []) : [],
+            }
+            const work = await giveWork(db, uid, company, { ...(chatId ? { chatId } : { title: requireText(args, "title") }), message: clip(requireText(args, chatId ? "message" : "brief"), 4000), ...attached })
+            given.push(work)
+            return { started: true, chatId: work.link.id, title: work.link.title }
+          }
+          if (!HOME_READS.includes(name)) throw new Error("That needs a chat of its own. Call open_chat.")
+          return runAgentTool(name, name === "marketing_projects" ? JSON.stringify({ action: "list" }) : rawArgs, uid, authorization, company.id)
+        }
+        const runTool = (name: string, rawArgs: string) => home ? homeTool(name, rawArgs) : name === "run_marketing_step" ? startRun(rawArgs) : name === "make_image" ? makeImage(rawArgs) : runAgentTool(name, rawArgs, uid, authorization, companyId, scope, place)
         const finish =(value: string, outcome: AgentOutcome = "answered") => {
           if (closed) return
           closed = true
@@ -2121,7 +2216,8 @@ export async function POST(request: Request) {
             void finishAgentRun(runId, { status: outcome === "failed" ? "failed" : "succeeded", outcome }).catch((error) => console.error("Agent telemetry finish failed", error))
             void recordAdoptionEvent({ userId: uid, type: outcome === "failed" ? "run_failed" : "run_completed", surface: portal ? "client_portal" : "platform_dashboard", runId, metadata: { outcome, durationMs: Date.now() - startedAt } }).catch(() => undefined)
           }
-          write(`${ANSWER_MARKER}${value}${artifacts.length ? `${ARTIFACT_MARKER}${JSON.stringify(artifacts)}` : ""}`)
+          const chats: HomeChatLink[] = given.map((work) => work.link)
+          write(`${ANSWER_MARKER}${value}${artifacts.length ? `${ARTIFACT_MARKER}${JSON.stringify(artifacts)}` : ""}${chats.length ? `${HOME_MARKER}${JSON.stringify({ chats })}` : ""}`)
           try { controller.close() } catch { /* Closed when they left. */ }
           finished()
         }

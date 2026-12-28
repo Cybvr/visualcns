@@ -9,12 +9,12 @@ import { toast } from "sonner"
 
 import { AgentChat } from "@/components/agent/agent-chat"
 import { GaiaOpenItemContext } from "@/components/agent/open-item-context"
-import { AgentProvider, useAgent } from "@/components/agent/agent-context"
+import { UnreadMark } from "@/components/agent/unread-mark"
+import { AgentProvider, useAgent, useOptionalAgent } from "@/components/agent/agent-context"
 import { useAuth } from "@/components/auth-provider"
 import { useOptionalCompanyPage } from "@/components/company/company-page-context"
 import { ArtifactCard, artifactPageHref, type ArtifactRef } from "@/components/dashboard/document-artifact"
 import { GaiaLoginDialog } from "@/components/company/ngai-login-dialog"
-import { GaiaOpening } from "@/components/company/gaia-opening"
 import { GaiaWelcomeHeading } from "@/components/agent/gaia-welcome-heading"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
@@ -69,10 +69,11 @@ const titleToggleButton = "flex min-w-0 max-w-full items-center gap-1 rounded-fu
 
 /** New chat, past chats and (in a panel) close. The same buttons on every Gaia. */
 export function GaiaHeader({ layout, onClose, closeControl, heading, actions, onShowHistory, historyInSidebar }: { layout: GaiaLayout; onClose?: () => void; closeControl?: ReactNode; heading?: ReactNode; actions?: ReactNode; historyInSidebar?: boolean; /** Opens the Conversations screen in place of the history menu. */ onShowHistory?: () => void }) {
-  const { conversations, activeConversationId, sending, reset, selectConversation } = useAgent()
+  const { conversations, activeConversationId, sending, reset, selectConversation, home, openHome } = useAgent()
   const chatted = conversations.filter((conversation) => conversation.messages.length > 0)
   const activeChat = chatted.find((conversation) => conversation.id === activeConversationId)
-  const title = activeChat?.title || "Gaia"
+  const atHome = home?.id === activeConversationId
+  const title = activeChat?.title || (home && !atHome ? "New chat" : "Gaia")
   const [deleting, setDeleting] = useState<GaiaChatRef | null>(null)
 
   const historyMenu = (trigger: ReactNode) => (
@@ -126,7 +127,15 @@ export function GaiaHeader({ layout, onClose, closeControl, heading, actions, on
           </div>}
           <div className={historyInSidebar || (!closeControl && !onClose) ? "flex min-w-0 flex-1" : "flex min-w-0 justify-center"}>
             {historyInSidebar ? (
-              <span className="truncate">{title}</span>
+              <span className="flex min-w-0 items-center gap-1">
+                {home && !atHome && (
+                  <button type="button" onClick={openHome} disabled={sending} aria-label={home.unread ? `Back to the Gaia chat, ${home.unreadCount || 1} new` : "Back to the Gaia chat"} title="Gaia chat" className={cn(roundButton, "relative -ml-1")}>
+                    <ChevronLeft className="size-4" aria-hidden="true" />
+                    <UnreadMark count={home.unread ? home.unreadCount || 1 : 0} className="absolute right-0 top-0" />
+                  </button>
+                )}
+                <span className="truncate">{title}</span>
+              </span>
             ) : onShowHistory ? (
               <button
                 type="button"
@@ -368,7 +377,7 @@ export function DeleteChatDialog({ chat, onClose }: { chat: GaiaChatRef | null; 
 }
 
 export function GaiaConversation({ layout, startingOptions, onOpenArtifact, activeArtifactId, minimalWelcome, welcomeContent }: { layout: GaiaLayout; startingOptions?: string[]; onOpenArtifact: (artifact: ArtifactRef) => void; activeArtifactId?: string; minimalWelcome?: boolean; welcomeContent?: ReactNode }) {
-  const { messages, conversations, activeConversationId, sending, send, rateResponse, reset, selectConversation, conversationContext, firstName, setOpen, opening, activeRun, stop } = useAgent()
+  const { messages, conversations, activeConversationId, sending, send, rateResponse, reset, selectConversation, conversationContext, firstName, setOpen, activeRun, stop } = useAgent()
   const pathname = usePathname()
   const router = useRouter()
   const isMobile = useIsMobile()
@@ -424,8 +433,7 @@ export function GaiaConversation({ layout, startingOptions, onOpenArtifact, acti
     )}
     <AgentChat
       className={cn("h-0 min-h-0 flex-1", layout === "page" && "mx-auto w-full max-w-4xl")}
-      // A new chat shows Gaia's opening message, which joins the chat when you reply.
-      messages={messages.length || !opening ? messages : [opening]}
+      messages={messages}
       conversations={conversations}
       activeConversationId={activeConversationId}
       sending={sending}
@@ -524,7 +532,7 @@ export function CompanyGaiaProvider({ children }: { children: ReactNode }) {
   if (!access.page || !access.allowed) return <>{children}</>
   const { company } = access.page
   return (
-    <AgentProvider key={`company-${company.id}`} surface={access.surface} companyContext={{ id: company.id, name: company.name }}>
+    <AgentProvider key={`company-${company.id}`} hasHome surface={access.surface} companyContext={{ id: company.id, name: company.name }}>
       <CompanyGaiaContext.Provider value={true}>
         <GaiaHistoryContext.Provider value={history}>{children}</GaiaHistoryContext.Provider>
       </CompanyGaiaContext.Provider>
@@ -597,19 +605,26 @@ export function Gaia({ scope, layout = "page", onClose, closeControl, menuInSide
     </div>
   )
 
-  // GaiaOpening supplies the company welcome message, so its empty screen stays blank meanwhile.
+  // A company's new chat is blank. The greeting is in the Gaia chat.
   const welcomeContent = scope.kind === "company" ? <div /> : layout === "panel" && (
     scope.kind === "app" ? (
       <section className="mx-auto w-full max-w-xl"><GaiaWelcomeHeading detail="How can I help?" /></section>
     ) : null
   )
 
+  // The phone's Home page is the Gaia chat, with no header until another chat is open there.
+  const agent = useOptionalAgent()
+  const awayFromHome = Boolean(fitToWindow && agent?.home && agent.activeConversationId !== agent.home.id)
+  const unseen = Boolean(fitToWindow && agent?.home?.unread && !awayFromHome)
+  const openHome = agent?.openHome
+  useEffect(() => { if (unseen) openHome?.() }, [unseen, openHome])
+
   // The chat on its own. Items it makes show as cards that open them in the standard layout.
   const chat = (startingOptions?: string[], chatsInSidebar = menuInSidebar) => showHistory ? (
     <GaiaConversations layout={layout} onBack={() => setShowHistory(false)} onClose={onClose} closeControl={closeControl} />
   ) : (
     <div className="flex min-h-0 flex-1 flex-col">
-      {!chatsInSidebar && <GaiaHeader layout={layout} historyInSidebar={scope.kind === "company" && !!sharedCompanyChat} onClose={onClose} closeControl={closeControl} heading={heading} actions={headerActions} onShowHistory={heading ? undefined : () => setShowHistory(true)} />}
+      {(!chatsInSidebar || awayFromHome) && <GaiaHeader layout={layout} historyInSidebar={scope.kind === "company" && !!sharedCompanyChat} onClose={onClose} closeControl={closeControl} heading={heading} actions={headerActions} onShowHistory={heading ? undefined : () => setShowHistory(true)} />}
       <GaiaConversation layout={layout} startingOptions={startingOptions} onOpenArtifact={(item) => setArtifactId(item.id)} activeArtifactId={artifactId} minimalWelcome={scope.kind === "document" || scope.kind === "invoice"} welcomeContent={welcomeContent} />
     </div>
   )
@@ -646,7 +661,7 @@ export function Gaia({ scope, layout = "page", onClose, closeControl, menuInSide
   }
 
   // In the company dashboard the chat is already provided by the shell: join it.
-  if (scope.kind === "company" && sharedCompanyChat) return frame(<><GaiaOpening />{chat(STARTING_OPTIONS.company)}</>)
+  if (scope.kind === "company" && sharedCompanyChat) return frame(chat(STARTING_OPTIONS.company))
 
   return (
     <AgentProvider

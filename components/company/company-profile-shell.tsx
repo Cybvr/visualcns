@@ -19,7 +19,7 @@ import { MobileNav } from "@/components/company/mobile-nav"
 import { OrganizationSwitcher } from "@/components/company/organization-switcher"
 import { CompanyGaiaPanel } from "@/components/company/ngai-panel"
 import { ItemActionsProvider } from "@/components/dashboard/item-menu"
-import { SidebarNewChat, SidebarPinnedChat, SidebarPinnedHeading, SidebarRecentChats, SidebarUnreadTasks } from "@/components/company/sidebar-chats"
+import { SidebarGaiaChat, SidebarNewChat, SidebarPinnedChat, SidebarPinnedHeading, SidebarRecentChats, SidebarUnreadTasks } from "@/components/company/sidebar-chats"
 import { useSidebarPins } from "@/components/company/use-sidebar-pins"
 import { SidebarTakeoverMenu, SidebarTakeoverProvider } from "@/components/company/sidebar-takeover"
 import { companySettingsPath, SettingsPanel } from "@/components/company/settings-sidebar"
@@ -540,6 +540,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               <SidebarGroup className="group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2 !pt-1">
                 <SidebarMenu className="gap-0 max-md:gap-0.5 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:gap-1">
                   <SidebarTakeoverMenu sections={<>
+                    <SidebarGaiaChat />
                     <SidebarNewChat />
                     {mainSections.map(renderItem)}
                     {openTools.length > 0 && (

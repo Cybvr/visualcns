@@ -6,9 +6,11 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { useAuth } from "@/components/auth-provider"
 import { toast } from "sonner"
-import { FLOW_STEPS } from "@/lib/marketing-flow"
+import { readReply, replyPayload, splitStream, visibleText } from "@/lib/agent/reply"
+import { HOME_CHAT_ID, type HomeChatLink, type HomeJob } from "@/lib/gaia-home"
 import { keepNotificationsOn } from "@/lib/gaia-reply-notification"
-import { withLaterMessages } from "@/lib/gaia-later"
+import { localTime, withLaterMessages } from "@/lib/gaia-later"
+import { isQuiet } from "@/lib/gaia-notify"
 import { notifyGaiaReply } from "@/lib/gaia-reply-notification"
 
 
@@ -46,6 +48,8 @@ export type AgentMessage = {
   id: string
   role: "user" | "assistant"
   content: string
+  /** When it was written, for the day and time shown in the Gaia chat. */
+  at?: number
   /** The user's rating of an assistant response. */
   feedback?: "positive" | "negative"
   /** Storage URLs of images the user attached to this message. */
@@ -81,6 +85,8 @@ export type AgentMessage = {
   /** Buttons under the message that open pages; `external` ones open in a new tab. */
   links?: { label: string; href: string; external?: boolean }[]
   prompts?: string[]
+  /** Chats this message opened or is about, each a card that opens it. */
+  chats?: HomeChatLink[]
   /** Gaia's opening message, which starts the chat: no rating or retry under it. */
   intro?: boolean
 }
@@ -104,114 +110,8 @@ export type AgentRunStep = { number: number; title: string; ok: boolean; project
 /** Answers to pick from under Gaia's question. With multiple, several are picked and then sent together. */
 export type AgentChoices = { options: string[]; multiple?: boolean }
 
-/** Matches FORM_MARKER in the agent route. */
-const FORM_MARKER = "\n␞::ngai-form::"
-
-/** Match the markers in the agent route. */
-const PLAN_MARKER = "\n␞::ngai-plan::"
-const CHOICES_MARKER = "\n␞::ngai-choices::"
-const RUN_MARKER = "\n␞::ngai-run::"
-
 /** A campaign being run on the server from this chat, and what it is doing now. */
 export type AgentCampaignRun = { id: string; label: string; /** Its results are cards with pictures. */ cards?: boolean; /** The cards are up, and their pictures are being made. */ pictures?: boolean }
-
-/** Takes the campaign run this reply started off the end. */
-function splitRun(raw: string): { rest: string; run?: AgentCampaignRun } {
-  const at = raw.indexOf(RUN_MARKER)
-  if (at === -1) return { rest: raw }
-  const rest = raw.slice(0, at)
-  try {
-    const spec = JSON.parse(raw.slice(at + RUN_MARKER.length))
-    if (spec && typeof spec.id === "string" && typeof spec.label === "string") return { rest, run: { id: spec.id, label: spec.label, ...(spec.cards === true ? { cards: true } : {}), ...(spec.pictures === true ? { pictures: true } : {}) } }
-  } catch {
-    // Still streaming, or cut short.
-  }
-  return { rest }
-}
-const STEP_MARKER = "␞::ngai-step::"
-const SAY_MARKER = "␞::ngai-say::"
-const ANSWER_MARKER = "␞::ngai-answer::"
-/** Gaia labelled the chat a task, because it will write there later. */
-const TASK_MARKER = "␞::ngai-task::"
-const ARTIFACT_MARKER = "\n␞::ngai-artifacts::"
-const MARKETING_MARKER = "\n␞::ngai-marketing::"
-
-/** Takes a Marketing run to confirm off the end of the reply. */
-function splitMarketingRun(raw: string): { rest: string; marketingRun?: AgentMarketingRun } {
-  const at = raw.indexOf(MARKETING_MARKER)
-  if (at === -1) return { rest: raw }
-  try {
-    const spec = JSON.parse(raw.slice(at + MARKETING_MARKER.length))
-    if (spec && typeof spec.website === "string" && spec.website) return { rest: raw.slice(0, at), marketingRun: { website: spec.website } }
-  } catch {
-    // Still streaming, or cut short: hide it until it is whole.
-  }
-  return { rest: raw.slice(0, at) }
-}
-const ARTIFACT_KINDS = ["document", "invoice", "contract"]
-
-/** Takes the list of documents made this turn off the end of the reply. */
-function splitArtifacts(raw: string): { rest: string; artifacts?: AgentArtifact[] } {
-  const at = raw.indexOf(ARTIFACT_MARKER)
-  if (at === -1) return { rest: raw }
-  try {
-    const list: unknown = JSON.parse(raw.slice(at + ARTIFACT_MARKER.length))
-    const artifacts = Array.isArray(list)
-      ? list.filter((item): item is AgentArtifact => Boolean(item) && ARTIFACT_KINDS.includes(item.kind) && typeof item.id === "string")
-      : []
-    return { rest: raw.slice(0, at), artifacts: artifacts.length ? artifacts : undefined }
-  } catch {
-    // Still streaming, or cut short: hide the list until it is whole.
-    return { rest: raw.slice(0, at) }
-  }
-}
-
-/** Splits the assistant's reply into its visible text and any trailing form, plan or choices spec. */
-function splitForm(raw: string): { text: string; form?: AgentForm; plan?: AgentPlan; choices?: AgentChoices } {
-  const found = ([FORM_MARKER, PLAN_MARKER, CHOICES_MARKER] as const)
-    .map((marker) => ({ marker, at: raw.indexOf(marker) }))
-    .filter((item) => item.at !== -1)
-    .sort((a, b) => a.at - b.at)[0]
-  if (!found) return { text: raw }
-  const { marker, at } = found
-  const text = raw.slice(0, at)
-  try {
-    const spec = JSON.parse(raw.slice(at + marker.length))
-    if (marker === FORM_MARKER && spec && Array.isArray(spec.fields) && spec.fields.length) return { text, form: spec as AgentForm }
-    if (marker === PLAN_MARKER && spec && Array.isArray(spec.steps) && spec.steps.length) return { text, plan: spec as AgentPlan }
-    if (marker === CHOICES_MARKER && spec && Array.isArray(spec.options)) {
-      const options = spec.options.filter((option: unknown): option is string => typeof option === "string" && Boolean(option.trim())).slice(0, 12)
-      if (options.length) return { text, choices: { options, ...(spec.multiple ? { multiple: true } : {}) } }
-    }
-  } catch {
-    // A truncated or malformed spec just leaves the text on its own.
-  }
-  return { text }
-}
-
-/** A Marketing run's lines, in the order they came. Undefined for any other reply. */
-function readTrail(head: string): AgentTrailItem[] | undefined {
-  if (!head.includes(SAY_MARKER)) return undefined
-  const trail: AgentTrailItem[] = []
-  const settle = () => { const last = trail[trail.length - 1]; if (last?.kind === "doing") last.kind = "did" }
-  for (const [, kind, text] of head.matchAll(/␞::ngai-(step|say)::([^\n]*)\n/g)) {
-    if (!text) continue
-    settle()
-    trail.push({ kind: kind === "say" ? "say" : "doing", text })
-  }
-  return trail
-}
-
-/** Pulls the progress lines out of the stream, and the answer once it starts. */
-function splitStream(raw: string): { steps: string[]; trail?: AgentTrailItem[]; answer: string } {
-  const at = raw.indexOf(ANSWER_MARKER)
-  const head = at === -1 ? raw : raw.slice(0, at)
-  const steps = [...head.matchAll(/␞::ngai-step::([^\n]*)\n/g)].map((match) => match[1]).filter(Boolean)
-  const trail = readTrail(head)
-  if (at !== -1) return { steps, trail: trail?.map((item) => item.kind === "doing" ? { ...item, kind: "did" as const } : item), answer: raw.slice(at + ANSWER_MARKER.length) }
-  // An older server sends the answer on its own, with no markers.
-  return { steps, trail, answer: head.includes("␞::ngai-") ? "" : raw }
-}
 
 /** The document or invoice a chat was started beside. It travels with the chat. */
 /** What a chat is about. "marketing" is a Marketing run: its id is the company's, its title the website. */
@@ -234,11 +134,15 @@ export type AgentConversation = {
   task?: boolean
   /** Gaia wrote here by itself and you haven't opened it since. */
   unread?: boolean
-  /** A campaign Gaia is running from here now. */
+  /** In the Gaia chat: how many new messages. */
+  unreadCount?: number
+  /** A campaign Gaia is running from here now, or other work it was given in the Gaia chat. */
   run?: AgentCampaignRun
+  /** In the Gaia chat: how each chat it opened is going. Kept by the server. */
+  jobs?: Record<string, HomeJob>
 }
 
-type SendOptions = { hidden?: boolean; skipOpening?: boolean; task?: boolean }
+type SendOptions = { hidden?: boolean; task?: boolean }
 
 interface AgentContextValue {
   model: ChatModel
@@ -247,15 +151,19 @@ interface AgentContextValue {
   setOpen: (open: boolean) => void
   toggle: () => void
   messages: AgentMessage[]
+  /** Every chat but the Gaia chat. */
   conversations: AgentConversation[]
+  /** The Gaia chat: the one that never ends, in every company. Null where there is none. */
+  home: AgentConversation | null
+  /** Opens the Gaia chat. */
+  openHome: () => void
+  /** Opens a chat the Gaia chat links to, in this company. */
+  openLinkedChat: (id: string) => void
   conversationsLoading: boolean
   activeConversationId: string
   sending: boolean
   firstName: string
   send: (text: string, images?: string[], files?: AgentFile[], mentions?: AgentMention[], options?: SendOptions) => void
-  /** Gaia's first message for a new chat. Shown while the chat is empty, and saved as the chat's first message once you reply. */
-  opening: AgentMessage | null
-  setOpening: (message: AgentMessage | null) => void
   rateResponse: (messageId: string, feedback: AgentMessage["feedback"] | null) => void
   reset: () => void
   selectConversation: (id: string) => void
@@ -315,7 +223,7 @@ function restoreChat(chat: AgentConversation): AgentConversation {
         .slice(-MAX_HISTORY_MESSAGES)
         .map((message) => ({ ...message, id: String(message.id), ...(Array.isArray(message.images) ? { images: message.images.filter((url): url is string => typeof url === "string") } : {}), ...(Array.isArray(message.files) ? { files: message.files.filter((file): file is AgentFile => Boolean(file) && typeof file.url === "string" && typeof file.name === "string") } : {}), ...(validMentions(message.mentions).length ? { mentions: validMentions(message.mentions) } : {}) }))
     : []
-  return { id: chat.id, title: chat.title || NEW_CHAT_TITLE, messages: chatMessages, updatedAt: chat.updatedAt, context: validChatContext(chat.context), ...(chat.task ? { task: true } : {}), ...(chat.unread ? { unread: true } : {}), ...(chat.run ? { run: chat.run } : {}) }
+  return { id: chat.id, title: chat.title || NEW_CHAT_TITLE, messages: chatMessages, updatedAt: chat.updatedAt, context: validChatContext(chat.context), ...(chat.task ? { task: true } : {}), ...(chat.unread ? { unread: true } : {}), ...(chat.unreadCount ? { unreadCount: chat.unreadCount } : {}), ...(chat.run ? { run: chat.run } : {}), ...(chat.jobs ? { jobs: chat.jobs } : {}) }
 }
 
 /** `surface` picks which Gaia the server runs; context keeps a company-page chat focused on that company. */
@@ -334,7 +242,10 @@ function WorkspaceAgent({
   documentContext: documentContextProp,
   invoiceContext: invoiceContextProp,
   initialConversationId,
+  hasHome = false,
 }: {
+  /** The company dashboard's own chat, which starts on the Gaia chat. */
+  hasHome?: boolean
   platform?: boolean
   /** Opens this chat once the chats load, e.g. one carried over from the main chat. */
   initialConversationId?: string
@@ -352,8 +263,9 @@ function WorkspaceAgent({
   const [model, setModel] = useState<ChatModel>("gaia")
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState<AgentMessage[]>([])
-  const [opening, setOpening] = useState<AgentMessage | null>(null)
-  const [conversations, setConversations] = useState<AgentConversation[]>([])
+  const [allConversations, setConversations] = useState<AgentConversation[]>([])
+  const conversations = useMemo(() => allConversations.filter((chat) => chat.id !== HOME_CHAT_ID), [allConversations])
+  const home = useMemo(() => allConversations.find((chat) => chat.id === HOME_CHAT_ID) ?? null, [allConversations])
   const [conversationsLoading, setConversationsLoading] = useState(true)
   const [activeConversationId, setActiveConversationId] = useState("")
   const [sending, setSending] = useState(false)
@@ -363,9 +275,13 @@ function WorkspaceAgent({
   const invoiceContext = useMemo(() => invoiceContextProp ?? (itemContext?.kind === "invoice" ? { id: itemContext.id, title: itemContext.title } : undefined), [invoiceContextProp, itemContext])
   // Read when a reply ends, so a change made while Gaia works still counts.
   const notifyReplies = useRef(false)
+  const quiet = useRef(appUser?.gaiaNotifications?.quietHours)
+  quiet.current = appUser?.gaiaNotifications?.quietHours
   notifyReplies.current = !isViewingAs && appUser?.gaiaNotifications?.replies?.inApp === true
   const nextId = useRef(1)
   const [queued, setQueued] = useState<{ text: string; task: boolean } | null>(null)
+  const displayName = appUser?.displayName || appUser?.company || user?.displayName || "there"
+  const firstName = displayName.split(" ")[0]
   const companyId = companyContext?.id
   const canUsePlatform = platform && isAdmin && !companyContext
   const enabled = !!user && !isViewingAs && (!!companyId || canUsePlatform)
@@ -382,24 +298,31 @@ function WorkspaceAgent({
 
   /** The newest change seen from the server, by its clock, so a look for news asks only for what came after. */
   const seenUntil = useRef(0)
+  const homeSeenUntil = useRef(0)
+  const homeFields = useCallback(() => hasHome ? { home: true, homeSince: homeSeenUntil.current, firstName, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone } : {}, [hasHome, firstName])
+  const noteSeen = useCallback((rows: AgentConversation[]) => {
+    for (const row of rows) {
+      const seen = row.id === HOME_CHAT_ID ? homeSeenUntil : seenUntil
+      seen.current = Math.max(1, seen.current, row.updatedAt ?? 0)
+    }
+    seenUntil.current ||= 1
+  }, [])
   useEffect(() => {
     if (!enabled) { setConversationsLoading(false); return }
     let active = true
-    void requestHistory("list").then((rows: AgentConversation[]) => {
+    void requestHistory("list", homeFields()).then((rows: AgentConversation[]) => {
       if (!active) return
       const restored = rows.map(restoreChat)
-      seenUntil.current = Math.max(1, ...restored.map(row => row.updatedAt ?? 0))
+      noteSeen(restored)
       setConversations(current => [...current, ...restored.filter(row => !current.some(chat => chat.id === row.id))])
     }).catch(() => {
       if (active) toast.error("Couldn't load Gaia conversations.")
     }).finally(() => { if (active) setConversationsLoading(false) })
     return () => { active = false }
-  }, [enabled, requestHistory])
+  }, [enabled, requestHistory, homeFields, noteSeen])
 
   // Serialize saves so the pending message cannot overwrite a completed reply.
   const writes = useRef(Promise.resolve())
-  const displayName = appUser?.displayName || appUser?.company || user?.displayName || "there"
-  const firstName = displayName.split(" ")[0]
 
   const trackEvent = useCallback((type: "agent_opened" | "message_sent" | "record_opened" | "human_handoff", metadata?: Record<string, unknown>) => {
     if (!user) return
@@ -419,7 +342,7 @@ function WorkspaceAgent({
       if (!user?.uid) return
       if (!enabled) return
       writes.current = writes.current.then(async () => {
-        await requestHistory("save", { ...conversation, messages: conversation.messages.slice(-MAX_HISTORY_MESSAGES) })
+        await requestHistory("save", { ...conversation, jobs: undefined, unreadCount: undefined, messages: conversation.messages.slice(-MAX_HISTORY_MESSAGES) })
       }).catch(() => { toast.error("Couldn't save this conversation.") })
     },
     [user?.uid, enabled, requestHistory],
@@ -431,7 +354,7 @@ function WorkspaceAgent({
       setConversations((current) => {
         // The labels stay, whoever is saving, and so does a message Gaia sent in the meantime.
         const known = current.find((item) => item.id === conversation.id)
-        const next = known ? { ...updated, messages: withLaterMessages(updated.messages, known.messages), ...(known.task ? { task: true } : {}), ...(known.unread ? { unread: true } : {}), run: known.run } : updated
+        const next = known ? { ...updated, messages: withLaterMessages(updated.messages, known.messages), ...(known.task ? { task: true } : {}), ...(known.unread ? { unread: true, unreadCount: known.unreadCount } : {}), run: known.run, ...(known.jobs ? { jobs: known.jobs } : {}) } : updated
         return [next, ...current.filter((item) => item.id !== conversation.id)]
       })
       persistConversation(updated)
@@ -454,6 +377,7 @@ function WorkspaceAgent({
       const userMessage: AgentMessage = {
         id: messageId(nextId),
         role: "user",
+        at: Date.now(),
         content,
         ...(attachments.length ? { images: attachments } : {}),
         ...(fileAttachments.length ? { files: fileAttachments } : {}),
@@ -461,11 +385,9 @@ function WorkspaceAgent({
         ...(options?.hidden ? { hidden: true } : {}),
       }
       const assistantId = messageId(nextId)
-      // A new chat starts with Gaia's opening message, so it stays at the top and Gaia knows what it said.
-      const lead = !messages.length && opening && !options?.hidden && !options?.skipOpening ? [opening] : []
-      const history = [...lead, ...messages, userMessage]
+      const history = [...messages, userMessage]
       const conversationId = activeConversationId || messageId(nextId)
-      const existing = conversations.find((conversation) => conversation.id === conversationId)
+      const existing = allConversations.find((conversation) => conversation.id === conversationId)
       const fallbackTitle = content.slice(0, 56) || (fileAttachments.length ? fileAttachments[0].name : "Shared a file")
       const title = existing?.title && existing.title !== NEW_CHAT_TITLE ? existing.title : fallbackTitle
       const pending = [...history, { id: assistantId, role: "assistant" as const, content: "" }]
@@ -486,20 +408,7 @@ function WorkspaceAgent({
 
       // A plan lives outside the text, so spell it out for the model to follow on "go ahead".
       // Documents it made are named too, so "change that document" finds the right one.
-      const payload = history.map(({ id, role, content: c, images: im, files: fl, mentions: mn, plan, marketingRun, runStep, artifacts: made, note, links, prompts }) => ({
-        role,
-        content: [
-          note ? (id.startsWith("run-") ? c : `Settings change: ${c}`) : plan ? `${c}\n\nProposed plan: ${plan.title}\n${plan.steps.map((item, index) => `${index + 1}. ${item}`).join("\n")}` : c,
-          runStep && FLOW_STEPS[runStep.number - 1] ? `Campaign step "${FLOW_STEPS[runStep.number - 1].key}" ${runStep.ok ? "done" : "not done"}${runStep.projectId ? `, campaign id ${runStep.projectId}` : ""}.` : "",
-          marketingRun ? `Offered a Marketing run for ${marketingRun.website}, with a Start button that opens the Marketing page to run it.` : "",
-          made?.length ? `Created: ${made.map((item) => `${item.kind} "${item.title}" (id ${item.id})`).join(", ")}` : "",
-          prompts?.length ? `Suggested replies: ${prompts.join(", ")}.` : "",
-          links?.length ? `Buttons under this message: ${links.map((item) => item.label).join(", ")}.` : "",
-        ].filter(Boolean).join("\n\n"),
-        ...(im?.length ? { images: im } : {}),
-        ...(fl?.length ? { files: fl } : {}),
-        ...(mn?.length ? { mentions: mn } : {}),
-      }))
+      const payload = replyPayload(history)
 
       void (async () => {
         // A Marketing run that carries on by itself notifies once, at its end.
@@ -522,7 +431,7 @@ function WorkspaceAgent({
               : response.status === 503
                 ? "Gaia is unavailable. Please contact support."
                 : "Sorry, I could not respond just now. Please try again."
-            const failed = [...history, { id: assistantId, role: "assistant" as const, content: message }]
+            const failed = [...history, { id: assistantId, role: "assistant" as const, at: Date.now(), content: message }]
             setMessages(failed)
             remember(failed)
             return
@@ -537,22 +446,18 @@ function WorkspaceAgent({
             acc += decoder.decode(value, { stream: true })
             // Show progress lines as they land, and hide any trailing form or plan spec.
             const live = splitStream(acc)
-            const visible = splitForm(splitMarketingRun(splitRun(splitArtifacts(live.answer).rest).rest).rest).text
+            const visible = visibleText(live.answer)
             written = visible
             setMessages((current) =>
               current.map((m) => (m.id === assistantId ? { ...m, content: visible, steps: live.steps, ...(live.trail ? { trail: live.trail } : {}) } : m)),
             )
           }
-          const { steps, trail, answer } = splitStream(acc)
-          const labelled = acc.slice(0, Math.max(0, acc.indexOf(ANSWER_MARKER))).includes(TASK_MARKER)
-          const { rest: withoutArtifacts, artifacts } = splitArtifacts(answer)
-          const { rest: withoutRun, run } = splitRun(withoutArtifacts)
-          const { rest, marketingRun } = splitMarketingRun(withoutRun)
-          const { text, form, plan, choices } = splitForm(rest)
-          acc = text.trim() ? text : plan ? "Here's what I'll do." : marketingRun ? "Ready when you are." : "I did not catch that. Could you rephrase?"
-          const completed = [...history, { id: assistantId, role: "assistant" as const, content: acc, ...(trail ? { trail } : steps.length ? { steps } : {}), ...(form ? { form } : {}), ...(plan ? { plan } : {}), ...(choices ? { choices } : {}), ...(marketingRun ? { marketingRun } : {}), ...(artifacts ? { artifacts } : {}) }]
+          const { message: read, run, labelled } = readReply(acc)
+          const completed = [...history, { id: assistantId, role: "assistant" as const, at: Date.now(), ...read }]
           setMessages(completed)
           remember(completed)
+          // The cards show at once; how each is going comes with the next look.
+          if (read.chats) setConversations((current) => current.map((chat) => chat.id === HOME_CHAT_ID ? { ...chat, jobs: { ...chat.jobs, ...Object.fromEntries(read.chats!.map((link) => [link.id, { ...link, state: "working" as const, at: Date.now() }])) } } : chat))
           // The server labelled it already; this shows it at once.
           if (labelled) setConversations((current) => current.map((chat) => chat.id === conversationId ? { ...chat, task: true } : chat))
           if (run) {
@@ -561,22 +466,22 @@ function WorkspaceAgent({
             setConversations((current) => current.map((chat) => chat.id === conversationId ? { ...chat, run } : chat))
           }
         } catch {
-          const failed = [...history, { id: assistantId, role: "assistant" as const, content: abort.signal.aborted ? written.trim() || "Stopped." : "Something went wrong reaching the assistant." }]
+          const failed = [...history, { id: assistantId, role: "assistant" as const, at: Date.now(), content: abort.signal.aborted ? written.trim() || "Stopped." : "Something went wrong reaching the assistant." }]
           if (abort.signal.aborted) carriesOn = true
           setMessages(failed)
           remember(failed)
         } finally {
           setSending(false)
-          if (!carriesOn && notifyReplies.current) void notifyGaiaReply(conversationId, title)
+          if (!carriesOn && notifyReplies.current && !isQuiet(quiet.current, localTime(Date.now(), Intl.DateTimeFormat().resolvedOptions().timeZone).slice(11))) void notifyGaiaReply(conversationId, title)
         }
       })()
     },
-    [model, messages, opening, sending, firstName, activeConversationId, conversations, rememberConversation, user, surface, companyContext, campaignContext, documentContext, invoiceContext, trackEvent, enabled],
+    [model, messages, sending, firstName, activeConversationId, allConversations, rememberConversation, user, surface, companyContext, campaignContext, documentContext, invoiceContext, trackEvent, enabled],
   )
 
   // The latest chats and open chat, for writes that land while a step is still running.
-  const conversationsRef = useRef(conversations)
-  conversationsRef.current = conversations
+  const conversationsRef = useRef(allConversations)
+  conversationsRef.current = allConversations
   const activeIdRef = useRef(activeConversationId)
   activeIdRef.current = activeConversationId
   const loadingRef = useRef(conversationsLoading)
@@ -601,7 +506,7 @@ function WorkspaceAgent({
 
   const rateResponse = useCallback((messageId: string, feedback: AgentMessage["feedback"] | null) => {
     if (!activeConversationId || sending) return
-    const conversation = conversations.find((item) => item.id === activeConversationId)
+    const conversation = allConversations.find((item) => item.id === activeConversationId)
     if (!conversation) return
     const updated = messages.map((message) => {
       if (message.id !== messageId || message.role !== "assistant") return message
@@ -612,7 +517,7 @@ function WorkspaceAgent({
     })
     setMessages(updated)
     rememberConversation({ ...conversation, messages: updated })
-  }, [activeConversationId, conversations, messages, rememberConversation, sending])
+  }, [activeConversationId, allConversations, messages, rememberConversation, sending])
 
   const reset = useCallback(() => {
     // A new chat is only persisted once the user sends the first message.
@@ -623,7 +528,7 @@ function WorkspaceAgent({
 
   /** Clears the unread mark, here and on the server. */
   const markRead = useCallback((id: string) => {
-    setConversations((current) => current.map((chat) => chat.id === id && chat.unread ? { ...chat, unread: false } : chat))
+    setConversations((current) => current.map((chat) => chat.id === id && chat.unread ? { ...chat, unread: false, unreadCount: 0 } : chat))
     void requestHistory("read", { id }).catch(() => undefined)
   }, [requestHistory])
 
@@ -636,16 +541,16 @@ function WorkspaceAgent({
     if (document.visibilityState !== "visible" || sendingRef.current || looking.current || !seenUntil.current) return
     looking.current = true
     try {
-      const rows = (await requestHistory("updates", { since: seenUntil.current }) as AgentConversation[]).map(restoreChat)
+      const rows = (await requestHistory("updates", { since: seenUntil.current, ...homeFields() }) as AgentConversation[]).map(restoreChat)
       // A reply started meanwhile; the same news comes at the next look.
       if (!rows.length || sendingRef.current) return
-      seenUntil.current = Math.max(seenUntil.current, ...rows.map((row) => row.updatedAt ?? 0))
+      noteSeen(rows)
       setConversations((current) => {
         const known = new Map(current.map((chat) => [chat.id, chat]))
         const changed = rows.map((row) => {
           const mine = known.get(row.id)
           // What was written here is kept; only what Gaia added by itself is taken in.
-          return mine ? { ...mine, updatedAt: row.updatedAt, messages: withLaterMessages(mine.messages, row.messages), task: mine.task || row.task, unread: row.unread, run: row.run } : row
+          return mine ? { ...mine, updatedAt: row.updatedAt, messages: withLaterMessages(mine.messages, row.messages), task: mine.task || row.task, unread: row.unread, unreadCount: row.unreadCount, run: row.run, ...(row.jobs ? { jobs: row.jobs } : {}) } : row
         })
         const ids = new Set(changed.map((chat) => chat.id))
         return [...changed, ...current.filter((chat) => !ids.has(chat.id))]
@@ -657,9 +562,9 @@ function WorkspaceAgent({
     } finally {
       looking.current = false
     }
-  }, [requestHistory])
+  }, [requestHistory, homeFields, noteSeen])
   // Closer together while a campaign runs, so its results show as they land.
-  const running = enabled && !!companyId && conversations.some((chat) => chat.run)
+  const running = enabled && !!companyId && (conversations.some((chat) => chat.run) || Object.values(home?.jobs ?? {}).some((job) => job.state === "working"))
   useEffect(() => {
     if (!watches && !running) return
     const look = () => void lookForNews()
@@ -668,16 +573,26 @@ function WorkspaceAgent({
     return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", look) }
   }, [watches, running, lookForNews])
   // A message that lands in the chat you have open is read already.
-  const openChatUnread = (open || sending) && conversations.some((chat) => chat.id === activeConversationId && chat.unread)
+  // The number on the installed app's own icon.
+  const newInHome = home?.unread ? home.unreadCount || 1 : 0
+  const countsAsNumbers = appUser?.gaiaNotifications?.countsAsNumbers !== false
+  useEffect(() => {
+    if (!home || !("setAppBadge" in navigator)) return
+    void (newInHome ? navigator.setAppBadge(countsAsNumbers ? newInHome : undefined) : navigator.clearAppBadge()).catch(() => undefined)
+  }, [home, newInHome, countsAsNumbers])
+  // On larger screens the dashboard's chat is always beside the page.
+  const beside = hasHome && typeof window !== "undefined" && window.matchMedia("(min-width: 768px)").matches
+  const openChatUnread = (open || sending || beside) && allConversations.some((chat) => chat.id === activeConversationId && chat.unread)
   useEffect(() => { if (openChatUnread) markRead(activeConversationId) }, [openChatUnread, activeConversationId, markRead])
 
   const selectConversation = useCallback((id: string) => {
-    const conversation = conversations.find((item) => item.id === id)
+    const conversation = allConversations.find((item) => item.id === id)
     if (!conversation) return
     setActiveConversationId(id)
     setMessages(conversation.messages)
     if (conversation.unread) markRead(id)
-  }, [conversations, markRead])
+  }, [allConversations, markRead])
+  const openHome = useCallback(() => selectConversation(HOME_CHAT_ID), [selectConversation])
   const activeRun = conversations.find((chat) => chat.id === activeConversationId)?.run ?? null
   const stop = useCallback(async () => {
     if (sendingRef.current) {
@@ -711,11 +626,13 @@ function WorkspaceAgent({
   useEffect(() => {
     if (!toOpen || conversationsLoading || sending) return
     setToOpen("")
-    if (!conversations.some((chat) => chat.id === toOpen)) return
+    if (!allConversations.some((chat) => chat.id === toOpen)) return
     selectConversation(toOpen)
     setOpen(true)
     void lookForNews()
-  }, [toOpen, conversationsLoading, sending, conversations, selectConversation, lookForNews])
+  }, [toOpen, conversationsLoading, sending, allConversations, selectConversation, lookForNews])
+  // A chat Gaia has only just opened isn't in the list until the next look.
+  const openLinkedChat = useCallback((id: string) => { void lookForNews().then(() => setToOpen(id)) }, [lookForNews])
 
   const deleteConversations = useCallback(async (ids: string[]) => {
     if (!user?.uid || ids.length === 0) return
@@ -728,12 +645,12 @@ function WorkspaceAgent({
     const deleted = new Set(ids.filter((_, index) => results[index].status === "fulfilled"))
     if (deleted.size > 0) {
       setConversations((current) => current.filter((chat) => !deleted.has(chat.id)))
-      if (deleted.has(activeConversationId)) reset()
+      if (deleted.has(activeConversationId)) { if (home) openHome(); else reset() }
     }
     if (results.some((result) => result.status === "rejected")) {
       throw new Error("Some chats could not be deleted. Please try again.")
     }
-  }, [user?.uid, sending, activeConversationId, requestHistory, reset])
+  }, [user?.uid, sending, activeConversationId, requestHistory, reset, home, openHome])
   const startChat = useCallback((text: string, options?: { task?: boolean }) => {
     setActiveConversationId("")
     setMessages([])
@@ -743,7 +660,7 @@ function WorkspaceAgent({
   useEffect(() => {
     if (!queued || sending || conversationsLoading || activeConversationId) return
     setQueued(null)
-    send(queued.text, undefined, undefined, undefined, { skipOpening: true, task: queued.task })
+    send(queued.text, undefined, undefined, undefined, { task: queued.task })
   }, [queued, sending, conversationsLoading, activeConversationId, send])
   const toggle = useCallback(() => setOpen((current) => !current), [])
   const renameConversation = useCallback((id: string, title: string) => {
@@ -761,7 +678,13 @@ function WorkspaceAgent({
     const target = (initialConversationId && conversations.find((chat) => chat.id === initialConversationId))
       || (item ? conversations.find((chat) => chat.context?.kind === kind && chat.context.id === item.id && chat.messages.length > 0) : undefined)
     if (target) selectConversation(target.id)
-  }, [conversationsLoading, conversations, initialConversationId, documentContext, invoiceContext, selectConversation])
+    // Unless they have started something already, or came for a certain chat.
+    else if (home && !activeConversationId && !queued && !toOpen && !messages.length) {
+      // Ready to open, but not read yet: on phones it may be closed. It is marked read once it is on screen.
+      setActiveConversationId(home.id)
+      setMessages(home.messages)
+    }
+  }, [home, openHome, activeConversationId, queued, toOpen, messages.length, conversationsLoading, conversations, initialConversationId, documentContext, invoiceContext, selectConversation])
 
   // Only when this chat isn't already open beside its document or invoice.
   const conversationContext = useMemo(() => {
@@ -770,8 +693,8 @@ function WorkspaceAgent({
   }, [documentContext, invoiceContext, conversations, activeConversationId])
 
   const value = useMemo(
-    () => ({ model, setModel, open, setOpen, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, opening, setOpening, rateResponse, reset, selectConversation, deleteConversations, conversationContext, setItemContext, renameConversation, appendToConversation, startChat, activeRun, stop }),
-    [model, open, toggle, messages, conversations, conversationsLoading, activeConversationId, sending, firstName, send, opening, rateResponse, reset, selectConversation, deleteConversations, conversationContext, renameConversation, appendToConversation, startChat, activeRun, stop],
+    () => ({ model, setModel, open, setOpen, toggle, messages, conversations, home, openHome, openLinkedChat, conversationsLoading, activeConversationId, sending, firstName, send, rateResponse, reset, selectConversation, deleteConversations, conversationContext, setItemContext, renameConversation, appendToConversation, startChat, activeRun, stop }),
+    [model, open, toggle, messages, conversations, home, openHome, openLinkedChat, conversationsLoading, activeConversationId, sending, firstName, send, rateResponse, reset, selectConversation, deleteConversations, conversationContext, renameConversation, appendToConversation, startChat, activeRun, stop],
   )
 
   return <AgentContext.Provider value={value}>{children}</AgentContext.Provider>

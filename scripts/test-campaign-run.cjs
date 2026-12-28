@@ -33,7 +33,7 @@ const db = {
   },
 }
 
-let flow = {}, calls = [], told = [], answer = null, during = null
+let flow = {}, calls = [], told = [], home = [], answer = null, during = null
 const results = {
   research: { summary: "Sells bread" }, competitors: { competitors: [{ name: "Semrush", url: "semrush.com" }] },
   audiences: [{ name: "Cafes" }], customers: [{ id: "c", name: "Bean There" }], emails: [{ subject: "Hi" }],
@@ -50,7 +50,8 @@ const modules = {
     if (body.action !== "pictures") flow = { ...flow, [body.step]: results[body.step] }
     return Response.json({ flow })
   } },
-  "@/lib/server/gaia-tasks": { companyChats: (_, uid, companyId) => collection(`chats/${uid}/${companyId}`) },
+  "@/lib/server/gaia-home": { tellHome: async (_, place, news) => { home.push({ chatId: place.chatId, ...news }) } },
+  "@/lib/server/gaia-chats": { companyChats: (_, uid, companyId) => collection(`chats/${uid}/${companyId}`) },
   "@/lib/server/push": { notify: async (_, uid, message) => { told.push({ uid, ...message }) } },
 }
 function load(name) {
@@ -76,7 +77,7 @@ globalThis.fetch = async (url, init) => {
 const work = async () => { while (queue.length) await queue.shift()() }
 const CHAT = "chats/me/co/chat"
 const chat = () => docs.get(CHAT)
-const reset = () => { docs.clear(); flow = {}; calls = []; told = []; answer = null; during = null; queue = []; docs.set(CHAT, { title: "T", messages: [{ id: "1", role: "user", content: "Go" }] }) }
+const reset = () => { docs.clear(); flow = {}; calls = []; told = []; home = []; answer = null; during = null; queue = []; docs.set(CHAT, { title: "T", messages: [{ id: "1", role: "user", content: "Go" }] }) }
 const start = (step = "research", args = {}) => runs.startCampaignRun(db, "https://app.test", { uid: "me", companyId: "co", chatId: "chat", projectId: "p", page: "/x", step, args, title: "Go" })
 
 async function test() {
@@ -104,6 +105,7 @@ async function test() {
   assert.equal(chat().unread, true)
   assert.equal(chat().task, undefined)
   assert.deepEqual(told.map(item => item.title), ["Your campaign is ready"])
+  assert.deepEqual(home, [{ chatId: "chat", content: "Your campaign is ready.", state: "done" }])
   assert.equal(await runs.campaignBusy(db, "co", "p"), false)
 
   // A failing step is tried once more, then asks
@@ -115,6 +117,7 @@ async function test() {
   assert.equal(chat().messages.at(-1).runStep.ok, false)
   assert.equal(chat().run, undefined)
   assert.equal(told.length, 1)
+  assert.equal(home[0].state, "needs")
   // Skipping carries on
   answer = null
   await start("audiences", { skip: true })

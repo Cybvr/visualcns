@@ -2,6 +2,7 @@ import { FieldValue, type Firestore } from "firebase-admin/firestore"
 
 import { claimAgentJob, updateAgentJob, type AgentJob } from "@/lib/agent/jobs"
 import { postToChat } from "@/lib/server/gaia-tasks"
+import { tellHome } from "@/lib/server/gaia-home"
 
 const ANSWER_MARKER = "␞::ngai-answer::"
 const FAILED_LINE = "It was time for this, but I couldn't finish it. Ask me to try again whenever you like."
@@ -47,6 +48,7 @@ async function processAgentJob(db: Firestore, job: AgentJob, origin: string, sec
       const answer = answerOf(result)
       if (!answer) throw new Error("Gaia gave no answer.")
       await postToChat(db, job.chat, job.chat.messageId, answer)
+      await tellHome(db, job.chat, { content: answer, state: "done" }).catch((error) => console.error("Couldn't tell the Gaia chat", error))
     }
     await updateAgentJob(job.id, { status: "succeeded", result: result.slice(-20000) })
     return "succeeded"

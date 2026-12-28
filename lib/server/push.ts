@@ -2,6 +2,8 @@ import { createHash } from "node:crypto"
 import { FieldValue, type Firestore } from "firebase-admin/firestore"
 import { generateVAPIDKeys, sendNotification } from "web-push"
 
+import { localTime, validTimeZone } from "@/lib/gaia-later"
+import { isQuiet } from "@/lib/gaia-notify"
 import { decryptSecret, encryptSecret } from "@/lib/server/platform-secrets"
 
 /*
@@ -50,17 +52,22 @@ export async function saveSubscription(db: Firestore, uid: string, subscription:
   await db.collection(SUBSCRIPTIONS).doc(id).set({ uid, subscription, updatedAt: FieldValue.serverTimestamp() })
 }
 
-/** Tells someone on every browser they allowed, if they have Gaia's notifications on. */
+/** Tells someone on every browser they allowed, if they have notifications on and it isn't their quiet hours. */
 export async function notify(db: Firestore, uid: string, message: { title: string; body: string; chatId: string; url: string }) {
-  const [person, found] = await Promise.all([
+  const [person, home, found] = await Promise.all([
     db.collection("users").doc(uid).get(),
+    db.collection("gaiaHomes").doc(uid).get(),
     db.collection(SUBSCRIPTIONS).where("uid", "==", uid).get(),
   ])
   if (person.get("gaiaNotifications.replies.inApp") !== true || found.empty) return
+  // The news is in the Gaia chat all the same, with a count on it. Their clock is the one their app last had.
+  if (isQuiet(person.get("gaiaNotifications.quietHours"), localTime(Date.now(), validTimeZone(home.get("timeZone"))).slice(11))) return
+  const unread = Number(home.get("unreadCount")) || 0
+  const badge = person.get("gaiaNotifications.countsAsNumbers") === false ? 0 : unread
   const keys = await signingKeys(db)
   await Promise.all(found.docs.map(async (item) => {
     try {
-      await sendNotification(item.get("subscription") as PushSubscriptionData, JSON.stringify(message), {
+      await sendNotification(item.get("subscription") as PushSubscriptionData, JSON.stringify({ ...message, ...(unread ? { badge } : {}) }), {
         vapidDetails: { subject: "https://visualcns.com", ...keys }, TTL: 86_400, urgency: "high", timeout: 10_000,
       })
     } catch (error) {

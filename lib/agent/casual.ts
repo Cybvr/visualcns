@@ -11,3 +11,6 @@ export function casualInput(messages: Turn[]) {
     (m.role === "user" && !social.test(m.content.trim())))) return null
   return recent.map(m => ({ role: m.role === "user" ? "user" as const : "assistant" as const, content: m.content.slice(0, 500) }))
 }
+
+/** Nothing but a hello, which the Gaia chat answers with its greeting and cards. */
+export const isGreeting = (text: string) => /^(?:hi|hello|hey|good morning|good afternoon|good evening)(?: there| gaia)?[.!?]*$/i.test(text.trim())

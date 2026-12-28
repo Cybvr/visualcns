@@ -13,11 +13,12 @@ export default function CompanyNotificationSettingsPage() {
   return (
     <CompanySettingsLayout>
       <div className="mt-5 min-w-0 pb-10">
+        <div className="mb-6"><GaiaNotificationsControl part="main" /></div>
         <NotificationColumnHeader />
         <div className="flex flex-col gap-5">
           <ActivityFeedControl />
           <MonthlyAnalyticsControl company={company} card />
-          <GaiaNotificationsControl />
+          <GaiaNotificationsControl part="topics" />
         </div>
       </div>
     </CompanySettingsLayout>

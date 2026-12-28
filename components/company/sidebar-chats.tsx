@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react"
 import { Ellipsis, MessageCircle, SquarePen } from "lucide-react"
 import { toast } from "sonner"
 
+import { UnreadMark } from "@/components/agent/unread-mark"
+import { GaiaMark } from "@/components/agent/ngai-mark"
 import { useGaiaHistory } from "@/components/agent/ngai"
 import { useCompanyGaia } from "@/components/company/ngai-panel"
 import { ItemActionsMenu } from "@/components/dashboard/item-menu"
@@ -30,6 +32,22 @@ export function useOpenGaia() {
       }
     },
   }
+}
+
+/** The Gaia chat, the first thing in the menu, with a dot when Gaia has written. */
+export function SidebarGaiaChat() {
+  const chat = useOpenGaia()
+  const home = chat?.gaia.home
+  if (!chat || !home) return null
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton type="button" tooltip="Gaia" disabled={chat.gaia.sending} className={ROW} onClick={() => { chat.gaia.openHome(); chat.open() }}>
+        <GaiaMark className="h-4 w-4" />
+        <span className="sidebar-nav-label">Gaia</span>
+        <UnreadMark count={home.unread ? home.unreadCount || 1 : 0} className="ml-auto group-data-[collapsible=icon]:hidden" />
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  )
 }
 
 /** Larger screens only: on phones the bar at the foot of the menu has New Chat. */
@@ -117,12 +135,7 @@ const CHATS_PER_STEP = 20
 export function SidebarUnreadTasks() {
   const gaia = useCompanyGaia()
   const unread = (gaia?.conversations ?? []).filter((conversation) => conversation.task && conversation.unread).length
-  if (!unread) return null
-  return (
-    <span aria-label={`${unread} new`} className="ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1 text-xs tabular-nums text-primary-foreground group-data-[collapsible=icon]:hidden">
-      {unread > 99 ? "99+" : unread}
-    </span>
-  )
+  return <UnreadMark count={unread} className="ml-auto group-data-[collapsible=icon]:hidden" />
 }
 
 /** Every Gaia chat that isn't pinned or a task, newest first, with more rows added as the menu scrolls. */

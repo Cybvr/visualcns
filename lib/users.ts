@@ -49,6 +49,10 @@ export interface AppUser {
     replies?: { inApp?: boolean }
     updates?: { inApp?: boolean; email?: boolean }
     tips?: { inApp?: boolean; email?: boolean }
+    /** New messages show as a number, or a dot when this is off. Defaults to on. */
+    countsAsNumbers?: boolean
+    /** No notifications between these times. Defaults to 23:00 to 08:00. */
+    quietHours?: { on?: boolean; from?: string; to?: string }
   }
   phone?: string
   website?: string

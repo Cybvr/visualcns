@@ -33,6 +33,14 @@ test("private Gaia chats stay with their user and workspace", async () => {
     "@/lib/company-membership": loadSource("lib/company-membership.ts", {}),
   }
   imports["@/lib/gaia-later"] = loadSource("lib/gaia-later.ts", {})
+  imports["@/lib/gaia-home"] = loadSource("lib/gaia-home.ts", {})
+  imports["@/lib/server/gaia-chats"] = loadSource("lib/server/gaia-chats.ts", {})
+  imports["@/lib/marketing-flow"] = loadSource("lib/marketing-flow.ts", {})
+  imports["@/lib/agent/reply"] = loadSource("lib/agent/reply.ts", imports)
+  imports["@/lib/server/push"] = { notify: async () => {} }
+  imports["@/lib/server/gaia-home"] = loadSource("lib/server/gaia-home.ts", imports)
+  imports["next/server"] = { after: () => {} }
+  imports["@/lib/server/campaign-runs"] = { reviveCampaignRuns: async () => {}, stopCampaignRun: async () => {} }
   imports["@/lib/server/viewer"] = loadSource("lib/server/viewer.ts", imports)
   imports["@/lib/server/gaia-tasks"] = loadSource("lib/server/gaia-tasks.ts", imports)
   const { POST } = loadSource("app/api/agent/history/route.ts", imports)
@@ -69,5 +77,18 @@ test("private Gaia chats stay with their user and workspace", async () => {
     await db.doc("users/member").update({ companyId: "b" })
     assert.equal((await call("member", "a", "list")).status, 403)
     assert.equal((await call("member", "a", "save", chat("after"))).status, 403)
+    // The Gaia chat: one per person, the same in each company they work with, and nobody else's
+    const homeOf = async (uid, company) => (await (await call(uid, company, "list", { home: true, firstName: "Jide", timeZone: "Africa/Lagos" })).json()).find(row => row.id === "gaia-home")
+    const first = await homeOf("boss", "a")
+    assert.match(first.messages[0].content, /^Hi Jide, I'm Gaia\. I help run the marketing for your companies\./)
+    assert.equal(first.messages[1].prompts.length, 3)
+    await call("boss", "a", "save", { id: "gaia-home", title: "x", messages: [...first.messages, { id: "q", role: "user", content: "Hello" }], jobs: { fake: 1 } })
+    const again = await homeOf("boss", "b")
+    assert.equal(again.messages.at(-1).content, "Hello")
+    assert.deepEqual(again.jobs, {})
+    assert.equal((await homeOf("member", "b")).messages.length, 2)
+    assert.equal((await call("boss", "a", "delete", { id: "gaia-home" })).status, 400)
+    assert.equal((await list("boss", "b")).some(row => row.id === "gaia-home"), false)
+    await assertFails(getDocFromServer(doc(env.authenticatedContext("boss").firestore(), "gaiaHomes/boss")))
   } finally { await env.cleanup(); await deleteApp(app) }
 })

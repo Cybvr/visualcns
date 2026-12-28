@@ -2,6 +2,10 @@ import { FieldValue, Timestamp, type DocumentData, type Firestore } from "fireba
 
 import { worksAt } from "@/lib/company-membership"
 import { LATER_ID, nextTime, type Repeat } from "@/lib/gaia-later"
+import { companyChats } from "@/lib/server/gaia-chats"
+import { tellHome } from "@/lib/server/gaia-home"
+
+export { companyChats }
 
 /*
  * A task is an ordinary Gaia chat with a Task label. "Later" is Gaia sending a
@@ -26,9 +30,6 @@ export type Reminder = ChatPlace & {
   message: string
   work: boolean
 }
-
-export const companyChats = (db: Firestore, uid: string, companyId: string) =>
-  db.collection("gaiaHistory").doc(uid).collection("companies").doc(companyId).collection("chats")
 
 const chatAt = (db: Firestore, { uid, companyId, chatId }: ChatPlace) => companyChats(db, uid, companyId).doc(chatId)
 
@@ -71,7 +72,7 @@ function workMessages(chat: DocumentData, message: string) {
 /** Sends one due message, or queues the work it needs. Claimed in the same step, so two checks can't both send it. */
 async function deliver(db: Firestore, id: string, now: number) {
   const ref = db.collection(REMINDERS).doc(id)
-  return db.runTransaction(async (transaction) => {
+  const result = await db.runTransaction(async (transaction): Promise<{ jobId?: string; said?: Reminder } | null> => {
     const reminder = (await transaction.get(ref)).data() as Reminder | undefined
     if (!reminder || reminder.at.toMillis() > now) return null
     const chatRef = chatAt(db, reminder)
@@ -90,7 +91,7 @@ async function deliver(db: Firestore, id: string, now: number) {
     if (!reminder.work) {
       const next = withMessage(chat, messageId, reminder.message)
       if (next) transaction.update(chatRef, next)
-      return null
+      return next ? { said: reminder } : null
     }
     const job = db.collection("agentJobs").doc()
     transaction.set(job, {
@@ -102,8 +103,10 @@ async function deliver(db: Firestore, id: string, now: number) {
       status: "queued", attempts: 0, maxAttempts: 2,
       createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
     })
-    return job.id
+    return { jobId: job.id }
   })
+  if (result?.said) await tellHome(db, result.said, { content: result.said.message, state: "done" }).catch((error) => console.error("Couldn't tell the Gaia chat", error))
+  return result?.jobId ?? null
 }
 
 /**

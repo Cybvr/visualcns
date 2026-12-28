@@ -6,7 +6,8 @@ import { didLabels, doingLabel, stepSummary } from "@/lib/agent/marketing-trail"
 import { LATER_ID } from "@/lib/gaia-later"
 import { FLOW_STEPS, type FlowState, type FlowStep } from "@/lib/marketing-flow"
 import { actAs } from "@/lib/server/acting-user"
-import { companyChats } from "@/lib/server/gaia-tasks"
+import { companyChats } from "@/lib/server/gaia-chats"
+import { tellHome } from "@/lib/server/gaia-home"
 import { notify } from "@/lib/server/push"
 
 /*
@@ -22,6 +23,7 @@ const CUT_OFF_MS = 6 * 60_000
 /** The longest one step may take. */
 const STEP_MS = 270_000
 const MAX_MESSAGES = 100
+const READY = "Gaia has finished every step. Open the chat to see it."
 
 /** Steps whose results are shown as cards with a picture. */
 const PICTURED: Partial<Record<FlowStep, string>> = { social: "Making pictures for the posts", ads: "Making pictures for the ads", articles: "Making pictures for the articles" }
@@ -81,8 +83,9 @@ export async function startCampaignRun(db: Firestore, origin: string, input: Pic
   const same = await db.runTransaction(async (transaction) => {
     const current = (await transaction.get(ref)).data() as CampaignRun | undefined
     const chat = await transaction.get(chatRef)
-    const other = chat.get("run") as { campaign: string } | undefined
-    const elsewhere = other && other.campaign !== ref.id ? (await transaction.get(db.collection(RUNS).doc(other.campaign))).data() as CampaignRun | undefined : undefined
+    // Work asked for in the Gaia chat has a run too, with no campaign.
+    const other = chat.get("run") as { campaign?: string } | undefined
+    const elsewhere = other?.campaign && other.campaign !== ref.id ? (await transaction.get(db.collection(RUNS).doc(other.campaign))).data() as CampaignRun | undefined : undefined
     // Asked to carry on with what is still under way here, or was just stopped: it goes on from there.
     const order = (step: FlowStep) => FLOW_STEPS.findIndex((item) => item.key === step)
     if (current && working(current) && current.chatId === input.chatId && chat.exists && !input.args.skip && order(input.step) >= order(current.step)) {
@@ -212,7 +215,7 @@ export async function advanceCampaignRun(db: Firestore, origin: string, id: stri
     } else {
       const pictures = !skip && !run.pictures && Boolean(PICTURED[step])
       const next = pictures ? undefined : FLOW_STEPS.find((item) => !flow[item.key])?.key
-      news = { title: "Your campaign is ready", body: "Gaia has finished every step. Open the chat to see it." }
+      news = { title: "Your campaign is ready", body: READY }
       // With its pictures made, the step's card is in the chat already.
       if (run.pictures) settled = await settle(db, id, run.token, { next, ...(next ? {} : { line: { content: "Your campaign is ready.", trail: [] } }) })
       else settled = await settle(db, id, run.token, { next, pictures, line: { content: next || pictures ? stepSummary(step, flow, Boolean(skip)) : "Your campaign is ready.", trail, runStep: { ...about, ok: true } } })
@@ -232,6 +235,7 @@ export async function advanceCampaignRun(db: Firestore, origin: string, id: stri
       line: { content, trail: [{ kind: "failed", text: `Couldn’t finish: ${about.title.toLowerCase()}` }], runStep: { ...about, ok: false }, ...(status !== 402 && step !== "research" ? { choices: { options: ["Try again", "Skip"] } } : {}) },
     })
   }
+  if (settled.told) await tellHome(db, run, { content: news.body === READY ? "Your campaign is ready." : news.body, state: news.body === READY ? "done" : "needs" }).catch((error) => console.error("Couldn't tell the Gaia chat", error))
   if (settled.told) await notify(db, run.uid, { ...news, chatId: run.chatId, url: run.page }).catch((error) => console.error("Notification not sent", error))
   // If this doesn't get through, the run is picked up again once it has been quiet for a while.
   if (settled.token) await handOn(origin, id, settled.token)
@@ -241,11 +245,11 @@ export async function advanceCampaignRun(db: Firestore, origin: string, id: stri
 export async function stopCampaignRun(db: Firestore, chatRef: FirebaseFirestore.DocumentReference) {
   await db.runTransaction(async (transaction) => {
     const chat = await transaction.get(chatRef)
-    const current = chat.get("run") as { campaign: string; id: string; label: string } | undefined
+    const current = chat.get("run") as { campaign?: string; id: string; label: string } | undefined
     if (!current) return
-    const ref = db.collection(RUNS).doc(current.campaign)
-    const run = (await transaction.get(ref)).data() as CampaignRun | undefined
-    if (run?.runId === current.id && run.status !== "ended") transaction.update(ref, { status: working(run) ? "stopping" : "ended" })
+    const ref = current.campaign ? db.collection(RUNS).doc(current.campaign) : null
+    const run = ref ? (await transaction.get(ref)).data() as CampaignRun | undefined : undefined
+    if (ref && run?.runId === current.id && run.status !== "ended") transaction.update(ref, { status: working(run) ? "stopping" : "ended" })
     transaction.update(chatRef, {
       run: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp(),
       messages: [...(chat.get("messages") ?? []), { id: `${LATER_ID}stop-${randomUUID()}`, role: "assistant", content: "Stopped. Say continue to carry on." }].slice(-MAX_MESSAGES),
@@ -269,10 +273,12 @@ export async function reviveCampaignRuns(db: Firestore, origin: string, uid?: st
     if (run.attempt > (run.pictures ? 1 : 0)) {
       const index = FLOW_STEPS.findIndex((step) => step.key === run.step)
       const title = FLOW_STEPS[index].title
-      await settle(db, item.id, run.token, { end: true, line: {
-        content: "That step was cut off twice. Try again or skip?", trail: [{ kind: "failed", text: `Couldn’t finish: ${title.toLowerCase()}` }],
+      const content = "That step was cut off twice. Try again or skip?"
+      const { told } = await settle(db, item.id, run.token, { end: true, line: {
+        content, trail: [{ kind: "failed", text: `Couldn’t finish: ${title.toLowerCase()}` }],
         runStep: { number: index + 1, title, ok: false, ...(run.projectId ? { projectId: run.projectId } : {}) }, choices: { options: ["Try again", "Skip"] },
       } })
+      if (told) await tellHome(db, run, { content, state: "needs" }).catch((error) => console.error("Couldn't tell the Gaia chat", error))
       continue
     }
     const { token } = await settle(db, item.id, run.token, { retry: true })

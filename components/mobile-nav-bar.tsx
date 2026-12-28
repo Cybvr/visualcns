@@ -5,6 +5,7 @@ import Link from "next/link"
 import { House, Menu, Search } from "lucide-react"
 
 import { GaiaCapybara } from "@/components/agent/gaia-capybara"
+import { UnreadMark } from "@/components/agent/unread-mark"
 import { useSidebar } from "@/components/ui/sidebar"
 import { cn } from "@/lib/utils"
 
@@ -14,13 +15,15 @@ const ITEM = "flex size-11 items-center justify-center rounded-full outline-none
 export type MobileNavBarItem = { key: string; label: string; icon: ComponentType<{ className?: string }>; href: string; active: boolean; badge?: number }
 
 /** The floating bar on phones, shared by the admin and company dashboards. Must render inside SidebarProvider. */
-export function MobileNavBar({ homeHref, homeActive, items, searchOpen, onSearchChange, onGaia }: {
+export function MobileNavBar({ homeHref, homeActive, items, searchOpen, onSearchChange, onGaia, gaiaUnread = 0 }: {
   homeHref: string
   homeActive: boolean
   items: MobileNavBarItem[]
   searchOpen: boolean
   onSearchChange: (open: boolean) => void
   onGaia?: () => void
+  /** New messages in the Gaia chat. */
+  gaiaUnread?: number
 }) {
   const { setOpenMobile } = useSidebar()
   const closeSearch = () => onSearchChange(false)
@@ -81,11 +84,12 @@ export function MobileNavBar({ homeHref, homeActive, items, searchOpen, onSearch
         <button
           type="button"
           onClick={() => { closeSearch(); onGaia() }}
-          aria-label="New chat with Gaia"
-          title="New chat with Gaia"
-          className={cn(CIRCLE, "text-muted-foreground hover:text-foreground")}
+          aria-label={gaiaUnread > 0 ? `Gaia, ${gaiaUnread} new` : "Gaia"}
+          title="Gaia"
+          className={cn(CIRCLE, "relative", "text-muted-foreground hover:text-foreground")}
         >
           <GaiaCapybara className="size-6" />
+          <UnreadMark count={gaiaUnread} className="absolute right-0.5 top-0.5" />
         </button>
       )}
     </nav>
