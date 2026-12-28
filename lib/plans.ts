@@ -136,13 +136,14 @@ export const platformRows: ServiceRow[] = [
 /** A cell in the plan comparison: a tick, a cross, or a short tag like "5 hrs a month". */
 export type ComparisonCell = boolean | string
 
-/** The plan comparison table, one cell per plan in order: Starter, Growth, Scale, Enterprise. */
+/** The plan comparison table, one cell per plan in order: Free, Starter, Growth, Scale. */
 export const PLANS_COMPARISON: { title: string; rows: { label: string; cells: [ComparisonCell, ComparisonCell, ComparisonCell, ComparisonCell] }[] }[] = [
   {
     title: "Projects and AI",
     rows: [
-      { label: "Business and website projects", cells: ["1", "5", "15", "Custom"] },
-      { label: "AI credits every 5 hours", cells: ["50", "250", "1,000", "1,000+"] },
+      { label: "Business and website projects", cells: ["1", "1", "5", "15"] },
+      { label: "AI credits a month", cells: ["500", "10,000", "32,000", "75,000"] },
+      { label: "New leads a month", cells: ["25", "1,000", "3,200", "7,500"] },
       { label: "Leads and email drafts", cells: [true, true, true, true] },
       { label: "Ads with images and video", cells: [true, true, true, true] },
       { label: "Articles and social posts", cells: [true, true, true, true] },
@@ -160,9 +161,8 @@ export const PLANS_COMPARISON: { title: string; rows: { label: string; cells: [C
   {
     title: "Team and support",
     rows: [
-      { label: "Team seats", cells: ["5", "5", "5", "Custom"] },
-      { label: "Priority support", cells: [false, true, true, true] },
-      { label: "Account manager", cells: [false, false, false, true] },
+      { label: "Team seats", cells: ["5", "5", "5", "5"] },
+      { label: "Priority support", cells: [false, false, true, true] },
     ],
   },
 ]
@@ -171,30 +171,27 @@ export const PLANS_COMPARISON: { title: string; rows: { label: string; cells: [C
 export type PlanLimits = {
   /** Projects open at once. */
   projects: number
-  /** AI credits every 5 hours. */
+  /** AI credits a month. */
   credits: number
+  /** New leads and contacts found a month. They use paid data services, which credits don't cover. */
+  leads: number
   /** People on the team. */
   seats: number
 }
 export const PLAN_LIMITS: Record<string, PlanLimits> = {
-  "plan-starter": { projects: 1, credits: 50, seats: 5 },
-  "plan-growth": { projects: 5, credits: 250, seats: 5 },
-  "plan-scale": { projects: 15, credits: 1000, seats: 5 },
+  "plan-starter": { projects: 1, credits: 10_000, leads: 1000, seats: 5 },
+  "plan-growth": { projects: 5, credits: 32_000, leads: 3200, seats: 5 },
+  "plan-scale": { projects: 15, credits: 75_000, leads: 7500, seats: 5 },
 }
+/** With no plan running: never bought one, or a trial or plan that has ended. */
+export const FREE_LIMITS: PlanLimits = { projects: 1, credits: 500, leads: 25, seats: 5 }
 
-/** What AI work costs in credits. */
-export const CREDIT_COSTS = {
-  /** One company found, with its contact. */
-  lead: 1,
-  /** One email written. */
-  email: 1,
-  /** One picture for a post or ad. */
-  image: 5,
-  /** One video ad. */
-  video: 20,
-  /** Any other step of a project: research, competitors, audiences, posts, ads or articles. */
-  step: 5,
-} as const
+/** Credits follow what the AI really costs us (lib/server/ai-meter.ts): a dollar of AI is this many. */
+export const CREDITS_PER_DOLLAR = 1000
+/** A video's cost is known before it starts: 10 seconds at $0.08. */
+export const VIDEO_CREDITS = 800
+/** Roughly what an image takes. The real amount is taken once it's made. */
+export const IMAGE_CREDITS = 10
 
 /**
  * The plans sold now. Ids come out as plan-starter, plan-growth and plan-scale.
@@ -211,7 +208,7 @@ export const planRows: ServiceRow[] = [
     icon: "globe",
     features: [
       "1 business and website project",
-      "50 AI credits every 5 hours for leads, email drafts and ads",
+      "10,000 AI credits a month",
       "Website and analytics audit",
       "Email writing and templates",
       "Website, built and edited with AI",
@@ -230,7 +227,7 @@ export const planRows: ServiceRow[] = [
     icon: "trending",
     features: [
       "5 business and website projects",
-      "250 AI credits every 5 hours for leads, emails and ads",
+      "32,000 AI credits a month",
       "Ads for each audience, with images and video",
       "Analytics advice and article ideas",
       "Multi-page website on your own domain",
@@ -248,7 +245,7 @@ export const planRows: ServiceRow[] = [
     icon: "rocket",
     features: [
       "15 business and website projects",
-      "1,000 AI credits every 5 hours",
+      "75,000 AI credits a month",
       "Campaigns by email, social and ads",
       "Detailed advice and action plans",
       "Your own domains",
@@ -258,14 +255,27 @@ export const planRows: ServiceRow[] = [
   },
 ]
 
-/** The last card beside the plans. Agreed with our team, so its button goes to Contact. */
+/** The first card: what a company has with no plan running. Its limits are FREE_LIMITS. */
+export const freePlan = {
+  title: "Free",
+  description: "For trying it out",
+  features: [
+    "1 business project",
+    "500 AI credits a month",
+    "Up to 25 new leads a month",
+    "Gaia, your AI assistant",
+    "Visitor sign-in for up to 5 staff",
+  ],
+}
+
+/** Agreed with our team, so it has no card: a line under the plans links to /enterprise. */
 export const enterprisePlan = {
   title: "Enterprise",
   description: "For agencies and large organizations",
   price: { amount: 300000, usd: 599, suffix: "+/mo" } satisfies Price,
   features: [
     "Separate workspaces for your clients",
-    "1,000+ shared AI credits every 5 hours",
+    "More AI credits, shared across workspaces",
     "Custom webhooks and integrations",
     "Custom domain hosting",
     "More team seats and permissions",

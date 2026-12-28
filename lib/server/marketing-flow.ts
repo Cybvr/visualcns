@@ -1,6 +1,7 @@
 import Firecrawl from "firecrawl"
 import type { DiscoveredTool, Document, SearchResultWeb } from "firecrawl"
 
+import type { AiMeter } from "@/lib/server/ai-meter"
 import { callTool, field, findTool, recordsOf } from "@/lib/server/alexandria"
 import OpenAI from "openai"
 
@@ -9,7 +10,7 @@ import { hostOf, type Ad, type Article, type Audience, type CompetitorAd, type C
 
 const MODEL = process.env.OPENAI_MODEL || "gpt-6-luna"
 
-export type FlowKeys = { firecrawl: string; openai: string; hunter?: string; apollo?: string }
+export type FlowKeys = { firecrawl: string; openai: string; hunter?: string; apollo?: string; meter?: AiMeter }
 
 type Row = { title: string; url: string; snippet: string }
 
@@ -37,11 +38,13 @@ class Tools {
   openai: OpenAI
   hunter: string
   apollo: string
+  meter?: AiMeter
   constructor(keys: FlowKeys) {
     this.firecrawl = new Firecrawl({ apiKey: keys.firecrawl, apiUrl: process.env.FIRECRAWL_API_URL || undefined })
     this.openai = new OpenAI({ apiKey: keys.openai })
     this.hunter = keys.hunter || ""
     this.apollo = keys.apollo || ""
+    this.meter = keys.meter
   }
 
   async scrape(url: string, max: number) {
@@ -91,6 +94,7 @@ class Tools {
       input: [{ role: "user", content: input }] as any,
       text: { format: { type: "json_schema", name, strict: true, schema: schema as any } },
     })
+    this.meter?.text(response)
     try {
       return JSON.parse(response.output_text || "{}") as Partial<T>
     } catch {

@@ -3,6 +3,8 @@ import { FieldValue } from "firebase-admin/firestore"
 import OpenAI from "openai"
 
 import { aiKeysFor } from "@/lib/server/own-keys"
+import { AiMeter } from "@/lib/server/ai-meter"
+import { creditProblem } from "@/lib/server/credits"
 import { recordPlatformUsage } from "@/lib/server/platform-secrets"
 import { ga4WebsiteReport, GoogleRefused } from "@/lib/server/google-marketing"
 import type { FlowState } from "@/lib/marketing-flow"
@@ -76,7 +78,7 @@ const SCHEMA = {
 
 const topicsFrom = (value: unknown) => [...new Set(Array.isArray(value) ? value : [])].filter((topic): topic is SentimentTopic => TOPICS.includes(topic as SentimentTopic))
 
-async function readBatch(client: OpenAI, items: InboxItem[]) {
+async function readBatch(client: OpenAI, items: InboxItem[], meter?: AiMeter) {
   const readings = new Map<InboxItem, Reading>()
   const response = await client.responses.create({
     model: MODEL,
@@ -84,6 +86,7 @@ async function readBatch(client: OpenAI, items: InboxItem[]) {
     input: JSON.stringify(items.map((item, number) => ({ number, type: item.kind, ...(item.rating ? { stars: item.rating } : {}), text: item.text.slice(0, MAX_TEXT) }))),
     text: { format: { type: "json_schema", name: "sentiment", strict: true, schema: SCHEMA } },
   })
+  meter?.text(response)
   const parsed = JSON.parse(response.output_text || "{}") as { results?: Record<string, unknown>[] }
   for (const result of parsed.results ?? []) {
     const item = items[Number(result.number)]
@@ -98,7 +101,7 @@ function readStars(rating: number): Reading {
   return { sentiment: rating >= 4 ? "positive" : rating >= 3 ? "neutral" : "negative", liked: [], disliked: [], needsReply: rating < 3 }
 }
 
-async function sortItems(companyId: string, items: InboxItem[]) {
+async function sortItems(db: FirebaseFirestore.Firestore, companyId: string, items: InboxItem[]) {
   const readings = new Map<InboxItem, Reading>()
   const wordy: InboxItem[] = []
   for (const item of items) {
@@ -106,18 +109,21 @@ async function sortItems(companyId: string, items: InboxItem[]) {
     else if (item.rating) readings.set(item, readStars(item.rating))
   }
   if (!wordy.length) return readings
-  const { openai: apiKey } = await aiKeysFor(companyId)
-  if (!apiKey) return readings
+  const { openai: apiKey, own } = await aiKeysFor(companyId)
+  // Out of credits works like no AI at all: the numbers still show.
+  if (!apiKey || (!own.openai && await creditProblem(db, companyId))) return readings
+  const meter = own.openai ? undefined : new AiMeter()
   const client = new OpenAI({ apiKey, timeout: 45_000, maxRetries: 0 })
   const batches: InboxItem[][] = []
   for (let start = 0; start < Math.min(wordy.length, MAX_NEW); start += BATCH) batches.push(wordy.slice(start, Math.min(start + BATCH, MAX_NEW)))
   await Promise.all(batches.map(async (batch) => {
     try {
-      for (const [item, reading] of await readBatch(client, batch)) readings.set(item, reading)
+      for (const [item, reading] of await readBatch(client, batch, meter)) readings.set(item, reading)
     } catch (error) {
       console.error("Sentiment: a batch failed", error)
     }
   }))
+  await meter?.charge(db, companyId)
   void recordPlatformUsage("sentimentRuns").catch(() => undefined)
   return readings
 }
@@ -165,7 +171,7 @@ async function readFeedback(db: FirebaseFirestore.Firestore, companyId: string, 
   }
 
   const fresh = [...items].filter(([id, item]) => labels.get(id)?.textKey !== textKey(item)).map(([, item]) => item)
-  const readings = await sortItems(companyId, fresh)
+  const readings = await sortItems(db, companyId, fresh)
   report.unsorted = fresh.filter((item) => !readings.has(item) && item.at >= start).length
   if (readings.size) {
     const batch = db.batch()
@@ -265,16 +271,19 @@ const READING_SCHEMA = {
 type Evidence = Partial<Record<SignalSource | "emails", unknown>>
 
 /** Asks the AI for the overall reading. `possible` are the kinds of recommendation there is something behind. */
-async function readOverall(companyId: string, days: number, evidence: Evidence, possible: RecommendationKind[]): Promise<SentimentReading | null> {
+async function readOverall(db: FirebaseFirestore.Firestore, companyId: string, days: number, evidence: Evidence, possible: RecommendationKind[]): Promise<SentimentReading | null> {
   try {
-    const { openai: apiKey } = await aiKeysFor(companyId)
-    if (!apiKey) return null
+    const { openai: apiKey, own } = await aiKeysFor(companyId)
+    if (!apiKey || (!own.openai && await creditProblem(db, companyId))) return null
+    const meter = own.openai ? undefined : new AiMeter()
     const response = await new OpenAI({ apiKey, timeout: 45_000, maxRetries: 0 }).responses.create({
       model: MODEL,
       instructions: READING_INSTRUCTIONS,
       input: JSON.stringify({ periodDays: days, ...evidence }),
       text: { format: { type: "json_schema", name: "sentiment_reading", strict: true, schema: READING_SCHEMA } },
     })
+    meter?.text(response)
+    await meter?.charge(db, companyId)
     const reading = JSON.parse(response.output_text || "{}") as SentimentReading
     reading.summary = (reading.summary ?? []).map((paragraph) => paragraph.trim()).filter(Boolean).slice(0, 2)
     if (!reading.summary.length || !(reading.mood in MOODS)) return null
@@ -392,7 +401,7 @@ export async function buildSentimentReport(db: FirebaseFirestore.Firestore, comp
   report.connected ||= Boolean(website || ads) || missed
   report.partial ||= missed
   report.hasData = hasNumbers
-  if (report.hasData) report.reading = await readOverall(companyId, days, { ...evidence, ...(Object.keys(changes).length ? { changesFromPeriodBefore: changes } : {}) } as Evidence, possible)
+  if (report.hasData) report.reading = await readOverall(db, companyId, days, { ...evidence, ...(Object.keys(changes).length ? { changesFromPeriodBefore: changes } : {}) } as Evidence, possible)
   // A failed reading isn't kept, so it's tried again and never replaces a good one.
   if (!range && report.connected && (report.reading || !report.hasData)) {
     await savedOf(db, companyId).doc(String(days)).set({ version: SAVED_VERSION, report: JSON.stringify(report) }).catch((error) => console.error("Sentiment: the report could not be saved", error))

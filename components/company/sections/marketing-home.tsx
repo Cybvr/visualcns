@@ -1,21 +1,17 @@
 "use client"
 
 import { Suspense, useContext, useEffect, useRef, useState, type FormEvent } from "react"
-import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { ArrowRight, Check, ChevronDown, Loader2, RotateCcw } from "lucide-react"
 
 import { Card, FlowProjectContext, NOTHING_FOUND, StepBody, StepCounts, has, isGated, readGuestRun, saveGuestRun, useFlow } from "@/components/company/sections/marketing-flow"
 import { MarketingResults } from "@/components/company/sections/marketing-results"
 import { MarketingIntro } from "@/components/marketing/marketing-intro"
-import { useAuth } from "@/components/auth-provider"
 import { useOptionalAgent } from "@/components/agent/agent-context"
 import { useOptionalCompanyPage } from "@/components/company/company-page-context"
-import { useSubscription } from "@/components/company/company-plan"
 import { useProjects } from "@/components/company/sections/use-projects"
 import { Button } from "@/components/ui/button"
 import { FLOW_STEPS, NEEDED_STEPS, hostOf, type FlowState, type FlowStep } from "@/lib/marketing-flow"
-import { planAccess } from "@/lib/subscription"
 import { cn } from "@/lib/utils"
 
 /** The Marketing run screen. The Suspense boundary keeps its `?run=` read out of a static prerender. */
@@ -96,11 +92,6 @@ function MarketingFlow({ embedded }: { embedded: boolean }) {
   const gaia = useOptionalAgent()
   const page = useOptionalCompanyPage()
   const companyId = page?.company.id ?? ""
-  const { appUser } = useAuth()
-  const needsBilling = Boolean(companyId && !source && appUser?.role !== "superadmin")
-  const billing = useSubscription(needsBilling ? companyId : "")
-  const billingPending = needsBilling && billing === undefined
-  const paused = needsBilling && Boolean(billing && !planAccess(billing).allowed)
   const marketingHref = page ? page.sectionHref("marketing") : ""
   const chatParam = useSearchParams().get("chat")?.trim() ?? ""
   const chatId = useRef("")
@@ -152,10 +143,10 @@ function MarketingFlow({ embedded }: { embedded: boolean }) {
   // Once loaded: the saved website, and the step to show open.
   const loaded = Boolean(flow)
   useEffect(() => {
-    if (!flow || runParam || billingPending) return
+    if (!flow || runParam) return
     // A company that hasn't run yet picks up the run its owner started before signing up.
     const guestRun = source || project ? null : readGuestRun()
-    if (!paused && guestRun?.research && !flow.research) {
+    if (guestRun?.research && !flow.research) {
       saveGuestRun(null)
       setWebsite(guestRun.website)
       void api({ action: "import", website: guestRun.website }).then(({ flow: imported }) => {
@@ -171,7 +162,7 @@ function MarketingFlow({ embedded }: { embedded: boolean }) {
     setOpen((current) => current ?? ([...FLOW_STEPS].reverse().find((step) => flow[step.key])?.key ?? null))
     // A run that stopped part way picks up where it left off.
     const next = FLOW_STEPS.find((step) => !has(flow, step.key))
-    if (paused || !flow.research || !next || isComplete(flow)) return
+    if (!flow.research || !next || isComplete(flow)) return
     // A step that ran and found nothing waits on that step for Try again or Skip.
     if (flow[next.key]) setFailed({ step: next.key, message: NOTHING_FOUND[next.key] ?? "Nothing found." })
     // Gaia's run waits where it stopped, for Try again to carry it on in the chat.
@@ -180,10 +171,10 @@ function MarketingFlow({ embedded }: { embedded: boolean }) {
     }
     else void runFrom(next.key)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, billingPending, paused])
+  }, [loaded])
 
   useEffect(() => {
-    if (!flow || !runParam || running || billingPending || paused || startedFromChat.current === runParam) return
+    if (!flow || !runParam || running || startedFromChat.current === runParam) return
     startedFromChat.current = runParam
     // Drop ?run= so a reload doesn't start it again.
     router.replace(pathname, { scroll: false })
@@ -191,11 +182,10 @@ function MarketingFlow({ embedded }: { embedded: boolean }) {
     setOpen(null)
     void runFrom("research", runParam)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, runParam, billingPending, paused])
+  }, [loaded, runParam])
 
   /** Runs from one step to the end, saving and ticking off each one. */
   async function runFrom(start: FlowStep, site?: string) {
-    if (paused || billingPending) return
     if (viaGaia) {
       const host = hostOf(site || "") || site
       handOff(start === "research"
@@ -240,7 +230,6 @@ function MarketingFlow({ embedded }: { embedded: boolean }) {
 
   /** Skips a step, then carries on with the rest. */
   async function skip(step: FlowStep) {
-    if (paused || billingPending) return
     if (viaGaia) {
       handOff(`Skip ${FLOW_STEPS.find((item) => item.key === step)?.title.toLowerCase()} and carry on the Marketing run.`)
       return
@@ -270,27 +259,7 @@ function MarketingFlow({ embedded }: { embedded: boolean }) {
   if (embedded && flow && isComplete(flow) && !running) {
     return failed ? <p role="alert" className="mt-6 text-destructive">{failed.message}</p> : null
   }
-  const upgrade = paused && page ? (
-    <Button asChild>
-      <Link href={`/dashboard/${encodeURIComponent(page.company.slug || companyId)}/pricing`}>
-        Upgrade to Pro <ArrowRight aria-hidden="true" />
-      </Link>
-    </Button>
-  ) : null
-  if (upgrade && flow && !flow.research) {
-    return (
-      <div className="mx-auto mt-5 w-full max-w-5xl min-w-0">
-        <MarketingIntro
-          website={website}
-          onWebsite={setWebsite}
-          onStart={start}
-          busy={false}
-          heroAction={<div className="mt-4">{upgrade}</div>}
-        />
-      </div>
-    )
-  }
-  if (!flow || billingPending) {
+  if (!flow) {
     return (
       <div className="mt-6 space-y-3" aria-busy="true">
         {FLOW_STEPS.map((step) => <div key={step.key} className="h-14 animate-pulse rounded-lg bg-muted/50" />)}
@@ -301,7 +270,6 @@ function MarketingFlow({ embedded }: { embedded: boolean }) {
   if (isComplete(flow) && !running) {
     return (
       <>
-      {upgrade && <div className="my-4 flex items-center justify-between gap-3 rounded-lg border p-3"><span>Upgrade to run Marketing again.</span>{upgrade}</div>}
       {savedChat && gaia && <ViewChatButton onClick={viewChat} />}
       <MarketingResults
         embedded={embedded}
@@ -309,8 +277,8 @@ function MarketingFlow({ embedded }: { embedded: boolean }) {
         act={act}
         justFinished={justFinished}
         problem={failed?.message}
-        onRunAgain={paused ? undefined : () => { setOpen(null); void runFrom("research", flow.website) }}
-        onRetry={paused ? undefined : () => { if (failed) void runFrom(failed.step, flow.website) }}
+        onRunAgain={() => { setOpen(null); void runFrom("research", flow.website) }}
+        onRetry={() => { if (failed) void runFrom(failed.step, flow.website) }}
       />
       </>
     )
@@ -330,7 +298,6 @@ function MarketingFlow({ embedded }: { embedded: boolean }) {
 
   return (
     <div className="mx-auto mt-5 w-full max-w-3xl min-w-0">
-      {upgrade && <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border p-3"><span>Upgrade to resume this Marketing run.</span>{upgrade}</div>}
       {!started ? null : (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="min-w-0 text-muted-foreground">
@@ -382,7 +349,7 @@ function MarketingFlow({ embedded }: { embedded: boolean }) {
                     <Button type="button" className="shrink-0" onClick={() => source?.onGate()}>Continue <ArrowRight className="size-4" aria-hidden="true" /></Button>
                   </div>
                 )}
-                {isFailed && !failed.gated && !paused && (
+                {isFailed && !failed.gated && (
                   <div className="mb-3 ml-10 flex items-center gap-2">
                     <p className="min-w-0 flex-1 text-destructive">{failed.message}</p>
                     <Button type="button" size="icon" variant="outline" className="size-8 shrink-0" aria-label="Try again" title="Try again" onClick={() => void runFrom(step.key)}><RotateCcw className="size-4" aria-hidden="true" /></Button>
@@ -394,7 +361,7 @@ function MarketingFlow({ embedded }: { embedded: boolean }) {
                     {isEmptyDone ? (
                       <Card className="flex items-center gap-3">
                         <p className="min-w-0 flex-1 text-muted-foreground">{NOTHING_FOUND[step.key]}</p>
-                        {!paused && <Button type="button" size="icon" variant="outline" className="size-8 shrink-0" aria-label="Try again" title="Try again" onClick={() => void runFrom(step.key)}><RotateCcw className="size-4" aria-hidden="true" /></Button>}
+                        <Button type="button" size="icon" variant="outline" className="size-8 shrink-0" aria-label="Try again" title="Try again" onClick={() => void runFrom(step.key)}><RotateCcw className="size-4" aria-hidden="true" /></Button>
                       </Card>
                     ) : (
                       <StepBody step={step.key} flow={flow} act={act} />

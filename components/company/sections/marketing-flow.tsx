@@ -14,7 +14,7 @@ import { GaiaMark } from "@/components/agent/ngai-mark"
 import { CollectionView, type CollectionColumn } from "@/components/dashboard/collection-view"
 import { SocialDraftCard } from "@/components/social/social-draft-card"
 import { Button } from "@/components/ui/button"
-import { CREDIT_COSTS } from "@/lib/plans"
+import { IMAGE_CREDITS, VIDEO_CREDITS } from "@/lib/plans"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
@@ -137,12 +137,12 @@ export function AdMediaTools({ ad, act, selected, select, dirty, drawing, setDra
     <div className="flex flex-wrap items-center gap-2 text-sm">
       {dirty ? <p className="text-muted-foreground">Save ad changes before generating media.</p> : (
         <Button type="button" size="sm" variant="outline" disabled={drawing || generating} onClick={draw}>
-          {drawing ? "Generating image…" : `Generate image · ${CREDIT_COSTS.image} credits`}
+          {drawing ? "Generating image…" : `Generate image · about ${IMAGE_CREDITS} credits`}
         </Button>
       )}
       {missing ? (
         !dirty && <Button type="button" size="sm" variant="outline" disabled={generating || drawing} onClick={generate}>
-          {generating ? "Queuing video…" : `Generate video · ${CREDIT_COSTS.video} credits`}
+          {generating ? "Queuing video…" : `Generate video · ${VIDEO_CREDITS} credits`}
         </Button>
       ) : video.status === "ready" ? (
         <>

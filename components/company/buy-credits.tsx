@@ -29,7 +29,7 @@ export function BuyCredits({ companyId, planTitle }: { companyId: string; planTi
   const currency = useLocalCurrency()
   const packs = creditPacks(currency)
   const price = (item: (typeof packs)[number]) => billingMoney(item.amount, currency)
-  const [picked, setPicked] = useState("credits-250")
+  const [picked, setPicked] = useState("credits-5000")
   const [paying, setPaying] = useState(false)
   const pack = packs.find((item) => item.id === picked) ?? packs[1]
 

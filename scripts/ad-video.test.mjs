@@ -20,11 +20,11 @@ test("only explicit video requests queue a job and spend video credits", async (
   const imports = {
     "next/server": { after: fn => pending.push(fn) },
     "@/lib/server/marketing-caller": { resolveCaller: async () => ({ db, companyId, uid: "viewer" }) },
-    "@/lib/server/own-keys": { aiKeysFor: async () => ({ firecrawl: "test", openai: "test" }) },
-    "@/lib/server/marketing-flow": { runFlowStep: async () => ["first", "second"].map(id => ({ id, headline: id, text: id, cta: "Go" })) },
+    "@/lib/server/own-keys": { aiKeysFor: async () => ({ firecrawl: "test", openai: "test", own: {} }) },
+    "@/lib/server/marketing-flow": { runFlowStep: async keys => { keys.meter.text({ model: "gpt-6-luna", usage: { input_tokens: 10_000, output_tokens: 4_000 } }); return ["first", "second"].map(id => ({ id, headline: id, text: id, cta: "Go" })) } },
     "@/lib/server/platform-secrets": { getPlatformSecret: async () => "test", recordPlatformUsage: async () => {} },
     "@/lib/server/paystack": { ensureSubscription: async () => ({}) },
-    "@/lib/subscription": { planLimits: () => ({ credits: 30 }), planAccess: () => ({ allowed: true }) },
+    "@/lib/subscription": { planLimits: () => ({}), monthlyLimits: () => ({ credits: 1000, leads: 10 }), planAccess: () => ({ state: "active", allowed: true }) },
     "@/lib/server/marketing-image": {}, "@/lib/server/email-finder": {}, "@/lib/server/marketing-articles": {},
     "@/lib/server/marketing-guest": {}, "@/lib/firebase-admin": {},
   }
@@ -39,7 +39,7 @@ test("only explicit video requests queue a job and spend video credits", async (
   }
   try {
     const { POST } = load("@/app/api/marketing/route")
-    const { CREDIT_COSTS } = load("@/lib/plans")
+    const { VIDEO_CREDITS } = load("@/lib/plans")
     const { creditsUsed } = load("@/lib/server/credits")
     const { AD_VIDEO_JOBS } = load("@/lib/server/marketing-video")
     const call = (action, id) => POST(new Request("http://localhost", { method: "POST", body: JSON.stringify({ companyId, projectId, action, step: "ads", id }) }))
@@ -47,7 +47,7 @@ test("only explicit video requests queue a job and spend video credits", async (
     await flow.set({ flow: { website: "example.com", social: { posts: [] } } })
     assert.equal((await call("run")).status, 200)
     assert.equal(pending.length, 0)
-    assert.equal(await creditsUsed(db, companyId), CREDIT_COSTS.step)
+    assert.equal(await creditsUsed(db, companyId), 3)
     const responses = await Promise.all([call("generate-video", "second"), call("generate-video", "second")])
     assert.deepEqual(responses.map(r => r.status), [200, 200])
     assert.equal(pending.length, 1)
@@ -58,7 +58,7 @@ test("only explicit video requests queue a job and spend video credits", async (
     assert.equal(job.get("flowPath"), flow.path)
     assert.equal((await call("generate-video", "first")).status, 402)
     assert.equal((await call("generate-video", "removed")).status, 404)
-    assert.equal(await creditsUsed(db, companyId), CREDIT_COSTS.step + CREDIT_COSTS.video)
+    assert.equal(await creditsUsed(db, companyId), 3 + VIDEO_CREDITS)
     assert.equal(pending.length, 1)
   } finally { await deleteApp(app) }
 })

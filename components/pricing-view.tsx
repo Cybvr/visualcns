@@ -16,7 +16,7 @@ import { useLocalCurrency } from "@/components/use-local-currency"
 import { useStripeCheckout } from "@/components/use-stripe-checkout"
 import { usePaystackCheckout } from "@/components/use-paystack-checkout"
 import { ENTERPRISE_GROUP, LISTED_SERVICES, PLANS_GROUP, PRICING_TABS, serviceFor, YEARLY_SAVING, type BillingInterval, type CartService } from "@/lib/cart"
-import { enterprisePlan, formatPrice } from "@/lib/plans"
+import { formatPrice, freePlan } from "@/lib/plans"
 import { PLAN_TIER_PREFIX, TRIAL_DAYS, TRIAL_TIER } from "@/lib/subscription"
 import { cn } from "@/lib/utils"
 
@@ -100,6 +100,7 @@ export function PricingView({ freeHref, stickyTop, basePath, initialTab, showCom
   }
 
   function ctaFor(plan: string) {
+    if (plan === freePlan.title) return { href: freeHref, label: "Start free" }
     const listed = LISTED_SERVICES.find((service) => service.id === `${PLAN_TIER_PREFIX}-${plan.toLowerCase()}`)
     if (!listed) return { href: "/contact", label: "Contact sales" }
     if (startsTrial(listed)) return { href: freeHref, label: trialLabel }
@@ -133,7 +134,7 @@ export function PricingView({ freeHref, stickyTop, basePath, initialTab, showCom
     )
   }
 
-  /** A row of cards: four across for the plans (with Enterprise), three for Growth and Development; swipeable on phones on the home page. */
+  /** A row of cards: four across for the plans, three for Growth and Development; swipeable on phones on the home page. */
   function rowClass(group: string) {
     return cn(
       "grid grid-cols-1 gap-6 pt-3 md:grid-cols-2",
@@ -178,22 +179,21 @@ export function PricingView({ freeHref, stickyTop, basePath, initialTab, showCom
           <TabsContent key={group} value={group}>
             {!compact && TAB_INTROS[group] && <p className="max-w-2xl text-muted-foreground">{TAB_INTROS[group]}</p>}
             <div className={rowClass(group)}>
-              {LISTED_SERVICES.filter((service) => service.group === group).map(card)}
               {group === PLANS_GROUP && (
                 <OfferCard
-                  className={planCardClass(LISTED_SERVICES.filter((service) => service.group === group).length)}
-                  title={enterprisePlan.title}
-                  description={enterprisePlan.description}
-                  features={enterprisePlan.features}
-                  price={formatPrice(enterprisePlan.price, currency)}
-                  ctaLabel="Contact sales"
-                  ctaHref="/contact"
-                  maxFeatures={compact ? HOME_FEATURES : undefined}
-                  moreHref={compact ? "/pricing" : undefined}
+                  className={planCardClass(0)}
+                  title={freePlan.title}
+                  description={freePlan.description}
+                  features={freePlan.features}
+                  price={formatPrice({ amount: 0 }, currency)}
+                  ctaLabel="Start free"
+                  ctaHref={freeHref}
                 />
               )}
+              {LISTED_SERVICES.filter((service) => service.group === group).map((service, index) => card(service, group === PLANS_GROUP ? index + 1 : index))}
             </div>
-            {group === PLANS_GROUP && !compact && <p className="mt-6 text-center text-muted-foreground">30-day money-back guarantee. Cancel or upgrade whenever you want.</p>}
+            {group === PLANS_GROUP && <p className="mt-6 text-center text-muted-foreground">Need more? <Link href="/enterprise" className="text-primary underline underline-offset-4">Talk to us</Link></p>}
+            {group === PLANS_GROUP && !compact && <p className="mt-2 text-center text-muted-foreground">30-day money-back guarantee. Cancel or upgrade whenever you want.</p>}
             {group === PLANS_GROUP && showCompare &&<div className="mt-16"><PricingCompare ctaFor={ctaFor} stickyTop={stickyTop} /></div>}
           </TabsContent>
         ))}

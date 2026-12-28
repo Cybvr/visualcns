@@ -11,6 +11,8 @@ import { getAuth as getAdminAuth } from "firebase-admin/auth"
 import { FieldPath, FieldValue, getFirestore as getAdminFirestore, Timestamp } from "firebase-admin/firestore"
 import type { OwnTool } from "@/lib/own-keys"
 import { aiKeysFor, findWithExa, ownKeyProblem, readWithFirecrawl, researchWithParallel, type OwnKeys } from "@/lib/server/own-keys"
+import { AiMeter } from "@/lib/server/ai-meter"
+import { creditProblem } from "@/lib/server/credits"
 import { recordPlatformUsage } from "@/lib/server/platform-secrets"
 import { buildEmailComposeHref } from "@/lib/email-composer"
 import { POST as generateCampaignParts } from "@/app/api/campaigns/generate/route"
@@ -1936,6 +1938,12 @@ export async function POST(request: Request) {
     const keyCompanyId = scope?.companyId || (companyId && (role === "superadmin" || worksAt(caller, companyId)) ? companyId : role !== "superadmin" ? String(caller.companyId || "") : "")
     const { openai: apiKey, own } = await aiKeysFor(keyCompanyId)
     if (!apiKey) return new Response(JSON.stringify({ error: "The assistant is not configured yet." }), { status: 503, headers: { "content-type": "application/json" } })
+    // Chats use the company's AI credits, unless its own OpenAI key pays. VisualCNS staff are never stopped.
+    const meter = keyCompanyId && !own.openai ? new AiMeter() : null
+    if (meter && role !== "superadmin") {
+      const problem = await creditProblem(adminServices().db, keyCompanyId, uid)
+      if (problem) return Response.json({ error: problem }, { status: 402 })
+    }
     const client = new OpenAI({ apiKey })
     // Observability and shared memory are useful, but neither is allowed to
     // take the assistant offline when Firestore is unavailable or a new
@@ -2045,6 +2053,9 @@ export async function POST(request: Request) {
               input: requestInput as any,
               tools,
             })
+            meter?.text(nextResponse)
+            // Taken call by call, so a chat that breaks off is still counted.
+            await meter?.charge(adminServices().db, keyCompanyId)
             const usage = (nextResponse as unknown as { usage?: { input_tokens?: number; output_tokens?: number; total_tokens?: number } }).usage
             if (runId) {
               void recordAgentModelCall(runId, {

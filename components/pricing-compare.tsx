@@ -5,13 +5,13 @@ import Link from "next/link"
 import { Check, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { enterprisePlan, PLANS_COMPARISON, planRows, type ComparisonCell } from "@/lib/plans"
+import { freePlan, PLANS_COMPARISON, planRows, type ComparisonCell } from "@/lib/plans"
 import { cn } from "@/lib/utils"
 
 /** The table's columns, in the same order as each row's cells. */
 const PLANS = [
+  { name: freePlan.title, description: freePlan.description },
   ...planRows.map((row) => ({ name: row.service, description: row.description ?? "" })),
-  { name: enterprisePlan.title, description: enterprisePlan.description },
 ]
 /** The column whose button is filled in, to match the "Most popular" card. */
 const POPULAR = "Growth"

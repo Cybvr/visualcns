@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto"
 
 import { adminServices } from "@/lib/firebase-admin"
+import type { AiMeter } from "@/lib/server/ai-meter"
 
 /*
  * Marketing images with OpenAI's image model (gpt-image-2). One call makes an
@@ -15,7 +16,7 @@ const IMAGE_SIZE = process.env.OPENAI_IMAGE_SIZE || "1024x1024"
 const IMAGE_QUALITY = process.env.OPENAI_IMAGE_QUALITY || "low"
 
 /** Generate one image from a prompt, store it, and return a Firebase Storage download URL. */
-export async function generateMarketingImage(key: string, prompt: string, pathPrefix: string): Promise<string> {
+export async function generateMarketingImage(key: string, prompt: string, pathPrefix: string, meter?: AiMeter): Promise<string> {
   if (!key) throw new Error("Image generation isn't set up yet. Add an OpenAI API key.")
 
   const response = await fetch("https://api.openai.com/v1/images/generations", {
@@ -30,9 +31,10 @@ export async function generateMarketingImage(key: string, prompt: string, pathPr
   }
 
   // gpt-image models always return base64, never a URL.
-  const body = (await response.json()) as { data?: { b64_json?: string }[] }
+  const body = (await response.json()) as { data?: { b64_json?: string }[]; usage?: Parameters<AiMeter["image"]>[0] }
   const b64 = body.data?.[0]?.b64_json
   if (!b64) throw new Error("The image model returned no image.")
+  if (body.usage) meter?.image(body.usage)
   const buffer = Buffer.from(b64, "base64")
 
   const { storage } = adminServices()

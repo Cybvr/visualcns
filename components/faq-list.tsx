@@ -16,7 +16,7 @@ export type Faq = { question: string; answer: ReactNode }
 export const PRODUCT_FAQS: Faq[] = [
   {
     question: "What plans do you have?",
-    answer: `${PLAN_TIERS.map((plan) => `${plan.name} is $${plan.price.usd} a month`).join(", ")}, and Enterprise starts at $${enterprisePlan.price.usd}. Paying yearly saves ${YEARLY_SAVING * 100}%. New companies get a ${TRIAL_DAYS}-day free trial of Starter.`,
+    answer: `There's a free plan. ${PLAN_TIERS.map((plan) => `${plan.name} is $${plan.price.usd} a month`).join(", ")}, and Enterprise starts at $${enterprisePlan.price.usd}. Paying yearly saves ${YEARLY_SAVING * 100}%. New companies get a ${TRIAL_DAYS}-day free trial of Starter.`,
   },
   {
     question: "What is Pass?",

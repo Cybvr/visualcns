@@ -2,6 +2,7 @@ import { FieldValue } from "firebase-admin/firestore"
 
 import { creditCustomer } from "@/lib/server/credit-customer"
 import { creditPacks } from "@/lib/credit-packs"
+import { CREDIT_UNIT, orderCredits } from "@/lib/server/credits"
 import { resolveCaller } from "@/lib/server/marketing-caller"
 import { ORDER_KIND } from "@/lib/server/orders"
 import { paystack, PaystackError } from "@/lib/server/paystack"
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
     if (!order || order.uid !== uid || order.companyId !== companyId || !order.credits || order.provider !== "stripe") {
       return Response.json({ error: "Order not found." }, { status: 404 })
     }
-    if (!body.reopen || order.status === "paid") return Response.json({ paid: order.status === "paid", credits: order.credits })
+    if (!body.reopen || order.status === "paid") return Response.json({ paid: order.status === "paid", credits: orderCredits(order) })
     // The checkout page opens, and reopens after a refresh, the same Stripe session.
     if (!order.stripeSessionId) return Response.json({ error: "Order not found." }, { status: 404 })
     try {
@@ -35,7 +36,7 @@ export async function POST(request: Request) {
         paid: false,
         state: session.status,
         clientSecret: session.status === "open" ? session.client_secret : null,
-        credits: order.credits,
+        credits: orderCredits(order),
         total: order.total,
       })
     } catch (error) {
@@ -65,6 +66,7 @@ export async function POST(request: Request) {
       items: [{ id: pack.id, name: `${pack.credits.toLocaleString("en")} AI credits`, amount }],
       provider: dollars ? "stripe" : "paystack",
       credits: pack.credits,
+      creditUnit: CREDIT_UNIT,
       subtotal: amount,
       total: amount,
       currency,

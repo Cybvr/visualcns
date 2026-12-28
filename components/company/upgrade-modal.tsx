@@ -74,7 +74,7 @@ export function UpgradeModal({ open, onOpenChange, companyId, companyName, billi
   } else if (access?.state === "paused") {
     badge = "Free"
     headline = "Free plan"
-    detail = "Pass for up to 5 staff and Gaia. Choose a plan for Marketing and more staff."
+    detail = "500 AI credits a month and Pass for up to 5 staff. Choose a plan for more."
   }
 
   return (

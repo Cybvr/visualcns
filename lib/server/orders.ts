@@ -1,6 +1,7 @@
 import { FieldValue, Timestamp, type Firestore } from "firebase-admin/firestore"
 
 import { baseServiceId, GROWTH_APP_PLAN, LEGACY_PLAN_TIERS } from "@/lib/cart"
+import { addBoughtCredits } from "@/lib/server/credits"
 import { countDiscountUse } from "@/lib/server/discounts"
 import { startGrowthSubscription } from "@/lib/server/growth-subscriptions"
 import { PLAN_KEYS, type PlanKey } from "@/lib/subscription"
@@ -57,8 +58,8 @@ export async function applyOrderCharge(db: Firestore, charge: Charge) {
 export async function settleOrder(db: Firestore, ref: FirebaseFirestore.DocumentReference, order: Record<string, any>) {
   return db.runTransaction(async (tx) => {
     if ((await tx.get(ref)).data()?.status === "paid") return false
+    if (order.credits && order.companyId) await addBoughtCredits(tx, db, String(order.companyId), order)
     tx.set(ref, { status: "paid", paidAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
-    if (order.credits && order.companyId) tx.set(db.collection("creditBalance").doc(String(order.companyId)), { extra: FieldValue.increment(Number(order.credits)), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
     return true
   })
 }

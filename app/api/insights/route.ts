@@ -3,6 +3,8 @@ import { cert, getApps, initializeApp } from "firebase-admin/app"
 import { getAuth as getAdminAuth } from "firebase-admin/auth"
 import { FieldValue, getFirestore as getAdminFirestore } from "firebase-admin/firestore"
 import { aiKeysFor, ownKeyProblem } from "@/lib/server/own-keys"
+import { AiMeter } from "@/lib/server/ai-meter"
+import { creditProblem } from "@/lib/server/credits"
 import { recordPlatformUsage } from "@/lib/server/platform-secrets"
 import { worksAt } from "@/lib/company-membership"
 
@@ -161,7 +163,7 @@ function normalize(raw: unknown): StoredCategory[] {
   })
 }
 
-async function generate(apiKey: string, context: string, clientName: string): Promise<StoredCategory[]> {
+async function generate(apiKey: string, context: string, clientName: string, meter?: AiMeter): Promise<StoredCategory[]> {
   const client = new OpenAI({ apiKey })
   const areas = CATEGORIES.map((category) => `- ${category.label} (key "${category.key}"): ${category.brief}`).join("\n")
   const response = await client.responses.create({
@@ -183,6 +185,7 @@ async function generate(apiKey: string, context: string, clientName: string): Pr
     },
   })
 
+  meter?.text(response)
   let parsed: unknown = {}
   try {
     parsed = JSON.parse(response.output_text || "{}")
@@ -225,7 +228,7 @@ async function resolveCaller(request: Request, wantedCompanyId: string) {
     return { error: jsonResponse({ error: "You can only see your own recommendations." }, 403) }
   }
 
-  return { db, companyId }
+  return { db, companyId, uid, isAdmin }
 }
 
 async function readStored(db: FirebaseFirestore.Firestore, companyId: string): Promise<StoredSet | null> {
@@ -236,14 +239,18 @@ async function readStored(db: FirebaseFirestore.Firestore, companyId: string): P
   return data
 }
 
-async function buildAndStore(db: FirebaseFirestore.Firestore, companyId: string): Promise<Response> {
+async function buildAndStore({ db, companyId, uid, isAdmin }: { db: FirebaseFirestore.Firestore; companyId: string; uid: string; isAdmin: boolean }): Promise<Response> {
   const { openai: apiKey, own } = await aiKeysFor(companyId)
   if (!apiKey) return jsonResponse({ error: "The recommendations engine is not set up yet." }, 503)
+  // A company's own OpenAI key pays its own bill.
+  const problem = isAdmin || own.openai ? "" : await creditProblem(db, companyId, uid)
+  if (problem) return jsonResponse({ error: problem }, 402)
+  const meter = own.openai ? undefined : new AiMeter()
 
   const { context, clientName } = await buildContext(db, companyId)
   let categories: StoredCategory[]
   try {
-    categories = await generate(apiKey, context, clientName)
+    categories = await generate(apiKey, context, clientName, meter)
   } catch (error) {
     console.error("Recommendations generation failed", error)
     return jsonResponse({ error: (await ownKeyProblem(own, ["openai"])) || "Could not put recommendations together right now." }, 502)
@@ -254,6 +261,7 @@ async function buildAndStore(db: FirebaseFirestore.Firestore, companyId: string)
     { companyId, generatedAt, categories, updatedAt: FieldValue.serverTimestamp() },
     { merge: true },
   )
+  await meter?.charge(db, companyId)
   void recordPlatformUsage("insightRuns").catch(() => undefined)
   return jsonResponse({ generatedAt, categories, cached: false })
 }
@@ -272,7 +280,7 @@ export async function GET(request: Request) {
       return jsonResponse({ generatedAt: stored.generatedAt, categories: stored.categories, cached: true })
     }
   }
-  return buildAndStore(db, companyId)
+  return buildAndStore(caller)
 }
 
 /** Force a fresh set, e.g. the client tapped "Refresh". */
@@ -285,6 +293,5 @@ export async function POST(request: Request) {
   }
   const caller = await resolveCaller(request, wantedCompanyId)
   if ("error" in caller) return caller.error
-  const { db, companyId } = caller
-  return buildAndStore(db, companyId)
+  return buildAndStore(caller)
 }

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, type ReactNode } from "react"
+import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
@@ -12,7 +13,7 @@ import { OfferCard } from "@/components/offer-card"
 import { Button } from "@/components/ui/button"
 import { useLocalCurrency } from "@/components/use-local-currency"
 import { ENTERPRISE_GROUP, GROWTH_APP_PLAN, GROWTH_TIERS, LEGACY_PLAN_TIERS, PLAN_TIERS, serviceFor, YEARLY_SAVING, type BillingInterval } from "@/lib/cart"
-import { enterprisePlan, formatPrice, PLAN_LIMITS } from "@/lib/plans"
+import { formatPrice, freePlan, PLAN_LIMITS } from "@/lib/plans"
 import { PLANS, planAccess, type Subscription } from "@/lib/subscription"
 import { cn } from "@/lib/utils"
 
@@ -28,7 +29,7 @@ export function activeGrowthTier(billing: Subscription | null | undefined) {
   return [...PLAN_TIERS, ...GROWTH_TIERS, ...LEGACY_PLAN_TIERS].find((tier) => tier.id === billing?.growthTier) ?? null
 }
 
-/** A free way in, shown as a button above the plans, e.g. "Continue with free". */
+/** A free way in, as the Free card's button, e.g. "Continue with free". */
 export type FreePlanCard = {
   label: string
   onSelect: () => void | Promise<void>
@@ -37,7 +38,7 @@ export type FreePlanCard = {
 
 /**
  * The plans (Plans, and Enterprise with Pass, Pulse and Gaia) as cards that go in the
- * company's cart. `free` adds a button above them; `onBeforeSubscribe` runs
+ * company's cart. `free` is what the Free card's button does; `onBeforeSubscribe` runs
  * before going to the cart.
  */
 export function PlanPricing({ billing, seats = null, free, onBeforeSubscribe, header }: {
@@ -59,6 +60,7 @@ export function PlanPricing({ billing, seats = null, free, onBeforeSubscribe, he
   const pathname = usePathname() ?? "/pricing"
   const paystack = usePaystackCheckout()
   const current = activeGrowthTier(billing)
+  const onFree = billing !== undefined && planAccess(billing).state === "paused"
   // The plans (do it yourself: Marketing, Sites and eCommerce) or Growth (our team does it); opens on Growth for a Growth customer.
   const [family, setFamily] = useState<PlanFamily>(() => (current?.group === ENTERPRISE_GROUP ? "Enterprise" : "Plans"))
   const tiers = FAMILY_TIERS[family]
@@ -116,7 +118,7 @@ export function PlanPricing({ billing, seats = null, free, onBeforeSubscribe, he
         </div>
       </div>
 
-      {free && (
+      {free && family !== "Plans" && (
         <Button type="button" variant="outline" className="h-10" disabled={busy !== "" || free.busy} onClick={() => void free.onSelect()}>
           {free.busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
           {free.label}
@@ -125,6 +127,19 @@ export function PlanPricing({ billing, seats = null, free, onBeforeSubscribe, he
 
       {/* Phones: a swipeable row with the next plan peeking in. Wider screens: three across. */}
       <div className={cn("scrollbar-none -mx-3 flex snap-x snap-mandatory scroll-px-3 gap-3 overflow-x-auto px-3 pt-2 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:overflow-visible md:px-0 [&>*]:w-[82%] [&>*]:shrink-0 [&>*]:snap-start md:[&>*]:w-auto", family === "Plans" ? "md:grid-cols-2 @4xl:grid-cols-4" : "md:grid-cols-3")}>
+        {family === "Plans" && (
+          <OfferCard
+            title={freePlan.title}
+            description={freePlan.description}
+            features={freePlan.features}
+            price={formatPrice({ amount: 0 }, currency)}
+            badge={onFree ? "Current" : undefined}
+            highlighted={onFree}
+            ctaLabel={free ? free.label : onFree ? "Your plan" : current ? "If you cancel" : "After your trial"}
+            ctaDisabled={!free || busy !== "" || free.busy}
+            onCtaClick={() => void free?.onSelect()}
+          />
+        )}
         {tiers.map((listed) => {
           const tier = serviceFor(listed, interval)
           const staff = PLAN_LIMITS[listed.id]?.seats ?? PLANS[GROWTH_APP_PLAN[listed.id] ?? "business"].staff
@@ -150,19 +165,8 @@ export function PlanPricing({ billing, seats = null, free, onBeforeSubscribe, he
             />
           )
         })}
-        {family === "Plans" && (
-          <OfferCard
-            title={enterprisePlan.title}
-            description={enterprisePlan.description}
-            features={enterprisePlan.features}
-            maxFeatures={5}
-            moreHref={`${pricingBase}/plans`}
-            price={formatPrice(enterprisePlan.price, currency)}
-            ctaLabel="Contact sales"
-            ctaHref="/contact"
-          />
-        )}
       </div>
+      {family === "Plans" && <p className="surface-body text-center">Need more? <Link href="/enterprise" className="text-primary underline underline-offset-2">Talk to us</Link></p>}
 
       <p className="surface-caption text-center">
         {currency === "USD" ? "Prices in US dollars. Tax may apply." : "Prices in Naira. VAT may apply."} Plans renew automatically. Cancel any time from Manage billing.

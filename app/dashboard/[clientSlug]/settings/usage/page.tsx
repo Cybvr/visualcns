@@ -20,7 +20,7 @@ function planTitle(billing: Subscription | null) {
   return name ? `${name} plan` : "Your plan"
 }
 
-/** Settings → Usage: how much of this 5 hour window's allowance is used, as a percentage only. */
+/** Settings → Usage: how much of this month's AI credits is used. */
 export default function CompanyUsagePage() {
   const { company } = useCompanyPage()
   const usage = useUsage(company.id)
@@ -30,7 +30,7 @@ export default function CompanyUsagePage() {
   const used = usage?.credits.used ?? 0
   const limit = usage?.credits.limit ?? 0
   const percent = limit ? Math.min(100, Math.round((used / limit) * 100)) : 0
-  const resets = usage ? new Date(usage.resetsAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : ""
+  const resets = usage ? new Date(usage.resetsAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }) : ""
 
   return (
     <CompanySettingsLayout>
@@ -39,9 +39,9 @@ export default function CompanyUsagePage() {
           <div className="border-b border-border py-4">
             <div className="flex justify-between gap-3">
               <span className="text-foreground">{title ?? "…"}</span>
-              <span className="shrink-0 text-muted-foreground tabular-nums">{usage ? `${percent}% used` : "…"}</span>
+              <span className="shrink-0 text-muted-foreground tabular-nums">{usage ? `${used.toLocaleString("en")} of ${limit.toLocaleString("en")} credits used` : "…"}</span>
             </div>
-            <p className="text-muted-foreground tabular-nums">{usage ? `Limit resets at ${resets}` : "…"}</p>
+            <p className="text-muted-foreground tabular-nums">{usage ? `Resets on ${resets} · ${usage.leads.used.toLocaleString("en")} of ${usage.leads.limit.toLocaleString("en")} leads used` : "…"}</p>
             <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Plan usage" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
               <div className={`h-full rounded-full ${percent >= 100 ? "bg-destructive" : percent >= 80 ? "bg-amber-600" : "bg-primary"}`} style={{ width: `${percent}%` }} />
             </div>

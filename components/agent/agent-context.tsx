@@ -519,8 +519,10 @@ function WorkspaceAgent({
           })
 
           if (!response.ok || !response.body) {
-            const message =
-              response.status === 503
+            // Out of credits, or an email address still to verify: the server says which.
+            const problem = response.status === 402 ? ((await response.json().catch(() => ({}))) as { error?: string }).error : ""
+            const message = problem ? problem
+              : response.status === 503
                 ? "Gaia is not set up yet. Add an OpenAI API key to enable it."
                 : "Sorry, I could not respond just now. Please try again."
             const failed = [...history, { id: assistantId, role: "assistant" as const, content: message }]

@@ -1,6 +1,6 @@
 import type { Timestamp } from "firebase/firestore"
 
-import { PLAN_LIMITS, type PlanLimits } from "@/lib/plans"
+import { FREE_LIMITS, PLAN_LIMITS, type PlanLimits } from "@/lib/plans"
 
 /**
  * The one VisualCNS subscription: three tiers, paid monthly or yearly, per
@@ -201,23 +201,24 @@ export function currentPlan(billing: { plan?: string; paidUntil?: Stamp; trialEn
   return TRIAL_PLAN
 }
 
-/** The limits of the plan a company is on now, or null on an older plan, which keeps its own rules, and when nothing is running. */
+/** The limits of the plan a company is on now, the free plan's when nothing is running, or null on an older plan, which keeps its own rules. */
 export function planLimits(billing: { growthTier?: string; trialTier?: string; paidUntil?: Stamp; trialEndsAt?: Stamp } | null | undefined, now = Date.now()): PlanLimits | null {
   const access = planAccess(billing, now)
-  if (access.state === "paused") return null
+  if (access.state === "paused") return FREE_LIMITS
   return PLAN_LIMITS[(access.state === "trial" ? billing?.trialTier : billing?.growthTier) ?? ""] ?? null
 }
 
-/** AI credits reset this often. */
-export const CREDIT_WINDOW_MS = 5 * 60 * 60 * 1000
-/** Credits for each window with no plan running: free, or a trial or plan that has ended. */
-export const FREE_CREDITS = 25
-const PLAN_CREDITS: Record<PlanKey, number> = { starter: 50, business: 250, pro: 1000 }
+/** The free trial's credits and leads: a week's worth of Starter, so sign-ups can't run up a full month's AI. */
+const TRIAL_LIMITS = { credits: 2500, leads: 250 }
+/** Older and Enterprise plans get the monthly credits and leads of the current plan closest to them. */
+const PLAN_MONTHLY: Record<PlanKey, PlanLimits> = { starter: PLAN_LIMITS["plan-starter"], business: PLAN_LIMITS["plan-growth"], pro: PLAN_LIMITS["plan-scale"] }
 
-/** AI credits a company gets every 5 hours. Every company has a number, whatever its plan. */
-export function creditLimit(billing: { plan?: string; growthTier?: string; trialTier?: string; paidUntil?: Stamp; trialEndsAt?: Stamp } | null | undefined, now = Date.now()): number {
-  if (!planAccess(billing, now).allowed) return FREE_CREDITS
-  return planLimits(billing, now)?.credits ?? PLAN_CREDITS[currentPlan(billing, now)]
+/** AI credits and new leads a company gets each month. Every company has both, whatever its plan. */
+export function monthlyLimits(billing: { plan?: string; growthTier?: string; trialTier?: string; paidUntil?: Stamp; trialEndsAt?: Stamp } | null | undefined, now = Date.now()): { credits: number; leads: number } {
+  const { state } = planAccess(billing, now)
+  if (state === "trial") return TRIAL_LIMITS
+  const { credits, leads } = planLimits(billing, now) ?? PLAN_MONTHLY[currentPlan(billing, now)]
+  return { credits, leads }
 }
 
 /** How many Pass staff a company may have right now. */

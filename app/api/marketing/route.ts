@@ -14,10 +14,11 @@ import { generateMarketingImage } from "@/lib/server/marketing-image"
 import { AD_VIDEO_JOBS, adVideoJob, processAdVideo, retryAdVideo } from "@/lib/server/marketing-video"
 import { GUEST_COLLECTION, GUEST_FRESH_FOR_MS, guestDocId, type GuestRun } from "@/lib/server/marketing-guest"
 import { ensureSubscription } from "@/lib/server/paystack"
-import { CREDIT_COSTS } from "@/lib/plans"
-import { holdCredits, type CreditHold } from "@/lib/server/credits"
+import { IMAGE_CREDITS, VIDEO_CREDITS } from "@/lib/plans"
+import { AiMeter } from "@/lib/server/ai-meter"
+import { creditProblem, holdLeads, notEnoughCredits, takeCredits, type LeadHold } from "@/lib/server/credits"
 import { createShare, removeShare, SHARES_COLLECTION } from "@/lib/server/marketing-shares"
-import { currentPlan, PLANS, planAccess, planLimits } from "@/lib/subscription"
+import { currentPlan, PLANS, planLimits } from "@/lib/subscription"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -37,8 +38,6 @@ const thisMonth = () => new Date().toISOString().slice(0, 7)
 
 /** The most companies one search adds. */
 const LEADS_PER_SEARCH = 24
-/** The most emails the emails step writes. */
-const EMAILS_PER_RUN = 3
 
 type Billing = Parameters<typeof planLimits>[0]
 
@@ -144,11 +143,17 @@ export async function POST(request: Request) {
   // The monthly count is the company's, wherever this run lives.
   const counted = separate ? (((await counter.get()).data() as Stored | undefined) ?? {}) : stored
 
+  /** Why this company can't use AI now, or "" when it can. The first use starts its trial. VisualCNS staff are never stopped, but what they use still counts. */
+  const aiProblem = async (needs = 1) => {
+    if (isAdmin) return ""
+    await ensureSubscription(db, companyId)
+    return creditProblem(db, companyId, caller.uid, needs)
+  }
+
   if (body.action === "generate-video") {
-    const billing = isAdmin ? null : await ensureSubscription(db, companyId)
-    if (billing && !planAccess(billing as Parameters<typeof planAccess>[0]).allowed) {
-      return json({ error: "Your plan is paused. Choose a plan to use Marketing again." }, 402)
-    }
+    const problem = await aiProblem(VIDEO_CREDITS)
+    if (problem) return json({ error: problem }, 402)
+    const billing = (await db.collection("visitorBilling").doc(companyId).get()).data() as Billing
     if (!await getPlatformSecret("META_MODEL_API_KEY", process.env.META_MODEL_API_KEY || "")) {
       return json({ error: "Video generation isn't configured yet." }, 503)
     }
@@ -163,9 +168,8 @@ export async function POST(request: Request) {
         const job = (await tx.get(jobs.doc(ad.videoId))).data()
         if (job?.flowPath === ref.path && job.adId === ad.id) return { flow: current, created: false }
       }
-      const cost = CREDIT_COSTS.video
-      const hold = await holdCredits(db, companyId, billing as Billing, cost, cost, tx)
-      if (!hold.ok) return { error: hold.error, status: 402 }
+      const spent = await takeCredits(tx, db, companyId, billing, VIDEO_CREDITS, isAdmin)
+      if (!spent.ok) return { error: notEnoughCredits(spent.left, VIDEO_CREDITS), status: 402 }
       ad.videoId = videoRef.id
       current.updatedAt = new Date().toISOString()
       tx.create(videoRef, adVideoJob(ad, current, ref.path, caller.uid))
@@ -186,10 +190,6 @@ export async function POST(request: Request) {
     const job = (await videoRef.get()).data()
     if (job?.flowPath !== ref.path || job.adId !== ad.id) return json({ error: "Video draft not found." }, 404)
     if (body.action === "ad-video-retry") {
-      const billing = isAdmin ? null : await ensureSubscription(db, companyId)
-      if (billing && !planAccess(billing as Parameters<typeof planAccess>[0]).allowed) {
-        return json({ error: "Your plan is paused. Choose a plan to use Marketing again." }, 402)
-      }
       await retryAdVideo(videoRef, caller.uid)
     }
     const video = await processAdVideo(videoRef)
@@ -502,14 +502,12 @@ export async function POST(request: Request) {
       body.step === "social" ? flow.social?.posts : forAds ? flow.ads : undefined
     const row = rows?.find((item) => item.id === body.id)
     if (!row) return json({ error: "That post or ad doesn't exist." }, 404)
-    const billing = isAdmin ? null : await ensureSubscription(db, companyId)
-    if (billing && !planAccess(billing as Parameters<typeof planAccess>[0]).allowed) {
-      return json({ error: "Your plan is paused. Choose a plan to use Marketing again." }, 402)
-    }
     const { openai: openaiKey, own } = await aiKeysFor(companyId)
     if (!openaiKey) return json({ error: "The AI isn't set up yet. Add an OpenAI API key." }, 503)
-    const hold = await holdCredits(db, companyId, billing as Billing, CREDIT_COSTS.image)
-    if (!hold.ok) return json({ error: hold.error }, 402)
+    // A company's own OpenAI key pays its own bill.
+    const problem = own.openai ? "" : await aiProblem(IMAGE_CREDITS)
+    if (problem) return json({ error: problem }, 402)
+    const meter = own.openai ? undefined : new AiMeter()
     const business = flow.research?.name || hostOf(flow.website) || "the business"
     const summary = flow.research?.summary || ""
     const audience = forAds ? flow.audiences?.find((item) => item.id === row.audienceId)?.name : ""
@@ -518,7 +516,8 @@ export async function POST(request: Request) {
       : `social media post titled "${row.title ?? ""}". ${row.text ?? ""}`
     const prompt = `A clean, modern, professional marketing image for ${business}${summary ? ` (${summary})` : ""}. It accompanies a ${subject} Tasteful composition and lighting, brand-neutral. Avoid long text, watermarks, logos or gibberish lettering.`.slice(0, 1800)
     try {
-      const image = await generateMarketingImage(openaiKey, prompt, `marketing/${companyId}/${forAds ? "ads" : "social"}`)
+      const image = await generateMarketingImage(openaiKey, prompt, `marketing/${companyId}/${forAds ? "ads" : "social"}`, meter)
+      await meter?.charge(db, companyId)
       void recordPlatformUsage("marketingImages").catch(() => undefined)
       if (forAds && body.previewOnly === true) return json({ image })
       row.image = image
@@ -526,7 +525,6 @@ export async function POST(request: Request) {
       return json({ flow })
     } catch (error) {
       console.error("Marketing image generation failed", error)
-      await hold.giveBack(hold.taken)
       const text = error instanceof Error ? error.message : ""
       const message = (await ownKeyProblem(own, ["openai"])) || (/OpenAI API key/.test(text) ? text
         : /quota|credit|billing|exceeded|RESOURCE_EXHAUSTED|429/i.test(text) ? "Out of image credits."
@@ -538,10 +536,7 @@ export async function POST(request: Request) {
   // find-emails: look up addresses for decision makers that don't have one. ids limits it to some people.
   if (body.action === "find-emails") {
     if (!flow.people?.length) return json({ error: "Find decision makers first." }, 400)
-    const billing = isAdmin ? null : await ensureSubscription(db, companyId)
-    if (billing && !planAccess(billing as Parameters<typeof planAccess>[0]).allowed) {
-      return json({ error: "Your plan is paused. Choose a plan to use Marketing again." }, 402)
-    }
+    if (!isAdmin) await ensureSubscription(db, companyId)
     const [hunter, { firecrawl }] = await Promise.all([
       getPlatformSecret("HUNTER_API_KEY", process.env.HUNTER_API_KEY || ""),
       aiKeysFor(companyId),
@@ -551,8 +546,8 @@ export async function POST(request: Request) {
     // Asking again for one person looks again, even if the last look found nothing.
     const wanted = flow.people.filter((person) => (only ? only.has(person.id) : !person.email && person.emailSource !== "none"))
     if (!wanted.length) return json({ flow })
-    // One credit for each address found; looking and finding nothing is free.
-    const hold = await holdCredits(db, companyId, billing as Billing, wanted.length * CREDIT_COSTS.lead, CREDIT_COSTS.lead)
+    // Each address found counts as one of the month's leads; finding nothing doesn't.
+    const hold = await holdLeads(db, companyId, wanted.length, isAdmin)
     if (!hold.ok) return json({ error: hold.error }, 402)
     const targets = wanted.slice(0, hold.taken)
     const fresh = targets.map(({ email: _email, emailSource: _source, emailScore: _score, ...person }) => person)
@@ -575,18 +570,16 @@ export async function POST(request: Request) {
   }
 
   const loadLeadTools = async () => {
-    const billing = isAdmin ? null : await ensureSubscription(db, companyId)
-    if (billing && !planAccess(billing as Parameters<typeof planAccess>[0]).allowed) {
-      return { error: json({ error: "Your plan is paused. Choose a plan to use Marketing again." }, 402) }
-    }
-    const [{ firecrawl, openai }, apollo, hunter] = await Promise.all([
+    const [{ firecrawl, openai, own }, apollo, hunter] = await Promise.all([
       aiKeysFor(companyId),
       getPlatformSecret("APOLLO_API_KEY", process.env.APOLLO_API_KEY || ""),
       getPlatformSecret("HUNTER_API_KEY", process.env.HUNTER_API_KEY || ""),
     ])
     if (!firecrawl) return { error: json({ error: "Web research isn't set up yet. Add a Firecrawl API key." }, 503) }
     if (!openai) return { error: json({ error: "The AI isn't set up yet. Add an OpenAI API key." }, 503) }
-    return { firecrawl, openai, apollo, hunter, billing: billing as Billing }
+    const problem = own.openai ? "" : await aiProblem()
+    if (problem) return { error: json({ error: problem }, 402) }
+    return { firecrawl, openai, apollo, hunter, meter: own.openai ? undefined : new AiMeter() }
   }
 
   // find-contacts: look up decision makers (and their emails) for companies without one yet. ids limits it to specific companies.
@@ -597,7 +590,7 @@ export async function POST(request: Request) {
     const only = Array.isArray(body.ids) ? new Set(body.ids.map(String)) : null
     const wanted = flow.customers.filter((customer) => (!only || only.has(customer.id)) && !flow.people?.some((person) => person.customerId === customer.id))
     if (!wanted.length) return json({ flow })
-    const hold = await holdCredits(db, companyId, tools.billing, wanted.length * CREDIT_COSTS.lead, CREDIT_COSTS.lead)
+    const hold = await holdLeads(db, companyId, wanted.length, isAdmin)
     if (!hold.ok) return json({ error: hold.error }, 402)
     const targets = wanted.slice(0, hold.taken)
     let withEmail: NonNullable<FlowState["people"]>
@@ -609,6 +602,7 @@ export async function POST(request: Request) {
       throw error
     }
     await hold.giveBack(hold.taken - withEmail.length)
+    await tools.meter?.charge(db, companyId)
     if (!withEmail.length) return json({ flow })
     flow.people = [...(flow.people ?? []), ...withEmail]
     await ref.set({ flow: withoutUndefined({ ...flow, updatedAt: new Date().toISOString() }) }, { merge: true })
@@ -622,15 +616,15 @@ export async function POST(request: Request) {
     if (!flow.customers) return json({ error: "Find leads first." }, 400)
     const tools = await loadLeadTools()
     if ("error" in tools) return tools.error
-    const { firecrawl, openai, apollo, hunter } = tools
-    const hold = await holdCredits(db, companyId, tools.billing, LEADS_PER_SEARCH * CREDIT_COSTS.lead, CREDIT_COSTS.lead)
+    const { firecrawl, hunter } = tools
+    const hold = await holdLeads(db, companyId, LEADS_PER_SEARCH, isAdmin)
     if (!hold.ok) return json({ error: hold.error }, 402)
     const key = (customer: { url: string; name: string }) => hostOf(customer.url) || customer.name.toLowerCase()
     const known = new Set((flow.customers ?? []).map(key))
     // A fresh search of the same audiences; "No companies found" just means nothing new.
     let fresh: NonNullable<FlowState["customers"]> = []
     try {
-      fresh = await runFlowStep({ firecrawl, openai, hunter, apollo }, "customers", flow)
+      fresh = await runFlowStep(tools, "customers", flow)
     } catch (error) {
       if (!/found\.$/.test(error instanceof Error ? error.message : "")) {
         console.error("Marketing find-more failed", error)
@@ -640,10 +634,13 @@ export async function POST(request: Request) {
     }
     const added = fresh.filter((customer) => !known.has(key(customer))).slice(0, hold.taken)
     await hold.giveBack(hold.taken - added.length)
-    if (!added.length) return json({ flow })
+    if (!added.length) {
+      await tools.meter?.charge(db, companyId)
+      return json({ flow })
+    }
     let withEmail: NonNullable<FlowState["people"]>
     try {
-      const found = await runDecisionMakers({ firecrawl, openai, hunter, apollo }, { ...flow, customers: added })
+      const found = await runDecisionMakers(tools, { ...flow, customers: added })
       withEmail = await findEmails({ hunter, firecrawl }, found, added)
     } catch (error) {
       await hold.giveBack(added.length)
@@ -656,6 +653,7 @@ export async function POST(request: Request) {
       updatedAt: new Date().toISOString(),
     })
     await ref.set({ flow: next }, { merge: true })
+    await tools.meter?.charge(db, companyId)
     void recordPlatformUsage("marketingFlowSteps").catch(() => undefined)
     return json({ flow: next })
   }
@@ -684,9 +682,6 @@ export async function POST(request: Request) {
   if (needs && !flow[needs]) return json({ error: "Run the step before this one first." }, 400)
 
   const billing = isAdmin ? null : await ensureSubscription(db, companyId)
-  if (billing && !planAccess(billing as Parameters<typeof planAccess>[0]).allowed) {
-    return json({ error: "Your plan is paused. Choose a plan to use Marketing again." }, 402)
-  }
 
   // A run starts at research. That's what the plan's monthly runs count.
   let runs = counted.runMonth === thisMonth() ? counted.runsThisMonth ?? 0 : 0
@@ -700,7 +695,7 @@ export async function POST(request: Request) {
   if (step === "research") {
     const website = String(body.website || (described ? "" : flow.website) || "").trim().slice(0, 300)
     if (!described && (!website || !/^[^\s]+\.[^\s]+$/.test(website.replace(/^https?:\/\//, "")))) return json({ error: "Enter your website address." }, 400)
-    // Plans with AI credits count those instead of runs.
+    // Older plans were sold with a number of runs a month as well.
     if (billing && !planLimits(billing as Billing)) {
       const plan = PLANS[currentPlan(billing as Parameters<typeof currentPlan>[0])]
       if (runs >= plan.pulseScans) {
@@ -731,13 +726,13 @@ export async function POST(request: Request) {
         getPlatformSecret("HUNTER_API_KEY", process.env.HUNTER_API_KEY || ""),
       ])
     : ["", ""]
-  const cost = step === "customers" ? LEADS_PER_SEARCH * CREDIT_COSTS.lead
-    : step === "emails" ? EMAILS_PER_RUN * CREDIT_COSTS.email
-    : CREDIT_COSTS.step
-  // Leads are found up to the credits left; everything else needs its full cost.
-  const hold: CreditHold = profile
-    ? { ok: true, taken: 0, giveBack: async () => undefined }
-    : await holdCredits(db, companyId, billing as Billing, cost, step === "customers" ? CREDIT_COSTS.lead : cost)
+  const problem = profile || own.openai ? "" : await aiProblem()
+  if (problem) return json({ error: problem }, 402)
+  const meter = own.openai ? undefined : new AiMeter()
+  // Finding leads also counts towards the month's leads.
+  const hold: LeadHold = step === "customers"
+    ? await holdLeads(db, companyId, LEADS_PER_SEARCH, isAdmin)
+    : { ok: true, taken: 0, giveBack: async () => undefined }
   if (!hold.ok) return json({ error: hold.error }, 402)
   let kept = hold.taken
   let saved = false
@@ -745,19 +740,18 @@ export async function POST(request: Request) {
   const run: RunState = { ...flow, ...(project?.goal && project.goal !== FIRST_GOAL ? { goal: project.goal } : {}) }
   try {
     let result = profile ?? (step === "articles"
-      ? { ids: await addArticles(db, companyId, await writeArticles({ firecrawl, openai }, run, (await listArticles(db, companyId)).map((item) => item.title))) }
-      : await runFlowStep({ firecrawl, openai, hunter, apollo }, step, run))
+      ? { ids: await addArticles(db, companyId, await writeArticles({ firecrawl, openai, meter }, run, (await listArticles(db, companyId)).map((item) => item.title))) }
+      : await runFlowStep({ firecrawl, openai, hunter, apollo, meter }, step, run))
     // Find leads also finds the contact at each company, with their email where one
     // can be found. No contact found is fine: the company is still a lead.
     let people: NonNullable<FlowState["people"]> | undefined
     if (step === "customers") {
       const customers = (result as NonNullable<FlowState["customers"]>).slice(0, hold.taken)
       result = customers
-      kept = customers.length * CREDIT_COSTS.lead
-      const found = await runDecisionMakers({ firecrawl, openai, hunter, apollo }, { ...run, customers })
+      kept = customers.length
+      const found = await runDecisionMakers({ firecrawl, openai, hunter, apollo, meter }, { ...run, customers })
       people = await findEmails({ hunter, firecrawl }, found, customers)
     }
-    if (step === "emails") kept = Math.min(hold.taken, (result as NonNullable<FlowState["emails"]>).length * CREDIT_COSTS.email)
     const next: FlowState = withoutUndefined({
       ...flow,
       [step]: result,
@@ -774,8 +768,9 @@ export async function POST(request: Request) {
     batch.set(ref, { companyId, ...(project ? { projectId: project.id } : {}), flow: next, runMonth: thisMonth(), runsThisMonth: runs, updatedAt: FieldValue.serverTimestamp() })
     if (separate) batch.set(counter, { runMonth: thisMonth(), runsThisMonth: runs }, { merge: true })
     await batch.commit()
-    await hold.giveBack(hold.taken - kept).catch((error) => console.error("Returning unused credits failed", error))
+    await hold.giveBack(hold.taken - kept).catch((error) => console.error("Returning unused leads failed", error))
     saved = true
+    await meter?.charge(db, companyId)
     if (step === "research" && !caller.website && flow.website) {
       await db.collection("organizations").doc(companyId).set({ website: flow.website }, { merge: true })
     }

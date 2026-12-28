@@ -177,12 +177,12 @@ export function MarketingHero({ action }: { action: React.ReactNode }) {
   )
 }
 
-export function MarketingIntro({ heroAction, ...props }: Omit<FormProps, "id"> & { heroAction?: React.ReactNode }) {
+export function MarketingIntro(props: Omit<FormProps, "id">) {
   const band = "rounded-lg px-5 py-10 sm:px-10 sm:py-14"
   return (
     <div className="flex w-full flex-col gap-4">
       {/* Paste a website */}
-      <MarketingHero action={heroAction ?? <WebsiteForm id="marketing-website" {...props} />} />
+      <MarketingHero action={<WebsiteForm id="marketing-website" {...props} />} />
 
       {/* The business and its rivals */}
       <section className={`${band} grid gap-8 border border-border bg-card md:grid-cols-2`}>

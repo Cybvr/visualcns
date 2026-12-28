@@ -52,6 +52,9 @@ async function test() {
   await send(completed, session)
   await send("checkout.session.async_payment_succeeded", session)
   assert.equal(grants, 1)
+  // Bought before credits changed size: 125 old credits are 2,500 now.
+  assert.equal(docs["creditBalance/company"].extra, 2500)
+  assert.equal(docs["creditBalance/company"].unit, 2)
   const metadata = {kind:"visualcns", companyId:"company", cents:"1500", serviceId:"plan-starter"}
   const invoice = {id:"in_test", status:"paid", currency:"usd", amount_paid:1500, customer:"cus_test",
     parent:{subscription_details:{subscription:"sub_test",metadata}}, lines:{data:[{period:{end:2000000000}}]}}
@@ -63,6 +66,7 @@ async function test() {
   assert.equal(billing().status, "cancelled")
   const { creditPacks } = load("@/lib/credit-packs")
   assert.deepEqual(creditPacks("USD").map(p => p.amount), [3, 10, 20, 50, 100])
+  assert.deepEqual(creditPacks("USD").map(p => p.credits), [750, 2500, 5000, 12500, 25000])
   assert.deepEqual(creditPacks("NGN").map(p => p.amount), [5000, 10000, 25000, 50000])
   let params
   class MockStripe {

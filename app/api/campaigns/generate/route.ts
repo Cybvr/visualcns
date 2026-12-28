@@ -6,6 +6,8 @@ import { FieldValue } from "firebase-admin/firestore"
 import { adminServices } from "@/lib/firebase-admin"
 import { worksAt } from "@/lib/company-membership"
 import { aiKeysFor, ownKeyProblem } from "@/lib/server/own-keys"
+import { AiMeter } from "@/lib/server/ai-meter"
+import { creditProblem } from "@/lib/server/credits"
 import { recordPlatformUsage } from "@/lib/server/platform-secrets"
 import { ensureSubscription } from "@/lib/server/paystack"
 
@@ -96,7 +98,7 @@ function creatorFromResult(entry: Partial<Document & SearchResultWeb & { snippet
   }
 }
 
-async function discoverCreators(openai: OpenAI, firecrawlKey: string, project: Record<string, unknown>, about: string) {
+async function discoverCreators(openai: OpenAI, firecrawlKey: string, project: Record<string, unknown>, about: string, meter?: AiMeter) {
   const fallbackTopic = clip([project.title, about].filter(Boolean).join(" "), 220)
   const fallbackSearches: { app: CreatorApp; query: string }[] = CREATOR_APPS.map((app) => ({ app, query: `${fallbackTopic} creator ${app}` }))
   let searches = fallbackSearches
@@ -122,6 +124,7 @@ async function discoverCreators(openai: OpenAI, firecrawlKey: string, project: R
         },
       } } },
     })
+    meter?.text(queryResponse)
     const parsed = JSON.parse(queryResponse.output_text || "{}") as { searches?: { app?: CreatorApp; query?: string }[] }
     const valid = (parsed.searches ?? []).filter((item): item is { app: CreatorApp; query: string } => CREATOR_APPS.includes(item.app as CreatorApp) && Boolean(item.query?.trim()))
     if (valid.length) {
@@ -199,11 +202,16 @@ export async function POST(request: Request) {
   const { openai: apiKey, firecrawl: firecrawlKey, own } = await aiKeysFor(project.companyId)
   if (!apiKey) return json({ error: "Gaia isn't set up yet." }, 503)
 
+  // A company's own OpenAI key pays its own bill.
+  const problem = isAdmin || own.openai ? "" : await creditProblem(db, project.companyId, uid)
+  if (problem) return json({ error: problem }, 402)
+  const meter = own.openai ? undefined : new AiMeter()
+
   const openai = new OpenAI({ apiKey })
   let creatorEvidence: CreatorEvidence[] = []
   if (parts.includes("creatorSuggestions")) {
     if (!firecrawlKey) return json({ error: "Creator research isn't set up yet. Add a Firecrawl API key." }, 503)
-    creatorEvidence = await discoverCreators(openai, firecrawlKey, project, about)
+    creatorEvidence = await discoverCreators(openai, firecrawlKey, project, about, meter)
     if (!creatorEvidence.length) return json({ error: "No public creator accounts were found. Add more audience and location detail to About, then try again." }, 404)
   }
 
@@ -223,6 +231,7 @@ export async function POST(request: Request) {
       ].filter(Boolean).join("\n\n") }],
       text: { format: { type: "json_schema", name: "campaign_plan", strict: true, schema } },
     })
+    meter?.text(response)
     result = JSON.parse(response.output_text || "{}")
   } catch (error) {
     console.error("Campaign generation failed", error)
@@ -323,6 +332,7 @@ export async function POST(request: Request) {
   }
 
   await batch.commit()
+  await meter?.charge(db, project.companyId)
   void recordPlatformUsage("campaignGenerations").catch(() => undefined)
 
   return json({ patch: { ...patch } })
