@@ -1,10 +1,10 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react"
+import { useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import Image from "next/image"
 import { useRouter } from "next/navigation"
-import { ArrowLeft, Check, ChevronRight, Download, Eye, Loader2, MoreHorizontal, Pencil, Plus, Printer, Trash2, X } from "lucide-react"
+import { ArrowLeft, Check, ChevronRight, Copy, Download, Eye, Loader2, MoreHorizontal, Pencil, Plus, Printer, Trash2, X } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
 
 import {
@@ -17,8 +17,10 @@ import {
   ExpandableTextRow,
   billingShareActions,
 } from "@/components/dashboard/billing-editor"
+import { GaiaOpenItemContext } from "@/components/agent/open-item-context"
 import { InvoiceOpenField, InvoiceRow, InvoiceSection, InvoiceTotal } from "@/components/dashboard/invoice-rows"
-import { usePageHeaderOverride } from "@/components/dashboard/page-title-context"
+import { DuplicateDocumentDialog, type DuplicateSelection } from "@/components/dashboard/duplicate-document-dialog"
+import { usePageHeaderBack, usePageHeaderOverride } from "@/components/dashboard/page-title-context"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Combobox, type ComboboxOption } from "@/components/ui/combobox"
@@ -40,6 +42,7 @@ import {
   createInvoice,
   deleteInvoice,
   dueDateFrom,
+  duplicateInvoice,
   formatMoney,
   invoiceNotes,
   invoiceStatusMeta,
@@ -73,7 +76,7 @@ const CURRENCIES = [
 ] as const
 
 /** The two buttons at the foot of the invoice on phones. */
-const PHONE_ACTION = "h-13 w-full rounded-full"
+const PHONE_ACTION = "flex h-13 w-full items-center justify-center gap-2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
 
 /** Line items are held as strings while typing so a half-typed number survives. */
 type DraftLine = {
@@ -228,6 +231,10 @@ export function InvoiceBuilder({ invoice, initialCompanyId, onSaved, onDeleted, 
   const { headerSlot } = usePageHeaderOverride()
   const [editing, setEditing] = useState<string | null>(null)
   const [deleteOpen, setDeleteOpen] = useState(false)
+  const [duplicateOpen, setDuplicateOpen] = useState(false)
+  const [duplicating, setDuplicating] = useState(false)
+  const openItem = useContext(GaiaOpenItemContext)
+  usePageHeaderBack(useMemo(() => phone ? { label: "All invoices", onClick: () => router.push("/admin/artifacts?type=invoice") } : null, [phone, router]))
   const undoEdit = useRef<(() => void) | null>(null)
 
   // The due date is a plain, editable date. Payment terms are just a shortcut
@@ -615,6 +622,24 @@ export function InvoiceBuilder({ invoice, initialCompanyId, onSaved, onDeleted, 
     void saveInvoice(autosave && isEdit ? "auto" : "list")
   }
 
+  async function handleDuplicate(selection: DuplicateSelection) {
+    if (duplicating) return
+    setDuplicating(true)
+    setError(null)
+    try {
+      const id = await duplicateInvoice(draftInvoice, selection)
+      setDuplicateOpen(false)
+      if (openItem) openItem({ kind: "invoice", id })
+      else router.push(`/admin/invoices/${encodeURIComponent(id)}`)
+    } catch (duplicateError) {
+      console.error("Error duplicating invoice:", duplicateError)
+      setDuplicateOpen(false)
+      setError("Couldn't duplicate this invoice. Try again.")
+    } finally {
+      setDuplicating(false)
+    }
+  }
+
   async function handleDelete() {
     if (!invoice) return
     await deleteInvoice(invoice.id)
@@ -957,7 +982,8 @@ export function InvoiceBuilder({ invoice, initialCompanyId, onSaved, onDeleted, 
               <MoreHorizontal className="size-5" aria-hidden="true" />
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+          <DropdownMenuContent align="end" onCloseAutoFocus={(event) => event.preventDefault()}>
+            {invoice && <DropdownMenuItem onSelect={() => setDuplicateOpen(true)}><Copy aria-hidden="true" />Duplicate</DropdownMenuItem>}
             <DropdownMenuItem onSelect={() => void handleDownloadPdf()} disabled={pdfDownloading}><Download aria-hidden="true" />Download</DropdownMenuItem>
             {invoice && <DropdownMenuItem variant="destructive" onSelect={() => setDeleteOpen(true)}><Trash2 aria-hidden="true" />Delete</DropdownMenuItem>}
           </DropdownMenuContent>
@@ -966,15 +992,6 @@ export function InvoiceBuilder({ invoice, initialCompanyId, onSaved, onDeleted, 
       )}
       <form onSubmit={(event) => { event.preventDefault(); void finishEdit() }} className="billing-editor flex min-h-full flex-col bg-card print:hidden">
         <div className="flex-1 px-5 pt-3 pb-8">
-          <div className="flex min-h-11 items-center justify-between gap-3">
-            <button type="button" onClick={() => router.push("/admin/artifacts?type=invoice")} className="-ml-1 flex min-h-11 items-center gap-2 rounded-md px-1 text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <ArrowLeft className="size-5" aria-hidden="true" />All invoices
-            </button>
-            <span className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1", statusMeta.className)}>
-              {status === "paid" && <Check className="size-4" aria-hidden="true" />}{statusMeta.label}
-            </span>
-          </div>
-
           <div className="border-b border-border pt-3 pb-5">
             {editing === "title" ? (
               <InvoiceOpenField>
@@ -989,7 +1006,12 @@ export function InvoiceBuilder({ invoice, initialCompanyId, onSaved, onDeleted, 
                 </button>
               </div>
             )}
-            <p className="mt-2 text-muted-foreground"><span className="invoice-number">{invoiceNumber || "—"}</span></p>
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+              <span className="invoice-number text-muted-foreground">{invoiceNumber || "—"}</span>
+              <span className={cn("invoice-label inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-0.5", statusMeta.className)}>
+                {status === "paid" && <Check className="size-4" aria-hidden="true" />}{statusMeta.label}
+              </span>
+            </div>
           </div>
 
           <div className="flex items-center gap-3 border-b border-border py-5">
@@ -1093,16 +1115,16 @@ export function InvoiceBuilder({ invoice, initialCompanyId, onSaved, onDeleted, 
           <div className="grid grid-cols-2 gap-3">
             {editing ? (
               <>
-                <Button type="button" variant="outline" onClick={cancelEdit} disabled={saving} className={PHONE_ACTION}>Cancel</Button>
-                <Button type="submit" disabled={saving} className={cn(PHONE_ACTION, "bg-primary text-primary-foreground hover:bg-primary/90")}>
+                <button type="button" onClick={cancelEdit} disabled={saving} className={cn(PHONE_ACTION, "border border-border")}>Cancel</button>
+                <button type="submit" disabled={saving} className={cn(PHONE_ACTION, "bg-primary text-primary-foreground")}>
                   {saving && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}Save
-                </Button>
+                </button>
               </>
             ) : (
               <>
-                <Button type="button" variant="outline" onClick={() => setPreviewOpen(true)} className={PHONE_ACTION}>
+                <button type="button" onClick={() => setPreviewOpen(true)} className={cn(PHONE_ACTION, "border border-border")}>
                   <Eye className="size-5" aria-hidden="true" />Preview
-                </Button>
+                </button>
                 {shareButton(cn(PHONE_ACTION, "bg-foreground text-background hover:bg-foreground/90"))}
               </>
             )}
@@ -1110,6 +1132,17 @@ export function InvoiceBuilder({ invoice, initialCompanyId, onSaved, onDeleted, 
         </div>
       </form>
       {previewDialog}
+      {invoice && (
+        <DuplicateDocumentDialog
+          open={duplicateOpen}
+          onOpenChange={(open) => { if (!duplicating) setDuplicateOpen(open) }}
+          title="Duplicate invoice"
+          defaultCompanyId={companyId}
+          defaultProjectId={projectId}
+          submitting={duplicating}
+          onConfirm={(selection) => void handleDuplicate(selection)}
+        />
+      )}
       {invoice && (
         <EditorDeleteCard
           open={deleteOpen}

@@ -26,8 +26,8 @@ import { useCachedState } from "@/lib/page-cache"
 import { cn } from "@/lib/utils"
 import { getExchangeRate } from "@/lib/currency"
 import {
-  createInvoice, deleteInvoice, formatMoney, invoiceAmountDue, invoiceListAmount,
-  getInvoices, invoiceStatusMeta, nextInvoiceNumber,
+  deleteInvoice, duplicateInvoice, formatMoney, invoiceAmountDue, invoiceListAmount,
+  getInvoices, invoiceStatusMeta,
   updateInvoice, type Invoice,
 } from "@/lib/billing"
 import {
@@ -302,9 +302,7 @@ export function DriveLibrary({ mode = "artifacts" }: { mode?: "artifacts" | "inv
     setDuplicating(true)
     try {
       if (target.type === "invoice") {
-        const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...rest } = target.record
-        const invoiceNumber = await nextInvoiceNumber()
-        const id = await createInvoice({ ...rest, invoiceNumber, status: "draft", shareEnabled: false, companyId: selection.companyId, client: selection.client || target.record.client, projectId: selection.projectId, project: selection.project })
+        const id = await duplicateInvoice(target.record, selection)
         router.push(`/admin/invoices/${encodeURIComponent(id)}`)
       } else {
         const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...rest } = target.record
