@@ -19,7 +19,6 @@ import {
 } from "@/components/dashboard/billing-editor"
 import { GaiaOpenItemContext } from "@/components/agent/open-item-context"
 import { InvoiceOpenField, InvoiceRow, InvoiceSection, InvoiceTotal } from "@/components/dashboard/invoice-rows"
-import { DuplicateDocumentDialog, type DuplicateSelection } from "@/components/dashboard/duplicate-document-dialog"
 import { usePageHeaderBack, usePageHeaderOverride } from "@/components/dashboard/page-title-context"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -231,7 +230,6 @@ export function InvoiceBuilder({ invoice, initialCompanyId, onSaved, onDeleted, 
   const { headerSlot } = usePageHeaderOverride()
   const [editing, setEditing] = useState<string | null>(null)
   const [deleteOpen, setDeleteOpen] = useState(false)
-  const [duplicateOpen, setDuplicateOpen] = useState(false)
   const [duplicating, setDuplicating] = useState(false)
   const openItem = useContext(GaiaOpenItemContext)
   usePageHeaderBack(useMemo(() => phone ? { label: "All invoices", onClick: () => router.push("/admin/artifacts?type=invoice") } : null, [phone, router]))
@@ -622,18 +620,16 @@ export function InvoiceBuilder({ invoice, initialCompanyId, onSaved, onDeleted, 
     void saveInvoice(autosave && isEdit ? "auto" : "list")
   }
 
-  async function handleDuplicate(selection: DuplicateSelection) {
+  async function handleDuplicate() {
     if (duplicating) return
     setDuplicating(true)
     setError(null)
     try {
-      const id = await duplicateInvoice(draftInvoice, selection)
-      setDuplicateOpen(false)
+      const id = await duplicateInvoice(draftInvoice)
       if (openItem) openItem({ kind: "invoice", id })
       else router.push(`/admin/invoices/${encodeURIComponent(id)}`)
     } catch (duplicateError) {
       console.error("Error duplicating invoice:", duplicateError)
-      setDuplicateOpen(false)
       setError("Couldn't duplicate this invoice. Try again.")
     } finally {
       setDuplicating(false)
@@ -983,7 +979,7 @@ export function InvoiceBuilder({ invoice, initialCompanyId, onSaved, onDeleted, 
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" onCloseAutoFocus={(event) => event.preventDefault()}>
-            {invoice && <DropdownMenuItem onSelect={() => setDuplicateOpen(true)}><Copy aria-hidden="true" />Duplicate</DropdownMenuItem>}
+            {invoice && <DropdownMenuItem onSelect={() => void handleDuplicate()} disabled={duplicating}><Copy aria-hidden="true" />Duplicate</DropdownMenuItem>}
             <DropdownMenuItem onSelect={() => void handleDownloadPdf()} disabled={pdfDownloading}><Download aria-hidden="true" />Download</DropdownMenuItem>
             {invoice && <DropdownMenuItem variant="destructive" onSelect={() => setDeleteOpen(true)}><Trash2 aria-hidden="true" />Delete</DropdownMenuItem>}
           </DropdownMenuContent>
@@ -1132,17 +1128,6 @@ export function InvoiceBuilder({ invoice, initialCompanyId, onSaved, onDeleted, 
         </div>
       </form>
       {previewDialog}
-      {invoice && (
-        <DuplicateDocumentDialog
-          open={duplicateOpen}
-          onOpenChange={(open) => { if (!duplicating) setDuplicateOpen(open) }}
-          title="Duplicate invoice"
-          defaultCompanyId={companyId}
-          defaultProjectId={projectId}
-          submitting={duplicating}
-          onConfirm={(selection) => void handleDuplicate(selection)}
-        />
-      )}
       {invoice && (
         <EditorDeleteCard
           open={deleteOpen}

@@ -298,8 +298,8 @@ export async function createInvoice(data: Omit<Invoice, "id" | "createdAt" | "up
   return ref.id
 }
 
-/** A fresh draft of an invoice for the chosen client: a new number, dated today, nothing paid or sent yet. */
-export async function duplicateInvoice(source: Invoice, selection: { companyId: string; client: string; projectId: string; project: string }): Promise<string> {
+/** A fresh draft of an invoice, for the same client and project: a new number, dated today, nothing paid or sent yet. */
+export async function duplicateInvoice(source: Invoice): Promise<string> {
   const {
     id: _id, createdAt: _createdAt, updatedAt: _updatedAt, remindersSent: _remindersSent, lastReminderAt: _lastReminderAt,
     reminderCount: _reminderCount, lastEmailSentAt: _lastEmailSentAt, ...rest
@@ -307,8 +307,6 @@ export async function duplicateInvoice(source: Invoice, selection: { companyId: 
   const issuedOn = new Date().toISOString().slice(0, 10)
   return createInvoice({
     ...rest,
-    ...selection,
-    client: selection.client || source.client,
     invoiceNumber: await nextInvoiceNumber(),
     status: "draft",
     shareEnabled: false,

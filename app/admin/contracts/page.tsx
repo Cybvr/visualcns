@@ -6,7 +6,6 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
-import { DuplicateDocumentDialog, type DuplicateSelection } from "@/components/dashboard/duplicate-document-dialog"
 import { MobileCardsSkeleton } from "@/components/dashboard/collection-skeletons"
 import { EmptySearchState, FirstRunState } from "@/components/dashboard/empty-state"
 import { CompactListSkeleton, InitialAvatar, MOBILE_LIST_CARD, MobileListRow } from "@/components/dashboard/compact-list-row"
@@ -69,7 +68,6 @@ export default function ContractsPage() {
   const [error, setError] = useState(false)
   const [clientSheet, setClientSheet] = useState<string | null>(null)
   const [bulkDeleting, setBulkDeleting] = useState(false)
-  const [duplicateTarget, setDuplicateTarget] = useState<Contract | null>(null)
   const [duplicating, setDuplicating] = useState(false)
 
   const fetchData = useCallback(async () => {
@@ -88,23 +86,18 @@ export default function ContractsPage() {
     fetchData()
   }, [fetchData])
 
-  async function confirmDuplicateContract(selection: DuplicateSelection) {
-    if (!duplicateTarget || duplicating) return
+  async function duplicateContract(contract: Contract) {
+    if (duplicating) return
     setDuplicating(true)
     try {
-      const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...rest } = duplicateTarget
+      const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...rest } = contract
       const newId = await createContract({
         ...rest,
-        title: `${duplicateTarget.title} (Copy)`,
+        title: `${contract.title} (Copy)`,
         status: "draft",
         signedOn: "",
         shareEnabled: false,
-        companyId: selection.companyId,
-        client: selection.client || duplicateTarget.client,
-        projectId: selection.projectId,
-        project: selection.project,
       })
-      setDuplicateTarget(null)
       router.push(`/admin/contracts/${newId}/edit`)
     } catch (duplicateError) {
       console.error("Error duplicating contract:", duplicateError)
@@ -128,7 +121,7 @@ export default function ContractsPage() {
       noun: "contract",
       name: contract.title,
       onOpen: () => router.push(`/admin/contracts/${contract.id}`),
-      onDuplicate: adminView ? () => setDuplicateTarget(contract) : undefined,
+      onDuplicate: adminView ? () => void duplicateContract(contract) : undefined,
       extra,
       onDelete: adminView ? () => removeContract(contract) : undefined,
       deleteMessage: `${contract.title || "This contract"} will be removed for good. This cannot be undone.`,
@@ -295,19 +288,6 @@ export default function ContractsPage() {
             )}
           </div>
         </>
-      )}
-
-      {adminView && (
-        <DuplicateDocumentDialog
-          open={duplicateTarget !== null}
-          onOpenChange={(open) => !open && setDuplicateTarget(null)}
-          title={`Duplicate ${duplicateTarget?.title ?? "contract"}`}
-          description="Choose which client and project the copy belongs to."
-          defaultCompanyId={duplicateTarget?.companyId ?? ""}
-          defaultProjectId={duplicateTarget?.projectId}
-          submitting={duplicating}
-          onConfirm={confirmDuplicateContract}
-        />
       )}
 
       {adminView && (

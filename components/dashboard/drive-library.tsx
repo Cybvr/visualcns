@@ -9,7 +9,6 @@ import { toast } from "sonner"
 import { useAuth } from "@/components/auth-provider"
 import { CompactListRow } from "@/components/dashboard/compact-list-row"
 import { DocumentSplitPane } from "@/components/dashboard/document-split-pane"
-import { DuplicateDocumentDialog, type DuplicateSelection } from "@/components/dashboard/duplicate-document-dialog"
 import { FirstRunState } from "@/components/dashboard/empty-state"
 import { GridCard, thumbnailIcon } from "@/components/dashboard/grid-card"
 import { BillingPagePreview, DocumentPagePreview, hasDocumentText } from "@/components/dashboard/document-preview"
@@ -60,7 +59,6 @@ function itemPreview(item: DriveItem) {
     />
   )
 }
-type DuplicateTarget = Extract<DriveItem, { type: "invoice" | "document" }>
 
 
 const SORTS: SortOption<DriveItem>[] = [
@@ -190,7 +188,6 @@ export function DriveLibrary({ mode = "artifacts" }: { mode?: "artifacts" | "inv
   const [loadError, setLoadError] = useState(false)
   const [view, setView] = useViewMode("drive-library", "list")
   const [creatingNote, setCreatingNote] = useState(false)
-  const [duplicateTarget, setDuplicateTarget] = useState<DuplicateTarget | null>(null)
   const [duplicating, setDuplicating] = useState(false)
   const [sharing, setSharing] = useState<DriveItem | null>(null)
   const [shareSaving, setShareSaving] = useState(false)
@@ -286,7 +283,7 @@ export function DriveLibrary({ mode = "artifacts" }: { mode?: "artifacts" | "inv
       name: title,
       onOpen: () => router.push(href),
       onRename: adminView ? (next) => renameItem(item, next) : undefined,
-      onDuplicate: adminView ? () => setDuplicateTarget(item) : undefined,
+      onDuplicate: adminView ? () => void duplicateItem(item) : undefined,
       extra: adminView ? <>
         {item.type === "document" && <DropdownMenuItem onSelect={() => router.push(`/admin/documents/${encodeURIComponent(item.record.id)}/edit`)}>Client, type and status</DropdownMenuItem>}
         <DropdownMenuItem onSelect={() => setSharing(item)}>Share</DropdownMenuItem>
@@ -296,20 +293,18 @@ export function DriveLibrary({ mode = "artifacts" }: { mode?: "artifacts" | "inv
     }
   }
 
-  async function confirmDuplicate(selection: DuplicateSelection) {
-    const target = duplicateTarget
-    if (!target || duplicating) return
+  async function duplicateItem(target: DriveItem) {
+    if (duplicating) return
     setDuplicating(true)
     try {
       if (target.type === "invoice") {
-        const id = await duplicateInvoice(target.record, selection)
+        const id = await duplicateInvoice(target.record)
         router.push(`/admin/invoices/${encodeURIComponent(id)}`)
       } else {
         const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...rest } = target.record
-        const id = await createCompanyDocument({ ...rest, title: `${target.record.title || "Document"} (Copy)`, status: "draft", shareEnabled: false, companyId: selection.companyId, client: selection.client || target.record.client, projectId: selection.projectId, project: selection.project })
+        const id = await createCompanyDocument({ ...rest, title: `${target.record.title || "Document"} (Copy)`, status: "draft", shareEnabled: false })
         router.push(`/admin/documents?document=${encodeURIComponent(id)}`)
       }
-      setDuplicateTarget(null)
     } catch (error) {
       console.error("Error duplicating item:", error)
       toast.error("Couldn't duplicate this item.")
@@ -420,7 +415,6 @@ export function DriveLibrary({ mode = "artifacts" }: { mode?: "artifacts" | "inv
         />
       )}
 
-      <DuplicateDocumentDialog open={duplicateTarget !== null} onOpenChange={(open) => { if (!open && !duplicating) setDuplicateTarget(null) }} title={`Duplicate ${duplicateTarget ? itemTitle(duplicateTarget) : "item"}`} description="Choose which client and project the copy belongs to." defaultCompanyId={duplicateTarget?.record.companyId ?? ""} defaultProjectId={duplicateTarget?.record.projectId} submitting={duplicating} onConfirm={confirmDuplicate} />
       <ShareDialog
         open={sharing !== null}
         onOpenChange={(open) => { if (!open && !shareSaving) setSharing(null) }}
