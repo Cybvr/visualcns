@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 
 import { useAgent } from "@/components/agent/agent-context"
 import { ArtifactTitleMenu } from "@/components/agent/artifact-title-menu"
@@ -8,7 +8,7 @@ import { DocumentPane, InvoicePane, type ArtifactInfo } from "@/components/agent
 import { ArtifactWindowControls } from "@/components/agent/artifact-window-controls"
 import { GaiaConversation, GaiaHeader, GaiaOpenItemContext } from "@/components/agent/ngai"
 import { DocumentArtifact, type ArtifactRef } from "@/components/dashboard/document-artifact"
-import { useHideHeader, useHideMobileFooter } from "@/components/dashboard/page-title-context"
+import { useHideHeader, useHideMobileFooter, usePageHeaderTitle } from "@/components/dashboard/page-title-context"
 import { ShareDialog } from "@/components/dashboard/share-dialog"
 import { NavUser } from "@/components/nav-user"
 import { useIsMobile } from "@/hooks/use-mobile"
@@ -102,6 +102,27 @@ export function GaiaWorkspace({ initial }: { initial?: ArtifactRef }) {
   // The panel's title: the open item, or else the chat itself.
   const chat = conversations.find((entry) => entry.id === activeConversationId && entry.messages.length > 0)
   const isMobile = useIsMobile()
+  // On phones the Gaia and item tabs are the page header's title.
+  const itemKind = item?.kind
+  usePageHeaderTitle(useMemo(() => isMobile && itemKind ? (
+    <div className="flex justify-center gap-1 text-[0.9375rem]" role="tablist" aria-label="Chat or item">
+      {([["chat", "Gaia"], ["item", itemKind.charAt(0).toUpperCase() + itemKind.slice(1)]] as const).map(([key, label]) => {
+        const active = key === "chat" ? mobileChat : !mobileChat
+        return (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => setMobileChat(key === "chat")}
+            className={cn("h-11 rounded-full px-5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", active ? "bg-muted text-foreground" : "text-muted-foreground")}
+          >
+            {label}
+          </button>
+        )
+      })}
+    </div>
+  ) : null, [isMobile, itemKind, mobileChat]))
   const heading = item ? (
     <>
       <ArtifactTitleMenu
@@ -132,13 +153,13 @@ export function GaiaWorkspace({ initial }: { initial?: ArtifactRef }) {
           "relative grid h-[calc(100dvh-var(--shell-header-h,0px))] w-full min-h-0 overflow-hidden md:h-[calc(100dvh-var(--shell-header-h,0px)-var(--shell-gap,12px))]",
           "md:bg-card md:rounded-2xl md:shadow-sm",
           item && !expanded && "lg:gap-4 lg:bg-transparent lg:shadow-none",
-          item ? "grid-rows-[auto_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]" : "grid-rows-[minmax(0,1fr)]",
+          item ? "grid-rows-[minmax(0,1fr)] border-t border-border md:grid-rows-[auto_minmax(0,1fr)] md:border-t-0 lg:grid-rows-[minmax(0,1fr)]" : "grid-rows-[minmax(0,1fr)]",
           !item || expanded ? "grid-cols-[minmax(0,1fr)]" : "grid-cols-[minmax(0,1fr)] lg:grid-cols-[20rem_minmax(0,1fr)]",
         )}
       >
-        {/* Phones and tablets: one at a time, switched here, so the chat is never out of sight. */}
+        {/* Tablets, and phones from the header: one at a time, switched here, so the chat is never out of sight. */}
         {item && (
-          <div className="flex gap-1 border-b border-border p-2 lg:hidden" role="tablist" aria-label="Chat or item">
+          <div className="flex gap-1 border-b border-border p-2 max-md:hidden lg:hidden" role="tablist" aria-label="Chat or item">
             {([["chat", "Gaia"], ["item", item.kind.charAt(0).toUpperCase() + item.kind.slice(1)]] as const).map(([key, label]) => {
               const active = key === "chat" ? mobileChat : !mobileChat
               return (

@@ -497,6 +497,39 @@
     line-height: var(--type-lg-lh) !important;
     font-weight: 500 !important;
   }
+  /* The invoice on phones: serif headings, and rows that open into fields. */
+  .dashboard-body .billing-editor :is(.invoice-title, .invoice-section) {
+    font-family: var(--font-eb-garamond), ui-serif, Georgia, serif !important;
+    font-weight: 400 !important;
+  }
+  .dashboard-body .billing-editor .invoice-title {
+    font-size: 2rem !important;
+    line-height: 2.375rem !important;
+  }
+  .dashboard-body .billing-editor .invoice-section {
+    font-size: 1.5rem !important;
+    line-height: 2rem !important;
+  }
+  .dashboard-body .billing-editor .invoice-number {
+    font-family: var(--font-geist-mono), ui-monospace, monospace !important;
+    font-size: var(--type-sm) !important;
+    line-height: var(--type-sm-lh) !important;
+  }
+  .dashboard-body .billing-editor :is(.invoice-label, .invoice-open-label) {
+    font-size: var(--type-sm) !important;
+    line-height: var(--type-md-lh) !important;
+  }
+  .dashboard-body .billing-editor .invoice-open-label {
+    color: var(--foreground) !important;
+    font-weight: 500 !important;
+  }
+  .billing-editor .invoice-open :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]) {
+    background: var(--card) !important;
+  }
+  .billing-editor .invoice-open > [data-slot="input"] {
+    max-width: none !important;
+    text-align: left !important;
+  }
   /* Document editor: sans-serif bold headings and a phone-first top bar. */
   .doc-editor {
     font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif !important;

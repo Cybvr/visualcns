@@ -276,13 +276,20 @@ export function EditorDeleteCard({
   confirmTitle,
   confirmDescription,
   onDelete,
+  open: openFromOutside,
+  onOpenChange,
 }: {
   label: string
   confirmTitle: string
   confirmDescription: string
   onDelete: () => Promise<void>
+  /** Set when something else, e.g. a menu, opens the question; there is no button then. */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }) {
-  const [open, setOpen] = useState(false)
+  const [ownOpen, setOwnOpen] = useState(false)
+  const open = openFromOutside ?? ownOpen
+  const setOpen = onOpenChange ?? setOwnOpen
   const [deleting, setDeleting] = useState(false)
 
   async function handleDelete() {
@@ -297,7 +304,7 @@ export function EditorDeleteCard({
 
   return (
     <>
-      <button
+      {openFromOutside === undefined && <button
         type="button"
         onClick={() => setOpen(true)}
         aria-label={`Delete ${label}`}
@@ -305,7 +312,7 @@ export function EditorDeleteCard({
         className="billing-editor-delete grid size-8 shrink-0 place-items-center rounded-md text-destructive outline-none transition-colors hover:bg-destructive/10 focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Trash2 className="size-4" aria-hidden="true" />
-      </button>
+      </button>}
       <AlertDialog open={open} onOpenChange={(next) => !deleting && setOpen(next)}>
         <AlertDialogContent>
           <AlertDialogHeader>
