@@ -200,6 +200,12 @@ async function settleCutOff(db: Firestore, uid: string, jobs: Record<string, Hom
   }
 }
 
+/** Fits a notification, ending on a whole word. */
+function shorten(text: string) {
+  const plain = text.replace(/\*\*/g, "").replace(/\s+/g, " ").trim()
+  return plain.length <= 240 ? plain : `${plain.slice(0, 240).replace(/\s+\S*$/, "")}…`
+}
+
 type Agent = (request: Request) => Promise<Response>
 
 /** Once a day Gaia looks at the company and writes first, in its own words. */
@@ -233,12 +239,13 @@ export async function writeMorning(db: Firestore, agent: Agent, uid: string, com
   if (!response.ok) throw new Error(`Gaia didn't write this morning (${response.status}).`)
   const raw = await response.text()
   if (raw.includes(FAILED)) throw new Error("Gaia couldn't finish this morning's message.")
-  const { content, choices } = readReply(raw).message
+  const { content: written, choices } = readReply(raw).message
+  const content = `Morning Update - ${written.replace(/^\W*morning update\W*/i, "")}`
   await changeHome(db, uid, companyId, (current) => ({
     messages: [...(current.messages ?? []), { id: laterId(), role: "assistant", at: Date.now(), content, ...(choices ? { choices } : {}) }].slice(-MAX_MESSAGES),
     morning: { ...current.morning, done: true }, unread: true, unreadCount: (current.unreadCount ?? 0) + 1,
   }))
-  if (push) await notify(db, uid, { title: company.name, body: content.slice(0, 200), companyId, chatId: HOME_CHAT_ID, url: `/dashboard/${encodeURIComponent(company.slug)}` }).catch((error) => console.error("Notification not sent", error))
+  if (push) await notify(db, uid, { title: ["Gaia", person.email].filter(Boolean).join(" · "), body: shorten(content), companyId, chatId: HOME_CHAT_ID, url: `/dashboard/${encodeURIComponent(company.slug)}` }).catch((error) => console.error("Notification not sent", error))
 }
 
 /** Someone's Gaia chat in a company, made the first time they open its dashboard, with anything new in it. */

@@ -13,7 +13,8 @@ export async function notifyGaiaReply(conversationId: string, title: string) {
   if (document.visibilityState === "visible" && document.hasFocus()) return
   const options = {
     body: title,
-    icon: "/gaia/icon-192.png",
+    // Android shows the app's own icon already, and puts this one on the right as a second.
+    ...(/Android/i.test(navigator.userAgent) ? {} : { icon: "/gaia/icon-192.png" }),
     // A newer reply in the same chat replaces the older notification.
     tag: `gaia-reply:${conversationId}`,
     data: { kind: "gaia-reply", url: window.location.href },

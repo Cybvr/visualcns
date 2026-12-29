@@ -820,11 +820,12 @@ const HOME_TOOLS = [
 ]
 /** For the one message a day Gaia starts by itself. */
 const MORNING_PROMPT = `It is morning, and you are writing to them first. Nobody is waiting on the other side, so this one message is all you send.
-Before you write, look: read the campaigns, the newest customers and leads, and the records, and read back over this chat. Think about what is new since yesterday, what is stuck, what they said they would do, and what would help most today. Then write what a sharp colleague would text them.
-- Write it fresh. Never reuse the shape or opening of an earlier message in this chat, and don't bring up again what they already turned down.
-- One to three short sentences, about real things you found, with names and numbers. No lists, no headings, no report.
-- Usually end by offering to do one specific thing. When a yes or no is enough, use offer_choices with buttons in your own words.
-- If little is going on, say something small and useful instead: one idea that fits this company. Never pad, and never make anything up.`
+Before you write, look: read the campaigns, the newest customers and leads, and the records, and read back over this chat. Think about what would help this company most today. Then recommend it, the way a sharp colleague would.
+- Lead with what you recommend doing today and why it is worth it, then the first step you can take for them. Never list what is wrong, missing, late or on hold. When something is stuck, recommend the way forward without calling it a problem.
+- Two or three short sentences, about real things you found, with names and numbers. No greeting, no headline, no lists and no long dashes. "Morning Update - " is put in front of what you write, so don't write it yourself.
+- Write it fresh. Never reuse the shape of an earlier message in this chat, and don't bring up again what they already turned down.
+- When a yes or no is enough, use offer_choices with buttons in your own words.
+- If little is going on, recommend one small idea that fits this company. Never pad, and never make anything up.`
 /** How many chats one message can set to work. */
 const MAX_WORK = 5
 /** How much of the Gaia chat goes with each message. */

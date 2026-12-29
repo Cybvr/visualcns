@@ -76,7 +76,9 @@ self.addEventListener("push", (event) => {
   if (typeof news.badge === "number" && navigator.setAppBadge) event.waitUntil(navigator.setAppBadge(news.badge || undefined).catch(() => undefined))
   event.waitUntil(
     self.registration.showNotification(news.title, {
-      body: news.body, icon: "/gaia/icon-192.png", tag: `gaia-reply:${news.chatId}`,
+      body: news.body,
+      // Android shows the app's own icon already, and puts this one on the right as a second.
+      ...(/Android/i.test(navigator.userAgent) ? {} : { icon: "/gaia/icon-192.png" }), tag: `gaia-reply:${news.chatId}`,
       data: { kind: "gaia-chat", chatId: news.chatId, url: news.url },
     }),
   )
