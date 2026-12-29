@@ -38,6 +38,7 @@ test("private Gaia chats stay with their user and workspace", async () => {
   imports["@/lib/marketing-flow"] = loadSource("lib/marketing-flow.ts", {})
   imports["@/lib/agent/reply"] = loadSource("lib/agent/reply.ts", imports)
   imports["@/lib/server/push"] = { notify: async () => {} }
+  imports["@/lib/server/acting-user"] = loadSource("lib/server/acting-user.ts", {})
   imports["@/lib/server/gaia-home"] = loadSource("lib/server/gaia-home.ts", imports)
   imports["next/server"] = { after: () => {} }
   imports["@/lib/server/campaign-runs"] = { reviveCampaignRuns: async () => {}, stopCampaignRun: async () => {} }
@@ -88,12 +89,6 @@ test("private Gaia chats stay with their user and workspace", async () => {
     assert.deepEqual(again.jobs, {})
     assert.equal((await homeOf("boss", "b")).messages.length, 2)
     assert.equal((await homeOf("member", "b")).messages.length, 2)
-    // Another company's news never shows in this one
-    await db.collection("invoices").add({ companyId: "b", status: "overdue" })
-    await db.doc("gaiaHomes/boss_a").update({ checkedOn: "" })
-    await db.doc("gaiaHomes/boss_b").update({ checkedOn: "" })
-    assert.equal((await homeOf("boss", "a")).messages.at(-1).content, "Hello")
-    assert.match((await homeOf("boss", "b")).messages.at(-1).content, /^1 invoice is overdue/)
     assert.equal((await call("boss", "a", "delete", { id: "gaia-home" })).status, 400)
     assert.equal((await list("boss", "b")).some(row => row.id === "gaia-home"), false)
     await assertFails(getDocFromServer(doc(env.authenticatedContext("boss").firestore(), "gaiaHomes/boss")))

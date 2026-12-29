@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto"
-import { FieldValue, Timestamp, type DocumentData, type Firestore } from "firebase-admin/firestore"
+import { FieldValue, type DocumentData, type Firestore } from "firebase-admin/firestore"
 
 import type { AgentMessage } from "@/components/agent/agent-context"
 import { readReply, replyPayload, splitStream } from "@/lib/agent/reply"
 import { greetingFor, HOME_CHAT_ID, STARTERS, type HomeChatLink, type HomeJob, type HomeJobState } from "@/lib/gaia-home"
 import { LATER_ID, localTime, validTimeZone } from "@/lib/gaia-later"
-import { NEEDED_STEPS, type FlowState } from "@/lib/marketing-flow"
+import { actAs } from "@/lib/server/acting-user"
 import { companyChats } from "@/lib/server/gaia-chats"
 import { notify } from "@/lib/server/push"
 
@@ -21,9 +21,14 @@ const MAX_MESSAGES = 100
 const MAX_JOBS = 50
 /** Work with no news for longer than this was cut off. The server stops a request at five minutes. */
 const CUT_OFF_MS = 6 * 60_000
-/** The same thing isn't brought up again for this long. */
-const REPEAT_MS = 14 * 86_400_000
-const DAY_MS = 86_400_000
+/** Gaia writes first at 8 on their clock. If that was missed, it writes when they have the app open from 10. */
+const MORNING = 8
+const CATCH_UP = 10
+/** A workspace they haven't opened for this long gets no morning message. */
+const AWAY_MS = 14 * 86_400_000
+const TRIES = 3
+/** How Gaia's reply starts when it couldn't answer. */
+const FAILED = "Sorry, I could"
 
 export type HomeCompany = { id: string; name: string; slug: string }
 type Place = { uid: string; companyId: string; chatId: string }
@@ -195,58 +200,45 @@ async function settleCutOff(db: Firestore, uid: string, jobs: Record<string, Hom
   }
 }
 
-type Finding = { key: string; content: string; options: string[] }
+type Agent = (request: Request) => Promise<Response>
 
-/** The most useful thing to bring up, or null. Read from the records alone, so looking costs nothing. */
-async function lookAround(db: Firestore, companyId: string, told: Record<string, number>, now: number): Promise<Finding | null> {
-  const rows = async (name: string, fields: string[]) => (await db.collection(name).where("companyId", "==", companyId).select(...fields).get()).docs
-  const fresh = (key: string) => !(now - (told[key] ?? 0) < REPEAT_MS)
-  const [projects, customers, invoices] = await Promise.all([
-    rows("marketingProjects", ["title", "status", "flowId"]), rows("customers", ["status", "email", "createdAt"]), rows("invoices", ["status"]),
-  ])
-
-  // A campaign left part way.
-  const open = projects.filter((item) => item.get("status") === "active" && fresh(`campaign-${item.id}`)).slice(0, 60)
-  const flows = open.length ? await db.getAll(...open.map((item) => db.collection("marketingFlows").doc(String(item.get("flowId") || item.id)))) : []
-  for (const [index, item] of open.entries()) {
-    const flow = flows[index].get("flow") as FlowState | undefined
-    const next = NEEDED_STEPS.find((step) => !flow?.[step.key])
-    const last = Date.parse(flow?.updatedAt ?? "")
-    if (!flow?.research || !next || !(now - last > DAY_MS) || now - last > 60 * DAY_MS) continue
-    return { key: `campaign-${item.id}`, content: `The campaign "${item.get("title")}" stopped part way. The next step is "${next.title.toLowerCase()}". Want me to carry on?`, options: ["Yes, carry on", "Not now"] }
-  }
-
-  const leads = customers.filter((item) => {
-    const added = item.get("createdAt") instanceof Timestamp ? item.get("createdAt").toMillis() : 0
-    return item.get("status") !== "customer" && item.get("email") && now - added < 7 * DAY_MS
-  }).length
-  if (leads && fresh("leads")) return { key: "leads", content: `${leads === 1 ? "1 new lead was" : `${leads} new leads were`} added this week. Want me to draft a first email to ${leads === 1 ? "them" : "send them"}?`, options: ["Yes, draft it", "Not now"] }
-
-  const overdue = invoices.filter((item) => item.get("status") === "overdue").length
-  if (overdue && fresh("overdue")) return { key: "overdue", content: `${overdue === 1 ? "1 invoice is" : `${overdue} invoices are`} overdue. Want to see ${overdue === 1 ? "it" : "them"}?`, options: ["Yes, show me", "Not now"] }
-  return null
-}
-
-/** Once a day, in the morning or when they next open the app: has a look, and writes only if there is something to say. */
-async function checkUp(db: Firestore, uid: string, company: HomeCompany, home: DocumentData, here: boolean) {
+/** Once a day Gaia looks at the company and writes first, in its own words. */
+export async function writeMorning(db: Firestore, agent: Agent, uid: string, companyId: string, { here = false, push = false } = {}) {
+  const ref = homeRef(db, uid, companyId)
   const now = Date.now()
-  const clock = localTime(now, validTimeZone(home.timeZone))
-  const day = clock.slice(0, 10)
-  if (home.checkedOn === day || (!here && Number(clock.slice(11, 13)) < 8)) return
-  const finding = await lookAround(db, company.id, home.told ?? {}, now)
-  let wrote = false
-  await changeHome(db, uid, company.id, (current) => {
-    if (current.checkedOn === day) return null
-    wrote = Boolean(finding)
-    return {
-      checkedOn: day,
-      ...(finding ? {
-        messages: [...(current.messages ?? []), { id: laterId(), role: "assistant", at: Date.now(), content: finding.content, choices: { options: finding.options } }].slice(-MAX_MESSAGES),
-        told: { ...current.told, [finding.key]: now }, unread: true, unreadCount: (current.unreadCount ?? 0) + 1,
-      } : {}),
-    }
+  const claimed = await db.runTransaction(async (transaction) => {
+    const home = (await transaction.get(ref)).data()
+    if (!home) return null
+    const clock = localTime(now, validTimeZone(home.timeZone))
+    const day = clock.slice(0, 10)
+    const last = home.morning?.day === day ? home.morning as { tries: number; at: number; done?: boolean } : null
+    if (Number(clock.slice(11, 13)) < (here ? CATCH_UP : MORNING)) return null
+    if (last && (last.done || last.tries >= TRIES || now - last.at < CUT_OFF_MS)) return null
+    transaction.update(ref, { morning: { day, tries: (last?.tries ?? 0) + 1, at: now } })
+    return { home, day, clock }
   })
-  if (wrote && finding && !here) await notify(db, uid, { title: company.name, body: finding.content, companyId: company.id, chatId: HOME_CHAT_ID, url: `/dashboard/${encodeURIComponent(company.slug)}` }).catch((error) => console.error("Notification not sent", error))
+  if (!claimed) return
+  const person = (await db.collection("users").doc(uid).get()).data()
+  const company = person?.role ? await companyOf(db, person, companyId) : null
+  if (!person || !company) return
+  const { home, day, clock } = claimed
+  const response = await agent(actAs(new Request("http://visualcns.local/api/agent", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      messages: [...replyPayload(home.messages ?? []), { role: "user", content: `(Sent by the app, not typed by the person.) It is ${clock.slice(11)} on ${day}. Look around, then write this morning's message.` }],
+      surface: person.role === "superadmin" ? "platform_dashboard" : "client_portal", firstName: String(person.displayName || "").split(" ")[0], timeZone: home.timeZone,
+      companyContext: { id: company.id, name: company.name }, conversationId: HOME_CHAT_ID,
+    }),
+  }), uid))
+  if (!response.ok) throw new Error(`Gaia didn't write this morning (${response.status}).`)
+  const raw = await response.text()
+  if (raw.includes(FAILED)) throw new Error("Gaia couldn't finish this morning's message.")
+  const { content, choices } = readReply(raw).message
+  await changeHome(db, uid, companyId, (current) => ({
+    messages: [...(current.messages ?? []), { id: laterId(), role: "assistant", at: Date.now(), content, ...(choices ? { choices } : {}) }].slice(-MAX_MESSAGES),
+    morning: { ...current.morning, done: true }, unread: true, unreadCount: (current.unreadCount ?? 0) + 1,
+  }))
+  if (push) await notify(db, uid, { title: company.name, body: content.slice(0, 200), companyId, chatId: HOME_CHAT_ID, url: `/dashboard/${encodeURIComponent(company.slug)}` }).catch((error) => console.error("Notification not sent", error))
 }
 
 /** Someone's Gaia chat in a company, made the first time they open its dashboard, with anything new in it. */
@@ -256,7 +248,7 @@ export async function openHome(db: Firestore, uid: string, company: HomeCompany,
   if (!home) {
     const hello = `Hi${sent.firstName ? ` ${sent.firstName}` : ""}, I'm Gaia. I help run the marketing for ${company.name}.\n\nYou can ask me anything here. When there's work to do, I'll open a new chat for it and tell you when it's ready.`
     home = {
-      uid, companyId: company.id, title: "Gaia", timeZone: sent.timeZone, jobs: {}, unread: true, unreadCount: 1, updatedAt: FieldValue.serverTimestamp(),
+      uid, companyId: company.id, title: "Gaia", timeZone: sent.timeZone, seenAt: Date.now(), jobs: {}, unread: true, unreadCount: 1, updatedAt: FieldValue.serverTimestamp(),
       messages: [
         { id: laterId(), role: "assistant", at: Date.now(), content: hello, intro: true },
         { id: laterId(), role: "assistant", at: Date.now(), content: greetingFor(Number(localTime(Date.now(), sent.timeZone).slice(11, 13)), "").split("\n\n")[1], intro: true, prompts: STARTERS },
@@ -264,10 +256,9 @@ export async function openHome(db: Firestore, uid: string, company: HomeCompany,
     }
     // Two pages opened at once make one.
     await ref.create(home).catch(() => undefined)
-  } else if (home.timeZone !== sent.timeZone) await ref.update({ timeZone: sent.timeZone })
+  } else if (home.timeZone !== sent.timeZone || Date.now() - (home.seenAt ?? 0) > 3_600_000) await ref.update({ timeZone: sent.timeZone, seenAt: Date.now() })
   try {
     await settleCutOff(db, uid, home.jobs ?? {})
-    await checkUp(db, uid, company, { ...home, timeZone: sent.timeZone }, true)
   } catch (error) {
     // The chat still opens; this is tried again next time.
     console.error("Couldn't bring the Gaia chat up to date", error)
@@ -275,19 +266,23 @@ export async function openHome(db: Firestore, uid: string, company: HomeCompany,
   return ref.get()
 }
 
-/** Looks around for everyone who has a Gaia chat and hasn't had today's look yet. */
-export async function checkUpAll(db: Firestore) {
-  for (const home of (await db.collection(HOMES).get()).docs) {
-    const { uid, companyId } = home.data()
-    // Kept from when one chat covered every company. Nothing shows it now.
-    if (!uid || !companyId) continue
-    try {
-      const person = (await db.collection("users").doc(uid).get()).data()
-      const company = person && await companyOf(db, person, companyId)
-      if (company) await checkUp(db, uid, company, home.data(), false)
-    } catch (error) {
-      console.error(`Couldn't look around for ${home.id}`, error)
-    }
+/** The morning message for everyone whose turn it is. Their phone hears only about the workspace they opened last. */
+export async function writeMornings(db: Firestore, agent: Agent) {
+  const now = Date.now()
+  const latest = new Set<string>()
+  const homes = (await db.collection(HOMES).get()).docs.map((item) => item.data())
+    // One with no company is from when a single chat covered them all. Nothing shows it now.
+    .filter((home) => home.uid && home.companyId)
+    .map((home) => ({ uid: String(home.uid), companyId: String(home.companyId), seenAt: Number(home.seenAt) || home.updatedAt?.toMillis?.() || 0 }))
+    .filter((home) => now - home.seenAt < AWAY_MS)
+    .sort((a, b) => b.seenAt - a.seenAt)
+    .map((home) => {
+      const push = !latest.has(home.uid)
+      latest.add(home.uid)
+      return { ...home, push }
+    })
+  for (let index = 0; index < homes.length; index += 5) {
+    await Promise.all(homes.slice(index, index + 5).map(({ uid, companyId, push }) => writeMorning(db, agent, uid, companyId, { push }).catch((error) => console.error(`No morning message for ${uid} in ${companyId}`, error))))
   }
 }
 

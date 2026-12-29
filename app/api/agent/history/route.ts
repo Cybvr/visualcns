@@ -5,7 +5,7 @@ import { worksAt } from "@/lib/company-membership"
 import { withLaterMessages } from "@/lib/gaia-later"
 import { HOME_CHAT_ID } from "@/lib/gaia-home"
 import { validTimeZone } from "@/lib/gaia-later"
-import { companyOf, homeRef, markJob, openHome, stateOf } from "@/lib/server/gaia-home"
+import { companyOf, homeRef, markJob, openHome, stateOf, writeMorning } from "@/lib/server/gaia-home"
 import { bringOldTasks, companyChats, deliverDue, remindersFor } from "@/lib/server/gaia-tasks"
 import { reviveCampaignRuns, stopCampaignRun } from "@/lib/server/campaign-runs"
 import { signedInViewer } from "@/lib/server/viewer"
@@ -68,6 +68,10 @@ export async function POST(request: NextRequest) {
         const firstName = typeof body.firstName === "string" ? body.firstName.trim().slice(0, 60) : ""
         const mine = body.home === true ? await companyOf(db, viewer.data, companyId) : null
         const home = mine ? await openHome(db, viewer.uid, mine, { firstName, timeZone: validTimeZone(body.timeZone) }) : null
+        if (mine) after(async () => {
+          const { POST: agent } = await import("@/app/api/agent/route")
+          await writeMorning(db, agent, viewer.uid, mine.id, { here: true }).catch((error) => console.error("No morning message", error))
+        })
         const chat = home && row(HOME_CHAT_ID, home.data() ?? {})
         if (chat && chat.updatedAt > (Number(body.homeSince) || 0)) rows.unshift(chat)
       } catch (error) {

@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto"
 import { casualInput, isGreeting } from "@/lib/agent/casual"
 import { HOME_MARKER } from "@/lib/agent/reply"
 import { greetingFor, HOME_CHAT_ID, STARTERS, type HomeChatLink, type HomeJob } from "@/lib/gaia-home"
+import { actAs, actingUser } from "@/lib/server/acting-user"
 import { companyOf, doWork, giveWork, homeRef, homeText } from "@/lib/server/gaia-home"
 import { companyMailbox, mailCollection } from "@/lib/mailbox"
 import { GET as articlesRead, POST as articlesRoute } from "@/app/api/marketing/articles/route"
@@ -817,6 +818,13 @@ const HOME_TOOLS = [
     },
   },
 ]
+/** For the one message a day Gaia starts by itself. */
+const MORNING_PROMPT = `It is morning, and you are writing to them first. Nobody is waiting on the other side, so this one message is all you send.
+Before you write, look: read the campaigns, the newest customers and leads, and the records, and read back over this chat. Think about what is new since yesterday, what is stuck, what they said they would do, and what would help most today. Then write what a sharp colleague would text them.
+- Write it fresh. Never reuse the shape or opening of an earlier message in this chat, and don't bring up again what they already turned down.
+- One to three short sentences, about real things you found, with names and numbers. No lists, no headings, no report.
+- Usually end by offering to do one specific thing. When a yes or no is enough, use offer_choices with buttons in your own words.
+- If little is going on, say something small and useful instead: one idea that fits this company. Never pad, and never make anything up.`
 /** How many chats one message can set to work. */
 const MAX_WORK = 5
 /** How much of the Gaia chat goes with each message. */
@@ -1366,7 +1374,7 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
     const args = JSON.parse(rawArgs) as Record<string, unknown>
     const action = String(args.action || "")
     if (action === "list") {
-      const response = await projectsRead(new Request(`http://visualcns.local/api/marketing/projects?companyId=${encodeURIComponent(ownCompanyId)}`, { headers: { authorization } }))
+      const response = await projectsRead(actAs(new Request(`http://visualcns.local/api/marketing/projects?companyId=${encodeURIComponent(ownCompanyId)}`), uid))
       const data = ((await response?.json().catch(() => ({}))) ?? {}) as { error?: string; projects?: ProjectListItem[] }
       if (!response?.ok) throw new Error(data.error || "Campaigns couldn't be opened.")
       return { projects: (data.projects ?? []).map((item) => ({ id: item.id, title: item.title, goal: item.goal, context: item.website || clip(item.description ?? "", 300), status: item.status, priority: item.priority, stepsDone: item.done, skipped: item.skipped })) }
@@ -1839,6 +1847,8 @@ export async function POST(request: Request) {
 
   try {
     const authorization = request.headers.get("authorization") || ""
+    // Our own server calling for the morning message in someone's Gaia chat, with nobody there.
+    const morningFor = actingUser(request)
     const internalJobId = request.headers.get("x-agent-job-id") || ""
     const internalJobSecret = request.headers.get("x-agent-job-secret") || ""
     const configuredJobSecret = process.env.AGENT_JOB_SECRET || process.env.CRON_SECRET || ""
@@ -1850,7 +1860,7 @@ export async function POST(request: Request) {
     let caller: Record<string, unknown> = {}
     // Signed-in people only, so strangers can't spend VisualCNS's OpenAI credit.
     // A claimed background job is the only server-to-server exception.
-    if (!authorization.startsWith("Bearer ") && !internalJob) {
+    if (!authorization.startsWith("Bearer ") && !internalJob && !morningFor) {
       return new Response(JSON.stringify({ error: "Sign in to use Gaia." }), {
         status: 401,
         headers: { "content-type": "application/json" },
@@ -1869,8 +1879,7 @@ export async function POST(request: Request) {
       caller = user
     } else try {
       const services = adminServices()
-      const decoded = await services.auth.verifyIdToken(authorization.slice(7))
-      uid = decoded.uid
+      uid = morningFor || (await services.auth.verifyIdToken(authorization.slice(7))).uid
       const user = (await services.db.collection("users").doc(uid).get()).data() || {}
       if (!user.role) throw new Error("Your account setup is incomplete.")
       role = String(user.role || "")
@@ -1888,6 +1897,7 @@ export async function POST(request: Request) {
       return Response.json({ error: "You no longer have access to this workspace." }, { status: 403 })
     }
     const home = body.conversationId === HOME_CHAT_ID && Boolean(pageCompanyId) && !internalJob
+    if (morningFor && !home) return Response.json({ error: "Not allowed." }, { status: 403 })
     if (home && isGreeting(messages[messages.length - 1].content)) {
       const hour = Number(localTime(Date.now(), validTimeZone(body.timeZone)).slice(11, 13))
       return new Response(`${ANSWER_MARKER}${greetingFor(hour, body.firstName ?? "")}${HOME_MARKER}${JSON.stringify({ prompts: STARTERS })}`, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } })
@@ -1933,7 +1943,7 @@ export async function POST(request: Request) {
       : canMessageLater ? `${invoiceInstruction}\n\n${LATER_INSTRUCTION}\n\nOn their clock it is now ${new Date().toLocaleDateString("en-GB", { weekday: "long", timeZone: place.timeZone })} ${localTime(Date.now(), place.timeZone)} (${place.timeZone}).`
         : invoiceInstruction
     const homeInstruction = homeCompany
-      ? `${HOME_PROMPT}${body.firstName ? `\n\nThe person you are speaking with is called ${body.firstName}.` : ""}\n\n${homeText(homeCompany, ((await homeRef(adminServices().db, uid, homeCompany.id).get()).get("jobs") ?? {}) as Record<string, HomeJob>)}`
+      ? `${HOME_PROMPT}${body.firstName ? `\n\nThe person you are speaking with is called ${body.firstName}.` : ""}\n\n${homeText(homeCompany, ((await homeRef(adminServices().db, uid, homeCompany.id).get()).get("jobs") ?? {}) as Record<string, HomeJob>)}${morningFor ? `\n\n${MORNING_PROMPT}` : ""}`
       : ""
     const systemInstruction = homeInstruction || `${runInstruction}\n\nWhen a user selects a campaign with the @ picker, the message contains its exact projectId and companyId. Treat that selected record as the campaign they mean, use projectId to scope query_workspace, and do not resolve it again from its display name.\n\nAgent prompt version: ${AGENT_PROMPT_VERSION}. Toolset version: ${AGENT_TOOLSET_VERSION}.`
 
@@ -2066,7 +2076,7 @@ export async function POST(request: Request) {
       }
     })
     // Each provider runs its own hosted search outside the local function-call loop.
-    const baseTools = home ? HOME_TOOLS : scope
+    const baseTools = morningFor ? HOME_TOOLS.filter((tool) => tool.name !== "open_chat" && tool.name !== "tell_chat") : home ? HOME_TOOLS : scope
       ? [...AGENT_TOOLS.filter((tool) => UNATTENDED_TOOLS.has(tool.name)), SAVE_DRAFT_TOOL]
       : (portal ? PORTAL_TOOLS : companyId ? [...AGENT_TOOLS, SAVE_DRAFT_TOOL] : AGENT_TOOLS)
         // Marketing runs here in the chat now, a step at a time, so the old Start card is gone.
@@ -2179,6 +2189,7 @@ export async function POST(request: Request) {
           const company = homeCompany!
           const { db } = adminServices()
           if (name === "open_chat" || name === "tell_chat") {
+            if (morningFor) throw new Error("Nobody is there to ask for work. Offer it instead.")
             if (given.length >= MAX_WORK) throw new Error(`Only ${MAX_WORK} chats can be started per message.`)
             const chatId = name === "tell_chat" ? savedChatId(args.chatId) : ""
             if (name === "tell_chat" && !chatId) throw new Error("Give the chat's id.")
