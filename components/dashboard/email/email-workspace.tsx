@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentProps, type FormEve
 import { createPortal } from "react-dom"
 import { useRouter, useSearchParams } from "next/navigation"
 import {
+  Pencil,
   ArrowDown,
   ArrowLeft,
   ArrowUp,
@@ -1754,6 +1755,9 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   } : undefined
 
+  // The lists of emails only: not while reading or writing one, or among templates and lists.
+  const floatingCompose = ["inbox", "updates", "drafts", "messages", "bin"].includes(tab) && !receivedRouteId && !mobileReaderOpen && !compose
+
   return (
     <main className={cn(
       "mx-auto flex min-h-0 w-full min-w-0 max-w-6xl flex-1 flex-col overflow-visible pt-3 pb-5 sm:px-6 sm:pt-4 sm:pb-6 lg:flex-row lg:gap-6 lg:overflow-hidden",
@@ -1762,7 +1766,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
       receivedRouteId && (tab === "inbox" || tab === "updates") && "max-w-none px-0 pt-0 pb-0 sm:px-0 sm:pt-0 sm:pb-0 lg:gap-0",
       mobileReaderOpen && "max-sm:px-0 max-sm:pt-0 max-sm:pb-0",
     )}>
-      {foldersInMenu && titleActions && createPortal(<Button type="button" data-primary onClick={() => openCompose()}><Plus aria-hidden="true" />Compose</Button>, titleActions)}
+      {foldersInMenu && titleActions && createPortal(<Button type="button" data-primary className={cn(floatingCompose && "max-md:hidden")} onClick={() => openCompose()}><Plus aria-hidden="true" />Compose</Button>, titleActions)}
       <nav className={cn("dashboard-sidebar hidden shrink-0 text-foreground lg:w-52 lg:flex-col", !inSidebar && !foldersInMenu && !adminLists && "lg:flex")} aria-label="Email folders">
         {!receivedRouteId && !selectedReceived && <Button type="button" size="lg" className="mb-3 w-fit justify-start gap-2 rounded-full px-4 shadow-none" onClick={() => openCompose()}>
           <Plus aria-hidden="true" />Compose
@@ -1797,7 +1801,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
           <div className="sm:hidden">
             <MobileSearchBar
               {...activeFilterBar}
-              create={foldersInMenu && (
+              create={foldersInMenu && !floatingCompose && (
                 <Button type="button" size="icon" className="size-11" aria-label="Compose" onClick={() => openCompose()}>
                   <Plus className="size-5" aria-hidden="true" />
                 </Button>
@@ -2042,6 +2046,18 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
           onDraftTrashed={handleDraftTrashed}
           companyScope={companyScope}
         />
+      )}
+
+      {/* On phones, above Gaia's button in the bottom bar. */}
+      {floatingCompose && (
+        <button
+          type="button"
+          onClick={() => openCompose()}
+          aria-label="Compose"
+          className="fixed right-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 flex size-14 items-center justify-center rounded-full bg-button text-button-foreground shadow-lg outline-none transition-colors hover:bg-button/90 focus-visible:ring-2 focus-visible:ring-ring md:hidden"
+        >
+          <Pencil className="size-6" aria-hidden="true" />
+        </button>
       )}
 
       {/* Page notices, such as a draft that could not be moved to Bin */}
