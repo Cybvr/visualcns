@@ -121,7 +121,6 @@ export function MetaAdsPlugin() {
       <PluginRow
         slot="metaads"
         icon={<SiMeta className="size-6 text-[#0866FF]" />}
-        iconClassName="bg-muted"
         name="Meta Ads"
         detail={detail}
         status={connected ? { label: "On", ok: true } : undefined}

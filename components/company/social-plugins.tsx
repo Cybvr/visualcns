@@ -140,7 +140,6 @@ export function SocialPlugins() {
             key={account?.id ?? platform}
             slot={platform}
             icon={google ? <GoogleBusinessLogo className="size-6" /> : <SocialIcon platform={platform} className="size-5" />}
-            iconClassName="bg-muted"
             name={platformLabel(platform)}
             detail={account
               ? handle || account.name || "Account connected"

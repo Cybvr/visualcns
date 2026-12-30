@@ -109,7 +109,6 @@ export function GoogleWebsitePlugin({ service }: { service: GoogleWebsitePluginK
       <PluginRow
         slot={slot}
         icon={<plugin.Icon className={plugin.iconClassName} />}
-        iconClassName="bg-muted"
         name={plugin.name}
         detail={connected ? connection?.email || connection?.resourceLabel || "Signed in with Google" : plugin.description}
         status={connected ? { label: ready ? "On" : "Choose a website", ok: ready } : undefined}

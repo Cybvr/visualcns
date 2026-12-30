@@ -70,7 +70,6 @@ export function GoogleWorkspacePlugin({ service }: { service: GoogleWorkspaceSer
     <PluginRow
       slot={service}
       icon={<plugin.Icon className={plugin.iconClassName} />}
-      iconClassName="bg-muted"
       name={plugin.name}
       detail={status.email || plugin.description}
       status={status.connected ? { label: "On", ok: true } : undefined}

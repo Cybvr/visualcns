@@ -25,8 +25,8 @@ const stepResults = ["Website researched", "6 competitors found", "3 audiences d
 export function HomeDashboardPreview() {
   return (
     <section aria-label="Marketing flow preview showing audience research, leads and content drafts" className="mx-auto max-w-7xl overflow-hidden px-4 pt-8 sm:px-8 md:px-20 md:pt-10">
-      <div className="dark h-64 w-[560px] md:h-auto md:w-full">
-      <div aria-hidden="true" className="grid min-h-[32rem] w-[1120px] origin-top-left scale-50 grid-cols-[11rem_minmax(0,26fr)_minmax(0,58fr)] gap-2 overflow-hidden rounded-xl border border-white/15 bg-[#161616] p-2 text-sm text-foreground md:w-full md:scale-100">
+      <div className="h-64 w-[560px] md:h-auto md:w-full">
+      <div aria-hidden="true" className="grid min-h-[32rem] w-[1120px] origin-top-left scale-50 grid-cols-[11rem_minmax(0,26fr)_minmax(0,58fr)] gap-2 overflow-hidden rounded-xl border border-border bg-background p-2 text-sm text-foreground md:w-full md:scale-100">
         <aside className="order-2 flex min-w-0 flex-col rounded-lg bg-card">
           <div className="flex items-center gap-2 border-b border-border px-3 py-3">
             <span className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground"><UserRound className="size-3.5" /></span>
@@ -73,7 +73,7 @@ export function HomeDashboardPreview() {
                 {items && (
                   <div className="ml-4 border-l border-border pl-1.5">
                     {items.map(({ label: name, icon: ItemIcon }) => (
-                      <div key={name} className={`flex items-center gap-1.5 rounded-full px-2 py-1.5 text-xs ${name === PROJECT ? "bg-white/10 text-foreground" : "text-muted-foreground"}`}>
+                      <div key={name} className={`flex items-center gap-1.5 rounded-full px-2 py-1.5 text-xs ${name === PROJECT ? "bg-accent text-foreground" : "text-muted-foreground"}`}>
                         <ItemIcon className="size-3.5 shrink-0" />
                         <span className="min-w-0 truncate">{name}</span>
                       </div>
@@ -89,7 +89,7 @@ export function HomeDashboardPreview() {
             <p className="mt-1 text-xs text-muted-foreground">Your Bakery · Sample run</p>
             <div className="mt-4 overflow-hidden rounded-lg border border-border divide-y divide-border">
               {FLOW_STEPS.map((step, index) => (
-                <div key={step.key} className={`flex items-center gap-3 px-3 py-2.5 ${step.key === "customers" ? "bg-white/5" : ""}`}>
+                <div key={step.key} className={`flex items-center gap-3 px-3 py-2.5 ${step.key === "customers" ? "bg-accent" : ""}`}>
                   <span className="grid size-5 shrink-0 place-items-center rounded-full bg-emerald-400/10 text-emerald-400"><Check className="size-3" /></span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-xs">{step.title}</span>

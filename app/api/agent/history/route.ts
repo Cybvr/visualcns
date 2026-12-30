@@ -80,6 +80,13 @@ export async function POST(request: NextRequest) {
     }
     return Response.json(rows)
   }
+  // What Gaia has agreed to do later in this company, soonest first, for the Library.
+  if (action === "scheduled") {
+    if (!company) return Response.json([])
+    return Response.json((await remindersFor(db, viewer.uid, companyId)).map((item) => ({
+      id: item.id, chatId: item.get("chatId"), message: item.get("message") ?? "", at: item.get("at").toMillis(), repeat: item.get("repeat") ?? null,
+    })))
+  }
   if (!valid(id)) return Response.json({}, { status: 400 })
   if (id === HOME_CHAT_ID) {
     if (!company) return Response.json({}, { status: 400 })

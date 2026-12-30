@@ -66,7 +66,6 @@ export function GmailPlugin() {
       <PluginRow
         slot="gmail"
         icon={<PLUGINS.gmail.Icon className={PLUGINS.gmail.iconClassName} />}
-        iconClassName="bg-muted"
         name={PLUGINS.gmail.name}
         detail={saved ? status.email || "Your Gmail mailbox" : PLUGINS.gmail.description}
         status={saved ? { label: status.configured ? "On" : "Needs reconnecting", ok: status.configured } : undefined}

@@ -130,7 +130,7 @@ export function HomeModels() {
                     <p className="rounded-md bg-background px-5 py-4 text-foreground md:w-72 md:shrink-0">{model.ask}</p>
                     <p className="max-w-xl flex-1 rounded-md bg-foreground px-6 py-5 text-xl text-background">{model.reply}</p>
                     <Button asChild size="lg" className="shrink-0 rounded-full">
-                      <Link href="/signup">Get started</Link>
+                      <Link href="/login">Log in</Link>
                     </Button>
                   </div>
                 </div>

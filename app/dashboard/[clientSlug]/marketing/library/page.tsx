@@ -1,63 +1,264 @@
 "use client"
 
-import { mediaKindForUrl } from "@/lib/media"
-import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
-import { BadgeDollarSign, FileText, Image as ImageIcon, LibraryBig, Mail, Share2, type LucideIcon } from "lucide-react"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { BadgeDollarSign, CalendarClock, FileText, Image as ImageIcon, Mail, MessageCircle, Share2, type LucideIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { useOptionalAgent } from "@/components/agent/agent-context"
+import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage, useSectionCount } from "@/components/company/company-page-context"
+import { LibrarySection, LibraryViewContext, matchesSearch, type LibraryEntry } from "@/components/company/library-grid"
+import { PluginsView } from "@/components/company/plugins-view"
+import { SectionAddButton } from "@/components/company/section-add-button"
+import { SectionTabs } from "@/components/company/section-tabs"
 import { useCompanyCampaignMedia, useCompanyFiles } from "@/components/company/sections/files-section"
 import { StepPage, copy } from "@/components/company/sections/marketing-flow"
-import { useOpenItem } from "@/components/company/use-open-item"
 import { articleText, copyArticle, useArticles } from "@/components/company/sections/use-articles"
 import { useProjects } from "@/components/company/sections/use-projects"
-import { CollectionView, type CollectionColumn } from "@/components/dashboard/collection-view"
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
+import { useOpenGaia } from "@/components/company/sidebar-chats"
+import { useOpenItem } from "@/components/company/use-open-item"
+import { collectionDate } from "@/components/dashboard/collection-view"
+import { useFilterBar, type SortDirection, type SortOption } from "@/components/dashboard/filter-bar"
+import type { ItemActions } from "@/components/dashboard/item-menu"
+import { TableFilterBar } from "@/components/dashboard/table-filter-bar"
+import { useViewMode, ViewToggle } from "@/components/dashboard/view-toggle"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { MediaLightbox, type MediaLightboxItem } from "@/components/ui/media-lightbox"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { creativeStatus, watchCompanyCampaignCreatives, type CampaignCreative } from "@/lib/campaign-creatives"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useIsMobile } from "@/hooks/use-mobile"
+import { creativeStatus, watchCompanyCampaignCreatives, type CampaignCreative } from "@/lib/campaign-creatives"
+import type { Repeat } from "@/lib/gaia-later"
+import { HOME_CHAT_ID } from "@/lib/gaia-home"
 import type { FlowState } from "@/lib/marketing-flow"
-
-/** Marketing → Library: everything written or made for the company's marketing, in one list. */
-export default function LibraryPage() {
-  return <StepPage render={(flow) => <Library flow={flow} />} />
-}
+import { mediaKindForUrl } from "@/lib/media"
+import { cn } from "@/lib/utils"
 
 type Kind = "article" | "email" | "post" | "ad" | "media"
 type Item = { key: string; id: string; kind: Kind; project?: string; type: string; title: string; text: string; status: string; imageUrl?: string; updatedMs: number; open: () => void }
 
-const ICONS: Record<Kind, LucideIcon> = { article: FileText, email: Mail, post: Share2, ad: BadgeDollarSign, media: ImageIcon }
-const TABS: { value: Kind | "all"; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "article", label: "Articles" },
-  { value: "email", label: "Emails" },
-  { value: "post", label: "Posts" },
-  { value: "ad", label: "Ads" },
-  { value: "media", label: "Media" },
+const KINDS: { value: Kind; label: string; icon: LucideIcon }[] = [
+  { value: "article", label: "Articles", icon: FileText },
+  { value: "email", label: "Emails", icon: Mail },
+  { value: "post", label: "Posts", icon: Share2 },
+  { value: "ad", label: "Ads", icon: BadgeDollarSign },
+  { value: "media", label: "Media", icon: ImageIcon },
 ]
+const ICONS = Object.fromEntries(KINDS.map(({ value, icon }) => [value, icon])) as Record<Kind, LucideIcon>
 
-function Library({ flow }: { flow: FlowState }) {
-  const openItem = useOpenItem()
-  const { company, sections, sectionHref } = useCompanyPage()
+const TABS = [
+  { value: "recents", label: "Recents" },
+  { value: "documents", label: "Documents" },
+  { value: "chats", label: "Chats" },
+  { value: "plugins", label: "Plugins" },
+  { value: "scheduled", label: "Scheduled" },
+] as const
+type Tab = (typeof TABS)[number]["value"]
+
+/** What a plugin's sign-in leaves on the address when it comes back here. */
+const PLUGIN_RETURN = ["plugin", "service", "social", "connection", "metaads"]
+
+const REPEAT_LABELS: Record<Repeat, string> = { daily: "Every day", weekdays: "Every weekday", weekly: "Every week", monthly: "Every month" }
+
+type Sortable = { title: string; type: string; time: number }
+type Sort = { key: string; direction: SortDirection }
+
+const NO_ROWS: Sortable[] = []
+const SORTS: SortOption<Sortable>[] = [
+  { value: "updated", label: "Updated", get: (row) => row.time, ascLabel: "Oldest", descLabel: "Newest" },
+  { value: "title", label: "Title", get: (row) => row.title, ascLabel: "A-Z", descLabel: "Z-A" },
+]
+const TYPE_SORT: SortOption<Sortable> = { value: "type", label: "Type", get: (row) => row.type, ascLabel: "A-Z", descLabel: "Z-A" }
+
+/** Compares two rows in the order picked in the filter bar. */
+function inOrder({ key, direction }: Sort) {
+  return (a: Sortable, b: Sortable) => {
+    const result = key === "title" ? a.title.localeCompare(b.title) : key === "type" ? a.type.localeCompare(b.type) : a.time - b.time
+    return direction === "asc" ? result : -result
+  }
+}
+
+const when = (time: number) => new Date(time).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+
+/** Library: everything made for the company, its Gaia chats, its plugins and what is set to go out later. */
+export default function LibraryPage() {
+  const { company, sections, sectionHref, updateParams } = useCompanyPage()
   const router = useRouter()
+  const params = useSearchParams()
+  const linked = TABS.find((item) => item.value === params.get("tab"))?.value
+  const [tab, setTab] = useState<Tab>(() => linked ?? (PLUGIN_RETURN.some((key) => params.has(key)) ? "plugins" : "recents"))
+  useEffect(() => { if (linked) setTab(linked) }, [linked])
+  // Tabs that load something stay once opened, so coming back to one doesn't load it again.
+  const [opened, setOpened] = useState<Tab[]>([tab])
+  if (!opened.includes(tab)) setOpened([...opened, tab])
+  const [kind, setKind] = useState<Kind | "all">("all")
   const phone = useIsMobile()
-  const gaia = useOptionalAgent()
-  const { articles, error, change } = useArticles(flow.articles?.ids)
-  const { projects, error: projectError } = useProjects({ includeLibrary: true })
+  // Plugins and what is scheduled keep their own order. The type sort is for lists that mix types.
+  const sorts = tab === "plugins" || tab === "scheduled" ? [] : tab === "chats" || phone ? SORTS : [...SORTS, TYPE_SORT]
+  const { query: search, sortKey, direction, bar } = useFilterBar({ items: NO_ROWS, sorts, defaultSort: "updated", defaultDirection: "desc" })
+  const sort = { key: sortKey, direction }
+  const query = search.trim()
+  const [view, setView] = useViewMode("library", "grid")
+  const shownView = phone ? "list" : view
+  const openItem = useOpenItem()
+  const chat = useOpenGaia()
+  const { user } = useAuth()
+  const [creating, setCreating] = useState(false)
   const canSeePosts = sections.some((item) => item.key === "social")
   const [posts, setPosts] = useState<CampaignCreative[]>([])
-  const campaignMedia = useCompanyCampaignMedia()
-  const files = useCompanyFiles(campaignMedia.urls)
-  const [tab, setTab] = useState<Kind | "all">("all")
-  const [lightboxId, setLightboxId] = useState<string | null>(null)
 
   useEffect(() => {
     if (!canSeePosts) return
     return watchCompanyCampaignCreatives(company.id, (rows) => setPosts(rows.filter((row) => row.type === "text")), (caught) => console.error("Couldn't load posts", caught))
   }, [company.id, canSeePosts])
+
+  function openTab(next: Tab, nextKind: Kind | "all" = "all") {
+    setTab(next)
+    setKind(nextKind)
+    updateParams({ tab: next === "recents" ? null : next }, true)
+  }
+
+  async function newArticle() {
+    if (!user || creating) return
+    setCreating(true)
+    try {
+      const response = await fetch("/api/marketing/articles", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${await user.getIdToken()}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "save", companyId: company.id, title: "Untitled article" }),
+      })
+      const data = await response.json().catch(() => ({})) as { id?: string; error?: string }
+      if (!response.ok || !data.id) throw new Error(data.error || "Couldn't start an article.")
+      router.push(`${sectionHref("library")}/${data.id}`)
+    } catch (caught) {
+      toast.error(caught instanceof Error ? caught.message : "Couldn't start an article.")
+      setCreating(false)
+    }
+  }
+
+  const chats = chatEntries(chat, query, sort)
+  const label = TABS.find((item) => item.value === tab)!.label
+  const placeholder = tab === "recents" ? "Search the Library" : `Search ${label.toLowerCase()}`
+
+  const typeFilter = tab === "documents" && (
+    <Select value={kind} onValueChange={(value) => setKind(value as Kind | "all")}>
+      <SelectTrigger aria-label="Type"><SelectValue /></SelectTrigger>
+      <SelectContent align="end">
+        <SelectItem value="all">All types</SelectItem>
+        {KINDS.filter((item) => item.value !== "post" || canSeePosts).map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
+      </SelectContent>
+    </Select>
+  )
+  const newMenu = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild><SectionAddButton label="New in Library" /></DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-40">
+        <DropdownMenuItem disabled={creating} onSelect={() => void newArticle()}>Article</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => openItem?.("outreach", "new")}>Email</DropdownMenuItem>
+        {canSeePosts && <DropdownMenuItem onSelect={() => openItem?.("social", "new")}>Post</DropdownMenuItem>}
+        <DropdownMenuItem onSelect={() => openItem?.("ads", "new")}>Ad</DropdownMenuItem>
+        {chat && <DropdownMenuItem disabled={chat.gaia.sending} onSelect={() => { chat.gaia.reset(); chat.open() }}>Chat</DropdownMenuItem>}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+
+  return (
+    <LibraryViewContext.Provider value={shownView}>
+    <div className="mt-5 w-full min-w-0">
+      <SectionTabs tabs={TABS} value={tab} onChange={(next) => openTab(next)} />
+      <div className="mt-5">
+        <TableFilterBar
+          {...bar}
+          resultCount={undefined}
+          placeholder={placeholder}
+          mobileFilters={typeFilter}
+          controls={!phone && tab !== "plugins" && <>{typeFilter}<ViewToggle view={view} onChange={setView} /></>}
+          actions={newMenu}
+        />
+      </div>
+
+      <div className={tab === "recents" || tab === "documents" ? undefined : "hidden"}>
+        <StepPage render={(flow) => (
+          <Documents flow={flow} posts={posts} query={query} sort={sort} kind={kind} recent={tab !== "documents"} counted={tab === "documents"} onShowKind={(next) => openTab("documents", next)}
+            openArticle={(id) => router.push(`${sectionHref("library")}/${id}`)}
+            chats={chats.length > 0 && <LibrarySection id="recent-chats" title="Chats" entries={chats} onShowAll={() => openTab("chats")} />} />
+        )} />
+      </div>
+      {tab === "chats" && (
+        <Panel>
+          {chats.length ? <LibrarySection id="chats" title="Chats" entries={chats} /> : (
+            <Nothing>{!chat ? "Chats are private to each person. Open this company's own dashboard to see yours." : chat.gaia.conversationsLoading ? "Loading chats…" : query ? "No chats match your search." : "Your chats with Gaia show up here."}</Nothing>
+          )}
+        </Panel>
+      )}
+      {opened.includes("plugins") && <div className={cn("mt-6", tab !== "plugins" && "hidden")}><PluginsView query={query} /></div>}
+      {opened.includes("scheduled") && <div className={tab === "scheduled" ? undefined : "hidden"}><Scheduled posts={posts} query={query} /></div>}
+    </div>
+    </LibraryViewContext.Provider>
+  )
+}
+
+function Panel({ children, className = "mt-6" }: { children: ReactNode; className?: string }) {
+  return <div className={cn("@container flex flex-col gap-8", className)}>{children}</div>
+}
+
+function Nothing({ children }: { children: ReactNode }) {
+  return <p className="py-8 text-center text-muted-foreground">{children}</p>
+}
+
+/** The viewer's own Gaia chats. Tasks have their own page. */
+function chatEntries(chat: ReturnType<typeof useOpenGaia>, query: string, sort: Sort): LibraryEntry[] {
+  if (!chat) return []
+  const { gaia } = chat
+  return gaia.conversations
+    .filter((item) => item.messages.length > 0 && !item.task && matchesSearch(query, item.title))
+    .map((item) => ({ item, title: item.title, type: "Chat", time: item.updatedAt ?? 0 }))
+    .sort(inOrder(sort))
+    .map(({ item }) => ({
+      key: item.id,
+      title: item.title,
+      detail: collectionDate(item.updatedAt) ?? "Chat",
+      icon: <MessageCircle className="size-5" />,
+      unread: item.unread,
+      disabled: gaia.sending,
+      onOpen: () => { gaia.selectConversation(item.id); chat.open() },
+      actions: {
+        noun: "chat",
+        name: item.title,
+        onRename: (name) => gaia.renameConversation(item.id, name),
+        onDelete: async () => {
+          try {
+            await gaia.deleteConversations([item.id])
+          } catch (error) {
+            toast.error("The chat could not be deleted. Try again.")
+            throw error
+          }
+        },
+      },
+    }))
+}
+
+/** Articles, emails, posts, ads and media. Recents shows the newest of all of them; Documents groups them by type. */
+function Documents({ flow, posts, query, sort, kind, recent, counted, onShowKind, openArticle, chats }: {
+  flow: FlowState
+  posts: CampaignCreative[]
+  query: string
+  sort: Sort
+  kind: Kind | "all"
+  recent: boolean
+  counted: boolean
+  onShowKind: (kind: Kind | "all") => void
+  openArticle: (id: string) => void
+  chats: ReactNode
+}) {
+  const openItem = useOpenItem()
+  const { company } = useCompanyPage()
+  const gaia = useOptionalAgent()
+  const { articles, error, change } = useArticles(flow.articles?.ids)
+  const { projects, error: projectError } = useProjects({ includeLibrary: true })
+  const campaignMedia = useCompanyCampaignMedia()
+  const files = useCompanyFiles(campaignMedia.urls)
+  const [lightboxId, setLightboxId] = useState<string | null>(null)
 
   const media = [...files.entries, ...campaignMedia.entries].filter((entry) => entry.lightbox)
   // The first project shares the live company flow. Include it only once.
@@ -90,85 +291,151 @@ function Library({ flow }: { flow: FlowState }) {
   })
   const items: Item[] = [
     ...projectItems,
-    ...(articles ?? []).map((item): Item => ({ key: `article-${item.id}`, id: item.id, kind: "article", type: "Article", project: articleProjects.get(item.id)?.join(", "), title: item.title, text: articleText(item.body), status: item.status, updatedMs: Date.parse(item.updatedAt) || 0, open: () => router.push(`${sectionHref("library")}/${item.id}`) })),
+    ...(articles ?? []).map((item): Item => ({ key: `article-${item.id}`, id: item.id, kind: "article", type: "Article", project: articleProjects.get(item.id)?.join(", "), title: item.title, text: articleText(item.body), status: item.status, updatedMs: Date.parse(item.updatedAt) || 0, open: () => openArticle(item.id) })),
     ...posts.map((item): Item => ({ key: `post-${item.id}`, id: item.id, kind: "post", type: "Post", title: item.title || "Post", text: item.body ?? "", status: creativeStatus(item), imageUrl: item.mediaType === "image" ? item.mediaUrl : undefined, updatedMs: item.updatedAt?.toMillis() ?? item.createdAt?.toMillis() ?? 0, open: () => openItem?.("social", item.id) })),
     ...media.map((entry): Item => ({ key: entry.key, id: entry.key, kind: "media", type: entry.lightbox!.type === "video" ? "Video" : "Image", title: entry.title, text: "", status: "", imageUrl: entry.imageUrl, updatedMs: entry.updatedMs, open: () => setLightboxId(entry.key) })),
   ]
-  useSectionCount(items.length)
+  useSectionCount(counted ? items.length : null)
+
+  const loading = (articles === null && !error) || (projects === null && !projectError)
+  const entries = items
+    .filter((item) => matchesSearch(query, item.title, item.text, item.type, item.status, item.project))
+    .map((item) => ({ item, title: item.title, type: item.type, time: item.updatedMs }))
+    .sort(inOrder(sort))
+    .map(({ item }) => ({ kind: item.kind, entry: entryFor(item) }))
+  const all = entries.map(({ entry }) => entry)
+  const groups = KINDS.filter(({ value }) => kind === "all" || kind === value)
+    .map((group) => ({ ...group, entries: entries.filter((item) => item.kind === group.value).map(({ entry }) => entry) }))
+    .filter((group) => group.entries.length > 0)
+
+  function entryFor(item: Item): LibraryEntry {
+    const Icon = ICONS[item.kind]
+    return {
+      key: item.key,
+      title: item.title,
+      by: item.project,
+      detail: [recent ? item.type : "", item.status, collectionDate(item.updatedMs || undefined)].filter(Boolean).join(" · ") || item.type,
+      icon: <Icon className="size-5" />,
+      imageUrl: item.imageUrl,
+      onOpen: item.open,
+      actions: actionsFor(item),
+    }
+  }
+
+  function actionsFor(item: Item): ItemActions {
+    return {
+      noun: item.type.toLowerCase(),
+      name: item.title,
+      onOpen: item.open,
+      extra: item.text ? (
+        <>
+          {gaia && <DropdownMenuItem onSelect={() => gaia.startChat(`Read the ${item.type.toLowerCase()} "${item.title}" in our Library. I want to work from it.`)}>Use in Gaia</DropdownMenuItem>}
+          <DropdownMenuItem onSelect={() => {
+            const article = articles?.find((row) => item.kind === "article" && row.id === item.id)
+            if (article) copyArticle(article.title, article.body)
+            else copy(`${item.title}\n\n${item.text}`)
+          }}>Copy</DropdownMenuItem>
+        </>
+      ) : undefined,
+      // The rest are deleted on their own pages.
+      onDelete: item.kind === "article" ? async () => {
+        try {
+          await change({ action: "remove", id: item.id })
+        } catch (caught) {
+          toast.error(caught instanceof Error ? caught.message : "Couldn't delete that.")
+        }
+      } : undefined,
+    }
+  }
 
   return (
-    <>
-      <Tabs value={tab} onValueChange={(value) => setTab(value as Kind | "all")}>
-        {/* The same underlined tabs as a project's page. */}
-        <TabsList variant="line" className="flex h-auto! w-full justify-start gap-5 overflow-x-auto max-sm:justify-between max-sm:gap-3 p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {TABS.filter((item) => item.value !== "post" || canSeePosts).map(({ value, label }) => (
-            <TabsTrigger key={value} value={value} className="h-auto shrink-0 flex-none px-0 pb-2 group-data-[orientation=horizontal]/tabs:after:bottom-0">{label}</TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
-      {error && <p role="alert" className="mt-3 text-destructive">{error}</p>}
-      {projectError && <p role="alert" className="mt-3 text-destructive">{projectError}</p>}
-      <CollectionView
-        items={items.filter((item) => tab === "all" || item.kind === tab)}
-        getKey={(item) => item.key}
-        searchFields={(item) => [item.title, item.text, item.type, item.status, item.project ?? ""]}
-        searchPlaceholder="Search the Library"
-        viewKey="marketing-library"
-        initialView="list"
-        loading={(articles === null && !error) || (projects === null && !projectError)}
-        sorts={[
-          { value: "updated", label: "Updated", get: (item: Item) => item.updatedMs, ascLabel: "Oldest", descLabel: "Newest" },
-          // The tabs and search cover the rest on phones.
-          ...(phone ? [] : [{ value: "title", label: "Title", get: (item: Item) => item.title.toLowerCase(), ascLabel: "A-Z", descLabel: "Z-A" },
-          { value: "type", label: "Type", get: (item: Item) => item.type, ascLabel: "A-Z", descLabel: "Z-A" }]),
-        ]}
-        defaultSort="updated"
-        // The line under each title is just when it last changed.
-        date={(item) => item.updatedMs || undefined}
-        empty={{ icon: LibraryBig, title: "Nothing here yet", description: flow.research ? "Articles, emails, posts, ads and media show up here." : "Run Marketing and what it makes shows up here." }}
-        card={(item) => {
-          const Icon = ICONS[item.kind]
-          return {
-            title: item.title,
-            imageUrl: item.imageUrl,
-            imageAlt: item.title,
-            icon: <Icon className="size-4 text-muted-foreground" aria-hidden="true" />,
-            placeholder: <Icon className="size-8 text-muted-foreground/60" aria-hidden="true" />,
-            onClick: item.open,
-            ariaLabel: `Open ${item.title}`,
-          }
-        }}
-        itemActions={(item) => ({
-          noun: item.type.toLowerCase(),
-          name: item.title,
-          onOpen: item.open,
-          extra: item.text ? (
-            <>
-              {gaia && <DropdownMenuItem onSelect={() => gaia.startChat(`Read the ${item.type.toLowerCase()} "${item.title}" in our Library. I want to work from it.`)}>Use in Gaia</DropdownMenuItem>}
-              <DropdownMenuItem onSelect={() => {
-                const article = articles?.find((row) => item.kind === "article" && row.id === item.id)
-                if (article) copyArticle(article.title, article.body)
-                else copy(`${item.title}\n\n${item.text}`)
-              }}>Copy</DropdownMenuItem>
-            </>
-          ) : undefined,
-          // The rest are deleted on their own pages.
-          onDelete: item.kind === "article" ? async () => {
-            try {
-              await change({ action: "remove", id: item.id })
-            } catch (caught) {
-              toast.error(caught instanceof Error ? caught.message : "Couldn't delete that.")
-            }
-          } : undefined,
-        })}
-        columns={[
-          { header: "Title", className: "max-w-md", cell: (item) => { const Icon = ICONS[item.kind]; return <span className="flex items-center gap-3">{item.imageUrl ? <img src={item.imageUrl} alt="" className="size-8 shrink-0 rounded-md object-cover" /> : <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}<span className="truncate">{item.title}</span></span> } },
-          { header: "Campaign", cell: (item) => item.project ?? null },
-          { header: "Type", cell: (item) => <span className="text-muted-foreground">{item.type}</span> },
-          { header: "Status", cell: (item) => item.status ? <span className="rounded-full bg-muted px-2.5 py-0.5 surface-caption text-muted-foreground">{item.status}</span> : null },
-        ] satisfies CollectionColumn<Item>[]}
-      />
+    // StepPage already leaves the gap above.
+    <Panel className="mt-0">
+      {error && <p role="alert" className="text-destructive">{error}</p>}
+      {projectError && <p role="alert" className="text-destructive">{projectError}</p>}
+      {recent
+        ? <><LibrarySection id="recent-documents" title="Documents" entries={all} onShowAll={() => onShowKind("all")} />{chats}</>
+        : groups.map((group) => <LibrarySection key={group.value} id={group.value} title={group.label} entries={group.entries} onShowAll={kind === "all" ? () => onShowKind(group.value) : undefined} />)}
+      {loading ? <div className="h-40 w-full animate-pulse rounded-lg bg-muted/50" aria-busy="true" aria-label="Loading the Library" />
+        : (recent ? !all.length && !chats : !groups.length) && (
+          <Nothing>{query ? "Nothing matches your search." : "Articles, emails, posts, ads and media show up here."}</Nothing>
+        )}
       <MediaLightbox items={media.map((entry): MediaLightboxItem => ({ id: entry.key, title: entry.title, url: entry.lightbox!.url, type: entry.lightbox!.type }))} activeId={lightboxId} onChange={setLightboxId} />
-    </>
+    </Panel>
+  )
+}
+
+type ScheduledTask = { id: string; chatId: string; message: string; at: number; repeat: Repeat | null }
+
+/** What Gaia has agreed to do later, and the posts waiting to go out. */
+function Scheduled({ posts, query }: { posts: CampaignCreative[]; query: string }) {
+  const { company } = useCompanyPage()
+  const { user } = useAuth()
+  const openItem = useOpenItem()
+  const chat = useOpenGaia()
+  const gaia = chat?.gaia
+  const busy = Boolean(gaia?.sending)
+  const hasChat = Boolean(chat)
+  const [tasks, setTasks] = useState<ScheduledTask[] | null>(null)
+  const [error, setError] = useState("")
+
+  // Tasks are private to each person, and Gaia may have set or stopped one, so look again when it finishes.
+  useEffect(() => {
+    if (!user || !hasChat || busy) return
+    let active = true
+    async function load() {
+      try {
+        const response = await fetch("/api/agent/history", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${await user!.getIdToken()}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "scheduled", workspace: "company", companyId: company.id }),
+        })
+        if (!response.ok) throw new Error("Couldn't load scheduled tasks.")
+        const rows = await response.json() as ScheduledTask[]
+        if (active) { setTasks(rows); setError("") }
+      } catch {
+        if (active) setError("Couldn't load scheduled tasks.")
+      }
+    }
+    void load()
+    return () => { active = false }
+  }, [user, hasChat, busy, company.id])
+
+  const taskEntries = useMemo(() => (tasks ?? []).flatMap((task): LibraryEntry[] => {
+    const inHome = task.chatId === HOME_CHAT_ID
+    const title = (inHome ? "" : gaia?.conversations.find((item) => item.id === task.chatId)?.title) || task.message || "Task"
+    if (!matchesSearch(query, title, task.message)) return []
+    return [{
+      key: task.id,
+      title,
+      detail: [when(task.at), task.repeat && REPEAT_LABELS[task.repeat]].filter(Boolean).join(" · "),
+      icon: <CalendarClock className="size-5" />,
+      disabled: busy,
+      onOpen: () => { if (inHome) gaia?.openHome(); else gaia?.selectConversation(task.chatId); chat?.open() },
+    }]
+  }), [tasks, query, gaia, chat, busy])
+
+  const postEntries = posts
+    .filter((post) => post.publish?.state === "scheduled" && post.publish.scheduledAt && matchesSearch(query, post.title, post.body))
+    .sort((a, b) => Date.parse(a.publish!.scheduledAt!) - Date.parse(b.publish!.scheduledAt!))
+    .map((post): LibraryEntry => ({
+      key: post.id,
+      title: post.title || "Post",
+      detail: when(Date.parse(post.publish!.scheduledAt!)),
+      icon: <Share2 className="size-5" />,
+      imageUrl: post.mediaType === "image" ? post.mediaUrl : undefined,
+      onOpen: () => openItem?.("social", post.id),
+    }))
+
+  const loading = hasChat && tasks === null && !error
+  return (
+    <Panel>
+      {error && <p role="alert" className="text-destructive">{error}</p>}
+      <LibrarySection id="scheduled-tasks" title="Tasks" entries={taskEntries} />
+      <LibrarySection id="scheduled-posts" title="Posts" entries={postEntries} />
+      {loading ? <Nothing>Loading…</Nothing> : !error && !taskEntries.length && !postEntries.length && (
+        <Nothing>{query ? "Nothing scheduled matches your search." : "Nothing is scheduled. Ask Gaia to do something later, or schedule a post."}</Nothing>
+      )}
+    </Panel>
   )
 }
