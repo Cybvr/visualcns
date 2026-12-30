@@ -1,8 +1,11 @@
-import { BusinessCheck, GaiaStories } from "@/components/home-gaia"
+import { GaiaStories } from "@/components/home-gaia"
 import Image from "next/image"
+import Link from "next/link"
+import { ArrowRight } from "lucide-react"
 
 import { publicPageMetadata } from "@/lib/public-page-metadata"
 
+import { Button } from "@/components/ui/button"
 import { Footer } from "@/components/footer"
 import { Header } from "@/components/header"
 import { PwaRedirect } from "@/components/pwa-redirect"
@@ -18,7 +21,7 @@ import "./home.css"
 
 export const metadata = publicPageMetadata({
   title: "VisualCNS | Meet Gaia, your marketing assistant",
-  description: "See what customers find when they look you up. Meet Gaia and try writing a review reply, planning a post or making sense of your enquiries.",
+  description: "Meet Gaia and try writing a review reply, planning a post or making sense of your enquiries.",
   path: "/",
 })
 
@@ -40,8 +43,10 @@ export default function HomePage() {
               <p className="mt-4 max-w-lg text-muted-foreground">
                 Gaia helps people find you online. Drafts replies to reviews, turns photos into posts and shows you where new enquiries come from.
               </p>
-              <BusinessCheck />
-              <a className="mt-3 inline-block text-primary hover:underline" href="#try-gaia">Try a conversation with Gaia ↓</a>
+              <Button asChild size="lg" className="mt-5 h-12 rounded-full px-6">
+                <Link href="/gaia">Get started with Gaia <ArrowRight aria-hidden="true" /></Link>
+              </Button>
+              <a className="mt-3 block w-fit text-primary hover:underline" href="#try-gaia">Try a conversation with Gaia ↓</a>
             </div>
             <div className="relative order-first aspect-[6/5] w-[clamp(8rem,28svh,14rem)] justify-self-start mix-blend-multiply md:order-none md:w-full">
               <Image
@@ -74,7 +79,6 @@ export default function HomePage() {
             ["I already post photos. What else helps?", "Someone looking for a cake this Saturday also needs to know where you are, when you’re open and how to order. Start by checking what they see on Google Maps."],
             ["Do I need to know marketing?", "Tell Gaia what happened today in your own words. Try “Turn this photo of our new arrivals into a short post.”"],
             ["Will the demo contact my customers?", "No. The examples use fictional businesses. Nothing here sends a message, publishes a reply or changes your opening hours."],
-            ["Can I check my business for free?", "Yes. You can review your public listing without an account. Sign up when you’re ready to work with Gaia."],
           ].map(([question, answer]) => (
             <details key={question} className="border-b py-5">
               <summary className="cursor-pointer font-semibold">{question}</summary>

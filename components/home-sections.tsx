@@ -1,8 +1,9 @@
 import Link from "next/link"
+import { ArrowRight } from "lucide-react"
 import { GuideShelf, guideSlugs, checkSlug } from "@/components/guide-shelf"
 import type { ReactNode } from "react"
 
-import { BusinessCheck } from "@/components/home-gaia"
+import { Button } from "@/components/ui/button"
 import { EditorialNewsSection } from "@/components/news-section"
 import type { BlogPost } from "@/lib/blog"
 
@@ -33,9 +34,9 @@ export function HomeSections({ pricing, news }: { pricing: ReactNode; news: Blog
           <h2 id="home-cta" className="mx-auto max-w-3xl tracking-[-0.03em] text-foreground">
             What do people find when they look for you?
           </h2>
-          <div className="mx-auto max-w-lg text-left">
-            <BusinessCheck />
-          </div>
+          <Button asChild size="lg" className="mt-5 h-12 rounded-full px-6">
+            <Link href="/gaia">Get started with Gaia <ArrowRight aria-hidden="true" /></Link>
+          </Button>
         </section>
       </div>
     </div>

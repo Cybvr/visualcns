@@ -12,22 +12,11 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { trackMetaLead } from "@/components/meta-pixel"
 import { safeReturnTo } from "@/lib/navigation"
+import { normalizeWebsite } from "@/lib/website-address"
 
 function onboardingError(error: unknown) {
   const message = error instanceof Error ? error.message : ""
   return message && !message.startsWith("Firebase") ? message : "We couldn’t save your company details. Please try again."
-}
-
-function normalizeWebsite(value: string) {
-  const trimmed = value.trim()
-  if (!trimmed) return ""
-  if (/\s/.test(trimmed) || (/^[a-z][a-z\d+.-]*:\/\//i.test(trimmed) && !/^https?:\/\//i.test(trimmed))) return null
-  try {
-    const url = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`)
-    return url.hostname ? url.toString() : null
-  } catch {
-    return null
-  }
 }
 
 export default function OnboardingPage() {
@@ -46,14 +35,6 @@ export default function OnboardingPage() {
   const [createInstead, setCreateInstead] = useState(false)
 
   useEffect(() => {
-    try {
-      const draft = JSON.parse(sessionStorage.getItem("gaia-business-check") || "null")
-      if (typeof draft?.name === "string") setCompanyName(draft.name.slice(0, 120))
-      if (typeof draft?.website === "string") setWebsite(draft.website)
-      sessionStorage.removeItem("gaia-business-check")
-    } catch {
-      // Storage may be disabled.
-    }
     setReturnTo(safeReturnTo(new URLSearchParams(window.location.search).get("next")))
   }, [])
 

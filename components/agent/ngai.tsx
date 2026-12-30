@@ -11,6 +11,7 @@ import { AgentChat } from "@/components/agent/agent-chat"
 import { GaiaOpenItemContext } from "@/components/agent/open-item-context"
 import { UnreadMark } from "@/components/agent/unread-mark"
 import { AgentProvider, useAgent, useOptionalAgent } from "@/components/agent/agent-context"
+import { clearGaiaStart, readGaiaStart } from "@/lib/gaia-start"
 import { useAuth } from "@/components/auth-provider"
 import { useOptionalCompanyPage } from "@/components/company/company-page-context"
 import { ArtifactCard, artifactPageHref, type ArtifactRef } from "@/components/dashboard/document-artifact"
@@ -521,6 +522,19 @@ export function useHasCompanyGaia() {
   return useContext(CompanyGaiaContext)
 }
 
+/** Straight after signing up at /gaia: opens the first chat with what they said there. */
+function SignupStart({ slug }: { slug?: string }) {
+  const { startChat, sending } = useAgent()
+  // On mount, before past chats load, so the first chat opens instead of the Gaia chat.
+  useEffect(() => {
+    const message = slug && readGaiaStart(slug)
+    if (message) startChat(message)
+  }, [slug, startChat])
+  // Kept until it is really sent, so a reload on the way in doesn't lose it.
+  useEffect(() => { if (sending) clearGaiaStart() }, [sending])
+  return null
+}
+
 /**
  * The company dashboard's one Gaia chat, shared by the docked panel, the Home
  * composer and the full Gaia page, so a chat carries on wherever it is opened.
@@ -535,6 +549,7 @@ export function CompanyGaiaProvider({ children }: { children: ReactNode }) {
     <AgentProvider key={`company-${company.id}`} hasHome surface={access.surface} companyContext={{ id: company.id, name: company.name }}>
       <CompanyGaiaContext.Provider value={true}>
         <GaiaHistoryContext.Provider value={history}>{children}</GaiaHistoryContext.Provider>
+        <SignupStart slug={company.slug} />
       </CompanyGaiaContext.Provider>
     </AgentProvider>
   )

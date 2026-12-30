@@ -220,18 +220,32 @@ export async function deleteUser(uid: string): Promise<void> {
   await deleteDoc(doc(db, COLLECTION_NAME, uid))
 }
 
+type LoginProfile = {
+  uid: string
+  email: string | null
+  displayName: string | null
+  photoURL: string | null
+}
+
+let lastUpsert: Promise<unknown> = Promise.resolve()
+
+/**
+ * One at a time: signing up saves the profile twice at once (the sign-in listener and
+ * the form), and the rules refuse the second save if it also tries to create the record.
+ */
+export function upsertUserOnLogin(profile: LoginProfile): Promise<AppUser | null> {
+  const next = lastUpsert.catch(() => undefined).then(() => saveUserOnLogin(profile))
+  lastUpsert = next
+  return next
+}
+
 /**
  * Called on every sign-in. Creates the users/{uid} doc on first login and
  * refreshes the email on return visits, filling in a missing name or photo. Uses merge so
  * it NEVER overwrites `role` or any other field set elsewhere. Returns the
  * doc after the write so callers can read the current role.
  */
-export async function upsertUserOnLogin(profile: {
-  uid: string
-  email: string | null
-  displayName: string | null
-  photoURL: string | null
-}): Promise<AppUser | null> {
+async function saveUserOnLogin(profile: LoginProfile): Promise<AppUser | null> {
   const ref = doc(db, COLLECTION_NAME, profile.uid)
   const existing = await getDoc(ref)
   const existingData = existing.data() || {}

@@ -130,6 +130,7 @@ export async function POST(request: NextRequest) {
     additionalCompany?: unknown
     companyName?: unknown
     website?: unknown
+    description?: unknown
     location?: unknown
     address?: unknown
     phone?: unknown
@@ -137,6 +138,7 @@ export async function POST(request: NextRequest) {
   const companyName = typeof body.companyName === "string" ? body.companyName.replace(/\s+/g, " ").trim().slice(0, 120) : ""
   const companyDetails = {
     website: typeof body.website === "string" ? body.website.trim().slice(0, 500) : "",
+    description: typeof body.description === "string" ? body.description.replace(/\s+/g, " ").trim().slice(0, 300) : "",
     location: typeof body.location === "string" ? body.location.trim().slice(0, 160) : "",
     address: typeof body.address === "string" ? body.address.trim().slice(0, 1000) : "",
     phone: typeof body.phone === "string" ? body.phone.trim().slice(0, 80) : "",
