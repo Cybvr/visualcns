@@ -51,7 +51,7 @@ export function GaiaStories() {
         <div className="rounded-3xl border bg-card p-5 shadow-sm sm:p-8">
           <div className="flex items-center gap-3 border-b pb-4">
             <span className="size-11 rounded-full bg-orange-100 bg-[url('/gaia-marketing-phone.png')] bg-[length:135%] bg-top" />
-            <div><h3>Gaia</h3><p className="text-sm text-muted-foreground">Interactive demo · Nothing gets sent</p></div>
+            <h3>Gaia</h3>
           </div>
           <div aria-live="polite" className="my-5 flex flex-col gap-4">
             <p className="max-w-[90%] self-end rounded-2xl rounded-br-sm bg-primary px-4 py-3 text-primary-foreground">{story.prompt}</p>
