@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { GmailPlugin } from "@/components/company/gmail-plugin"
+import { GoogleAdsPlugin } from "@/components/company/google-ads-plugin"
 import { GoogleWebsitePlugin } from "@/components/company/google-website-plugin"
 import { GoogleWorkspacePlugin } from "@/components/company/google-workspace-plugin"
 import { LIBRARY_GRID, LIBRARY_ICON } from "@/components/company/library-grid"
@@ -95,6 +96,7 @@ export function PluginsView({ query = "" }: { query?: string }) {
           <GoogleWorkspacePlugin key={`${company.id}:calendar`} service="calendar" />
           <SocialPlugins />
           <MetaAdsPlugin />
+          <GoogleAdsPlugin key={`${company.id}:googleads`} />
         </>}
       </PluginSlotsContext.Provider>
     </div>

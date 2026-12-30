@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server"
 import { forgetResult, readSavedResult, saveResult } from "@/lib/server/saved-results"
 import { authorizeSocial, listOf, socialFailure, text } from "@/lib/server/social-api"
 import { companyAdAccount, metaAdsConnection, recentMetaAdsNumbers } from "@/lib/server/meta-ads"
-import { zernio, zernioId, zernioKey } from "@/lib/server/zernio"
+import { ensureProfile, zernio, zernioKey } from "@/lib/server/zernio"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -17,30 +17,7 @@ export const dynamic = "force-dynamic"
  * - POST { companyId, action: "disconnect" }          removes the connection
  */
 
-type Org = Record<string, unknown>
-
 const SAVED = "meta-ads"
-
-/** Makes the company's Zernio profile once, keyed by the company id, and remembers it. */
-async function ensureProfile(db: FirebaseFirestore.Firestore, companyId: string, org: Org) {
-  const saved = text(org.zernioProfileId)
-  if (saved) return saved
-  let profileId = ""
-  try {
-    const created = await zernio<{ profile?: Record<string, unknown> }>("/profiles", { method: "POST", body: { name: `${text(org.name) || "Company"} (${companyId.slice(0, 6)})`, externalId: companyId } })
-    profileId = zernioId(created.profile)
-  } catch (error) {
-    const details = (error as { details?: Record<string, unknown> }).details
-    profileId = text(details?.existingProfileId)
-    if (!profileId) {
-      const found = listOf(await zernio("/profiles", { query: { externalId: companyId } }))
-      profileId = zernioId(found[0])
-    }
-    if (!profileId) throw error
-  }
-  await db.collection("organizations").doc(companyId).set({ zernioProfileId: profileId }, { merge: true })
-  return profileId
-}
 
 export async function GET(request: NextRequest) {
   try {

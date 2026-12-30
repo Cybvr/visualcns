@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 
 /** Where each plugin's row sits, in page order. Rows with no slot of their own go last. */
-export const PLUGIN_SLOTS = ["ga", "google", "gmail", "drive", "calendar", "instagram", "facebook", "metaads", "linkedin", "twitter", "other"]
+export const PLUGIN_SLOTS = ["ga", "google", "gmail", "drive", "calendar", "instagram", "facebook", "metaads", "googleads", "linkedin", "twitter", "other"]
 
 type PluginSlots = {
   /** The page's "Active" and "Available" grids, keyed `connected:<slot>` and `available:<slot>`. */
