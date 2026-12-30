@@ -9,7 +9,6 @@ import { PwaRedirect } from "@/components/pwa-redirect"
 import { HomePricing } from "@/components/home-pricing"
 import { HomeSections } from "@/components/home-sections"
 import { HomeLogoCarousel } from "@/components/home-logo-carousel"
-import { HomeTools } from "@/components/home-tools"
 import { HomeStages } from "@/components/home-stages"
 import { HomeApps } from "@/components/home-apps"
 import { HomeDashboardPreview } from "@/components/home-dashboard-preview"
@@ -61,13 +60,12 @@ export default function HomePage() {
         </div>
 
         <GaiaStories />
+        <HomeStages />
         <div className="mx-auto max-w-3xl px-5 text-center">
-          <h2>Where did your next customer come from?</h2>
-          <p className="mt-4 text-muted-foreground">Follow a bakery’s sample campaign from the first search to a new enquiry. See the work and the results together in VisualCNS.</p>
+          <h2>Where does all that work go?</h2>
+          <p className="mt-4 text-muted-foreground">See how a bakery keeps its catering leads, emails and ads together in VisualCNS. Review each draft before it goes out.</p>
         </div>
         <HomeDashboardPreview />
-        <HomeStages />
-        <HomeTools />
         <HomeApps />
         <section className="mx-auto max-w-3xl px-5 py-16">
           <h2 className="mb-6">Questions you might have</h2>

@@ -8,7 +8,7 @@ import { getSolutions } from "@/lib/solutions"
 
 export const metadata = publicPageMetadata({
   title: "Solutions | VisualCNS",
-  description: "Solutions built for SMBs, AEO Teams, Content Teams, Agencies, and Brand Teams.",
+  description: "Websites, Google Maps, customer reviews, local advertising and more.",
   path: "/solutions",
 })
 
@@ -18,11 +18,11 @@ export default function SolutionsPage() {
   return (
     <div className="min-h-screen">
       <Header />
-      <main className="px-12 pb-24 pt-32 md:px-20">
+      <main className="px-4 pb-24 pt-32 md:px-20">
         <div className="mx-auto max-w-7xl">
           <p className="text-muted-foreground">Solutions</p>
           <h1 className="mt-5 max-w-4xl text-balance">
-            Built for how your team works.
+            What would you like help with?
           </h1>
           <div className="mt-16 grid gap-5 md:grid-cols-2">
             {solutions.map((solution) => (

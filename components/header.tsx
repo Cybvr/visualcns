@@ -29,15 +29,13 @@ type MenuGroup = { title: string; items: Array<{ name: string; href: string }> }
 
 // The overlay's link grid: one list per menu.
 const customerLinks: MenuLink[] = customerNavItems.map((item) => ({ title: item.name, href: item.href, description: item.description }))
-const helpLinks: MenuLink[] = helpNavItems.map((item) => ({ title: item.name, href: item.href, description: item.description }))
+const helpLinks: MenuLink[] = [...helpNavItems, enterpriseNavItem].map((item) => ({ title: item.name, href: item.href, description: item.description }))
 
-/** Solutions opens on two stacks: who we build it for, and who we have built it for. */
 const solutionGroups: Array<{ title: string; links: MenuLink[] }> = [
   {
-    title: "For Teams",
+    title: "Solutions",
     links: [
       ...solutions.map((solution) => ({ title: solution.name, href: `/solutions/${solution.slug}`, description: solution.description })),
-      { title: enterpriseNavItem.name, href: enterpriseNavItem.href, description: enterpriseNavItem.description },
     ],
   },
   {
@@ -52,7 +50,7 @@ const mobileGroups: MenuGroup[] = [
   { title: "Platform", items: stageProducts.map((product) => ({ name: product.name, href: product.href })) },
   ...solutionGroups.map((group) => ({ title: group.title, items: group.links.map((link) => ({ name: link.title, href: link.href })) })),
   { title: "Resources", items: helpNavItems },
-  { title: "Consulting", items: consultingNavItems },
+  { title: "Consulting", items: [...consultingNavItems, enterpriseNavItem] },
 ]
 
 type MenuKind = "more" | "products" | "solutions" | "help"
@@ -203,7 +201,7 @@ export function Header({ pinned = true }: { pinned?: boolean } = {}) {
                 aria-expanded={activeMenu === "solutions"}
                 aria-controls="site-menu"
                 className={`inline-flex items-center gap-1 outline-none transition-colors hover:text-primary focus-visible:text-primary ${NAV_LABEL} ${
-                  activeMenu === "solutions" || isCurrent("/solutions") || isCurrent("/capabilities") || isCurrent(enterpriseNavItem.href) || isCurrent("/stories") || isCurrent("/case-studies") ? "text-primary" : ""
+                  activeMenu === "solutions" || isCurrent("/solutions") || isCurrent("/capabilities") || isCurrent("/stories") || isCurrent("/case-studies") ? "text-primary" : ""
                 }`}
               >
                 Solutions

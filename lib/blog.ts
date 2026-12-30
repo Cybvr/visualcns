@@ -10,7 +10,7 @@ export interface BlogSection {
 }
 
 // The full set of blog categories, in the order the blog page shows them.
-export const BLOG_CATEGORIES = ["AI", "Company", "Insights", "Partnerships", "Product", "Research", "Technology"] as const
+export const BLOG_CATEGORIES = ["Guides", "Tools", "AI", "Company", "Insights", "Partnerships", "Product", "Research", "Technology"] as const
 export type BlogCategory = (typeof BLOG_CATEGORIES)[number]
 
 export interface BlogPost {
@@ -24,6 +24,8 @@ export interface BlogPost {
   // When the post goes live, as an ISO time with offset. Until then it is left
   // out of every list and its page returns a 404. Posts without it are live.
   publishAt?: string
+  updated?: string
+  reference?: { name: string; href: string }
   readTime?: string
   url: string
   image?: string
@@ -441,57 +443,50 @@ export const blogPosts: BlogPost[] = [
   },
   {
     slug: "buyers-ask-ai-first",
-    title: "Your Customers Ask AI Before They Ask You",
-    excerpt: "Before people buy, they ask AI which option is best, what it costs and whether it fits. Here's how to make sure you're on the list it gives them.",
-    categories: ["AI"],
+    title: "Does ChatGPT know what your business does?",
+    excerpt: "Try three searches a customer might make. You’ll learn which details are easy to find, which are wrong and where to make a correction.",
+    categories: ["Guides", "AI"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
     date: "December 22, 2026",
-    readTime: "3 min read",
+    updated: "December 30, 2026",
+    readTime: "2 min read",
     url: "/blog/buyers-ask-ai-first",
     image: "/blog/buyers-ask-ai-first.webp",
     imageAlt: "Buyers ask AI first",
+    reference: { name: "OpenAI’s guide to ChatGPT search", href: "https://help.openai.com/en/articles/9237897-searching-the-web-with-chatgpt" },
     body: [
       {
+        heading: "Start with a real enquiry",
         paragraphs: [
-          "Before people buy, they ask AI. Which tool is best for me? How much does it cost? Does it work with what I already use?",
-          "A recent study of 27,374 AI prompts looked at how people shop for software, from website builders and CRMs to AI customer support. The way they use AI doesn't look like the old sales funnel.",
+          "A parent asks your bakery for 24 cupcakes, delivered to Lekki before school on Friday. They care about quantity, location and timing. Searching for your business by name won’t tell you whether they could have found you.",
+          "Open a new chat with web search enabled. Leave out customer names, phone numbers and private order details. Try these questions separately."
         ],
-      },
-      {
-        heading: "What the study found",
-        paragraphs: [],
         list: [
-          "It's a diamond, not a funnel. 57% of prompts came in the middle, when buyers compare a shortlist. Only 15% came at the start, and about 8% right before buying.",
-          "Price comes up early. Pricing was the top buying topic, at 5.5% of prompts. For AI coding tools and website builders, 10% of early questions already asked about price. For CRM and ERP software it was 2%.",
-          "Buyers check fit before they book a demo. They ask whether a tool does the job they need (4.4%) and works with their other tools (3.5%).",
-          "Being named first matters. Nearly 15% of buying prompts asked for the \"best\" option or a recommendation. Coming fourth can feel like landing on page two of Google.",
-          "Picks get tested. Buyers check the AI's picks against price and features before they ever visit a website.",
-        ],
+          "Which bakeries in Lekki deliver cupcakes for school events? Link to their delivery information.",
+          "Where can I order 24 cupcakes for Friday morning in Lekki? Show me the order deadlines.",
+          "Does [your bakery] deliver before 8 am on Fridays? Give me the page that says so."
+        ]
       },
       {
+        heading: "Check the evidence behind each answer",
         paragraphs: [
-          "If the facts about you are missing or out of date, an AI tool can drop you from the list, even after it named you once.",
-        ],
+          "The first two questions test discovery. The last tests accuracy. Record the date, the question, whether your business appeared and the link that supported the answer. Open each link. Does it actually say what the answer claims?",
+          "Suppose your bakery appears for cupcakes but the answer promises early delivery. Your website says the shop opens at 7 am. A customer could easily confuse opening time with the first delivery slot."
+        ]
       },
       {
-        heading: "What to do",
-        paragraphs: [],
-        list: [
-          "Build demand outside AI. Communities, useful posts and word of mouth still bring people to you first.",
-          "Check where you rank. Each month, ask AI tools for the best option in your field and note your place on the list, not just whether you're named.",
-          "Put your prices on your website, in plain words AI tools can read.",
-          "Make a page for each type of customer, use and industry you serve. HubSpot has 141 of them.",
-          "Turn the questions customers ask on sales calls into an FAQ.",
-          "Say the same thing about yourself everywhere: your website, profiles and listings.",
-        ],
-      },
-      {
+        heading: "Fix the source customers will read",
         paragraphs: [
-          "People make up their minds in AI chats now. Make sure the answer about you is clear, current and easy to find.",
-          "VisualCNS helps you write the posts and pages that answer your customers' questions, and find what they search for. Start on VisualCNS.",
-        ],
+          "If your own page is unclear, add the precise limit beside the order button. For example, “We open at 7 am for collection. Deliveries in Lekki start at 9 am. Order by Wednesday for Friday.” If a directory has the old hours, request a correction there too."
+        ]
       },
+      {
+        heading: "Run the same check again",
+        paragraphs: [
+          "Repeat the questions after the public pages change. Save the new links alongside the old ones. Search results can vary with location and phrasing, and no change guarantees a recommendation. The useful test is whether a parent following the link can now tell if you can deliver on time."
+        ]
+      }
     ],
   },
   {
@@ -655,35 +650,37 @@ export const blogPosts: BlogPost[] = [
   },
   {
     slug: "reach-your-leads-first",
-    title: "Why the First to Reply Wins 78% of the Time",
-    excerpt: "Finding leads is half the job. Reaching them first is the other half.",
-    categories: ["Product"],
+    title: "What to say when you can’t send a quote yet",
+    excerpt: "You’re on a job when a new enquiry comes in. A useful first reply buys you time and gives the customer a clear next step.",
+    categories: ["Guides", "Product"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
     date: "December 16, 2026",
+    updated: "December 30, 2026",
     readTime: "2 min read",
     url: "/blog/reach-your-leads-first",
     image: "/blog/reach-your-leads-first.webp",
     imageAlt: "A list of leads with scores",
     body: [
       {
+        heading: "Acknowledge the actual request",
         paragraphs: [
-          "A figure often quoted in sales says 78% of customers buy from the first business that gets back to them. Not the cheapest. Not the biggest. The first. The original study is hard to trace, so treat the number as a rule of thumb.",
-          "That means a lead sitting in a spreadsheet for a week is a lead someone else has already called.",
-        ],
+          "“Hi Tobi, thanks for asking about painting the two bedrooms. I’m on site until 3 pm. Could you send the room sizes and tell me whether the ceilings need painting? I’ll confirm the next step by 5 pm today.”"
+        ]
       },
       {
-        heading: "Leads in one list",
-        paragraphs: ["VisualCNS finds people who fit your business and keeps every lead in one place."],
-        list: [
-          "See who each lead is and where they came from",
-          "Score leads so the best ones rise to the top",
-          "Know who to talk to next without digging",
-        ],
+        heading: "Write down the promise",
+        paragraphs: [
+          "Record the customer, the missing detail, who owes the next reply and the promised time. Set a reminder before the deadline. If a colleague takes over, send them the original question along with your promise."
+        ]
       },
       {
-        paragraphs: ["Stop guessing who to talk to. Find leads on VisualCNS."],
-      },
+        heading: "If you still need more time",
+        paragraphs: [
+          "“I’ve checked the room sizes. I need to see the water damage before I can price the ceiling. Would a short visit tomorrow morning work?”",
+          "At closing time, check every enquiry that still has a promised reply. Separate those waiting on you from those waiting on the customer."
+        ]
+      }
     ],
   },
   {
@@ -980,68 +977,83 @@ export const blogPosts: BlogPost[] = [
   },
   {
     slug: "get-paid-on-time",
-    title: "Small Businesses Are Owed $17,500. Are You?",
-    excerpt: "You haven't been paid until the money is in the bank. Invoices in VisualCNS help you get paid on time.",
-    categories: ["Product"],
+    title: "Three messages for following up an unpaid invoice",
+    excerpt: "Before sending a reminder, check your payment records, the agreed due date and who handles the invoice. Then choose the message that fits.",
+    categories: ["Guides", "Product"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
     date: "December 16, 2026",
+    updated: "December 30, 2026",
     readTime: "2 min read",
     url: "/blog/get-paid-on-time",
     image: "/blog/get-paid-on-time.webp",
     imageAlt: "A paid invoice next to an overdue one",
     body: [
       {
+        heading: "When you send the invoice",
         paragraphs: [
-          "A QuickBooks survey found 56% of small businesses are owed money from unpaid invoices. The average amount is about $17,500.",
-          "That is money for work already done. It is often late because the invoice went out late or nobody followed up.",
-        ],
+          "“Hi Ada, I’ve attached invoice [number] for [work]. The balance is [amount], due [date]. Could you confirm it has reached the person who handles payments?”"
+        ]
       },
       {
-        heading: "Invoices that get paid",
-        list: [
-          "Send an invoice in minutes",
-          "See who has paid and who hasn't",
-          "Get overdue invoices flagged so nothing slips",
-        ],
-        paragraphs: [],
+        heading: "After the due date",
+        paragraphs: [
+          "“Hi Ada, I’m following up on invoice [number], due [date]. Our records still show [amount] outstanding. Could you confirm the expected payment date or let me know if anything needs correcting?”"
+        ]
       },
       {
-        paragraphs: ["Get paid on time. Invoices on VisualCNS."],
-      },
+        heading: "When a promised payment hasn’t arrived",
+        paragraphs: [
+          "“Hi Ada, we expected payment on [date] and haven’t matched it to the invoice yet. If it’s been sent, could you share the payment reference? Otherwise, please let me know the revised date.”",
+          "Keep the replies in one thread. Record the next agreed date and stop reminders as soon as you confirm payment."
+        ]
+      }
     ],
   },
   {
     slug: "your-website-is-your-first-impression",
-    title: "75% of Customers Judge You by This One Thing",
-    excerpt: "If people can't find you online they find someone else. Build your website and connect your own domain.",
-    categories: ["Product"],
+    title: "What to put on a local service page",
+    excerpt: "A customer with a leaking AC wants to know if you cover their street, what a visit costs and when you can come. Put those answers where they can see them on a phone.",
+    categories: ["Guides", "Product"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
     date: "December 16, 2026",
+    updated: "December 30, 2026",
     readTime: "2 min read",
     url: "/blog/your-website-is-your-first-impression",
     image: "/blog/your-website-is-your-first-impression.webp",
     imageAlt: "A small business website on its own domain",
     body: [
       {
+        heading: "Write the opening in three lines",
         paragraphs: [
-          "A widely shared figure says 75% of people judge how far to trust a business by its website. It is usually credited to Stanford, though we couldn't find it in the original research. Your website is often the first thing a new customer sees.",
-          "Many small businesses still have no website at all or one that has not changed in years.",
+          "Try this example for a fictional repair business. Replace the details with your own coverage and terms."
         ],
-      },
-      {
-        heading: "Build it without hiring anyone",
         list: [
-          "Build your website from your brand kit",
-          "Show your products and services",
-          "Connect your own domain",
-        ],
-        paragraphs: [],
+          "We repair leaking split AC units in Yaba and Surulere.",
+          "A call-out costs ₦10,000 and includes diagnosis. We quote for parts and labour before starting repairs.",
+          "Send your neighbourhood and a photo of the unit on WhatsApp. We’ll confirm the next available visit."
+        ]
       },
       {
-        paragraphs: ["Get found. Websites on VisualCNS."],
+        heading: "Show what the job involves",
+        paragraphs: [
+          "Add a photo of a real job you have permission to share. Caption it with the problem, what you did and the result. “Water was dripping onto the shop counter. We cleared the blocked drain and tested the unit before reopening.”",
+          "If your prices vary, explain what changes the quote. A customer can decide whether to call when they know what the visit covers and which costs need approval."
+        ]
       },
+      {
+        heading: "Give customers a useful first message",
+        paragraphs: [
+          "Label the button “Ask for a repair visit”. Try a prefilled message such as “I’m in [area]. My [unit type] is [problem]. Do you have a slot on [day]?” Ask for the exact address privately when arranging the appointment."
+        ]
+      },
+      {
+        heading: "Test it with someone outside the business",
+        paragraphs: [
+          "Send the page to a friend on their phone. Ask them to find the service area, explain the initial charge and start a booking without sending it. If they pause, change the words or move the answer closer to the button."
+        ]
+      }
     ],
   },
   {
@@ -1086,26 +1098,46 @@ export const blogPosts: BlogPost[] = [
   },
   {
     slug: "the-quiet-power-of-answering-every-review",
-    title: "The Quiet Power of Answering Every Review",
-    excerpt:
-      "Most businesses treat reviews as a score to protect. The smart ones treat them as a conversation.",
-    categories: ["Insights"],
+    title: "How to ask for Google reviews and reply to a bad one",
+    excerpt: "A plumber finishes a repair. A salon client leaves after a long wait. Here’s what to send in each situation, with wording you can adapt.",
+    categories: ["Guides", "Insights"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
     date: "November 21, 2026",
+    updated: "December 30, 2026",
     readTime: "2 min read",
     url: "/blog/the-quiet-power-of-answering-every-review",
     image: "/blog/the-quiet-power-of-answering-every-review.webp",
     imageAlt: "A five-star review bubble with a green reply tick",
+    reference: { name: "Google’s guidance on requesting and replying to reviews", href: "https://support.google.com/business/answer/3474122?hl=en" },
     body: [
       {
+        heading: "Make the request part of the job",
         paragraphs: [
-          "Replying to every review, good and bad, does three things at once. It shows future customers that a real person is paying attention. It improves how Google and other platforms view your listing. And it turns a passive rating into an active signal of care.",
-          "The data is consistent: people notice when businesses reply. A thoughtful response to a negative review often softens the damage. A short thank-you on a positive one reinforces the good experience. Silence, on the other hand, reads as indifference.",
-          "The barrier is usually time. A busy owner cannot sit down every day and craft replies. That is why many now use tools that draft responses in their brand voice, so the owner only has to review and send.",
-          "You do not need perfect replies. You need consistent ones. A short, genuine response is better than none. Over time, that habit becomes one of the quietest competitive advantages a local business can have.",
-        ],
+          "Choose a consistent moment, such as sending the receipt after a completed visit. Ask customers for honest feedback regardless of how you think the visit went. Keep it optional, skip rewards and use a channel the customer agreed to.",
+          "Get the review link from your Google Business Profile and test it on a phone. Replace the brackets before you send this message.",
+          "“Hi Sam, thanks for having us round to fix the kitchen tap. If you have a minute, would you share how the visit went? [review link] Thanks, Dara.”"
+        ]
       },
+      {
+        heading: "Say something specific when things go well",
+        paragraphs: [
+          "If Sam mentions that the plumber cleaned up, try “Thanks, Sam. I’m glad we left the kitchen ready for you to use. I’ll pass that on to the team.” Leave out the customer’s address and any private details."
+        ]
+      },
+      {
+        heading: "When someone waited 40 minutes",
+        paragraphs: [
+          "Check what happened before replying. Acknowledge the experience in public and move any discussion of bookings or compensation to a private channel.",
+          "“I’m sorry you waited 40 minutes after your appointment time. We should have let you know we were running late. Please call the salon and ask for Amaka so I can follow up personally.”"
+        ]
+      },
+      {
+        heading: "Close the loop",
+        paragraphs: [
+          "Give one person responsibility for the follow-up. If the same complaint appears again, change something customers can feel, such as calling the next appointment when the salon falls behind. Only promise a change you can deliver."
+        ]
+      }
     ],
   },
   {
@@ -1146,50 +1178,65 @@ export const blogPosts: BlogPost[] = [
   },
   {
     slug: "stop-letting-social-media-steal-your-week",
-    title: "Stop Letting Social Media Steal Your Week",
-    excerpt:
-      "Social media is useful. It is also one of the easiest ways for a small team to lose hours every week.",
-    categories: ["Insights"],
+    title: "Turn one job into three useful posts",
+    excerpt: "A tailor has one photo of a finished outfit and a week of orders to fill. Here are three ways to use that photo without repeating the same sales pitch.",
+    categories: ["Guides", "Insights"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
     date: "November 21, 2026",
+    updated: "December 30, 2026",
     readTime: "2 min read",
     url: "/blog/stop-letting-social-media-steal-your-week",
     image: "/blog/stop-letting-social-media-steal-your-week.webp",
     imageAlt: "Gaia the capybara relaxing with a cup of tea beside a desk calendar",
     body: [
       {
+        heading: "Monday · Answer the question customers keep asking",
         paragraphs: [
-          "The pattern is familiar: open the apps, scroll, try to think of something to post, write a caption, second-guess it, post it, then check for engagement. Multiply that across platforms and the time disappears.",
-          "The businesses that stay consistent without burning out usually do two things. They decide in advance what kinds of posts they will make (product, customer stories, tips, behind-the-scenes). And they batch the work instead of doing it daily.",
-          "AI tools have made the second part easier. You can generate a week or two of draft posts in a short session, edit them to sound like you, and schedule them. The daily pressure drops. You still stay visible, but you are no longer reacting every morning.",
-          "Consistency beats volume. A business that posts three solid times a week for months will outperform one that posts daily for two weeks and then goes quiet. The goal is not to be on social media all the time. The goal is to show up regularly without letting it run your schedule.",
-        ],
+          "“Can I bring my own fabric? Yes. Send a photo of the fabric and the style you want before buying more. We’ll help you work out how many yards you need.”"
+        ]
       },
+      {
+        heading: "Wednesday · Show a detail",
+        paragraphs: [
+          "Crop the photo to the pocket stitching. Explain one decision. “We put the pocket inside the side seam so a phone won’t spoil the line of the dress.” Use photos you have permission to share."
+        ]
+      },
+      {
+        heading: "Friday · Make booking easy",
+        paragraphs: [
+          "“Have an event next month? Message us with your date and preferred style. We’ll check fitting times before you commit.”",
+          "Keep a tally of fabric questions, fitting requests and paid bookings for each post. Next week, answer the question that led to the most useful conversations."
+        ]
+      }
     ],
   },
   {
     slug: "what-a-proper-online-presence-score-shows-you",
-    title: "What Happens When You Finally Get a Proper Online Presence Score",
-    excerpt:
-      "Most business owners have a vague sense of how they look online. Very few have a clear, prioritised list of what is actually holding them back.",
-    categories: ["Product"],
+    title: "Free local visibility check",
+    excerpt: "Can a new customer find you, understand the offer and get in touch? Check six things on your phone and get a list of fixes based on your answers.",
+    categories: ["Tools", "Product"],
     source: "VisualCNS",
     author: "VisualCNS Editorial",
     date: "November 21, 2026",
-    readTime: "2 min read",
+    updated: "December 30, 2026",
+    readTime: "Self-check",
     url: "/blog/what-a-proper-online-presence-score-shows-you",
     image: "/blog/what-a-proper-online-presence-score-shows-you.webp",
     imageAlt: "A score gauge with the needle pointing to green",
     body: [
       {
+        heading: "How to use your results",
         paragraphs: [
-          "An online presence score changes that. Instead of guessing, you get a concrete assessment across the places that matter: search visibility, Google Business Profile health, website performance, social activity, and review patterns. More importantly, you get a short list of what to fix first.",
-          "The value is not the number itself. It is the clarity. Suddenly the work becomes sequential instead of overwhelming. Fix the missing hours. Reply to the unanswered reviews. Improve the slow mobile page. Update the outdated photos. Each fix is small. The cumulative effect is not.",
-          "Businesses that run this kind of check regularly tend to stay ahead of problems. The ones that never measure often only notice the gaps when enquiries slow down or a competitor starts appearing higher in search.",
-          "You cannot improve what you do not measure. A clear score and a short action list remove the guesswork.",
-        ],
+          "Start with anything that stops a customer reaching you. A wrong phone number deserves attention before a missing photo. If someone else manages your website, send them the list and ask for the corrected links."
+        ]
       },
+      {
+        heading: "Check again after the changes",
+        paragraphs: [
+          "Ask someone who has never bought from you to try the same steps. Have them tell you where they hesitated. A full score means you verified these six details. It doesn’t predict rankings, traffic or AI recommendations."
+        ]
+      }
     ],
   },
   {

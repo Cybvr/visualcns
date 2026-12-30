@@ -16,7 +16,6 @@ const footerGroups = [
     title: "Solutions",
     links: [
       ...solutions.map((solution) => ({ name: solution.name, href: `/solutions/${solution.slug}` })),
-      enterpriseNavItem,
       ...customerNavItems.map((item) => ({ name: item.name, href: item.href })),
     ],
   },
@@ -24,6 +23,7 @@ const footerGroups = [
     number: "03",
     title: "Company",
     links: [
+      enterpriseNavItem,
       ...consultingNavItems.map((item) => ({ name: item.name, href: item.href })),
       { name: "Careers", href: "https://pasive.co/jobs" },
       { name: "Contact", href: "/contact" },

@@ -1,141 +1,126 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
+import { ArrowRight, Download } from "lucide-react"
+import { HomeTools, audiences, tools, type Drafts } from "./home-tools"
 
-import { HomeDemo, type Demo } from "@/components/home-demo"
-
-/** What a company sets out to do, in order. The open stage fills the row; the rest fold to a narrow tab. */
-const STAGES: { key: string; title: string; headline: string; body: string; demo: Demo }[] = [
+const stages = [
   {
-    key: "explore",
-    title: "Explore",
-    headline: "Who else might order from our bakery?",
-    body: "Give Gaia your website. She’ll look at nearby competitors and suggest buyers you might have missed, like offices ordering treats every Friday.",
-    demo: {
-      reply: "Researching yourbakery.com, its competitors and who buys from them…",
-      card: {
-        title: "Audiences",
-        action: "Approve",
-        rows: [
-          { label: "Event planners booking cakes in bulk", meta: "Audience 1" },
-          { label: "Offices ordering for staff and clients", meta: "Audience 2" },
-          { label: "Parents planning birthdays", meta: "Audience 3" },
-        ],
-      },
-    },
+    name: "Explore", title: "Who could fill Friday’s order book?",
+    lines: [
+      "The office manager orders for everyone. A single invoice and a reliable delivery time could make their Friday easier.",
+      "Parents have enough to do on Saturday morning. Offer Friday pickup and put the birthday child’s name on each cupcake.",
+    ],
+    picks: [0, 1], next: "Check what’s missing",
   },
   {
-    key: "measure",
-    title: "Measure",
-    headline: "Why do other bakeries show up first?",
-    body: "Gaia compares your site with other bakeries, shows which searches bring them visitors and checks what they advertise.",
-    demo: {
-      reply: "Comparing your site with 3 competitors in Google and checking the ads they run…",
-      card: {
-        title: "Site strength",
-        action: "Details",
-        rows: [
-          { label: "yourbakery.com", meta: "28 / 100" },
-          { label: "Competitor A", meta: "41 / 100" },
-          { label: "Competitor B", meta: "35 / 100" },
-        ],
-      },
-    },
+    name: "Measure", title: "Where do people get stuck?",
+    lines: [
+      "Four of the last six office enquiries asked about delivery. The website lists flavours and prices, but leaves out delivery days.",
+      "Five of the last six party enquiries asked how early to order. The gallery shows personalised cakes, but there’s no deadline beside the photos.",
+    ],
+    picks: [2, 3], next: "Prepare the offer",
   },
   {
-    key: "act",
-    title: "Act",
-    headline: "Let’s give people a reason to order",
-    body: "Gaia drafts a page about wedding cake prices, a post for regulars and an email to an office manager. You decide what to use.",
-    demo: {
-      reply: "Drafting emails for 17 leads and 10 posts for the next two weeks…",
-      card: {
-        title: "Drafts",
-        action: "Send",
-        rows: [
-          { label: "Email to Head of Operations, a logistics company", meta: "Email" },
-          { label: "Page: wedding cake prices", meta: "Page" },
-          { label: "Post: customer of the week", meta: "Post" },
-        ],
-      },
-    },
+    name: "Act", title: "What should we send this week?",
+    lines: [
+      "Start with a short email to nearby offices. Ask for a headcount so the bakery can suggest how many boxes to order.",
+      "Show a close-up of the icing. Give parents a simple way to send the name and reserve a Friday pickup.",
+    ],
+    picks: [4, 5, 6], next: "Plan the promotion",
   },
   {
-    key: "advertise",
-    title: "Advertise",
-    headline: "What would make an office manager click?",
-    body: "One invoice for the whole team might matter more than a photo of the icing. Gaia drafts different ads for offices, event planners and parents.",
-    demo: {
-      reply: "Building an ad campaign for each audience from what Explore and Measure found…",
-      card: {
-        title: "Ads",
-        action: "Launch",
-        rows: [
-          { label: "Event planners: order 50 cakes, one invoice", meta: "Image" },
-          { label: "Offices: Friday treats, delivered", meta: "Video" },
-          { label: "Parents: birthday cakes in 48 hours", meta: "Image" },
-        ],
-      },
-    },
+    name: "Advertise", title: "What would make someone stop scrolling?",
+    lines: [
+      "Lead with one invoice for the whole office. Count how many teams request a quote and how many place an order.",
+      "Show the name in icing and the Wednesday deadline. Track how many people who see the ad reserve a box for Friday.",
+    ],
+    picks: [7, 8], next: "Download the plan",
   },
 ]
 
 export function HomeStages() {
-  const [active, setActive] = useState(STAGES[0].key)
+  const [audience, setAudience] = useState(0)
+  const [pick, setPick] = useState(0)
+  const [edits, setEdits] = useState<Drafts[]>([{}, {}])
+  const navigation = useRef<HTMLDivElement>(null)
+  const step = stages.findIndex(item => item.picks.includes(pick))
+  const stage = stages[step]
+
+  function download() {
+    const plan = [
+      "Bella Bakes · " + audiences[audience] + " · Sample campaign",
+      ...stages.flatMap(item => [
+        item.name + " — " + item.lines[audience],
+        ...item.picks.map(i => tools[i].name + "\n" + (edits[audience][i] ?? tools[i].drafts[audience])),
+      ]),
+    ].join("\n\n")
+    const url = URL.createObjectURL(new Blob([plan], { type: "text/plain;charset=utf-8" }))
+    const link = document.createElement("a")
+    link.href = url
+    link.download = audience ? "bella-bakes-birthdays.txt" : "bella-bakes-offices.txt"
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
+  function move(index: number) {
+    setPick(index === 2 && audience === 1 ? 5 : stages[index].picks[0])
+  }
 
   return (
-    <section aria-label="Explore, measure, act, advertise" className="mx-auto max-w-7xl px-4 py-8 sm:px-8 md:px-20 md:py-10">
-      <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-8 sm:scroll-px-8 sm:px-8 md:mx-0 md:h-[30rem] md:gap-2 md:overflow-visible md:px-0">
-        {/*
-          Every stage stays mounted so the row can animate: the open one grows to
-          fill the space while the others shrink to a narrow tab, and the open
-          one's content fades in once it has room. Phones swipe through the stages,
-          each open, with the next one peeking in.
-        */}
-        {STAGES.map((stage) => {
-          const open = stage.key === active
-          return (
-            <div
-              key={stage.key}
-              className={`relative w-[85%] min-w-0 shrink-0 snap-start overflow-hidden md:w-auto rounded-md transition-[flex-grow,flex-basis,background-color] duration-500 ease-out motion-reduce:transition-none ${
-                open ? "bg-primary/10 md:flex-[1_1_0%]" : "bg-primary/10 md:flex-[0_0_4rem] md:bg-muted md:hover:bg-primary/10"
-              }`}
-            >
-              {/* Folded: the stage name running down a narrow tab. */}
-              <button
-                type="button"
-                tabIndex={open ? -1 : 0}
-                onClick={() => setActive(stage.key)}
-                aria-label={`Show ${stage.title}`}
-                className={`absolute inset-y-0 left-0 hidden w-16 md:flex flex-col items-center gap-4 pt-6 text-primary transition-opacity duration-300 ${
- open ? "pointer-events-none opacity-0" : "opacity-100 delay-200"
- }`}
-              >
-                <span className="size-2.5 rounded-full bg-primary" aria-hidden="true" />
-                <span style={{ writingMode: "vertical-rl" }}>{stage.title}</span>
-              </button>
-
-              {/* Open: the stage in full. */}
-              <div
-                className={`grid h-full grid-cols-1 gap-8 p-6 max-md:grid-rows-[1fr_auto] transition-opacity duration-300 md:grid-cols-2 md:p-10 ${
-                  open ? "opacity-100 delay-300" : "md:pointer-events-none md:invisible md:opacity-0"
-                }`}
-              >
-                <div>
-                  <p className="flex items-center gap-2 text-primary">
-                    <span className="size-2.5 rounded-full bg-primary" aria-hidden="true" />
-                    {stage.title}
-                  </p>
-                  <h2 className="mt-6 text-foreground">{stage.headline}</h2>
-                  <p className="mt-4 max-w-md text-muted-foreground">{stage.body}</p>
-                </div>
-                <div className="self-center rounded-md bg-card p-5" aria-hidden="true">
-                  <HomeDemo demo={stage.demo} />
-                </div>
-              </div>
+    <section aria-labelledby="bakery-story" className="mx-auto max-w-6xl px-4 pb-20 sm:px-8 md:pb-28">
+      <div className="mx-auto mb-8 max-w-2xl text-center">
+        <p className="mb-3 font-semibold text-primary">Bella Bakes · Interactive example</p>
+        <h2 id="bakery-story">It’s Monday. Friday’s order book is empty.</h2>
+        <p className="mt-4 text-muted-foreground">You run a bakery in Lekki. Pick who you’d like to reach and build a plan with Gaia. All figures are examples. Nothing gets published.</p>
+        <div className="mt-6 flex flex-wrap justify-center gap-2" role="group" aria-label="Choose your customers">
+          {audiences.map((name, i) => (
+            <button key={name} aria-pressed={i === audience} onClick={() => setAudience(i)}
+              className="rounded-full border px-3 py-2 text-sm aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground sm:px-5">
+              {name}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="rounded-3xl bg-primary/5 p-3 sm:p-6 md:p-9">
+        <div ref={navigation} className="grid scroll-mt-24 grid-cols-4 gap-1 sm:gap-3" role="group" aria-label="Campaign stages">
+          {stages.map(({name}, i) => (
+            <button key={name} aria-current={step === i ? "step" : undefined} onClick={() => move(i)}
+              className="border-b-2 border-border pb-3 text-xs text-muted-foreground hover:text-primary aria-[current=step]:border-primary aria-[current=step]:text-primary sm:text-base">
+              <span className="mr-2 hidden sm:inline">0{i + 1}</span>{name}
+            </button>
+          ))}
+        </div>
+        <div className="mt-6 grid items-center gap-6 md:grid-cols-2 md:gap-12">
+          <div className="px-2">
+            <div aria-live="polite">
+              <h3 className="text-balance text-2xl tracking-tight md:text-3xl">{stage.title}</h3>
+              <p className="mt-4 leading-relaxed">{stage.lines[audience]}</p>
             </div>
-          )
-        })}
+            <p className="mb-2 mt-6 text-sm text-muted-foreground">Try these tools</p>
+            <div className="flex flex-wrap gap-2">
+              {stage.picks.map(i => {
+                const Icon = tools[i].icon
+                return <button key={i} aria-pressed={pick === i} onClick={() => setPick(i)} className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm hover:border-primary aria-pressed:border-primary">
+                  <Icon className="size-4 text-primary" />{tools[i].name}
+                </button>
+              })}
+            </div>
+          </div>
+          <HomeTools active={pick} onSelect={setPick} audience={audience} edits={edits[audience]}
+            onEdit={(id, value) => setEdits(previous => previous.map((drafts, i) => i === audience ? {...drafts, [id]: value} : drafts))} />
+        </div>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-4 px-2">
+          <span className="text-sm text-muted-foreground">Your sample plan includes all nine drafts and your edits.</span>
+          <button className="flex items-center gap-2 rounded-full bg-foreground px-5 py-3 text-background"
+            onClick={() => {
+              if (step === stages.length - 1) return download()
+              move(step + 1)
+              navigation.current?.scrollIntoView()
+            }}>
+            {stage.next}{step === stages.length - 1 ? <Download className="size-4" /> : <ArrowRight className="size-4" />}
+          </button>
+        </div>
       </div>
     </section>
   )

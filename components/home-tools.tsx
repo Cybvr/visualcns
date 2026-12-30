@@ -1,272 +1,84 @@
 "use client"
+import { Check, ChevronDown, FileText, Globe, LayoutTemplate, MessageCircle, Mic, Shapes, ShoppingBag, Tag, TrendingUp } from "lucide-react"
 
-import { useRef, useState, type KeyboardEvent } from "react"
-import { FileText, Globe, LayoutTemplate, MessageCircle, Mic, Shapes, ShoppingBag, Tag, TrendingUp, type LucideIcon } from "lucide-react"
+export const audiences = ["Office teams", "Birthday parties"] as const
 
-import { HomeDemo, type Demo } from "@/components/home-demo"
-
-/** The tools: pick one, read what it does, then see it at work. */
-const TOOLS: { key: string; title: string; icon: LucideIcon; headline: string; body: string; demo: Demo }[] = [
-  {
-    key: "seo",
-    title: "AEO/SEO",
-    icon: Globe,
-    headline: "Who makes birthday cakes in Lekki?",
-    body: "That’s what a parent might ask Google or an AI assistant. Gaia finds questions your competitors already answer and drafts pages for your bakery.",
-    demo: {
-      ask: "Find the searches our competitors win and we don't. Draft pages for the best ones.",
-      reply: "Found 14 searches your competitors rank for and you don't. Drafted pages for the top 4, nothing live.",
-      card: {
-        title: "Pages",
-        action: "Publish",
-        rows: [
-          { label: "/guides/best-bakery-in-lekki", meta: "Draft" },
-          { label: "/guides/custom-birthday-cakes", meta: "Draft" },
-          { label: "/guides/wedding-cake-prices", meta: "Draft" },
-        ],
-      },
-    },
-  },
-  {
-    key: "content",
-    title: "Content",
-    icon: FileText,
-    headline: "What should I write this week?",
-    body: "Tell Gaia what customers have been asking. She’ll turn your answers into a newsletter, an article or a short email in your voice.",
-    demo: {
-      ask: "Draft this month's newsletter and two articles for small business owners.",
-      reply: "Wrote a newsletter and two articles around what your audiences search for. Ready for you to check.",
-      card: {
-        title: "Drafts",
-        action: "Review",
-        rows: [
-          { label: "December newsletter", meta: "Email" },
-          { label: "How to price your first product", meta: "Article" },
-          { label: "Five ways to get repeat customers", meta: "Article" },
-        ],
-      },
-    },
-  },
-  {
-    key: "social",
-    title: "Social",
-    icon: MessageCircle,
-    headline: "Plan a week of posts in one sitting",
-    body: "From Monday’s first batch to Friday’s order reminder, Gaia suggests what to share, which photos to use and when to post.",
-    demo: {
-      ask: "Plan two weeks of posts with images.",
-      reply: "Planned 10 posts with images, spread across two weeks. Nothing is scheduled until you say so.",
-      card: {
-        title: "Posts",
-        action: "Schedule",
-        rows: [
-          { label: "Behind the scenes: Monday bake", meta: "Mon 9:00" },
-          { label: "Customer of the week", meta: "Wed 12:00" },
-          { label: "Weekend order reminder", meta: "Fri 16:00" },
-        ],
-      },
-    },
-  },
-  {
-    key: "growth",
-    title: "Growth",
-    icon: TrendingUp,
-    headline: "Who handles office orders?",
-    body: "Gaia finds companies that might buy from you, identifies who to contact and drafts an introduction for each one.",
-    demo: {
-      ask: "Find 20 companies in our best audience and write to the decision makers.",
-      reply: "Found 20 companies and a decision maker at 17 of them. An email is drafted for each, none sent.",
-      card: {
-        title: "Leads",
-        action: "Send",
-        rows: [
-          { label: "Head of Operations, a logistics company", meta: "Email drafted" },
-          { label: "Founder, a fashion brand", meta: "Email drafted" },
-          { label: "Marketing Lead, a fintech", meta: "Email drafted" },
-        ],
-      },
-    },
-  },
-  {
-    key: "pr",
-    title: "PR and Comms",
-    icon: Mic,
-    headline: "We’re opening a second shop",
-    body: "Tell Gaia where and when. She’ll write an announcement for customers and a pitch for local reporters.",
-    demo: {
-      ask: "Draft the announcement for our new store opening.",
-      reply: "Drafted a press release, a pitch email and a LinkedIn post. All staged, nothing sent.",
-      card: {
-        title: "Drafts",
-        action: "Review",
-        rows: [
-          { label: "Press release: new store opens in Lekki", meta: "Release" },
-          { label: "Pitch to local business editors", meta: "Email" },
-          { label: "Opening day announcement", meta: "Post" },
-        ],
-      },
-    },
-  },
-  {
-    key: "product",
-    title: "Product Marketing",
-    icon: Shapes,
-    headline: "Why choose our new product?",
-    body: "Gaia compares your offer with the alternatives and brings out the differences that matter to each buyer in launch emails and ads.",
-    demo: {
-      ask: "Compare us to our top three competitors and write launch copy.",
-      reply: "Found 4 points where you win. Wrote launch copy for each audience around them.",
-      card: {
-        title: "Launch",
-        action: "Review",
-        rows: [
-          { label: "Comparison: you against 3 competitors", meta: "4 wins" },
-          { label: "Launch email for each audience", meta: "3 drafts" },
-          { label: "Launch ads with images", meta: "3 drafts" },
-        ],
-      },
-    },
-  },
-  {
-    key: "brand",
-    title: "Brand",
-    icon: Tag,
-    headline: "Would we really say it like that?",
-    body: "Show Gaia how you talk to customers. She’ll carry that voice across your emails, posts and ads.",
-    demo: {
-      ask: "Check every draft this week sounds like us.",
-      reply: "Checked 18 drafts. Rewrote 3 that drifted from your voice.",
-      card: {
-        title: "Voice",
-        action: "Approve",
-        rows: [
-          { label: "Words that describe you", meta: "12" },
-          { label: "Drafts in your voice", meta: "15" },
-          { label: "Drafts rewritten", meta: "3" },
-        ],
-      },
-    },
-  },
-  {
-    key: "sites",
-    title: "Sites",
-    icon: LayoutTemplate,
-    headline: "Can we put the new menu online?",
-    body: "Tell Gaia what’s changed. She’ll draft the updates for your website so you can check them before they go live.",
-    demo: {
-      ask: "Build us a site for our bakery with a page for wedding cakes.",
-      reply: "Built 5 pages with the words written for you. Staged on a preview link, not live.",
-      card: {
-        title: "Pages",
-        action: "Publish",
-        rows: [
-          { label: "/", meta: "Home" },
-          { label: "/wedding-cakes", meta: "New" },
-          { label: "/order", meta: "New" },
-        ],
-      },
-    },
-  },
-  {
-    key: "ecommerce",
-    title: "eCommerce",
-    icon: ShoppingBag,
-    headline: "Let customers order while you’re busy",
-    body: "Give customers a shop under your own name. They can pay by card or bank transfer, and you can track orders and payouts together.",
-    demo: {
-      ask: "Add our birthday cakes to the store and turn on bank transfer.",
-      reply: "Added 6 products and turned on bank transfer. The store goes live when you say so.",
-      card: {
-        title: "Products",
-        action: "Go live",
-        rows: [
-          { label: "Classic birthday cake", meta: "Ready" },
-          { label: "Number cake", meta: "Ready" },
-          { label: "Cupcake box of 12", meta: "Ready" },
-        ],
-      },
-    },
-  },
+export const tools = [
+  { name: "Growth", icon: TrendingUp, task: "Find the person who orders", drafts: [
+    "Start with office managers at companies in Lekki. Ask how many people come in on Fridays and when their team takes a break.",
+    "Start with party planners in Lekki. Ask which venues they use and whether they need individually boxed treats for guests.",
+  ] },
+  { name: "Brand", icon: Tag, task: "Give the offer a name", drafts: [
+    "The Friday Break. Fresh cupcakes for the whole team, with one invoice for the office.",
+    "The Birthday Box. A dozen little cakes, each with the birthday child’s name in icing.",
+  ] },
+  { name: "AEO/SEO", icon: Globe, task: "Answer a question people search for", drafts: [
+    "Where can I order cupcakes for my team in Lekki?\nBella Bakes delivers boxes of 12 to offices in Lekki on Fridays. Order by Wednesday for a single invoice.",
+    "Can I pick up personalised cupcakes in Lekki before a Saturday party?\nYes. Send the birthday name by Wednesday and collect your box from Bella Bakes on Friday.",
+  ] },
+  { name: "Sites", icon: LayoutTemplate, task: "Put the missing detail on the website", drafts: [
+    "Friday office deliveries in Lekki\nTell us your team size and office address by Wednesday. We’ll confirm the delivery window and send one invoice.",
+    "Friday pickup for Saturday parties\nTell us the birthday name by Wednesday. We’ll have your cakes boxed and ready for collection on Friday.",
+  ] },
+  { name: "Content", icon: FileText, task: "Write a short email", drafts: [
+    "Subject: Something sweet for Friday’s team meeting?\n\nHi, we bake cupcakes just down the road in Lekki. We can deliver boxes of 12 on Friday and send one invoice. How many people should we plan for?",
+    "Subject: A little extra for Saturday’s party\n\nHi, we’re taking orders for personalised cupcakes until Wednesday. What name would you like us to write in icing?",
+  ] },
+  { name: "Social", icon: MessageCircle, task: "Turn a bakery photo into a post", drafts: [
+    "Fresh from the oven in Lekki. Tag the teammate who always organises Friday treats. Send us your headcount by Wednesday and we’ll deliver to your office.",
+    "See that little swirl of icing? That’s where the birthday name goes. Order by Wednesday for Friday pickup in Lekki.",
+  ] },
+  { name: "eCommerce", icon: ShoppingBag, task: "Prepare the order form", drafts: [
+    "Friday office box · 12 cupcakes\nAsk for the number of boxes, office address in Lekki, delivery contact and billing email.",
+    "Birthday box · 12 cupcakes\nAsk for the name in icing, number of boxes, pickup contact and preferred Friday collection time.",
+  ] },
+  { name: "Product Marketing", icon: Shapes, task: "Draft the ad", drafts: [
+    "Friday treats for the whole office. Order cupcakes by the dozen, delivered in Lekki with one invoice. Send your team size by Wednesday.",
+    "Their name in icing on every cupcake. Order a dozen by Wednesday and pick them up in Lekki on Friday, ready for Saturday’s party.",
+  ] },
+  { name: "PR and Comms", icon: Mic, task: "Pitch the story to a local newsletter", drafts: [
+    "Would your readers like to meet the Lekki bakers behind the Friday office run? Come along as we pack the first orders and deliver them to local teams.",
+    "Planning a guide to birthday parties in Lekki? We’d love to show your readers how we pipe a child’s name onto a dozen cupcakes.",
+  ] },
 ]
 
-export function HomeTools() {
-  const [active, setActive] = useState(TOOLS[0].key)
-  const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
-  const index = Math.max(0, TOOLS.findIndex((item) => item.key === active))
-  const tool = TOOLS[index]
-  const ToolIcon = tool.icon
+export type Drafts = Record<number, string>
 
-  // Arrow keys, Home and End move between tabs.
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const last = TOOLS.length - 1
-    let next = -1
-    if (event.key === "ArrowRight" || event.key === "ArrowDown") next = index === last ? 0 : index + 1
-    if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = index === 0 ? last : index - 1
-    if (event.key === "Home") next = 0
-    if (event.key === "End") next = last
-    if (next < 0) return
-    event.preventDefault()
-    setActive(TOOLS[next].key)
-    tabRefs.current[next]?.focus()
-  }
+export function HomeTools({ audience, edits, onEdit, active, onSelect }: {
+  audience: number
+  edits: Drafts
+  onEdit: (id: number, value: string) => void
+  active: number
+  onSelect: (id: number) => void
+}) {
 
+  const tool = tools[active]
+  const value = edits[active] ?? tool.drafts[audience]
   return (
-    <section aria-label="Tools" className="mx-auto max-w-7xl px-4 py-8 sm:px-8 md:px-20 md:py-10">
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <div
-          role="tablist"
-          aria-label="Tools"
-          onKeyDown={onKeyDown}
-          className="flex snap-x snap-mandatory gap-2 overflow-x-auto rounded-md border border-border bg-card p-2 [scrollbar-width:none] md:col-span-2 md:grid md:grid-cols-5 md:overflow-visible lg:grid-cols-9"
-        >
-          {TOOLS.map((item, i) => {
-            const Icon = item.icon
-            const selected = item.key === active
-            return (
-              <button
-                key={item.key}
-                ref={(el) => {
-                  tabRefs.current[i] = el
-                }}
-                type="button"
-                role="tab"
-                id={`tool-${item.key}`}
-                aria-selected={selected}
-                aria-controls="tool-panel"
-                tabIndex={selected ? 0 : -1}
-                onClick={() => setActive(item.key)}
-                className={`flex w-28 shrink-0 snap-start flex-col items-start gap-2.5 rounded-md p-3.5 text-left md:w-auto transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
- selected
- ? "bg-foreground text-background"
- : "bg-foreground/[0.06] text-foreground hover:-translate-y-0.5 hover:bg-foreground/[0.12]"
- }`}
-              >
-                <Icon className={`size-4 ${selected ? "text-primary" : ""}`} aria-hidden="true" />
-                {item.title}
-              </button>
-            )
-          })}
-        </div>
-
-        <div
-          id="tool-panel"
-          role="tabpanel"
-          aria-labelledby={`tool-${tool.key}`}
-          className="flex flex-col justify-between gap-8 rounded-md bg-primary p-6 text-primary-foreground md:min-h-[28rem] md:p-8"
-        >
-          <div className="grid size-14 place-items-center rounded-md bg-primary-foreground text-primary">
-            <ToolIcon className="size-6" aria-hidden="true" />
-          </div>
-          <div>
-            <h2 className="text-balance">{tool.headline}</h2>
-            <p className="mt-4 max-w-md opacity-85">{tool.body}</p>
-          </div>
-        </div>
-
-        <div className="flex flex-col justify-center rounded-md bg-muted p-6 md:p-8" aria-hidden="true">
-          <HomeDemo key={tool.key} demo={tool.demo} />
-        </div>
+    <div className="rounded-2xl border bg-card p-4 text-card-foreground shadow-sm sm:p-6">
+      <div className="mb-4 flex items-center justify-between gap-2 text-sm">
+        <span className="font-semibold">{audiences[audience]}</span>
+        <span className="text-muted-foreground">Sample draft</span>
       </div>
-    </section>
+      <div className="relative">
+        <label htmlFor="bakery-tool" className="sr-only">Choose a marketing tool</label>
+        <tool.icon aria-hidden className="pointer-events-none absolute left-3 top-3 size-5 text-primary" />
+        <select id="bakery-tool" value={active} onChange={e => onSelect(Number(e.target.value))}
+          className="h-11 w-full cursor-pointer appearance-none rounded-xl border bg-background pl-10 pr-8 font-semibold">
+          {tools.map(({name}, i) => <option key={name} value={i}>{name}</option>)}
+        </select>
+        <ChevronDown aria-hidden className="pointer-events-none absolute right-3 top-3 size-5" />
+      </div>
+      <label className="mt-5 block font-semibold" htmlFor="bakery-copy">{tool.task}</label>
+      <textarea id="bakery-copy" className="mt-2 min-h-48 w-full resize-y rounded-xl bg-muted p-4 leading-relaxed outline-primary"
+        value={value} maxLength={1200} onChange={e => onEdit(active, e.target.value)} />
+      <div className="mt-2 flex items-center justify-between gap-3 text-sm">
+        <span className="flex items-center gap-1 text-muted-foreground">
+          {value === tool.drafts[audience] ? "Edit Gaia’s draft" : <><Check className="size-4" />Edited in this demo</>}
+        </span>
+        <button className="text-primary hover:underline disabled:opacity-40" disabled={value === tool.drafts[audience]}
+          onClick={() => onEdit(active, tool.drafts[audience])}>Reset draft</button>
+      </div>
+    </div>
   )
 }

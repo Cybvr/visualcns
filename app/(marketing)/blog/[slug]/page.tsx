@@ -1,3 +1,5 @@
+import { VisibilityCheck } from "@/components/visibility-check"
+import { checkSlug } from "@/components/guide-shelf"
 import { notFound } from "next/navigation"
 import Link from "next/link"
 import Image from "next/image"
@@ -53,12 +55,12 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
               <p className="type-caption text-primary">{post.categories.join(" · ")}</p>
               <h1 className="mt-3">{post.title}</h1>
               <p className="mt-6 type-caption text-muted-foreground">
-                {post.date}
+                {post.updated ? "Updated " + post.updated : post.date}
                 {post.readTime ? ` · ${post.readTime}` : null}
               </p>
             </header>
 
-            {post.image ? (
+            {post.image && slug !== checkSlug ? (
               <figure className="mt-12">
                 <div className="relative aspect-video overflow-hidden bg-muted">
                   <Image
@@ -79,6 +81,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
             <div className="mt-10 max-w-2xl">
               <p className="text-foreground">{post.excerpt}</p>
+              {slug === checkSlug && <VisibilityCheck />}
               {post.body ? (
                 <div className="mt-10">
                   {post.body.map((section, i) => {
@@ -109,6 +112,8 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
                   <ArrowUpRight className="size-3.5" aria-hidden="true" />
                 </a>
               )}
+              {post.reference && <a className="mt-6 block text-primary underline" href={post.reference.href}>{post.reference.name} ↗</a>}
+              {post.categories.includes("Guides") && <Link className="mt-8 block rounded-xl bg-primary p-5 text-primary-foreground" href={"/blog/" + checkSlug}>Check your local visibility for free →</Link>}
               <p className="mt-12 border-t border-border pt-6 text-muted-foreground">By {byline}</p>
             </div>
           </article>
