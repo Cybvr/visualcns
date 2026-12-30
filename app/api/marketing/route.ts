@@ -7,7 +7,7 @@ import { getPlatformSecret, recordPlatformUsage } from "@/lib/server/platform-se
 import { findEmails } from "@/lib/server/email-finder"
 import { addArticles, ARTICLES, listArticles } from "@/lib/server/marketing-articles"
 import { resolveCaller } from "@/lib/server/marketing-caller"
-import { FIRST_GOAL, loadProject } from "@/lib/server/marketing-projects"
+import { FIRST_GOAL, firstProjectId, loadProject } from "@/lib/server/marketing-projects"
 import type { MarketingProject } from "@/lib/marketing-projects"
 import { runDecisionMakers, runFlowStep, writeArticles, type RunState } from "@/lib/server/marketing-flow"
 import { generateMarketingImage } from "@/lib/server/marketing-image"
@@ -794,7 +794,9 @@ export async function POST(request: Request) {
   let kept = hold.taken
   let saved = false
   // Every step works towards the campaign's goal. The first campaign's built-in one says nothing useful.
-  const run: RunState = { ...flow, ...(project?.goal && project.goal !== FIRST_GOAL ? { goal: project.goal } : {}) }
+  // The company's own run is that first campaign's, also when no campaign is named.
+  const goal = (project ?? await loadProject(db, companyId, firstProjectId(companyId)))?.goal
+  const run: RunState = { ...flow, ...(goal && goal !== FIRST_GOAL ? { goal } : {}) }
   try {
     let result = profile ?? (step === "articles"
       ? { ids: await addArticles(db, companyId, await writeArticles({ firecrawl, openai, meter }, run, (await listArticles(db, companyId)).map((item) => item.title))) }

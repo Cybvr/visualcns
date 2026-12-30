@@ -11,7 +11,7 @@ import { AgentChat } from "@/components/agent/agent-chat"
 import { GaiaOpenItemContext } from "@/components/agent/open-item-context"
 import { UnreadMark } from "@/components/agent/unread-mark"
 import { AgentProvider, useAgent, useOptionalAgent } from "@/components/agent/agent-context"
-import { useGaiaStart } from "@/components/agent/use-gaia-start"
+import { GaiaStartContext, useGaiaStart } from "@/components/agent/use-gaia-start"
 import { useAuth } from "@/components/auth-provider"
 import { useOptionalCompanyPage } from "@/components/company/company-page-context"
 import { ArtifactCard, artifactPageHref, type ArtifactRef } from "@/components/dashboard/document-artifact"
@@ -379,7 +379,7 @@ export function DeleteChatDialog({ chat, onClose }: { chat: GaiaChatRef | null; 
 
 export function GaiaConversation({ layout, startingOptions, onOpenArtifact, activeArtifactId, minimalWelcome, welcomeContent }: { layout: GaiaLayout; startingOptions?: string[]; onOpenArtifact: (artifact: ArtifactRef) => void; activeArtifactId?: string; minimalWelcome?: boolean; welcomeContent?: ReactNode }) {
   const { messages, conversations, activeConversationId, sending, send, rateResponse, reset, selectConversation, conversationContext, firstName, setOpen, activeRun, stop } = useAgent()
-  const wait = useContext(GaiaWaitContext)
+  const { wait } = useContext(GaiaStartContext)
   const pathname = usePathname()
   const router = useRouter()
   const isMobile = useIsMobile()
@@ -523,12 +523,9 @@ export function useHasCompanyGaia() {
   return useContext(CompanyGaiaContext)
 }
 
-type GaiaWait = ReturnType<typeof useGaiaStart>
-const GaiaWaitContext = createContext<GaiaWait>(null)
-
 /** Straight after signing up at /gaia: starts the first chat, or waits for their email to be confirmed. */
 function SignupStart({ companyId, children }: { companyId: string; children: ReactNode }) {
-  return <GaiaWaitContext.Provider value={useGaiaStart(companyId)}>{children}</GaiaWaitContext.Provider>
+  return <GaiaStartContext.Provider value={useGaiaStart(companyId)}>{children}</GaiaStartContext.Provider>
 }
 
 /**

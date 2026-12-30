@@ -8,6 +8,7 @@ import { Card, FlowProjectContext, NOTHING_FOUND, StepBody, StepCounts, has, isG
 import { MarketingResults } from "@/components/company/sections/marketing-results"
 import { MarketingIntro } from "@/components/marketing/marketing-intro"
 import { useOptionalAgent } from "@/components/agent/agent-context"
+import { useGaiaStarting } from "@/components/agent/use-gaia-start"
 import { useOptionalCompanyPage } from "@/components/company/company-page-context"
 import { useProjects } from "@/components/company/sections/use-projects"
 import { Button } from "@/components/ui/button"
@@ -119,8 +120,10 @@ function MarketingFlow({ embedded }: { embedded: boolean }) {
     // Inside a project, Gaia works on that project's run.
     gaia.startChat(project ? `${text}\n\nCampaign: ${project.title} (campaign ${project.id})` : text)
   }
-  // While Gaia works, the page picks up each step it saves.
-  const gaiaSending = Boolean(viaGaia && gaia?.sending)
+  // While Gaia works, the page picks up each step it saves. The run goes on after her reply ends.
+  const starting = useGaiaStarting()
+  const ownRun = viaGaia && !project && Boolean(gaia?.conversations.some((chat) => chat.run?.own))
+  const gaiaSending = Boolean(viaGaia && gaia?.sending) || ownRun
   useEffect(() => {
     if (!viaGaia) return
     const refresh = () => { void api().then(({ flow: next }) => setFlow(next)).catch(() => undefined) }
@@ -145,7 +148,7 @@ function MarketingFlow({ embedded }: { embedded: boolean }) {
   useEffect(() => {
     if (!flow || runParam) return
     // A company that hasn't run yet picks up the run its owner started before signing up.
-    const guestRun = source || project ? null : readGuestRun()
+    const guestRun = source || project || starting ? null : readGuestRun()
     if (guestRun?.research && !flow.research) {
       saveGuestRun(null)
       setWebsite(guestRun.website)
@@ -284,11 +287,14 @@ function MarketingFlow({ embedded }: { embedded: boolean }) {
     )
   }
 
-  const started = has(flow, "research") || running !== null
+  const now = running ?? (ownRun ? FLOW_STEPS.find((step) => !has(flow, step.key))?.key ?? null : null)
+  const started = has(flow, "research") || now !== null
   const done = FLOW_STEPS.filter((step) => has(flow, step.key)).length
 
   // Before a run: the walk-through, with the website box at the top and the foot.
   if (!started) {
+    // They told Gaia at sign-up, so Home doesn't ask again.
+    if (embedded && starting) return null
     return (
       <div className="mx-auto mt-5 w-full max-w-5xl min-w-0">
         <MarketingIntro website={website} onWebsite={setWebsite} onStart={start} busy={Boolean(running)} problem={failed?.message} />
@@ -303,7 +309,7 @@ function MarketingFlow({ embedded }: { embedded: boolean }) {
           <p className="min-w-0 text-muted-foreground">
             <span className="text-foreground">{hostOf(flow.website)}</span>
             {" · "}
-            {running ? `Step ${FLOW_STEPS.findIndex((step) => step.key === running) + 1} of ${FLOW_STEPS.length}` : `${done}/${FLOW_STEPS.length}`}
+            {now ? `Step ${FLOW_STEPS.findIndex((step) => step.key === now) + 1} of ${FLOW_STEPS.length}` : `${done}/${FLOW_STEPS.length}`}
           </p>
           {(savedChat || chatId.current) && gaia && <ViewChatButton onClick={viewChat} inline />}
         </div>
@@ -313,8 +319,8 @@ function MarketingFlow({ embedded }: { embedded: boolean }) {
         <ol className="mt-5 divide-y divide-border">
           {FLOW_STEPS.map((step, index) => {
             const isDone = has(flow, step.key)
-            const isRunning = running === step.key
-            const isFailed = failed?.step === step.key
+            const isRunning = now === step.key
+            const isFailed = !ownRun && failed?.step === step.key
             const isOpen = open === step.key && isDone
             const isSkipped = flow.skipped?.includes(step.key)
             // Found nothing but the run went on past it (so it reads as done): offer a retry.

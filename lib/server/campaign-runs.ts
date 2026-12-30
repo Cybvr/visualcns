@@ -47,6 +47,9 @@ const runRef = (db: Firestore, companyId: string, projectId: string) =>
   // The company's first campaign and its own run are the same one.
   db.collection(RUNS).doc(createHash("sha256").update(JSON.stringify([companyId, projectId === `first-${companyId}` ? "" : projectId])).digest("hex"))
 
+/** Which run is the company's own, the one its Home shows. */
+export const ownRunId = (db: Firestore, companyId: string) => runRef(db, companyId, "").id
+
 const working = (run: CampaignRun | undefined, now = Date.now()) => Boolean(run && run.status !== "ended" && now - run.beatAt < CUT_OFF_MS)
 
 export async function campaignBusy(db: Firestore, companyId: string, projectId: string) {

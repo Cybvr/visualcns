@@ -23,7 +23,7 @@ export function SignupDialog({ open, onOpenChange, title, description, company, 
   onOpenChange: (open: boolean) => void
   title: string
   description?: string
-  company: { name?: string; website?: string; description?: string }
+  company: { name?: string; website?: string; description?: string; lastCustomer?: string }
   /** The first message for Gaia in the new company, given the name they confirmed. */
   gaiaStart?: (companyName: string) => string
   /** Where signing in to an existing account comes back to. */
@@ -49,7 +49,7 @@ export function SignupDialog({ open, onOpenChange, title, description, company, 
   const signedIn = Boolean(user)
 
   async function finish() {
-    const { slug, existing, leadEventId } = await createCompany(companyName.trim(), { website: company.website, description: company.description, gaiaStart: gaiaStart?.(companyName.trim()) })
+    const { slug, existing, leadEventId } = await createCompany(companyName.trim(), { website: company.website, description: company.description, lastCustomer: company.lastCustomer, gaiaStart: gaiaStart?.(companyName.trim()) })
     if (!existing) trackMetaLead(leadEventId)
     onCreated({ slug })
   }

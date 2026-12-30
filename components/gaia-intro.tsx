@@ -249,7 +249,7 @@ export function GaiaIntro() {
         open={signupOpen}
         onOpenChange={setSignupOpen}
         title="Sign in to start"
-        company={{ name: answers.name, website: answers.website, description: answers.about }}
+        company={{ name: answers.name, website: answers.website, description: answers.about, lastCustomer: answers.customer }}
         gaiaStart={(companyName) => firstMessage(companyName, answers)}
         returnTo="/gaia"
         onCreated={({ slug }) => {

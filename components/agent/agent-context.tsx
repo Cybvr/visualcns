@@ -111,7 +111,7 @@ export type AgentRunStep = { number: number; title: string; ok: boolean; project
 export type AgentChoices = { options: string[]; multiple?: boolean }
 
 /** A campaign being run on the server from this chat, and what it is doing now. */
-export type AgentCampaignRun = { id: string; label: string; /** Its results are cards with pictures. */ cards?: boolean; /** The cards are up, and their pictures are being made. */ pictures?: boolean }
+export type AgentCampaignRun = { id: string; label: string; /** The company's own run, the one its Home shows. */ own?: boolean; /** Its results are cards with pictures. */ cards?: boolean; /** The cards are up, and their pictures are being made. */ pictures?: boolean }
 
 /** The document or invoice a chat was started beside. It travels with the chat. */
 /** What a chat is about. "marketing" is a Marketing run: its id is the company's, its title the website. */

@@ -95,7 +95,7 @@ type AuthContextValue = {
   signUpWithEmail: (name: string, email: string, password: string, keepSignedIn?: boolean) => Promise<void>
   signInWithEmail: (email: string, password: string, keepSignedIn?: boolean) => Promise<void>
   signInWithGoogle: (keepSignedIn?: boolean) => Promise<void>
-  createCompany: (companyName: string, details?: { website?: string; description?: string; gaiaStart?: string; additionalCompany?: boolean }) => Promise<{ slug: string; existing: boolean; leadEventId?: string }>
+  createCompany: (companyName: string, details?: { website?: string; description?: string; gaiaStart?: string; lastCustomer?: string; additionalCompany?: boolean }) => Promise<{ slug: string; existing: boolean; leadEventId?: string }>
   signOut: () => Promise<void>
 }
 
@@ -245,7 +245,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setRealAppUser(doc)
   }
 
-  async function createCompany(companyName: string, details?: { website?: string; description?: string; gaiaStart?: string; additionalCompany?: boolean }) {
+  async function createCompany(companyName: string, details?: { website?: string; description?: string; gaiaStart?: string; lastCustomer?: string; additionalCompany?: boolean }) {
     const current = auth.currentUser
     if (!current) throw new Error("Please sign in again.")
     const response = await fetch("/api/signup", {

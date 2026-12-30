@@ -6,6 +6,8 @@ import { getPlatformSecret } from "@/lib/server/platform-secrets"
 import { brandedEmail, escapeHtml, normalizeEmailAddress, SITE_ORIGIN } from "@/lib/server/email-branding"
 import { PLATFORM_INBOX_EVENTS } from "@/lib/server/platform-paths"
 import { SIGNUP_WELCOME_TEMPLATE_ID } from "@/lib/email-templates"
+import { firstProject, firstProjectId } from "@/lib/server/marketing-projects"
+import { PROJECTS_COLLECTION } from "@/lib/marketing-projects"
 import { sendMetaLead } from "@/lib/server/meta-conversions"
 import { RESERVED_SLUGS, slugify } from "@/lib/slugs"
 
@@ -132,6 +134,7 @@ export async function POST(request: NextRequest) {
     website?: unknown
     description?: unknown
     gaiaStart?: unknown
+    lastCustomer?: unknown
     location?: unknown
     address?: unknown
     phone?: unknown
@@ -146,6 +149,7 @@ export async function POST(request: NextRequest) {
   }
   // Said to Gaia before signing up: it becomes their own first message, once their email is confirmed.
   const gaiaStart = typeof body.gaiaStart === "string" ? body.gaiaStart.trim().slice(0, 1200) : ""
+  const lastCustomer = typeof body.lastCustomer === "string" ? body.lastCustomer.replace(/\s+/g, " ").trim().slice(0, 300) : ""
   const userRef = db.collection("users").doc(decoded.uid)
   const existing = (await userRef.get()).data() ?? {}
   const existingRole = String(existing.role || "")
@@ -187,6 +191,12 @@ export async function POST(request: NextRequest) {
     createdAt: now,
     updatedAt: now,
   })
+  // Every step of the Marketing run works towards its campaign's goal, so finding leads starts from this customer.
+  if (lastCustomer) batch.set(db.collection(PROJECTS_COLLECTION).doc(firstProjectId(orgRef.id)), firstProject(orgRef.id, {
+    title: companyName,
+    goal: `Find more customers like this one: ${lastCustomer}`,
+    ...(companyDetails.website ? { website: companyDetails.website } : { description: companyDetails.description }),
+  }))
   if (memberCreatingCompany && existing.companyId) {
     batch.update(userRef, { companyIds: FieldValue.arrayUnion(orgRef.id), updatedAt: now })
   } else if (!isSuperadmin) {

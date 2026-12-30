@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react"
 import { sendEmailVerification } from "firebase/auth"
 import { toast } from "sonner"
 
@@ -12,15 +12,22 @@ import { claimGaiaStart } from "@/lib/users"
 const SEND_AGAIN = "Send again"
 const CHECK_EVERY = 5_000
 
+type GaiaStart = { wait: { messages: AgentMessage[]; onSend: (text: string) => void } | null; starting: boolean }
+export const GaiaStartContext = createContext<GaiaStart>({ wait: null, starting: false })
+
+/** The first run's details are already with Gaia, so pages shouldn't ask for them again. */
+export const useGaiaStarting = () => useContext(GaiaStartContext).starting
+
 /**
  * What someone told Gaia at /gaia, sent as their first message here. Free AI needs a
- * confirmed email, so until then this returns a written wait for the chat to show.
+ * confirmed email, so until then this has a written wait for the chat to show.
  */
-export function useGaiaStart(companyId: string) {
+export function useGaiaStart(companyId: string): GaiaStart {
   const { user, appUser, isViewingAs } = useAuth()
   const { startChat, setOpen } = useAgent()
   const [confirmed, setConfirmed] = useState(false)
   const [taken, setTaken] = useState(false)
+  const [began, setBegan] = useState(false)
 
   const start = !isViewingAs && !taken && appUser?.gaiaStart?.companyId === companyId ? appUser.gaiaStart.message : ""
   const waiting = Boolean(start && user?.email && !user.emailVerified && !confirmed)
@@ -29,7 +36,7 @@ export function useGaiaStart(companyId: string) {
   useEffect(() => {
     if (!start || waiting || !uid) return
     claimGaiaStart(uid, companyId)
-      .then((message) => { setTaken(true); if (message) startChat(message) })
+      .then((message) => { setTaken(true); if (message) { setBegan(true); startChat(message) } })
       // Left where it is, so the next visit tries again.
       .catch((error) => console.error("Couldn't start Gaia", error))
   }, [start, waiting, uid, companyId, startChat])
@@ -59,11 +66,12 @@ export function useGaiaStart(companyId: string) {
   }, [user])
 
   return useMemo(() => {
-    if (!waiting) return null
+    const starting = Boolean(start) || began
+    if (!waiting) return { wait: null, starting }
     const messages: AgentMessage[] = [
       { id: "gaia-start", role: "user", content: start },
       { id: "gaia-wait", role: "assistant", intro: true, content: `I’ve sent a link to ${user?.email}. Tap it and I’ll start.`, choices: { options: [SEND_AGAIN], multiple: false } },
     ]
-    return { messages, onSend }
-  }, [waiting, start, user?.email, onSend])
+    return { wait: { messages, onSend }, starting }
+  }, [waiting, start, began, user?.email, onSend])
 }

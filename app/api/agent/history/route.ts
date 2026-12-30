@@ -7,7 +7,7 @@ import { HOME_CHAT_ID } from "@/lib/gaia-home"
 import { validTimeZone } from "@/lib/gaia-later"
 import { companyOf, homeRef, markJob, openHome, stateOf, writeMorning } from "@/lib/server/gaia-home"
 import { bringOldTasks, companyChats, deliverDue, remindersFor } from "@/lib/server/gaia-tasks"
-import { reviveCampaignRuns, stopCampaignRun } from "@/lib/server/campaign-runs"
+import { ownRunId, reviveCampaignRuns, stopCampaignRun } from "@/lib/server/campaign-runs"
 import { signedInViewer } from "@/lib/server/viewer"
 
 // Work Gaia does at an agreed time can carry on here after the reply.
@@ -16,13 +16,13 @@ export const maxDuration = 300
 const valid = (value: unknown): value is string =>
   typeof value === "string" && !!value && value === value.trim() && !value.includes("/") && value !== "." && value !== ".."
 
-function row(id: string, data: FirebaseFirestore.DocumentData) {
+function row(id: string, data: FirebaseFirestore.DocumentData, ownRun = "") {
   return {
     id, title: data.title || "Previous chat", messages: data.messages ?? [],
     updatedAt: data.updatedAt?.toMillis?.() ?? 0, context: data.context,
     ...(data.jobs ? { jobs: data.jobs } : {}),
     ...(data.task === true ? { task: true } : {}), ...(data.unread === true ? { unread: true } : {}), ...(data.unreadCount ? { unreadCount: data.unreadCount } : {}),
-    ...(data.run ? { run: { id: data.run.id, label: data.run.label, ...(data.run.cards ? { cards: true } : {}), ...(data.run.pictures ? { pictures: true } : {}) } } : {}),
+    ...(data.run ? { run: { id: data.run.id, label: data.run.label, ...(ownRun && data.run.campaign === ownRun ? { own: true } : {}), ...(data.run.cards ? { cards: true } : {}), ...(data.run.pictures ? { pictures: true } : {}) } } : {}),
   }
 }
 
@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
     const since = action === "updates" ? Number(body.since) || 0 : 0
     const newest = chats.orderBy("updatedAt", "desc")
     const snapshot = await (since ? newest.where("updatedAt", ">", Timestamp.fromMillis(since + 1)) : newest).get()
-    const rows = snapshot.docs.map(chat => row(chat.id, chat.data()))
+    const rows = snapshot.docs.map(chat => row(chat.id, chat.data(), company ? ownRunId(db, companyId) : ""))
     // Their Gaia chat in this company comes along. The platform's own Gaia has none.
     // Its changes are counted apart, as a chat and its news here are saved one after the other.
     if (company) {
