@@ -69,51 +69,48 @@ export default async function HomePage() {
   const userCount = await getUserCount()
   return (
     <PwaRedirect>
-      {/* The home page is always dark, whatever the visitor's theme. */}
-      <div className="dark min-h-screen bg-background text-foreground">
+      <div className="min-h-screen bg-background text-foreground">
         <Header />
         <main>
-        {/* Hero: the video fills the section behind a dark overlay, with the headline and calls to action on top. */}
-        <section aria-labelledby="home-hero-heading" className="relative isolate flex min-h-[85svh] items-end overflow-hidden bg-black pb-16 pt-44 text-white md:min-h-[90svh] md:pb-24">
-          <video
-            className="absolute inset-0 -z-20 size-full object-cover"
-            src="/herov2.mp4"
-            autoPlay
-            loop
-            muted
-            playsInline
-            preload="metadata"
-            aria-hidden="true"
-          />
-          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/60 to-black/45" aria-hidden="true" />
-          <div className="mx-auto w-full max-w-7xl px-4 sm:px-8 md:px-20">
-            <h1
-              id="home-hero-heading"
-              className="home-rise home-rise-2 max-w-4xl text-[clamp(2.25rem,8vw,5.5rem)]"
-            >
-              <span className="sr-only">Be the next {HERO_WORDS[0]}</span>
-              <span aria-hidden="true">Be the next</span>
-              <HomeHeroRotator words={HERO_WORDS} className="text-primary" />
-            </h1>
-            <div className="home-rise home-rise-3 mt-4 max-w-lg">
-              <p className="text-white/80">
-                VisualCNS is a marketing automation platform for small businesses.
-              </p>
-              <EmailStartForm
-                id="hero-email"
-                className="mt-6 border-white/30 bg-white/10 backdrop-blur-sm"
-                inputClassName="text-white placeholder:text-white/60"
-              />
-              <p className="mt-4 flex flex-wrap items-center gap-x-2 text-white/80">
-                <span aria-hidden="true" className="text-emerald-400">★★★★<span className="inline-block bg-linear-to-r from-emerald-400 from-50% to-white/30 to-50% bg-clip-text text-transparent">★</span></span>
-                <span>Excellent · 4.5 / 5</span>
-                {userCount !== null && <span>· {userCount.toLocaleString("en-US")} {userCount === 1 ? "user" : "users"}</span>}
-              </p>
+        <section aria-labelledby="home-hero-heading" className="relative isolate overflow-hidden bg-background pb-4 pt-22 text-foreground md:pt-24">
+          <div className="mx-auto grid w-full max-w-5xl items-center gap-2 md:gap-4 px-4 sm:px-8 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div className="@container min-w-0">
+              <h1
+                id="home-hero-heading"
+                className="home-rise home-rise-2 text-[min(9cqi,10svh,4.5rem)]"
+              >
+                <span className="sr-only">Be the next {HERO_WORDS[0]}</span>
+                <span aria-hidden="true">Be the next</span>
+                <HomeHeroRotator words={HERO_WORDS} className="text-primary" />
+              </h1>
+              <div className="home-rise home-rise-3 mt-4 max-w-lg">
+                <p className="text-muted-foreground">
+                  VisualCNS helps small businesses get discovered, build trust and reach more customers, with their website, online presence and marketing working together.
+                </p>
+                <EmailStartForm
+                  id="hero-email"
+                  className="mt-6"
+                />
+                <p className="mt-4 flex flex-wrap items-center gap-x-2 text-muted-foreground">
+                  <span aria-hidden="true" className="text-emerald-400">★★★★<span className="inline-block bg-linear-to-r from-emerald-400 from-50% to-white/30 to-50% bg-clip-text text-transparent">★</span></span>
+                  <span>Excellent · 4.5 / 5</span>
+                  {userCount !== null && <span>· {userCount.toLocaleString("en-US")} {userCount === 1 ? "user" : "users"}</span>}
+                </p>
+              </div>
             </div>
+            <Image
+              src="/gaia-marketing-phone.png"
+              alt="Gaia holding a phone showing marketing charts"
+              width={1122}
+              height={1402}
+              sizes="(min-width: 1024px) 378px, (min-width: 768px) 37vw, 144px"
+              className="order-first h-auto w-36 max-h-[clamp(6rem,100svh-30rem,11rem)] justify-self-start object-contain object-left md:order-none md:w-full md:max-h-[min(24rem,72svh,100svh-7rem)]"
+              priority
+            />
           </div>
         </section>
 
-        <div className="mt-10 md:mt-14">
+        <div className="mt-4 md:mt-6">
           <HomeLogoCarousel />
         </div>
 
@@ -121,14 +118,6 @@ export default async function HomePage() {
 
         {/* The premise, then the tenets it rests on. */}
         <section aria-labelledby="home-intro" className="mx-auto max-w-7xl px-4 py-24 text-center sm:px-8 md:px-20 md:py-36">
-          <Image
-            src="/gaia-social.png"
-            alt="Gaia smiling and holding a phone with social media reactions"
-            width={1024}
-            height={1024}
-            sizes="(min-width: 768px) 112px, 96px"
-            className="mx-auto mb-5 size-24 rounded-lg object-cover md:size-28"
-          />
           <h2 id="home-intro" className="mx-auto max-w-4xl text-foreground">
             Be the brand
             <br />
