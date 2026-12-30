@@ -1,72 +1,29 @@
-import { Compass, Gauge, Megaphone, Zap, type LucideIcon } from "lucide-react"
+import { BusinessCheck, GaiaStories } from "@/components/home-gaia"
 import Image from "next/image"
 
-import { adminServices } from "@/lib/firebase-admin"
 import { publicPageMetadata } from "@/lib/public-page-metadata"
 
-import { EmailStartForm } from "@/components/email-start-form"
 import { Footer } from "@/components/footer"
 import { Header } from "@/components/header"
 import { PwaRedirect } from "@/components/pwa-redirect"
 import { HomePricing } from "@/components/home-pricing"
 import { HomeSections } from "@/components/home-sections"
 import { HomeLogoCarousel } from "@/components/home-logo-carousel"
-import { HomeHeroRotator } from "@/components/home-hero-rotator"
 import { HomeApps } from "@/components/home-apps"
-import { HomeModels } from "@/components/home-models"
-import { HomeStages } from "@/components/home-stages"
 import { HomeDashboardPreview } from "@/components/home-dashboard-preview"
-import { HomeTools } from "@/components/home-tools"
 import { getBlogPosts } from "@/lib/blog"
 
 import "./home.css"
 
 export const metadata = publicPageMetadata({
-  title: "VisualCNS is a marketing automation platform for small businesses.",
-  description: "VisualCNS is a marketing automation platform for small businesses.",
+  title: "VisualCNS | Meet Gaia, your marketing assistant",
+  description: "See what customers find when they look you up. Meet Gaia and try writing a review reply, planning a post or making sense of your enquiries.",
   path: "/",
 })
 
-/** The four tenets, in order, shown under the premise. */
-const TENETS: { name: string; icon: LucideIcon }[] = [
-  { name: "Explore", icon: Compass },
-  { name: "Measure", icon: Gauge },
-  { name: "Act", icon: Zap },
-  { name: "Advertise", icon: Megaphone },
-]
-
-/** Rotating end of the hero headline: "Be the next …". */
-const HERO_WORDS = [
-  "store they line up for",
-  "household name",
-  "category creator",
-  "breakout star",
-  "solo-preneur",
-  "global empire",
-  "big thing",
-]
-
-/*
- * The home page tells one story, top to bottom: the ambition (hero), the tools
- * and what each does, the four stages they move you through (explore, measure,
- * act, advertise), the AI models you can pick, the apps you can connect, proof it works, the plans, one ask.
- */
 export const revalidate = 3600
 
-async function getUserCount() {
-  try {
-    // Match the admin users list without reading individual profiles.
-    const { db } = adminServices()
-    const snapshot = await db.collection("users").where("role", ">", "").count().get()
-    return snapshot.data().count
-  } catch {
-    console.warn("Homepage user count unavailable")
-    return null
-  }
-}
-
-export default async function HomePage() {
-  const userCount = await getUserCount()
+export default function HomePage() {
   return (
     <PwaRedirect>
       <div className="min-h-screen bg-background text-foreground">
@@ -75,28 +32,15 @@ export default async function HomePage() {
         <section aria-labelledby="home-hero-heading" className="relative isolate overflow-hidden bg-background pb-4 pt-22 text-foreground md:pt-24">
           <div className="mx-auto grid w-full max-w-5xl items-center gap-2 md:gap-4 px-4 sm:px-8 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <div className="@container min-w-0">
-              <h1
-                id="home-hero-heading"
-                className="home-rise home-rise-2 text-[min(9cqi,10svh,4.5rem)]"
-              >
-                <span className="sr-only">Be the next {HERO_WORDS[0]}</span>
-                <span aria-hidden="true">Be the next</span>
-                <HomeHeroRotator words={HERO_WORDS} className="text-primary" />
+              <h1 id="home-hero-heading" className="home-rise home-rise-2 text-[min(8.6cqi,9svh,3.5rem)] tracking-tight">
+                You run your business.
+                <span className="block text-primary">Gaia brings people to it.</span>
               </h1>
-              <div className="home-rise home-rise-3 mt-4 max-w-lg">
-                <p className="text-muted-foreground">
-                  VisualCNS helps small businesses get discovered, build trust and reach more customers, with their website, online presence and marketing working together.
-                </p>
-                <EmailStartForm
-                  id="hero-email"
-                  className="mt-6"
-                />
-                <p className="mt-4 flex flex-wrap items-center gap-x-2 text-muted-foreground">
-                  <span aria-hidden="true" className="text-emerald-400">★★★★<span className="inline-block bg-linear-to-r from-emerald-400 from-50% to-white/30 to-50% bg-clip-text text-transparent">★</span></span>
-                  <span>Excellent · 4.5 / 5</span>
-                  {userCount !== null && <span>· {userCount.toLocaleString("en-US")} {userCount === 1 ? "user" : "users"}</span>}
-                </p>
-              </div>
+              <p className="mt-4 max-w-lg text-muted-foreground">
+                Gaia helps people find you online. She drafts replies to reviews, turns your photos into posts and shows you where new enquiries come from.
+              </p>
+              <BusinessCheck />
+              <a className="mt-3 inline-block text-primary hover:underline" href="#try-gaia">Try a conversation with Gaia ↓</a>
             </div>
             <Image
               src="/gaia-marketing-phone.png"
@@ -114,38 +58,27 @@ export default async function HomePage() {
           <HomeLogoCarousel />
         </div>
 
+        <GaiaStories />
+        <div className="mx-auto max-w-3xl px-5 text-center">
+          <h2>Where did your next customer come from?</h2>
+          <p className="mt-4 text-muted-foreground">Follow a bakery’s sample campaign from the first search to a new enquiry. See the work and the results together in VisualCNS.</p>
+        </div>
         <HomeDashboardPreview />
-
-        {/* The premise, then the tenets it rests on. */}
-        <section aria-labelledby="home-intro" className="mx-auto max-w-7xl px-4 py-24 text-center sm:px-8 md:px-20 md:py-36">
-          <h2 id="home-intro" className="mx-auto max-w-4xl text-foreground">
-            Be the brand
-            <br />
-            <span className="text-primary">customers find first.</span>
-          </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-muted-foreground">
-            VisualCNS learns what your customers are looking for, measures where your brand shows up, creates the content that brings them to you, and advertises where you can&apos;t win yet.
-          </p>
-          <ul className="mt-10 grid grid-cols-4 gap-x-1 sm:flex sm:justify-center sm:gap-x-10">
-            {TENETS.map(({ name, icon: Icon }) => (
-              <li key={name} className="flex min-w-0 flex-col items-center gap-2 sm:w-20">
-                <span className="flex size-14 items-center justify-center rounded-full border border-border bg-card shadow-sm">
-                  <Icon className="size-6 text-primary" aria-hidden="true" />
-                </span>
-                <span className="text-muted-foreground">{name}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <HomeTools />
-
-        <HomeStages />
-
-        <HomeModels />
-
         <HomeApps />
-
+        <section className="mx-auto max-w-3xl px-5 py-16">
+          <h2 className="mb-6">Questions you might have</h2>
+          {[
+            ["I already post photos. What else helps?", "Someone looking for a cake this Saturday also needs to know where you are, when you’re open and how to order. Start by checking what they see on Google Maps."],
+            ["Do I need to know marketing?", "Tell Gaia what happened today in your own words. Try asking her to turn a photo of a new arrival into a short post."],
+            ["Will the demo contact my customers?", "No. The examples use fictional businesses. Nothing here sends a message, publishes a reply or changes your opening hours."],
+            ["Can I check my business for free?", "Yes. You can review your public listing without an account. Sign up when you’re ready to work with Gaia."],
+          ].map(([question, answer]) => (
+            <details key={question} className="border-b py-5">
+              <summary className="cursor-pointer font-semibold">{question}</summary>
+              <p className="mt-3 text-muted-foreground">{answer}</p>
+            </details>
+          ))}
+        </section>
         <HomeSections pricing={<HomePricing />} news={getBlogPosts()} />
         </main>
         <Footer />

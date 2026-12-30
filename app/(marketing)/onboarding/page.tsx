@@ -46,6 +46,14 @@ export default function OnboardingPage() {
   const [createInstead, setCreateInstead] = useState(false)
 
   useEffect(() => {
+    try {
+      const draft = JSON.parse(sessionStorage.getItem("gaia-business-check") || "null")
+      if (typeof draft?.name === "string") setCompanyName(draft.name.slice(0, 120))
+      if (typeof draft?.website === "string") setWebsite(draft.website)
+      sessionStorage.removeItem("gaia-business-check")
+    } catch {
+      // Storage may be disabled.
+    }
     setReturnTo(safeReturnTo(new URLSearchParams(window.location.search).get("next")))
   }, [])
 

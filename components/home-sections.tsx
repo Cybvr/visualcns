@@ -1,7 +1,6 @@
-import Link from "next/link"
 import type { ReactNode } from "react"
 
-import { Button } from "@/components/ui/button"
+import { BusinessCheck } from "@/components/home-gaia"
 import { EditorialNewsSection } from "@/components/news-section"
 import type { BlogPost } from "@/lib/blog"
 
@@ -23,16 +22,11 @@ export function HomeSections({ pricing, news }: { pricing: ReactNode; news: Blog
         {/* Closing: the premise once more, then one button. */}
         <section aria-labelledby="home-cta" className="border-t border-border py-20 text-center md:py-28">
           <h2 id="home-cta" className="mx-auto max-w-3xl tracking-[-0.03em] text-foreground">
-            The marketing platform
-            <br />
-            to own the customer journey
+            What do people find when they look for you?
           </h2>
-          <p className="mx-auto mt-4 max-w-md text-muted-foreground">
-            Know what your customers want, see where you stand, and reach them before your competitors do.
-          </p>
-          <Button asChild className="mt-8 rounded-md">
-            <Link href="/signup">Get started</Link>
-          </Button>
+          <div className="mx-auto max-w-lg text-left">
+            <BusinessCheck />
+          </div>
         </section>
       </div>
     </div>

@@ -194,15 +194,15 @@
 }
 
 @layer base {
-  /* Public pages also use Space Grotesk for headings and font-sans utilities. */
+  /* Public pages also use Figtree for headings and font-sans utilities. */
   .marketing-surface {
-    --font-inter: var(--font-space-grotesk);
+    --font-inter: var(--font-figtree);
   }
   * {
     @apply border-border;
   }
   /* Public pages: text is set only here, not on the pages (VS50 keeps its own look).
-     Medium (500) for headings, regular (400) for everything else. The dashboard has its own rules below. */
+     Bold (700) for headings, regular (400) for body text. The dashboard has its own rules below. */
   body {
     font-weight: 400;
   }
@@ -597,7 +597,7 @@
   }
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-    font-weight: 500 !important;
+    font-weight: 700 !important;
   }
   .portal-surface h1, .portal-surface h2, .portal-surface h3 {
     font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
