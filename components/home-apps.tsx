@@ -46,18 +46,18 @@ export function HomeApps() {
   return (
     <section aria-labelledby="home-apps" className="mx-auto max-w-7xl px-4 py-16 sm:px-8 md:px-20 md:py-24">
       <h2 id="home-apps" className="sr-only">Connect your favorite apps</h2>
-      <div className="text-[clamp(1.875rem,5.3vw,4.75rem)] leading-[1.42] tracking-[-0.035em] text-foreground">
+      <div className="text-[1.75rem] leading-[1.42] text-foreground md:text-[2.25rem]">
         {names.map((name, slot) => {
           const app = APPS.find((item) => item.name === name)!
           return (
-            <p key={slot} className="font-medium">
+            <p key={slot} className="font-bold">
               {app.words}{" "}
               <span className="whitespace-nowrap">
                 <button
                   type="button"
                   onClick={() => next(app)}
                   aria-label={`${name}. Change app`}
-                  className="rounded-[0.22em] align-middle text-[0.86em] leading-[1.15] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
+                  className="rounded-[0.22em] align-middle leading-[1.15] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
                 >
                   {/* Keyed so a new app drops in, while the button around it keeps the keyboard's place. */}
                   <span
