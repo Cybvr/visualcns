@@ -131,6 +131,7 @@ export async function POST(request: NextRequest) {
     companyName?: unknown
     website?: unknown
     description?: unknown
+    gaiaStart?: unknown
     location?: unknown
     address?: unknown
     phone?: unknown
@@ -143,6 +144,8 @@ export async function POST(request: NextRequest) {
     address: typeof body.address === "string" ? body.address.trim().slice(0, 1000) : "",
     phone: typeof body.phone === "string" ? body.phone.trim().slice(0, 80) : "",
   }
+  // Said to Gaia before signing up: it becomes their own first message, once their email is confirmed.
+  const gaiaStart = typeof body.gaiaStart === "string" ? body.gaiaStart.trim().slice(0, 1200) : ""
   const userRef = db.collection("users").doc(decoded.uid)
   const existing = (await userRef.get()).data() ?? {}
   const existingRole = String(existing.role || "")
@@ -195,6 +198,7 @@ export async function POST(request: NextRequest) {
       company: companyName,
       onboardingStatus: "active",
       welcomeEmailPending: true,
+      ...(gaiaStart ? { gaiaStart: { companyId: orgRef.id, message: gaiaStart } } : {}),
       updatedAt: FieldValue.serverTimestamp(),
       ...(existing.createdAt ? {} : { createdAt: FieldValue.serverTimestamp() }),
     }, { merge: true })

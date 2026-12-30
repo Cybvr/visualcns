@@ -10,6 +10,8 @@ import {
   where,
   arrayUnion,
   Timestamp,
+  runTransaction,
+  deleteField,
 } from "firebase/firestore"
 import { db } from "./firebase"
 
@@ -64,6 +66,8 @@ export interface AppUser {
   /** Set on public signup until the one-time welcome email is delivered. */
   welcomeEmailPending?: boolean
   welcomeEmailSentAt?: string
+  /** What they told Gaia before signing up, until it is sent as their first message in that company. */
+  gaiaStart?: { companyId: string; message: string }
   createdAt?: Timestamp
   updatedAt?: Timestamp
   // Preserve any other fields that exist on the doc so edits don't drop them
@@ -213,6 +217,17 @@ export async function updateUser(uid: string, data: Partial<Omit<AppUser, "uid" 
   await updateDoc(doc(db, COLLECTION_NAME, uid), {
     ...safeData,
     updatedAt: Timestamp.now(),
+  })
+}
+
+/** Takes the waiting first message for Gaia, so it is sent once however many tabs are open. */
+export function claimGaiaStart(uid: string, companyId: string): Promise<string> {
+  const ref = doc(db, COLLECTION_NAME, uid)
+  return runTransaction(db, async (transaction) => {
+    const start = (await transaction.get(ref)).data()?.gaiaStart
+    if (start?.companyId !== companyId || typeof start.message !== "string") return ""
+    transaction.update(ref, { gaiaStart: deleteField() })
+    return start.message
   })
 }
 

@@ -11,7 +11,7 @@ import { AgentChat } from "@/components/agent/agent-chat"
 import { GaiaOpenItemContext } from "@/components/agent/open-item-context"
 import { UnreadMark } from "@/components/agent/unread-mark"
 import { AgentProvider, useAgent, useOptionalAgent } from "@/components/agent/agent-context"
-import { clearGaiaStart, readGaiaStart } from "@/lib/gaia-start"
+import { useGaiaStart } from "@/components/agent/use-gaia-start"
 import { useAuth } from "@/components/auth-provider"
 import { useOptionalCompanyPage } from "@/components/company/company-page-context"
 import { ArtifactCard, artifactPageHref, type ArtifactRef } from "@/components/dashboard/document-artifact"
@@ -379,6 +379,7 @@ export function DeleteChatDialog({ chat, onClose }: { chat: GaiaChatRef | null; 
 
 export function GaiaConversation({ layout, startingOptions, onOpenArtifact, activeArtifactId, minimalWelcome, welcomeContent }: { layout: GaiaLayout; startingOptions?: string[]; onOpenArtifact: (artifact: ArtifactRef) => void; activeArtifactId?: string; minimalWelcome?: boolean; welcomeContent?: ReactNode }) {
   const { messages, conversations, activeConversationId, sending, send, rateResponse, reset, selectConversation, conversationContext, firstName, setOpen, activeRun, stop } = useAgent()
+  const wait = useContext(GaiaWaitContext)
   const pathname = usePathname()
   const router = useRouter()
   const isMobile = useIsMobile()
@@ -434,13 +435,13 @@ export function GaiaConversation({ layout, startingOptions, onOpenArtifact, acti
     )}
     <AgentChat
       className={cn("h-0 min-h-0 flex-1", layout === "page" && "mx-auto w-full max-w-4xl")}
-      messages={messages}
+      messages={wait?.messages ?? messages}
       conversations={conversations}
       activeConversationId={activeConversationId}
       sending={sending}
       run={activeRun}
       onStop={stop}
-      onSend={send}
+      onSend={wait?.onSend ?? send}
       onFeedback={rateResponse}
       onSelectConversation={selectConversation}
       onNewChat={startNewChat}
@@ -522,17 +523,12 @@ export function useHasCompanyGaia() {
   return useContext(CompanyGaiaContext)
 }
 
-/** Straight after signing up at /gaia: opens the first chat with what they said there. */
-function SignupStart({ slug }: { slug?: string }) {
-  const { startChat, sending } = useAgent()
-  // On mount, before past chats load, so the first chat opens instead of the Gaia chat.
-  useEffect(() => {
-    const message = slug && readGaiaStart(slug)
-    if (message) startChat(message)
-  }, [slug, startChat])
-  // Kept until it is really sent, so a reload on the way in doesn't lose it.
-  useEffect(() => { if (sending) clearGaiaStart() }, [sending])
-  return null
+type GaiaWait = ReturnType<typeof useGaiaStart>
+const GaiaWaitContext = createContext<GaiaWait>(null)
+
+/** Straight after signing up at /gaia: starts the first chat, or waits for their email to be confirmed. */
+function SignupStart({ companyId, children }: { companyId: string; children: ReactNode }) {
+  return <GaiaWaitContext.Provider value={useGaiaStart(companyId)}>{children}</GaiaWaitContext.Provider>
 }
 
 /**
@@ -548,8 +544,9 @@ export function CompanyGaiaProvider({ children }: { children: ReactNode }) {
   return (
     <AgentProvider key={`company-${company.id}`} hasHome surface={access.surface} companyContext={{ id: company.id, name: company.name }}>
       <CompanyGaiaContext.Provider value={true}>
-        <GaiaHistoryContext.Provider value={history}>{children}</GaiaHistoryContext.Provider>
-        <SignupStart slug={company.slug} />
+        <GaiaHistoryContext.Provider value={history}>
+          <SignupStart companyId={company.id}>{children}</SignupStart>
+        </GaiaHistoryContext.Provider>
       </CompanyGaiaContext.Provider>
     </AgentProvider>
   )

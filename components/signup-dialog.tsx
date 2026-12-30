@@ -18,16 +18,17 @@ type Action = "google" | "email" | "company" | null
  * Sign-up popup for pages that already know something about the business. It makes
  * the account and the company, then `onCreated` decides where to go.
  */
-export function SignupDialog({ open, onOpenChange, title, description, company, email: knownEmail, returnTo, onCreated }: {
+export function SignupDialog({ open, onOpenChange, title, description, company, gaiaStart, returnTo, onCreated }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   title: string
   description?: string
   company: { name?: string; website?: string; description?: string }
-  email?: string
+  /** The first message for Gaia in the new company, given the name they confirmed. */
+  gaiaStart?: (companyName: string) => string
   /** Where signing in to an existing account comes back to. */
   returnTo: string
-  onCreated: (result: { slug: string; existing: boolean; companyName: string }) => void
+  onCreated: (result: { slug: string }) => void
 }) {
   const { user, appUser, signUpWithEmail, signInWithGoogle, createCompany } = useAuth()
   const [companyName, setCompanyName] = useState("")
@@ -42,16 +43,15 @@ export function SignupDialog({ open, onOpenChange, title, description, company, 
   useEffect(() => {
     if (!open) return
     if (company.name) setCompanyName(company.name)
-    if (knownEmail) { setEmail(knownEmail); setEmailOpen(true) }
-  }, [open, company.name, knownEmail])
+  }, [open, company.name])
 
   const busy = action !== null
   const signedIn = Boolean(user)
 
   async function finish() {
-    const { slug, existing, leadEventId } = await createCompany(companyName.trim(), { website: company.website, description: company.description })
+    const { slug, existing, leadEventId } = await createCompany(companyName.trim(), { website: company.website, description: company.description, gaiaStart: gaiaStart?.(companyName.trim()) })
     if (!existing) trackMetaLead(leadEventId)
-    onCreated({ slug, existing, companyName: companyName.trim() })
+    onCreated({ slug })
   }
 
   function missingName() {
