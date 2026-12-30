@@ -9,8 +9,8 @@ const STAGES: { key: string; title: string; headline: string; body: string; demo
   {
     key: "explore",
     title: "Explore",
-    headline: "Know your market before you spend",
-    body: "Paste your website. Gaia researches your business, finds your competitors and defines the audiences most likely to buy from you.",
+    headline: "Who else might order from our bakery?",
+    body: "Give Gaia your website. She’ll look at nearby competitors and suggest buyers you might have missed, like offices ordering treats every Friday.",
     demo: {
       reply: "Researching yourbakery.com, its competitors and who buys from them…",
       card: {
@@ -27,8 +27,8 @@ const STAGES: { key: string; title: string; headline: string; body: string; demo
   {
     key: "measure",
     title: "Measure",
-    headline: "See exactly where you stand",
-    body: "How strong your site is in Google next to each competitor, the searches they win that you don't, and the ads they are running right now.",
+    headline: "Why do other bakeries show up first?",
+    body: "Gaia compares your site with other bakeries, shows which searches bring them visitors and checks what they advertise.",
     demo: {
       reply: "Comparing your site with 3 competitors in Google and checking the ads they run…",
       card: {
@@ -45,8 +45,8 @@ const STAGES: { key: string; title: string; headline: string; body: string; demo
   {
     key: "act",
     title: "Act",
-    headline: "Get the work done, not a to-do list",
-    body: "Leads with the right person to contact, outreach emails, pages, articles and posts, all drafted and waiting for you to check.",
+    headline: "Let’s give people a reason to order",
+    body: "Gaia drafts a page about wedding cake prices, a post for regulars and an email to an office manager. You decide what to use.",
     demo: {
       reply: "Drafting emails for 17 leads and 10 posts for the next two weeks…",
       card: {
@@ -63,8 +63,8 @@ const STAGES: { key: string; title: string; headline: string; body: string; demo
   {
     key: "advertise",
     title: "Advertise",
-    headline: "Reach buyers where they already are",
-    body: "Ads with copy, images and video for each audience, aimed by job title and sending people to your site or store.",
+    headline: "What would make an office manager click?",
+    body: "One invoice for the whole team might matter more than a photo of the icing. Gaia drafts different ads for offices, event planners and parents.",
     demo: {
       reply: "Building an ad campaign for each audience from what Explore and Measure found…",
       card: {
