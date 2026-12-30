@@ -1,3 +1,4 @@
+import Image from "next/image"
 import Link from "next/link"
 import { Linkedin, Twitter, type LucideIcon } from "lucide-react"
 import { BrandLockup } from "@/components/brand-lockup"
@@ -64,6 +65,7 @@ export function Footer() {
   // Always the dark theme, whatever the page uses: "dark" re-scopes the colour tokens to this footer.
   return (
     <footer className="dark bg-background text-foreground">
+
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-8 md:px-20 md:py-12">
         <div className="grid gap-6 md:grid-cols-[1fr_420px] md:items-end">
           <div className="flex flex-col gap-3">
@@ -145,6 +147,14 @@ export function Footer() {
           </div>
         </div>
       </div>
+      <Image
+        src="/gaia-neighbourhood.png"
+        alt="VisualCNS van with a roof ladder and Gaia on the side, between a bakery and a barbershop"
+        width={2172}
+        height={724}
+        unoptimized
+        className="block h-auto w-full"
+      />
     </footer>
   )
 }
