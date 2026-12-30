@@ -110,7 +110,7 @@ const stories = [
     choice: "Yes, just Friday", result: "Here’s a notice for your customers. “We’re taking Friday off. We’ll be back on Saturday with fresh bread from 8 am.”",
   },
   {
-    time: "Noon", business: "Salon", prompt: "Amaka loved her braids.",
+    time: "Noon", business: "Salon", prompt: "Amaka loved the new braids.",
     reply: "Would you like a short review request for customers who agreed to hear from you after their appointment?",
     choice: "Write it for me", result: "Hi Amaka, thanks for coming in today! How was your visit? If you have a minute, we’d love an honest review on Google.",
   },

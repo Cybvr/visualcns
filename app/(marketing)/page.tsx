@@ -38,7 +38,7 @@ export default function HomePage() {
                 <span className="block text-primary">Gaia brings people to it.</span>
               </h1>
               <p className="mt-4 max-w-lg text-muted-foreground">
-                Gaia helps people find you online. She drafts replies to reviews, turns your photos into posts and shows you where new enquiries come from.
+                Gaia helps people find you online. Drafts replies to reviews, turns photos into posts and shows you where new enquiries come from.
               </p>
               <BusinessCheck />
               <a className="mt-3 inline-block text-primary hover:underline" href="#try-gaia">Try a conversation with Gaia ↓</a>
@@ -72,7 +72,7 @@ export default function HomePage() {
           <h2 className="mb-6">Questions you might have</h2>
           {[
             ["I already post photos. What else helps?", "Someone looking for a cake this Saturday also needs to know where you are, when you’re open and how to order. Start by checking what they see on Google Maps."],
-            ["Do I need to know marketing?", "Tell Gaia what happened today in your own words. Try asking her to turn a photo of a new arrival into a short post."],
+            ["Do I need to know marketing?", "Tell Gaia what happened today in your own words. Try “Turn this photo of our new arrivals into a short post.”"],
             ["Will the demo contact my customers?", "No. The examples use fictional businesses. Nothing here sends a message, publishes a reply or changes your opening hours."],
             ["Can I check my business for free?", "Yes. You can review your public listing without an account. Sign up when you’re ready to work with Gaia."],
           ].map(([question, answer]) => (
