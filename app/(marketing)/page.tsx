@@ -43,15 +43,16 @@ export default function HomePage() {
               <BusinessCheck />
               <a className="mt-3 inline-block text-primary hover:underline" href="#try-gaia">Try a conversation with Gaia ↓</a>
             </div>
-            <Image
-              src="/gaia-marketing-phone.png"
-              alt="Gaia holding a phone showing marketing charts"
-              width={1122}
-              height={1402}
-              sizes="(min-width: 1024px) 378px, (min-width: 768px) 37vw, 144px"
-              className="order-first h-auto w-36 max-h-[clamp(6rem,100svh-30rem,11rem)] justify-self-start object-contain object-left md:order-none md:w-full md:max-h-[min(24rem,72svh,100svh-7rem)]"
-              priority
-            />
+            <div className="relative order-first aspect-[6/5] w-[clamp(8rem,28svh,14rem)] justify-self-start mix-blend-multiply md:order-none md:w-full">
+              <Image
+                src="/gaia-blue-swooshes.png"
+                alt="Gaia wearing glasses and a blue shirt in front of blue swooshes"
+                fill
+                unoptimized
+                className="object-cover object-[85%_center]"
+                priority
+              />
+            </div>
           </div>
         </section>
 
