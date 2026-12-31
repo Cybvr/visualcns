@@ -13,7 +13,7 @@ import { PluginsView } from "@/components/company/plugins-view"
 import { SectionAddButton } from "@/components/company/section-add-button"
 import { SectionTabs } from "@/components/company/section-tabs"
 import { useCompanyCampaignMedia, useCompanyFiles } from "@/components/company/sections/files-section"
-import { StepPage, copy } from "@/components/company/sections/marketing-flow"
+import { StepPage, copy, forgetFlow, useFlow } from "@/components/company/sections/marketing-flow"
 import { articleText, copyArticle, useArticles } from "@/components/company/sections/use-articles"
 import { useProjects } from "@/components/company/sections/use-projects"
 import { useOpenGaia } from "@/components/company/sidebar-chats"
@@ -32,10 +32,11 @@ import type { Repeat } from "@/lib/gaia-later"
 import { HOME_CHAT_ID } from "@/lib/gaia-home"
 import type { FlowState } from "@/lib/marketing-flow"
 import { mediaKindForUrl } from "@/lib/media"
+import { useSocialRequest } from "@/lib/social-client"
 import { cn } from "@/lib/utils"
 
 type Kind = "article" | "email" | "post" | "ad" | "media"
-type Item = { key: string; id: string; kind: Kind; project?: string; type: string; title: string; text: string; status: string; imageUrl?: string; updatedMs: number; open: () => void }
+type Item = { key: string; id: string; kind: Kind; project?: string; type: string; title: string; text: string; status: string; imageUrl?: string; updatedMs: number; open: () => void; rename?: (name: string) => Promise<unknown>; duplicate?: () => Promise<unknown> }
 
 const KINDS: { value: Kind; label: string; icon: LucideIcon }[] = [
   { value: "article", label: "Articles", icon: FileText },
@@ -258,12 +259,32 @@ function Documents({ flow, posts, query, sort, kind, recent, counted, openArticl
   const { company } = useCompanyPage()
   const gaia = useOptionalAgent()
   const { articles, error, change } = useArticles(flow.articles?.ids)
-  const { projects, error: projectError } = useProjects({ includeLibrary: true })
+  const { projects, error: projectError, reload } = useProjects({ includeLibrary: true })
+  const { api, set } = useFlow()
+  const social = useSocialRequest()
   const campaignMedia = useCompanyCampaignMedia()
   const files = useCompanyFiles(campaignMedia.urls)
   const [lightboxId, setLightboxId] = useState<string | null>(null)
 
   const media = [...files.entries, ...campaignMedia.entries].filter((entry) => entry.lightbox)
+  /** Changes one email or ad in the campaign it belongs to. */
+  async function changeRun(projectId: string, body: Record<string, unknown>) {
+    const { flow: next } = await api({ ...body, projectId })
+    if (projects?.find((project) => project.id === projectId)?.flowId === company.id) set(next)
+    else {
+      forgetFlow(company.id, projectId)
+      await reload()
+    }
+  }
+
+  const savePost = (body: Record<string, unknown>) => social("posts", { method: "PATCH", body: { companyId: company.id, ...body } })
+
+  async function renamePost(post: CampaignCreative, title: string) {
+    await savePost({ creativeId: post.id, title })
+    // The run that wrote it keeps its own copy.
+    if (post.marketingPostId && post.marketingProjectId) await changeRun(post.marketingProjectId, { action: "social", id: post.marketingPostId, title }).catch(() => undefined)
+  }
+
   // The first project shares the live company flow. Include it only once.
   const runs = (projects ?? []).map((project) => ({
     id: project.id,
@@ -284,18 +305,27 @@ function Documents({ flow, posts, query, sort, kind, recent, counted, openArticl
         key: `email-${id}-${email.id}`, id: email.id, kind: "email", type: "Email", project: title,
         title: email.subject || "No subject", text: email.body, status: email.sent ? "Sent" : "Draft",
         updatedMs, open: () => openItem?.("outreach", email.id, id),
+        // A sent email keeps the subject it went out with.
+        rename: email.sent ? undefined : (name) => changeRun(id, { action: "rename", step: "emails", id: email.id, name }),
+        duplicate: () => changeRun(id, { action: "duplicate", step: "emails", id: email.id }),
       })),
       ...(run.ads ?? []).map((ad): Item => ({
         key: `ad-${id}-${ad.id}`, id: ad.id, kind: "ad", type: "Ad", project: title,
         title: ad.headline || "Ad", text: ad.text, status: ad.launched ? "Launched" : "Draft",
         imageUrl: ad.image && mediaKindForUrl(ad.image) === "image" ? ad.image : undefined, updatedMs, open: () => openItem?.("ads", ad.id, id),
+        rename: (name) => changeRun(id, { action: "rename", step: "ads", id: ad.id, name }),
+        duplicate: () => changeRun(id, { action: "duplicate", step: "ads", id: ad.id }),
       })),
     ]
   })
   const items: Item[] = [
     ...projectItems,
-    ...(articles ?? []).map((item): Item => ({ key: `article-${item.id}`, id: item.id, kind: "article", type: "Article", project: articleProjects.get(item.id)?.join(", "), title: item.title, text: articleText(item.body), status: item.status, updatedMs: Date.parse(item.updatedAt) || 0, open: () => openArticle(item.id) })),
-    ...posts.map((item): Item => ({ key: `post-${item.id}`, id: item.id, kind: "post", type: "Post", title: item.title || "Post", text: item.body ?? "", status: creativeStatus(item), imageUrl: item.mediaType === "image" ? item.mediaUrl : undefined, updatedMs: item.updatedAt?.toMillis() ?? item.createdAt?.toMillis() ?? 0, open: () => openItem?.("social", item.id) })),
+    ...(articles ?? []).map((item): Item => ({ key: `article-${item.id}`, id: item.id, kind: "article", type: "Article", project: articleProjects.get(item.id)?.join(", "), title: item.title, text: articleText(item.body), status: item.status, updatedMs: Date.parse(item.updatedAt) || 0, open: () => openArticle(item.id),
+      rename: (title) => change({ action: "save", id: item.id, title }), duplicate: () => change({ action: "duplicate", id: item.id }) })),
+    ...posts.map((item): Item => ({ key: `post-${item.id}`, id: item.id, kind: "post", type: "Post", title: item.title || "Post", text: item.body ?? "", status: creativeStatus(item), imageUrl: item.mediaType === "image" ? item.mediaUrl : undefined, updatedMs: item.updatedAt?.toMillis() ?? item.createdAt?.toMillis() ?? 0, open: () => openItem?.("social", item.id),
+      // Once it is scheduled or out, its words are fixed.
+      rename: item.publish && ["scheduled", "publishing", "published", "partial"].includes(item.publish.state) ? undefined : (title) => renamePost(item, title),
+      duplicate: () => savePost({ title: item.title, body: item.body ?? "", mediaUrl: item.mediaUrl ?? "", mediaType: item.mediaType, plannedAccountIds: item.plannedAccountIds ?? [], marketingProjectId: item.marketingProjectId }) })),
     ...media.map((entry): Item => ({ key: entry.key, id: entry.key, kind: "media", type: entry.lightbox!.type === "video" ? "Video" : "Image", title: entry.title, text: "", status: "", imageUrl: entry.imageUrl, updatedMs: entry.updatedMs, open: () => setLightboxId(entry.key) })),
   ]
   useSectionCount(counted ? items.length : null)
@@ -328,6 +358,23 @@ function Documents({ flow, posts, query, sort, kind, recent, counted, openArticl
       noun: item.type.toLowerCase(),
       name: item.title,
       onOpen: item.open,
+      onRename: item.rename && (async (name) => {
+        try {
+          await item.rename!(name)
+        } catch (caught) {
+          toast.error(caught instanceof Error ? caught.message : "Couldn't rename that.")
+          // Keeps the dialog open.
+          throw caught
+        }
+      }),
+      onDuplicate: item.duplicate && (async () => {
+        try {
+          await item.duplicate!()
+          toast.success(`${item.type} duplicated`)
+        } catch (caught) {
+          toast.error(caught instanceof Error ? caught.message : "Couldn't duplicate that.")
+        }
+      }),
       extra: item.text ? (
         <>
           {gaia && <DropdownMenuItem onSelect={() => gaia.startChat(`Read the ${item.type.toLowerCase()} "${item.title}" in our Library. I want to work from it.`)}>Use in Gaia</DropdownMenuItem>}

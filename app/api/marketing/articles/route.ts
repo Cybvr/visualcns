@@ -18,6 +18,7 @@ export async function GET(request: Request) {
 
 /**
  * save: change an article, or add one when there is no id. Fields left out stay as they are.
+ * duplicate: add a draft copy of one.
  * remove: delete one.
  */
 export async function POST(request: Request) {
@@ -47,6 +48,11 @@ export async function POST(request: Request) {
     } else {
       ;[savedId] = await addArticles(db, companyId, [{ title: title!, body: text ?? "" }])
     }
+  } else if (body.action === "duplicate" && ref) {
+    const source = (await ref.get()).data()!
+    const now = new Date().toISOString()
+    const copy = await db.collection(ARTICLES).add({ ...source, title: `${String(source.title || "Untitled article").slice(0, 193)} (Copy)`, status: "Draft", createdAt: now, updatedAt: now })
+    savedId = copy.id
   } else if (body.action === "remove" && ref) {
     await ref.delete()
     // The run that wrote it stops counting it.

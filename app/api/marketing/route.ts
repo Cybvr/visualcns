@@ -134,6 +134,7 @@ const siteUrl = (value: unknown) => {
  * email: save an edited email.
  * review: tick off (or untick) one ad as launched, or the audiences as checked.
  * keywords: save the keywords the company added itself.
+ * rename: change only an email's subject or an ad's headline.
  * duplicate: copy an email or ad. move: take one to another project. share: switch its public link on or off.
  * add: add the company's own competitor, audience, lead or email.
  */
@@ -280,11 +281,20 @@ export async function POST(request: Request) {
   }
 
   // One email or ad, whichever the page has open.
-  if (body.action === "duplicate" || body.action === "move" || body.action === "share") {
+  if (body.action === "rename" || body.action === "duplicate" || body.action === "move" || body.action === "share") {
     const step = body.step === "emails" || body.step === "ads" ? body.step : null
     const rows = (step ? flow[step] ?? [] : []) as (Email | Ad)[]
     const row = rows.find((item) => item.id === body.id)
     if (!step || !row) return json({ error: "That doesn't exist any more." }, 404)
+
+    if (body.action === "rename") {
+      const name = clip(body.name, step === "emails" ? 120 : 80)
+      if (!name) return json({ error: "Enter a name." }, 400)
+      if (step === "emails") (row as Email).subject = name
+      else (row as Ad).headline = name
+      await ref.set({ flow: withoutUndefined({ ...flow, updatedAt: new Date().toISOString() }) }, { merge: true })
+      return json({ flow })
+    }
 
     if (body.action === "duplicate") {
       const copy = { ...row, id: newId() } as Partial<Email & Ad>
