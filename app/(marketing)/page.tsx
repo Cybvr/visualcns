@@ -20,8 +20,8 @@ import { getBlogPosts } from "@/lib/blog"
 import "./home.css"
 
 export const metadata = publicPageMetadata({
-  title: "VisualCNS | Gaia reads your website and drafts your marketing",
-  description: "VisualCNS uses Gaia to research your competitors, find people to contact, and draft your emails, social posts, ads and review replies.",
+  title: "VisualCNS | Meet Gaia, your AI marketing assistant",
+  description: "Tell Gaia about your business and it prepares the work to help you win more customers.",
   path: "/",
 })
 
@@ -37,15 +37,14 @@ export default function HomePage() {
           <div className="mx-auto grid w-full max-w-5xl items-center gap-2 md:gap-4 px-4 sm:px-8 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <div className="@container min-w-0">
               <h1 id="home-hero-heading" className="home-rise home-rise-2 text-[min(8.6cqi,9svh,3.5rem)] tracking-tight">
-                Gaia reads your website and drafts your marketing
+                Meet Gaia, your AI marketing assistant
               </h1>
               <p className="mt-4 max-w-lg text-muted-foreground">
-                VisualCNS uses Gaia to research your competitors, find people to contact, and draft your emails, social posts, ads and review replies. Everything stays as a draft until you decide to send or publish it.
+                Tell Gaia about your business and it prepares the work to help you win more customers.
               </p>
               <Button asChild size="lg" className="mt-5 h-12 rounded-full px-6">
                 <Link href="/gaia">Get started with Gaia <ArrowRight aria-hidden="true" /></Link>
               </Button>
-              <a className="mt-3 block w-fit text-primary hover:underline" href="#try-gaia">See how it works ↓</a>
             </div>
             <div className="relative order-first aspect-[6/5] w-[clamp(8rem,28svh,14rem)] justify-self-start mix-blend-multiply md:order-none md:w-full">
               <Image
