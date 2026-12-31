@@ -9,8 +9,8 @@ export const dynamic = "force-dynamic"
 /**
  * A company's own Google Ads account, connected through Zernio.
  * - GET ?companyId=                                   whether it's connected, and to which ad accounts
- * - POST { companyId, action: "connect", returnTo }   starts Google's sign-in
- * - POST { companyId, action: "disconnect" }          removes the connection
+ * - POST { companyId, action: "connect", returnTo }   starts Google's sign-in; anyone in the company can
+ * - POST { companyId, action: "disconnect" }          removes the connection; admins only
  */
 
 /** The company's Google Ads connections. One sign-in can bring more than one. */
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>
     const companyId = text(body.companyId).trim()
-    const { db, org } = await authorizeSocial(request, companyId, { managerOnly: true })
+    const { db, org } = await authorizeSocial(request, companyId, { managerOnly: body.action !== "connect" })
 
     if (body.action === "connect") {
       const profileId = await ensureProfile(db, companyId, org)

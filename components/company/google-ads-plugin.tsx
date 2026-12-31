@@ -102,11 +102,13 @@ export function GoogleAdsPlugin() {
         detail={connected && names.length ? names.join(", ") : "Run ads on Google"}
         status={connected ? { label: "On", ok: true } : undefined}
         busy={busy}
-        action={!connected && canManage && <ConnectButton busy={busy} onClick={() => void connect()} />}
-        menu={connected && canManage && <>
+        action={!connected && <ConnectButton busy={busy} onClick={() => void connect()} />}
+        menu={connected && <>
           <DropdownMenuItem onSelect={() => void connect()}>Sign in again</DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onSelect={() => setConfirming(true)}>Disconnect</DropdownMenuItem>
+          {canManage && <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onSelect={() => setConfirming(true)}>Disconnect</DropdownMenuItem>
+          </>}
         </>}
       />
       <DisconnectDialog name="Google Ads" open={confirming} busy={busy} onOpenChange={setConfirming} onConfirm={() => void disconnect()}>
