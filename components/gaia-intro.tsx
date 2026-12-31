@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { ArrowUp } from "lucide-react"
+import { ArrowUp, Star } from "lucide-react"
 
 import { GaiaMark } from "@/components/agent/ngai-mark"
 import { useAuth } from "@/components/auth-provider"
@@ -201,7 +201,20 @@ export function GaiaIntro() {
         <section aria-labelledby="gaia-intro" className="mx-auto w-full max-w-3xl px-6 pt-7">
           <h1 id="gaia-intro" className="max-w-[13em] text-balance text-[clamp(1.75rem,7.6vw,2.5rem)] font-bold leading-[1.12] tracking-tight text-foreground">Marketing that brings you more customers</h1>
           <p className="mt-2.5 text-muted-foreground">Strategy • Setup • Growth — done for you</p>
-          <p className="mt-5 font-medium text-foreground">Trusted by 610+ businesses</p>
+          {/* Sample faces and rating while the page is being tested. Swap in real ones before it's promoted. */}
+          <div className="mt-5 flex items-center gap-3">
+            <span className="flex shrink-0 -space-x-3" aria-hidden="true">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {[1, 2, 3].map((face) => <img key={face} src={`/gaia/face-${face}.jpg`} alt="" className="size-10 rounded-full border-2 border-card object-cover" />)}
+            </span>
+            <div>
+              <p className="font-medium text-foreground">Trusted by 610+ businesses</p>
+              <p className="flex items-center gap-1.5 text-muted-foreground">
+                <span role="img" aria-label="5 stars" className="flex">{[1, 2, 3, 4, 5].map((star) => <Star key={star} className="size-4 fill-amber-400 text-amber-400" />)}</span>
+                4.9/5
+              </p>
+            </div>
+          </div>
         </section>
         <div role="log" aria-label="Chat with Gaia" className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-6 py-6">
           {messages.slice(0, shown).map((message, index) => (
