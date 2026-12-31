@@ -2,6 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useAuth } from "@/components/auth-provider"
+import { AdminBreadcrumb, AdminCreateButton } from "@/components/dashboard/admin-breadcrumb"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { useAgent } from "@/components/agent/agent-context"
 import { ArtifactTitleMenu } from "@/components/agent/artifact-title-menu"
 import { DocumentPane, InvoicePane, type ArtifactInfo } from "@/components/agent/artifact-panes"
@@ -19,7 +24,7 @@ import { cn } from "@/lib/utils"
 
 /** The chat's own address. The open item rides along as ?open=, so you stay on the chat. */
 function chatUrl(conversationId: string, item?: ArtifactRef | null) {
-  const base = conversationId ? `/admin/chat/${encodeURIComponent(conversationId)}` : "/admin"
+  const base = conversationId ? `/admin/chat/${encodeURIComponent(conversationId)}` : "/admin/chat"
   return item ? `${base}?open=${item.kind}:${encodeURIComponent(item.id)}` : base
 }
 
@@ -38,7 +43,9 @@ export function parseOpenParam(value: string | null): ArtifactRef | undefined {
  * only the address updates, so a refresh comes back to the same place.
  */
 export function GaiaWorkspace({ initial }: { initial?: ArtifactRef }) {
-  const { setItemContext, activeConversationId, conversations, renameConversation, deleteConversations, reset } = useAgent()
+  const router = useRouter()
+  const { isAdmin, isImpersonating } = useAuth()
+  const { sending, setItemContext, activeConversationId, conversations, renameConversation, deleteConversations, reset } = useAgent()
   const [item, setItem] = useState<ArtifactRef | null>(initial ?? null)
   const [info, setInfo] = useState<ArtifactInfo>({ title: initial?.title ?? "", shareEnabled: false })
   const [expanded, setExpanded] = useState(false)
@@ -138,7 +145,7 @@ export function GaiaWorkspace({ initial }: { initial?: ArtifactRef }) {
       title={chat?.title || "New chat"}
       noun="chat"
       onRename={chat ? (title) => renameConversation(chat.id, title) : undefined}
-      onDelete={chat ? async () => { await deleteConversations([chat.id]); reset(); window.history.replaceState(null, "", "/admin") } : undefined}
+      onDelete={chat ? async () => { await deleteConversations([chat.id]); reset(); window.history.replaceState(null, "", "/admin/chat") } : undefined}
       deleteDescription={chat ? `"${chat.title}" and its messages will be removed for good. This cannot be undone.` : undefined}
     />
   )
@@ -182,7 +189,29 @@ export function GaiaWorkspace({ initial }: { initial?: ArtifactRef }) {
           "relative min-h-0 flex-col overflow-hidden lg:rounded-2xl lg:bg-card lg:shadow-sm",
           item ? cn("lg:flex", mobileChat ? "flex" : "hidden", expanded && "lg:hidden") : "flex",
         )}>
-          <GaiaHeader layout="panel" heading={heading} closeControl={isMobile ? <NavUser variant="header" accountLabel="Settings" /> : undefined} />
+          {item ? (
+            <GaiaHeader layout="panel" heading={heading} closeControl={isMobile ? <NavUser variant="header" /> : undefined} />
+          ) : (
+            <div className="shrink-0 border-b border-border px-4 py-2">
+              <AdminBreadcrumb
+                title="Chats"
+                action={<AdminCreateButton label="New chat" disabled={sending} onClick={() => {
+                  reset()
+                  router.push("/admin/chat")
+                }} />}
+                more={(
+                  <>
+                    <DropdownMenuItem asChild><Link href="/admin/chats">Chat history</Link></DropdownMenuItem>
+                    {isAdmin && !isImpersonating && (
+                      <DropdownMenuItem asChild><Link href="/admin/gaia">Agent builder</Link></DropdownMenuItem>
+                    )}
+                  </>
+                )}
+              >
+                {chat ? <><span>Chats</span>{heading}</> : undefined}
+              </AdminBreadcrumb>
+            </div>
+          )}
           <GaiaConversation
             layout={item ? "panel" : "page"}
             onOpenArtifact={() => {}}

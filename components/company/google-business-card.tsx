@@ -205,7 +205,9 @@ export function GoogleBusinessCard({ companyId, about, pluginsHref, links = [], 
       </div>}
 
       {/* Action pills, as on Google Maps: swipe sideways on a phone. */}
-      <div className="scrollbar-none -mx-3 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:px-0">{pills}</div>
+      {showListingActivity && (
+        <div className="scrollbar-none -mx-3 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:px-0">{pills}</div>
+      )}
 
           {showListingActivity && (profile ? (
             profile.photos.length > 0 && (

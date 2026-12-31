@@ -30,6 +30,36 @@ function Mark({ className, title, children }: MarkProps & { children: ReactNode 
   )
 }
 
+export function HomeMark(props: MarkProps) {
+  return (
+    <Mark {...props}>
+      <path d="M13 46 50 14 87 46V78Q87 88 77 88H23Q13 88 13 78Z" fill="#ff9650" style={blend} />
+      <rect x="38" y="53" width="24" height="35" rx="5" fill="#ff507c" style={blend} />
+    </Mark>
+  )
+}
+
+export function NewChatMark(props: MarkProps) {
+  return (
+    <Mark {...props}>
+      <rect x="12" y="22" width="66" height="66" rx="14" fill="#19c8ff" style={blend} />
+      <path d="M34 65 38 47 74 11Q78 7 82 11L89 18Q93 22 89 26L53 62Z" fill="#8a5cff" style={blend} />
+    </Mark>
+  )
+}
+
+export function GaiaSidebarMark(props: MarkProps) {
+  const leaf = "M0 35V23Q0 0 25 0H39V9Q39 35 14 35Z"
+  return (
+    <Mark {...props}>
+      <path d={leaf} transform="translate(10 14)" fill="#55dcba" />
+      <path d={leaf} transform="translate(51 14)" fill="#19c8ff" />
+      <path d={leaf} transform="translate(10 52)" fill="#19c8ff" />
+      <path d={leaf} transform="translate(51 52)" fill="#8a5cff" />
+    </Mark>
+  )
+}
+
 /** Sites: two overlapping page cards. */
 export function SitesMark(props: MarkProps) {
   return (

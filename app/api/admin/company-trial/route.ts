@@ -2,7 +2,8 @@ import { FieldValue, Timestamp } from "firebase-admin/firestore"
 import { NextResponse } from "next/server"
 
 import { adminServices } from "@/lib/firebase-admin"
-import { TRIAL_TIER } from "@/lib/subscription"
+import { clearUsage } from "@/lib/server/credits"
+import { planAccess, TRIAL_DAYS, TRIAL_TIER } from "@/lib/subscription"
 
 export const runtime = "nodejs"
 
@@ -17,7 +18,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Admin access required." }, { status: 403 })
     }
 
-    const { companyId, endDate } = (await request.json().catch(() => null)) ?? {}
+    const body = (await request.json().catch(() => null)) ?? {}
+    const { companyId } = body
+    // A reset is a whole new trial: full length, nothing used. Otherwise only the end date moves.
+    const reset = body.reset === true
+    const endDate = reset ? Date.now() + TRIAL_DAYS * 24 * 60 * 60 * 1000 : body.endDate
     if (typeof companyId !== "string" || !companyId.trim() || companyId.includes("/") || !Number.isSafeInteger(endDate) || endDate <= Date.now() || endDate > 253402300799999) {
       return NextResponse.json({ error: "Choose a company and a future trial end date." }, { status: 400 })
     }
@@ -26,15 +31,20 @@ export async function POST(request: Request) {
     const trialEndsAt = await db.runTransaction(async (tx) => {
       if (!(await tx.get(company)).exists) return null
       const current = (await tx.get(billing)).data()
+      const { state } = planAccess(current)
+      if (reset && (state === "active" || state === "grace")) return "paid" as const
+      if (reset) clearUsage(tx, db, companyId)
       tx.set(billing, {
         companyId,
         trialEndsAt: Timestamp.fromMillis(endDate),
         updatedAt: FieldValue.serverTimestamp(),
-        ...(!current ? { status: "trialing", trialTier: TRIAL_TIER, paidUntil: null, createdAt: FieldValue.serverTimestamp() } : {}),
+        ...(!current || reset ? { status: "trialing", trialTier: TRIAL_TIER } : {}),
+        ...(!current ? { paidUntil: null, createdAt: FieldValue.serverTimestamp() } : {}),
       }, { merge: true })
       return endDate
     })
     if (trialEndsAt === null) return NextResponse.json({ error: "Company not found." }, { status: 404 })
+    if (trialEndsAt === "paid") return NextResponse.json({ error: "This company is on a paid plan." }, { status: 409 })
     return NextResponse.json({ trialEndsAt })
   } catch (error) {
     console.error("Could not update company trial", error)

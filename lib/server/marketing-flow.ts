@@ -676,7 +676,7 @@ async function runAds(tools: Tools, state: RunState): Promise<Ad[]> {
           audienceId: text("The audience id in brackets."),
           headline: text("Under eight words."),
           text: text("Intro text above the ad, under 40 words."),
-          cta: { type: "string", enum: ["Learn more", "Book a call", "Get a quote", "Sign up", "Download"] },
+          cta: { type: "string", enum: ["Learn more", "Book now", "Contact us", "Get quote", "Shop now", "Sign up", "Download"] },
           jobTitles: texts("Three to five job titles to target."),
         },
         "One ad for each audience.",

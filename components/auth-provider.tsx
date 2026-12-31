@@ -16,7 +16,8 @@ import {
   type User,
 } from "firebase/auth"
 import { doc, onSnapshot } from "firebase/firestore"
-import { clearDevice, forgetDevice, readDevice, saveDevice, serialize, setKeepOnDevice } from "@/lib/device-cache"
+import { accountSlot, claimAccount, forgetAccount, isAddingAccount, savedAccounts, switchAccount } from "@/lib/accounts"
+import { clearDevice, forgetDevice, isSessionOnly, readDevice, saveDevice, serialize, setKeepOnDevice } from "@/lib/device-cache"
 import { PaymentReceived } from "@/components/payment-received"
 import { auth, db, googleProvider } from "@/lib/firebase"
 import { ensureAdminBusinessOrganization } from "@/lib/business-profile"
@@ -25,6 +26,27 @@ import { getOrganization, organizationRef } from "@/lib/organizations"
 
 /** sessionStorage key holding the uid an admin is currently "viewing as". */
 const VIEW_AS_KEY = "viewAsUid"
+
+/** Someone signed in on this page, so what they chose under "Keep me signed in" is newer than what was saved. */
+let signedInHere = false
+
+/** Puts the signed-in person in this browser's list of accounts. True when they were in it already and that one is opening instead. */
+async function listAccount(user: User) {
+  const saved = savedAccounts().find((item) => item.slot === accountSlot)
+  // The choice belongs to each account, so it is put back when this one opens again.
+  if (saved && !signedInHere && Boolean(saved.sessionOnly) !== isSessionOnly()) setKeepOnDevice(!saved.sessionOnly)
+  const duplicate = claimAccount({
+    uid: user.uid,
+    email: user.email ?? "",
+    name: user.displayName ?? "",
+    photoURL: user.photoURL ?? "",
+    ...(isSessionOnly() ? { sessionOnly: true } : {}),
+  })
+  if (!duplicate) return false
+  await firebaseSignOut(auth).catch(() => undefined)
+  switchAccount(duplicate)
+  return true
+}
 
 /**
  * Keep the server's session cookie in step with Firebase auth. The cookie lets
@@ -122,6 +144,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (u) => {
+      // Adding an account: nobody is signed in on this page yet, but the other account still is.
+      if (!u && isAddingAccount()) {
+        setUser(null)
+        setLoading(false)
+        return
+      }
+      if (!u) forgetAccount(accountSlot)
+      else if (await listAccount(u)) return
       // Open with the profile this device remembers; the check below corrects it.
       const viewing = typeof window !== "undefined" && sessionStorage.getItem(VIEW_AS_KEY)
       const remembered = u && !viewing ? readDevice<AppUser>(`profile:${u.uid}`) : null
@@ -134,7 +164,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(u)
       // Refresh (or clear) the server cookie as soon as auth resolves, so a
       // reload lands straight on the dashboard instead of flashing login.
-      void syncSessionCookie(u)
+      // The cookie only says someone is signed in, so it stays while another account is.
+      if (u || !savedAccounts().length) void syncSessionCookie(u)
       if (u) {
         try {
           const doc = await upsertUserOnLogin({
@@ -211,6 +242,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user, loading])
 
   async function signInWithGoogle(keepSignedIn = true) {
+    signedInHere = true
     setKeepOnDevice(keepSignedIn)
     await setPersistence(auth, keepSignedIn ? browserLocalPersistence : browserSessionPersistence)
     const authenticatedUser = (await signInWithPopup(auth, googleProvider, browserPopupRedirectResolver)).user
@@ -218,6 +250,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signInWithEmail(email: string, password: string, keepSignedIn = true) {
+    signedInHere = true
     setKeepOnDevice(keepSignedIn)
     await setPersistence(auth, keepSignedIn ? browserLocalPersistence : browserSessionPersistence)
     const credential = await signInWithEmailAndPassword(auth, email, password)
@@ -225,6 +258,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signUpWithEmail(name: string, email: string, password: string, keepSignedIn = true) {
+    signedInHere = true
     setKeepOnDevice(keepSignedIn)
     await setPersistence(auth, keepSignedIn ? browserLocalPersistence : browserSessionPersistence)
     const credential = await createUserWithEmailAndPassword(auth, email, password)
@@ -264,6 +298,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setImpersonated(null)
     clearDevice()
     await firebaseSignOut(auth)
+    forgetAccount(accountSlot)
+    // Another account is still signed in: open that one.
+    const [next] = savedAccounts()
+    if (next) return switchAccount(next)
     // Drop the server cookie before leaving, so middleware doesn't treat the
     // next visit as signed in.
     await syncSessionCookie(null)

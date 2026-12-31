@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Ellipsis, Mail, CreditCard, FileText, GalleryVerticalEnd, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, Package, PenSquare, Pin, PinOff, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Users, UsersRound, Wallet } from "lucide-react"
 
 import { CompanyGaiaProvider } from "@/components/agent/ngai"
-import { BookingsMark, CampaignsMark, SchedulesMark, ContactsMark, EcommerceMark, InboxMark, InsightsMark, LibraryMark, MarketResearchMark, PluginsMark, ProjectsMark, SitesMark } from "@/components/brand/product-marks"
+import { BookingsMark, CampaignsMark, SchedulesMark, ContactsMark, EcommerceMark, InboxMark, HomeMark, InsightsMark, LibraryMark, MarketResearchMark, PluginsMark, ProjectsMark, SitesMark } from "@/components/brand/product-marks"
 import { useProjects } from "@/components/company/sections/use-projects"
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
@@ -242,7 +242,7 @@ function PhoneHeaderAccount() {
   }
 
   // On a company page, Settings opens that company's own settings rather than the dashboard's.
-  if (user) return <NavUser variant="header" accountLabel="Settings" accountHref={companySettingsPath(company)} onHelp={openHelp} backToDashboard />
+  if (user) return <NavUser variant="header" accountLabel="My Account" accountHref={companySettingsPath(company)} onHelp={openHelp} backToDashboard />
   if (!company.slug) return null
   return (
     <Button asChild className="h-9">
@@ -287,7 +287,9 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   const isPricingPage = pageSegment === "pricing"
   const isBrandKitPage = pageSegment === "brand-kit"
   const settingsBase = companySettingsPath(company)
-  const billing = useSubscription(company.id)
+  const { role, isViewingAs } = useAuth()
+  const showPlan = role !== "superadmin" || isViewingAs
+  const billing = useSubscription(showPlan ? company.id : "")
   const planState = billing ? planAccess(billing).state : undefined
   const planStatus = planState === "active" ? "Plan active" : planState === "trial" ? "Free trial" : planState === "grace" ? "Grace period" : planState === "paused" ? (billing?.paidUntil ? "Plan expired" : "Trial ended") : "View plans"
   const pricingHref = `/dashboard/${encodeURIComponent(company.slug || company.id)}/pricing`
@@ -480,7 +482,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
       }
       item = { ...item, label: group.label, icon: group.icon } as SectionItem
     }
-    const ItemIcon = item.icon ?? SUBMENU_ICONS[item.key]
+    const ItemIcon = item.icon === House ? HomeMark : item.icon ?? SUBMENU_ICONS[item.key]
     return (
       <SidebarMenuItem key={item.key}>
         <SidebarMenuButton
@@ -567,11 +569,13 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                 </SidebarMenu>
               </SidebarGroup>
             </SidebarContent>
-            <nav aria-label="Profile and plan" className="mt-auto flex items-center justify-between gap-2 border-t border-border px-3 py-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+            <nav aria-label={showPlan ? "Profile and plan" : "Profile"} className="mt-auto flex items-center justify-between gap-2 border-t border-border px-3 py-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
               <PhoneHeaderAccount />
-              <CompanySidebarLink href={pricingHref} aria-label={`${planStatus} · Upgrade`} title={planStatus} className="surface-caption text-right underline-offset-4 hover:underline group-data-[collapsible=icon]:hidden">
-                {planStatus}
-              </CompanySidebarLink>
+              {showPlan && (
+                <CompanySidebarLink href={pricingHref} aria-label={`${planStatus} · Upgrade`} title={planStatus} className="surface-caption text-right underline-offset-4 hover:underline group-data-[collapsible=icon]:hidden">
+                  {planStatus}
+                </CompanySidebarLink>
+              )}
             </nav>
           </div>
           <MobileMenuBar settingsHref={settingsBase} />

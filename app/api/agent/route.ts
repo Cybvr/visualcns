@@ -32,7 +32,7 @@ import { getApprovedAgentMemories, proposeAgentMemory } from "@/lib/agent/memory
 import { worksAt } from "@/lib/company-membership"
 import { markdownToHtml } from "@/lib/markdown"
 import { doingLabel } from "@/lib/agent/marketing-trail"
-import { FLOW_STEPS, isFlowStep, type Article, type FlowState } from "@/lib/marketing-flow"
+import { AD_BUTTONS, FLOW_STEPS, isFlowStep, type Article, type FlowState } from "@/lib/marketing-flow"
 import { localTime, momentOf, REPEATS, validTimeZone, type Repeat } from "@/lib/gaia-later"
 import { BUSY, campaignBusy, CampaignBusy, startCampaignRun } from "@/lib/server/campaign-runs"
 import { companyChats, REMINDERS, remindersFor } from "@/lib/server/gaia-tasks"
@@ -211,7 +211,7 @@ const SAVE_DRAFT_TOOL = {
       title: { type: ["string", "null"], description: "post: a short title. ad: the headline. lead: the person's or company's name." },
       body: { type: "string", description: "email or post: the words. ad: the ad text. lead: why they fit." },
       projectId: { type: ["string", "null"], description: "post: the campaign's id." },
-      cta: { type: ["string", "null"], description: "ad: the call to action." },
+      cta: { type: ["string", "null"], enum: [...AD_BUTTONS, null], description: "ad: the call to action." },
       company: { type: ["string", "null"], description: "lead: their company." },
       website: { type: ["string", "null"], description: "lead: their website." },
       email: { type: ["string", "null"], description: "lead: their email, if found." },
@@ -447,7 +447,7 @@ const AGENT_TOOLS = [
         to: { type: ["string", "null"], description: "For add: who the email is to, if known." },
         headline: { type: ["string", "null"] },
         text: { type: ["string", "null"], description: "For add: the ad's text." },
-        cta: { type: ["string", "null"] },
+        cta: { type: ["string", "null"], enum: [...AD_BUTTONS, null] },
         audienceId: { type: ["string", "null"] },
         projectId: { type: ["string", "null"], description: "The project this run belongs to, from the chat or marketing_projects list. Null for the company's own run." },
       },
@@ -1747,7 +1747,7 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
   if (name === "remember_style") {
     const note = requireText(args, "note").replace(/\s+/g, " ")
     const memoryId = await proposeAgentMemory({ ...(companyScope ? { scope: "company" as const, scopeId: companyScope } : { scope: "platform" as const }), kind: "preference", content: note, source: "Gaia conversation", createdBy: uid })
-    return { type: "memory_proposed", note, id: memoryId, status: "proposed", url: "/admin/account/agent-operations" }
+    return { type: "memory_proposed", note, id: memoryId, status: "proposed", url: "/admin/gaia#operations" }
   }
 
   if (name === "draft_email") {
@@ -1786,7 +1786,7 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
       surface: "platform_dashboard",
       maxAttempts: numberValue(args, "maxAttempts", 3),
     })
-    return { type: "agent_job", id: jobId, status: "queued", url: `/admin/account/agent-operations` }
+    return { type: "agent_job", id: jobId, status: "queued", url: `/admin/gaia#operations` }
   }
 
   if (name === "attach_file") {
@@ -1954,10 +1954,11 @@ export async function POST(request: Request) {
     if (asked !== "gaia" && (!companyId || (role !== "superadmin" && !worksAt(caller, companyId)))) {
       return Response.json({ error: "Select a company workspace first." }, { status: 403 })
     }
-    const meter = keyCompanyId ? new AiMeter() : null
+    // A superadmin's own use is never taken from the company.
+    const meter = keyCompanyId && role !== "superadmin" ? new AiMeter() : null
     // At the 5-hour limit a paid plan keeps chatting, on Gaia V1 and its weekly limit.
     let chatUntil: number | null = null
-    if (meter && role !== "superadmin") {
+    if (meter) {
       const status = await creditStatus(adminServices().db, keyCompanyId, uid)
       if (status.problem && !status.chatUntil) return Response.json({ error: status.problem }, { status: 402 })
       chatUntil = status.chatUntil
@@ -2140,7 +2141,7 @@ export async function POST(request: Request) {
           const { db } = adminServices()
           // Drawn by the chat model's own maker where it has an image model, otherwise by OpenAI.
           const imageModel = routerImageModels[choice]
-          if (meter && role !== "superadmin") {
+          if (meter) {
             const problem = await creditProblem(db, keyCompanyId, uid, imageModel?.credits ?? IMAGE_CREDITS)
             if (problem) throw new Error(problem)
           }

@@ -16,7 +16,7 @@ export default function CompanyAccountSettingsPage() {
     <CompanySettingsLayout>
       <div className="min-w-0">
         {user ? (
-          <ProfileSettings showBackLink={false} embedded />
+          <ProfileSettings embedded />
         ) : (
           <div className="mt-5 space-y-4">
             <p className="text-muted-foreground">Sign in to manage your account.</p>

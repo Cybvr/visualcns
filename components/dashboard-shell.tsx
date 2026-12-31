@@ -3,16 +3,11 @@
 import { ItemActionsProvider } from "@/components/dashboard/item-menu"
 import { SidebarTakeoverProvider, useSidebarTakeoverState } from "@/components/company/sidebar-takeover"
 import { useNavCounts } from "@/components/dashboard/use-nav-counts"
-import { useCallback, useEffect, useState, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { ArrowLeft, Home, Inbox, ListTodo, Search, X } from "lucide-react"
 
-import { Gaia } from "@/components/agent/ngai"
-import { GaiaPanelFrame } from "@/components/agent/gaia-panel-frame"
-import { useAgent } from "@/components/agent/agent-context"
-import { GaiaOpenItemContext } from "@/components/agent/open-item-context"
-import type { ArtifactRef } from "@/components/dashboard/document-artifact"
 import { BrandLockup } from "@/components/brand-lockup"
 import { AppSidebar, type NavLink } from "@/components/app-sidebar"
 import { MobileMenuBar } from "@/components/company/mobile-menu-bar"
@@ -32,7 +27,6 @@ import {
 } from "@/components/ui/sidebar"
 import { cn } from "@/lib/utils"
 
-import { AppSwitcher } from "@/components/dashboard/app-switcher"
 import { DashboardSidebarFrame, dashboardSidebarClass, dashboardWorkspaceClass, dashboardPanelClass, dashboardInsetClass } from "@/components/dashboard/sidebar-frame"
 
 export type { NavLink }
@@ -40,18 +34,18 @@ export type { NavLink }
 /** The floating bar on phones, the same one a company's dashboard has. Must render inside SidebarProvider. */
 function DashboardMobileNav({ rootHref, unreadEmailCount, searchOpen, onSearchChange }: { rootHref: string; unreadEmailCount: number; searchOpen: boolean; onSearchChange: (open: boolean) => void }) {
   const pathname = usePathname() ?? ""
-  const { reset, setOpen } = useAgent()
+  const router = useRouter()
   return (
     <MobileNavBar
       homeHref={rootHref}
       homeActive={pathname === rootHref}
       items={[
-        { key: "email", label: "Inbox", icon: Inbox, href: "/admin/email/inbox", active: pathname.startsWith("/admin/email"), badge: unreadEmailCount },
+        { key: "email", label: "Inbox", icon: Inbox, href: "/admin/email/inbox", active: pathname.startsWith("/admin/email") && pathname !== "/admin/email/lists", badge: unreadEmailCount },
         { key: "projects", label: "Tasks", icon: ListTodo, href: "/admin/projects", active: pathname.startsWith("/admin/projects") },
       ]}
       searchOpen={searchOpen}
       onSearchChange={onSearchChange}
-      onGaia={() => { reset(); setOpen(true) }}
+      onGaia={() => router.push("/admin/chat")}
     />
   )
 }
@@ -82,7 +76,6 @@ export function DashboardShell({
   const pathname = usePathname()
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { activeConversationId } = useAgent()
   const isHome = pathname === rootHref
   // Document detail and editor screens keep the focused layout, while the
   // navigation remains available as a collapsed icon rail.
@@ -105,11 +98,6 @@ export function DashboardShell({
   // Detail pages (anything with a back arrow) give the phone screen to the record, without the tab bar.
   const hideMobileFooter = pageHidesMobileFooter || isBackDetailRoute || isRecordDetailRoute || isEmailDetailRoute || Boolean(backAction)
   const { open: searchOpen, setOpen: setSearchOpen, openSearch, results: searchResults, loading: searchLoading } = useDashboardSearch()
-
-  const openHomeArtifact = useCallback((item: ArtifactRef) => {
-    const href = activeConversationId ? `/admin/chat/${encodeURIComponent(activeConversationId)}` : rootHref
-    router.push(`${href}?open=${item.kind}:${encodeURIComponent(item.id)}`)
-  }, [activeConversationId, rootHref, router])
 
   useEffect(() => {
     setSidebarOpen(!isDocumentRoute)
@@ -138,16 +126,9 @@ export function DashboardShell({
           // Phones: a full-screen menu with Settings and close at its foot, as on a company's dashboard.
           className={dashboardSidebarClass}
           headerActions={<SidebarTrigger className="hidden shrink-0 md:flex" />}
-          footer={isMobile ? <MobileMenuBar settingsHref="/admin/account" /> : <div className="flex items-center justify-between border-t border-border px-3 py-2 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:px-0"><NavUser variant="header" accountLabel="Settings" /><AppSwitcher /></div>}
+          footer={isMobile ? <MobileMenuBar settingsHref="/admin/account" /> : <div className="shrink-0 border-t border-border p-2"><NavUser /></div>}
         />
         <div className={dashboardWorkspaceClass}>
-          {!hasGaiaWorkspace && (
-            <GaiaPanelFrame>
-              <GaiaOpenItemContext.Provider value={isHome ? openHomeArtifact : null}>
-                <Gaia scope={{ kind: "app" }} layout="panel" className="min-h-0 flex-1" />
-              </GaiaOpenItemContext.Provider>
-            </GaiaPanelFrame>
-          )}
         {/* overflow-y-auto: this column is the scroll container, not the body */}
         <SidebarInset
           className={cn(
@@ -196,7 +177,7 @@ export function DashboardShell({
                   <ArrowLeft className="size-5" aria-hidden="true" />
                 </button>
               ) : isHome ? (
-                <NavUser variant="header" accountLabel="Settings" />
+                <NavUser variant="header" />
               ) : hideMobileFooter ? (
                 // No bar at the foot here, so the menu opens from the top.
                 <SidebarTrigger className="-ml-1" />

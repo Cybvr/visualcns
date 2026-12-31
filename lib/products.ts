@@ -68,7 +68,7 @@ export type Product = {
   /** The product's logo, rendered exactly as stored here. */
   logo: ComponentType<{ className?: string }>
   href: string
-  /** Industry slugs (from lib/industries.ts) this product is relevant to. */
+  /** Industry slugs this product is relevant to. */
   industries: string[]
   page?: ProductPage
 }

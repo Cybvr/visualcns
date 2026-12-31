@@ -4,7 +4,6 @@ import { useEffect, useState } from "react"
 import { Loader2 } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
-import { AccountNav } from "@/components/account/account-nav"
 import { DashboardPageSkeleton } from "@/components/dashboard/dashboard-page-skeleton"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
@@ -12,7 +11,7 @@ import { MAX_KNOWLEDGE_LENGTH } from "@/lib/ngai-knowledge"
 import { getGaiaKnowledge, saveGaiaKnowledge } from "@/lib/ngai-knowledge-store"
 
 /** What Gaia knows about VisualCNS. Clients' answers come from here. */
-export default function GaiaKnowledgePage() {
+export default function GaiaKnowledge() {
   const { isAdmin, loading: authLoading } = useAuth()
   const [content, setContent] = useState("")
   const [loading, setLoading] = useState(true)
@@ -51,18 +50,17 @@ export default function GaiaKnowledgePage() {
   if (!authLoading && !isAdmin) return null
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-9 sm:px-6">
-      <AccountNav />
-      <header className="mt-7">
-        <h1>Gaia knowledge</h1>
+    <section>
+      <header>
+        <h2 className="sr-only">Knowledge</h2>
         <p className="mt-1 text-muted-foreground">Clients can see this. Leave out anything private.</p>
       </header>
       {loading ? <DashboardPageSkeleton variant="form" rows={6} /> : (
         <div className="mt-6 space-y-6">
-          <Textarea aria-label="Gaia knowledge" rows={24} maxLength={MAX_KNOWLEDGE_LENGTH} value={content} onChange={(event) => { setContent(event.target.value); setMessage("") }} placeholder="Paste everything clients may ask about: services, pricing, how you work, policies, contact details, FAQs." />
+          <Textarea aria-label="Gaia knowledge" className="field-sizing-fixed h-64 max-h-64 resize-none overflow-y-auto" maxLength={MAX_KNOWLEDGE_LENGTH} value={content} onChange={(event) => { setContent(event.target.value); setMessage("") }} placeholder="Paste everything clients may ask about: services, pricing, how you work, policies, contact details, FAQs." />
           <div className="flex items-center gap-3"><Button onClick={() => void save()} disabled={saving}>{saving && <Loader2 className="mr-2 size-4 animate-spin" />}Save</Button>{message && <span className="text-muted-foreground" role="status">{message}</span>}</div>
         </div>
       )}
-    </main>
+    </section>
   )
 }

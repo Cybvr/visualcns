@@ -3,7 +3,7 @@
 import { SidebarTakeoverMenu } from "@/components/company/sidebar-takeover"
 import * as React from "react"
 import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
+import { usePathname } from "next/navigation"
 import { FiChevronRight } from "react-icons/fi"
 import type { ComponentType, ReactNode } from "react"
 
@@ -48,8 +48,6 @@ export type NavLink = {
   superAdminOnly?: boolean
   /** Opens the shared Gaia panel instead of navigating to a duplicate page. */
   opensAgent?: boolean
-  /** Clears the current conversation before opening the full Agent page. */
-  startsNewChat?: boolean
   /** Other paths that light this item up too, e.g. a page shown as one of its tabs. */
   alsoActive?: string[]
   /** When present the item is a collapsible dropdown and href is only its default destination. */
@@ -90,9 +88,8 @@ export function AppSidebar({
   footer?: ReactNode
 }) {
   const pathname = usePathname()
-  const router = useRouter()
   const { isImpersonating, stopViewingAs } = useAuth()
-  const { open: agentOpen, setOpen: setAgentOpen, reset } = useAgent()
+  const { open: agentOpen, setOpen: setAgentOpen } = useAgent()
   const { isMobile, setOpenMobile } = useSidebar()
   const brandHref = rootHref
   const displayedBrandName = brandName?.trim() || "VisualCNS"
@@ -178,23 +175,7 @@ export function AppSidebar({
                   </Collapsible>
                 ) : (
                   <SidebarMenuItem key={link.href}>
-                    {link.startsNewChat ? (
-                      <SidebarMenuButton
-                        type="button"
-                        isActive={isActive(pathname, link.href, rootHref, link.alsoActive)}
-                        tooltip={link.label}
-                        className={mobileNavButton}
-                        onClick={() => {
-                          reset()
-                          // Phones have no docked Gaia panel, so a new chat opens over the page.
-                          handleNavigate(link.adminOnly, isMobile)
-                          if (!isMobile && pathname !== link.href) router.push(link.href)
-                        }}
-                      >
-                        <link.icon className="h-4 w-4" />
-                        <span className="sidebar-nav-label">{link.label}</span>
-                      </SidebarMenuButton>
-                    ) : link.opensAgent ? (
+                    {link.opensAgent ? (
                       <SidebarMenuButton
                         type="button"
                         isActive={agentOpen}

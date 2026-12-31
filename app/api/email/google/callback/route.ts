@@ -25,7 +25,7 @@ function decodeState(value: string) {
 
 function redirect(request: Request, status: "connected" | "error", message?: string, returnTo?: string) {
   const origin = (process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin).replace(/\/$/, "")
-  const safePath = returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "/admin/account/integrations"
+  const safePath = returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "/admin/integrations"
   const url = new URL(`${origin}${safePath}`)
   url.searchParams.set("google", status)
   if (message) url.searchParams.set("message", message.slice(0, 180))

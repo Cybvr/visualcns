@@ -68,6 +68,11 @@ export function clearDevice() {
   } catch { /* Storage is blocked, so nothing was saved. */ }
 }
 
+/** Whether the open sign-in ends with this tab. */
+export function isSessionOnly() {
+  try { return Boolean(window.sessionStorage.getItem(SESSION_ONLY)) } catch { return false }
+}
+
 /** Whether this sign-in should leave anything on the device. */
 export function setKeepOnDevice(keep: boolean) {
   try {

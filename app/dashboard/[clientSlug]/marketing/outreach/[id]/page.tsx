@@ -6,7 +6,7 @@ import { Check, List } from "lucide-react"
 
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { ItemMissing, ItemPage, ItemRowButton, ItemRowInput, SheetRows, useItemDraft, useItemRoute } from "@/components/company/item-page"
-import { FlowProjectContext, forgetFlow, useFlow } from "@/components/company/sections/marketing-flow"
+import { FlowProjectContext, useFlow } from "@/components/company/sections/marketing-flow"
 import { SendEmailComposer } from "@/components/company/sections/send-email-composer"
 import { BottomSheet, SheetAction } from "@/components/ui/bottom-sheet"
 import { Button } from "@/components/ui/button"
@@ -107,13 +107,6 @@ function EmailEditor({ openId }: { openId: string }) {
           const { flow: next } = await api({ action: "duplicate", step: "emails", id: currentId() })
           set(next)
           router.push(route.hrefFor(next.emails!.at(-1)!.id))
-        }}
-        onMove={async (toProjectId) => {
-          const moving = currentId()
-          const { flow: next } = await api({ action: "move", step: "emails", id: moving, toProjectId })
-          forgetFlow(company.id, toProjectId)
-          set(next)
-          router.replace(route.hrefFor(moving, toProjectId, false))
         }}
         onDelete={async () => set((await api({ action: "remove", step: "emails", id })).flow)}
         route={route}

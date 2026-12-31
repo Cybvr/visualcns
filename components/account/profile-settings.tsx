@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { Loader2 } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
-import { AccountNav } from "@/components/account/account-nav"
 import { uploadToCloudinary } from "@/components/image-dropzone"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -38,7 +37,7 @@ export function Row({ id, label, children }: { id: string; label: string; childr
 
 export const inlineInput = "h-9 border-0 bg-transparent px-0 shadow-none focus-visible:border-transparent focus-visible:ring-0 dark:bg-transparent"
 
-export function ProfileSettings({ showBackLink = true, embedded = false }: { showBackLink?: boolean; embedded?: boolean }) {
+export function ProfileSettings({ embedded = false }: { embedded?: boolean }) {
   const { user, appUser } = useAuth()
   const photoInput = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
@@ -110,7 +109,6 @@ export function ProfileSettings({ showBackLink = true, embedded = false }: { sho
 
   return (
     <main className={embedded ? "w-full max-w-xl pt-5 pb-10" : "mx-auto w-full max-w-xl px-4 py-9 sm:px-6 lg:mx-0"}>
-      {showBackLink && <AccountNav />}
 
       {/* The photo in the middle, the email under it, and one button to change it. */}
       <div className="mt-4 flex flex-col items-center text-center">

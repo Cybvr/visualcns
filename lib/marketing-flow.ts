@@ -80,6 +80,44 @@ export type Email = {
 
 export type SocialPlan = { posts: { id: string; title: string; text: string; image?: string; scheduledAt?: string }[] }
 
+/** What an ad's button can say. An ad with none has an empty `cta`. */
+export const AD_BUTTONS = [
+  "Apply now",
+  "Book now",
+  "Book travel",
+  "Buy tickets",
+  "Call now",
+  "Contact us",
+  "Donate now",
+  "Download",
+  "Explore more",
+  "Get directions",
+  "Get offer",
+  "Get promotions",
+  "Get quote",
+  "Get showtimes",
+  "Get updates",
+  "Install now",
+  "Learn more",
+  "Like Page",
+  "Listen now",
+  "Open link",
+  "Order now",
+  "Play game",
+  "Request time",
+  "Save",
+  "See details",
+  "See menu",
+  "Send message",
+  "Send WhatsApp message",
+  "Shop now",
+  "Sign up",
+  "Subscribe",
+  "Use app",
+  "View event",
+  "Watch more",
+]
+
 export type Ad = { id: string; audienceId: string; headline: string; text: string; cta: string; jobTitles: string[]; image?: string; videoId?: string; /** Where its button goes. */ link?: string; /** Set while anyone with the link can open it. */ shareId?: string; /** Ticked off by the company once the ad is live in its own ads account. */ launched?: boolean }
 
 /**

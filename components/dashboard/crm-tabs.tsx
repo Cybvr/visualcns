@@ -1,7 +1,8 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import Link from "next/link"
+import { AdminBreadcrumb } from "@/components/dashboard/admin-breadcrumb"
 import { usePathname } from "next/navigation"
 import { collection, getCountFromServer } from "firebase/firestore"
 
@@ -14,6 +15,7 @@ import { cn } from "@/lib/utils"
 export const CRM_TABS = [
   { label: "Contacts", href: "/admin/users", collection: "users" },
   { label: "Leads", href: "/admin/leads", collection: "leads" },
+  { label: "Lists", href: "/admin/email/lists", collection: null },
 ] as const
 
 /** Last known counts, kept between tab switches. */
@@ -22,7 +24,7 @@ let cachedCounts: Record<string, number> = {}
 export const CRM_PATHS = CRM_TABS.map((tab) => tab.href)
 
 /** The CRM tab bar. Shows only on the three list pages, not on a company's own page. */
-export function CrmTabs() {
+export function CrmTabs({ action }: { action?: ReactNode } = {}) {
   const pathname = usePathname()
   const { isAdmin, isImpersonating } = useAuth()
   // Start from the last counts so switching tabs (which remounts this bar) doesn't blink.
@@ -33,9 +35,9 @@ export function CrmTabs() {
     if (!isAdmin || isImpersonating) return
     let cancelled = false
     Promise.all(
-      CRM_TABS.map(async (tab) => {
-        const snapshot = await getCountFromServer(collection(db, tab.collection))
-        return [tab.href, snapshot.data().count] as const
+      CRM_TABS.flatMap((tab) => {
+        if (!tab.collection) return []
+        return getCountFromServer(collection(db, tab.collection)).then((snapshot) => [tab.href, snapshot.data().count] as const)
       }),
     )
       .then((entries) => {
@@ -47,10 +49,12 @@ export function CrmTabs() {
   }, [isAdmin, isImpersonating, pathname])
   // Creators and clients see Campaigns on its own, without the CRM tabs.
   if (!isAdmin || isImpersonating) return null
-  if (!CRM_PATHS.includes(pathname as (typeof CRM_PATHS)[number])) return null
+  const current = CRM_TABS.find((tab) => tab.href === pathname)
+  if (!current) return null
   return (
-    <nav aria-label="Contacts and Leads" className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6">
-      <div className="inline-flex rounded-lg bg-muted p-0.5">
+    <div className="mb-4 w-full">
+      <AdminBreadcrumb parent={current.label === "Contacts" ? undefined : "Contacts"} title={current.label} action={action} />
+      <nav aria-label="Contacts, Leads and Lists" className="mt-5 inline-flex max-w-full overflow-x-auto rounded-lg bg-muted p-0.5">
         {CRM_TABS.map((tab) => {
           const active = pathname === tab.href
           return (
@@ -65,7 +69,7 @@ export function CrmTabs() {
             </Link>
           )
         })}
-      </div>
-    </nav>
+      </nav>
+    </div>
   )
 }

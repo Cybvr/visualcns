@@ -14,11 +14,15 @@ import { getOrganization, organizationRef } from "@/lib/organizations"
  * when they are not linked to a company.
  */
 function DashboardEntry() {
-  const { appUser, loading } = useAuth()
+  const { user, appUser, loading } = useAuth()
   const router = useRouter()
 
   useEffect(() => {
     if (loading) return
+    if (!user) {
+      router.replace("/login")
+      return
+    }
     if (!appUser?.companyId) {
       router.replace(appUser?.role === "superadmin" ? "/admin" : "/onboarding?mode=add-company")
       return
@@ -35,7 +39,7 @@ function DashboardEntry() {
       })
       .catch(() => { if (active) router.replace("/admin") })
     return () => { active = false }
-  }, [appUser?.companyId, appUser?.role, loading, router])
+  }, [user, appUser?.companyId, appUser?.role, loading, router])
 
   return <AppEntryLoader phase="workspace" message="Opening your dashboard" />
 }

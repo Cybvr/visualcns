@@ -1,5 +1,8 @@
 "use client"
 
+import { AdminCreateButton } from "@/components/dashboard/admin-breadcrumb"
+import { CrmTabs } from "@/components/dashboard/crm-tabs"
+
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react"
 import Link from "next/link"
 import {
@@ -184,11 +187,11 @@ export default function LeadsPage() {
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 pt-4 pb-12 sm:px-6">
+      <CrmTabs action={<AdminCreateButton label="New lead" onClick={() => setEditing("new")} />} />
       <TableFilterBar
         {...bar}
         placeholder="Search leads"
         controls={<ViewToggle view={view} onChange={setView} />}
-        createAction={{ label: "New lead", onClick: () => setEditing("new") }}
       />
 
       {error ? (

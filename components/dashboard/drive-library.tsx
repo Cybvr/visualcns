@@ -2,8 +2,8 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useCallback, useEffect, useMemo, useState, type ComponentType } from "react"
-import { FileText, Plus, Receipt } from "lucide-react"
+import { useCallback, useEffect, useMemo, useState } from "react"
+import { FileText, Receipt } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
@@ -13,16 +13,15 @@ import { FirstRunState } from "@/components/dashboard/empty-state"
 import { GridCard, thumbnailIcon } from "@/components/dashboard/grid-card"
 import { BillingPagePreview, DocumentPagePreview, hasDocumentText } from "@/components/dashboard/document-preview"
 import type { ItemActions } from "@/components/dashboard/item-menu"
+import { AdminBreadcrumb, AdminCreateButton } from "@/components/dashboard/admin-breadcrumb"
 import { usePageTitle } from "@/components/dashboard/page-title-context"
 import { ShareDialog } from "@/components/dashboard/share-dialog"
 import { TableFilterBar } from "@/components/dashboard/table-filter-bar"
 import { useFilterBar, type SortOption } from "@/components/dashboard/filter-bar"
 import { useViewMode, ViewToggle } from "@/components/dashboard/view-toggle"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { useCachedState } from "@/lib/page-cache"
-import { cn } from "@/lib/utils"
 import { getExchangeRate } from "@/lib/currency"
 import {
   deleteInvoice, duplicateInvoice, formatMoney, invoiceAmountDue, invoiceListAmount,
@@ -74,43 +73,6 @@ function updatedAt(item: DriveItem) { return Math.max(tsToMillis(item.record.upd
 function itemTitle(item: DriveItem) {
   if (item.type === "invoice") return item.record.title || item.record.invoiceNumber || "Untitled invoice"
   return item.record.title || "Untitled document"
-}
-export type MakeNewTile = {
-  label: string
-  icon: ComponentType<{ className?: string }>
-  /** Tile colour and icon colour. */
-  tone: string
-  href?: string
-  onSelect?: () => void
-  disabled?: boolean
-}
-
-/** A row of coloured tiles across the top of Artifacts, one per kind of thing to make. */
-export function MakeSomethingNew({ tiles }: { tiles: MakeNewTile[] }) {
-  return (
-    <section aria-labelledby="make-new-heading" className="mb-6">
-      <h2 id="make-new-heading" className="mb-3 text-muted-foreground">Make something new</h2>
-      <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
-        {tiles.map((tile) => {
-          const Icon = tile.icon
-          const body = (
-            <>
-              <span className={cn("flex aspect-[16/11] w-full items-center justify-center rounded-2xl transition-transform group-hover:scale-[1.02]", tile.tone)}>
-                <Icon className="size-9" aria-hidden="true" />
-              </span>
-              <span className="mt-2 block text-foreground">{tile.label}</span>
-            </>
-          )
-          const className = "group w-36 shrink-0 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-2xl sm:w-40 disabled:opacity-60"
-          return tile.href ? (
-            <Link key={tile.label} href={tile.href} className={className}>{body}</Link>
-          ) : (
-            <button key={tile.label} type="button" onClick={tile.onSelect} disabled={tile.disabled} className={className}>{body}</button>
-          )
-        })}
-      </div>
-    </section>
-  )
 }
 
 function itemHref(item: DriveItem) {
@@ -328,41 +290,29 @@ export function DriveLibrary({ mode = "artifacts" }: { mode?: "artifacts" | "inv
 
   if (!user || !adminView) return null
 
-  const newMenu = invoicesOnly ? (
-    <Button asChild className="max-sm:size-11">
-      <Link aria-label="New invoice" href="/admin/invoices/new"><Plus className="size-4 max-sm:size-5" aria-hidden="true" /><span className="max-sm:hidden">New invoice</span></Link>
-    </Button>
-  ) : (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button className="max-sm:size-11" type="button" aria-label="New in Library">
-          <Plus className="size-4 max-sm:size-5" aria-hidden="true" /><span className="max-sm:hidden">New</span>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem onSelect={() => void createNewNote()} disabled={creatingNote}>Document</DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
+  const toolbar = <TableFilterBar {...bar} placeholder={`Search ${label}`} controls={<ViewToggle view={view} onChange={setView} />} />
 
-  const toolbar = <TableFilterBar {...bar} placeholder={`Search ${label}`} controls={<ViewToggle view={view} onChange={setView} />} actions={newMenu} />
-
-  const makeNew: MakeNewTile[] = [
-    { label: "Document", icon: FileText, tone: "bg-blue-700 text-blue-100 dark:bg-blue-900 dark:text-blue-200", onSelect: () => void createNewNote(), disabled: creatingNote },
-    { label: "Invoice", icon: Receipt, tone: "bg-emerald-700 text-emerald-100 dark:bg-emerald-900 dark:text-emerald-200", href: "/admin/invoices/new" },
-  ]
+  const invoiceLink = <Link href="/admin/invoices/new">New invoice</Link>
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 pt-4 pb-12 sm:px-6">
-      {!invoicesOnly && <MakeSomethingNew tiles={makeNew} />}
+      <div className="mb-5">
+        <AdminBreadcrumb
+          title={label}
+          action={invoicesOnly ? <AdminCreateButton label="New invoice" href="/admin/invoices/new" /> : (
+            <AdminCreateButton label="New document" onClick={() => void createNewNote()} disabled={creatingNote} />
+          )}
+          more={!invoicesOnly && <DropdownMenuItem asChild>{invoiceLink}</DropdownMenuItem>}
+        />
+      </div>
       {loadError && <p role="alert" className="mb-3 text-destructive">Some {label.toLowerCase()} couldn’t load. Refresh to try again.</p>}
       {!busy && items.length === 0 && !loadError ? (
         <>
           {toolbar}
           {invoicesOnly ? (
-            <FirstRunState label="Invoices" title="No invoices yet" description="Invoices you send will appear here, with what is still owed." action={<Button asChild><Link href="/admin/invoices/new">New invoice</Link></Button>} />
+            <FirstRunState label="Invoices" title="No invoices yet" description="Invoices you send will appear here, with what is still owed." />
           ) : (
-            <FirstRunState label="Library" title="No documents yet" description="Your documents will appear here." action={<Button onClick={() => void createNewNote()} disabled={creatingNote}>New document</Button>} />
+            <FirstRunState label="Library" title="No documents yet" description="Your documents will appear here." />
           )}
         </>
       ) : (

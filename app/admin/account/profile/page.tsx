@@ -1,5 +1,5 @@
-import { ProfileSettings } from "@/components/account/profile-settings"
+import { redirect } from "next/navigation"
 
-export default function ProfilePage() {
-  return <ProfileSettings />
+export default function LegacyProfilePage() {
+  redirect("/admin/account")
 }

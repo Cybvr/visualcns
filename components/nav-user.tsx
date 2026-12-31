@@ -3,12 +3,13 @@
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { useTheme } from "next-themes"
-import { ChevronsUpDown, LayoutDashboard, LogOut, LifeBuoy, Moon, ShieldCheck, Sun, UserCog, X } from "lucide-react"
+import { ChevronsUpDown, LayoutDashboard, LogOut, LifeBuoy, Moon, ShieldCheck, Sun, UserCog, UserPlus, X } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { userRoleLabel } from "@/lib/users"
+import { accountSlot, addAccount, savedAccounts, switchAccount, type SavedAccount } from "@/lib/accounts"
 import { cn } from "@/lib/utils"
 import { getOwnerOrganization, organizationRef } from "@/lib/organizations"
 import {
@@ -29,11 +30,13 @@ import { useIsMobile } from "@/hooks/use-mobile"
 // Text size comes from the dashboard's own styles; phones get taller rows to tap.
 const MENU_SPACING = "[&_[data-slot=dropdown-menu-item]]:py-2.5 md:[&_[data-slot=dropdown-menu-item]]:py-1.5"
 
-export function NavUser({ variant = "sidebar", accountLabel = "Account", accountHref = "/admin/account", backToDashboard = false, onHelp, onCloseGaia }: { variant?: "sidebar" | "header"; accountLabel?: string; accountHref?: string; backToDashboard?: boolean; onHelp?: () => void; onCloseGaia?: () => void }) {
+export function NavUser({ variant = "sidebar", accountLabel = "My Account", accountHref = "/admin/account", backToDashboard = false, onHelp, onCloseGaia }: { variant?: "sidebar" | "header"; accountLabel?: string; accountHref?: string; backToDashboard?: boolean; onHelp?: () => void; onCloseGaia?: () => void }) {
   const isMobile = useIsMobile()
   const { resolvedTheme, setTheme } = useTheme()
   const { user, appUser, role, isAdmin, isViewingAs, stopViewingAs, signOut } = useAuth()
   const [ownPageHref, setOwnPageHref] = useState("")
+  const [otherAccounts, setOtherAccounts] = useState<SavedAccount[]>([])
+  const refreshAccounts = (open: boolean) => { if (open) setOtherAccounts(savedAccounts().filter((account) => account.slot !== accountSlot)) }
 
   // In the dashboard, admins get a link to their own company page.
   useEffect(() => {
@@ -48,7 +51,6 @@ export function NavUser({ variant = "sidebar", accountLabel = "Account", account
 
   const name = appUser?.displayName || appUser?.company || user?.displayName || "Account"
   const email = appUser?.email || user?.email || ""
-  const roleLabel = role === "superadmin" ? userRoleLabel(appUser?.role) : null
   const photoURL = appUser?.photoURL || user?.photoURL
   const initials =
     name
@@ -70,7 +72,6 @@ export function NavUser({ variant = "sidebar", accountLabel = "Account", account
           <div className="grid min-w-0 flex-1 text-left">
             <span className="truncate">{name}</span>
             <span className="truncate surface-caption text-muted-foreground">{email}</span>
-            {roleLabel && <span className="truncate surface-caption text-muted-foreground">{roleLabel}</span>}
             {isViewingAs && <span className="truncate surface-caption text-amber-700">Viewing as {appUser?.role === "client" ? "client" : "admin"}</span>}
           </div>
         </div>
@@ -106,6 +107,21 @@ export function NavUser({ variant = "sidebar", accountLabel = "Account", account
       </DropdownMenuItem>
       {onCloseGaia && <DropdownMenuItem className="md:hidden" onSelect={onCloseGaia}><X />Close Gaia</DropdownMenuItem>}
       <DropdownMenuSeparator />
+      {!isViewingAs && (
+        <>
+          {otherAccounts.map((account) => (
+            <DropdownMenuItem key={account.slot} onSelect={() => switchAccount(account)}>
+              <Avatar className="size-4 bg-white">
+                {account.photoURL && <AvatarImage src={account.photoURL} alt="" referrerPolicy="no-referrer" />}
+                <AvatarFallback className="surface-caption">{(account.name || account.email).charAt(0).toUpperCase() || "?"}</AvatarFallback>
+              </Avatar>
+              <span className="min-w-0 truncate">{account.email || account.name}</span>
+            </DropdownMenuItem>
+          ))}
+          <DropdownMenuItem onSelect={addAccount}><UserPlus />Add account</DropdownMenuItem>
+          <DropdownMenuSeparator />
+        </>
+      )}
       <DropdownMenuItem onClick={signOut}>
         <LogOut />
         Log out
@@ -115,7 +131,7 @@ export function NavUser({ variant = "sidebar", accountLabel = "Account", account
 
   if (variant === "header") {
     return (
-      <DropdownMenu>
+      <DropdownMenu onOpenChange={refreshAccounts}>
         <DropdownMenuTrigger asChild>
           <Button type="button" variant="ghost" size="icon" className="size-9 rounded-full p-0 text-foreground hover:bg-muted/50" aria-label="Open profile menu" title={name}>
             <Avatar className="size-8 rounded-full bg-white">
@@ -134,21 +150,22 @@ export function NavUser({ variant = "sidebar", accountLabel = "Account", account
   return (
     <SidebarMenu>
       <SidebarMenuItem>
-        <DropdownMenu>
+        <DropdownMenu onOpenChange={refreshAccounts}>
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton
               size="lg"
+              aria-label={`Open profile menu for ${name}`}
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
               <Avatar className="h-8 w-8 rounded-lg bg-white">
                 {photoURL && <AvatarImage src={photoURL} alt={name} referrerPolicy="no-referrer" />}
                 <AvatarFallback className="rounded-lg">{initials}</AvatarFallback>
               </Avatar>
-              <div className="grid flex-1 text-left text-muted-foreground">
+              <div className="grid min-w-0 flex-1 text-left group-data-[collapsible=icon]:hidden">
                 <span className="truncate">{name}</span>
-                {roleLabel && <span className="truncate">{roleLabel}</span>}
+                <span className="truncate surface-caption text-muted-foreground">{userRoleLabel(appUser?.role ?? role ?? undefined)}</span>
               </div>
-              <ChevronsUpDown className="ml-auto size-4" />
+              <ChevronsUpDown className="ml-auto size-4 group-data-[collapsible=icon]:hidden" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent

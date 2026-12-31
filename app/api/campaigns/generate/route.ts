@@ -204,7 +204,7 @@ export async function POST(request: Request) {
 
   const problem = isAdmin ? "" : await creditProblem(db, project.companyId, uid)
   if (problem) return json({ error: problem }, 402)
-  const meter = new AiMeter()
+  const meter = isAdmin ? undefined : new AiMeter()
 
   const openai = new OpenAI({ apiKey })
   let creatorEvidence: CreatorEvidence[] = []

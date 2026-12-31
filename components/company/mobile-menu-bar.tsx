@@ -14,7 +14,7 @@ export function MobileMenuBar({ settingsHref }: { settingsHref: string }) {
   const circle = "flex size-14 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
   return (
     <div className="flex shrink-0 items-center justify-center gap-3 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
-      <Link href={settingsHref} onClick={close} aria-label="Settings" className={circle}>
+      <Link href={settingsHref} onClick={close} aria-label={settingsHref === "/admin/account" ? "My Account" : "Settings"} className={circle}>
         <Settings className="size-6" aria-hidden="true" />
       </Link>
       {chat && (

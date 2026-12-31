@@ -46,6 +46,12 @@ export async function leadsUsed(db: Firestore, companyId: string) {
   return Number((await usageRef(db, companyId).get()).data()?.leads || 0)
 }
 
+/** Starts the AI limits and this month's leads from nothing, for a trial that begins again. */
+export function clearUsage(tx: Transaction, db: Firestore, companyId: string) {
+  tx.set(limitsRef(db, companyId), { session: FieldValue.delete(), week: FieldValue.delete() }, { merge: true })
+  tx.set(usageRef(db, companyId), { leads: 0 }, { merge: true })
+}
+
 /** What was used since `startedAt`. Over once its time is up, and the next use starts another. */
 type Period = { startedAt: number; used: number }
 type Used = { session?: Period; week?: Period } | undefined
@@ -164,14 +170,15 @@ export type LeadHold = { ok: true; taken: number; giveBack: (count: number) => P
 
 /**
  * Sets aside up to `count` of the month's leads before a search, so two at once can't both
- * take the last ones. Give back the ones it didn't find. `always` never refuses, for VisualCNS staff.
+ * take the last ones. Give back the ones it didn't find. `free` never refuses or counts, for superadmins.
  */
-export async function holdLeads(db: Firestore, companyId: string, count: number, always = false): Promise<LeadHold> {
+export async function holdLeads(db: Firestore, companyId: string, count: number, free = false): Promise<LeadHold> {
+  if (free) return { ok: true, taken: count, giveBack: async () => undefined }
   const limit = usageLimits(await billingOf(db, companyId)).leads
   const ref = usageRef(db, companyId)
   let taken = await db.runTransaction(async (tx) => {
     const used = Number((await tx.get(ref)).data()?.leads || 0)
-    const take = always ? count : Math.min(count, Math.max(0, limit - used))
+    const take = Math.min(count, Math.max(0, limit - used))
     if (take) tx.set(ref, { companyId, leads: used + take, updatedAt: FieldValue.serverTimestamp() }, { merge: true })
     return take
   })

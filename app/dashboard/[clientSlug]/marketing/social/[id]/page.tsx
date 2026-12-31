@@ -128,13 +128,8 @@ function PostEditor({ openId, posts }: { openId: string; posts: CampaignCreative
           const { creativeId } = await patch({ ...words, plannedAccountIds: draft.accountIds, marketingProjectId: post?.marketingProjectId || route.project })
           router.push(route.hrefFor(creativeId))
         }}
-        onMove={async (marketingProjectId) => {
-          await patch({ creativeId: currentId(), marketingProjectId })
-          router.replace(route.hrefFor(currentId(), marketingProjectId, false))
-        }}
         onDelete={info?.role === "manager" ? async () => { await request("posts", { method: "DELETE", body: { companyId: company.id, creativeId: id, remove: true } }) } : undefined}
         route={route}
-        projectId={post?.marketingProjectId ?? ""}
         id={id}
       />
       <BottomSheet open={choosing === "accounts"} onOpenChange={(open) => { if (!open) setChoosing(null) }} title="Post to">

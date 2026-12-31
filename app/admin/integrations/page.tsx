@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation"
 import { CheckCircle2, Link2, Loader2 } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
-import { AccountHeader, AccountNav } from "@/components/account/account-nav"
+import { AdminBreadcrumb } from "@/components/dashboard/admin-breadcrumb"
 import { Button } from "@/components/ui/button"
 
 type Notice = { tone: "success" | "error"; text: string } | null
@@ -79,9 +79,14 @@ export default function IntegrationsPage() {
   if (!user) return null
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-9 sm:px-6">
-      <AccountNav />
-      <AccountHeader title="Integrations" />
+    <main className="mx-auto w-full max-w-3xl px-4 pt-4 pb-9 sm:px-6">
+      <AdminBreadcrumb title="Integrations" action={(
+        <Button type="button" onClick={connectGoogleMailbox} disabled={connecting || statusLoading}>
+          {connecting && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+          {connecting ? "Connecting…" : googleConfigured && !googleCalendarConfigured ? "Enable Google Calendar" : googleConfigured ? "Reconnect Google" : "Connect Google"}
+        </Button>
+      )} />
+      <h1 className="mt-6">Integrations</h1>
 
       <section className="mt-6 rounded-xl border border-border bg-card p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -102,10 +107,6 @@ export default function IntegrationsPage() {
               </p>
             </div>
           </div>
-          <Button type="button" variant="outline" onClick={connectGoogleMailbox} disabled={connecting || statusLoading}>
-            {connecting && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-            {connecting ? "Connecting…" : googleConfigured && !googleCalendarConfigured ? "Enable Google Calendar" : googleConfigured ? "Reconnect Google" : "Connect Google"}
-          </Button>
         </div>
         {notice && <p role="status" className={`mt-4 ${notice.tone === "error" ? "text-destructive" : "text-emerald-700 dark:text-emerald-300"}`}>{notice.text}</p>}
       </section>

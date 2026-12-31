@@ -43,7 +43,7 @@ export function adVideoJob(ad: Ad, flow: FlowState, flowPath: string, uid: strin
       "Use natural lighting and concise narration. Avoid fabricated claims, testimonials, endorsements and fake logos.",
       `Business: ${business}. ${flow.research?.summary ?? ""}`,
       audience ? `Audience: ${audience}.` : "",
-      `Headline: ${ad.headline}. Copy: ${ad.text}. Call to action: ${ad.cta}.`,
+      `Headline: ${ad.headline}. Copy: ${ad.text}.${ad.cta ? ` Call to action: ${ad.cta}.` : ""}`,
     ].filter(Boolean).join("\n").slice(0, 2000),
     video: { status: "queued" },
     createdAt: now,

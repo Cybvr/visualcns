@@ -1,11 +1,11 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { Ellipsis, MessageCircle, SquarePen } from "lucide-react"
+import { Ellipsis, MessageCircle } from "lucide-react"
 import { toast } from "sonner"
 
 import { UnreadMark } from "@/components/agent/unread-mark"
-import { GaiaMark } from "@/components/agent/ngai-mark"
+import { GaiaSidebarMark, NewChatMark } from "@/components/brand/product-marks"
 import { useGaiaHistory } from "@/components/agent/ngai"
 import { useCompanyGaia } from "@/components/company/ngai-panel"
 import { ItemActionsMenu } from "@/components/dashboard/item-menu"
@@ -42,7 +42,7 @@ export function SidebarGaiaChat() {
   return (
     <SidebarMenuItem>
       <SidebarMenuButton type="button" tooltip="Gaia" disabled={chat.gaia.sending} className={ROW} onClick={() => { chat.gaia.openHome(); chat.open() }}>
-        <GaiaMark className="h-4 w-4" />
+        <GaiaSidebarMark className="h-4 w-4" />
         <span className="sidebar-nav-label">Gaia</span>
         <UnreadMark count={home.unread ? home.unreadCount || 1 : 0} className="ml-auto group-data-[collapsible=icon]:hidden" />
       </SidebarMenuButton>
@@ -57,7 +57,7 @@ export function SidebarNewChat() {
   return (
     <SidebarMenuItem className="max-md:hidden">
       <SidebarMenuButton type="button" tooltip="New Chat" disabled={chat.gaia.sending} className={ROW} onClick={() => { chat.gaia.reset(); chat.open() }}>
-        <SquarePen className="h-4 w-4" aria-hidden="true" />
+        <NewChatMark className="h-4 w-4" />
         <span className="sidebar-nav-label">New Chat</span>
       </SidebarMenuButton>
     </SidebarMenuItem>

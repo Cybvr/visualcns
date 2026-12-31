@@ -1,6 +1,7 @@
-import { redirect } from "next/navigation"
+import { GaiaPage } from "@/components/agent/ngai-page"
 
-/** New chats start on the home page now. */
+export const metadata = { title: "Chats" }
+
 export default function ChatPage() {
-  redirect("/admin")
+  return <GaiaPage />
 }

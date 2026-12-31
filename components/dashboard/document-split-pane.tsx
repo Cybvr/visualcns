@@ -28,6 +28,7 @@ export function DocumentSplitPane<T>({
   singlePane = false,
   view = "list",
   renderGridItem,
+  gridClassName,
 }: {
   visibleItems: T[]
   selectedId: string | null
@@ -44,10 +45,11 @@ export function DocumentSplitPane<T>({
   content: ReactNode
   /** The page puts its back button and title in the dashboard header on phones, so the pane hides its own. */
   phoneHeaderInShell?: boolean
-  /** Keep the list and selected detail in one vertical flow instead of a two-pane desktop layout. */
+  /** Stack details below the list. */
   singlePane?: boolean
   view?: ViewMode
   renderGridItem?: (item: T) => ReactNode
+  gridClassName?: string
 }) {
   const list = (
     <div className="min-w-0">
@@ -59,7 +61,7 @@ export function DocumentSplitPane<T>({
         <EmptySearchState label={emptySearchLabel} />
       ) : view === "grid" && renderGridItem ? (
         <div className="mt-4">
-          <GridCardList>
+          <GridCardList className={gridClassName}>
             {visibleItems.map((item) => <div key={getKey(item)}>{renderGridItem(item)}</div>)}
           </GridCardList>
         </div>

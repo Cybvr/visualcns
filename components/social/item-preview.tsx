@@ -17,7 +17,7 @@ export type PreviewItem = {
 /** How an email, post or ad reads to the person who gets it. Used by its page's Preview and its public link. */
 export function ItemPreview({ item }: { item: PreviewItem }) {
   const { kind, brand, title, body, image, previewText, cta, link } = item
-  const button = <span className="shrink-0 rounded-full border border-border px-3 py-1 surface-caption">{cta || "Learn more"}</span>
+  const button = cta && <span className="shrink-0 rounded-full border border-border px-3 py-1 surface-caption">{cta}</span>
   return (
     <article className="overflow-hidden rounded-xl border border-border bg-background shadow-sm [overflow-wrap:anywhere]">
       <div className="flex items-center gap-3 p-4">
@@ -39,7 +39,7 @@ export function ItemPreview({ item }: { item: PreviewItem }) {
       {kind === "ad" && (
         <div className="flex items-center justify-between gap-3 border-t border-border bg-muted/60 px-4 py-3">
           <p className={cn("min-w-0", title ? "text-foreground" : "text-muted-foreground")}>{title || "Headline"}</p>
-          {link ? <a href={link} target="_blank" rel="noreferrer" className="shrink-0">{button}</a> : button}
+          {link && button ? <a href={link} target="_blank" rel="noreferrer" className="shrink-0">{button}</a> : button}
         </div>
       )}
     </article>

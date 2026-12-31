@@ -2,11 +2,10 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { ArrowLeft, Check, Copy, Download, Ellipsis, FolderInput, Globe2, ImageIcon, Link2, Loader2, LockKeyhole, Mail, MessageCircle, MessageSquare, Share, Trash2 } from "lucide-react"
+import { ArrowLeft, Check, Copy, Download, Ellipsis, Globe2, ImageIcon, Link2, Loader2, LockKeyhole, Mail, MessageCircle, MessageSquare, Share, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
 import { useCompanyPage } from "@/components/company/company-page-context"
-import { useProjects } from "@/components/company/sections/use-projects"
 import type { ItemSection } from "@/components/company/use-open-item"
 import { useItemActionDialogs } from "@/components/dashboard/item-menu"
 import { useHideHeader, useHideMobileFooter, useRecordTitle } from "@/components/dashboard/page-title-context"
@@ -14,6 +13,8 @@ import { ItemPreview, type PreviewItem } from "@/components/social/item-preview"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { BottomSheet, SheetAction } from "@/components/ui/bottom-sheet"
 import { Button } from "@/components/ui/button"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { VideoThumbnail } from "@/components/ui/video-thumbnail"
 import { CLIENT_FILE_MAX_BYTES, uploadFileToStorage } from "@/lib/documents"
 import { mediaKindForUrl } from "@/lib/media"
@@ -47,8 +48,8 @@ export function useItemRoute(section: ItemSection) {
   const list = project ? `${sectionHref("marketing-projects")}/${encodeURIComponent(project)}?tab=${section}` : sectionHref(section)
   // Only an address in this app.
   const back = /^\/(?![/\\])/.test(from) ? from : list
-  const hrefFor = (id: string, toProject = project, keepFrom = true) => {
-    const query = new URLSearchParams({ ...(toProject ? { project: toProject } : {}), ...(keepFrom && from ? { from } : {}) }).toString()
+  const hrefFor = (id: string) => {
+    const query = new URLSearchParams({ ...(project ? { project } : {}), ...(from ? { from } : {}) }).toString()
     return `${sectionHref(section)}/${encodeURIComponent(id)}${query ? `?${query}` : ""}`
   }
   return { project, back, hrefFor }
@@ -95,13 +96,29 @@ export function ItemRowButton({ label, placeholder, value, onClick }: { label: s
   )
 }
 
+/** A line whose value is picked from a dropdown. An option can have an empty value. */
+export function ItemRowSelect({ label, value, options, onChange }: { label: string; value: string; options: { value: string; label: string }[]; onChange: (value: string) => void }) {
+  // The dropdown doesn't take an empty value of its own.
+  const none = "__none"
+  return (
+    <ItemRow label={label}>
+      <Select value={value || none} onValueChange={(next) => onChange(next === none ? "" : next)}>
+        <SelectTrigger aria-label={label} className="min-h-14 w-full border-0 bg-transparent px-0 text-base! hover:bg-transparent active:bg-transparent data-[state=open]:bg-transparent focus-visible:ring-2 focus-visible:ring-ring"><SelectValue /></SelectTrigger>
+        <SelectContent className="max-h-80">
+          {options.map((option) => <SelectItem key={option.value || none} value={option.value || none}>{option.label}</SelectItem>)}
+        </SelectContent>
+      </Select>
+    </ItemRow>
+  )
+}
+
 /** Divided rows inside a sheet. */
 export function SheetRows({ children }: { children: ReactNode }) {
   return <div className="divide-y divide-border [&>button]:px-1">{children}</div>
 }
 
 export function ItemPage({
-  noun, status, banner, draft, onChange, dirty, onSave, saved, preview, titlePlaceholder, bodyPlaceholder, titleMax, bodyMax, video = false, mediaTools, rows, main, shareId, onShareChange, onDuplicate, onMove, onDelete, route, projectId, id,
+  noun, status, banner, draft, onChange, dirty, onSave, saved, preview, titlePlaceholder, bodyPlaceholder, titleMax, bodyMax, video = false, mediaTools, rows, main, shareId, onShareChange, onDuplicate, onDelete, route, id,
 }: {
   noun: string
   status: string
@@ -121,26 +138,21 @@ export function ItemPage({
   bodyMax: number
   /** Takes a video as well as a picture. */
   video?: boolean
-  /** More ways to get a picture, shown in the picture's sheet once the item is saved. */
-  mediaTools?: (select: (url: string) => void, busy: boolean, setBusy: (busy: boolean) => void) => ReactNode
+  /** More ways to get a picture, shown in its corner. */
+  mediaTools?: (tools: { select: (url: string) => void; disabled: boolean; setBusy: (busy: boolean) => void; saveFirst: () => Promise<void> }) => ReactNode
   rows: ReactNode
   /** The share sheet's black button. */
   main: { label: string; onClick: () => void }
   shareId?: string
   onShareChange: (anyone: boolean) => Promise<void>
   onDuplicate: () => Promise<void>
-  onMove: (projectId: string) => Promise<void>
   onDelete?: () => Promise<void>
   route: ReturnType<typeof useItemRoute>
-  /** The project it is in, when that isn't the one in the address. */
-  projectId?: string
   id: string
 }) {
-  const { company } = useCompanyPage()
   const router = useRouter()
   const dialogs = useItemActionDialogs()
-  const { projects } = useProjects()
-  const [sheet, setSheet] = useState<"share" | "access" | "menu" | "move" | "media" | null>(null)
+  const [sheet, setSheet] = useState<"share" | "access" | null>(null)
   const [previewing, setPreviewing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [mediaBusy, setMediaBusy] = useState(false)
@@ -156,7 +168,6 @@ export function ItemPage({
   const isVideo = Boolean(draft.image) && mediaKindForUrl(draft.image) === "video"
   const mediaWord = isVideo ? "video" : "image"
   const link = typeof window === "undefined" ? "" : window.location.origin + (shareId ? `/share/items/${shareId}` : `${window.location.pathname.split("/").slice(0, -1).join("/")}/${encodeURIComponent(id)}${route.project ? `?project=${encodeURIComponent(route.project)}` : ""}`)
-  const currentProject = projectId ?? (route.project || projects?.find((project) => project.flowId === company.id)?.id)
 
   // Closing the tab with something unsaved asks first, as Back does.
   useEffect(() => {
@@ -195,7 +206,6 @@ export function ItemPage({
     setMediaBusy(true)
     try {
       onChange({ image: await uploadFileToStorage(picked) })
-      setSheet(null)
     } catch {
       toast.error("Couldn't upload that file.")
     } finally {
@@ -204,7 +214,6 @@ export function ItemPage({
   }
 
   async function downloadImage() {
-    setSheet(null)
     try {
       const response = await fetch(draft.image)
       if (!response.ok) throw new Error()
@@ -242,13 +251,32 @@ export function ItemPage({
     { label: "More", icon: Ellipsis, onClick: () => void shareElsewhere() },
   ]
   const round = "grid size-14 place-items-center rounded-full bg-muted text-foreground transition-colors group-hover:bg-muted/70"
-  const openMedia = () => (draft.image || (mediaTools && saved) ? setSheet("media") : file.current?.click())
 
   return (
     <div className="flex min-h-full min-w-0 flex-1 flex-col">
       <ItemHeader label={`${noun} · ${status}`} onBack={() => (dirty && !empty ? setLeaving(true) : router.push(route.back))}>
         <Button type="button" variant="ghost" size="icon" className="size-10" aria-label="Share" disabled={working} onClick={() => void openShare()}><Share className="size-5" aria-hidden="true" /></Button>
-        <Button type="button" variant="ghost" size="icon" className="size-10" aria-label="More" onClick={() => setSheet("menu")}><Ellipsis className="size-5" aria-hidden="true" /></Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant="ghost" size="icon" className="size-10" aria-label="More"><Ellipsis className="size-5" aria-hidden="true" /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-64">
+            <DropdownMenuItem disabled={empty || working} onSelect={() => void run(async () => { await saveFirst(); await onDuplicate() }).then((ok) => { if (ok) toast.success("Duplicated.") })}><Copy aria-hidden="true" />Duplicate</DropdownMenuItem>
+            {onDelete && dialogs && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive" disabled={!saved} onSelect={() => dialogs.remove({ noun: noun.toLowerCase(), name, onDelete: async () => {
+                  try {
+                    await onDelete()
+                    router.push(route.back)
+                  } catch (error) {
+                    toast.error(error instanceof Error ? error.message : "Couldn't delete that.")
+                  }
+                } })}><Trash2 aria-hidden="true" />Delete</DropdownMenuItem>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </ItemHeader>
 
       <div className="mx-auto w-full max-w-3xl flex-1 px-4 pb-8 pt-2 sm:px-6">
@@ -260,13 +288,22 @@ export function ItemPage({
         )}
         {previewing ? <ItemPreview item={preview} /> : (
           <>
-            <button type="button" onClick={openMedia} disabled={working} aria-label={draft.image ? `Change ${mediaWord}` : "Add image"} className="relative flex aspect-video w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              {mediaBusy ? <Loader2 className="size-6 animate-spin" aria-hidden="true" />
-                : !draft.image ? <><ImageIcon className="size-6" aria-hidden="true" />Add image</>
-                : isVideo ? <VideoThumbnail src={draft.image} />
-                // eslint-disable-next-line @next/next/no-img-element
-                : <img src={draft.image} alt="" className="size-full object-cover" />}
-            </button>
+            <div className="relative">
+              <button type="button" onClick={() => file.current?.click()} disabled={working} aria-label={draft.image ? `Change ${mediaWord}` : "Add image"} className="relative flex aspect-video w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                {mediaBusy ? <Loader2 className="size-6 animate-spin" aria-hidden="true" />
+                  : !draft.image ? <><ImageIcon className="size-6" aria-hidden="true" />Add image</>
+                  : isVideo ? <VideoThumbnail src={draft.image} />
+                  // eslint-disable-next-line @next/next/no-img-element
+                  : <img src={draft.image} alt="" className="size-full object-cover" />}
+              </button>
+              {draft.image && (
+                <div className="absolute right-3 top-3 flex gap-2">
+                  <Button type="button" size="icon" aria-label={`Download ${mediaWord}`} title="Download" disabled={working} onClick={() => void downloadImage()}><Download aria-hidden="true" /></Button>
+                  <Button type="button" size="icon" aria-label={`Remove ${mediaWord}`} title="Remove" disabled={working} onClick={() => onChange({ image: "" })}><Trash2 aria-hidden="true" /></Button>
+                </div>
+              )}
+              {mediaTools && <div className="absolute bottom-3 right-3">{mediaTools({ select: (image) => onChange({ image }), disabled: working || empty, setBusy: setMediaBusy, saveFirst })}</div>}
+            </div>
             {/* Sized by the heading it sits in. */}
             <h1 className="mt-6 text-foreground">
               <textarea value={draft.title} onChange={(event) => onChange({ title: event.target.value.replace(/\n/g, " ") })} rows={1} maxLength={titleMax} placeholder={titlePlaceholder} aria-label={titlePlaceholder} className="block w-full resize-none bg-transparent outline-none [field-sizing:content] placeholder:text-muted-foreground" />
@@ -325,52 +362,6 @@ export function ItemPage({
             <SheetAction key={label} icon={<Icon aria-hidden="true" />} disabled={working} trailing={Boolean(shareId) === anyone ? <Check aria-label="Chosen" /> : undefined} onClick={() => void run(async () => { if (Boolean(shareId) !== anyone) await onShareChange(anyone) }).then((ok) => { if (ok) setSheet("share") })}>{label}</SheetAction>
           ))}
         </SheetRows>
-      </BottomSheet>
-
-      <BottomSheet open={sheet === "menu"} onOpenChange={(open) => { if (!open) setSheet(null) }} title={noun}>
-        <SheetRows>
-          <SheetAction icon={<Share aria-hidden="true" />} disabled={working} onClick={() => void openShare()}>Share</SheetAction>
-          <SheetAction icon={<Download aria-hidden="true" />} disabled={!draft.image} trailing={draft.image ? undefined : <span className="text-muted-foreground">None added</span>} onClick={() => void downloadImage()}>Download {mediaWord}</SheetAction>
-          <SheetAction icon={<Copy aria-hidden="true" />} disabled={empty || working} onClick={() => void run(async () => { await saveFirst(); await onDuplicate() }).then((ok) => { if (ok) { setSheet(null); toast.success("Duplicated.") } })}>Duplicate</SheetAction>
-          <SheetAction icon={<FolderInput aria-hidden="true" />} disabled={empty} onClick={() => setSheet("move")}>Move to campaign</SheetAction>
-          {onDelete && dialogs && (
-            <SheetAction icon={<Trash2 aria-hidden="true" />} destructive disabled={!saved} onClick={() => {
-              setSheet(null)
-              dialogs.remove({ noun: noun.toLowerCase(), name, onDelete: async () => {
-                try {
-                  await onDelete()
-                  router.push(route.back)
-                } catch (error) {
-                  toast.error(error instanceof Error ? error.message : "Couldn't delete that.")
-                }
-              } })
-            }}>Delete</SheetAction>
-          )}
-        </SheetRows>
-      </BottomSheet>
-
-      <BottomSheet open={sheet === "move"} onOpenChange={(open) => { if (!open) setSheet(null) }} title="Move to campaign">
-        {!projects ? <p role="status">Loading campaigns</p> : (
-          <SheetRows>
-            {projects.filter((project) => project.status !== "suggested" && project.status !== "dismissed").map((project) => (
-              <SheetAction key={project.id} icon={<FolderInput aria-hidden="true" />} disabled={working} trailing={project.id === currentProject ? <Check aria-label="In this campaign" /> : undefined} onClick={() => {
-                if (project.id === currentProject) return setSheet(null)
-                void run(async () => {
-                  await saveFirst()
-                  await onMove(project.id)
-                }).then((ok) => { if (ok) { setSheet(null); toast.success(`Moved to ${project.title}.`) } })
-              }}>{project.title}</SheetAction>
-            ))}
-          </SheetRows>
-        )}
-      </BottomSheet>
-
-      <BottomSheet open={sheet === "media"} onOpenChange={(open) => { if (!open) setSheet(null) }} title={draft.image ? (isVideo ? "Video" : "Image") : "Add image"}>
-        <SheetRows>
-          <SheetAction icon={mediaBusy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <ImageIcon aria-hidden="true" />} disabled={working} onClick={() => file.current?.click()}>{draft.image ? "Replace" : video ? "Upload an image or video" : "Upload"}</SheetAction>
-          {draft.image && <SheetAction icon={<Trash2 aria-hidden="true" />} destructive disabled={working} onClick={() => { onChange({ image: "" }); setSheet(null) }}>Remove</SheetAction>}
-        </SheetRows>
-        {saved && mediaTools && <div className="mt-4 border-t border-border pt-4">{mediaTools((image) => { onChange({ image }); setSheet(null) }, mediaBusy, setMediaBusy)}</div>}
       </BottomSheet>
 
       <AlertDialog open={leaving} onOpenChange={setLeaving}>

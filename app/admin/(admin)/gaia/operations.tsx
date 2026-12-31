@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { SectionHeader } from "@/components/dashboard/section-header"
 
-import { AccountHeader } from "@/components/account/account-nav"
 import { useAuth } from "@/components/auth-provider"
 
 type Insights = {
@@ -17,7 +16,7 @@ function Metric({ label, value, help }: { label: string; value: string; help: st
   return <div className="rounded-xl border border-border bg-card p-4"><p className="surface-caption text-muted-foreground">{label}</p><p className="mt-2">{value}</p><p className="mt-1 surface-caption text-muted-foreground">{help}</p></div>
 }
 
-export default function AgentOperationsPage() {
+export default function GaiaOperations({ usage }: { usage: boolean }) {
   const { user } = useAuth()
   const [insights, setInsights] = useState<Insights | null>(null)
   const [memories, setMemories] = useState<Memory[]>([])
@@ -29,19 +28,21 @@ export default function AgentOperationsPage() {
     const token = await user.getIdToken()
     const [insightsResponse, memoriesResponse] = await Promise.all([
       fetch("/api/admin/agent-insights", { headers: { Authorization: `Bearer ${token}` } }),
-      fetch("/api/agent/memories", { headers: { Authorization: `Bearer ${token}` } }),
+      usage ? null : fetch("/api/agent/memories", { headers: { Authorization: `Bearer ${token}` } }),
     ])
     const insightsBody = await insightsResponse.json().catch(() => ({}))
-    const memoriesBody = await memoriesResponse.json().catch(() => ({}))
+    const memoriesBody = await memoriesResponse?.json().catch(() => ({}))
     if (!insightsResponse.ok) throw new Error(insightsBody.error || "Could not load Gaia operations.")
     setInsights(insightsBody)
-    setMemories(Array.isArray(memoriesBody.memories) ? memoriesBody.memories : [])
-  }, [user])
+    if (memoriesResponse && !memoriesResponse.ok) throw new Error("Could not load shared memories.")
+    setMemories(Array.isArray(memoriesBody?.memories) ? memoriesBody.memories : [])
+  }, [user, usage])
 
   useEffect(() => { void load().catch((loadError) => setError(loadError instanceof Error ? loadError.message : "Could not load Gaia operations.")) }, [load])
 
   async function updateMemory(id: string, status: "approved" | "archived") {
     if (!user) return
+    setError("")
     setBusy(id)
     try {
       const token = await user.getIdToken()
@@ -55,21 +56,30 @@ export default function AgentOperationsPage() {
 
   const runStats = insights?.runs
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-9 sm:px-6">
-      <AccountHeader title="Gaia operations" />
+    <section>
+      <h2 className="sr-only">{usage ? "Usage" : "Operations"}</h2>
       {error && <p className="mt-5 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-destructive" role="alert">{error}</p>}
-      <section className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Agent metrics">
-        <Metric label="Runs" value={String(runStats?.total ?? "—")} help={`${runStats?.succeeded ?? 0} succeeded`} />
-        <Metric label="Success rate" value={runStats ? `${Math.round(runStats.successRate * 100)}%` : "—"} help={`${runStats?.failed ?? 0} failed · ${runStats?.abandoned ?? 0} stale`} />
-        <Metric label="Active users" value={String(runStats?.activeUsers ?? "—")} help="Users with recorded runs" />
-        <Metric label="Avg latency" value={runStats ? `${(runStats.avgLatencyMs / 1000).toFixed(1)}s` : "—"} help={`${runStats?.toolFailures ?? 0} tool failures`} />
-        <Metric label="Tokens" value={runStats ? runStats.totalTokens.toLocaleString() : "—"} help="Input + output tokens" />
-        <Metric label="Estimated cost" value={runStats ? `$${runStats.estimatedCostUsd.toFixed(4)}` : "—"} help="Configured OpenAI rates" />
-        <Metric label="Messages sent" value={String(insights?.adoption.message_sent ?? 0)} help="Composer submissions" />
-        <Metric label="Agent opened" value={String(insights?.adoption.agent_opened ?? 0)} help="Panel or page opens" />
-      </section>
-
-      <section className="mt-10">
+      {runStats && insights && (usage ? (
+        <>
+          <p className="surface-caption text-muted-foreground">Based on up to 500 recorded runs and 1,000 interaction events.</p>
+          <section className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3" aria-label="Agent usage">
+            <Metric label="Tokens" value={runStats.totalTokens.toLocaleString()} help="Input and output combined" />
+            <Metric label="Estimated cost" value={runStats.estimatedCostUsd.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 4 })} help="USD at configured rates" />
+            <Metric label="Active users" value={String(runStats.activeUsers)} help="Users with recorded runs" />
+            <Metric label="Runs" value={String(runStats.total)} help="Recorded agent requests" />
+            <Metric label="Messages sent" value={String(insights.adoption.message_sent ?? 0)} help="Messages submitted by users" />
+            <Metric label="Agent opened" value={String(insights.adoption.agent_opened ?? 0)} help="Chat panel or page opens" />
+          </section>
+        </>
+      ) : (
+        <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Agent performance">
+          <Metric label="Runs" value={String(runStats.total)} help={`${runStats.succeeded} succeeded`} />
+          <Metric label="Success rate" value={runStats.total ? `${Math.round(runStats.successRate * 100)}%` : "—"} help={`${runStats.failed} failed · ${runStats.abandoned} stale`} />
+          <Metric label="Average latency" value={runStats.succeeded ? `${(runStats.avgLatencyMs / 1000).toFixed(1)}s` : "—"} help={`${runStats.toolFailures} tool failures`} />
+        </section>
+      ))}
+      {!insights && !error && <p role="status" className="text-muted-foreground">Loading…</p>}
+      {!usage && insights && (!error || memories.length > 0) && <section className="mt-10">
         <SectionHeader title="Shared memory review" />
         <div className="mt-4 divide-y divide-border rounded-xl border border-border bg-card">
           {memories.length === 0 && <p className="px-4 py-5 text-muted-foreground">No memories have been proposed yet.</p>}
@@ -80,7 +90,7 @@ export default function AgentOperationsPage() {
             </div>
           ))}
         </div>
-      </section>
-    </main>
+      </section>}
+    </section>
   )
 }

@@ -2,13 +2,12 @@
 
 import { useEffect, useRef, useState } from "react"
 import { useParams, useRouter } from "next/navigation"
-import { Check, Users } from "lucide-react"
 
 import { useCompanyPage } from "@/components/company/company-page-context"
-import { ItemMissing, ItemPage, ItemRowButton, ItemRowInput, SheetRows, useItemDraft, useItemRoute } from "@/components/company/item-page"
+import { ItemMissing, ItemPage, ItemRowInput, ItemRowSelect, useItemDraft, useItemRoute } from "@/components/company/item-page"
 import { LaunchAdDialog } from "@/components/company/sections/marketing-cards"
-import { AdMediaTools, FlowProjectContext, forgetFlow, useFlow } from "@/components/company/sections/marketing-flow"
-import { BottomSheet, SheetAction } from "@/components/ui/bottom-sheet"
+import { AdMediaTools, FlowProjectContext, useFlow } from "@/components/company/sections/marketing-flow"
+import { AD_BUTTONS } from "@/lib/marketing-flow"
 
 /** One ad, on its own page. */
 export default function AdPage() {
@@ -43,11 +42,13 @@ function AdEditor({ openId }: { openId: string }) {
   const currentId = () => latestId.current
   const ad = flow?.ads?.find((item) => item.id === id)
   const { draft, dirty, change, markSaved } = useItemDraft({
-    title: ad?.headline ?? "", body: ad?.text ?? "", image: ad?.image ?? "", cta: ad?.cta ?? "", link: ad?.link ?? "", audienceId: ad?.audienceId ?? "",
+    title: ad?.headline ?? "", body: ad?.text ?? "", image: ad?.image ?? "", cta: ad?.cta ?? "Learn more", link: ad?.link ?? "", audienceId: ad?.audienceId ?? "",
   })
-  const [choosing, setChoosing] = useState(false)
   const [launching, setLaunching] = useState(false)
   const audiences = flow?.audiences ?? []
+  // An older ad can say something that isn't on the list; it stays until another is picked.
+  const words = ad?.cta && !AD_BUTTONS.includes(ad.cta) ? [ad.cta, ...AD_BUTTONS] : AD_BUTTONS
+  const buttons = [{ value: "", label: "No button" }, ...words.map((word) => ({ value: word, label: word }))]
 
   async function save() {
     const fresh = !ad
@@ -83,15 +84,15 @@ function AdEditor({ openId }: { openId: string }) {
         titleMax={80}
         bodyMax={300}
         video
-        mediaTools={ad && ((select, busy, setBusy) => (
-          <AdMediaTools key={ad.videoId} ad={ad} act={act} selected={draft.image} select={select} dirty={dirty} drawing={busy} setDrawing={setBusy} />
-        ))}
+        mediaTools={({ saveFirst, ...menu }) => (
+          <AdMediaTools key={ad?.videoId} adId={ad?.id} videoId={ad?.videoId} act={act} selected={draft.image} savedId={async () => { await saveFirst(); return currentId() }} {...menu} />
+        )}
         preview={{ kind: "ad", brand: { name: company.name, logoUrl: company.logoUrl }, title: draft.title, body: draft.body, image: draft.image, cta: draft.cta }}
         rows={(
           <>
-            <ItemRowInput label="Button" placeholder="Button text" value={draft.cta} onChange={(cta) => change({ cta })} maxLength={20} />
+            <ItemRowSelect label="Button" value={draft.cta} options={buttons} onChange={(cta) => change({ cta })} />
             <ItemRowInput label="Link" placeholder="Where it goes" value={draft.link} onChange={(link) => change({ link })} maxLength={300} type="url" />
-            {audiences.length > 0 && <ItemRowButton label="Audience" placeholder="Everyone" value={audiences.find((item) => item.id === draft.audienceId)?.name ?? ""} onClick={() => setChoosing(true)} />}
+            {audiences.length > 0 && <ItemRowSelect label="Audience" value={audiences.some((item) => item.id === draft.audienceId) ? draft.audienceId : ""} options={[{ value: "", label: "Everyone" }, ...audiences.map((item) => ({ value: item.id, label: item.name }))]} onChange={(audienceId) => change({ audienceId })} />}
           </>
         )}
         main={ad?.launched
@@ -104,24 +105,10 @@ function AdEditor({ openId }: { openId: string }) {
           set(next)
           router.push(route.hrefFor(next.ads!.at(-1)!.id))
         }}
-        onMove={async (toProjectId) => {
-          const moving = currentId()
-          const { flow: next } = await api({ action: "move", step: "ads", id: moving, toProjectId })
-          forgetFlow(company.id, toProjectId)
-          set(next)
-          router.replace(route.hrefFor(moving, toProjectId, false))
-        }}
         onDelete={async () => set((await api({ action: "remove", step: "ads", id })).flow)}
         route={route}
         id={id}
       />
-      <BottomSheet open={choosing} onOpenChange={setChoosing} title="Audience">
-        <SheetRows>
-          {[{ id: "", name: "Everyone" }, ...audiences].map((item) => (
-            <SheetAction key={item.id} icon={<Users aria-hidden="true" />} trailing={item.id === draft.audienceId ? <Check aria-label="Chosen" /> : undefined} onClick={() => { change({ audienceId: item.id }); setChoosing(false) }}>{item.name}</SheetAction>
-          ))}
-        </SheetRows>
-      </BottomSheet>
       {ad && <LaunchAdDialog ad={ad} act={act} open={launching} onOpenChange={setLaunching} />}
     </>
   )

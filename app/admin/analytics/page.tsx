@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { addDays, addMonths, addYears, differenceInCalendarDays, format, parseISO, startOfDay, startOfMonth, startOfYear } from "date-fns"
 import { useSearchParams } from "next/navigation"
+import { AdminBreadcrumb } from "@/components/dashboard/admin-breadcrumb"
 
 import { AnalyticsDatePicker, analyticsDateBounds, DEFAULT_ANALYTICS_DATE_RANGE, type AnalyticsDateRange } from "@/components/dashboard/analytics-date-picker"
 import { useFilterBar } from "@/components/dashboard/filter-bar"
@@ -80,16 +81,21 @@ const ANALYTICS_TABS = [
 ] as const
 
 export default function PlatformAnalyticsPage() {
-  return <Suspense fallback={<AnalyticsLoading />}><AnalyticsTabs /></Suspense>
+  return (
+    <main className="mx-auto w-full max-w-7xl px-4 pb-12 pt-4 sm:px-6">
+      <div className="mb-5"><AdminBreadcrumb title="Analytics" /></div>
+      <Suspense fallback={<AnalyticsLoading />}><AnalyticsTabs /></Suspense>
+    </main>
+  )
 }
 
 function AnalyticsTabs() {
   const tab = useSearchParams().get("tab") === "traffic" ? "traffic" : "finance"
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 pb-12 pt-5 sm:px-6 sm:pt-7">
+    <>
       <SectionNav sections={ANALYTICS_TABS} active={tab} href={(key) => key === "traffic" ? "/admin/analytics?tab=traffic" : "/admin/analytics"} className="mb-6 border-b border-border px-0 md:px-0" />
       {tab === "traffic" ? <TrafficAnalytics /> : <FinanceAnalytics />}
-    </main>
+    </>
   )
 }
 

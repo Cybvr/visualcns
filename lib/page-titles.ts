@@ -2,7 +2,7 @@ const DASHBOARD_SECTION_TITLES: Record<string, string> = {
   account: "Account",
   analytics: "Analytics",
   admin: "Admin",
-  chat: "Chat",
+  chat: "Chats",
   calendar: "Calendar",
   chats: "All Chats",
   clients: "Companies",
@@ -10,6 +10,8 @@ const DASHBOARD_SECTION_TITLES: Record<string, string> = {
   contracts: "Contracts",
   documents: "Documents",
   artifacts: "Library",
+  integrations: "Integrations",
+  gaia: "Agent builder",
   drive: "Library",
   email: "Email",
   invoices: "Invoices",
@@ -113,11 +115,11 @@ export function dashboardPageTitle(pathname: string, searchParams?: SearchParams
       profile: "Profile",
       team: "Team",
     }
-    return record ? accountTitles[record] || readableUrlPart(record) : "Account"
+    return record ? accountTitles[record] || readableUrlPart(record) : "My Account"
   }
   if (section === "email" && record === "lists") return "Lists"
   if (section === "admin") return "Admin"
-  if (section === "settings") return record === "business" ? "Organization Profile" : "Settings"
+  if (section === "settings") return record === "discount-codes" ? "Discount Codes" : record === "theme" ? "Theme" : "Settings"
   if (section === "clients" || section === "companies") {
     const clientRef = record || searchParams?.get("client")
     if (!clientRef) return "Companies"

@@ -4,6 +4,7 @@ import type { ComponentType } from "react"
 
 import { CompanySettingsLayout } from "@/components/company/company-settings-layout"
 import BillingsPage from "@/app/dashboard/[clientSlug]/settings/billing/page"
+import { AdminCompanyTabs } from "@/components/dashboard/admin-company-tabs"
 import { companyAbout, GoogleBusinessCard } from "@/components/company/google-business-card"
 import CustomersPage from "@/app/dashboard/[clientSlug]/contacts/customers/page"
 import BookingsPage from "@/app/dashboard/[clientSlug]/bookings/page"
@@ -53,29 +54,21 @@ function AssetsSection() {
   return <DocumentsSection view="assets" />
 }
 
-/** The company's VisualCNS subscription and plan billing. */
-
-/** On the dashboard this tab is called Home: two sections, Profile and Team. */
 function HomeActivitySection() {
   const { mode, company, canSeeVisitors, admin } = useCompanyPage()
-  // Only the company's own people and VisualCNS can see or edit its Google listing.
-  const google = canSeeVisitors ? <GoogleBusinessCard
-    companyId={company.id}
-    about={companyAbout(company)}
-    pluginsHref={`/dashboard/${encodeURIComponent(company.slug || company.id)}/plugins`}
-    onSaveAbout={admin?.onUpdateCompany}
-    showListingActivity={!admin}
-  /> : null
-  // On the routed company dashboard the card sits on Home itself (app/dashboard/[clientSlug]/page.tsx).
   if (mode !== "tabs") return <NotificationsPage />
+  if (admin) return <AdminCompanyTabs />
   return (
     <SectionCards>
-      <div className={admin ? "mx-auto mt-2 min-w-0 max-w-xl" : "mx-auto mt-2 min-w-0 max-w-xl pb-28"}>
-        {/* The company's details are edited from the listing's About; the full forms stay in Account. */}
-        {google ? <div className={admin ? undefined : "mb-10"}>{google}</div> : <AboutSection singleColumn />}
-        {!admin && <div className="mt-10">
-          <TeamSection />
-        </div>}
+      <div className="mx-auto mt-2 min-w-0 max-w-xl pb-28">
+        {canSeeVisitors ? (
+          <GoogleBusinessCard
+            companyId={company.id}
+            about={companyAbout(company)}
+            pluginsHref={`/dashboard/${encodeURIComponent(company.slug || company.id)}/plugins`}
+          />
+        ) : <AboutSection singleColumn />}
+        <div className="mt-10"><TeamSection /></div>
       </div>
     </SectionCards>
   )

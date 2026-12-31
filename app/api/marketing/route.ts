@@ -17,7 +17,7 @@ import { ensureSubscription } from "@/lib/server/paystack"
 import { IMAGE_CREDITS, VIDEO_CREDITS } from "@/lib/plans"
 import { AiMeter } from "@/lib/server/ai-meter"
 import { creditProblem, holdLeads, takeCredits, type LeadHold } from "@/lib/server/credits"
-import { createShare, removeShare, SHARES_COLLECTION } from "@/lib/server/marketing-shares"
+import { createShare, removeShare } from "@/lib/server/marketing-shares"
 import { currentPlan, PLANS, planLimits } from "@/lib/subscription"
 
 export const runtime = "nodejs"
@@ -97,13 +97,14 @@ export async function GET(request: Request) {
   return json({ flow: stored?.flow ?? { website: target.project ? target.project.website ?? "" : caller.website } })
 }
 
-type Body = { /** For pictures: go on without making any. */ none?: boolean; personId?: string; title?: string; image?: string; previewText?: string; listId?: string; link?: string; toProjectId?: string; anyone?: boolean; previewOnly?: boolean; companyId?: string; projectId?: string; action?: string; step?: string; website?: string; id?: string; ids?: unknown[]; url?: string; subject?: string; body?: string; to?: string; keywords?: unknown[]; name?: string; audienceId?: string; headline?: string; text?: string; cta?: string; sent?: boolean; done?: boolean; scheduledAt?: string; description?: string; country?: string; industry?: string; contactName?: string; contactTitle?: string; contactEmail?: string; contactLinkedin?: string }
+type Body = { /** For pictures: go on without making any. */ none?: boolean; personId?: string; title?: string; image?: string; previewText?: string; listId?: string; link?: string; anyone?: boolean; previewOnly?: boolean; companyId?: string; projectId?: string; action?: string; step?: string; website?: string; id?: string; ids?: unknown[]; url?: string; subject?: string; body?: string; to?: string; keywords?: unknown[]; name?: string; audienceId?: string; headline?: string; text?: string; cta?: string; sent?: boolean; done?: boolean; scheduledAt?: string; description?: string; country?: string; industry?: string; contactName?: string; contactTitle?: string; contactEmail?: string; contactLinkedin?: string }
 
 const REMOVABLE = ["customers", "people", "emails", "competitors", "ads"] as const
 const adFields = (body: Body, flow: FlowState) => ({
   headline: clip(body.headline, 80),
   text: String(body.text ?? "").trim().slice(0, 300),
-  cta: clip(body.cta, 20) || "Learn more",
+  // Blank is an ad with no button.
+  cta: body.cta === undefined ? "Learn more" : clip(body.cta, 30),
   audienceId: flow.audiences?.some((item) => item.id === body.audienceId) ? String(body.audienceId) : "",
   ...(body.link !== undefined ? { link: siteUrl(body.link) || undefined } : {}),
   ...imageField(body.image),
@@ -157,7 +158,7 @@ export async function POST(request: Request) {
   // The monthly count is the company's, wherever this run lives.
   const counted = separate ? (((await counter.get()).data() as Stored | undefined) ?? {}) : stored
 
-  /** Why this company can't use AI now, or "" when it can. The first use starts its trial. VisualCNS staff are never stopped, but what they use still counts. */
+  /** Why this company can't use AI now, or "" when it can. The first use starts its trial. Superadmins are never stopped, and nothing they use counts. */
   const aiProblem = async (needs = 1) => {
     if (isAdmin) return ""
     await ensureSubscription(db, companyId)
@@ -182,7 +183,7 @@ export async function POST(request: Request) {
         const job = (await tx.get(jobs.doc(ad.videoId))).data()
         if (job?.flowPath === ref.path && job.adId === ad.id) return { flow: current, created: false }
       }
-      const spent = await takeCredits(tx, db, companyId, billing, VIDEO_CREDITS, isAdmin)
+      const spent = isAdmin ? { ok: true as const } : await takeCredits(tx, db, companyId, billing, VIDEO_CREDITS)
       if (!spent.ok) return { error: spent.problem, status: 402 }
       ad.videoId = videoRef.id
       current.updatedAt = new Date().toISOString()
@@ -225,7 +226,7 @@ export async function POST(request: Request) {
       ...(guest.competitors ? { competitors: guest.competitors } : {}),
       updatedAt: new Date().toISOString(),
     })
-    const runs = (counted.runMonth === thisMonth() ? counted.runsThisMonth ?? 0 : 0) + 1
+    const runs = (counted.runMonth === thisMonth() ? counted.runsThisMonth ?? 0 : 0) + (isAdmin ? 0 : 1)
     await ref.set({ companyId, ...(project ? { projectId: project.id } : {}), flow: next, runMonth: thisMonth(), runsThisMonth: runs, updatedAt: FieldValue.serverTimestamp() })
     if (separate) await counter.set({ runMonth: thisMonth(), runsThisMonth: runs }, { merge: true })
     if (!caller.website) await db.collection("organizations").doc(companyId).set({ website: next.website }, { merge: true })
@@ -281,7 +282,7 @@ export async function POST(request: Request) {
   }
 
   // One email or ad, whichever the page has open.
-  if (body.action === "rename" || body.action === "duplicate" || body.action === "move" || body.action === "share") {
+  if (body.action === "rename" || body.action === "duplicate" || body.action === "share") {
     const step = body.step === "emails" || body.step === "ads" ? body.step : null
     const rows = (step ? flow[step] ?? [] : []) as (Email | Ad)[]
     const row = rows.find((item) => item.id === body.id)
@@ -314,36 +315,6 @@ export async function POST(request: Request) {
       await ref.set({ flow: withoutUndefined({ ...flow, updatedAt: new Date().toISOString() }) }, { merge: true })
       return json({ flow })
     }
-
-    const destination = await runRef(db, companyId, String(body.toProjectId || ""))
-    if ("error" in destination) return destination.error
-    if (!destination.project) return json({ error: "Pick a campaign." }, 400)
-    if (destination.ref.path === ref.path) return json({ flow })
-    const to = destination.project
-    const moved = await db.runTransaction(async (tx) => {
-      const [fromDoc, toDoc] = await Promise.all([tx.get(ref), tx.get(destination.ref)])
-      const from = fromDoc.data()?.flow as FlowState | undefined
-      const current = (from?.[step] ?? []).find((item) => item.id === row.id) as Partial<Email & Ad> | undefined
-      if (!from || !current) return null
-      const next = { ...current }
-      // The person and the audience belong to the project it leaves; the address goes with it.
-      if (step === "emails") {
-        next.to = next.to || from.people?.find((item) => item.id === next.personId)?.email
-        next.personId = ""
-        delete next.audienceId
-      } else next.audienceId = ""
-      const target = (toDoc.data()?.flow as FlowState | undefined) ?? { website: to.website ?? "" }
-      const now = new Date().toISOString()
-      const video = next.videoId ? db.collection(AD_VIDEO_JOBS).doc(next.videoId) : null
-      const videoExists = video ? (await tx.get(video)).exists : false
-      const left = { ...from, [step]: (from[step] ?? []).filter((item) => item.id !== row.id), updatedAt: now }
-      tx.set(ref, { flow: withoutUndefined(left) }, { merge: true })
-      tx.set(destination.ref, { companyId, projectId: to.id, flow: withoutUndefined({ ...target, [step]: [...(target[step] ?? []), next], updatedAt: now }) }, { merge: true })
-      if (video && videoExists) tx.update(video, { flowPath: destination.ref.path })
-      if (next.shareId) tx.set(db.collection(SHARES_COLLECTION).doc(next.shareId), { path: destination.ref.path }, { merge: true })
-      return left
-    })
-    return moved ? json({ flow: moved }) : json({ error: "That doesn't exist any more." }, 404)
   }
 
   if (body.action === "add") {
@@ -534,7 +505,7 @@ export async function POST(request: Request) {
     // As many as there is room for.
     while (count && await aiProblem(count * IMAGE_CREDITS + (step === "articles" ? 0 : KEEP_CREDITS))) count -= 1
     if (!count) return json({ flow })
-    const meter = new AiMeter()
+    const meter = isAdmin ? undefined : new AiMeter()
     // Saved one by one, so each shows in the chat as soon as it is made.
     const save = async (id: string, image: string) => {
       if (step === "articles") {
@@ -564,7 +535,7 @@ export async function POST(request: Request) {
         console.error("Campaign picture failed", error)
       }
     }))
-    await meter.charge(db, companyId).catch((error) => console.error("Charging for pictures failed", error))
+    await meter?.charge(db, companyId).catch((error) => console.error("Charging for pictures failed", error))
     return json({ flow: ((await ref.get()).data() as Stored | undefined)?.flow ?? flow })
   }
 
@@ -579,7 +550,7 @@ export async function POST(request: Request) {
     if (!openaiKey) return json({ error: "The AI isn't set up yet. Please contact support." }, 503)
     const problem = await aiProblem(IMAGE_CREDITS)
     if (problem) return json({ error: problem }, 402)
-    const meter = new AiMeter()
+    const meter = isAdmin ? undefined : new AiMeter()
     const subject = forAds ? adSubject(flow, row) : postSubject(row)
     const prompt = picturePrompt(flow, subject)
     try {
@@ -646,7 +617,7 @@ export async function POST(request: Request) {
     if (!openai) return { error: json({ error: "The AI isn't set up yet. Please contact support." }, 503) }
     const problem = await aiProblem()
     if (problem) return { error: json({ error: problem }, 402) }
-    return { firecrawl, openai, apollo, hunter, meter: new AiMeter() }
+    return { firecrawl, openai, apollo, hunter, meter: isAdmin ? undefined : new AiMeter() }
   }
 
   // find-contacts: look up decision makers (and their emails) for companies without one yet. ids limits it to specific companies.
@@ -770,7 +741,7 @@ export async function POST(request: Request) {
       }
     }
     flow.website = website || flow.website || ""
-    runs += 1
+    if (!isAdmin) runs += 1
   }
   const profile = described
     ? {
@@ -795,7 +766,7 @@ export async function POST(request: Request) {
     : ["", ""]
   const problem = profile ? "" : await aiProblem()
   if (problem) return json({ error: problem }, 402)
-  const meter = new AiMeter()
+  const meter = isAdmin ? undefined : new AiMeter()
   // Finding leads also counts towards the month's leads.
   const hold: LeadHold = step === "customers"
     ? await holdLeads(db, companyId, LEADS_PER_SEARCH, isAdmin)

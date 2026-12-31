@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { Check, ChevronsUpDown, Plus } from "lucide-react"
+import { Check, ChevronsUpDown, Plus, UserPlus } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
@@ -10,6 +10,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { useSidebar } from "@/components/ui/sidebar"
+import { accountSlot, addAccount, savedAccounts, switchAccount, type SavedAccount } from "@/lib/accounts"
 import { cn } from "@/lib/utils"
 
 type OrganizationOption = { id: string; name: string; slug: string; logoUrl: string }
@@ -36,6 +37,9 @@ export function OrganizationSwitcher({ iconOnly = false, className }: { iconOnly
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [organizations, setOrganizations] = useState<OrganizationOption[]>([])
+  const [accounts, setAccounts] = useState<SavedAccount[]>([])
+
+  useEffect(() => { if (open) setAccounts(savedAccounts()) }, [open])
 
   useEffect(() => {
     setOrganizations([])
@@ -104,6 +108,24 @@ export function OrganizationSwitcher({ iconOnly = false, className }: { iconOnly
                 }}>
                   <Plus aria-hidden="true" />
                   Create company
+                </CommandItem>
+              </CommandGroup>
+            )}
+            {user && !isViewingAs && (
+              <CommandGroup className="border-t border-border">
+                {accounts.length > 1 && accounts.map((account) => (
+                  <CommandItem key={account.slot} value={`${account.name} ${account.email} ${account.uid}`} onSelect={() => { if (account.slot === accountSlot) setOpen(false); else switchAccount(account) }} className="gap-2">
+                    <Avatar className="size-6 shrink-0 bg-white">
+                      {account.photoURL && <AvatarImage src={account.photoURL} alt="" referrerPolicy="no-referrer" />}
+                      <AvatarFallback className="surface-caption">{(account.name || account.email).charAt(0).toUpperCase() || "?"}</AvatarFallback>
+                    </Avatar>
+                    <span className="min-w-0 flex-1 truncate">{account.email || account.name}</span>
+                    {account.slot === accountSlot && <Check className="size-4 shrink-0" aria-label="Current account" />}
+                  </CommandItem>
+                ))}
+                <CommandItem value="Add account" onSelect={addAccount}>
+                  <UserPlus aria-hidden="true" />
+                  Add account
                 </CommandItem>
               </CommandGroup>
             )}

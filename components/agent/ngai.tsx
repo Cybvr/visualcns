@@ -388,8 +388,7 @@ export function GaiaConversation({ layout, startingOptions, onOpenArtifact, acti
   function startNewChat() {
     reset()
     if (/^\/admin\/chat\/[^/]+$/.test(pathname ?? "")) {
-      if (isMobile) setOpen(true)
-      router.push("/admin")
+      router.push("/admin/chat")
     }
   }
 

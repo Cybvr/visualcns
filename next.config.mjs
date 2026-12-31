@@ -8,6 +8,11 @@ const nextConfig = {
   distDir: process.env.NEXT_PUBLIC_FIREBASE_EMULATORS === "true" ? ".next-portal-test" : ".next",
   async redirects() {
     return [
+      { source: "/admin/users", has: [{ type: "query", key: "contact", value: "(?<uid>[^/]+)" }], destination: "/admin/users/:uid", permanent: true },
+      { source: "/admin/account/knowledge", destination: "/admin/gaia#knowledge", permanent: true },
+      { source: "/admin/account/agent-operations", destination: "/admin/gaia#operations", permanent: true },
+      { source: "/admin/account/integrations", destination: "/admin/integrations", permanent: true },
+      { source: "/admin/account/notifications", destination: "/admin/notifications", permanent: true },
       { source: "/admin/clients", destination: "/admin/companies", permanent: true },
       { source: "/admin/clients/:path*", destination: "/admin/companies/:path*", permanent: true },
       { source: "/dashboard/:clientSlug/autopilot", destination: "/dashboard/:clientSlug/tasks", permanent: true },

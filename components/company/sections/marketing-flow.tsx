@@ -3,7 +3,7 @@
 import { mediaKindForUrl } from "@/lib/media"
 import Link from "next/link"
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react"
-import { ArrowRight, ArrowUp, ArrowUpRight, Check, ChevronDown, Copy, Download, Loader2, Mail, MoreHorizontal, Pencil, Plus, RotateCcw, Search, Swords, Tag, Trash2, Users, X } from "lucide-react"
+import { ArrowRight, ArrowUp, ArrowUpRight, Check, ChevronDown, Copy, Download, Loader2, Mail, MoreHorizontal, Pencil, Plus, RotateCcw, Search, Sparkles, Swords, Tag, Trash2, Users, X } from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { toast } from "sonner"
 
@@ -14,9 +14,8 @@ import { GaiaMark } from "@/components/agent/ngai-mark"
 import { CollectionView, type CollectionColumn } from "@/components/dashboard/collection-view"
 import { SocialDraftCard } from "@/components/social/social-draft-card"
 import { Button } from "@/components/ui/button"
-import { IMAGE_CREDITS, VIDEO_CREDITS } from "@/lib/plans"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -59,38 +58,42 @@ function useFlowApi(companyId: string) {
   }, [companyId, projectId])
 }
 
-export function AdMediaTools({ ad, act, selected, select, dirty, drawing, setDrawing }: {
-  ad: Ad; act: Act; selected?: string; select: (url: string) => void; dirty: boolean
-  drawing: boolean; setDrawing: (busy: boolean) => void
+/** The button that makes an ad's image or video. The ad is saved first, since both are made from the saved one. */
+export function AdMediaTools({ adId, videoId, act, savedId, selected, select, disabled, setBusy }: {
+  adId?: string; videoId?: string; act: Act
+  /** Saves what is on the page and gives the ad's id. */
+  savedId: () => Promise<string>
+  selected?: string; select: (url: string) => void
+  disabled: boolean; setBusy: (busy: boolean) => void
 }) {
   async function draw() {
-    setDrawing(true)
+    // The picture on the page shows the progress.
+    setBusy(true)
     try {
-      const result = await api<{ image: string }>({ action: "generate-image", step: "ads", id: ad.id, previewOnly: true })
+      const result = await api<{ image: string }>({ action: "generate-image", step: "ads", id: await savedId(), previewOnly: true })
       select(result.image)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Couldn't generate the image.")
     } finally {
-      setDrawing(false)
+      setBusy(false)
     }
   }
-  const adId = ad.id
-  const [missing, setMissing] = useState(!ad.videoId)
-  const [generating, setGenerating] = useState(false)
+  const [missing, setMissing] = useState(!videoId)
   async function generate() {
-    setGenerating(true)
+    setBusy(true)
     try {
-      await act({ action: "generate-video", id: adId })
+      await act({ action: "generate-video", id: await savedId() })
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Couldn't start the video.")
     } finally {
-      setGenerating(false)
+      setBusy(false)
     }
   }
 
   const companyId = useContext(CompanyPageContext)?.company.id ?? ""
   const api = useFlowApi(companyId)
   const [video, setVideo] = useState<AdVideo>({ status: "queued" })
+  const [checked, setChecked] = useState(false)
   const [retrying, setRetrying] = useState(false)
   const [problem, setProblem] = useState("")
   const pending = !missing && (video.status === "queued" || video.status === "rendering")
@@ -104,6 +107,7 @@ export function AdMediaTools({ ad, act, selected, select, dirty, drawing, setDra
         const result = await api<{ video: AdVideo }>({ action: "ad-video-status", id: adId })
         if (stopped) return
         setVideo(result.video)
+        setChecked(true)
         setProblem("")
         if (result.video.status === "ready" || result.video.status === "failed") return
       } catch (error) {
@@ -133,41 +137,27 @@ export function AdMediaTools({ ad, act, selected, select, dirty, drawing, setDra
   }
 
   if (!companyId) return null
+  const rendering = pending && checked
   return (
-    <div className="flex flex-wrap items-center gap-2 text-sm">
-      {dirty ? <p className="text-muted-foreground">Save ad changes before generating media.</p> : (
-        <Button type="button" size="sm" variant="outline" disabled={drawing || generating} onClick={draw}>
-          {drawing ? "Generating image…" : `Generate image · about ${IMAGE_CREDITS} credits`}
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" size="sm" disabled={disabled}>
+          {rendering ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Sparkles aria-hidden="true" />}
+          {rendering ? "Rendering video" : "Generate"}
         </Button>
-      )}
-      {missing ? (
-        !dirty && <Button type="button" size="sm" variant="outline" disabled={generating || drawing} onClick={generate}>
-          {generating ? "Queuing video…" : `Generate video · ${VIDEO_CREDITS} credits`}
-        </Button>
-      ) : video.status === "ready" ? (
-        <>
-          {selected !== video.url && (
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="max-w-64">
+        <DropdownMenuItem onSelect={() => void draw()}>Image</DropdownMenuItem>
+        {missing ? <DropdownMenuItem onSelect={() => void generate()}>Video</DropdownMenuItem>
+          : video.status === "ready" ? selected !== video.url && <DropdownMenuItem onSelect={() => select(video.url)}>Use generated video</DropdownMenuItem>
+          : video.status === "failed" ? (
             <>
-              <video controls playsInline src={video.url} aria-label="Generated video" className="max-h-48 w-full rounded-lg bg-black" />
-              <Button type="button" size="sm" variant="outline" disabled={drawing} onClick={() => select(video.url)}>Use video</Button>
+              <DropdownMenuLabel role="status">{video.message}</DropdownMenuLabel>
+              {video.retryable && <DropdownMenuItem disabled={retrying} onSelect={() => void retry()}>Retry video</DropdownMenuItem>}
             </>
-          )}
-          <Button asChild variant="outline">
-            <a href={video.url} download="marketing-ad.mp4"><Download className="size-4" aria-hidden="true" />Download MP4</a>
-          </Button>
-        </>
-      ) : video.status === "failed" ? (
-        <>
-          <span role="status">{video.message}</span>
-          {video.retryable && <Button type="button" variant="outline" disabled={retrying} onClick={() => void retry()}>{retrying ? "Retrying…" : "Retry video"}</Button>}
-        </>
-      ) : (
-        <div role="status" className="flex items-center gap-2">
-          <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden="true" />
-          <span>{problem || (video.status === "queued" ? "Video queued" : "Rendering video…")}</span>
-        </div>
-      )}
-    </div>
+          ) : problem && <DropdownMenuLabel role="status">{problem}</DropdownMenuLabel>}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
@@ -1089,7 +1079,7 @@ export function AdCard({ ad, flow, act }: { ad: NonNullable<FlowState["ads"]>[nu
         )}
         <div className="flex items-center justify-between gap-3 bg-muted/60 px-4 py-3">
           <p className="min-w-0">{ad.headline}</p>
-          <span className="shrink-0 rounded-full border border-border px-3 py-1 surface-caption">{ad.cta}</span>
+          {ad.cta && <span className="shrink-0 rounded-full border border-border px-3 py-1 surface-caption">{ad.cta}</span>}
         </div>
       </div>
     </Card>

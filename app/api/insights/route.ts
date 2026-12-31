@@ -244,7 +244,7 @@ async function buildAndStore({ db, companyId, uid, isAdmin }: { db: FirebaseFire
   if (!apiKey) return jsonResponse({ error: "The recommendations engine is not set up yet." }, 503)
   const problem = isAdmin ? "" : await creditProblem(db, companyId, uid)
   if (problem) return jsonResponse({ error: problem }, 402)
-  const meter = new AiMeter()
+  const meter = isAdmin ? undefined : new AiMeter()
 
   const { context, clientName } = await buildContext(db, companyId)
   let categories: StoredCategory[]

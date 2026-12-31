@@ -3,17 +3,16 @@ import Link from "next/link"
 import { Linkedin, Twitter, type LucideIcon } from "lucide-react"
 import { BrandLockup } from "@/components/brand-lockup"
 import { consultingNavItems, customerNavItems, enterpriseNavItem, helpNavItems, trailingNavItems } from "@/lib/navigation"
+import { industries } from "@/lib/industry-pages"
 import { stageProducts } from "@/lib/products"
 import { solutions } from "@/lib/solutions"
 
 const footerGroups = [
   {
-    number: "01",
     title: "Platform",
     links: stageProducts.map((product) => ({ name: product.name, href: product.href })),
   },
   {
-    number: "02",
     title: "Solutions",
     links: [
       ...solutions.map((solution) => ({ name: solution.name, href: `/solutions/${solution.slug}` })),
@@ -21,7 +20,10 @@ const footerGroups = [
     ],
   },
   {
-    number: "03",
+    title: "Industries",
+    links: industries.map(({ name, slug }) => ({ name, href: `/industries/${slug}` })),
+  },
+  {
     title: "Company",
     links: [
       enterpriseNavItem,
@@ -32,7 +34,6 @@ const footerGroups = [
     ],
   },
   {
-    number: "04",
     title: "Resources",
     links: helpNavItems.map((item) => ({ name: item.name, href: item.href })),
   },
@@ -81,19 +82,16 @@ export function Footer() {
 
         <div className="my-8 border-t border-border" />
 
-        <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:gap-8 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 md:gap-6 lg:grid-cols-5">
           {footerGroups.map((group) => (
             <div key={group.title} className="min-w-0">
-              <h3 className="mb-4 flex items-baseline gap-2 type-caption text-foreground">
-                <span className="type-caption text-primary">{group.number}</span>
-                <span>{group.title}</span>
-              </h3>
+              <h3 className="mb-4 type-caption text-foreground">{group.title}</h3>
               <nav className="flex flex-col gap-2" aria-label={`${group.title} footer links`}>
                 {group.links.map((item) => (
                   <Link
                     key={item.name}
                     href={item.href}
-                    className="text-foreground/65 transition-colors hover:text-primary"
+                    className="text-sm text-foreground/65 transition-colors hover:text-primary"
                   >
                     {item.name}
                   </Link>

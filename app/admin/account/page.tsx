@@ -1,21 +1,19 @@
 "use client"
 
 import { useAuth } from "@/components/auth-provider"
-import { AccountMenu } from "@/components/account/account-nav"
 import { ProfileSettings } from "@/components/account/profile-settings"
+import { AppSettings } from "@/components/account/app-settings"
+import { AdminBreadcrumb } from "@/components/dashboard/admin-breadcrumb"
 
 export default function AccountPage() {
-  const { user } = useAuth()
+  const { user, isAdmin } = useAuth()
   if (!user) return null
 
   return (
-    <>
-      <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-9 lg:hidden">
-        <AccountMenu />
-      </main>
-      <div className="hidden lg:block">
-        <ProfileSettings showBackLink={false} />
-      </div>
-    </>
+    <div className="mx-auto w-full max-w-xl px-4 pt-4 pb-9 sm:px-6">
+      <AdminBreadcrumb title="My Account" />
+      <ProfileSettings embedded />
+      {!isAdmin && <AppSettings />}
+    </div>
   )
 }

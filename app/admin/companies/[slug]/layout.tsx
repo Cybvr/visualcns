@@ -1,8 +1,7 @@
 "use client"
 
 import type { ReactNode } from "react"
-import Link from "next/link"
-import { ArrowLeft } from "lucide-react"
+import { AdminBreadcrumb } from "@/components/dashboard/admin-breadcrumb"
 
 import { CompanyProvider, useCompanyState } from "@/components/dashboard/company-context"
 import { DashboardPageSkeleton } from "@/components/dashboard/dashboard-page-skeleton"
@@ -24,13 +23,7 @@ function CompanyLayoutBody({ children }: { children: ReactNode }) {
   if (error || !client) {
     return (
       <main className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
-        <Link
-          href="/admin/companies"
-          className="inline-flex items-center gap-1.5 text-muted-foreground outline-none transition-colors hover:text-foreground"
-        >
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          Back
-        </Link>
+        <AdminBreadcrumb parent="Companies" title="Company" />
         <p className="mt-8 text-muted-foreground">{error ?? "This company could not be loaded."}</p>
       </main>
     )

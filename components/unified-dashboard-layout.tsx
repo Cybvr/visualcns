@@ -4,7 +4,7 @@ import dynamic from "next/dynamic"
 import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react"
 import Image from "next/image"
 import { usePathname, useRouter } from "next/navigation"
-import { BarChart3, Building2, Contact, Eye, FolderOpen, List, LogOut, Plus } from "lucide-react"
+import { BarChart3, Bell, Building2, Contact, Eye, FolderOpen, House, Link2, LogOut, MessageSquare, Settings, Zap } from "lucide-react"
 import { FiMail } from "react-icons/fi"
 import { AuthProvider, useAuth } from "@/components/auth-provider"
 import { AgentProvider } from "@/components/agent/agent-context"
@@ -20,13 +20,17 @@ import { setPageCacheScope } from "@/lib/page-cache"
 const AgentDock = dynamic(() => import("@/components/agent/agent-dock").then((module) => module.AgentDock), { ssr: false })
 
 const DASHBOARD_NAV: NavLink[] = [
-  { label: "New", href: "/admin", icon: Plus, startsNewChat: true },
+  { label: "Home", href: "/admin", icon: House },
+  { label: "Chats", href: "/admin/chat", icon: MessageSquare },
+  { label: "Agent builder", href: "/admin/gaia", icon: Zap, adminOnly: true },
   { label: "Email", href: "/admin/email/inbox", icon: FiMail, alsoActive: ["/admin/email"] },
-  { label: "Lists", href: "/admin/email/lists", icon: List, adminOnly: true },
-  { label: "Library", href: "/admin/artifacts", icon: FolderOpen, adminOnly: true, alsoActive: ["/admin/drive", "/admin/documents", "/admin/notes", "/admin/invoices"] },
   { label: "Companies", href: "/admin/companies", icon: Building2, adminOnly: true },
-  { label: "Contacts", href: "/admin/users", icon: Contact, adminOnly: true, alsoActive: ["/admin/leads"] },
+  { label: "Contacts", href: "/admin/users", icon: Contact, adminOnly: true, alsoActive: ["/admin/leads", "/admin/email/lists"] },
+  { label: "Library", href: "/admin/artifacts", icon: FolderOpen, adminOnly: true, alsoActive: ["/admin/drive", "/admin/documents", "/admin/notes", "/admin/invoices"] },
   { label: "Analytics", href: "/admin/analytics", icon: BarChart3, adminOnly: true },
+  { label: "Integrations", href: "/admin/integrations", icon: Link2, adminOnly: true },
+  { label: "Notifications", href: "/admin/notifications", icon: Bell, adminOnly: true },
+  { label: "Settings", href: "/admin/settings", icon: Settings, adminOnly: true },
 ]
 
 function UnifiedDashboardShell({ children, requireAdmin = false }: { children: ReactNode; requireAdmin?: boolean }) {
@@ -108,7 +112,7 @@ function UnifiedDashboardShell({ children, requireAdmin = false }: { children: R
               .filter((link) => !link.superAdminOnly || role === "superadmin")
               .map((link) => ({
                 ...link,
-                alsoActive: isAdmin && pathname === "/admin/email/lists" ? undefined : link.alsoActive,
+                alsoActive: isAdmin && link.href === "/admin/email/inbox" && pathname === "/admin/email/lists" ? undefined : link.alsoActive,
                 items: link.items?.filter((item) => !item.adminOnly || isAdmin),
               }))}
             banner={isViewingAs ? (
@@ -131,7 +135,7 @@ function UnifiedDashboardShell({ children, requireAdmin = false }: { children: R
 }
 
 /**
- * The dashboard layout supplies the desktop Gaia dock. Phones use a full-screen sheet.
+ * The shared agent stays mounted when navigating between Chat and other pages.
  */
 function DashboardWithAgent({
   navLinks,

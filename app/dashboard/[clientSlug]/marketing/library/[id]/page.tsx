@@ -8,12 +8,12 @@ import { toast } from "sonner"
 
 import { useOptionalAgent } from "@/components/agent/agent-context"
 import { useCompanyPage } from "@/components/company/company-page-context"
-import { ItemHeader, SheetRows } from "@/components/company/item-page"
+import { ItemHeader } from "@/components/company/item-page"
 import { articleText, copyArticle, useArticles, type ArticleRequest } from "@/components/company/sections/use-articles"
 import { useItemActionDialogs } from "@/components/dashboard/item-menu"
 import { useHideHeader, useHideMobileFooter, useRecordTitle } from "@/components/dashboard/page-title-context"
 import { RichTextEditor } from "@/components/dashboard/rich-text-editor"
-import { BottomSheet, SheetAction } from "@/components/ui/bottom-sheet"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button"
 import type { Article } from "@/lib/marketing-flow"
 
@@ -46,7 +46,6 @@ function ArticleEditor({ article, request }: { article: Article; request: Articl
   const [body, setBody] = useState(article.body)
   const [status, setStatus] = useState(article.status)
   const [note, setNote] = useState("")
-  const [menu, setMenu] = useState(false)
   const dialogs = useItemActionDialogs()
   useRecordTitle(title || "Untitled article")
   useHideHeader(true)
@@ -109,7 +108,22 @@ function ArticleEditor({ article, request }: { article: Article; request: Articl
   return (
     <div className="flex min-h-full min-w-0 flex-1 flex-col">
       <ItemHeader label={[note === "Not saved" ? note : status, `${wordCount(body)} words`].join(" · ")} onBack={() => router.push(sectionHref("library"))}>
-        <Button type="button" variant="ghost" size="icon" className="size-10" aria-label="More" onClick={() => setMenu(true)}><Ellipsis className="size-5" aria-hidden="true" /></Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant="ghost" size="icon" className="size-10" aria-label="More"><Ellipsis className="size-5" aria-hidden="true" /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuItem onSelect={() => setStatus(status === "Published" ? "Draft" : "Published")}><FileCheck aria-hidden="true" />{status === "Published" ? "Mark as draft" : "Mark as published"}</DropdownMenuItem>
+            {gaia && <DropdownMenuItem onSelect={() => void useInGaia()}><MessageCircle aria-hidden="true" />Use in Gaia</DropdownMenuItem>}
+            <DropdownMenuItem onSelect={() => copyArticle(title, body)}><Copy aria-hidden="true" />Copy</DropdownMenuItem>
+            {dialogs && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive" onSelect={() => dialogs.remove({ noun: "article", name: title || "Untitled article", onDelete: remove })}><Trash2 aria-hidden="true" />Delete</DropdownMenuItem>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </ItemHeader>
       <RichTextEditor
         value={body}
@@ -131,14 +145,6 @@ function ArticleEditor({ article, request }: { article: Article; request: Articl
           </h1>
         }
       />
-      <BottomSheet open={menu} onOpenChange={setMenu} title="Article">
-        <SheetRows>
-          <SheetAction icon={<FileCheck aria-hidden="true" />} onClick={() => { setStatus(status === "Published" ? "Draft" : "Published"); setMenu(false) }}>{status === "Published" ? "Mark as draft" : "Mark as published"}</SheetAction>
-          {gaia && <SheetAction icon={<MessageCircle aria-hidden="true" />} onClick={() => { setMenu(false); void useInGaia() }}>Use in Gaia</SheetAction>}
-          <SheetAction icon={<Copy aria-hidden="true" />} onClick={() => { copyArticle(title, body); setMenu(false) }}>Copy</SheetAction>
-          {dialogs && <SheetAction icon={<Trash2 aria-hidden="true" />} destructive onClick={() => { setMenu(false); dialogs.remove({ noun: "article", name: title || "Untitled article", onDelete: remove }) }}>Delete</SheetAction>}
-        </SheetRows>
-      </BottomSheet>
     </div>
   )
 }

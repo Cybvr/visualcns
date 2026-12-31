@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Building2 } from "lucide-react"
+import { AdminBreadcrumb, AdminCreateButton } from "@/components/dashboard/admin-breadcrumb"
 import type { Timestamp } from "firebase/firestore"
 
 import { CollectionView } from "@/components/dashboard/collection-view"
@@ -10,6 +11,8 @@ import { CompactListRow, InitialAvatar } from "@/components/dashboard/compact-li
 import { thumbnailIcon } from "@/components/dashboard/grid-card"
 import type { ItemActions } from "@/components/dashboard/item-menu"
 import { CompanyCreateSheet } from "@/components/dashboard/company-create-sheet"
+import { useAuth } from "@/components/auth-provider"
+import { saveTrial } from "@/components/dashboard/company-trial"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button"
 import type { SortOption } from "@/components/dashboard/filter-bar"
@@ -60,6 +63,7 @@ function companyHref(row: CompanyRow): string {
 
 /** Companies list. Opening a company uses its full page instead of a split preview. */
 export default function CompaniesPage() {
+  const { user, role } = useAuth()
   const router = useRouter()
   const [users, setUsers, cached] = useCachedState<AppUser[]>("users", [])
   const [projects, setProjects] = useCachedState<Project[]>("projects", [])
@@ -175,7 +179,12 @@ export default function CompaniesPage() {
       noun: "company",
       name: row.name,
       onOpen: () => router.push(companyHref(row)),
-      extra: <DropdownMenuItem onSelect={() => router.push(`/dashboard/${encodeURIComponent(companyRefOf(row))}`)}>Visit Page</DropdownMenuItem>,
+      extra: (
+        <>
+          <DropdownMenuItem onSelect={() => router.push(`/dashboard/${encodeURIComponent(companyRefOf(row))}`)}>Visit Page</DropdownMenuItem>
+          {user && role === "superadmin" && row.hasOrg && <DropdownMenuItem onSelect={() => void saveTrial(user, row.id, { reset: true })}>Reset trial</DropdownMenuItem>}
+        </>
+      ),
       onDelete: () => handleDelete(row),
       deleteMessage: `This removes ${row.name}'s account. Their projects, tasks, and documents will remain in the database, but the company will no longer appear here. This cannot be undone.`,
     }
@@ -187,6 +196,7 @@ export default function CompaniesPage() {
 
   return (
     <main className="w-full px-4 pb-12 pt-4 sm:px-6">
+      <div className="mb-5"><AdminBreadcrumb title="Companies" action={<AdminCreateButton label="New company" onClick={() => setCreating(true)} />} /></div>
       {error && (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-destructive">
           <p>{error}</p>
@@ -204,7 +214,6 @@ export default function CompaniesPage() {
         searchPlaceholder="Search companies"
         viewKey="clients"
         initialView="list"
-        createAction={{ label: "New company", onClick: () => setCreating(true) }}
         sorts={sorts}
         defaultSort="updatedAt"
         defaultDirection="desc"
@@ -213,7 +222,6 @@ export default function CompaniesPage() {
           icon: Building2,
           title: "Let's add your first company",
           description: "Add a company to organize its projects, tasks, and documents.",
-          action: <Button onClick={() => setCreating(true)}>Add company</Button>,
         }}
         itemActions={clientActions}
         card={(row) => ({

@@ -639,6 +639,17 @@
 }
 
 @layer utilities {
+  .login-panel,
+  .login-panel :is(button, input, label, p, p a) {
+    font-size: var(--surface-body-size);
+    line-height: var(--surface-body-line-height);
+  }
+  .login-panel h1 {
+    font-size: var(--type-xl);
+    line-height: var(--type-xl-lh);
+    font-weight: 500;
+  }
+
   .surface-title {
     color: var(--foreground) !important;
     font-size: var(--surface-title-size) !important;

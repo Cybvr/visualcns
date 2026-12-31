@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { getOrganization, getOwnerOrganization, organizationRef } from "@/lib/organizations"
 import { safeReturnTo } from "@/lib/navigation"
+import { cancelAddingAccount, isAddingAccount } from "@/lib/accounts"
 import { auth } from "@/lib/firebase"
 import { cn } from "@/lib/utils"
 
@@ -36,6 +37,7 @@ export default function LoginPage() {
   const [signupHref, setSignupHref] = useState("/signup")
   const [visitorLogin, setVisitorLogin] = useState(false)
   const [slide, setSlide] = useState(0)
+  const [adding, setAdding] = useState(false)
 
   // The scenes fade through on their own; picking a dot starts the wait again.
   useEffect(() => {
@@ -44,6 +46,7 @@ export default function LoginPage() {
   }, [slide])
 
   useEffect(() => {
+    setAdding(isAddingAccount())
     const requested = safeReturnTo(new URLSearchParams(window.location.search).get("next"))
     if (requested) setSignupHref(`/signup?next=${encodeURIComponent(requested)}`)
     if (requested === "/admin/visitors") setVisitorLogin(true)
@@ -202,47 +205,20 @@ export default function LoginPage() {
 
       {/* Left: the brand and the form. */}
       <section aria-labelledby="login-heading" className="flex min-h-svh items-center justify-center px-5 py-8 sm:px-10 lg:order-1 lg:px-12">
-        <div className="w-full max-w-xs">
+        <div className="login-panel w-full max-w-xs">
           <Link href="/" aria-label="Return to VisualCNS home" className="mb-6 inline-flex rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <BrandLockup logoSize={20} />
           </Link>
 
           <h1 id="login-heading">
-            {visitorLogin ? "Sign in to Visitors" : "Welcome back"}
+            {adding ? "Add account" : visitorLogin ? "Sign in to Visitors" : "Welcome back"}
           </h1>
-
-          <form onSubmit={handleEmailSignIn} className="mt-6 space-y-3">
-            <div className="space-y-2">
-              <Label htmlFor="visitor-login-email">Email</Label>
-              <Input id="visitor-login-email" type="email" inputMode="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} disabled={busy} required className="h-10 bg-background" />
-            </div>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-3">
-                <Label htmlFor="visitor-login-password">Password</Label>
-                <button type="button" onClick={() => void handleForgotPassword()} disabled={busy || resetting}
-                  className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline disabled:opacity-60">
-                  {resetting ? "Sending…" : "Forgot password?"}
-                </button>
-              </div>
-              <Input id="visitor-login-password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} disabled={busy} required className="h-10 bg-background" />
-            </div>
-            <label htmlFor="visitor-login-keep-signed-in" className="surface-caption flex items-center gap-2">
-              <Checkbox id="visitor-login-keep-signed-in" checked={keepSignedIn} onChange={(event) => setKeepSignedIn(event.target.checked)} disabled={busy} />
-              Keep me signed in
-            </label>
-            <Button type="submit" size="lg" className="h-10 w-full" disabled={busy} aria-busy={action === "email"}>
-              {action === "email" && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-              {action === "email" ? "Signing in…" : "Sign in with email"}
-            </Button>
-          </form>
-
-          <div className="my-4 flex items-center gap-3 type-caption text-muted-foreground" aria-hidden="true"><span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" /></div>
 
           <Button
             type="button"
             variant="outline"
             size="lg"
-            className="h-10 w-full gap-3 border border-input bg-background hover:bg-muted hover:text-foreground"
+            className="mt-6 h-10 w-full gap-3 border border-input bg-background hover:bg-muted hover:text-foreground"
             onClick={handleGoogleSignIn}
             disabled={busy}
             aria-busy={action === "google"}
@@ -259,6 +235,33 @@ export default function LoginPage() {
               </>
             )}
           </Button>
+
+          <div className="my-4 flex items-center gap-3 text-muted-foreground" aria-hidden="true"><span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" /></div>
+
+          <form onSubmit={handleEmailSignIn} className="space-y-3">
+            <div className="space-y-2">
+              <Label htmlFor="visitor-login-email">Email</Label>
+              <Input id="visitor-login-email" type="email" inputMode="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} disabled={busy} required className="h-10 bg-background" />
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-3">
+                <Label htmlFor="visitor-login-password">Password</Label>
+                <button type="button" onClick={() => void handleForgotPassword()} disabled={busy || resetting}
+                  className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline disabled:opacity-60">
+                  {resetting ? "Sending…" : "Forgot password?"}
+                </button>
+              </div>
+              <Input id="visitor-login-password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} disabled={busy} required className="h-10 bg-background" />
+            </div>
+            <label htmlFor="visitor-login-keep-signed-in" className="flex items-center gap-2">
+              <Checkbox id="visitor-login-keep-signed-in" checked={keepSignedIn} onChange={(event) => setKeepSignedIn(event.target.checked)} disabled={busy} />
+              Keep me signed in
+            </label>
+            <Button type="submit" size="lg" className="h-10 w-full" disabled={busy} aria-busy={action === "email"}>
+              {action === "email" && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+              {action === "email" ? "Signing in…" : "Sign in with email"}
+            </Button>
+          </form>
 
           {notice && (
             <p role="status" className="mt-3 text-muted-foreground">
@@ -285,11 +288,13 @@ export default function LoginPage() {
             </Link>
           </p>
 
+          {adding && <Button type="button" variant="ghost" size="lg" className="mt-3 h-10 w-full" onClick={cancelAddingAccount} disabled={action !== null}>Cancel</Button>}
+
           {visitorLogin ? (
-            <p className="surface-caption mt-4">
+            <p className="mt-4">
               By continuing, you agree to our <Link href="/terms" className="underline">Terms</Link> and <Link href="/privacy" className="underline">Privacy Policy</Link>.
             </p>
-          ) : <p className="mt-4 type-caption text-muted-foreground/60">
+          ) : <p className="mt-4 text-muted-foreground/60">
             By continuing, you agree to VisualCNS’s{" "}
             <Link href="/terms" className="text-muted-foreground/75 underline underline-offset-4 transition-colors hover:text-foreground/80">
               Terms of Service

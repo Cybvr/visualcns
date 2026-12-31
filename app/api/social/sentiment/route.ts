@@ -25,10 +25,10 @@ export async function GET(request: NextRequest) {
   try {
     const companyId = request.nextUrl.searchParams.get("companyId")?.trim() || ""
     const days = Number(request.nextUrl.searchParams.get("days") || 30)
-    const { db, org, role } = await authorizeSocial(request, companyId)
+    const { db, org, role, superadmin } = await authorizeSocial(request, companyId)
     if (!SENTIMENT_DAYS.includes(days as SentimentDays)) return NextResponse.json({ error: "Pick 7, 30 or 90 days." }, { status: 400 })
     const saved = request.nextUrl.searchParams.get("refresh") === "1" ? null : await readSavedReport(db, companyId, days as SentimentDays)
-    return NextResponse.json(saved ?? await buildSentimentReport(db, companyId, org, role, days as SentimentDays))
+    return NextResponse.json(saved ?? await buildSentimentReport(db, companyId, org, role, days as SentimentDays, undefined, superadmin))
   } catch (error) {
     return failure(error)
   }

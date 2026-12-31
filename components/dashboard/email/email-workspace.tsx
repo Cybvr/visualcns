@@ -1,5 +1,8 @@
 "use client"
 
+import { AdminCreateButton } from "@/components/dashboard/admin-breadcrumb"
+import { CrmTabs } from "@/components/dashboard/crm-tabs"
+
 import { PLATFORM_MAIL, companyMailbox } from "@/lib/mailbox"
 import { useEffect, useMemo, useRef, useState, type ComponentProps, type FormEvent } from "react"
 import { createPortal } from "react-dom"
@@ -1759,6 +1762,14 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
   const floatingCompose = ["inbox", "updates", "drafts", "messages", "bin"].includes(tab) && !receivedRouteId && !mobileReaderOpen && !compose
 
   return (
+    <>
+    {adminLists && (
+      <div className="mx-auto w-full max-w-6xl shrink-0 px-4 pt-4 sm:px-6">
+        <CrmTabs action={!listPickerOpen && (
+          <AdminCreateButton label="New list" onClick={() => { resetListEditor(); setListPickerOpen(true) }} />
+        )} />
+      </div>
+    )}
     <main className={cn(
       "mx-auto flex min-h-0 w-full min-w-0 max-w-6xl flex-1 flex-col overflow-visible pt-3 pb-5 sm:px-6 sm:pt-4 sm:pb-6 lg:flex-row lg:gap-6 lg:overflow-hidden",
       // The company shell pads its pages on phones; the admin shell leaves that to each page.
@@ -1826,7 +1837,7 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
                 <Plus className="size-4" aria-hidden="true" />New template
               </Button>
             )}
-            <div className="lg:hidden">
+            <div className={adminLists ? "hidden" : "lg:hidden"}>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="sm" className="bg-transparent px-3 text-foreground hover:bg-transparent" aria-label="Create email item" title="Create email item">
@@ -2156,5 +2167,6 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
         </AlertDialogContent>
       </AlertDialog>
     </main>
+    </>
   )
 }

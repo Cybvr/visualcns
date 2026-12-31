@@ -204,7 +204,7 @@ export function EmailMessageSurfaces({
           <div role="alert" className="flex items-center justify-between gap-3 border-b border-destructive/30 bg-destructive/5 px-4 py-3 surface-caption text-destructive">
             <span>{receivedError}</span>
             {receivedReconnectRequired ? (
-              <Button asChild variant="outline" size="sm"><Link href={connectGmailHref ?? "/admin/account/integrations"}>Reconnect Google</Link></Button>
+              <Button asChild variant="outline" size="sm"><Link href={connectGmailHref ?? "/admin/integrations"}>Reconnect Google</Link></Button>
             ) : (
               <Button type="button" variant="outline" size="sm" onClick={onRetryReceived} disabled={receivedLoading}>Try again</Button>
             )}
