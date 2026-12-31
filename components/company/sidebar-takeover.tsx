@@ -23,7 +23,7 @@ export type SidebarTakeover = {
   /** onDelete adds a bin button that shows on hover, such as for a past Gaia chat. */
   items: { key: string; label: string; icon?: SidebarIcon; dotColor?: string; count?: number; onDelete?: () => void; deleteLabel?: string }[]
   /** A button above the items, such as New chat. */
-  action?: { label: string; icon: SidebarIcon; onClick: () => void; /** Shows it as a filled pill, like Email's Compose. */ prominent?: boolean }
+  action?: { label: string; icon: SidebarIcon; onClick: () => void; /** A filled pill, like Email's Compose. Phones leave it to the page, which has it at the bottom right. */ prominent?: boolean }
   active: string
   onSelect: (key: string) => void
   /**
@@ -179,7 +179,7 @@ function TakeoverItems({ takeover, closeMobile, onShowMain }: { takeover: Sideba
         )}
       </li>
       {takeover.action && (
-        <SidebarMenuItem className={takeover.action.prominent ? "pb-2" : undefined}>
+        <SidebarMenuItem className={takeover.action.prominent ? "pb-2 max-md:hidden" : undefined}>
           <SidebarMenuButton
             type="button"
             tooltip={takeover.action.label}

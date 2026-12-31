@@ -118,9 +118,10 @@ export function AppSidebar({
             <Link
               href={brandHref}
               onClick={() => handleNavigate()}
-              className="flex min-w-0 flex-1 items-center overflow-hidden text-foreground outline-none focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring group-data-[collapsible=icon]:hidden"
+              className="flex min-w-0 flex-1 flex-col items-start justify-center gap-1 overflow-hidden text-foreground outline-none focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring group-data-[collapsible=icon]:hidden"
             >
               <BrandLockup logoSize={18} wordmarkScale={0.9} gapClassName="gap-1" brandName={displayedBrandName} logoUrl={sidebarLogoUrl} />
+              <span className="pl-[22px] text-[9px] font-light uppercase leading-none tracking-[0.2em] text-muted-foreground">Admin</span>
             </Link>
             {headerActions}
           </div>

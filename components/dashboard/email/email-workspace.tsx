@@ -1,6 +1,6 @@
 "use client"
 
-import { AdminCreateButton } from "@/components/dashboard/admin-breadcrumb"
+import { AdminBreadcrumb, AdminCreateButton } from "@/components/dashboard/admin-breadcrumb"
 import { CrmTabs } from "@/components/dashboard/crm-tabs"
 
 import { PLATFORM_MAIL, companyMailbox } from "@/lib/mailbox"
@@ -1761,8 +1761,21 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
   // The lists of emails only: not while reading or writing one, or among templates and lists.
   const floatingCompose = ["inbox", "updates", "drafts", "messages", "bin"].includes(tab) && !receivedRouteId && !mobileReaderOpen && !compose
 
+  const newTemplateInBreadcrumb = tab === "templates" && !templateRouteId && mobileTemplateView === "list"
+  // What's open inside the folder, for the end of the admin breadcrumb.
+  const folderLabel = EMAIL_FOLDERS.find((folder) => folder.key === tab)?.label ?? (tab === "updates" ? "Updates" : "Lists")
+  const openTitle = selectedReceived && (tab === "inbox" || tab === "updates") ? selectedReceived.subject || "(No subject)"
+    : selectedSent && tab === "messages" ? selectedSent.subject || "(No subject)"
+      : templateRouteId && tab === "templates" ? templateName || "New template"
+        : selectedLabelId && tab === "inbox" ? labels.find((label) => label.id === selectedLabelId)?.name : undefined
+
   return (
     <>
+    {showOpsDetail && !adminLists && (
+      <div className={cn("mx-auto w-full max-w-6xl shrink-0 px-4 pt-4 sm:px-6", receivedRouteId && "max-w-none pb-3", mobileReaderOpen && "max-md:hidden")}>
+        <AdminBreadcrumb parent={openTitle ? { label: folderLabel, href: folderHref(tab) } : "Email"} title={openTitle ?? folderLabel} action={newTemplateInBreadcrumb && <AdminCreateButton label="New template" onClick={openNewTemplate} />} />
+      </div>
+    )}
     {adminLists && (
       <div className="mx-auto w-full max-w-6xl shrink-0 px-4 pt-4 sm:px-6">
         <CrmTabs action={!listPickerOpen && (
@@ -1827,12 +1840,12 @@ export function EmailWorkspace({ initialTab, initialMessageId, companyScope }: {
           sorts={tab === "inbox" || tab === "updates" ? [] : activeFilterBar.sorts}
           mobileVariant="drawer"
           mobileSearch={false}
-          className={cn("mb-2 max-sm:hidden", (receivedRouteId || openList) && "hidden")}
+          className={cn("mb-2 max-sm:hidden", (receivedRouteId || openList || (tab === "templates" && mobileTemplateView === "editor")) && "hidden")}
           placeholder={searchPlaceholder}
           searchClassName={tab === "messages" || tab === "inbox" || tab === "updates" || tab === "bin" ? "sm:max-w-[16rem]" : undefined}
           actions={
             <>
-            {tab === "templates" && mobileTemplateView === "list" && (
+            {!showOpsDetail && tab === "templates" && mobileTemplateView === "list" && (
               <Button type="button" size="sm" className="hidden lg:inline-flex" onClick={openNewTemplate}>
                 <Plus className="size-4" aria-hidden="true" />New template
               </Button>

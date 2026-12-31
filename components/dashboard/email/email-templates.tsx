@@ -142,8 +142,8 @@ export function EmailTemplates({
   return (
     <section className="flex min-h-0 w-full min-w-0 max-w-full flex-1 flex-col gap-4 lg:gap-6 lg:overflow-hidden" role="tabpanel">
       {mobileTemplateView === "editor" && (
-        /* Same full-page surface as the draft composer: back arrow, actions top right, borderless fields, editor fills the rest. */
-        <form onSubmit={saveTemplate} className="fixed inset-0 z-40 flex h-full w-full flex-col overflow-hidden bg-background">
+        /* Full screen on phones; on wider screens it stays in the page, beside the sidebar. */
+        <form onSubmit={saveTemplate} className="flex w-full flex-col overflow-hidden bg-background max-md:fixed max-md:inset-0 max-md:z-40 max-md:h-full md:min-h-[32rem] md:flex-1 md:rounded-lg md:border md:border-border lg:min-h-0">
           <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-3 py-2.5 text-foreground">
             <div className="flex min-w-0 items-center gap-2">
               <button type="button" onClick={closeTemplate} aria-label="Back to templates" className="-ml-1 flex size-8 shrink-0 items-center justify-center rounded outline-none transition-colors hover:bg-muted"><ArrowLeft className="size-5" aria-hidden="true" /></button>

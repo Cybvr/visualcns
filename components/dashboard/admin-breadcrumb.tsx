@@ -26,8 +26,10 @@ export function AdminCreateButton({ label, disabled, href, onClick }: AdminCreat
   )
 }
 
+const PARENT_HREFS = { Companies: "/admin/companies", Contacts: "/admin/users", Email: "/admin/email/inbox" }
+
 type AdminBreadcrumbProps = {
-  parent?: "Companies" | "Contacts"
+  parent?: keyof typeof PARENT_HREFS | { label: string; href: string }
   title: string
   children?: ReactNode
   action?: ReactNode
@@ -35,6 +37,7 @@ type AdminBreadcrumbProps = {
 }
 
 export function AdminBreadcrumb({ parent, title, children, action, more }: AdminBreadcrumbProps) {
+  const up = typeof parent === "string" ? { label: parent, href: PARENT_HREFS[parent] } : parent
   const trail = (
     <Breadcrumb className="min-w-0">
       <BreadcrumbList className="flex-nowrap">
@@ -42,11 +45,11 @@ export function AdminBreadcrumb({ parent, title, children, action, more }: Admin
           <BreadcrumbLink asChild><Link href="/admin">Home</Link></BreadcrumbLink>
         </BreadcrumbItem>
         <BreadcrumbSeparator />
-        {parent && (
+        {up && (
           <>
             <BreadcrumbItem className="shrink-0">
               <BreadcrumbLink asChild>
-                <Link href={parent === "Contacts" ? "/admin/users" : "/admin/companies"}>{parent}</Link>
+                <Link href={up.href}>{up.label}</Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
