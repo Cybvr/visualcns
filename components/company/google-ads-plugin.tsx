@@ -40,7 +40,7 @@ export function GoogleAdsPlugin() {
   const [creating, setCreating] = useState(false)
   const [completing, setCompleting] = useState(false)
   // Opening an account needs these, so they are asked for before the Google sign-in. Only an admin can save them.
-  const incomplete = Boolean(admin) && (!company.website || !company.timeZone)
+  const incomplete = Boolean(admin) && (!company.website || !company.timeZone || !company.country)
 
   const call = useCallback(async (body?: Record<string, unknown>) => {
     if (!user) throw new Error("Please sign in again.")
@@ -188,8 +188,10 @@ function CreateAccountDialog({ call, onClose, onCreated }: { call: (body: Record
 function MissingDetailsDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => Promise<void> }) {
   const { company, admin } = useCompanyPage()
   // Fixed when it opens, so a field doesn't vanish as it saves.
-  const [asks] = useState({ website: !company.website, timeZone: !company.timeZone })
+  const [asks] = useState({ website: !company.website, country: !company.country, timeZone: !company.timeZone })
   const [website, setWebsite] = useState("")
+  const [country, setCountry] = useState(() => countryIn(company.location, company.address))
+  const countries = useMemo(countryOptions, [])
   const [timeZone, setTimeZone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone)
   const [saving, setSaving] = useState(false)
   const timeZones = useMemo(() => timeZoneOptions([Intl.DateTimeFormat().resolvedOptions().timeZone]), [])
@@ -199,7 +201,10 @@ function MissingDetailsDialog({ onClose, onSaved }: { onClose: () => void; onSav
     if (saving || !admin) return
     setSaving(true)
     try {
-      await admin.onUpdateCompany({ ...(asks.website ? { website: website.trim() } : {}), ...(asks.timeZone ? { timeZone } : {}) })
+      const details = { ...(asks.website ? { website: website.trim() } : {}), ...(asks.timeZone ? { timeZone } : {}) }
+      if (Object.keys(details).length) await admin.onUpdateCompany(details)
+      // On its own, so connecting still works where the database doesn't take a country yet. It's asked for again when it's needed.
+      if (asks.country) await admin.onUpdateCompany({ country }).catch((error) => console.error("Country could not be saved", error))
     } catch {
       toast.error("Couldn't save the details. Please try again.")
       setSaving(false)
@@ -215,10 +220,11 @@ function MissingDetailsDialog({ onClose, onSaved }: { onClose: () => void; onSav
         <DialogHeader><DialogTitle>Complete your details</DialogTitle></DialogHeader>
         <form onSubmit={save} className="space-y-4">
           {asks.website && <div className="space-y-1.5"><Label htmlFor="google-ads-missing-website">Website</Label><Input id="google-ads-missing-website" inputMode="url" value={website} onChange={(event) => setWebsite(event.target.value)} placeholder="example.com" pattern=".*\S.*" required /></div>}
+          {asks.country && <div className="space-y-1.5"><Label htmlFor="google-ads-missing-country">Country</Label><Combobox id="google-ads-missing-country" options={countries} value={country} onChange={setCountry} placeholder="Choose country" searchPlaceholder="Search countries" /></div>}
           {asks.timeZone && <div className="space-y-1.5"><Label htmlFor="google-ads-missing-zone">Time zone</Label><Combobox id="google-ads-missing-zone" options={timeZones} value={timeZone} onChange={setTimeZone} searchPlaceholder="Search time zones" /></div>}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={saving} onClick={onClose}>Cancel</Button>
-            <Button type="submit" disabled={saving}>{saving ? "Saving…" : "Continue"}</Button>
+            <Button type="submit" disabled={saving || (asks.country && !country)}>{saving ? "Saving…" : "Continue"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

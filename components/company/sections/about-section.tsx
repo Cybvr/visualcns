@@ -39,7 +39,9 @@ function ProfileCard({ title, children }: { title: string; children: ReactNode }
   )
 }
 
-const FORM_FIELDS = ["description", "website", "industry", "location", "address", "companySize", "timeZone", "country", "source", "linkedIn"] as const
+const FORM_FIELDS = ["description", "website", "industry", "address", "companySize", "timeZone", "country", "source", "linkedIn"] as const
+/** A searchable picker that sits in a row like the inputs around it. */
+const rowPickerClass = "h-10 w-full border-0 bg-transparent px-0 !text-muted-foreground shadow-none hover:bg-transparent focus-visible:ring-0 has-[>svg]:px-0"
 type FormField = (typeof FORM_FIELDS)[number]
 type FormValues = Record<FormField, string>
 
@@ -55,8 +57,8 @@ function OrganisationSettings({ company, onSave, extras }: { company: Partial<Fo
   const initialKey = JSON.stringify({ initial, logo: company.logoUrl ?? "", name: company.name ?? "" })
   const dirty = FORM_FIELDS.some((field) => values[field].trim() !== initial[field]) || logoUrl !== (company.logoUrl ?? "") || name.trim() !== (company.name ?? "")
   const editable = Boolean(onSave)
-  // The person's own zone comes first, as it's usually the company's too.
   const countries = useMemo(countryOptions, [])
+  // The person's own zone comes first, as it's usually the company's too.
   const timeZones = useMemo(() => timeZoneOptions([Intl.DateTimeFormat().resolvedOptions().timeZone]), [])
 
   // Takes in changes saved elsewhere, as long as nothing is being typed here.
@@ -140,10 +142,9 @@ function OrganisationSettings({ company, onSave, extras }: { company: Partial<Fo
       <SettingsCardGroup id="company-settings-details" title="Details">
         {row("website", "Domain", "example.com")}
         {row("industry", "Industry", "Add industry")}
-        {row("location", "Location", "City, country")}
         <SettingsRow label="Country" htmlFor={editable ? id("country") : undefined}>
           {editable
-            ? <Combobox id={id("country")} options={countries} value={values.country} onChange={set("country")} placeholder="Choose country" searchPlaceholder="Search countries" className="h-10 w-full border-0 bg-transparent px-0 shadow-none hover:bg-transparent focus-visible:ring-0" />
+            ? <Combobox id={id("country")} options={countries} value={values.country} onChange={set("country")} placeholder="Choose country" searchPlaceholder="Search countries" className={rowPickerClass} />
             : <SettingsValue>{countryName(values.country)}</SettingsValue>}
         </SettingsRow>
         {row("address", "Address", "Billing address")}
@@ -157,7 +158,7 @@ function OrganisationSettings({ company, onSave, extras }: { company: Partial<Fo
         </SettingsRow>
         <SettingsRow label="Time zone" htmlFor={editable ? id("timeZone") : undefined}>
           {editable
-            ? <Combobox id={id("timeZone")} options={timeZones} value={values.timeZone} onChange={set("timeZone")} placeholder="Choose time zone" searchPlaceholder="Search time zones" className="h-10 w-full border-0 bg-transparent px-0 shadow-none hover:bg-transparent focus-visible:ring-0" />
+            ? <Combobox id={id("timeZone")} options={timeZones} value={values.timeZone} onChange={set("timeZone")} placeholder="Choose time zone" searchPlaceholder="Search time zones" className={rowPickerClass} />
             : <SettingsValue>{values.timeZone && timeZoneLabel(values.timeZone)}</SettingsValue>}
         </SettingsRow>
         {row("source", "Source", "Add source")}
