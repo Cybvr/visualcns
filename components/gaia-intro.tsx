@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState, type FormEvent } from "react"
+import Image from "next/image"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { ArrowUp, Star } from "lucide-react"
@@ -188,8 +189,8 @@ export function GaiaIntro() {
   }
 
   return (
-    <main className="dashboard-body agent-chat-root relative flex h-dvh flex-col bg-background text-foreground">
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-10 mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-6 py-4">
+    <main className="agent-chat-root relative flex h-dvh flex-col bg-background text-foreground">
+      <header className="dashboard-body pointer-events-none absolute inset-x-0 top-0 z-10 mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-6 py-4">
         <Link href="/" aria-label="Gaia by VisualCNS home" className={cn(HEADER_PILL, "gap-2")}>
           <GaiaMark className="size-6 shrink-0 text-foreground" />
           <span className="text-foreground">Gaia</span>
@@ -200,25 +201,31 @@ export function GaiaIntro() {
       </header>
 
       <div className="scrollbar-none min-h-0 flex-1 overflow-y-auto bg-muted/50">
-        <section aria-labelledby="gaia-intro" className="mx-auto w-full max-w-3xl px-6 pt-24">
-          <h1 id="gaia-intro" className="max-w-[13em] text-balance text-[clamp(1.75rem,7.6vw,2.5rem)] font-bold leading-[1.12] tracking-tight text-foreground">Marketing that brings you more customers</h1>
-          <p className="mt-2.5 text-muted-foreground">Strategy • Setup • Growth — done for you</p>
-          {/* Sample faces and rating while the page is being tested. Swap in real ones before it's promoted. */}
-          <div className="mt-5 flex items-center gap-3">
-            <span className="flex shrink-0 -space-x-3" aria-hidden="true">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {[1, 2, 3].map((face) => <img key={face} src={`/gaia/face-${face}.jpg`} alt="" className="size-10 rounded-full border-2 border-card object-cover" />)}
-            </span>
-            <div>
-              <p className="font-medium text-foreground">Trusted by 610+ businesses</p>
-              <p className="flex items-center gap-1.5 text-muted-foreground">
-                <span role="img" aria-label="5 stars" className="flex">{[1, 2, 3, 4, 5].map((star) => <Star key={star} className="size-4 fill-amber-400 text-amber-400" />)}</span>
-                4.9/5
-              </p>
+        <section aria-labelledby="gaia-intro" className="mx-auto w-full max-w-3xl px-6 pt-20">
+          {/* The same Gaia and title as the homepage hero. This stays outside dashboard-body, which sets its own fonts. */}
+          <div className="relative aspect-[6/5] w-20 mix-blend-multiply brightness-105">
+            <Image src="/gaia-blue-swooshes.png" alt="Gaia wearing glasses and a blue shirt" fill sizes="160px" className="object-cover object-[85%_center]" priority />
+          </div>
+          <h1 id="gaia-intro" className="mt-2 max-w-[13em] text-balance text-[clamp(1.75rem,8vw,2.75rem)] tracking-tight text-foreground">Marketing that brings you more customers</h1>
+          <div className="dashboard-body">
+            <p className="mt-2.5 text-muted-foreground">Strategy • Setup • Growth — done for you</p>
+            {/* Sample faces and rating while the page is being tested. Swap in real ones before it's promoted. */}
+            <div className="mt-5 flex items-center gap-3">
+              <span className="flex shrink-0 -space-x-3" aria-hidden="true">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {[1, 2, 3].map((face) => <img key={face} src={`/gaia/face-${face}.jpg`} alt="" className="size-10 rounded-full border-2 border-card object-cover" />)}
+              </span>
+              <div>
+                <p className="font-medium text-foreground">Trusted by 610+ businesses</p>
+                <p className="flex items-center gap-1.5 text-muted-foreground">
+                  <span role="img" aria-label="5 stars" className="flex">{[1, 2, 3, 4, 5].map((star) => <Star key={star} className="size-4 fill-amber-400 text-amber-400" />)}</span>
+                  4.9/5
+                </p>
+              </div>
             </div>
           </div>
         </section>
-        <div role="log" aria-label="Chat with Gaia" className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-6 py-6">
+        <div role="log" aria-label="Chat with Gaia" className="dashboard-body mx-auto flex w-full max-w-3xl flex-col gap-4 px-6 py-6">
           {messages.slice(0, shown).map((message, index) => (
             <p key={index} className={cn("w-fit max-w-[85%] break-words rounded-[1.5rem] px-5 py-3 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300",
               message.from === "you" ? "self-end bg-foreground text-background" : "border border-border bg-card text-foreground")}>
@@ -240,7 +247,7 @@ export function GaiaIntro() {
         </div>
       </div>
 
-      <div className="shrink-0 bg-muted/50 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-2">
+      <div className="dashboard-body agent-chat-root shrink-0 bg-muted/50 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-2">
         <form onSubmit={submit} className="mx-auto flex min-h-13 w-[calc(100%-3rem)] max-w-[45rem] items-end gap-1 rounded-[1.625rem] border border-border bg-card px-2 py-[9px] shadow-sm">
           <Textarea
             ref={input}
