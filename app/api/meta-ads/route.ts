@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic"
  * - GET ?companyId=&numbers=1             also recent results (30 days, or 90 when no ads ran in those); null when they couldn't be read
  *   They come from the last saved read; &refresh=1 reads them again.
  * - POST { companyId, action: "connect", returnTo }   Meta's sign-in page (Facebook Login for Business)
- * - POST { companyId, action: "disconnect" }          removes the connection
+ * - POST { companyId, action: "disconnect" }          removes the connection; admins only
  */
 
 const SAVED = "meta-ads"
@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
     const action = text(body.action)
 
     const companyId = typeof body.companyId === "string" ? body.companyId.trim() : ""
-    const { db, org } = await authorizeSocial(request, companyId, { managerOnly: true })
+    const { db, org } = await authorizeSocial(request, companyId, { managerOnly: action !== "connect" })
 
     // The ad accounts may be about to change, so the saved results no longer count.
     if (action === "connect" || action === "disconnect") await forgetResult(db, companyId, SAVED)

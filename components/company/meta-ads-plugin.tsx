@@ -125,11 +125,13 @@ export function MetaAdsPlugin() {
         detail={detail}
         status={connected ? { label: "On", ok: true } : undefined}
         busy={busy}
-        action={!connected && status.canManage && <ConnectButton busy={busy} onClick={() => void connect(load)} />}
-        menu={connected && status.canManage && <>
+        action={!connected && <ConnectButton busy={busy} onClick={() => void connect(load)} />}
+        menu={connected && <>
           <DropdownMenuItem onSelect={() => void connect(load)}>Change ad accounts</DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onSelect={() => setConfirming(true)}>Disconnect</DropdownMenuItem>
+          {status.canManage && <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onSelect={() => setConfirming(true)}>Disconnect</DropdownMenuItem>
+          </>}
         </>}
       />
       <DisconnectDialog name="Meta Ads" open={confirming} busy={busy} onOpenChange={setConfirming} onConfirm={() => void disconnect()}>
@@ -171,9 +173,7 @@ export function MetaAdsSetup() {
 
   if (loading) return <div role="status" aria-label="Loading Meta Ads" className="h-14 animate-pulse rounded-full bg-muted/60" />
   // Until an ad account is connected, or when that can't be checked, the card is always here so the tab is never blank.
-  if (!data?.account) return data && !data.canManage
-    ? <PluginSetupCard plugin="metaads" description="Ask a company admin to connect Meta Ads" />
-    : <PluginSetupCard plugin="metaads" busy={connecting} onClick={() => void connect(load)} />
+  if (!data?.account) return <PluginSetupCard plugin="metaads" busy={connecting} onClick={() => void connect(load)} />
   const numbers = data.numbers
   if (!numbers) return <p role="alert" className="rounded-lg border border-border p-4">Couldn&apos;t load your ad results. <button type="button" className="underline" onClick={() => { setLoading(true); void load() }}>Try again</button></p>
 
