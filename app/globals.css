@@ -5,7 +5,7 @@
 
 :root {
   --radius: 0.5rem;
-  /* Dashboard type scale: five sizes. Phones keep 16px body/inputs so browsers
+  /* Dashboard type scale: five sizes. Phones keep 16px inputs so browsers
      don't zoom fields; desktop steps the body down to 14px. */
   --type-xs: 0.75rem;
   --type-xs-lh: 1rem;
@@ -248,13 +248,21 @@
     @apply bg-background text-foreground;
   }
   /* Dashboard and portal surfaces share these semantic typography roles:
-     body/nav are muted, while titles and section labels are foreground. */
+     plain text, menu labels and titles are foreground; .surface-body, captions
+     and anything marked text-muted-foreground are the quiet secondary text. */
   .dashboard-body {
     font-family: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
     font-size: var(--surface-body-size) !important;
     line-height: var(--surface-body-line-height) !important;
     font-weight: 400 !important;
-    color: var(--muted-foreground) !important;
+    color: var(--foreground) !important;
+  }
+  /* Phones: dashboard body text and card titles are 17px, one more than the shared scale. */
+  @media (max-width: 767.98px) {
+    .dashboard-body {
+      --surface-body-size: 1.0625rem;
+      --surface-title-size: 1.0625rem;
+    }
   }
   /* Dashboard text is set only here: pages give it no size, weight, spacing or font of their own.
      Two weights: medium (500) for headings, regular (400) for everything else. */
@@ -703,6 +711,7 @@
 
   /* Keep dashboard nav labels identical to Gaia chat message copy. */
   .dashboard-sidebar .sidebar-nav-label {
+    color: var(--sidebar-foreground);
     font-size: var(--type-sm) !important;
     line-height: var(--type-sm-lh) !important;
     font-weight: 400 !important;
@@ -819,7 +828,7 @@
     border-radius: 9999px;
   }
 
-  /* Sub-menu rows (and their icons) in the same grey as the main menu rows. */
+  /* Sub-menu icons in the same grey as the main menu icons; labels are set above. */
   .dashboard-sidebar [data-slot="sidebar-menu-sub-button"]:not([data-active="true"]),
   .dashboard-sidebar [data-slot="sidebar-menu-sub-button"]:not([data-active="true"]) > svg {
     color: var(--muted-foreground);
