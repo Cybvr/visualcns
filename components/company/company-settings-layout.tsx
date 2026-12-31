@@ -9,7 +9,7 @@ import { useAuth } from "@/components/auth-provider"
 
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { useSubscription } from "@/components/company/company-plan"
-import { useUsage } from "@/components/company/plan-usage"
+import { useNoLimits, useUsage } from "@/components/company/plan-usage"
 import { PLANS } from "@/lib/subscription"
 import { cn } from "@/lib/utils"
 
@@ -49,7 +49,8 @@ function MobileSettingsList({ settingsPath, pages }: { settingsPath: string; pag
   const { company } = useCompanyPage()
   const { user, appUser, signOut } = useAuth()
   const billing = useSubscription(company.id)
-  const usage = useUsage(company.id)
+  const noLimits = useNoLimits()
+  const usage = useUsage(noLimits ? "" : company.id)
   const percent = usage ? Math.max(usage.week.percent, usage.session?.percent ?? 0) : null
   const planName = billing?.plan ? PLANS[billing.plan]?.name : undefined
   const name = appUser?.displayName || user?.displayName || user?.email?.split("@")[0] || "You"

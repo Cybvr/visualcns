@@ -5,6 +5,12 @@ import { useEffect, useState } from "react"
 import type { PlanUsage as Usage } from "@/app/api/billing/usage/route"
 import { useAuth } from "@/components/auth-provider"
 
+/** The superadmin has no limits. Viewing as someone else shows theirs. */
+export function useNoLimits() {
+  const { role, isViewingAs } = useAuth()
+  return role === "superadmin" && !isViewingAs
+}
+
 /** What the company has used of its plan: undefined while loading or if it failed. */
 export function useUsage(companyId: string) {
   const { user } = useAuth()

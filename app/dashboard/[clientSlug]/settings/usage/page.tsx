@@ -9,8 +9,8 @@ import { useSubscription } from "@/components/company/company-plan"
 import { UpgradeModal } from "@/components/company/upgrade-modal"
 import { CompanySettingsLayout } from "@/components/company/company-settings-layout"
 import { activeGrowthTier } from "@/components/company/plan-pricing"
-import { useUsage } from "@/components/company/plan-usage"
-import { SettingsGroup } from "@/components/settings/settings-ui"
+import { useNoLimits, useUsage } from "@/components/company/plan-usage"
+import { SettingsGroup, SettingsRow, SettingsValue } from "@/components/settings/settings-ui"
 import { isPlanKey, planAccess, PLANS, type Subscription } from "@/lib/subscription"
 import { resetsIn } from "@/lib/usage-limits"
 
@@ -43,10 +43,21 @@ function LimitBar({ label, limit }: { label: string; limit: PlanUsage["week"] | 
 /** Settings → Usage: how much of the 5-hour and weekly AI limits is used. */
 export default function CompanyUsagePage() {
   const { company, people } = useCompanyPage()
-  const usage = useUsage(company.id)
+  const noLimits = useNoLimits()
+  const usage = useUsage(noLimits ? "" : company.id)
   const billing = useSubscription(company.id)
   const title = billing === undefined ? undefined : planTitle(billing)
   const [choosing, setChoosing] = useState(false)
+
+  if (noLimits) {
+    return (
+      <CompanySettingsLayout>
+        <SettingsGroup>
+          <SettingsRow label="Usage"><SettingsValue>Unlimited</SettingsValue></SettingsRow>
+        </SettingsGroup>
+      </CompanySettingsLayout>
+    )
+  }
 
   return (
     <CompanySettingsLayout>
