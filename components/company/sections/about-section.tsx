@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { X } from "lucide-react"
 import { toast } from "sonner"
 
@@ -9,6 +9,7 @@ import { CompanyLinks } from "@/components/company/company-links"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { CompanyDetails, type CompanyDetailsPatch } from "@/components/company/company-sidebar"
 import { SectionBody, SectionCards, SectionHeader } from "@/components/dashboard/section-header"
+import { Combobox } from "@/components/ui/combobox"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { COMPANY_SIZES } from "@/lib/organizations"
@@ -36,7 +37,7 @@ function ProfileCard({ title, children }: { title: string; children: ReactNode }
   )
 }
 
-const FORM_FIELDS = ["description", "website", "industry", "location", "address", "companySize", "source", "linkedIn"] as const
+const FORM_FIELDS = ["description", "website", "industry", "location", "address", "companySize", "timeZone", "source", "linkedIn"] as const
 type FormField = (typeof FORM_FIELDS)[number]
 type FormValues = Record<FormField, string>
 
@@ -52,6 +53,9 @@ function OrganisationSettings({ company, onSave, extras }: { company: Partial<Fo
   const initialKey = JSON.stringify({ initial, logo: company.logoUrl ?? "", name: company.name ?? "" })
   const dirty = FORM_FIELDS.some((field) => values[field].trim() !== initial[field]) || logoUrl !== (company.logoUrl ?? "") || name.trim() !== (company.name ?? "")
   const editable = Boolean(onSave)
+  // The person's own zone comes first, as it's usually the company's too.
+  const timeZones = useMemo(() => [...new Set([Intl.DateTimeFormat().resolvedOptions().timeZone, values.timeZone, ...Intl.supportedValuesOf("timeZone")].filter(Boolean))]
+    .map((zone) => ({ value: zone, label: zone.replace(/_/g, " ") })), [values.timeZone])
 
   // Takes in changes saved elsewhere, as long as nothing is being typed here.
   useEffect(() => {
@@ -143,6 +147,11 @@ function OrganisationSettings({ company, onSave, extras }: { company: Partial<Fo
               <SelectContent>{COMPANY_SIZES.map((size) => <SelectItem key={size} value={size}>{size} employees</SelectItem>)}</SelectContent>
             </Select>
           ) : <SettingsValue>{values.companySize ? `${values.companySize} employees` : ""}</SettingsValue>}
+        </SettingsRow>
+        <SettingsRow label="Time zone" htmlFor={editable ? id("timeZone") : undefined}>
+          {editable
+            ? <Combobox id={id("timeZone")} options={timeZones} value={values.timeZone} onChange={set("timeZone")} placeholder="Choose time zone" searchPlaceholder="Search time zones" className="h-10 w-full border-0 bg-transparent px-0 shadow-none hover:bg-transparent focus-visible:ring-0" />
+            : <SettingsValue>{values.timeZone.replace(/_/g, " ")}</SettingsValue>}
         </SettingsRow>
         {row("source", "Source", "Add source")}
         {row("linkedIn", "LinkedIn", "linkedin.com/company/")}
@@ -262,6 +271,7 @@ export function AboutSection({ singleColumn = false, formStyle = false }: { sing
     website: company.website,
     description: company.description,
     companySize: company.companySize,
+    timeZone: company.timeZone,
     source: company.source,
     linkedIn: company.linkedIn,
     tags: company.tags,

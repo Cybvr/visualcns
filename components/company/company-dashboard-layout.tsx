@@ -116,6 +116,7 @@ function CompanyDashboard({ children }: { children: ReactNode }) {
           description: organization?.description,
           targetCustomers: organization?.targetCustomers,
           companySize: organization?.companySize,
+          timeZone: organization?.timeZone,
           source: organization?.source,
           linkedIn: organization?.linkedIn,
           tags: organization?.tags,

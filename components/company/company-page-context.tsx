@@ -50,6 +50,7 @@ export interface CompanyPageCompany {
   description?: string
   targetCustomers?: string
   companySize?: string
+  timeZone?: string
   source?: string
   linkedIn?: string
   tags?: string[]

@@ -42,6 +42,8 @@ export interface Organization {
   targetCustomers?: string
   /** e.g. "11-50" - see COMPANY_SIZES. */
   companySize?: string
+  /** An IANA name, e.g. "Africa/Lagos". */
+  timeZone?: string
   /** Where this company came from, e.g. "Referral", "Cold outreach". */
   source?: string
   linkedIn?: string
