@@ -6,6 +6,8 @@ const ALSO: Record<string, string> = { usa: "US", us: "US", "united states of am
 
 export const isCountry = (code: string) => CODES.includes(code)
 
+export const countryName = (code: string) => isCountry(code) ? new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code : ""
+
 export function countryOptions() {
   const names = new Intl.DisplayNames(["en"], { type: "region" })
   return CODES.map((code) => ({ value: code, label: names.of(code) ?? code })).sort((a, b) => a.label.localeCompare(b.label))

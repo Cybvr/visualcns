@@ -54,6 +54,7 @@ export function CompanyDashboardView({ embedded, keepParams, onBack }: { embedde
         targetCustomers: organization?.targetCustomers,
         companySize: organization?.companySize,
         timeZone: organization?.timeZone,
+        country: organization?.country,
         source: organization?.source,
         linkedIn: organization?.linkedIn,
         tags: organization?.tags,

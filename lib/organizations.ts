@@ -44,6 +44,8 @@ export interface Organization {
   companySize?: string
   /** An IANA name, e.g. "Africa/Lagos". */
   timeZone?: string
+  /** A two-letter code, e.g. "NG" - see lib/countries. */
+  country?: string
   /** Where this company came from, e.g. "Referral", "Cold outreach". */
   source?: string
   linkedIn?: string

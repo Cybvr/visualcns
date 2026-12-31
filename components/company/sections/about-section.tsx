@@ -13,6 +13,7 @@ import { Combobox } from "@/components/ui/combobox"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { COMPANY_SIZES } from "@/lib/organizations"
+import { countryName, countryOptions } from "@/lib/countries"
 import { timeZoneLabel, timeZoneOptions } from "@/lib/time-zones"
 import { cn } from "@/lib/utils"
 import { uploadToCloudinary } from "@/components/image-dropzone"
@@ -38,7 +39,7 @@ function ProfileCard({ title, children }: { title: string; children: ReactNode }
   )
 }
 
-const FORM_FIELDS = ["description", "website", "industry", "location", "address", "companySize", "timeZone", "source", "linkedIn"] as const
+const FORM_FIELDS = ["description", "website", "industry", "location", "address", "companySize", "timeZone", "country", "source", "linkedIn"] as const
 type FormField = (typeof FORM_FIELDS)[number]
 type FormValues = Record<FormField, string>
 
@@ -55,6 +56,7 @@ function OrganisationSettings({ company, onSave, extras }: { company: Partial<Fo
   const dirty = FORM_FIELDS.some((field) => values[field].trim() !== initial[field]) || logoUrl !== (company.logoUrl ?? "") || name.trim() !== (company.name ?? "")
   const editable = Boolean(onSave)
   // The person's own zone comes first, as it's usually the company's too.
+  const countries = useMemo(countryOptions, [])
   const timeZones = useMemo(() => timeZoneOptions([Intl.DateTimeFormat().resolvedOptions().timeZone]), [])
 
   // Takes in changes saved elsewhere, as long as nothing is being typed here.
@@ -139,6 +141,11 @@ function OrganisationSettings({ company, onSave, extras }: { company: Partial<Fo
         {row("website", "Domain", "example.com")}
         {row("industry", "Industry", "Add industry")}
         {row("location", "Location", "City, country")}
+        <SettingsRow label="Country" htmlFor={editable ? id("country") : undefined}>
+          {editable
+            ? <Combobox id={id("country")} options={countries} value={values.country} onChange={set("country")} placeholder="Choose country" searchPlaceholder="Search countries" className="h-10 w-full border-0 bg-transparent px-0 shadow-none hover:bg-transparent focus-visible:ring-0" />
+            : <SettingsValue>{countryName(values.country)}</SettingsValue>}
+        </SettingsRow>
         {row("address", "Address", "Billing address")}
         <SettingsRow label="Size" htmlFor={editable ? id("companySize") : undefined}>
           {editable ? (
@@ -272,6 +279,7 @@ export function AboutSection({ singleColumn = false, formStyle = false }: { sing
     description: company.description,
     companySize: company.companySize,
     timeZone: company.timeZone,
+    country: company.country,
     source: company.source,
     linkedIn: company.linkedIn,
     tags: company.tags,

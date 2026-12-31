@@ -141,7 +141,7 @@ function CreateAccountDialog({ call, onClose, onCreated }: { call: (body: Record
   const { company, admin } = useCompanyPage()
   const [legalName, setLegalName] = useState(company.name)
   const [website, setWebsite] = useState(company.website ?? "")
-  const [country, setCountry] = useState(() => countryIn(company.location, company.address))
+  const [country, setCountry] = useState(() => company.country || countryIn(company.location, company.address))
   const countries = useMemo(countryOptions, [])
   const [timeZone, setTimeZone] = useState(() => company.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone)
   const [saving, setSaving] = useState(false)
@@ -157,7 +157,7 @@ function CreateAccountDialog({ call, onClose, onCreated }: { call: (body: Record
       onClose()
       await onCreated()
       // Keeps what the organization was missing, so it isn't asked for again.
-      const missing = { ...(company.website ? {} : { website: website.trim() }), ...(company.timeZone ? {} : { timeZone }) }
+      const missing = { ...(company.website ? {} : { website: website.trim() }), ...(company.timeZone ? {} : { timeZone }), ...(company.country ? {} : { country }) }
       if (admin && Object.keys(missing).length) await admin.onUpdateCompany(missing).catch(() => {})
     } catch (caught) {
       toast.error(caught instanceof Error ? caught.message : "Something went wrong. Please try again.")

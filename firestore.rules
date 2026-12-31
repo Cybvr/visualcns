@@ -48,7 +48,7 @@ service cloud.firestore {
       allow update: if managesCompany(id, resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'name', 'description', 'website', 'phone', 'email', 'address', 'location', 'industry',
-          'companySize', 'timeZone', 'targetCustomers', 'linkedIn', 'logoUrl', 'media', 'links', 'brandKit', 'updatedAt'
+          'companySize', 'timeZone', 'country', 'targetCustomers', 'linkedIn', 'logoUrl', 'media', 'links', 'brandKit', 'updatedAt'
         ]);
       allow read: if isSuperAdmin() || memberOfCompany(id) || resource.data.get('publicVisible', false) == true;
       allow create: if isSuperAdmin();

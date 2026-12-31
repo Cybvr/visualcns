@@ -36,6 +36,7 @@ export interface CompanySidebarCompany {
   targetCustomers?: string
   companySize?: string
   timeZone?: string
+  country?: string
   source?: string
   linkedIn?: string
   links?: CompanyLink[]
@@ -47,7 +48,7 @@ export interface CompanySidebarCompany {
 export type CompanyDetailsPatch = Partial<
   Pick<
     CompanySidebarCompany,
-    "name" | "logoUrl" | "tags" | "description" | "targetCustomers" | "industry" | "location" | "address" | "phone" | "website" | "companySize" | "timeZone" | "source" | "linkedIn" | "links" | "primaryContactId" | "brandKit"
+    "name" | "logoUrl" | "tags" | "description" | "targetCustomers" | "industry" | "location" | "address" | "phone" | "website" | "companySize" | "timeZone" | "country" | "source" | "linkedIn" | "links" | "primaryContactId" | "brandKit"
   >
 >
 
