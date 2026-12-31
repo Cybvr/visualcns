@@ -135,7 +135,9 @@ export function GaiaIntro() {
     return () => window.clearTimeout(timer)
   }, [shown, messages])
 
-  useEffect(() => { end.current?.scrollIntoView({ block: "end" }) }, [shown, messages])
+  // Until they answer, a short screen stays at the top so the intro is seen.
+  const started = messages.some((message) => message.from === "you")
+  useEffect(() => { if (started) end.current?.scrollIntoView({ block: "end" }) }, [shown, messages, started])
 
   useEffect(() => {
     if (step !== "signin" || typing || offered.current) return
@@ -195,9 +197,13 @@ export function GaiaIntro() {
           : !user && <Link href="/login" className={HEADER_LINK}>Sign in</Link>}
       </header>
 
-      <h1 className="sr-only">Chat with Gaia</h1>
       <div className="scrollbar-none min-h-0 flex-1 overflow-y-auto bg-muted/50">
-        <div role="log" aria-label="Chat with Gaia" className="mx-auto flex min-h-full w-full max-w-3xl flex-col justify-end gap-4 px-6 py-6">
+        <section aria-labelledby="gaia-intro" className="mx-auto w-full max-w-3xl px-6 pt-7">
+          <h1 id="gaia-intro" className="max-w-[13em] text-balance text-[clamp(1.75rem,7.6vw,2.5rem)] font-bold leading-[1.12] tracking-tight text-foreground">Marketing that brings you more customers</h1>
+          <p className="mt-2.5 text-muted-foreground">Strategy • Setup • Growth — done for you</p>
+          <p className="mt-5 font-medium text-foreground">Trusted by 610+ businesses</p>
+        </section>
+        <div role="log" aria-label="Chat with Gaia" className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-6 py-6">
           {messages.slice(0, shown).map((message, index) => (
             <p key={index} className={cn("w-fit max-w-[85%] break-words rounded-[1.5rem] px-5 py-3 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300",
               message.from === "you" ? "self-end bg-foreground text-background" : "border border-border bg-card text-foreground")}>
