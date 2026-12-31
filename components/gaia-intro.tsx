@@ -21,7 +21,9 @@ const DRAFT = "gaia-intro"
 const TYPING = 900
 const READING = 3000
 
-const HEADER_LINK = "rounded-sm py-1 text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+/** The header floats over the chat, so each side has its own background. */
+const HEADER_PILL = "pointer-events-auto flex h-10 items-center rounded-full border border-border bg-card px-4 shadow-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring"
+const HEADER_LINK = `${HEADER_PILL} text-muted-foreground hover:text-foreground`
 
 type Step = "name" | "website" | "about" | "customer" | "signin"
 type Message = { from: "gaia" | "you"; text: string }
@@ -186,9 +188,9 @@ export function GaiaIntro() {
   }
 
   return (
-    <main className="dashboard-body agent-chat-root flex h-dvh flex-col bg-background text-foreground">
-      <header className="mx-auto flex w-full max-w-3xl shrink-0 items-center justify-between gap-4 px-6 py-5">
-        <Link href="/" aria-label="Gaia by VisualCNS home" className="flex items-center gap-2 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
+    <main className="dashboard-body agent-chat-root relative flex h-dvh flex-col bg-background text-foreground">
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-10 mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-6 py-4">
+        <Link href="/" aria-label="Gaia by VisualCNS home" className={cn(HEADER_PILL, "gap-2")}>
           <GaiaMark className="size-6 shrink-0 text-foreground" />
           <span className="text-foreground">Gaia</span>
         </Link>
@@ -198,7 +200,7 @@ export function GaiaIntro() {
       </header>
 
       <div className="scrollbar-none min-h-0 flex-1 overflow-y-auto bg-muted/50">
-        <section aria-labelledby="gaia-intro" className="mx-auto w-full max-w-3xl px-6 pt-7">
+        <section aria-labelledby="gaia-intro" className="mx-auto w-full max-w-3xl px-6 pt-24">
           <h1 id="gaia-intro" className="max-w-[13em] text-balance text-[clamp(1.75rem,7.6vw,2.5rem)] font-bold leading-[1.12] tracking-tight text-foreground">Marketing that brings you more customers</h1>
           <p className="mt-2.5 text-muted-foreground">Strategy • Setup • Growth — done for you</p>
           {/* Sample faces and rating while the page is being tested. Swap in real ones before it's promoted. */}
