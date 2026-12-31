@@ -8,7 +8,7 @@ import { toast } from "sonner"
 import { useOptionalAgent } from "@/components/agent/agent-context"
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage, useSectionCount } from "@/components/company/company-page-context"
-import { LibrarySection, LibraryViewContext, matchesSearch, type LibraryEntry } from "@/components/company/library-grid"
+import { LibraryList, LibraryViewContext, matchesSearch, type LibraryEntry } from "@/components/company/library-grid"
 import { PluginsView } from "@/components/company/plugins-view"
 import { SectionAddButton } from "@/components/company/section-add-button"
 import { SectionTabs } from "@/components/company/section-tabs"
@@ -62,6 +62,10 @@ const REPEAT_LABELS: Record<Repeat, string> = { daily: "Every day", weekdays: "E
 
 type Sortable = { title: string; type: string; time: number }
 type Sort = { key: string; direction: SortDirection }
+type Row = Sortable & { entry: LibraryEntry }
+
+/** How many of the newest things Recents shows. A search looks through everything. */
+const RECENT_LIMIT = 24
 
 const NO_ROWS: Sortable[] = []
 const SORTS: SortOption<Sortable>[] = [
@@ -112,9 +116,9 @@ export default function LibraryPage() {
     return watchCompanyCampaignCreatives(company.id, (rows) => setPosts(rows.filter((row) => row.type === "text")), (caught) => console.error("Couldn't load posts", caught))
   }, [company.id, canSeePosts])
 
-  function openTab(next: Tab, nextKind: Kind | "all" = "all") {
+  function openTab(next: Tab) {
     setTab(next)
-    setKind(nextKind)
+    setKind("all")
     updateParams({ tab: next === "recents" ? null : next }, true)
   }
 
@@ -136,7 +140,7 @@ export default function LibraryPage() {
     }
   }
 
-  const chats = chatEntries(chat, query, sort)
+  const chats = chatRows(chat, query, sort)
   const label = TABS.find((item) => item.value === tab)!.label
   const placeholder = tab === "recents" ? "Search the Library" : `Search ${label.toLowerCase()}`
 
@@ -179,14 +183,14 @@ export default function LibraryPage() {
 
       <div className={tab === "recents" || tab === "documents" ? undefined : "hidden"}>
         <StepPage render={(flow) => (
-          <Documents flow={flow} posts={posts} query={query} sort={sort} kind={kind} recent={tab !== "documents"} counted={tab === "documents"} onShowKind={(next) => openTab("documents", next)}
+          <Documents flow={flow} posts={posts} query={query} sort={sort} kind={kind} recent={tab !== "documents"} counted={tab === "documents"}
             openArticle={(id) => router.push(`${sectionHref("library")}/${id}`)}
-            chats={chats.length > 0 && <LibrarySection id="recent-chats" title="Chats" entries={chats} onShowAll={() => openTab("chats")} />} />
+            chats={chats} />
         )} />
       </div>
       {tab === "chats" && (
         <Panel>
-          {chats.length ? <LibrarySection id="chats" title="Chats" entries={chats} /> : (
+          {chats.length ? <LibraryList label="Chats" entries={chats.map(({ entry }) => entry)} /> : (
             <Nothing>{!chat ? "Chats are private to each person. Open this company's own dashboard to see yours." : chat.gaia.conversationsLoading ? "Loading chats…" : query ? "No chats match your search." : "Your chats with Gaia show up here."}</Nothing>
           )}
         </Panel>
@@ -207,17 +211,17 @@ function Nothing({ children }: { children: ReactNode }) {
 }
 
 /** The viewer's own Gaia chats. Tasks have their own page. */
-function chatEntries(chat: ReturnType<typeof useOpenGaia>, query: string, sort: Sort): LibraryEntry[] {
+function chatRows(chat: ReturnType<typeof useOpenGaia>, query: string, sort: Sort): Row[] {
   if (!chat) return []
   const { gaia } = chat
   return gaia.conversations
     .filter((item) => item.messages.length > 0 && !item.task && matchesSearch(query, item.title))
     .map((item) => ({ item, title: item.title, type: "Chat", time: item.updatedAt ?? 0 }))
     .sort(inOrder(sort))
-    .map(({ item }) => ({
+    .map(({ item, ...row }) => ({ ...row, entry: {
       key: item.id,
       title: item.title,
-      detail: collectionDate(item.updatedAt) ?? "Chat",
+      detail: ["Chat", collectionDate(item.updatedAt)].filter(Boolean).join(" · "),
       icon: <MessageCircle className="size-5" />,
       unread: item.unread,
       disabled: gaia.sending,
@@ -235,11 +239,11 @@ function chatEntries(chat: ReturnType<typeof useOpenGaia>, query: string, sort: 
           }
         },
       },
-    }))
+    } }))
 }
 
-/** Articles, emails, posts, ads and media. Recents shows the newest of all of them; Documents groups them by type. */
-function Documents({ flow, posts, query, sort, kind, recent, counted, onShowKind, openArticle, chats }: {
+/** Articles, emails, posts, ads and media. Recents shows the newest of all of them, chats included. */
+function Documents({ flow, posts, query, sort, kind, recent, counted, openArticle, chats }: {
   flow: FlowState
   posts: CampaignCreative[]
   query: string
@@ -247,9 +251,8 @@ function Documents({ flow, posts, query, sort, kind, recent, counted, onShowKind
   kind: Kind | "all"
   recent: boolean
   counted: boolean
-  onShowKind: (kind: Kind | "all") => void
   openArticle: (id: string) => void
-  chats: ReactNode
+  chats: Row[]
 }) {
   const openItem = useOpenItem()
   const { company } = useCompanyPage()
@@ -298,15 +301,13 @@ function Documents({ flow, posts, query, sort, kind, recent, counted, onShowKind
   useSectionCount(counted ? items.length : null)
 
   const loading = (articles === null && !error) || (projects === null && !projectError)
-  const entries = items
-    .filter((item) => matchesSearch(query, item.title, item.text, item.type, item.status, item.project))
-    .map((item) => ({ item, title: item.title, type: item.type, time: item.updatedMs }))
-    .sort(inOrder(sort))
-    .map(({ item }) => ({ kind: item.kind, entry: entryFor(item) }))
-  const all = entries.map(({ entry }) => entry)
-  const groups = KINDS.filter(({ value }) => kind === "all" || kind === value)
-    .map((group) => ({ ...group, entries: entries.filter((item) => item.kind === group.value).map(({ entry }) => entry) }))
-    .filter((group) => group.entries.length > 0)
+  const rows = items
+    .filter((item) => (recent || kind === "all" || item.kind === kind) && matchesSearch(query, item.title, item.text, item.type, item.status, item.project))
+    .map((item): Row => ({ title: item.title, type: item.type, time: item.updatedMs, entry: entryFor(item) }))
+  // The newest are picked first, then put in the order chosen in the filter bar.
+  const shown = !recent ? rows : query ? [...rows, ...chats]
+    : [...rows, ...chats].sort((a, b) => b.time - a.time).slice(0, RECENT_LIMIT)
+  const entries = shown.sort(inOrder(sort)).map(({ entry }) => entry)
 
   function entryFor(item: Item): LibraryEntry {
     const Icon = ICONS[item.kind]
@@ -314,7 +315,7 @@ function Documents({ flow, posts, query, sort, kind, recent, counted, onShowKind
       key: item.key,
       title: item.title,
       by: item.project,
-      detail: [recent ? item.type : "", item.status, collectionDate(item.updatedMs || undefined)].filter(Boolean).join(" · ") || item.type,
+      detail: [recent || kind === "all" ? item.type : "", item.status, collectionDate(item.updatedMs || undefined)].filter(Boolean).join(" · ") || item.type,
       icon: <Icon className="size-5" />,
       imageUrl: item.imageUrl,
       onOpen: item.open,
@@ -353,11 +354,9 @@ function Documents({ flow, posts, query, sort, kind, recent, counted, onShowKind
     <Panel className="mt-0">
       {error && <p role="alert" className="text-destructive">{error}</p>}
       {projectError && <p role="alert" className="text-destructive">{projectError}</p>}
-      {recent
-        ? <><LibrarySection id="recent-documents" title="Documents" entries={all} onShowAll={() => onShowKind("all")} />{chats}</>
-        : groups.map((group) => <LibrarySection key={group.value} id={group.value} title={group.label} entries={group.entries} onShowAll={kind === "all" ? () => onShowKind(group.value) : undefined} />)}
+      <LibraryList label={recent ? "Recents" : "Documents"} entries={entries} />
       {loading ? <div className="h-40 w-full animate-pulse rounded-lg bg-muted/50" aria-busy="true" aria-label="Loading the Library" />
-        : (recent ? !all.length && !chats : !groups.length) && (
+        : !entries.length && (
           <Nothing>{query ? "Nothing matches your search." : "Articles, emails, posts, ads and media show up here."}</Nothing>
         )}
       <MediaLightbox items={media.map((entry): MediaLightboxItem => ({ id: entry.key, title: entry.title, url: entry.lightbox!.url, type: entry.lightbox!.type }))} activeId={lightboxId} onChange={setLightboxId} />
@@ -401,39 +400,39 @@ function Scheduled({ posts, query }: { posts: CampaignCreative[]; query: string 
     return () => { active = false }
   }, [user, hasChat, busy, company.id])
 
-  const taskEntries = useMemo(() => (tasks ?? []).flatMap((task): LibraryEntry[] => {
+  const taskEntries = useMemo(() => (tasks ?? []).flatMap((task): { at: number; entry: LibraryEntry }[] => {
     const inHome = task.chatId === HOME_CHAT_ID
     const title = (inHome ? "" : gaia?.conversations.find((item) => item.id === task.chatId)?.title) || task.message || "Task"
     if (!matchesSearch(query, title, task.message)) return []
-    return [{
+    return [{ at: task.at, entry: {
       key: task.id,
       title,
-      detail: [when(task.at), task.repeat && REPEAT_LABELS[task.repeat]].filter(Boolean).join(" · "),
+      detail: ["Task", when(task.at), task.repeat && REPEAT_LABELS[task.repeat]].filter(Boolean).join(" · "),
       icon: <CalendarClock className="size-5" />,
       disabled: busy,
       onOpen: () => { if (inHome) gaia?.openHome(); else gaia?.selectConversation(task.chatId); chat?.open() },
-    }]
+    } }]
   }), [tasks, query, gaia, chat, busy])
 
   const postEntries = posts
     .filter((post) => post.publish?.state === "scheduled" && post.publish.scheduledAt && matchesSearch(query, post.title, post.body))
-    .sort((a, b) => Date.parse(a.publish!.scheduledAt!) - Date.parse(b.publish!.scheduledAt!))
-    .map((post): LibraryEntry => ({
+    .map((post): { at: number; entry: LibraryEntry } => ({ at: Date.parse(post.publish!.scheduledAt!), entry: {
       key: post.id,
       title: post.title || "Post",
-      detail: when(Date.parse(post.publish!.scheduledAt!)),
+      detail: `Post · ${when(Date.parse(post.publish!.scheduledAt!))}`,
       icon: <Share2 className="size-5" />,
       imageUrl: post.mediaType === "image" ? post.mediaUrl : undefined,
       onOpen: () => openItem?.("social", post.id),
-    }))
+    } }))
+  // What goes out soonest comes first.
+  const entries = [...taskEntries, ...postEntries].sort((a, b) => a.at - b.at).map(({ entry }) => entry)
 
   const loading = hasChat && tasks === null && !error
   return (
     <Panel>
       {error && <p role="alert" className="text-destructive">{error}</p>}
-      <LibrarySection id="scheduled-tasks" title="Tasks" entries={taskEntries} />
-      <LibrarySection id="scheduled-posts" title="Posts" entries={postEntries} />
-      {loading ? <Nothing>Loading…</Nothing> : !error && !taskEntries.length && !postEntries.length && (
+      <LibraryList label="Scheduled" entries={entries} />
+      {loading ? <Nothing>Loading…</Nothing> : !error && !entries.length && (
         <Nothing>{query ? "Nothing scheduled matches your search." : "Nothing is scheduled. Ask Gaia to do something later, or schedule a post."}</Nothing>
       )}
     </Panel>

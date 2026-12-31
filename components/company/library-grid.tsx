@@ -3,6 +3,7 @@
 import { createContext, useContext, type ReactNode } from "react"
 import { Ellipsis } from "lucide-react"
 
+import { GridCard } from "@/components/dashboard/grid-card"
 import { hasItemActions, ItemActionsMenu, type ItemActions } from "@/components/dashboard/item-menu"
 import type { ViewMode } from "@/components/dashboard/view-toggle"
 import { Button } from "@/components/ui/button"
@@ -15,11 +16,8 @@ export const LIBRARY_GRID = "grid grid-cols-1 gap-x-8 gap-y-1 @2xl:grid-cols-2 @
 /** The bordered square in front of every tile, holding its icon or picture. */
 export const LIBRARY_ICON = "grid size-11 shrink-0 place-items-center overflow-hidden rounded-lg border border-border bg-card text-muted-foreground"
 
-/** Whether sections lay their tiles out in columns or one under another. */
+/** Whether lists show cards or rows. */
 export const LibraryViewContext = createContext<ViewMode>("grid")
-
-/** How many tiles a section shows before "Show all". */
-export const SECTION_LIMIT = 9
 
 export type LibraryEntry = {
   key: string
@@ -66,21 +64,29 @@ function LibraryTile({ entry }: { entry: LibraryEntry }) {
   )
 }
 
-/** A heading and its tiles. With onShowAll, only the first few show, and "Show all" opens the rest. */
-export function LibrarySection({ id, title, entries, onShowAll }: { id: string; title: string; entries: LibraryEntry[]; onShowAll?: () => void }) {
+function LibraryCard({ entry }: { entry: LibraryEntry }) {
+  return (
+    <GridCard
+      title={<>{entry.title}{entry.unread && <span className="ml-2 inline-block size-2 rounded-full bg-primary align-middle"><span className="sr-only">New message</span></span>}</>}
+      subtitle={[entry.by, entry.detail].filter(Boolean).join(" · ")}
+      imageUrl={entry.imageUrl}
+      placeholder={<span className="text-muted-foreground/60 [&_svg]:size-8" aria-hidden="true">{entry.icon}</span>}
+      onClick={entry.disabled ? undefined : entry.onOpen}
+      ariaLabel={entry.title}
+      actions={entry.disabled ? undefined : entry.actions}
+      menuLabel={`Options for ${entry.title}`}
+    />
+  )
+}
+
+/** One unbroken list, as cards or rows. */
+export function LibraryList({ label, entries }: { label: string; entries: LibraryEntry[] }) {
   const view = useContext(LibraryViewContext)
   if (!entries.length) return null
-  const shown = onShowAll ? entries.slice(0, SECTION_LIMIT) : entries
-  return (
-    <section aria-labelledby={`library-${id}`}>
-      <div className="flex items-center justify-between gap-4">
-        <h3 id={`library-${id}`} className="text-foreground">{title}</h3>
-        {shown.length < entries.length && (
-          <button type="button" onClick={onShowAll} className="shrink-0 rounded-sm text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">Show all {entries.length}</button>
-        )}
-      </div>
-      <ul className={cn(view === "grid" ? LIBRARY_GRID : "grid grid-cols-1", "mt-2")}>{shown.map((entry) => <LibraryTile key={entry.key} entry={entry} />)}</ul>
-    </section>
+  return view === "grid" ? (
+    <ul aria-label={label} className="grid grid-cols-2 gap-3 @2xl:grid-cols-3 @5xl:grid-cols-4">{entries.map((entry) => <li key={entry.key} className="min-w-0"><LibraryCard entry={entry} /></li>)}</ul>
+  ) : (
+    <ul aria-label={label} className="grid grid-cols-1 gap-y-1">{entries.map((entry) => <LibraryTile key={entry.key} entry={entry} />)}</ul>
   )
 }
 
