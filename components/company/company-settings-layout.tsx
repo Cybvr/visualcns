@@ -90,9 +90,9 @@ function MobileSettingsList({ settingsPath, pages }: { settingsPath: string; pag
             <li key={path} className="border-b border-border last:border-b-0">
               <Link
                 href={`${settingsPath}/${path || "general"}`}
-                className="flex h-10 items-center gap-3 px-3 text-muted-foreground outline-none transition-colors active:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                className="flex h-10 items-center gap-3 px-3 text-foreground outline-none transition-colors active:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               >
-                <Icon className="size-[22px] shrink-0" aria-hidden="true" />
+                <Icon className="size-[22px] shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate">{label}</span>
                 {path === "usage" && percent !== null && <UsageRing percent={percent} />}
                 {path === "billing" && planName && <span className="shrink-0 text-muted-foreground">{planName}</span>}
@@ -105,9 +105,9 @@ function MobileSettingsList({ settingsPath, pages }: { settingsPath: string; pag
         <button
           type="button"
           onClick={() => void signOut()}
-          className="flex h-10 w-full items-center gap-3 rounded-xl border border-border bg-card px-3 text-left text-muted-foreground outline-none transition-colors active:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex h-10 w-full items-center gap-3 rounded-xl border border-border bg-card px-3 text-left text-foreground outline-none transition-colors active:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <LogOut className="size-[22px] shrink-0" aria-hidden="true" />
+          <LogOut className="size-[22px] shrink-0 text-muted-foreground" aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate">Sign out</span>
         </button>
       )}
