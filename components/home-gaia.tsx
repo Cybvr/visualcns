@@ -5,28 +5,28 @@ import { useState } from "react"
 const stories = [
   {
     time: "8 am", business: "Bakery", prompt: "We’re closed on Friday.",
-    reply: "Is it just this Friday? I can prepare a notice so nobody makes a wasted trip.",
-    choice: "Yes, just Friday", result: "Here’s a notice for your customers. “We’re taking Friday off. We’ll be back on Saturday with fresh bread from 8 am.”",
+    reply: "Is it just this Friday? I can write a short notice so nobody makes a wasted trip.",
+    choice: "Yes, just Friday", result: "We’re taking Friday off and will be back on Saturday with fresh bread from 8 am.",
   },
   {
     time: "Noon", business: "Salon", prompt: "Amaka loved the new braids.",
-    reply: "Would you like a short review request for customers who agreed to hear from you after their appointment?",
-    choice: "Write it for me", result: "Hi Amaka, thanks for coming in today! How was your visit? If you have a minute, we’d love an honest review on Google.",
+    reply: "Want a short message asking for a Google review?",
+    choice: "Write it for me", result: "Hi Amaka, thanks for coming in today. If you have a minute, we’d love an honest review on Google.",
   },
   {
-    time: "3 pm", business: "Restaurant", prompt: "Someone waited 40 minutes.",
-    reply: "I’d start with an apology. “I’m sorry you waited 40 minutes for lunch. Thank you for telling us.” Would you like to invite them to follow up?",
-    choice: "Add a personal invitation", result: "I’m sorry you waited 40 minutes for lunch. Thank you for telling us. Please ask for Tolu when you call. I’d like to hear what happened and make it right.",
+    time: "3 pm", business: "Restaurant", prompt: "Someone waited 40 minutes for lunch.",
+    reply: "I’d start with an apology: “I’m sorry you waited 40 minutes for lunch. Thank you for telling us.” Want to invite them to follow up?",
+    choice: "Add a personal invitation", result: "I’m sorry you waited 40 minutes for lunch. Thank you for telling us. Please ask for Tolu when you call so we can make it right.",
   },
   {
     time: "5 pm", business: "Boutique", prompt: "New linen shirts. ₦25,000 each.",
-    reply: "I can write a caption for your photo. What should people do if they want one?",
-    choice: "Message us to order", result: "Just in time for the weekend. Our new linen shirts are here for ₦25,000 each. Send us your size and we’ll check what’s available.",
+    reply: "I can write a caption for the photo. How should people order?",
+    choice: "Message us to order", result: "New linen shirts are in at ₦25,000 each. Send us your size and we’ll check what’s available.",
   },
   {
     time: "Sunday", business: "Bakery", prompt: "How did we do this week?",
-    reply: "You had 12 enquiries. Seven came from Google, three from Instagram and two from referrals. Want to know what people asked for?",
-    choice: "What was most popular?", result: "Five people asked about Saturday cake orders. I’d put your order deadline beside the cake photos so customers know when to book.",
+    reply: "You had 12 enquiries: 7 from Google, 3 from Instagram and 2 from referrals. Want to see what people asked for most?",
+    choice: "Yes", result: "Five people asked about Saturday cake orders. Put your order deadline next to your cake photos so customers know when to book.",
   },
 ]
 
@@ -36,8 +36,8 @@ export function GaiaStories() {
   const story = stories[index]
   return (
     <section id="try-gaia" className="mx-auto max-w-5xl scroll-mt-20 px-4 py-16 sm:px-8 md:py-24">
-      <h2 className="text-center">What Gaia does while you’re working</h2>
-      <p className="mt-3 text-center text-muted-foreground">Pick a moment from an ordinary day and try the conversation.</p>
+      <h2 className="text-center">Daily tasks you can hand off to Gaia</h2>
+      <p className="mt-3 text-center text-muted-foreground">Tell Gaia what happened during the day and edit the response before using it.</p>
       <div className="mt-8 grid items-center gap-5 md:grid-cols-[2fr_3fr] md:gap-10">
         <div className="flex gap-2 overflow-x-auto pb-2 md:flex-col" aria-label="Example conversations" role="group">
           {stories.map(({prompt, time, business}, i) => (

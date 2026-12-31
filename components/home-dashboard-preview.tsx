@@ -4,7 +4,7 @@ import { EcommerceMark, InboxMark, InsightsMark, LibraryMark, PluginsMark, Proje
 import { FLOW_STEPS } from "@/lib/marketing-flow"
 
 /** The sample project the picture has open. */
-const PROJECT = "Catering run"
+const PROJECT = "Friday catering run"
 
 /** The company dashboard's own menu, in the order company-profile-shell shows it. */
 const navigation = [
@@ -19,7 +19,7 @@ const navigation = [
   { label: "eCommerce", icon: EcommerceMark },
 ]
 
-const stepResults = ["Website researched", "6 competitors found", "3 audiences defined", "24 companies · 18 people", "18 drafts ready", "6 posts ready", "3 ads ready", "2 drafts ready"]
+const stepResults = ["Website reviewed", "6 competitors found", "3 audiences ready", "24 companies · 18 contacts", "18 drafts ready", "6 posts ready", "3 drafts ready", "2 drafts ready"]
 
 /** An illustrative marketing run, using the product's actual flow steps. */
 export function HomeDashboardPreview() {
@@ -36,11 +36,11 @@ export function HomeDashboardPreview() {
           <div className="flex-1 space-y-3 p-3">
             <div>
               <p className="text-xs text-muted-foreground">Your marketing run</p>
-              <p className="mt-1">Find new catering customers for my bakery.</p>
+              <p className="mt-1">Find office catering customers in Lekki.</p>
             </div>
             <div className="space-y-2 rounded-lg border border-border p-3">
               <p>Gaia</p>
-              <p className="border-t border-border pt-2 text-xs leading-5">I researched your bakery, explored 6 competitors and defined 3 audiences. I found 24 companies and 18 people to reach.</p>
+              <p className="border-t border-border pt-2 text-xs leading-5">I reviewed your website, checked 6 competitors and defined 3 audiences. I found 24 companies and 18 contacts to reach.</p>
             </div>
             <div className="space-y-2 rounded-lg border border-border p-3">
               <p>Next step</p>
@@ -57,7 +57,7 @@ export function HomeDashboardPreview() {
         <div className="contents">
           <aside className="order-1 flex min-w-0 flex-col rounded-lg bg-muted p-2">
             <div className="flex items-center gap-1 px-2 py-2">
-              <span className="min-w-0 flex-1 truncate">Your Bakery</span>
+              <span className="min-w-0 flex-1 truncate">Bella Bakes</span>
               <Bell className="size-4 shrink-0" />
             </div>
             <div className="mb-2 flex items-center gap-2 rounded-md border border-border px-2 py-1.5 text-xs text-muted-foreground">
@@ -86,7 +86,7 @@ export function HomeDashboardPreview() {
           <div className="relative order-3 min-w-0 rounded-lg bg-card px-7 pb-6 pt-10">
             <PanelLeft className="absolute right-3 top-3 size-4 text-muted-foreground" />
             <p>{PROJECT}</p>
-            <p className="mt-1 text-xs text-muted-foreground">Your Bakery · Sample run</p>
+            <p className="mt-1 text-xs text-muted-foreground">Bella Bakes, Lekki</p>
             <div className="mt-4 overflow-hidden rounded-lg border border-border divide-y divide-border">
               {FLOW_STEPS.map((step, index) => (
                 <div key={step.key} className={`flex items-center gap-3 px-3 py-2.5 ${step.key === "customers" ? "bg-accent" : ""}`}>

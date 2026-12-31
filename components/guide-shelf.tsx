@@ -25,7 +25,7 @@ export function GuideShelf({posts}: {posts: BlogPost[]}) {
         )
       })}
       <Link href={"/blog/" + checkSlug} className="flex items-center justify-between gap-4 rounded-2xl bg-primary p-5 text-primary-foreground hover:brightness-95 sm:col-span-2">
-        <span><span className="block text-xl font-bold">Free local visibility check</span>Answer six questions and get a list of fixes.</span>
+        <span><span className="block text-xl font-bold">Free online presence check</span>Answer six questions and get a list of fixes.</span>
         <ArrowRight aria-hidden className="size-6 shrink-0" />
       </Link>
     </div>

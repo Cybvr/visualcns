@@ -18,7 +18,7 @@ export function HomeSections({ pricing, news }: { pricing: ReactNode; news: Blog
         {/* News, then the case studies as proof, in one section. */}
         <section className="py-12">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-            <h2>Free tools &amp; guides</h2>
+            <h2>Guides and tools</h2>
             <Link className="text-primary hover:underline" href="/blog">Explore the blog →</Link>
           </div>
           <GuideShelf posts={news} />
@@ -30,16 +30,16 @@ export function HomeSections({ pricing, news }: { pricing: ReactNode; news: Blog
         <div className={`${container} flex flex-col gap-6 py-9 lg:flex-row lg:items-center lg:justify-between lg:py-10`}>
           <div>
             <h2 id="home-cta">
-              Put your business to work
+              Create an account and connect your website
             </h2>
-            <p className="mt-2">Try three searches to see what ChatGPT tells customers about your business.</p>
+            <p className="mt-2">Gaia will put together your first set of research and drafts for you to review and edit.</p>
           </div>
           <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
             <Button asChild variant="outline" size="lg">
-              <Link href="/blog/buyers-ask-ai-first">Check your AI visibility <ArrowRight aria-hidden="true" /></Link>
+              <Link href="/gaia">Get started with Gaia <ArrowRight aria-hidden="true" /></Link>
             </Button>
             <Button asChild variant="ghost" size="lg">
-              <Link href="/contact">Talk to sales</Link>
+              <Link href="/contact">Talk to our team</Link>
             </Button>
           </div>
         </div>

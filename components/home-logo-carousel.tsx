@@ -4,7 +4,6 @@ const logos = [
   { src: "/Logos/creed-consulting.png", alt: "Creed Consulting" },
   { src: "/Logos/Screenshot 2026-09-29 011612.png", alt: "aella microfinance bank" },
   { src: "/Logos/Screenshot 2026-09-29 011327.png", alt: "Honeywell Group" },
-  { src: "/Logos/logo-main.svg", alt: "VisualCNS" },
   { src: "/Logos/johnnie-walker-logo.png", alt: "Johnnie Walker" },
   { src: "/Logos/Flour-Mills-of-Nigeria.jpg", alt: "Flour Mills of Nigeria" },
 ]
@@ -30,7 +29,7 @@ function LogoGroup({ duplicate = false }: { duplicate?: boolean }) {
 export function HomeLogoCarousel() {
   return (
     <section aria-labelledby="home-logos" className="mx-auto max-w-4xl px-4 py-5 sm:px-8 sm:py-6">
-      <p id="home-logos" className="mb-4 text-center text-muted-foreground">Trusted by these companies</p>
+      <p id="home-logos" className="mb-4 text-center text-muted-foreground">Used by teams at</p>
       {/* Held to a narrow column, with the logos fading out at both edges. */}
       <div className="home-logo-strip relative overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]">
         <div className="home-logo-track flex w-max items-center motion-reduce:animate-none">

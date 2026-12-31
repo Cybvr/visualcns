@@ -17,7 +17,7 @@ const LOGO = "size-full"
 const APPS: App[] = [
   { name: "Google Analytics", slot: 0, words: "Gaia checks", logo: <SiGoogleanalytics className={`${LOGO} text-[#E37400]`} /> },
   { name: "Google Business", slot: 0, words: "Gaia reads", logo: <GoogleBusinessLogo className={LOGO} /> },
-  { name: "Gmail", slot: 2, words: "and sends email from", logo: <SiGmail className={`${LOGO} text-[#EA4335]`} /> },
+  { name: "Gmail", slot: 2, words: "and sends emails from", logo: <SiGmail className={`${LOGO} text-[#EA4335]`} /> },
   { name: "Meta Ads", slot: 0, words: "Gaia checks", logo: <SiMeta className={`${LOGO} text-[#0866FF]`} /> },
   { name: "Google Drive", slot: 0, words: "Gaia opens", logo: <SiGoogledrive className={`${LOGO} text-[#0F9D58]`} /> },
   { name: "Google Calendar", slot: 0, words: "Gaia checks", logo: <SiGooglecalendar className={`${LOGO} text-[#4285F4]`} /> },
@@ -32,7 +32,7 @@ const APPS: App[] = [
 
 /** The apps Gaia works with, as one sentence. Tapping an app puts it in its place; tapping one in the sentence moves to the next. */
 export function HomeApps() {
-  const [names, setNames] = useState(["Google Analytics", "Instagram", "Gmail"])
+  const [names, setNames] = useState(["Google Business", "Instagram", "Gmail"])
 
   function put(app: App) {
     setNames((current) => current.map((name, slot) => (slot === app.slot ? app.name : name)))
@@ -75,7 +75,7 @@ export function HomeApps() {
         })}
       </div>
 
-      <p className="mt-10 text-muted-foreground md:mt-14">These are the apps Gaia works with. Tap one to put it in the sentence.</p>
+      <p className="mt-10 text-muted-foreground md:mt-14">Connect the accounts you already use.</p>
       <ul className="mt-6 grid grid-cols-4 gap-2.5 md:grid-cols-6 md:gap-3 lg:grid-cols-12">
         {APPS.map((app) => {
           const used = names.includes(app.name)

@@ -20,8 +20,8 @@ import { getBlogPosts } from "@/lib/blog"
 import "./home.css"
 
 export const metadata = publicPageMetadata({
-  title: "VisualCNS | Meet Gaia, your marketing assistant",
-  description: "Meet Gaia and try writing a review reply, planning a post or making sense of your enquiries.",
+  title: "VisualCNS | Gaia reads your website and drafts your marketing",
+  description: "VisualCNS uses Gaia to research your competitors, find people to contact, and draft your emails, social posts, ads and review replies.",
   path: "/",
 })
 
@@ -37,16 +37,15 @@ export default function HomePage() {
           <div className="mx-auto grid w-full max-w-5xl items-center gap-2 md:gap-4 px-4 sm:px-8 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <div className="@container min-w-0">
               <h1 id="home-hero-heading" className="home-rise home-rise-2 text-[min(8.6cqi,9svh,3.5rem)] tracking-tight">
-                You run your business.
-                <span className="block text-primary">Gaia brings people to it.</span>
+                Gaia reads your website and drafts your marketing
               </h1>
               <p className="mt-4 max-w-lg text-muted-foreground">
-                Gaia helps people find you online. Drafts replies to reviews, turns photos into posts and shows you where new enquiries come from.
+                VisualCNS uses Gaia to research your competitors, find people to contact, and draft your emails, social posts, ads and review replies. Everything stays as a draft until you decide to send or publish it.
               </p>
               <Button asChild size="lg" className="mt-5 h-12 rounded-full px-6">
                 <Link href="/gaia">Get started with Gaia <ArrowRight aria-hidden="true" /></Link>
               </Button>
-              <a className="mt-3 block w-fit text-primary hover:underline" href="#try-gaia">Try a conversation with Gaia ↓</a>
+              <a className="mt-3 block w-fit text-primary hover:underline" href="#try-gaia">See how it works ↓</a>
             </div>
             <div className="relative order-first aspect-[6/5] w-[clamp(8rem,28svh,14rem)] justify-self-start mix-blend-multiply md:order-none md:w-full">
               <Image
@@ -68,17 +67,18 @@ export default function HomePage() {
         <GaiaStories />
         <HomeStages />
         <div className="mx-auto max-w-3xl px-5 text-center">
-          <h2>Where does all that work go?</h2>
-          <p className="mt-4 text-muted-foreground">See how a bakery keeps its catering leads, emails and ads together in VisualCNS. Review each draft before it goes out.</p>
+          <h2>One project for all your campaign work</h2>
+          <p className="mt-4 text-muted-foreground">Your research, competitor list, leads, emails, posts and ads stay together inside VisualCNS so you can review and edit them in one place.</p>
         </div>
         <HomeDashboardPreview />
         <HomeApps />
         <section className="mx-auto max-w-3xl px-5 py-16">
-          <h2 className="mb-6">Questions you might have</h2>
+          <h2 className="mb-6">Frequently asked questions</h2>
           {[
-            ["I already post photos. What else helps?", "Someone looking for a cake this Saturday also needs to know where you are, when you’re open and how to order. Start by checking what they see on Google Maps."],
-            ["Do I need to know marketing?", "Tell Gaia what happened today in your own words. Try “Turn this photo of our new arrivals into a short post.”"],
-            ["Will the demo contact my customers?", "No. The examples use fictional businesses. Nothing here sends a message, publishes a reply or changes your opening hours."],
+            ["Do I need marketing experience?", "No. Tell Gaia what you sell or what happened today in your own words. It suggests who to reach, writes the drafts and leaves the final call to you."],
+            ["Does Gaia message customers or post on its own?", "No. Replies, emails, social posts and ads stay as drafts until you approve them."],
+            ["Is this only for shops and bakeries?", "No. Any business with a website can use VisualCNS, from local service businesses to growing B2B teams running outreach and paid campaigns."],
+            ["I already post on social media. What else does this help with?", "People looking to buy also check your website, Google listing, reviews and response speed. VisualCNS keeps those pieces consistent with what you post."],
           ].map(([question, answer]) => (
             <details key={question} className="border-b py-5">
               <summary className="cursor-pointer font-semibold">{question}</summary>
