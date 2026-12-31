@@ -27,7 +27,7 @@ const ERRORS: Record<string, string> = {
 
 /** Connects the company's own Google Ads account, through Zernio. Without one, a dialog applies for one. */
 export function GoogleAdsPlugin() {
-  const { company } = useCompanyPage()
+  const { company, admin } = useCompanyPage()
   const { user } = useAuth()
   const pathname = usePathname() ?? "/"
   const router = useRouter()
@@ -37,6 +37,9 @@ export function GoogleAdsPlugin() {
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [creating, setCreating] = useState(false)
+  const [completing, setCompleting] = useState(false)
+  // Opening an account needs these, so they are asked for before the Google sign-in. Only an admin can save them.
+  const incomplete = Boolean(admin) && (!company.website || !company.timeZone)
 
   const call = useCallback(async (body?: Record<string, unknown>) => {
     if (!user) throw new Error("Please sign in again.")
@@ -114,7 +117,7 @@ export function GoogleAdsPlugin() {
         detail={detail}
         status={on ? { label: "On", ok: true } : undefined}
         busy={busy}
-        action={!connected && !opened && <ConnectButton busy={busy} onClick={() => void connect()} />}
+        action={!connected && !opened && <ConnectButton busy={busy} onClick={() => incomplete ? setCompleting(true) : void connect()} />}
         menu={(connected || opened) && <>
           <DropdownMenuItem onSelect={() => void connect()}>{connected ? "Sign in again" : "Use another account"}</DropdownMenuItem>
           {connected && canManage && <>
@@ -126,6 +129,7 @@ export function GoogleAdsPlugin() {
       <DisconnectDialog name="Google Ads" open={confirming} busy={busy} onOpenChange={setConfirming} onConfirm={() => void disconnect()}>
         {`Disconnect Google Ads from ${company.name}? Nothing is deleted in Google, and you can connect again anytime.`}
       </DisconnectDialog>
+      {completing && <MissingDetailsDialog onClose={() => setCompleting(false)} onSaved={connect} />}
       {creating && !connected && !opened && <CreateAccountDialog call={call} onClose={() => setCreating(false)} onCreated={load} />}
     </>
   )
@@ -169,6 +173,48 @@ function CreateAccountDialog({ call, onClose, onCreated }: { call: (body: Record
           <DialogFooter>
             <Button type="button" variant="outline" disabled={saving} onClick={onClose}>Cancel</Button>
             <Button type="submit" disabled={saving}>{saving ? "Creating…" : "Create account"}</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** Asks for the organization details that are missing, saves them, then carries on to the Google sign-in. */
+function MissingDetailsDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => Promise<void> }) {
+  const { company, admin } = useCompanyPage()
+  // Fixed when it opens, so a field doesn't vanish as it saves.
+  const [asks] = useState({ website: !company.website, timeZone: !company.timeZone })
+  const [website, setWebsite] = useState("")
+  const [timeZone, setTimeZone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone)
+  const [saving, setSaving] = useState(false)
+  const timeZones = useMemo(() => timeZoneOptions([Intl.DateTimeFormat().resolvedOptions().timeZone]), [])
+
+  async function save(event: FormEvent) {
+    event.preventDefault()
+    if (saving || !admin) return
+    setSaving(true)
+    try {
+      await admin.onUpdateCompany({ ...(asks.website ? { website: website.trim() } : {}), ...(asks.timeZone ? { timeZone } : {}) })
+    } catch {
+      toast.error("Couldn't save the details. Please try again.")
+      setSaving(false)
+      return
+    }
+    await onSaved()
+    onClose()
+  }
+
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open && !saving) onClose() }}>
+      <DialogContent className="sm:max-w-md" aria-describedby={undefined}>
+        <DialogHeader><DialogTitle>Complete your details</DialogTitle></DialogHeader>
+        <form onSubmit={save} className="space-y-4">
+          {asks.website && <div className="space-y-1.5"><Label htmlFor="google-ads-missing-website">Website</Label><Input id="google-ads-missing-website" inputMode="url" value={website} onChange={(event) => setWebsite(event.target.value)} placeholder="example.com" pattern=".*\S.*" required /></div>}
+          {asks.timeZone && <div className="space-y-1.5"><Label htmlFor="google-ads-missing-zone">Time zone</Label><Combobox id="google-ads-missing-zone" options={timeZones} value={timeZone} onChange={setTimeZone} searchPlaceholder="Search time zones" /></div>}
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={saving} onClick={onClose}>Cancel</Button>
+            <Button type="submit" disabled={saving}>{saving ? "Saving…" : "Continue"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
