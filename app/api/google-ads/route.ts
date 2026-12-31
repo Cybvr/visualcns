@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 
+import { isCountry } from "@/lib/countries"
 import { managedGoogleAds, openGoogleAds } from "@/lib/server/managed-ads"
 import { authorizeSocial, listOf, socialFailure, SocialRefused, text } from "@/lib/server/social-api"
 import { ensureProfile, zernio, zernioId, zernioKey } from "@/lib/server/zernio"
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic"
  * A company's Google Ads account, through Zernio: its own, or one opened for it when it has none.
  * - GET ?companyId=                                   whether it's connected, and to which ad accounts
  * - POST { companyId, action: "connect", returnTo }   starts Google's sign-in; anyone in the company can
- * - POST { companyId, action: "open", legalName, website, timeZone }   applies for an account
+ * - POST { companyId, action: "open", legalName, website, country, timeZone }   applies for an account
  * - POST { companyId, action: "disconnect" }          removes the connection; admins only
  */
 
@@ -83,11 +84,13 @@ export async function POST(request: NextRequest) {
     if (body.action === "open") {
       const legalName = text(body.legalName).trim().slice(0, 200)
       const website = websiteFrom(text(body.website).trim())
+      const country = text(body.country)
       const timeZone = text(body.timeZone)
       if (!legalName) throw new SocialRefused("Enter the business name.", 400)
       if (!website) throw new SocialRefused("Enter a full website address.", 400)
+      if (!isCountry(country)) throw new SocialRefused("Choose a country.", 400)
       if (!isTimeZone(timeZone)) throw new SocialRefused("Choose a time zone.", 400)
-      await openGoogleAds(await ensureProfile(db, companyId, org), { legalName, website, timeZone, own: org.isOwner === true })
+      await openGoogleAds(await ensureProfile(db, companyId, org), { legalName, website, country, timeZone, own: org.isOwner === true })
       return NextResponse.json({ ok: true })
     }
 

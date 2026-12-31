@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { countryIn, countryOptions } from "@/lib/countries"
 import { timeZoneOptions } from "@/lib/time-zones"
 
 type Status = { configured: boolean; canManage: boolean; connected: boolean; names: string[]; opened: { open: boolean; label: string } | null; rejected: boolean }
@@ -140,6 +141,8 @@ function CreateAccountDialog({ call, onClose, onCreated }: { call: (body: Record
   const { company, admin } = useCompanyPage()
   const [legalName, setLegalName] = useState(company.name)
   const [website, setWebsite] = useState(company.website ?? "")
+  const [country, setCountry] = useState(() => countryIn(company.location, company.address))
+  const countries = useMemo(countryOptions, [])
   const [timeZone, setTimeZone] = useState(() => company.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone)
   const [saving, setSaving] = useState(false)
   const timeZones = useMemo(() => timeZoneOptions([company.timeZone, Intl.DateTimeFormat().resolvedOptions().timeZone]), [company.timeZone])
@@ -149,7 +152,7 @@ function CreateAccountDialog({ call, onClose, onCreated }: { call: (body: Record
     if (saving) return
     setSaving(true)
     try {
-      await call({ action: "open", legalName, website, timeZone })
+      await call({ action: "open", legalName, website, country, timeZone })
       toast.success("Application sent.")
       onClose()
       await onCreated()
@@ -169,10 +172,11 @@ function CreateAccountDialog({ call, onClose, onCreated }: { call: (body: Record
         <form onSubmit={create} className="space-y-4">
           <div className="space-y-1.5"><Label htmlFor="google-ads-name">Legal business name</Label><Input id="google-ads-name" value={legalName} onChange={(event) => setLegalName(event.target.value)} required maxLength={200} /></div>
           <div className="space-y-1.5"><Label htmlFor="google-ads-website">Website</Label><Input id="google-ads-website" inputMode="url" value={website} onChange={(event) => setWebsite(event.target.value)} required /></div>
+          <div className="space-y-1.5"><Label htmlFor="google-ads-country">Country</Label><Combobox id="google-ads-country" options={countries} value={country} onChange={setCountry} placeholder="Choose country" searchPlaceholder="Search countries" /></div>
           <div className="space-y-1.5"><Label htmlFor="google-ads-zone">Time zone</Label><Combobox id="google-ads-zone" options={timeZones} value={timeZone} onChange={setTimeZone} searchPlaceholder="Search time zones" /></div>
           <DialogFooter>
             <Button type="button" variant="outline" disabled={saving} onClick={onClose}>Cancel</Button>
-            <Button type="submit" disabled={saving}>{saving ? "Creating…" : "Create account"}</Button>
+            <Button type="submit" disabled={saving || !country}>{saving ? "Creating…" : "Create account"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

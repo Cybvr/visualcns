@@ -40,10 +40,10 @@ function describe(account: Row, business: Row | undefined) {
 }
 
 /** Applies for the company and its Google Ads account. */
-export async function openGoogleAds(profileId: string, input: { legalName: string; website: string; timeZone: string; own: boolean }) {
+export async function openGoogleAds(profileId: string, input: { legalName: string; website: string; country: string; timeZone: string; own: boolean }) {
   const { account, applications } = await managedGoogleAds(profileId)
   if (account) throw new SocialApiError("This company already has a Google Ads account.", 409)
-  const body = { legalName: input.legalName, website: input.website, applyingFor: input.own ? "own" : "client", profileId, platform: "googleads", timeZone: input.timeZone }
+  const body = { legalName: input.legalName, website: input.website, country: input.country, applyingFor: input.own ? "own" : "client", profileId, platform: "googleads", timeZone: input.timeZone }
   // The same application sent twice counts once; a new one after a refusal doesn't match the old.
   const key = createHash("sha256").update(JSON.stringify([body, applications])).digest("hex")
   await zernio("/ads/managed-onboardings", { v2: true, method: "POST", body, idempotencyKey: `google-ads-${key}` })
