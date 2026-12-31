@@ -1,33 +1,36 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react"
+import { useCallback, useEffect, useState } from "react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { SiGoogleads } from "react-icons/si"
 import { toast } from "sonner"
 
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
-import { ConnectButton, PluginError, PluginLoading, PluginRow } from "@/components/company/plugin-row"
-import { Button } from "@/components/ui/button"
-import { Combobox } from "@/components/ui/combobox"
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import type { GoogleAdsAccount } from "@/lib/server/managed-ads"
+import { ConnectButton, DisconnectDialog, PluginError, PluginLoading, PluginRow } from "@/components/company/plugin-row"
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
 
-type Status = { configured: boolean; canManage: boolean; account: GoogleAdsAccount | null; rejected: boolean }
-type Draft = { action: "open" | "limit"; legalName: string; website: string; timeZone: string; limit: string }
+type Status = { configured: boolean; canManage: boolean; connected: boolean; names: string[] }
 
-const dollars = (cents: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100)
+/** What Zernio's sign-in sends back in ?error=, in plain words. */
+const ERRORS: Record<string, string> = {
+  google_ads_no_ad_accounts: "That Google account has no active Google Ads account.",
+  missing_google_permissions: "Google Ads access wasn't ticked. Connect again and tick it.",
+  google_ads_auth_failed: "Connecting was cancelled.",
+  google_ads_quota_exhausted: "Google is busy right now. Try again later.",
+}
 
-/** Opens a Google Ads account for the company through Zernio, and shows what it has spent. */
+/** Connects the company's own Google Ads account, through Zernio. */
 export function GoogleAdsPlugin() {
   const { company } = useCompanyPage()
   const { user } = useAuth()
+  const pathname = usePathname() ?? "/"
+  const router = useRouter()
+  const searchParams = useSearchParams()
   const [status, setStatus] = useState<Status | null>(null)
   const [error, setError] = useState("")
-  const [draft, setDraft] = useState<Draft | null>(null)
-  const [saving, setSaving] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [confirming, setConfirming] = useState(false)
 
   const call = useCallback(async (body?: Record<string, unknown>) => {
     if (!user) throw new Error("Please sign in again.")
@@ -52,35 +55,43 @@ export function GoogleAdsPlugin() {
 
   useEffect(() => { void load() }, [load])
 
-  const timeZones = useMemo(() => {
-    const mine = Intl.DateTimeFormat().resolvedOptions().timeZone
-    return [...new Set([mine, ...Intl.supportedValuesOf("timeZone")])].map((zone) => ({ value: zone, label: zone.replace(/_/g, " ") }))
-  }, [])
+  // Back from Google's sign-in: say how it went, then tidy the address.
+  useEffect(() => {
+    if (searchParams.get("googleads") !== "1") return
+    const failed = searchParams.get("error")
+    if (failed) toast.error(ERRORS[failed] ?? "Couldn't connect Google Ads. Please try again.")
+    else if (searchParams.get("connected")) toast.success("Google Ads connected.")
+    router.replace(pathname, { scroll: false })
+  }, [pathname, router, searchParams])
 
-  async function save(event: FormEvent) {
-    event.preventDefault()
-    if (!draft || saving) return
-    setSaving(true)
+  async function connect() {
+    setBusy(true)
     try {
-      await call(draft)
-      toast.success(draft.action === "open" ? "Application sent." : "Monthly limit changed.")
-      setDraft(null)
+      const { url } = await call({ action: "connect", returnTo: pathname })
+      window.location.assign(url)
+    } catch (caught) {
+      toast.error(caught instanceof Error ? caught.message : "Couldn't start connecting.")
+      setBusy(false)
+    }
+  }
+
+  async function disconnect() {
+    setBusy(true)
+    try {
+      await call({ action: "disconnect" })
+      setConfirming(false)
+      toast.success("Google Ads disconnected.")
       await load()
     } catch (caught) {
-      toast.error(caught instanceof Error ? caught.message : "Something went wrong. Please try again.")
+      toast.error(caught instanceof Error ? caught.message : "Couldn't disconnect.")
     }
-    setSaving(false)
+    setBusy(false)
   }
 
   if (error) return <PluginError slot="googleads" error={error} onRetry={() => void load()} />
   if (!status) return <PluginLoading slot="googleads" />
 
-  const { account, canManage, configured } = status
-  // Only VisualCNS can open one, so there's nothing here for a company until it has one.
-  if (!account && !canManage) return null
-
-  const change = (next: Partial<Draft>) => setDraft((current) => current && { ...current, ...next })
-  const spent = account && (account.limitCents === null ? `${dollars(account.spentCents)} spent this month` : `${dollars(account.spentCents)} of ${dollars(account.limitCents)} spent this month`)
+  const { connected, canManage, names } = status
 
   return (
     <>
@@ -88,36 +99,19 @@ export function GoogleAdsPlugin() {
         slot="googleads"
         icon={<SiGoogleads className="size-6 text-[#4285F4]" />}
         name="Google Ads"
-        detail={account ? (account.state === "waiting" ? account.label : spent!) : status.rejected ? "Application not approved" : "Run ads on Google"}
-        status={account && account.state !== "waiting" ? { label: account.label, ok: account.state === "on" } : undefined}
-        busy={saving}
-        action={!account && (configured
-          ? <ConnectButton busy={saving} onClick={() => setDraft({ action: "open", legalName: company.name, website: company.website ?? "", timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, limit: "" })}>Open account</ConnectButton>
-          : <span className="text-muted-foreground">Not available yet</span>)}
-        menu={account && canManage && <>
-          <DropdownMenuItem onSelect={() => setDraft({ action: "limit", legalName: "", website: "", timeZone: "", limit: account.limitCents === null ? "" : String(account.limitCents / 100) })}>Change monthly limit</DropdownMenuItem>
-          <DropdownMenuItem asChild><a href="https://zernio.com" target="_blank" rel="noreferrer">Open Zernio</a></DropdownMenuItem>
+        detail={connected && names.length ? names.join(", ") : "Run ads on Google"}
+        status={connected ? { label: "On", ok: true } : undefined}
+        busy={busy}
+        action={!connected && canManage && <ConnectButton busy={busy} onClick={() => void connect()} />}
+        menu={connected && canManage && <>
+          <DropdownMenuItem onSelect={() => void connect()}>Sign in again</DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" onSelect={() => setConfirming(true)}>Disconnect</DropdownMenuItem>
         </>}
       />
-      <Dialog open={draft !== null} onOpenChange={(open) => { if (!open && !saving) setDraft(null) }}>
-        <DialogContent className="sm:max-w-md" aria-describedby={undefined}>
-          <DialogHeader><DialogTitle>{draft?.action === "limit" ? "Monthly limit" : "Open a Google Ads account"}</DialogTitle></DialogHeader>
-          {draft && (
-            <form onSubmit={save} className="space-y-4">
-              {draft.action === "open" && <>
-                <div className="space-y-1.5"><Label htmlFor="google-ads-name">Legal name</Label><Input id="google-ads-name" value={draft.legalName} onChange={(event) => change({ legalName: event.target.value })} required maxLength={200} /></div>
-                <div className="space-y-1.5"><Label htmlFor="google-ads-website">Website</Label><Input id="google-ads-website" inputMode="url" value={draft.website} onChange={(event) => change({ website: event.target.value })} required /></div>
-                <div className="space-y-1.5"><Label htmlFor="google-ads-zone">Time zone</Label><Combobox id="google-ads-zone" options={timeZones} value={draft.timeZone} onChange={(timeZone) => change({ timeZone })} /></div>
-              </>}
-              <div className="space-y-1.5"><Label htmlFor="google-ads-limit">Monthly limit (US dollars)</Label><Input id="google-ads-limit" type="number" min={1} max={1000000} step="0.01" value={draft.limit} onChange={(event) => change({ limit: event.target.value })} required /></div>
-              <DialogFooter>
-                <Button type="button" variant="outline" disabled={saving} onClick={() => setDraft(null)}>Cancel</Button>
-                <Button type="submit" disabled={saving}>{draft.action === "open" ? (saving ? "Sending…" : "Send application") : (saving ? "Saving…" : "Save")}</Button>
-              </DialogFooter>
-            </form>
-          )}
-        </DialogContent>
-      </Dialog>
+      <DisconnectDialog name="Google Ads" open={confirming} busy={busy} onOpenChange={setConfirming} onConfirm={() => void disconnect()}>
+        {`Disconnect Google Ads from ${company.name}? Nothing is deleted in Google, and you can connect again anytime.`}
+      </DisconnectDialog>
     </>
   )
 }

@@ -1,48 +1,42 @@
 import { NextResponse, type NextRequest } from "next/server"
 
-import { changeGoogleAdsLimit, googleAdsAccount, openGoogleAds } from "@/lib/server/managed-ads"
-import { authorizeSocial, socialFailure, SocialRefused, text } from "@/lib/server/social-api"
-import { ensureProfile, zernioKey } from "@/lib/server/zernio"
+import { authorizeSocial, listOf, socialFailure, text } from "@/lib/server/social-api"
+import { ensureProfile, zernio, zernioId, zernioKey } from "@/lib/server/zernio"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
 /**
- * A company's Google Ads account, opened by Zernio.
- * - GET ?companyId=                                                            how it's doing
- * - POST { companyId, action: "open", legalName, website, timeZone, limit }    applies for one
- * - POST { companyId, action: "limit", limit }                                 changes the monthly limit, in dollars
- * The ads are paid from VisualCNS's balance, so only superadmins can POST.
+ * A company's own Google Ads account, connected through Zernio.
+ * - GET ?companyId=                                   whether it's connected, and to which ad accounts
+ * - POST { companyId, action: "connect", returnTo }   starts Google's sign-in
+ * - POST { companyId, action: "disconnect" }          removes the connection
  */
+
+/** The company's Google Ads connections. One sign-in can bring more than one. */
+async function connections(org: Record<string, unknown>) {
+  const profileId = text(org.zernioProfileId)
+  if (!profileId) return []
+  return listOf(await zernio("/accounts", { query: { profileId, platform: "googleads" } }))
+    .filter((item) => text(item.platform) === "googleads" && item.isActive !== false && zernioId(item))
+}
 
 export async function GET(request: NextRequest) {
   try {
     const companyId = request.nextUrl.searchParams.get("companyId")?.trim() || ""
-    const { db, org, superadmin } = await authorizeSocial(request, companyId)
-    const configured = Boolean(await zernioKey())
-    const result = configured ? await googleAdsAccount(db, companyId, text(org.zernioProfileId)) : { account: null, rejected: false }
-    return NextResponse.json({ configured, canManage: superadmin, ...result })
+    const { org, role } = await authorizeSocial(request, companyId)
+    const canManage = role === "manager"
+    if (!(await zernioKey())) return NextResponse.json({ configured: false, canManage, connected: false, names: [] })
+    const accounts = await connections(org)
+    const names = await Promise.all(accounts.map(async (account) => {
+      const result = await zernio("/ads/accounts", { query: { accountId: zernioId(account) } }).catch(() => ({}))
+      const adAccounts = listOf(result).filter((item) => item.selected !== false).map((item) => text(item.name) || text(item.id)).filter(Boolean)
+      return adAccounts.length ? adAccounts : [text(account.displayName) || text(account.username)].filter(Boolean)
+    }))
+    return NextResponse.json({ configured: true, canManage, connected: accounts.length > 0, names: [...new Set(names.flat())] })
   } catch (error) {
     const { body, status } = socialFailure(error)
     return NextResponse.json(body, { status })
-  }
-}
-
-function websiteFrom(value: string) {
-  try {
-    const url = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`)
-    return url.hostname.includes(".") ? url.href : ""
-  } catch {
-    return ""
-  }
-}
-
-function isTimeZone(value: string) {
-  try {
-    new Intl.DateTimeFormat("en", { timeZone: value })
-    return Boolean(value)
-  } catch {
-    return false
   }
 }
 
@@ -50,26 +44,23 @@ export async function POST(request: NextRequest) {
   try {
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>
     const companyId = text(body.companyId).trim()
-    const { db, org, superadmin } = await authorizeSocial(request, companyId, { managerOnly: true })
-    if (!superadmin) throw new SocialRefused("Only VisualCNS can change this.")
+    const { db, org } = await authorizeSocial(request, companyId, { managerOnly: true })
 
-    const limitCents = Math.round(Number(body.limit) * 100)
-    if (!(limitCents >= 100 && limitCents <= 100_000_000)) throw new SocialRefused("Enter a monthly limit from $1 to $1,000,000.", 400)
-
-    if (body.action === "limit") {
-      await changeGoogleAdsLimit(db, companyId, text(org.zernioProfileId), limitCents)
-      return NextResponse.json({ ok: true })
+    if (body.action === "connect") {
+      const profileId = await ensureProfile(db, companyId, org)
+      const returnTo = text(body.returnTo)
+      const path = returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo.split(/[?#]/)[0].slice(0, 200) : "/"
+      // Forced, so signing in again with another Google account always works.
+      const result = await zernio("/connect/googleads/ads", {
+        query: { profileId, force: "true", redirect_url: `${request.nextUrl.origin}${path}?googleads=1` },
+      })
+      const url = text(result.authUrl)
+      if (!url) return NextResponse.json({ error: "Couldn't start the Google sign-in. Please try again." }, { status: 502 })
+      return NextResponse.json({ url })
     }
 
-    if (body.action === "open") {
-      const legalName = text(body.legalName).trim().slice(0, 200)
-      const website = websiteFrom(text(body.website).trim())
-      const timeZone = text(body.timeZone)
-      if (!legalName) throw new SocialRefused("Enter the legal name.", 400)
-      if (!website) throw new SocialRefused("Enter a full website address.", 400)
-      if (!isTimeZone(timeZone)) throw new SocialRefused("Pick a time zone.", 400)
-      const profileId = await ensureProfile(db, companyId, org)
-      await openGoogleAds(db, companyId, profileId, { legalName, website, timeZone, limitCents, own: org.isOwner === true })
+    if (body.action === "disconnect") {
+      for (const account of await connections(org)) await zernio(`/accounts/${encodeURIComponent(zernioId(account))}`, { method: "DELETE" })
       return NextResponse.json({ ok: true })
     }
 

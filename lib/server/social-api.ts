@@ -103,7 +103,7 @@ export async function authorizeSocial(request: NextRequest, companyId: string, {
   if (!user.role || (!manager && !client)) throw new SocialRefused("You can't use social tools for this company.")
   if (managerOnly && !manager) throw new SocialRefused("Only a company admin can change this.")
   const role: SocialRole = manager ? "manager" : "client"
-  return { db, uid: decoded.uid, org, role, superadmin: user.role === "superadmin", userName: String(user.displayName || decoded.name || decoded.email || "") }
+  return { db, uid: decoded.uid, org, role, userName: String(user.displayName || decoded.name || decoded.email || "") }
 }
 
 /** Clients post on their own only when the platform has switched it on for them. */
