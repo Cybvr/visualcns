@@ -51,7 +51,7 @@ export function ProductCarousel({ heading, description, slugs }: { heading: stri
 
         <ul
           ref={track}
-          className="-mx-4 mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-8 sm:px-8 md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden"
+          className="-mx-4 mt-6 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-8 sm:scroll-px-8 sm:px-8 md:mx-0 md:scroll-px-0 md:px-0 [&::-webkit-scrollbar]:hidden"
         >
           {items.map((product) => {
             const Logo = product.logo
