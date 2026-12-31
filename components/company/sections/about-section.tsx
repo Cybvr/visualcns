@@ -13,6 +13,7 @@ import { Combobox } from "@/components/ui/combobox"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { COMPANY_SIZES } from "@/lib/organizations"
+import { timeZoneLabel, timeZoneOptions } from "@/lib/time-zones"
 import { cn } from "@/lib/utils"
 import { uploadToCloudinary } from "@/components/image-dropzone"
 import { OrganisationLinks, OrganisationTags } from "@/components/settings/organisation-extras"
@@ -54,8 +55,7 @@ function OrganisationSettings({ company, onSave, extras }: { company: Partial<Fo
   const dirty = FORM_FIELDS.some((field) => values[field].trim() !== initial[field]) || logoUrl !== (company.logoUrl ?? "") || name.trim() !== (company.name ?? "")
   const editable = Boolean(onSave)
   // The person's own zone comes first, as it's usually the company's too.
-  const timeZones = useMemo(() => [...new Set([Intl.DateTimeFormat().resolvedOptions().timeZone, values.timeZone, ...Intl.supportedValuesOf("timeZone")].filter(Boolean))]
-    .map((zone) => ({ value: zone, label: zone.replace(/_/g, " ") })), [values.timeZone])
+  const timeZones = useMemo(() => timeZoneOptions([Intl.DateTimeFormat().resolvedOptions().timeZone]), [])
 
   // Takes in changes saved elsewhere, as long as nothing is being typed here.
   useEffect(() => {
@@ -151,7 +151,7 @@ function OrganisationSettings({ company, onSave, extras }: { company: Partial<Fo
         <SettingsRow label="Time zone" htmlFor={editable ? id("timeZone") : undefined}>
           {editable
             ? <Combobox id={id("timeZone")} options={timeZones} value={values.timeZone} onChange={set("timeZone")} placeholder="Choose time zone" searchPlaceholder="Search time zones" className="h-10 w-full border-0 bg-transparent px-0 shadow-none hover:bg-transparent focus-visible:ring-0" />
-            : <SettingsValue>{values.timeZone.replace(/_/g, " ")}</SettingsValue>}
+            : <SettingsValue>{values.timeZone && timeZoneLabel(values.timeZone)}</SettingsValue>}
         </SettingsRow>
         {row("source", "Source", "Add source")}
         {row("linkedIn", "LinkedIn", "linkedin.com/company/")}

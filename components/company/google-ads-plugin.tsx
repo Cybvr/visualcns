@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { timeZoneOptions } from "@/lib/time-zones"
 
 type Status = { configured: boolean; canManage: boolean; connected: boolean; names: string[]; opened: { open: boolean; label: string } | null; rejected: boolean }
 
@@ -137,7 +138,7 @@ function CreateAccountDialog({ call, onClose, onCreated }: { call: (body: Record
   const [website, setWebsite] = useState(company.website ?? "")
   const [timeZone, setTimeZone] = useState(() => company.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone)
   const [saving, setSaving] = useState(false)
-  const timeZones = useMemo(() => [...new Set([timeZone, ...Intl.supportedValuesOf("timeZone")])].map((zone) => ({ value: zone, label: zone.replace(/_/g, " ") })), [timeZone])
+  const timeZones = useMemo(() => timeZoneOptions([company.timeZone, Intl.DateTimeFormat().resolvedOptions().timeZone]), [company.timeZone])
 
   async function create(event: FormEvent) {
     event.preventDefault()

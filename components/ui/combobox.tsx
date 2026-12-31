@@ -87,12 +87,14 @@ export function Combobox({
       <PopoverTrigger asChild>
         <Button
           id={id}
+          // Styled as a field. The dashboard paints anything marked as a button black.
+          data-slot="select-trigger"
           type="button"
           variant="outline"
           role="combobox"
           aria-expanded={open}
           disabled={disabled || loading}
-          className={cn("w-full justify-between px-3", !selected && "text-muted-foreground", className)}
+          className={cn("w-full justify-between rounded-md border border-input bg-transparent px-3", !selected && "text-muted-foreground", className)}
         >
           <span className="truncate">{loading ? "Loading..." : selected?.label ?? placeholder}</span>
           <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
