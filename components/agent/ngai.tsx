@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { GaiaMark } from "@/components/agent/ngai-mark"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { GaiaPanelToggle } from "@/components/agent/gaia-panel-frame"
 import { ChevronDown, ChevronLeft, ChevronUp, LogIn, SquarePen, Trash2, X } from "lucide-react"
 import { toast } from "sonner"
@@ -378,19 +378,11 @@ export function DeleteChatDialog({ chat, onClose }: { chat: GaiaChatRef | null; 
 }
 
 export function GaiaConversation({ layout, startingOptions, onOpenArtifact, activeArtifactId, minimalWelcome, welcomeContent }: { layout: GaiaLayout; startingOptions?: string[]; onOpenArtifact: (artifact: ArtifactRef) => void; activeArtifactId?: string; minimalWelcome?: boolean; welcomeContent?: ReactNode }) {
-  const { messages, conversations, activeConversationId, sending, send, rateResponse, reset, selectConversation, conversationContext, firstName, setOpen, activeRun, stop } = useAgent()
+  const { messages, conversations, activeConversationId, sending, send, rateResponse, selectConversation, conversationContext, firstName, setOpen, activeRun, stop } = useAgent()
   const { wait } = useContext(GaiaStartContext)
-  const pathname = usePathname()
   const router = useRouter()
   const isMobile = useIsMobile()
   const page = useOptionalCompanyPage()
-
-  function startNewChat() {
-    reset()
-    if (/^\/admin\/chat\/[^/]+$/.test(pathname ?? "")) {
-      router.push("/admin/chat")
-    }
-  }
 
   // Items Gaia made, or the one a chat started beside, show as cards in the conversation.
   // A card opens the item in the standard layout, with this chat carried into its Gaia panel.
@@ -443,7 +435,6 @@ export function GaiaConversation({ layout, startingOptions, onOpenArtifact, acti
       onSend={wait?.onSend ?? send}
       onFeedback={rateResponse}
       onSelectConversation={selectConversation}
-      onNewChat={startNewChat}
       startingOptions={startingOptions}
       onOpenArtifact={openItem}
       activeArtifactId={activeArtifactId}

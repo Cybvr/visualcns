@@ -10,6 +10,7 @@ import { GridCard, GridCardList, type GridCardProps } from "@/components/dashboa
 import { hasItemActions, ItemActionsMenu, type ItemActions } from "@/components/dashboard/item-menu"
 import { ListSkeleton } from "@/components/dashboard/list-search"
 import { MobileDataCard, type MobileDataCardProps } from "@/components/dashboard/mobile-data-card"
+import { monthFilter, monthKey } from "@/components/dashboard/month-filter"
 import { TableFilterBar, type TableFilterBarProps } from "@/components/dashboard/table-filter-bar"
 import { TableBulkBar } from "@/components/dashboard/table-bulk-bar"
 import { PhoneListItem, ThumbnailListItem } from "@/components/dashboard/thumbnail-list-item"
@@ -20,7 +21,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useLongPress } from "@/hooks/use-long-press"
 import { useRowSelection } from "@/hooks/use-row-selection"
-import { formatTimestamp, tsToMillis } from "@/lib/timestamps"
+import { formatTimestamp } from "@/lib/timestamps"
 
 /** What a row shows in list view. The icon, open action and menu come from the card. */
 export type CollectionRow = Pick<MobileDataCardProps, "subtitle" | "description" | "trailing">
@@ -48,22 +49,6 @@ function phoneDate(value: unknown) {
   const thisYear = `, ${new Date().getFullYear()}`
   return label?.endsWith(thisYear) ? label.slice(0, -thisYear.length) : label
 }
-
-/** A date's month, for filtering: "2026-10" sorts in order. */
-function monthKey(value: unknown) {
-  const time = tsToMillis(value)
-  if (!time) return ""
-  const day = new Date(time)
-  return `${day.getFullYear()}-${String(day.getMonth()).padStart(2, "0")}`
-}
-
-function monthLabel(key: string) {
-  const [year, month] = key.split("-").map(Number)
-  return new Date(year, month, 1).toLocaleDateString("en-US", { month: "long", ...(year === new Date().getFullYear() ? {} : { year: "numeric" }) })
-}
-
-/** Months offered as pills before the rest fold into "Older". */
-const MONTH_PILLS = 5
 
 /**
  * The one list every page uses: the shared filter bar (search, sort, the
@@ -181,24 +166,16 @@ export function CollectionView<T>({
   // Phones filter by month and by image, each offered only when it would split the list.
   const [pickedMonth, setPickedMonth] = useState("any")
   const [pickedImage, setPickedImage] = useState("any")
-  const months = phone && date ? Array.from(new Set(items.map((item) => monthKey(date(item))).filter(Boolean))).sort().reverse() : []
-  const shownMonths = months.slice(0, MONTH_PILLS)
-  const monthOptions = months.length > 1 ? [{ value: "any", label: "Any time" }, ...shownMonths.map((key) => ({ value: key, label: monthLabel(key) })), ...(months.length > MONTH_PILLS ? [{ value: "older", label: "Older" }] : [])] : []
-  const month = monthOptions.some((option) => option.value === pickedMonth) ? pickedMonth : "any"
+  const months = monthFilter(phone && date ? items.map((item) => monthKey(date(item))) : [], pickedMonth, setPickedMonth)
   const hasImage = (item: T) => Boolean(card(item).imageUrl)
   const mixedImages = phone && !hidePhoneThumbnail && items.some(hasImage) && !items.every(hasImage)
   const image = mixedImages ? pickedImage : "any"
   const phoneFilters = [
-    ...(monthOptions.length ? [{ label: "Date", options: monthOptions, value: month, onChange: setPickedMonth }] : []),
+    ...months.groups,
     ...(mixedImages ? [{ label: "Image", options: [{ value: "any", label: "Any" }, { value: "with", label: "With image" }, { value: "without", label: "No image" }], value: image, onChange: setPickedImage }] : []),
   ]
-  const narrowed = month === "any" && image === "any" ? items : items.filter((item) => {
-    if (month !== "any") {
-      const key = date ? monthKey(date(item)) : ""
-      if (month === "older" ? !key || shownMonths.includes(key) : key !== month) return false
-    }
-    return image === "any" || hasImage(item) === (image === "with")
-  })
+  const narrowed = !months.active && image === "any" ? items : items.filter((item) =>
+    months.matches(date?.(item)) && (image === "any" || hasImage(item) === (image === "with")))
   const { query, results, bar } = useFilterBar({ items: narrowed, search: searchFields, sorts: activeSorts, defaultSort: sorts && sorts.length ? defaultSort : date ? "date" : "name", defaultDirection: sorts && sorts.length ? defaultDirection : date ? "desc" : "asc" })
   const isEmpty = items.length === 0 && !hasExtraCards
   const selected = useRowSelection(results, getKey)

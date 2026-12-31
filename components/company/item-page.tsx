@@ -17,6 +17,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { VideoThumbnail } from "@/components/ui/video-thumbnail"
 import { CLIENT_FILE_MAX_BYTES, uploadFileToStorage } from "@/lib/documents"
+import { saveMedia } from "@/lib/save-media"
 import { mediaKindForUrl } from "@/lib/media"
 
 /*
@@ -213,22 +214,6 @@ export function ItemPage({
     }
   }
 
-  async function downloadImage() {
-    try {
-      const response = await fetch(draft.image)
-      if (!response.ok) throw new Error()
-      const url = URL.createObjectURL(await response.blob())
-      const anchor = document.createElement("a")
-      anchor.href = url
-      anchor.download = `${name.toLowerCase().replace(/\W+/g, "-").slice(0, 40) || "image"}.${isVideo ? "mp4" : response.headers.get("content-type")?.split("/")[1]?.replace("jpeg", "jpg") || "jpg"}`
-      anchor.click()
-      URL.revokeObjectURL(url)
-    } catch {
-      // Some hosts don't let a page read the file; opening it still lets it be saved.
-      window.open(draft.image, "_blank", "noopener")
-    }
-  }
-
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(link)
@@ -298,7 +283,7 @@ export function ItemPage({
               </button>
               {draft.image && (
                 <div className="absolute right-3 top-3 flex gap-2">
-                  <Button type="button" size="icon" aria-label={`Download ${mediaWord}`} title="Download" disabled={working} onClick={() => void downloadImage()}><Download aria-hidden="true" /></Button>
+                  <Button type="button" size="icon" aria-label={`Download ${mediaWord}`} title="Download" disabled={working} onClick={() => void saveMedia(draft.image, name)}><Download aria-hidden="true" /></Button>
                   <Button type="button" size="icon" aria-label={`Remove ${mediaWord}`} title="Remove" disabled={working} onClick={() => onChange({ image: "" })}><Trash2 aria-hidden="true" /></Button>
                 </div>
               )}

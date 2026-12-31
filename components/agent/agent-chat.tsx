@@ -6,7 +6,7 @@ import Link from "next/link"
 import { HOME_CHAT_ID, JOB_STATES, timeLabel, type HomeChatLink } from "@/lib/gaia-home"
 import { PLUGINS, type PluginKey } from "@/lib/plugins"
 import { Camera, ChevronRight, Library, FolderKanban } from "lucide-react"
-import { ArrowUp, Check, ChevronDown, CircleAlert, CircleCheck, Copy, Ellipsis, FileText, ListChecks, Loader2, Megaphone, MessageSquare, Mic, Plus, Receipt, RotateCcw, SlidersHorizontal, Square, ThumbsDown, ThumbsUp, UploadCloud, X } from "lucide-react"
+import { ArrowUp, Check, ChevronDown, CircleAlert, CircleCheck, Copy, Download, FileText, ListChecks, Loader2, Megaphone, MessageSquare, Mic, Plus, Receipt, RotateCcw, SlidersHorizontal, Square, ThumbsDown, ThumbsUp, UploadCloud, X } from "lucide-react"
 import { toast } from "sonner"
 
 import { useOptionalAgent } from "@/components/agent/agent-context"
@@ -39,6 +39,8 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Textarea } from "@/components/ui/textarea"
 import { useAuth } from "@/components/auth-provider"
+import { splitChatImages, type ChatImage } from "@/lib/chat-images"
+import { saveMedia } from "@/lib/save-media"
 import { cn } from "@/lib/utils"
 
 import "./agent-chat.css"
@@ -237,26 +239,8 @@ function LinkedChatCard({ link }: { link: HomeChatLink }) {
   )
 }
 
-/** A picture Gaia made. Only our own storage is shown, so a reply can't load an image from anywhere else. */
-function chatImage(line: string) {
-  const match = /^!\[([^\]]*)\]\((https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/([^/]+)\/o\/chat-images%2F[^)\s]+)\)$/.exec(line.trim())
-  const bucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
-  return match && (!bucket || match[3] === bucket) ? { alt: match[1] || "Image", url: match[2] } : null
-}
-
-/** The pictures in a reply, and the words without them. */
-function splitImages(content: string) {
-  const images: { alt: string; url: string }[] = []
-  const words = content.split("\n").filter((line) => {
-    const image = chatImage(line)
-    if (image) images.push(image)
-    return !image
-  })
-  return { text: words.join("\n").trim(), images }
-}
-
 /** Pictures Gaia made, on their own under the reply. A tap opens them in the same viewer as the Library. */
-function ChatImages({ images }: { images: { alt: string; url: string }[] }) {
+function ChatImages({ images }: { images: ChatImage[] }) {
   const [openUrl, setOpenUrl] = useState<string | null>(null)
   return (
     <div className="mt-2 flex max-w-sm flex-col gap-2">
@@ -273,7 +257,7 @@ function ChatImages({ images }: { images: { alt: string; url: string }[] }) {
 
 /** One reply from Gaia: the words in their bubble, then any pictures. */
 function AgentReply({ content, tight, className }: { content: string; tight?: boolean; className: string }) {
-  const { text, images } = splitImages(content)
+  const { text, images } = splitChatImages(content)
   return (
     <>
       {(text || !images.length) && <div className={className}><AgentMarkdown content={text} tight={tight} /></div>}
@@ -710,14 +694,12 @@ function ResponseActions({
   sending,
   onFeedback,
   onRetry,
-  onNewChat,
 }: {
   message: AgentMessage
   latest: boolean
   sending: boolean
   onFeedback?: (messageId: string, feedback: AgentMessage["feedback"] | null) => void
   onRetry: () => void
-  onNewChat: () => void
 }) {
   const [localFeedback, setLocalFeedback] = useState<AgentMessage["feedback"] | null>(null)
   const feedback = onFeedback ? message.feedback ?? null : localFeedback
@@ -726,6 +708,12 @@ function ResponseActions({
     const value = feedback === next ? null : next
     if (onFeedback) onFeedback(message.id, value)
     else setLocalFeedback(value)
+  }
+
+  const { images } = splitChatImages(message.content)
+
+  async function saveImages() {
+    for (const image of images) await saveMedia(image.url, image.alt)
   }
 
   async function copyResponse() {
@@ -751,18 +739,11 @@ function ResponseActions({
       <button type="button" aria-label="Copy response" title="Copy response" onClick={() => void copyResponse()} className={responseActionClass}>
         <Copy className="size-[18px]" aria-hidden="true" />
       </button>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button type="button" aria-label="More response actions" title="More response actions" className={responseActionClass}>
-            <Ellipsis className="size-[18px]" aria-hidden="true" />
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          <DropdownMenuItem onSelect={() => void copyResponse()}>Copy response</DropdownMenuItem>
-          {latest && <DropdownMenuItem disabled={sending} onSelect={onRetry}>Try another response</DropdownMenuItem>}
-          <DropdownMenuItem disabled={sending} onSelect={onNewChat}>New chat</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      {images.length > 0 && (
+        <button type="button" aria-label={images.length === 1 ? "Save image" : "Save images"} title="Save" onClick={() => void saveImages()} className={responseActionClass}>
+          <Download className="size-[18px]" aria-hidden="true" />
+        </button>
+      )}
     </div>
   )
 }
@@ -804,7 +785,6 @@ export function AgentChat({
   onSend,
   onFeedback,
   onSelectConversation,
-  onNewChat,
   compact = false,
   className,
   allowAttachments = true,
@@ -827,7 +807,6 @@ export function AgentChat({
   onSend: (text: string, images?: string[], files?: AgentFile[], mentions?: AgentMention[]) => void
   onFeedback?: (messageId: string, feedback: AgentMessage["feedback"] | null) => void
   onSelectConversation: (id: string) => void
-  onNewChat: () => void
   compact?: boolean
   className?: string
   /** The suggestion buttons on a new chat. */
@@ -1528,7 +1507,6 @@ export function AgentChat({
                       sending={sending}
                       onFeedback={onFeedback}
                       onRetry={() => onSend("Please give me a different response to my last request without repeating any actions already completed.")}
-                      onNewChat={onNewChat}
                     />
                   )}
                 </div>

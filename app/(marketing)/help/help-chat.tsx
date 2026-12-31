@@ -127,7 +127,6 @@ export function HelpChat() {
       sending={sending}
       onSend={(text) => void send(text)}
       onSelectConversation={() => undefined}
-      onNewChat={() => setMessages([])}
       startingOptions={STARTING_OPTIONS}
       allowAttachments={false}
     />
