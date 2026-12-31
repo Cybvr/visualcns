@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { SiGoogleads } from "react-icons/si"
 import { toast } from "sonner"
@@ -8,19 +8,23 @@ import { toast } from "sonner"
 import { useAuth } from "@/components/auth-provider"
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { ConnectButton, DisconnectDialog, PluginError, PluginLoading, PluginRow } from "@/components/company/plugin-row"
+import { Button } from "@/components/ui/button"
+import { Combobox } from "@/components/ui/combobox"
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 
-type Status = { configured: boolean; canManage: boolean; connected: boolean; names: string[] }
+type Status = { configured: boolean; canManage: boolean; connected: boolean; names: string[]; opened: { open: boolean; label: string } | null; rejected: boolean }
 
 /** What Zernio's sign-in sends back in ?error=, in plain words. */
 const ERRORS: Record<string, string> = {
-  google_ads_no_ad_accounts: "That Google account has no active Google Ads account.",
   missing_google_permissions: "Google Ads access wasn't ticked. Connect again and tick it.",
   google_ads_auth_failed: "Connecting was cancelled.",
   google_ads_quota_exhausted: "Google is busy right now. Try again later.",
 }
 
-/** Connects the company's own Google Ads account, through Zernio. */
+/** Connects the company's own Google Ads account, through Zernio. Without one, a dialog applies for one. */
 export function GoogleAdsPlugin() {
   const { company } = useCompanyPage()
   const { user } = useAuth()
@@ -31,6 +35,7 @@ export function GoogleAdsPlugin() {
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
+  const [creating, setCreating] = useState(false)
 
   const call = useCallback(async (body?: Record<string, unknown>) => {
     if (!user) throw new Error("Please sign in again.")
@@ -59,8 +64,9 @@ export function GoogleAdsPlugin() {
   useEffect(() => {
     if (searchParams.get("googleads") !== "1") return
     const failed = searchParams.get("error")
-    if (failed) toast.error(ERRORS[failed] ?? "Couldn't connect Google Ads. Please try again.")
-    else if (searchParams.get("connected")) toast.success("Google Ads connected.")
+    if (failed === "google_ads_no_ad_accounts") setCreating(true)
+    else if (failed) toast.error(ERRORS[failed] ?? "Couldn't connect Google Ads. Please try again.", { id: "google-ads" })
+    else if (searchParams.get("connected")) toast.success("Google Ads connected.", { id: "google-ads" })
     router.replace(pathname, { scroll: false })
   }, [pathname, router, searchParams])
 
@@ -91,7 +97,12 @@ export function GoogleAdsPlugin() {
   if (error) return <PluginError slot="googleads" error={error} onRetry={() => void load()} />
   if (!status) return <PluginLoading slot="googleads" />
 
-  const { connected, canManage, names } = status
+  const { connected, canManage, names, opened, rejected } = status
+  const on = connected || Boolean(opened?.open)
+  const detail = connected && names.length ? names.join(", ")
+    : !connected && opened && !opened.open ? opened.label
+    : !on && rejected ? "Application not approved"
+    : on ? "Account connected" : "Run ads on Google"
 
   return (
     <>
@@ -99,13 +110,13 @@ export function GoogleAdsPlugin() {
         slot="googleads"
         icon={<SiGoogleads className="size-6 text-[#4285F4]" />}
         name="Google Ads"
-        detail={connected && names.length ? names.join(", ") : "Run ads on Google"}
-        status={connected ? { label: "On", ok: true } : undefined}
+        detail={detail}
+        status={on ? { label: "On", ok: true } : undefined}
         busy={busy}
-        action={!connected && <ConnectButton busy={busy} onClick={() => void connect()} />}
-        menu={connected && <>
-          <DropdownMenuItem onSelect={() => void connect()}>Sign in again</DropdownMenuItem>
-          {canManage && <>
+        action={!connected && !opened && <ConnectButton busy={busy} onClick={() => void connect()} />}
+        menu={(connected || opened) && <>
+          <DropdownMenuItem onSelect={() => void connect()}>{connected ? "Sign in again" : "Use another account"}</DropdownMenuItem>
+          {connected && canManage && <>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onSelect={() => setConfirming(true)}>Disconnect</DropdownMenuItem>
           </>}
@@ -114,6 +125,52 @@ export function GoogleAdsPlugin() {
       <DisconnectDialog name="Google Ads" open={confirming} busy={busy} onOpenChange={setConfirming} onConfirm={() => void disconnect()}>
         {`Disconnect Google Ads from ${company.name}? Nothing is deleted in Google, and you can connect again anytime.`}
       </DisconnectDialog>
+      {creating && !connected && !opened && <CreateAccountDialog call={call} onClose={() => setCreating(false)} onCreated={load} />}
     </>
+  )
+}
+
+/** Applies for a Google Ads account, filled in from the organization's details. */
+function CreateAccountDialog({ call, onClose, onCreated }: { call: (body: Record<string, unknown>) => Promise<unknown>; onClose: () => void; onCreated: () => Promise<void> }) {
+  const { company, admin } = useCompanyPage()
+  const [legalName, setLegalName] = useState(company.name)
+  const [website, setWebsite] = useState(company.website ?? "")
+  const [timeZone, setTimeZone] = useState(() => company.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone)
+  const [saving, setSaving] = useState(false)
+  const timeZones = useMemo(() => [...new Set([timeZone, ...Intl.supportedValuesOf("timeZone")])].map((zone) => ({ value: zone, label: zone.replace(/_/g, " ") })), [timeZone])
+
+  async function create(event: FormEvent) {
+    event.preventDefault()
+    if (saving) return
+    setSaving(true)
+    try {
+      await call({ action: "open", legalName, website, timeZone })
+      toast.success("Application sent.")
+      onClose()
+      await onCreated()
+      // Keeps what the organization was missing, so it isn't asked for again.
+      const missing = { ...(company.website ? {} : { website: website.trim() }), ...(company.timeZone ? {} : { timeZone }) }
+      if (admin && Object.keys(missing).length) await admin.onUpdateCompany(missing).catch(() => {})
+    } catch (caught) {
+      toast.error(caught instanceof Error ? caught.message : "Something went wrong. Please try again.")
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open && !saving) onClose() }}>
+      <DialogContent className="sm:max-w-md" aria-describedby={undefined}>
+        <DialogHeader><DialogTitle>Create a Google Ads account</DialogTitle></DialogHeader>
+        <form onSubmit={create} className="space-y-4">
+          <div className="space-y-1.5"><Label htmlFor="google-ads-name">Legal business name</Label><Input id="google-ads-name" value={legalName} onChange={(event) => setLegalName(event.target.value)} required maxLength={200} /></div>
+          <div className="space-y-1.5"><Label htmlFor="google-ads-website">Website</Label><Input id="google-ads-website" inputMode="url" value={website} onChange={(event) => setWebsite(event.target.value)} required /></div>
+          <div className="space-y-1.5"><Label htmlFor="google-ads-zone">Time zone</Label><Combobox id="google-ads-zone" options={timeZones} value={timeZone} onChange={setTimeZone} searchPlaceholder="Search time zones" /></div>
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={saving} onClick={onClose}>Cancel</Button>
+            <Button type="submit" disabled={saving}>{saving ? "Creating…" : "Create account"}</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }

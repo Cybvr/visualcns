@@ -1,12 +1,14 @@
 import { listOf, SocialApiError, text } from "@/lib/server/social-api"
 
 /**
- * Zernio (zernio.com): connects a company's own Meta and Google ad accounts.
+ * Zernio (zernio.com): connects a company's own Meta and Google ad accounts, and opens Google Ads accounts for companies without one.
  * Each company gets its own Zernio profile; its ad accounts live there.
  * The key stays on the server.
  */
 
 const BASE_URL = "https://zernio.com/api/v1"
+/** The newer API. Same key and profiles; the accounts Zernio opens are only here. */
+const V2_URL = "https://api.zernio.com/v2"
 
 /** Set ZERNIO_API_KEY in the hosting environment, like the site's other keys. */
 export async function zernioKey() {
@@ -14,23 +16,25 @@ export async function zernioKey() {
 }
 
 /** Calls Zernio with the platform's key. Throws SocialApiError with Zernio's own message. */
-export async function zernio<T = Record<string, unknown>>(path: string, init: { method?: string; body?: unknown; query?: Record<string, string> } = {}): Promise<T> {
+export async function zernio<T = Record<string, unknown>>(path: string, init: { method?: string; body?: unknown; query?: Record<string, string>; v2?: boolean; idempotencyKey?: string } = {}): Promise<T> {
   const key = await zernioKey()
   if (!key) throw new SocialApiError("Ads aren't set up yet.", 503, "not_configured")
-  const url = new URL(`${BASE_URL}${path}`)
+  const url = new URL(`${init.v2 ? V2_URL : BASE_URL}${path}`)
   for (const [name, value] of Object.entries(init.query ?? {})) if (value) url.searchParams.set(name, value)
   const response = await fetch(url, {
     method: init.method ?? "GET",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...(init.idempotencyKey ? { "Idempotency-Key": init.idempotencyKey } : {}) },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
     cache: "no-store",
   }).catch(() => null)
   if (!response) throw new SocialApiError("Couldn't reach Zernio. Please try again.", 502)
   const data = await response.json().catch(() => ({})) as Record<string, unknown>
   if (!response.ok) {
-    const message = typeof data.error === "string" ? data.error : typeof data.message === "string" ? data.message : "Zernio refused the request."
-    const error = new SocialApiError(message, response.status, typeof data.code === "string" ? data.code : "")
-    ;(error as SocialApiError & { details?: unknown }).details = data.details
+    // v2 puts everything under `error`; v1 has it at the top, with `error` as the message.
+    const failure = data.error && typeof data.error === "object" ? data.error as Record<string, unknown> : data
+    const message = typeof data.error === "string" ? data.error : typeof failure.message === "string" ? failure.message : "Zernio refused the request."
+    const error = new SocialApiError(message, response.status, typeof failure.code === "string" ? failure.code : "")
+    ;(error as SocialApiError & { details?: unknown }).details = failure.details
     throw error
   }
   return data as T
