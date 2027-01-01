@@ -19,7 +19,7 @@ export function NewsGrid({
       {posts.slice(0, limit).map((item) => (
         <li key={item.slug}>
           <Link href={`/blog/${item.slug}`} className="group block">
-            <div className="aspect-[16/10] overflow-hidden rounded-[0.75rem] bg-muted">
+            <div className="aspect-video overflow-hidden rounded-[0.75rem] bg-muted">
               {item.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img

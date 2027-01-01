@@ -47,7 +47,7 @@ export const blogPosts: BlogPost[] = [
     date: "December 26, 2026",
     readTime: "5 min read",
     url: "/blog/getting-customers-shouldnt-be-a-full-time-job",
-    image: "/blog/getting-customers-shouldnt-be-a-full-time-job.webp",
+    image: "/blog/getting-customers-shouldnt-be-a-full-time-job-cover.webp",
     imageAlt: "Getting customers shouldn't be a full-time job",
     body: [
       {
@@ -137,7 +137,7 @@ export const blogPosts: BlogPost[] = [
     date: "December 26, 2026",
     readTime: "2 min read",
     url: "/blog/what-is-gtm-engineering",
-    image: "/blog/what-is-gtm-engineering.webp",
+    image: "/blog/what-is-gtm-engineering-cover.webp",
     imageAlt: "Fix your sales plumbing",
     body: [
       {
@@ -195,7 +195,7 @@ export const blogPosts: BlogPost[] = [
     date: "December 26, 2026",
     readTime: "3 min read",
     url: "/blog/hubspot-notion-slack-same-idea",
-    image: "/blog/hubspot-notion-slack-same-idea.webp",
+    image: "/blog/hubspot-notion-slack-same-idea-cover.webp",
     imageAlt: "HubSpot, Notion and Slack Just Copied the Same Idea",
     body: [
       {
@@ -249,7 +249,7 @@ export const blogPosts: BlogPost[] = [
     date: "December 26, 2026",
     readTime: "3 min read",
     url: "/blog/hubspot-admitted-crms-are-too-hard",
-    image: "/blog/hubspot-admitted-crms-are-too-hard.webp",
+    image: "/blog/hubspot-admitted-crms-are-too-hard-cover.webp",
     imageAlt: "HubSpot Just Admitted CRMs Are Too Hard to Use",
     body: [
       {
@@ -293,7 +293,7 @@ export const blogPosts: BlogPost[] = [
     date: "December 26, 2026",
     readTime: "2 min read",
     url: "/blog/most-ai-chats-die-when-you-close-the-tab",
-    image: "/blog/most-ai-chats-die-when-you-close-the-tab.webp",
+    image: "/blog/most-ai-chats-die-when-you-close-the-tab-cover.webp",
     imageAlt: "Most AI Chats Die the Second You Close the Tab",
     body: [
       {
@@ -339,7 +339,7 @@ export const blogPosts: BlogPost[] = [
     date: "December 24, 2026",
     readTime: "4 min read",
     url: "/blog/the-citation-mix",
-    image: "/blog/the-citation-mix.webp",
+    image: "/blog/the-citation-mix-cover.webp",
     imageAlt: "The citation mix: three bars showing how the mix of brand, earned and social citations differs by industry",
     body: [
       {
@@ -407,7 +407,7 @@ export const blogPosts: BlogPost[] = [
     date: "December 24, 2026",
     readTime: "2 min read",
     url: "/blog/connect-your-marketing-tools",
-    image: "/blog/connect-your-marketing-tools.webp",
+    image: "/blog/connect-your-marketing-tools-cover.webp",
     imageAlt: "Connect your marketing tools",
     body: [
       {
@@ -452,7 +452,7 @@ export const blogPosts: BlogPost[] = [
     updated: "December 30, 2026",
     readTime: "2 min read",
     url: "/blog/buyers-ask-ai-first",
-    image: "/blog/buyers-ask-ai-first.webp",
+    image: "/blog/buyers-ask-ai-first-cover.webp",
     imageAlt: "Buyers ask AI first",
     reference: { name: "OpenAI’s guide to ChatGPT search", href: "https://help.openai.com/en/articles/9237897-searching-the-web-with-chatgpt" },
     body: [
@@ -499,7 +499,7 @@ export const blogPosts: BlogPost[] = [
     date: "December 22, 2026",
     readTime: "2 min read",
     url: "/blog/video-is-not-enough",
-    image: "/blog/video-is-not-enough.webp",
+    image: "/blog/video-is-not-enough-cover.webp",
     imageAlt: "Video is not enough",
     body: [
       {
@@ -549,7 +549,7 @@ export const blogPosts: BlogPost[] = [
     date: "December 22, 2026",
     readTime: "2 min read",
     url: "/blog/marketing-in-2027",
-    image: "/blog/marketing-in-2027.webp",
+    image: "/blog/marketing-in-2027-cover.webp",
     imageAlt: "Marketing in 2027: people want a human touch, AI tools shape what people see",
     body: [
       {

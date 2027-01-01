@@ -85,7 +85,7 @@ export default async function BlogPage({
             <Link key={post.slug} href={`/blog/${post.slug}`} className="block">
               <Card className="h-full gap-0 overflow-hidden bg-transparent p-0 text-left transition-colors hover:border-primary">
                 {post.image ? (
-                  <div className="relative aspect-[16/10] overflow-hidden bg-muted">
+                  <div className="relative aspect-video overflow-hidden bg-muted">
                     <Image
                       src={post.image}
                       alt={post.imageAlt ?? post.title}
@@ -96,7 +96,7 @@ export default async function BlogPage({
                     />
                   </div>
                 ) : (
-                  <div aria-hidden className="flex aspect-[16/10] items-center justify-center bg-muted">
+                  <div aria-hidden className="flex aspect-video items-center justify-center bg-muted">
                     <img src="/logoblue.svg" alt="" className="w-1/3 opacity-40" />
                   </div>
                 )}
