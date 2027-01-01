@@ -91,7 +91,8 @@ export function HomeStages() {
   return (
     <section aria-labelledby="campaign-story" className="mx-auto max-w-7xl px-4 pb-20 sm:px-8 md:px-20 md:pb-28">
       <div className="mb-8">
-        <h2 id="campaign-story">{campaign.title}</h2>
+        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">See how a campaign comes together</p>
+        <h2 id="campaign-story" className="scroll-mt-24">{campaign.title}</h2>
         <p className="mt-2 font-semibold text-primary">{campaign.business}</p>
         <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Business">
           {campaigns.map(({ kind }, i) => (

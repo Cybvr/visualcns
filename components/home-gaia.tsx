@@ -40,7 +40,7 @@ export function GaiaStories() {
   return (
     <section id="try-gaia" className="mx-auto max-w-[70rem] scroll-mt-20 px-4 py-16 sm:px-8 md:px-20 md:py-24">
       <h2>Daily tasks you can hand off to Gaia</h2>
-      <p className="mt-3 text-muted-foreground">Tell Gaia what happened during the day and edit the response before using it.</p>
+      <p className="mt-3 text-muted-foreground">From quick enquiry replies and review requests to weekly summaries—tell Gaia what happened and edit the draft before using it.</p>
       <div className="mt-8 grid items-center gap-5 md:grid-cols-[2fr_3fr] md:gap-10">
         <div {...drag} className="max-md:select-none max-md:cursor-grab max-md:active:cursor-grabbing flex gap-2 overflow-x-auto pb-2 md:flex-col" aria-label="Example conversations" role="group">
           {stories.map(({prompt, time, business}, i) => (

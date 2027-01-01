@@ -45,7 +45,7 @@ export function HomeApps() {
 
   return (
     <section aria-labelledby="home-apps" className="mx-auto max-w-7xl px-4 py-16 sm:px-8 md:px-20 md:py-24">
-      <h2 id="home-apps" className="sr-only">Connect your favorite apps</h2>
+      <h2 id="home-apps" className="sr-only scroll-mt-20">Connect your favorite apps</h2>
       <div className="heading-font text-[1.75rem] leading-[1.42] text-foreground md:text-[2.25rem]">
         {names.map((name, slot) => {
           const app = APPS.find((item) => item.name === name)!

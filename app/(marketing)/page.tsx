@@ -17,13 +17,14 @@ import { HomeLogoCarousel } from "@/components/home-logo-carousel"
 import { HomeStages } from "@/components/home-stages"
 import { HomeApps } from "@/components/home-apps"
 import { HomeDashboardPreview } from "@/components/home-dashboard-preview"
+import { HomeProblems } from "@/components/home-problems"
 import { getBlogPosts } from "@/lib/blog"
 
 import "./home.css"
 
 export const metadata = publicPageMetadata({
-  title: "VisualCNS | Meet Gaia, your AI marketing assistant",
-  description: "Tell Gaia about your business and it prepares the work to help you win more customers.",
+  title: "VisualCNS | Acquire customers, convert enquiries, and keep them coming back",
+  description: "VisualCNS helps small businesses find customers, turn enquiries into sales, get more reviews, and cut down daily admin with AI.",
   path: "/",
 })
 
@@ -50,32 +51,37 @@ export default function HomePage() {
           <div className="mx-auto w-full max-w-7xl px-4 pb-10 pt-22 sm:px-8 md:px-20 lg:pb-12 lg:pt-24">
             <div className="@container min-w-0 max-w-lg lg:w-[45%]">
               <h1 id="home-hero-heading" className="home-rise home-rise-2 text-[min(10cqi,9svh,3.5rem)] tracking-tight text-white">
-                Meet Gaia, your AI marketing assistant
+                Get more customers, close more enquiries, and keep them coming back.
               </h1>
               <p className="mt-4 max-w-lg text-white/85">
-                Tell Gaia about your business and it prepares the work to help you win more customers.
+                VisualCNS uses AI to handle the marketing, follow-up, and daily admin small businesses rarely have time for—with every message and post ready for your approval.
               </p>
-              <Button asChild size="lg" className="mt-5 h-12 rounded-full px-6">
-                <Link href="/gaia">Get started with Gaia <ArrowRight aria-hidden="true" /></Link>
-              </Button>
+              <div className="mt-5 flex flex-wrap items-center gap-4">
+                <Button asChild size="lg" className="h-12 rounded-full px-6">
+                  <Link href="/gaia">Get started free <ArrowRight aria-hidden="true" /></Link>
+                </Button>
+                <a href="#problems" className="text-sm font-medium text-white/90 underline-offset-4 hover:text-white hover:underline">
+                  See how it works
+                </a>
+              </div>
             </div>
           </div>
         </section>
         <BrandPattern className="h-10 md:h-15" />
 
-        <div className="mt-4 md:mt-6">
-          <HomeLogoCarousel />
-        </div>
-
+        <HomeProblems />
         <GaiaStories />
         <HomeStages />
-        <div className="mx-auto max-w-7xl px-4 sm:px-8 md:px-20">
-          <h2>One project for all your campaign work</h2>
-          <p className="mt-4 max-w-[45.5rem] text-muted-foreground">Your research, competitor list, leads, emails, posts and ads stay together inside VisualCNS so you can review and edit them in one place.</p>
+        <div id="workspace-preview" className="mx-auto max-w-7xl scroll-mt-20 px-4 sm:px-8 md:px-20">
+          <h2>Everything stays in one place—ready for your final word</h2>
+          <p className="mt-4 max-w-[45.5rem] text-muted-foreground">Leads, enquiries, customer follow-ups, posts, and weekly tasks live together inside VisualCNS. Gaia prepares the work; nothing goes out until you approve it.</p>
         </div>
         <HomeDashboardPreview />
         <HomeApps />
         <HomePhotoCarousel />
+        <div className="mt-4 md:mt-6">
+          <HomeLogoCarousel />
+        </div>
         <HomeSections pricing={<HomePricing />} news={getBlogPosts()} />
         </main>
         {/* The closing band above already carries the pattern. */}

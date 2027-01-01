@@ -30,10 +30,11 @@ export function HomeSections({ pricing, news }: { pricing: ReactNode; news: Blog
       <section className={`${container} py-16`}>
         <h2 className="mb-6">Frequently asked questions</h2>
         {[
-          ["Do I need marketing experience?", "No. Tell Gaia what you sell or what happened today in your own words. It suggests who to reach, writes the drafts and leaves the final call to you."],
-          ["Does Gaia message customers or post on its own?", "No. Replies, emails, social posts and ads stay as drafts until you approve them."],
-          ["Is this only for shops and bakeries?", "No. Any business with a website can use VisualCNS, from local service businesses to growing B2B teams running outreach and paid campaigns."],
-          ["I already post on social media. What else does this help with?", "People looking to buy also check your website, Google listing, reviews and response speed. VisualCNS keeps those pieces consistent with what you post."],
+          ["Does Gaia message customers or post on its own?", "No. Replies, outreach emails, social posts, review responses, and payment requests stay as drafts until you review and approve them."],
+          ["Do I need marketing or tech experience to use VisualCNS?", "No. Tell Gaia what happened today or what you sell in your own words. It figures out the audiences, drafts the copy, and suggests the next step."],
+          ["I already post on social media. What does VisualCNS do differently?", "Posting is only one piece. VisualCNS connects the whole loop: finding new buyers, replying faster across channels, getting more Google reviews, following up with past customers, and cutting down daily admin."],
+          ["What kinds of businesses is this built for?", "Any small business trying to grow—whether you run a local shop, salon, restaurant, bakery, clinic, or a B2B service firm winning clients online."],
+          ["Can I start free before committing to a plan?", "Yes. Start on the Free plan with 1 business project, Gaia, up to 25 new leads a month, and visitor sign-in for up to 5 staff, then upgrade when you need more capacity."],
         ].map(([question, answer]) => (
           <details key={question} className="max-w-[45.5rem] border-b py-5">
             <summary className="cursor-pointer font-semibold">{question}</summary>
@@ -46,13 +47,13 @@ export function HomeSections({ pricing, news }: { pricing: ReactNode; news: Blog
         <div className={`${container} flex flex-col gap-6 py-14 lg:flex-row lg:items-center lg:justify-between lg:py-20`}>
           <div>
             <h2 id="home-cta">
-              Create an account and connect your website
+              Tell Gaia about your business and see your first week’s work drafted
             </h2>
-            <p className="mt-2">Gaia will put together your first set of research and drafts for you to review and edit.</p>
+            <p className="mt-2">Connect your website—or just describe what you do—and VisualCNS will prepare leads, replies, and next steps for you to review.</p>
           </div>
           <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
             <Button asChild variant="outline" size="lg" className="border-white bg-white text-black hover:bg-white/90 hover:text-black">
-              <Link href="/gaia">Get started with Gaia <ArrowRight aria-hidden="true" /></Link>
+              <Link href="/gaia">Get started free <ArrowRight aria-hidden="true" /></Link>
             </Button>
             <Button asChild variant="ghost" size="lg" className="text-white hover:bg-white/15 hover:text-white">
               <Link href="/contact">Talk to our team</Link>

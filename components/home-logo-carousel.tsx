@@ -34,7 +34,7 @@ export function HomeLogoCarousel() {
   const drag = useCarouselDrag(true)
   return (
     <section aria-labelledby="home-logos" className="mx-auto max-w-7xl px-4 py-5 sm:px-8 sm:py-6 md:px-20">
-      <p id="home-logos" className="mb-4 text-muted-foreground">Used by teams at</p>
+      <p id="home-logos" className="mb-4 text-muted-foreground">Trusted by teams at</p>
       {/* The logos fade out at both edges. */}
       <div {...drag} className="cursor-grab active:cursor-grabbing select-none motion-safe:touch-pan-y motion-reduce:overflow-x-auto home-logo-strip relative max-w-[52rem] overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]">
         <div className="home-logo-track flex w-max items-center motion-reduce:animate-none">
