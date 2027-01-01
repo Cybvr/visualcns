@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, GalleryVerticalEnd, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, Package, PenSquare, Pin, PinOff, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Users, UsersRound, Wallet } from "lucide-react"
+import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, Ellipsis, MoreVertical, X, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, GalleryVerticalEnd, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, Package, PenSquare, Pin, PinOff, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Users, UsersRound, Wallet } from "lucide-react"
 
 import { CompanyGaiaProvider } from "@/components/agent/ngai"
 import { BookingsMark, CampaignsMark, SchedulesMark, ContactsMark, EcommerceMark, InboxMark, HomeMark, InsightsMark, LibraryMark, MarketResearchMark, PluginsMark, ProjectsMark, SitesMark } from "@/components/brand/product-marks"
@@ -27,6 +27,7 @@ import { DashboardSidebarFrame, dashboardSidebarClass, dashboardWorkspaceClass, 
 import { usePageHeaderOverride } from "@/components/dashboard/page-title-context"
 import { NavUser } from "@/components/nav-user"
 
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb"
@@ -108,7 +109,8 @@ const SUBMENU_ICONS: Record<string, ComponentType<{ className?: string }>> = {
 const MENU_ROW = "h-8 gap-2 px-2 max-md:h-10 max-md:min-h-10 max-md:gap-3 max-md:px-3 [&>svg]:size-[18px] [&>svg]:max-md:size-5"
 
 /** A main menu heading that opens to its pages. */
-function MenuGroup({ icon: Icon, label, items, active }: {
+function MenuGroup({ icon: Icon, label, items, active, inPopover }: {
+  inPopover?: boolean
   icon: ComponentType<{ className?: string }>
   label: string
   items: MenuGroupItem[]
@@ -117,7 +119,7 @@ function MenuGroup({ icon: Icon, label, items, active }: {
   const { state, isMobile } = useSidebar()
   const [open, setOpen] = useState(active !== null)
   useEffect(() => { if (active) setOpen(true) }, [active])
-  const collapsed = state === "collapsed" && !isMobile
+  const collapsed = state === "collapsed" && !isMobile && !inPopover
 
   return (
     <SidebarMenuItem>
@@ -140,7 +142,7 @@ function MenuGroup({ icon: Icon, label, items, active }: {
           <Icon className="h-4 w-4" />
           <span className="sidebar-nav-label">{label}</span>
           {/* Phones show which headings open, as the full-screen menu does. */}
-          <ChevronDown className={cn("ml-auto transition-transform md:hidden", open && "rotate-180")} aria-hidden="true" />
+          <ChevronDown className={cn("ml-auto transition-transform", !inPopover && "md:hidden", open && "rotate-180")} aria-hidden="true" />
         </SidebarMenuButton>
       )}
       {open && !collapsed && (
@@ -392,8 +394,10 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   })
   // Websites and eCommerce are off the menu for now; their pages still open from search and old links.
   // Reports are a tab in Stats, and Plugins are in Settings.
-  const mainSections = ["about", "analytics", "projects", "marketing-projects", "customers", "email", "library"]
+  const mainSections = ["analytics", "projects", "marketing-projects", "customers", "email", "library"]
     .flatMap((key) => menuSections.filter((item) => item.key === key))
+  const [moreOpen, setMoreOpen] = useState(false)
+  const overflowSections = mainSections.slice(3)
   const { pins, toggle: togglePin } = useSidebarPins(company.id)
   const pinFor = (key: string): PinControl | undefined => togglePin && { pinned: pins.includes(key), onToggle: () => togglePin(key) }
   const pinnedRows = pins.flatMap((pin) => {
@@ -417,7 +421,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
     )
   }
 
-  function renderItem(item: SectionItem) {
+  function renderItem(item: SectionItem, inPopover = false) {
     // An open campaign that is pinned lights up its own pinned row instead of Campaigns.
     const isActive = onPage && (section === item.key || (item.key === "analytics" && inReports)) && !(item.key === "marketing-projects" && pins.includes(`project:${openProjectId}`))
     if (item.key === "analytics") item = { ...item, label: "Stats", icon: InsightsMark } as SectionItem
@@ -428,7 +432,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
       const inboxBase = sectionHref("email")
       const folder = inboxBase && pathname.startsWith(`${inboxBase}/`) ? pathname.slice(inboxBase.length + 1).split("/")[0] : "sent"
       const folders = INBOX_FOLDERS.map((entry): MenuGroupItem => ({ key: entry.key, label: entry.label, icon: entry.icon, href: `${inboxBase}/${entry.key}` }))
-      return <MenuGroup key="email" icon={InboxMark} label="Email" items={folders} active={onPage && section === "email" ? folder : null} />
+      return <MenuGroup inPopover={inPopover} key="email" icon={InboxMark} label="Email" items={folders} active={onPage && section === "email" ? folder : null} />
     }
     const group = groupOf(item.key)
     if (group) {
@@ -445,6 +449,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
       if (items.length > 1) {
         return (
           <MenuGroup
+            inPopover={inPopover}
             key={group.key}
             icon={group.icon}
             label={group.label}
@@ -495,9 +500,9 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                   <OrganizationSwitcher />
                 </div>
                 {inSettings && <OrganizationSwitcher iconOnly className="hidden md:flex" />}
+                <CompanySearch />
                 <SidebarTrigger className="shrink-0" />
               </div>
-              <CompanySearch />
             </SidebarHeader>
             <SidebarContent className="max-md:pt-[max(0.75rem,env(safe-area-inset-top))]">
               <div className="px-2 md:hidden">
@@ -506,9 +511,40 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
               <SidebarGroup className="group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2 !pt-1">
                 <SidebarMenu className="gap-0 max-md:gap-0.5 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:gap-1">
                   <SidebarTakeoverMenu sections={<>
-                    <SidebarGaiaChat />
                     <SidebarNewChat />
-                    {mainSections.map(renderItem)}
+                    <SidebarGaiaChat />
+                    {mainSections.slice(0, 3).map((item) => renderItem(item))}
+                    {overflowSections.length > 0 && (
+                      <SidebarMenuItem>
+                        <Popover open={moreOpen} onOpenChange={setMoreOpen}>
+                          <PopoverTrigger asChild>
+                            <SidebarMenuButton
+                              type="button"
+                              aria-label="More"
+                              className={MENU_ROW}
+                              isActive={onPage && overflowSections.some((item) => item.key === section)}
+                            >
+                              <Ellipsis aria-hidden="true" />
+                              <span className="sidebar-nav-label">More</span>
+                            </SidebarMenuButton>
+                          </PopoverTrigger>
+                          <PopoverContent
+                            side="right"
+                            align="start"
+                            collisionPadding={8}
+                            aria-label="More destinations"
+                            className="max-h-[var(--radix-popover-content-available-height)] w-56 overflow-y-auto rounded-xl p-1"
+                            onClick={(event) => {
+                              if (event.target instanceof Element && event.target.closest("a")) setMoreOpen(false)
+                            }}
+                          >
+                            <SidebarMenu className="gap-0">
+                              {overflowSections.map((item) => renderItem(item, true))}
+                            </SidebarMenu>
+                          </PopoverContent>
+                        </Popover>
+                      </SidebarMenuItem>
+                    )}
                     <SidebarPinnedHeading pins={pins} hasOthers={pinnedRows.some((row) => row.type !== SidebarPinnedChat)} />
                     {pinnedRows}
                     <SidebarRecentChats pins={pins} onTogglePin={togglePin} />

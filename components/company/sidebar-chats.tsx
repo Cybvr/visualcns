@@ -34,7 +34,7 @@ export function useOpenGaia() {
   }
 }
 
-/** The Gaia chat, the first thing in the menu, with a dot when Gaia has written. */
+/** The Gaia chat, with a dot when Gaia has written. */
 export function SidebarGaiaChat() {
   const chat = useOpenGaia()
   const home = chat?.gaia.home

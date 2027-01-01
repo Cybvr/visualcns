@@ -4,7 +4,9 @@ import { useCallback, useMemo, useState } from "react"
 
 import { useCompanyPage } from "@/components/company/company-page-context"
 import { useCompanyGaia } from "@/components/company/ngai-panel"
-import { GlobalSearchDialog, SearchTrigger, useSearchHotkey, type SearchResult } from "@/components/search/global-search"
+import { Search } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { GlobalSearchDialog, useSearchHotkey, type SearchResult } from "@/components/search/global-search"
 
 /**
  * The dashboard's own search: jump to a page, or find a task or
@@ -50,7 +52,9 @@ export function CompanySearch() {
 
   return (
     <>
-      <SearchTrigger onOpen={openSearch} />
+      <Button type="button" variant="ghost" size="icon" className="size-7 shrink-0" aria-label="Search" title="Search (Ctrl/Cmd K)" onClick={openSearch}>
+        <Search className="size-4" aria-hidden="true" />
+      </Button>
       <GlobalSearchDialog open={open} onOpenChange={setOpen} results={results} placeholder={`Search ${company.name}…`} />
     </>
   )
