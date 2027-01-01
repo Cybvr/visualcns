@@ -21,68 +21,68 @@ const PROBLEMS: Problem[] = [
     tag: "Acquisition",
     question: "I need more customers.",
     summary:
-      "You shouldn’t have to guess who to reach or spend evenings writing posts from scratch. Give VisualCNS your website—or describe what you sell—and Gaia builds the campaign for you.",
+      "Share your website or describe what you sell, and Gaia builds your marketing campaign.",
     points: [
-      "Finds local businesses and decision-makers that match your best customers, with contacts included.",
-      "Reviews your website alongside competitors, search keywords, and the ads they’re running.",
-      "Drafts outreach emails, social posts, SEO articles, and ads with images and short video.",
-      "Builds and edits your website or storefront on your own domain with AI.",
+      "Finds local prospects and their contact details.",
+      "Analyses your website, competitors, keywords, and ads.",
+      "Creates emails, social posts, SEO articles, and ads.",
+      "Builds and edits your website or online store.",
     ],
-    jumpLabel: "Try a sample campaign below",
+    jumpLabel: "Try a sample campaign",
     jumpHref: "#campaign-story",
   },
   {
     tag: "Conversion",
     question: "I’m losing potential sales.",
     summary:
-      "When enquiries arrive across email, Instagram, Facebook, and Google while you’re serving customers, slow or vague replies cost you the booking.",
+      "Gaia brings your enquiries together and drafts personal replies so you can respond faster.",
     points: [
-      "Brings emails, social DMs, comments, and mentions into one inbox instead of five apps.",
-      "Prepares clear, personal reply drafts from Gaia so you can review and respond in seconds.",
-      "Spots recurring customer questions—like missing prices or hours—so you can fix your site.",
-      "Captures appointments in Bookings (synced to Google Calendar) and orders in your Storefront.",
+      "Combines emails, DMs, comments, and mentions in one inbox.",
+      "Drafts personalised replies for your approval.",
+      "Identifies common questions and missing website information.",
+      "Manages bookings, calendar appointments, and store orders.",
     ],
-    jumpLabel: "See daily reply examples",
+    jumpLabel: "See sample replies",
     jumpHref: "#try-gaia",
   },
   {
     tag: "Retention",
     question: "My customers aren’t coming back.",
     summary:
-      "Winning a first-time buyer takes real effort. Losing them simply because nobody followed up leaves steady repeat business on the table.",
+      "Gaia helps you stay in touch with customers through timely follow-ups and regular updates.",
     points: [
-      "Keeps customer records tidy by filling in missing details and flagging likely duplicates.",
-      "Drafts warm welcome notes for new customers and friendly 30-day check-in emails.",
-      "Schedules social posts, Google Business updates, and monthly product newsletters.",
-      "Sets private follow-up reminders so past buyers and warm leads don’t slip through.",
+      "Updates customer records and flags duplicates.",
+      "Drafts welcome emails and 30-day check-ins.",
+      "Schedules social posts, Google updates, and newsletters.",
+      "Sets reminders to follow up with customers and leads.",
     ],
-    jumpLabel: "See how your workspace keeps it together",
+    jumpLabel: "Explore your workspace",
     jumpHref: "#workspace-preview",
   },
   {
     tag: "Reviews",
     question: "I need more reviews.",
     summary:
-      "Happy customers rarely leave a review unless you make it effortless right after a great visit—and prospects check your Google rating before they ever call.",
+      "VisualCNS makes it easier to collect Google reviews and respond to customer feedback.",
     points: [
-      "Connects your Google Business Profile to track your live rating, review count, and feedback.",
-      "Gives you a one-click Google review link and drafts short, natural review requests.",
-      "Surfaces new reviews in your inbox with calm, thoughtful reply drafts—even for complaints.",
-      "Keeps your opening hours, phone, services, and description synced accurately on Google.",
+      "Tracks your Google rating, reviews, and feedback.",
+      "Creates review links and drafts review requests.",
+      "Drafts thoughtful replies to reviews and complaints.",
+      "Keeps your Google Business Profile up to date.",
     ],
-    jumpLabel: "See the salon review example",
+    jumpLabel: "See a review example",
     jumpHref: "#try-gaia",
   },
   {
     tag: "Administration",
-    question: "I’m spending too much time on administration.",
+    question: "I spend too much time on admin.",
     summary:
-      "Chasing unpaid invoices, fixing product listings, sorting spreadsheets, and copying notes between apps quietly eats the week.",
+      "Gaia helps you manage routine paperwork, payments, inventory, and everyday business tasks.",
     points: [
-      "Writes weekly summaries across your projects and invoices, plus polite payment request drafts.",
-      "Drafts missing product descriptions, flags incomplete listings, and plans stock reorders.",
-      "Creates tasks, projects, invoices, contracts, and documents when you ask in plain English.",
-      "Runs front-desk visitor sign-in and connects directly to Gmail, Google Calendar, Drive, and Slack.",
+      "Summarises projects and drafts payment reminders.",
+      "Updates product listings and plans stock reorders.",
+      "Creates tasks, invoices, contracts, and documents on request.",
+      "Handles visitor sign-ins and connects to your existing apps.",
     ],
     jumpLabel: "See connected apps",
     jumpHref: "#home-apps",
@@ -99,7 +99,7 @@ export function HomeProblems() {
       <div className="max-w-2xl">
         <h2 id="home-problems-heading">Start with what’s slowing your business down</h2>
         <p className="mt-3 text-muted-foreground">
-          VisualCNS helps small businesses acquire customers, convert enquiries, and keep them coming back—with every draft ready for your approval.
+          VisualCNS helps you find more customers, turn enquiries into sales, and keep customers coming back.
         </p>
       </div>
 
