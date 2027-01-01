@@ -25,7 +25,7 @@ import "./home.css"
 
 export const metadata = publicPageMetadata({
   title: "VisualCNS | Acquire customers, convert enquiries, and keep them coming back",
-  description: "VisualCNS helps small businesses find customers, turn enquiries into sales, get more reviews, and cut down daily admin with AI.",
+  description: "VisualCNS helps small businesses find customers, turn enquiries into sales, get more reviews, and bring customers back with AI.",
   path: "/",
 })
 
@@ -55,7 +55,7 @@ export default function HomePage() {
                 Get more customers, close more enquiries, and keep them coming back.
               </h1>
               <p className="mt-4 max-w-lg text-white/85">
-                VisualCNS uses AI to help small businesses manage marketing, customer follow-ups, and daily admin, with every message and post ready for your approval.
+                VisualCNS uses AI to help small businesses plan campaigns, reply to enquiries, and follow up with customers, with every message and post ready for your approval.
               </p>
               <div className="mt-5 flex flex-wrap items-center gap-4">
                 <Button asChild size="lg" className="h-12 rounded-full px-6">
@@ -84,7 +84,7 @@ export default function HomePage() {
         <div className="mt-4 md:mt-6">
           <HomeLogoCarousel />
         </div>
-        <HomeSections pricing={<HomePricing />} news={getBlogPosts()} />
+        <HomeSections pricing={<HomePricing />} news={getBlogPosts().filter((post) => post.slug !== "get-paid-on-time")} />
         </main>
         {/* The closing band above already carries the pattern. */}
         <Footer pattern={false} />

@@ -2,7 +2,7 @@
 
 import { toast } from "sonner"
 import { useEffect, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react"
-import { useRouter } from "next/navigation"
+import { redirect, useRouter } from "next/navigation"
 import { ArrowLeft, BadgeCheck, Check, ChevronRight, ChevronsUpDown, CircleCheck, Clock, Download, FileArchive, FileText, Landmark, Play, Plus, PlusCircle, Receipt, Send, Share2, Store, Ticket, UserRound, Users, Wallet, X } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
@@ -554,7 +554,7 @@ function DetailRow({ label, value }: { label: string; value: ReactNode }) {
 }
 
 /** Seller's view of a completed order: earnings, delivery and buyer. */
-function OrderDetail({ product, order, onBack, onWallet }: { product: StoreProduct; order: StoreOrder; onBack: () => void; onWallet: () => void }) {
+function OrderDetail({ product, order, onBack, onWallet }: { product: StoreProduct; order: StoreOrder; onBack: () => void; onWallet?: () => void }) {
   const date = `${new Date(order.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} • ${new Date(order.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`
   const fee = feeOf(order.amount, order.feeRate)
   return (
@@ -588,13 +588,13 @@ function OrderDetail({ product, order, onBack, onWallet }: { product: StoreProdu
             <DetailRow label="Buyer" value={order.buyerName} />
             <DetailRow label="Email" value={order.buyerEmail} />
             <DetailRow label="Date" value={date} />
-            <DetailRow label="Payout" value={<span className="text-primary">Added to Wallet</span>} />
+            {onWallet && <DetailRow label="Payout" value={<span className="text-primary">Added to Wallet</span>} />}
           </CardContent>
         </Card>
       </div>
       <div className="flex gap-3">
         <Button variant="outline" size="lg" className="flex-1"><Send /> Resend File</Button>
-        <Button size="lg" className="flex-1" onClick={onWallet}><Wallet /> View Wallet</Button>
+        {onWallet && <Button size="lg" className="flex-1" onClick={onWallet}><Wallet /> View Wallet</Button>}
       </div>
     </div>
   )
@@ -1115,7 +1115,7 @@ function StoreFlowBody({ initialScreen = "list" }: { initialScreen?: StoreScreen
       {screen === "builder" && <ProductBuilder productType={chosenType} title={draftTitle} onTitleChange={setDraftTitle} onBack={() => setScreen("types")} onPreview={() => setScreen("preview")} onCreate={onCreateProduct} />}
       {screen === "preview" && <ProductDetail product={previewDraft} store={store} onBack={() => setScreen("builder")} onBuy={() => setScreen("builder")} />}
       {screen === "orders" && <OrdersList orders={orders} products={products} onOpen={openOrder} onRename={onRenameOrder} onDuplicate={onDuplicateOrder} onDelete={(id) => void deleteOrder(id)} />}
-      {screen === "order" && order && orderProduct && <OrderDetail product={orderProduct} order={order} onBack={() => setScreen("orders")} onWallet={() => setScreen("payouts")} />}
+      {screen === "order" && order && orderProduct && <OrderDetail product={orderProduct} order={order} onBack={() => setScreen("orders")} onWallet={mode === "tabs" ? () => setScreen("payouts") : undefined} />}
       {screen === "success" && product && <CheckoutSuccess product={product} store={store} order={latestOrder} onBack={() => setScreen("list")} />}
       {screen === "customers" && <CustomersList customers={customers} onOpen={openCustomer} onDelete={(id) => void deleteCustomer(id)} />}
       {screen === "customer" && customer && <CustomerDetail customer={customer} orders={orders} products={products} onBack={() => setScreen("customers")} onOpenOrder={openOrder} />}
@@ -1127,6 +1127,10 @@ function StoreFlowBody({ initialScreen = "list" }: { initialScreen?: StoreScreen
 
 /** The store screens. They open for every company, with or without a plan. */
 export function StoreFlow({ initialScreen = "list" }: { initialScreen?: StoreScreen }) {
+  const { mode, sectionHref } = useCompanyPage()
+  if (mode === "routes" && (initialScreen === "bank" || initialScreen === "payouts")) {
+    redirect(sectionHref("products"))
+  }
   return <StoreFlowBody initialScreen={initialScreen} />
 }
 

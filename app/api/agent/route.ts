@@ -872,7 +872,7 @@ const MEMBER_HIDDEN_TOOLS = ["create_company", "find_client", "remember_style"]
 /** VisualCNS's own admin work: a business's Gaia neither does these nor reads the records behind them. */
 const ADMIN_ONLY_TOOLS = ["create_project", "create_invoice", "create_contract", "research_campaign_creators", "generate_campaign_parts"]
 const ADMIN_ONLY_COLLECTIONS = ["projects", "invoices", "contracts"]
-const BUSINESS_INSTRUCTION = `This person runs a business on VisualCNS. Invoices, contracts and older project records are not part of their dashboard, and you can't read, create or change them, so ignore anything above that says otherwise and never offer them. Their campaigns are read with marketing_projects. Written documents you create and files you save go in their Library.`
+const BUSINESS_INSTRUCTION = `This person runs a business on VisualCNS. Invoices, contracts and older project records are not part of their dashboard, and you can't read, create or change them, so ignore anything above that says otherwise and never offer them. Do not manage payments, draft payment reminders, manage inventory or plan stock reorders. You can still edit product listings and descriptions. Their campaigns are read with marketing_projects. Written documents you create and files you save go in their Library.`
 
 /** Where a record lives in the dashboard, so the agent can link straight to it. */
 function recordUrl(collectionName: string, id: string) {
@@ -1274,6 +1274,11 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
       return query.limit(500).get()
     }
 
+    if (!isAdmin) {
+      const [customers, written] = await Promise.all([scoped("customers"), scoped("companyDocuments")])
+      return { type: "summary", scope: "your company", today: today(), customers: statusCounts(customers), writtenDocuments: written.size }
+    }
+
     const [invoices, contracts, projects, emails] = await Promise.all([
       scoped("invoices"),
       scoped("contracts"),
@@ -1324,11 +1329,6 @@ async function runAgentTool(name: string, rawArgs: string, uid: string, authoriz
 
     const invoiceSummary = billing("invoices", invoices, "invoiceNumber", "issuedOn")
     const contractSummary = billing("contracts", contracts, "title", "startsOn")
-    if (!isAdmin) {
-      const [customers, written] = await Promise.all([scoped("customers"), scoped("companyDocuments")])
-      return { type: "summary", scope: "your company", today: today(), customers: statusCounts(customers), writtenDocuments: written.size }
-    }
-
     const emailRows = emails ? emails.docs.map((item) => item.data()) : []
     const todayIso = today()
 

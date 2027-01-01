@@ -225,8 +225,6 @@ export function CompanyPageProvider({
       find("create-product"),
       find("storefront"),
       find("store-customers"),
-      find("payouts"),
-      find("bank"),
       find("billings"),
       find("customers"),
       find("bookings"),

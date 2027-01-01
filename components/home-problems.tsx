@@ -74,14 +74,14 @@ const PROBLEMS: Problem[] = [
     jumpHref: "#try-gaia",
   },
   {
-    tag: "Administration",
-    question: "I spend too much time on admin.",
+    tag: "Marketing tasks",
+    question: "I struggle to keep up with marketing.",
     summary:
-      "Gaia helps you manage routine paperwork, payments, inventory, and everyday business tasks.",
+      "Gaia turns your campaign updates into a list of what to do next.",
     points: [
-      "Summarises projects and drafts payment reminders.",
-      "Updates product listings and plans stock reorders.",
-      "Creates tasks, invoices, contracts, and documents on request.",
+      "Summarises campaign progress.",
+      "Updates product listings and descriptions.",
+      "Creates marketing tasks and drafts campaign briefs.",
       "Connects to your existing apps.",
     ],
     jumpLabel: "See connected apps",

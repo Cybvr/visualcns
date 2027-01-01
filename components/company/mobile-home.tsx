@@ -31,14 +31,14 @@ type Step ={ key: string; label: string; done: boolean; href: string }
 /**
  * Home on a phone: a greeting, a card that opens Gaia, and the setup checklist.
  * The checklist reads the company's own progress: the Marketing run's steps and
- * the store (a product, its name, the bank for payouts, the first sale).
+ * the first product listing.
  */
 export function MobileHome() {
   const { company, sections, sectionHref } = useCompanyPage()
   const gaia = useCompanyGaia()
   const { flow } = useFlow()
   const scope = useStoreScope()
-  const { products, bank, loading } = useStoreData(scope)
+  const { products, loading } = useStoreData(scope)
   const can = (key: string) => sections.some((item) => item.key === key)
   const { chats } = useGaiaChats(8)
   const firstName = gaia?.firstName
@@ -47,7 +47,6 @@ export function MobileHome() {
     can("sites") && { key: "website", label: "Create your website", done: Boolean(chats?.length), href: sectionHref("sites") },
     can("products") && { key: "product", label: "Add your first product", done: products.length > 0, href: can("create-product") ? sectionHref("create-product") : sectionHref("products") },
     can("marketing") && { key: "marketing", label: "Build your marketing", done: NEEDED_STEPS.every((step) => has(flow, step.key)), href: sectionHref("marketing") },
-    can("bank") && { key: "bank", label: "Connect a bank for payouts", done: Boolean(bank.last4 || bank.bankName), href: sectionHref("bank") },
   ].filter((step): step is Step => Boolean(step))
   const completed = steps.filter((step) => step.done).length
 

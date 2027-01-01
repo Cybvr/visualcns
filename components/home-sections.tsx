@@ -30,9 +30,9 @@ export function HomeSections({ pricing, news }: { pricing: ReactNode; news: Blog
       <section className={`${container} py-16`}>
         <h2 className="mb-6">Frequently asked questions</h2>
         {[
-          ["Does Gaia message customers or post on its own?", "No. Replies, outreach emails, social posts, review responses, and payment requests stay as drafts until you review and approve them."],
+          ["Does Gaia message customers or post on its own?", "No. Replies, outreach emails, social posts, and review responses stay as drafts until you review and approve them."],
           ["Do I need marketing or tech experience to use VisualCNS?", "No. Tell Gaia what happened today or what you sell in your own words. It figures out the audiences, drafts the copy, and suggests the next step."],
-          ["I already post on social media. What does VisualCNS do differently?", "Posting is only one piece. VisualCNS connects the whole loop: finding new buyers, replying faster across channels, getting more Google reviews, following up with past customers, and cutting down daily admin."],
+          ["I already post on social media. What does VisualCNS do differently?", "Posting is only one piece. VisualCNS connects the whole loop: finding new buyers, replying faster across channels, getting more Google reviews, and following up with past customers."],
           ["What kinds of businesses is this built for?", "Any small business trying to grow—whether you run a local shop, salon, restaurant, bakery, clinic, or a B2B service firm winning clients online."],
           ["Can I start free before committing to a plan?", "Yes. Start on the Free plan with Gaia, 1 campaign and 25 leads per month, then upgrade when you need more."],
         ].map(([question, answer]) => (
