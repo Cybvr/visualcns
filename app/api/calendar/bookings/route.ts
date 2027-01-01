@@ -21,6 +21,7 @@ type Input = {
   id?: unknown
   companyId?: unknown
   projectId?: unknown
+  customerId?: unknown
   title?: unknown
   startsAt?: unknown
   durationMinutes?: unknown
@@ -109,6 +110,23 @@ async function validateStaffBooking(caller: Caller, input: Input, current?: Cale
     projectName = String(project.title || "")
   }
 
+  // Saved with the booking, so cancelling still works after the customer is deleted.
+  let customer = { customerId: current?.customerId || "", customerName: current?.customerName || "", customerEmail: current?.customerEmail || "", customerPhone: current?.customerPhone || "" }
+  const customerId = input.customerId === undefined ? customer.customerId : clean(input.customerId, 160)
+  if (customerId !== customer.customerId) {
+    if (customerId) {
+      if (customerId.includes("/")) throw new Refused("Choose one of this company’s customers.", 400)
+      const snapshot = await caller.db.collection("customers").doc(customerId).get()
+      const found = snapshot.data()
+      if (!found || found.companyId !== companyId) throw new Refused("Choose one of this company’s customers.", 400)
+      customer = { customerId, customerName: clean(found.name, 200) || clean(found.email, 200) || clean(found.phone, 50), customerEmail: clean(found.email, 200), customerPhone: clean(found.phone, 50) }
+    } else {
+      customer = { customerId: "", customerName: "", customerEmail: "", customerPhone: "" }
+    }
+  }
+  // VisualCNS also books its own meetings here, which have no customer.
+  if (!customerId && !isStaff(caller) && (!current || input.customerId !== undefined)) throw new Refused("Choose a customer.", 400)
+
   const meetingUrl = clean(input.meetingUrl, 500)
   if (meetingUrl) {
     try {
@@ -122,6 +140,7 @@ async function validateStaffBooking(caller: Caller, input: Input, current?: Cale
     companyName: String(company.name || caller.data.company || "Company"),
     projectId: projectId || "",
     projectName: projectName || "",
+    ...customer,
     title,
     startsAt: startsAtDate.toISOString(),
     durationMinutes,

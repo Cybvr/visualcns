@@ -54,6 +54,7 @@ export async function saveGoogleBookingEvent(booking: CalendarBooking, eventId?:
     summary: `${booking.title} · ${booking.companyName}`,
     description: [
       `Company: ${booking.companyName}`,
+      booking.customerName ? `Customer: ${booking.customerName}` : "",
       booking.projectName ? `Project: ${booking.projectName}` : "",
       "Scheduled in VisualCNS.",
     ].filter(Boolean).join("\n"),

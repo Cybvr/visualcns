@@ -19,12 +19,12 @@ interface ActivitySectionProps {
 const PREVIEW_LIMIT = 5
 
 export default function NotificationsPage({ heading, prominent = false, listLayout = "default", preview = false }: ActivitySectionProps = {}) {
-  const { invoices, contracts, documents, sections, updateParams, sectionHref } = useCompanyPage()
+  const { documents, sections, updateParams, sectionHref } = useCompanyPage()
   const title = heading ?? sections.find((item) => item.key === "activity")?.label ?? "Activity"
 
   const activity = useMemo(
-    () => buildActivity({ invoices, contracts, documents }, prominent ? 24 : 50),
-    [contracts, documents, invoices, prominent],
+    () => buildActivity({ documents }, prominent ? 24 : 50),
+    [documents, prominent],
   )
   const { query, setQuery, results } = useListSearch(activity, (item) => [item.title, item.subtitle, item.kind])
   const rows = listLayout === "rows"

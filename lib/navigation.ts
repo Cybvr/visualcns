@@ -15,8 +15,17 @@ export function companyPath(company: string): string {
   return `/dashboard/${encodeURIComponent(company)}`
 }
 
-export function companyDocumentPath(company: string, kind: "invoice" | "contract" | "document", id: string): string {
-  return `${companyPath(company)}/documents?doc=${encodeURIComponent(`${kind}:${id}`)}`
+/** A written document, open in the company's Library. */
+export function companyDocumentPath(company: string, id: string): string {
+  return `${companyPath(company)}/marketing/library?doc=${encodeURIComponent(`document:${id}`)}`
+}
+
+/** Where links to the old Documents page go. Invoices and contracts open on their own shared pages. */
+export function oldDocumentPath(company: string, doc?: string | null): string {
+  const [kind, id] = (typeof doc === "string" ? doc : "").split(":")
+  if (id && (kind === "invoice" || kind === "contract")) return `/share/${kind}s/${encodeURIComponent(id)}`
+  if (id && kind === "document") return companyDocumentPath(company, id)
+  return `${companyPath(company)}/marketing/library`
 }
 
 export type NavItem = {

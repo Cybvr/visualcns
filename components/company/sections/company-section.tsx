@@ -17,7 +17,7 @@ import { AboutSection, SettingsGroup } from "@/components/company/sections/about
 import { SectionCards } from "@/components/dashboard/section-header"
 import NotificationsPage from "@/app/dashboard/[clientSlug]/notifications/page"
 import CompanyAnalyticsPage from "@/app/dashboard/[clientSlug]/settings/analytics/page"
-import MarketingReportsPage from "@/app/dashboard/[clientSlug]/marketing/analytics/reports/page"
+import { ReportsList } from "@/app/dashboard/[clientSlug]/marketing/analytics/reports-list"
 import { DocumentsSection } from "@/components/company/sections/documents-section"
 import LeadsPage from "@/app/dashboard/[clientSlug]/marketing/leads/page"
 import TasksPage from "@/app/dashboard/[clientSlug]/tasks/page"
@@ -31,9 +31,7 @@ import ProjectsPage from "@/app/dashboard/[clientSlug]/marketing/projects/page"
 import { TeamSection } from "@/components/company/sections/team-section"
 import MarketingPage from "@/components/company/sections/marketing-home"
 import CompanyEmailPage from "@/app/dashboard/[clientSlug]/inbox/[[...slug]]/page"
-import FinancePage from "@/app/dashboard/[clientSlug]/finance/page"
 import VisitorsPage from "@/app/dashboard/[clientSlug]/security/visitors/page"
-import InvoicesPage from "@/app/dashboard/[clientSlug]/finance/invoices/page"
 import ProductsPage from "@/app/dashboard/[clientSlug]/ecommerce/products/page"
 import NewProductPage from "@/app/dashboard/[clientSlug]/ecommerce/products/[id]/page"
 import OrdersPage from "@/app/dashboard/[clientSlug]/ecommerce/orders/page"
@@ -41,12 +39,11 @@ import StoreCustomersPage from "@/app/dashboard/[clientSlug]/ecommerce/customers
 import PayoutsPage from "@/app/dashboard/[clientSlug]/ecommerce/payouts/page"
 import BankPage from "@/app/dashboard/[clientSlug]/ecommerce/bank/page"
 import StorefrontPage from "@/app/dashboard/[clientSlug]/ecommerce/storefront/page"
-import PluginsPage from "@/app/dashboard/[clientSlug]/plugins/page"
+import { PluginsView } from "@/components/company/plugins-view"
 
-/** Documents and media in one grid. An open document takes the whole page. On the dashboard it's Artifacts, with assets in it too. */
+/** Artifacts, on the admin company tabs: documents, invoices, contracts, files and media in one grid. */
 function DriveSection() {
-  const { mode } = useCompanyPage()
-  return <DocumentsSection view={mode === "routes" ? "documents" : "artifacts"} />
+  return <DocumentsSection view="artifacts" />
 }
 
 /** Images and videos, uploaded or from campaigns. */
@@ -65,7 +62,7 @@ function HomeActivitySection() {
           <GoogleBusinessCard
             companyId={company.id}
             about={companyAbout(company)}
-            pluginsHref={`/dashboard/${encodeURIComponent(company.slug || company.id)}/plugins`}
+            pluginsHref={`/dashboard/${encodeURIComponent(company.slug || company.id)}/settings/plugins`}
           />
         ) : <AboutSection singleColumn />}
         <div className="mt-10"><TeamSection /></div>
@@ -130,8 +127,6 @@ const SECTION_COMPONENTS: Record<CompanySectionKey, ComponentType> = {
   outreach: OutreachPage,
   email: CompanyEmailPage,
   ads: AdsPage,
-  "finance-home": FinancePage,
-  invoices: InvoicesPage,
   storefront: StorefrontPage,
   products: ProductsPage,
   "create-product": NewProductPage,
@@ -143,7 +138,7 @@ const SECTION_COMPONENTS: Record<CompanySectionKey, ComponentType> = {
   sites: WebsitesPage,
   domains: DomainsPage,
   analytics: CompanyAnalyticsPage,
-  "marketing-reports": MarketingReportsPage,
+  "marketing-reports": ReportsList,
   tasks: TasksPage,
   about: SettingsSection,
   business: BusinessPage,
@@ -155,7 +150,7 @@ const SECTION_COMPONENTS: Record<CompanySectionKey, ComponentType> = {
   assets: AssetsSection,
   billings: BillingsPage,
   customers: CustomersPage,
-  plugins: PluginsPage,
+  plugins: PluginsView,
   bookings: BookingsPage,
   visitors: VisitorsPage,
 }

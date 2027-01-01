@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Ellipsis, Mail, CreditCard, FileText, GalleryVerticalEnd, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, Package, PenSquare, Pin, PinOff, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Users, UsersRound, Wallet } from "lucide-react"
+import { ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CirclePlus, MoreVertical, X, List, Send, Trash2, BadgeDollarSign, Building2, Contact, Mail, CreditCard, FileText, GalleryVerticalEnd, House, Image as ImageIcon, Landmark, LayoutTemplate, Link2, Package, PenSquare, Pin, PinOff, Plus, Receipt, Settings, Share2, Store, Swords, Tag, Users, UsersRound, Wallet } from "lucide-react"
 
 import { CompanyGaiaProvider } from "@/components/agent/ngai"
 import { BookingsMark, CampaignsMark, SchedulesMark, ContactsMark, EcommerceMark, InboxMark, HomeMark, InsightsMark, LibraryMark, MarketResearchMark, PluginsMark, ProjectsMark, SitesMark } from "@/components/brand/product-marks"
@@ -30,7 +30,6 @@ import { NavUser } from "@/components/nav-user"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb"
-import { invoiceIsOverdue } from "@/lib/invoice-reminders"
 import { planAccess } from "@/lib/subscription"
 import {
   Sidebar,
@@ -51,7 +50,7 @@ import {
 import { useDragToClose } from "@/hooks/use-drag-to-close"
 import { cn } from "@/lib/utils"
 
-type MenuGroupItem = { key: string; label: string; href: string; /** Opens in a new window on larger screens. */ newWindow?: boolean; icon?: ComponentType<{ className?: string }>; count?: number; alert?: number; /** A green dot for a running campaign. */ running?: boolean; pin?: PinControl }
+type MenuGroupItem = { key: string; label: string; href: string; /** Opens in a new window on larger screens. */ newWindow?: boolean; icon?: ComponentType<{ className?: string }>; count?: number; /** A green dot for a running campaign. */ running?: boolean; pin?: PinControl }
 
 type PinControl = { pinned: boolean; onToggle: () => void }
 
@@ -92,9 +91,6 @@ const SUBMENU_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   social: Share2,
   library: LibraryMark,
   assets: ImageIcon,
-  "finance-home": House,
-  invoices: FileText,
-  documents: FileText,
   storefront: Store,
   products: Package,
   "create-product": Plus,
@@ -112,12 +108,11 @@ const SUBMENU_ICONS: Record<string, ComponentType<{ className?: string }>> = {
 const MENU_ROW = "h-8 gap-2 px-2 max-md:h-10 max-md:min-h-10 max-md:gap-3 max-md:px-3 [&>svg]:size-[18px] [&>svg]:max-md:size-5"
 
 /** A main menu heading that opens to its pages. */
-function MenuGroup({ icon: Icon, label, items, active, pin }: {
+function MenuGroup({ icon: Icon, label, items, active }: {
   icon: ComponentType<{ className?: string }>
   label: string
   items: MenuGroupItem[]
   active: string | null
-  pin?: PinControl
 }) {
   const { state, isMobile } = useSidebar()
   const [open, setOpen] = useState(active !== null)
@@ -148,7 +143,6 @@ function MenuGroup({ icon: Icon, label, items, active, pin }: {
           <ChevronDown className={cn("ml-auto transition-transform md:hidden", open && "rotate-180")} aria-hidden="true" />
         </SidebarMenuButton>
       )}
-      <PinButton pin={pin} label={label} className="group-hover/menu-item:opacity-100 max-md:right-11" />
       {open && !collapsed && (
         <SidebarMenuSub>
           {items.map((item) => (
@@ -164,14 +158,6 @@ function MenuGroup({ icon: Icon, label, items, active, pin }: {
                   {item.count !== undefined && (
                     <span className="ml-auto inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs tabular-nums text-primary-foreground">
                       {item.count}
-                    </span>
-                  )}
-                  {Boolean(item.alert) && (
-                    <span
-                      className="ml-auto inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-destructive px-1.5 text-xs tabular-nums text-destructive-foreground"
-                      aria-label={`${item.alert} overdue invoice${item.alert === 1 ? "" : "s"}`}
-                    >
-                      {item.alert! > 99 ? "99+" : item.alert}
                     </span>
                   )}
                 </CompanySidebarLink>
@@ -260,7 +246,7 @@ function PhoneHeaderAccount() {
  * card on the tinted background and the page header inside the card.
  */
 export function CompanyProfileShell({ children }: { children: ReactNode }) {
-  const { company, sections, section, sectionHref, invoices, sectionCount } = useCompanyPage()
+  const { company, sections, section, sectionHref, sectionCount } = useCompanyPage()
   const { hidePageTitle, hideHeader, recordTitle } = usePageHeaderOverride()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -313,7 +299,6 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
   const openProjectId = section === "marketing-projects" && projectsBase && pathname.startsWith(`${projectsBase}/`)
     ? decodeURIComponent(pathname.slice(projectsBase.length + 1).split("/")[0])
     : null
-  const overdueInvoiceCount = invoices.filter((invoice) => invoiceIsOverdue(invoice)).length
 
   type SectionItem = (typeof sections)[number]
   const onPage = !isSettingsPage && !isPricingPage && !isBrandKitPage
@@ -401,31 +386,21 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
     if (item.key === "marketing") return false
     if (item.key === "billings") return false
     if (item.key === "security-home") return false
-    // Finance is off the menu; its pages stay addressable.
-    if (["finance-home", "invoices", "documents"].includes(item.key)) return false
     const group = groupOf(item.key)
     if (!group) return true
-    if (group.key === "contacts") return false
     return group.items.find((entry) => sidebarSections.some((s) => s.key === entry.key))?.key === item.key
   })
-  const mainSections = ["about", "analytics", "projects", "marketing-projects", "library"]
+  // Websites and eCommerce are off the menu for now; their pages still open from search and old links.
+  // Reports are a tab in Stats, and Plugins are in Settings.
+  const mainSections = ["about", "analytics", "projects", "marketing-projects", "customers", "email", "library"]
     .flatMap((key) => menuSections.filter((item) => item.key === key))
-  const toolSections = menuSections.filter((item) => !mainSections.includes(item))
   const { pins, toggle: togglePin } = useSidebarPins(company.id)
   const pinFor = (key: string): PinControl | undefined => togglePin && { pinned: pins.includes(key), onToggle: () => togglePin(key) }
-  const toolPin = (item: SectionItem) => `tool:${groupOf(item.key)?.key ?? item.key}`
   const pinnedRows = pins.flatMap((pin) => {
     if (pin.startsWith("chat:")) return [<SidebarPinnedChat key={pin} pin={pin} pins={pins} onTogglePin={togglePin} />]
-    const tool = toolSections.find((item) => toolPin(item) === pin)
-    if (tool) return [renderItem(tool)]
     const project = ownProjects.find((entry) => `project:${entry.id}` === pin)
     return project ? [renderPinnedProject(project)] : []
   })
-  const openTools = toolSections.filter((item) => !pins.includes(toolPin(item)))
-  // More opens by itself when the current page is inside it.
-  const inMore = onPage && openTools.some((item) => item.key === section || (groupOf(item.key) && groupOf(item.key) === groupOf(section)))
-  const [moreOpen, setMoreOpen] = useState(inMore)
-  useEffect(() => { if (inMore) setMoreOpen(true) }, [inMore])
 
   function renderPinnedProject(project: (typeof ownProjects)[number]) {
     const title = project.title || "Untitled campaign"
@@ -444,8 +419,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
 
   function renderItem(item: SectionItem) {
     // An open campaign that is pinned lights up its own pinned row instead of Campaigns.
-    const isActive = onPage && section === item.key && !(item.key === "marketing-projects" && pins.includes(`project:${openProjectId}`))
-    const source = item
+    const isActive = onPage && (section === item.key || (item.key === "analytics" && inReports)) && !(item.key === "marketing-projects" && pins.includes(`project:${openProjectId}`))
     if (item.key === "analytics") item = { ...item, label: "Stats", icon: InsightsMark } as SectionItem
     // Tasks is a plain link, with how many have something new; the Tasks page lists them.
     if (item.key === "projects") item = { ...item, label: "Tasks", icon: SchedulesMark } as SectionItem
@@ -454,7 +428,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
       const inboxBase = sectionHref("email")
       const folder = inboxBase && pathname.startsWith(`${inboxBase}/`) ? pathname.slice(inboxBase.length + 1).split("/")[0] : "sent"
       const folders = INBOX_FOLDERS.map((entry): MenuGroupItem => ({ key: entry.key, label: entry.label, icon: entry.icon, href: `${inboxBase}/${entry.key}` }))
-      return <MenuGroup key="email" icon={InboxMark} label="Email" items={folders} active={onPage && section === "email" ? folder : null} pin={pinFor("tool:email")} />
+      return <MenuGroup key="email" icon={InboxMark} label="Email" items={folders} active={onPage && section === "email" ? folder : null} />
     }
     const group = groupOf(item.key)
     if (group) {
@@ -476,7 +450,6 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
             label={group.label}
             items={items}
             active={onPage && items.some((entry) => entry.key === section) ? section : null}
-            pin={toolSections.includes(source) ? pinFor(toolPin(source)) : undefined}
           />
         )
       }
@@ -497,17 +470,8 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
             ) : null}
             <span className="sidebar-nav-label">{item.label}</span>
             {item.key === "projects" && <SidebarUnreadTasks />}
-            {item.key === "billings" && overdueInvoiceCount > 0 && (
-              <span
-                className="ml-auto inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-destructive px-1.5 text-xs tabular-nums text-destructive-foreground group-data-[collapsible=icon]:hidden"
-                aria-label={`${overdueInvoiceCount} overdue invoice${overdueInvoiceCount === 1 ? "" : "s"}`}
-              >
-                {overdueInvoiceCount > 99 ? "99+" : overdueInvoiceCount}
-              </span>
-            )}
           </CompanySidebarLink>
         </SidebarMenuButton>
-        {toolSections.includes(source) && <PinButton pin={pinFor(toolPin(source))} label={item.label} className="group-hover/menu-item:opacity-100" />}
       </SidebarMenuItem>
     )
   }
@@ -545,23 +509,6 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                     <SidebarGaiaChat />
                     <SidebarNewChat />
                     {mainSections.map(renderItem)}
-                    {openTools.length > 0 && (
-                      <SidebarMenuItem>
-                        <SidebarMenuButton type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen((open) => !open)} isActive={inMore && !moreOpen} tooltip="More" className={MENU_ROW}>
-                          <Ellipsis className="h-4 w-4" aria-hidden="true" />
-                          <span className="sidebar-nav-label">More</span>
-                          <ChevronDown className={cn("ml-auto transition-transform md:hidden", moreOpen && "rotate-180")} aria-hidden="true" />
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    )}
-                    {/* Its own row rather than inside More's, so hovering one tool doesn't show every tool's pin. */}
-                    {moreOpen && openTools.length > 0 && (
-                      <li className="list-none">
-                        <ul className="ml-3.5 flex min-w-0 flex-col border-l border-border pl-2 max-md:gap-1.5 group-data-[collapsible=icon]:ml-0 group-data-[collapsible=icon]:border-l-0 group-data-[collapsible=icon]:pl-0">
-                          {openTools.map(renderItem)}
-                        </ul>
-                      </li>
-                    )}
                     <SidebarPinnedHeading pins={pins} hasOthers={pinnedRows.some((row) => row.type !== SidebarPinnedChat)} />
                     {pinnedRows}
                     <SidebarRecentChats pins={pins} onTogglePin={togglePin} />
@@ -709,7 +656,7 @@ export function CompanyProfileShell({ children }: { children: ReactNode }) {
                           <BreadcrumbPage className={cn("truncate", recordTitle && "text-muted-foreground")}>{pageLabel}</BreadcrumbPage>
                         )}
                       </BreadcrumbItem>
-                      {recordTitle && (section === "marketing" || section === "marketing-projects" || section === "documents") && (
+                      {recordTitle && (section === "marketing" || section === "marketing-projects") && (
                         <>
                           <BreadcrumbSeparator />
                           <BreadcrumbItem className="min-w-0">

@@ -1,17 +1,17 @@
 import { redirect } from "next/navigation"
 
 import { COMPANY_SECTION_PATHS, type CompanySectionKey } from "@/components/company/company-sections"
+import { oldDocumentPath } from "@/lib/navigation"
 
 /**
  * Legacy flat section URLs (/dashboard/{company}/{section}) now live on their
  * grouped pages, so every one of them redirects there. Unmapped old names
  * still resolve to a sensible neighbour.
  */
-export default async function CompanySectionRedirect({ params, searchParams }: { params: Promise<{ clientSlug: string; section: string }>; searchParams: Promise<{ doc?: string; task?: string; note?: string; campaign?: string; view?: string; post?: string }> }) {
+export default async function CompanySectionRedirect({ params, searchParams }: { params: Promise<{ clientSlug: string; section: string }>; searchParams: Promise<{ doc?: string; task?: string; campaign?: string; view?: string; post?: string }> }) {
   const { clientSlug, section } = await params
-  const { doc, task, note, campaign, view, post } = await searchParams
+  const { doc, task, campaign, view, post } = await searchParams
   const base = `/dashboard/${encodeURIComponent(clientSlug)}`
-  const documentsPath = COMPANY_SECTION_PATHS.documents ?? "documents"
 
   const query = new URLSearchParams()
   if (doc) query.set("doc", doc)
@@ -28,10 +28,8 @@ export default async function CompanySectionRedirect({ params, searchParams }: {
   if (section === "creators") redirect(`${base}/${COMPANY_SECTION_PATHS.leads ?? "leads"}`)
   // Help lives on the marketing site now.
   if (section === "ngai" || section === "help") redirect("/help")
-  // Old Notes links keep the open note.
-  if (section === "notes") redirect(`${base}/${documentsPath}${note ? `?note=${encodeURIComponent(note)}` : ""}`)
-  // Drive, finance and media are all Documents.
-  if (section === "drive" || section === "documents" || section === "finance" || section === "media") redirect(`${base}/${documentsPath}${doc ? `?doc=${encodeURIComponent(doc)}` : ""}`)
+  // Documents, and everything that used to be in it, is in the Library.
+  if (["drive", "documents", "invoices", "finance-home", "media", "notes"].includes(section)) redirect(oldDocumentPath(clientSlug, doc))
   // Tasks live inside Campaigns.
   if (section === "tasks") redirect(`${base}/${COMPANY_SECTION_PATHS.projects ?? "projects"}${task ? `?task=${encodeURIComponent(task)}` : ""}`)
   // The Security area has no home of its own.

@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { useRecordTitle } from "@/components/dashboard/page-title-context"
 
 import { CompanyDocuments, type CompanyDocumentKind, type ExtraDocumentEntry } from "@/components/company/company-documents"
 import { MediaLightbox, type MediaLightboxItem } from "@/components/ui/media-lightbox"
@@ -19,10 +18,6 @@ const KIND_LABELS: Record<CompanyDocumentKind, string> = {
   document: "Document",
 }
 
-function editHref(kind: CompanyDocumentKind, id: string) {
-  return `/admin/${kind}s/${encodeURIComponent(id)}/edit`
-}
-
 /** Where the main Artifacts page opens each kind: documents and invoices beside Gaia. */
 function artifactHref(kind: CompanyDocumentKind, id: string) {
   const ref = encodeURIComponent(id)
@@ -32,14 +27,12 @@ function artifactHref(kind: CompanyDocumentKind, id: string) {
 }
 
 /**
- * Documents (under Finance): invoices, estimates, contracts, documents and other files.
- * Assets (under Marketing): images and videos, uploaded or from campaigns.
+ * Artifacts (the admin company tab): documents, invoices, contracts, files and media together.
+ * Assets: images and videos, uploaded or from campaigns.
  */
-export function DocumentsSection({ view = "documents" }: { view?: "documents" | "assets" | "artifacts" }) {
+export function DocumentsSection({ view }: { view: "assets" | "artifacts" }) {
   const assets = view === "assets"
-  // Artifacts (the dashboard's company tab): documents, invoices, files and media together.
-  const artifacts = view === "artifacts"
-  const { company, projects, invoices, contracts, documents, admin, isAdmin, canEditDocuments, updateParams, setRecordOpen, mode } = useCompanyPage()
+  const { company, projects, invoices, contracts, documents, admin, isAdmin, canEditDocuments, updateParams, setRecordOpen } = useCompanyPage()
   const router = useRouter()
   const searchParams = useSearchParams()
   const [issuer, setIssuer] = useState<BusinessProfile | null>(null)
@@ -47,7 +40,7 @@ export function DocumentsSection({ view = "documents" }: { view?: "documents" | 
   // Every campaign's media sits in the Drive too.
   const campaignMedia = useCompanyCampaignMedia()
   // Uploaded files sit in the same list too, and open in a new tab.
-  const files = useCompanyFiles(campaignMedia.urls, !assets && !artifacts)
+  const files = useCompanyFiles(campaignMedia.urls)
   // Images and videos open full size in the lightbox, with arrows between them.
   const [lightboxId, setLightboxId] = useState<string | null>(null)
   const withLightbox = (entries: ExtraDocumentEntry[]) => entries.map((entry) => entry.lightbox ? { ...entry, actions: { ...entry.actions, onOpen: () => setLightboxId(entry.key) } } : entry)
@@ -101,8 +94,6 @@ export function DocumentsSection({ view = "documents" }: { view?: "documents" | 
     : undefined
 
   const documentOpen = Boolean(selected && selectedRecord)
-  const hasBreadcrumb = mode === "routes" && view === "documents"
-  useRecordTitle(hasBreadcrumb && selected && selectedRecord ? selectedRecord.title?.trim() || KIND_LABELS[selected.kind] : null)
   useEffect(() => {
     setRecordOpen(documentOpen)
     return () => setRecordOpen(false)
@@ -113,7 +104,6 @@ export function DocumentsSection({ view = "documents" }: { view?: "documents" | 
       {selected && selectedRecord ? (
         <DocumentArtifact
           layout="page"
-          hasBreadcrumb={hasBreadcrumb}
           artifact={selected}
           record={selectedRecord}
           issuer={issuer}
@@ -143,17 +133,17 @@ export function DocumentsSection({ view = "documents" }: { view?: "documents" | 
           invoices={invoices}
           contracts={contracts}
           documents={documents}
-          heading={artifacts ? "Artifacts" : "Documents"}
-          emptyTitle={artifacts ? "No artifacts yet" : "No documents yet"}
+          heading="Artifacts"
+          emptyTitle="No artifacts yet"
           addKinds={["document", "invoice", "contract"]}
-          emptyDescription={artifacts ? "Documents, invoices, contracts, files, images and videos will appear here." : "Documents, invoices, contracts and files will appear here."}
-          // Artifacts opens the same editors as the main Artifacts page; Documents opens in place.
-          onSelect={(kind, id) => artifacts ? router.push(artifactHref(kind, id)) : updateParams({ doc: `${kind}:${id}` })}
-          onEdit={canEditDocuments ? (kind, id) => router.push(artifacts ? artifactHref(kind, id) : editHref(kind, id)) : undefined}
+          emptyDescription="Documents, invoices, contracts, files, images and videos will appear here."
+          // Opens the same editors as the main Artifacts page.
+          onSelect={(kind, id) => router.push(artifactHref(kind, id))}
+          onEdit={canEditDocuments ? (kind, id) => router.push(artifactHref(kind, id)) : undefined}
           canAdd={Boolean(admin)}
           onAdd={handleAdd}
           campaignName={(projectId) => projectId ? projects.find((project) => project.id === projectId)?.title : undefined}
-          extraEntries={withLightbox(artifacts ? [...files.entries, ...campaignMedia.entries] : files.entries.filter((entry) => !entry.media))}
+          extraEntries={withLightbox([...files.entries, ...campaignMedia.entries])}
           extraAddItems={files.addItem ?? undefined}
           canManage={canEditDocuments}
           onChanged={admin?.reload}

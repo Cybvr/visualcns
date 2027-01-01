@@ -209,7 +209,8 @@ export function AnalyticsView({
     .slice(0, 8)
 
   const stats = [
-    { value: outstandingValue, label: "Outstanding invoices", danger: hasOutstanding },
+    // Invoices are VisualCNS's own records, so a company's analytics leaves them out.
+    ...(isCompany ? [] : [{ value: outstandingValue, label: "Outstanding invoices", danger: hasOutstanding }]),
     { value: `${approvedPosts}/${scopedContent.length}`, label: "Posts approved", danger: false },
   ]
   const hasContentOutsideRange = scopeContent.length > 0 && allScopedContent.length === 0
@@ -242,7 +243,7 @@ export function AnalyticsView({
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className={isCompany ? "grid gap-3" : "grid grid-cols-2 gap-3"}>
         {stats.map((stat) => (
           <div key={stat.label} className="rounded-2xl bg-muted/60 px-4 py-4">
             <p className={` tabular-nums ${outstandingByCurrency.length > 1 && stat.label === "Outstanding invoices" ? "" : ""} ${stat.danger ? "text-destructive" : "text-foreground"}`}>{stat.value}</p>
@@ -274,9 +275,9 @@ export function AnalyticsView({
           )}
         </section>
 
-        <section className="rounded-2xl border border-border p-5 sm:p-6 xl:col-span-2">
-          <SectionHeader as="h3" title={isCompany ? "Billing" : "Billing by campaign"} />
-          <p className="mt-1 text-muted-foreground">{isCompany ? "Invoice value by status." : "Invoice value by campaign and status."}</p>
+        {!isCompany && <section className="rounded-2xl border border-border p-5 sm:p-6 xl:col-span-2">
+          <SectionHeader as="h3" title="Billing by campaign" />
+          <p className="mt-1 text-muted-foreground">Invoice value by campaign and status.</p>
           {billingData.length === 0 ? (
             <EmptyChart>{term && allScopedInvoices.length ? "No invoices match your search." : hasInvoicesOutsideRange ? "No invoices in this period." : "No invoices yet."}</EmptyChart>
           ) : (
@@ -320,7 +321,7 @@ export function AnalyticsView({
               </BarChart>
             </ChartContainer>
           )}
-        </section>
+        </section>}
 
       </div>
     </div>

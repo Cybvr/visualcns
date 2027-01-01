@@ -8,8 +8,6 @@ import { useAuth } from "@/components/auth-provider"
 import {
   getContractsByCompanyId,
   getInvoicesByCompanyId,
-  getPublicContractsByCompanyId,
-  getPublicInvoicesByCompanyId,
   type Contract,
   type Invoice,
 } from "@/lib/billing"
@@ -143,9 +141,7 @@ export function CompanyProvider({ children, companyRef, publicView = false }: { 
       }
       setCompanyResolved(true)
       const workspace = found.companyId || resolvedOrg?.id || found.uid
-      // Invoices and contracts are for the company's own people. Visitors to the public page never load them.
-      const member = worksAt(appUser, workspace)
-      // Campaigns only name things on the Documents page, so the dashboard opens without waiting for them.
+      // Campaigns only add to the company's category label, so the dashboard opens without waiting for them.
       if (publicView) {
         void (isAdmin ? getProjectsByCompanyId(workspace) : getPublicProjectsByCompanyId(workspace))
           .then((rows) => { if (latestLoad.current === thisLoad) setProjects(rows) })
@@ -156,9 +152,9 @@ export function CompanyProvider({ children, companyRef, publicView = false }: { 
             Promise.resolve(resolvedOrg),
             Promise.resolve([] as AppUser[]),
             Promise.resolve(null),
-            // VisualCNS's own admins also see drafts on the client page, so they can check what the client will get.
-            isAdmin ? getInvoicesByCompanyId(workspace, true) : member ? getPublicInvoicesByCompanyId(workspace) : Promise.resolve([]),
-            isAdmin ? getContractsByCompanyId(workspace, true) : member ? getPublicContractsByCompanyId(workspace) : Promise.resolve([]),
+            // Invoices and contracts are only in /admin.
+            Promise.resolve([] as Invoice[]),
+            Promise.resolve([] as Contract[]),
             isAdmin ? getCompanyDocumentsByCompanyId(workspace, true) : getPublicCompanyDocumentsByCompanyId(workspace),
           ])
         : await Promise.all([

@@ -11,7 +11,7 @@ import { watchCompanyCampaignCreatives, type CampaignCreative } from "@/lib/camp
 
 /** Client-wide analytics at /{companySlug}/settings/analytics. */
 export default function CompanyAnalyticsPage() {
-  const { company, invoices, canSeeVisitors } = useCompanyPage()
+  const { company, canSeeVisitors } = useCompanyPage()
   const { user } = useAuth()
   const [content, setContent] = useState<CampaignCreative[]>([])
   const [contentLoaded, setContentLoaded] = useState(false)
@@ -36,7 +36,6 @@ export default function CompanyAnalyticsPage() {
             <AnalyticsView
               scope={{ type: "company", companyId: company.id }}
               content={content}
-              invoices={invoices}
             />
           </div>
         )}

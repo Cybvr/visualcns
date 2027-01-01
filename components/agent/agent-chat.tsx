@@ -118,7 +118,7 @@ function ChatLink({ href, children }: { href: string; children: ReactNode }) {
   if (page && !openInPlace && item?.kind === "document") {
     return (
       <Link
-        href={page.sectionHref("documents", { doc: `document:${item.id}` })}
+        href={page.documentHref(item.id)}
         onNavigate={() => agent?.setOpen(false)}
         className="underline underline-offset-4"
       >
@@ -638,10 +638,10 @@ function isAllowedFile(file: File): boolean {
 }
 
 /** Chips shown once a file is attached; each prefills the composer, the user adds the client and sends. */
-const QUICK_ACTIONS: { label: string; prompt: string }[] = [
-  { label: "Add to Drive", prompt: "File this into the client's documents." },
-  { label: "Make invoice", prompt: "Turn this into a draft invoice for the client." },
-  { label: "Make contract", prompt: "Turn this into a draft contract for the client." },
+const QUICK_ACTIONS: { label: string; prompt: string; businessLabel?: string; adminOnly?: boolean }[] = [
+  { label: "Add to Drive", businessLabel: "Add to Library", prompt: "File this into the client's documents." },
+  { label: "Make invoice", prompt: "Turn this into a draft invoice for the client.", adminOnly: true },
+  { label: "Make contract", prompt: "Turn this into a draft contract for the client.", adminOnly: true },
 ]
 
 /** "Good evening, Jide": by the viewer's own clock, with their first name when it's known. */
@@ -834,7 +834,7 @@ export function AgentChat({
   const [attachError, setAttachError] = useState("")
   const [dragging, setDragging] = useState(false)
   const [selectedMentions, setSelectedMentions] = useState<AgentMention[]>([])
-  const { user } = useAuth()
+  const { user, isAdmin } = useAuth()
   const agent = useOptionalAgent()
   const [mentionTrigger, setMentionTrigger] = useState<MentionTrigger | null>(null)
   const [activeMentionIndex, setActiveMentionIndex] = useState(0)
@@ -1149,7 +1149,7 @@ export function AgentChat({
           )}
           {attachments.length > 0 && (
             <div className="flex flex-wrap gap-1.5 px-1">
-              {QUICK_ACTIONS.map((action) => (
+              {QUICK_ACTIONS.filter((action) => isAdmin || !action.adminOnly).map((action) => (
                 <button
                   key={action.label}
                   type="button"
@@ -1157,7 +1157,7 @@ export function AgentChat({
                   disabled={streaming}
                   className="rounded-full border border-border px-2.5 py-1 surface-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {action.label}
+                  {isAdmin ? action.label : action.businessLabel ?? action.label}
                 </button>
               ))}
             </div>

@@ -31,10 +31,9 @@ export function invoiceEmailContext(invoice: Invoice, companyRef: string): Email
     documentId: invoice.id,
     documentTitle: title,
     subject: title,
-    // Unpaid invoices link to the public invoice page, which has a Pay now button and needs no sign-in.
-    ...(invoice.status === "paid" || invoice.status === "void"
-      ? { ctaText: "View invoice", ctaUrl: companyDocumentPath(companyRef, "invoice", invoice.id) }
-      : { ctaText: "Pay invoice", ctaUrl: `/share/invoices/${encodeURIComponent(invoice.id)}` }),
+    // The public invoice page needs no sign-in, and has a Pay now button while the invoice is unpaid.
+    ctaText: invoice.status === "paid" || invoice.status === "void" ? "View invoice" : "Pay invoice",
+    ctaUrl: `/share/invoices/${encodeURIComponent(invoice.id)}`,
   }
 }
 
@@ -49,7 +48,7 @@ export function contractEmailContext(contract: Contract, companyRef: string): Em
     documentTitle: contract.title,
     subject: contract.title,
     ctaText: "Review contract",
-    ctaUrl: companyDocumentPath(companyRef, "contract", contract.id),
+    ctaUrl: `/share/contracts/${encodeURIComponent(contract.id)}`,
   }
 }
 
@@ -64,6 +63,6 @@ export function companyDocumentEmailContext(record: CompanyDocument, companyRef:
     documentTitle: record.title,
     subject: `${record.title} is ready for review`,
     ctaText: "Review document",
-    ctaUrl: companyDocumentPath(companyRef, "document", record.id),
+    ctaUrl: companyDocumentPath(companyRef, record.id),
   }
 }

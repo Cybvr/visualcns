@@ -34,7 +34,7 @@ export default function CompanyInboxPage() {
         address: company.address,
         phone: company.phone,
         basePath: `${companyPath}/inbox`,
-        pluginsHref: `${companyPath}/plugins`,
+        pluginsHref: `${companyPath}/settings/plugins`,
         routing: mode === "routes" ? "path" : "state",
       }}
     />

@@ -64,7 +64,7 @@ export function GoogleWorkspacePlugin({ service }: { service: GoogleWorkspaceSer
   if (!status) return <PluginLoading slot={service} />
 
   const [pluginsPath, pluginsQuery] = sectionHref("plugins").split("?")
-  const href = service === "drive" ? sectionHref("documents") : `${pluginsPath}/calendar${pluginsQuery ? `?${pluginsQuery}` : ""}`
+  const href = service === "drive" ? sectionHref("library") : `${pluginsPath}/calendar${pluginsQuery ? `?${pluginsQuery}` : ""}`
 
   return <>
     <PluginRow
@@ -76,7 +76,7 @@ export function GoogleWorkspacePlugin({ service }: { service: GoogleWorkspaceSer
       busy={busy || connecting}
       action={status.connected ? (
         <Button asChild variant="outline" size="sm" className="ml-1 rounded-full">
-          <Link href={href}>{service === "drive" ? "Documents" : "Calendar"}</Link>
+          <Link href={href}>{service === "drive" ? "Library" : "Calendar"}</Link>
         </Button>
       ) : status.configured
         ? <ConnectButton busy={connecting} onClick={() => void connect()} />

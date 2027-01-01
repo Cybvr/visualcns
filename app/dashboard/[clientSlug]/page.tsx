@@ -49,7 +49,7 @@ function HomeAnalytics() {
 }
 
 export default function CompanyHomePage() {
-  const { sections, sectionHref } = useCompanyPage()
+  const { company, sections, sectionHref } = useCompanyPage()
   const isMobile = useIsMobile()
   const canChat = Boolean(useCompanyGaia())
   const searchParams = useSearchParams()
@@ -60,17 +60,17 @@ export default function CompanyHomePage() {
   // Task links intentionally stay on this page so TaskDetailSheet can open in place.
   const tab = searchParams.get("tab")
   const legacySettings = tab === "about"
-  const legacySection = tab === "media" || tab === "documents" || tab === "finance" || tab === "drive" || tab === "notes"
-    ? "documents"
-    : isCompanySection(tab) && tab !== "about"
-      ? tab
-      : searchParams.get("doc")
-        ? "documents"
-        : null
+  const doc = searchParams.get("doc")
+  const legacyDocument = ["media", "documents", "invoices", "finance", "finance-home", "drive", "notes"].includes(tab ?? "") || (!tab && Boolean(doc))
+  const legacySection = !legacyDocument && isCompanySection(tab) && tab !== "about" ? tab : null
 
   useEffect(() => {
-    if ((!legacySection && !legacySettings) || redirected.current) return
+    if ((!legacySection && !legacySettings && !legacyDocument) || redirected.current) return
     redirected.current = true
+    if (legacyDocument) {
+      router.replace(oldDocumentPath(company.slug || company.id, doc))
+      return
+    }
     const query = Object.fromEntries(searchParams.entries())
     delete query.tab
     if (legacySettings) {
@@ -80,9 +80,9 @@ export default function CompanyHomePage() {
       return
     }
     router.replace(sectionHref(legacySection!, query))
-  }, [legacySection, legacySettings, router, searchParams, sectionHref])
+  }, [legacySection, legacySettings, legacyDocument, doc, company.slug, company.id, router, searchParams, sectionHref])
 
-  if (legacySection || legacySettings) return null
+  if (legacySection || legacySettings || legacyDocument) return null
 
   const has = (key: string) => sections.some((section) => section.key === key)
 

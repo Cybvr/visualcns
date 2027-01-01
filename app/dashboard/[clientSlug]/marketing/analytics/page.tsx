@@ -24,6 +24,7 @@ import { DEFAULT_REPORT_TITLE, ReportExportPreview, ReportSectionLinks, useRepor
 import { useReportExtras } from "./use-report-extras"
 import { AiReferrals, type AiReferralData } from "./ai-referrals"
 import { SentimentOverview } from "./sentiment-overview"
+import { ReportsList } from "./reports-list"
 
 type WebsiteReport = Report & { aiReferrals: AiReferralData | null }
 
@@ -60,7 +61,9 @@ export default function WebsiteAnalyticsPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
   // A sign-in started from a tab comes back to that tab.
-  const [tab, setTab] = useState(() => searchParams.get("metaads") ? "ads" : searchParams.get("social") || searchParams.get("connection") ? "business" : searchParams.get("google") ? "websites" : "overview")
+  const [tab, setTab] = useState(() => searchParams.get("tab") === "reports" ? "reports" : searchParams.get("metaads") ? "ads" : searchParams.get("social") || searchParams.get("connection") ? "business" : searchParams.get("google") ? "websites" : "overview")
+  // Search can open Reports while Stats is already on screen.
+  useEffect(() => { if (searchParams.get("tab") === "reports") setTab("reports") }, [searchParams])
   const { pending, clearPending } = useSocialReturn()
   const [listingVersion, setListingVersion] = useState(0)
   const reportId = useId()
@@ -125,6 +128,7 @@ export default function WebsiteAnalyticsPage() {
         <TabsTrigger value="websites">Websites</TabsTrigger>
         <TabsTrigger value="ads">Ads</TabsTrigger>
         <TabsTrigger value="business">Business</TabsTrigger>
+        <TabsTrigger value="reports">Reports</TabsTrigger>
       </TabsList>
       </div>
       <div className="min-h-[60vh] px-4 pt-5 pb-10 sm:px-6 lg:px-8">
@@ -159,6 +163,7 @@ export default function WebsiteAnalyticsPage() {
         <MetaAdsSetup />
         <SocialAnalytics companyId={company.id} only="social" title={false} empty={() => null} />
       </TabsContent>
+      <TabsContent value="reports"><ReportsList /></TabsContent>
       <TabsContent value="business" forceMount className="space-y-3 data-[state=inactive]:hidden">
         {/* The Google listing's numbers; until it's connected, a card that connects it right here. */}
         <SocialAnalytics key={listingVersion} companyId={company.id} only="business" title={false} empty={(connected) => connected

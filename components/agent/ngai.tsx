@@ -393,7 +393,7 @@ export function GaiaConversation({ layout, startingOptions, onOpenArtifact, acti
     if (openInPlace) openInPlace(artifact)
     else if (page && artifact.kind === "document") {
       if (isMobile) setOpen(false)
-      router.push(page.sectionHref("documents", { doc: `document:${artifact.id}` }))
+      router.push(page.documentHref(artifact.id))
     }
     else router.push(artifactPageHref(artifact, activeConversationId || undefined))
   }, [activeConversationId, onOpenArtifact, openInPlace, router, page, isMobile, setOpen])

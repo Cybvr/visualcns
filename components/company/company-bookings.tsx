@@ -15,6 +15,7 @@ import { MobileDataCard } from "@/components/dashboard/mobile-data-card"
 import { SectionBody, SectionCardsContext, SectionHeader } from "@/components/dashboard/section-header"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { bookingTime, type CalendarBooking } from "@/lib/calendar-bookings"
+import { addCustomer, EMPTY_CUSTOMER, watchCustomers, type Customer } from "@/lib/customers"
 
 function readableDate(booking: CalendarBooking) {
   return new Intl.DateTimeFormat(undefined, {
@@ -26,13 +27,15 @@ function readableDate(booking: CalendarBooking) {
   }).format(new Date(booking.startsAt))
 }
 
-type Draft = { title: string; startsAt: string; durationMinutes: string; location: string; meetingUrl: string }
+const NEW_CUSTOMER = "new"
+
+type Draft = { customerId: string; customerName: string; customerEmail: string; customerPhone: string; title: string; startsAt: string; durationMinutes: string; location: string; meetingUrl: string }
 
 function newDraft(): Draft {
   const start = new Date(Date.now() + 24 * 60 * 60_000)
   start.setHours(9, 0, 0, 0)
   const local = new Date(start.getTime() - start.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
-  return { title: "", startsAt: local, durationMinutes: "60", location: "", meetingUrl: "" }
+  return { customerId: "", customerName: "", customerEmail: "", customerPhone: "", title: "", startsAt: local, durationMinutes: "60", location: "", meetingUrl: "" }
 }
 
 /** A company's own bookings. Members create and cancel them; each goes on the company's Google Calendar when it's connected. */
@@ -44,18 +47,39 @@ export function CompanyBookings({ companyId, canCancel = false }: { companyId: s
   const [cancelling, setCancelling] = useState(false)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [saving, setSaving] = useState(false)
+  const [customers, setCustomers] = useState<Customer[]>([])
+  const creating = draft !== null
+
+  useEffect(() => {
+    if (!creating) return
+    return watchCustomers(companyId, setCustomers, (error) => {
+      console.error("Couldn't load customers", error)
+      toast.error("Your customers couldn’t be loaded.")
+    })
+  }, [companyId, creating])
 
   async function createBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!user || !draft || saving) return
+    if (!draft.customerId) { toast.error("Choose a customer."); return }
     setSaving(true)
     try {
+      let customerId = draft.customerId
+      if (customerId === NEW_CUSTOMER) {
+        if (!draft.customerName.trim()) throw new Error("Add the customer’s name.")
+        customerId = await addCustomer({ companyId, uid: user.uid }, { ...EMPTY_CUSTOMER, name: draft.customerName, email: draft.customerEmail, phone: draft.customerPhone, source: "Booking" })
+        // If the booking fails, trying again uses this customer instead of adding another.
+        setDraft((current) => current && { ...current, customerId })
+      }
       const token = await user.getIdToken()
       const response = await fetch("/api/calendar/bookings", {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify({
-          ...draft,
+          title: draft.title,
+          location: draft.location,
+          meetingUrl: draft.meetingUrl,
+          customerId,
           companyId,
           startsAt: new Date(draft.startsAt).toISOString(),
           durationMinutes: Number(draft.durationMinutes),
@@ -145,13 +169,15 @@ export function CompanyBookings({ companyId, canCancel = false }: { companyId: s
               surface="muted"
               icon={<CalendarDays className="size-5 text-muted-foreground" aria-hidden="true" />}
               title={booking.title}
-              subtitle={`${readableDate(booking)} · ${bookingTime(booking)} · ${booking.durationMinutes} min${booking.projectName ? ` · ${booking.projectName}` : ""}`}
+              subtitle={`${booking.customerName ? `${booking.customerName} · ` : ""}${readableDate(booking)} · ${bookingTime(booking)} · ${booking.durationMinutes} min${booking.projectName ? ` · ${booking.projectName}` : ""}`}
               description={booking.location ? <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{booking.location}</span> : undefined}
               menuLabel={`Actions for ${booking.title}`}
               actions={{
                 noun: "booking",
                 name: booking.title,
-                extra: booking.meetingUrl || canCancel ? <>
+                extra: booking.meetingUrl || booking.customerPhone || booking.customerEmail || canCancel ? <>
+                  {booking.customerPhone && <DropdownMenuItem asChild><a href={`tel:${booking.customerPhone.replace(/[^+\d]/g, "")}`}>Call customer</a></DropdownMenuItem>}
+                  {booking.customerEmail && <DropdownMenuItem asChild><a href={`mailto:${booking.customerEmail}`}>Email customer</a></DropdownMenuItem>}
                   {booking.meetingUrl && <DropdownMenuItem asChild><a href={booking.meetingUrl} target="_blank" rel="noreferrer">Join meeting</a></DropdownMenuItem>}
                   {canCancel && <DropdownMenuItem onSelect={() => setCancelTarget(booking)}>Cancel booking</DropdownMenuItem>}
                 </> : undefined,
@@ -169,6 +195,23 @@ export function CompanyBookings({ companyId, canCancel = false }: { companyId: s
           </DialogHeader>
           {draft && (
             <form onSubmit={createBooking} className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="new-booking-customer">Customer</Label>
+                <Select value={draft.customerId} onValueChange={(customerId) => setDraft({ ...draft, customerId })}>
+                  <SelectTrigger id="new-booking-customer"><SelectValue placeholder="Choose a customer" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NEW_CUSTOMER}>New customer</SelectItem>
+                    {[...customers].sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email)).map((customer) => <SelectItem key={customer.id} value={customer.id}>{customer.name || customer.email || customer.phone || "Customer"}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              {draft.customerId === NEW_CUSTOMER && <>
+                <div className="space-y-1.5"><Label htmlFor="new-booking-customer-name">Customer name</Label><Input id="new-booking-customer-name" value={draft.customerName} onChange={(event) => setDraft({ ...draft, customerName: event.target.value })} required maxLength={200} /></div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5"><Label htmlFor="new-booking-customer-phone">Phone</Label><Input id="new-booking-customer-phone" type="tel" value={draft.customerPhone} onChange={(event) => setDraft({ ...draft, customerPhone: event.target.value })} maxLength={50} /></div>
+                  <div className="space-y-1.5"><Label htmlFor="new-booking-customer-email">Email</Label><Input id="new-booking-customer-email" type="email" value={draft.customerEmail} onChange={(event) => setDraft({ ...draft, customerEmail: event.target.value })} maxLength={200} /></div>
+                </div>
+              </>}
               <div className="space-y-1.5"><Label htmlFor="new-booking-title">Title</Label><Input id="new-booking-title" value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} required maxLength={140} /></div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5"><Label htmlFor="new-booking-start">Date and time</Label><Input id="new-booking-start" type="datetime-local" value={draft.startsAt} onChange={(event) => setDraft({ ...draft, startsAt: event.target.value })} required /></div>

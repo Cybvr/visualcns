@@ -24,8 +24,8 @@ async function route(request: NextRequest) {
     }
     const companyPath = `/dashboard/${encodeURIComponent(typeof org.slug === "string" && org.slug ? org.slug : companyId)}`
     const initialPath = typeof input.returnTo === "string" ? input.returnTo : ""
-    const returnPath = service === "drive" && initialPath.endsWith("/finance/documents") ? "/finance/documents"
-      : service === "calendar" && initialPath.endsWith("/plugins/calendar") ? "/plugins/calendar" : "/plugins"
+    const returnPath = service === "drive" && initialPath.endsWith("/marketing/library") ? "/marketing/library"
+      : service === "calendar" && initialPath.endsWith("/plugins/calendar") ? "/settings/plugins/calendar" : "/settings/plugins"
     const returnTo = `${request.nextUrl.origin}${companyPath}${returnPath}`
     const { url, state } = workspaceAuthorization({ uid, companyId, service, returnTo })
     const response = NextResponse.json({ url })

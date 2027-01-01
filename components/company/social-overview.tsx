@@ -298,7 +298,7 @@ export function SocialOverview() {
         {loaded && allPosts.length === 0 && accounts.length === 0 && info?.configured ? (
           <div className="rounded-2xl border border-dashed border-border p-8 text-center">
             <p className="text-muted-foreground">No social accounts connected yet.</p>
-            <Button size="sm" className="mt-4" asChild><Link href={`/dashboard/${encodeURIComponent(company.slug || company.id)}/plugins`}>Connect in Plugins</Link></Button>
+            <Button size="sm" className="mt-4" asChild><Link href={`/dashboard/${encodeURIComponent(company.slug || company.id)}/settings/plugins`}>Connect in Plugins</Link></Button>
           </div>
         ) : (
         <CollectionView

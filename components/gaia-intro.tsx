@@ -209,7 +209,6 @@ export function GaiaIntro() {
           <h1 id="gaia-intro" className="mt-2 max-w-[13em] text-balance text-[clamp(1.75rem,8vw,2.75rem)] tracking-tight text-foreground">Marketing that brings you more customers</h1>
           <div className="dashboard-body">
             <p className="mt-2.5 text-muted-foreground">Strategy • Setup • Growth — done for you</p>
-            {/* Sample faces and rating while the page is being tested. Swap in real ones before it's promoted. */}
             <div className="mt-5 flex items-center gap-3">
               <span className="flex shrink-0 -space-x-3" aria-hidden="true">
                 {/* eslint-disable-next-line @next/next/no-img-element */}

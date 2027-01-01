@@ -6,6 +6,11 @@ export type CalendarBooking = {
   companyName: string
   projectId?: string
   projectName?: string
+  /** Who the booking is for, from the company's own customers. Meetings VisualCNS books have none. */
+  customerId?: string
+  customerName?: string
+  customerEmail?: string
+  customerPhone?: string
   title: string
   startsAt: string
   durationMinutes: number

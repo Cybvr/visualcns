@@ -22,6 +22,7 @@ export const COMPANY_SECTIONS = [
   // Meetings the company books; each goes on its Google Calendar when connected.
   { key: "bookings", label: "Bookings", icon: BookingsMark },
   { key: "ads", label: "Ads", icon: BadgeDollarSign },
+  // Only on the admin company tabs, where it's called Artifacts.
   { key: "documents", label: "Documents", icon: FileText },
   // Articles and everything else made for marketing, in one list.
   { key: "library", label: "Library", icon: LibraryMark },
@@ -29,10 +30,8 @@ export const COMPANY_SECTIONS = [
   { key: "assets", label: "Assets", icon: ImageIcon },
   // The viewer's own Gaia builder chats (apps and websites), opened in the builder.
   { key: "domains", label: "Domains", icon: Link2 },
-  // Home pages for the Websites, Finance and Security groups.
+  // Home pages for the Websites and Security groups.
   { key: "business", label: "Business", icon: Building2 },
-  { key: "finance-home", label: "Finance", icon: CreditCard },
-  { key: "invoices", label: "Invoices", icon: FileText },
   { key: "storefront", label: "Storefront", icon: Store },
   { key: "products", label: "Products", icon: Package },
   { key: "create-product", label: "Add Product", icon: Plus },
@@ -76,9 +75,7 @@ export const COMPANY_SECTION_PATHS: Partial<Record<CompanySectionKey, string>> =
   activity: "notifications",
   outreach: "marketing/outreach",
   ads: "marketing/ads",
-  "finance-home": "finance",
   visitors: "security/visitors",
-  invoices: "finance/invoices",
   storefront: "ecommerce/storefront",
   products: "ecommerce/products",
   "create-product": "ecommerce/products/new",
@@ -88,13 +85,12 @@ export const COMPANY_SECTION_PATHS: Partial<Record<CompanySectionKey, string>> =
   bank: "ecommerce/bank",
   analytics: "marketing/analytics",
   "marketing-reports": "marketing/analytics/reports",
-  documents: "finance/documents",
   library: "marketing/library",
   "marketing-projects": "marketing/projects",
   assets: "marketing/assets",
   email: "inbox",
   billings: "settings/billing",
-  plugins: "plugins",
+  plugins: "settings/plugins",
   bookings: "bookings",
 }
 

@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
 import { Gem } from "lucide-react"
 
 import { toast } from "sonner"
@@ -11,40 +10,9 @@ import { Button } from "@/components/ui/button"
 import { formatDate } from "@/lib/billing"
 import { activeGrowthTier } from "@/components/company/plan-pricing"
 import { isPlanKey, PLANS, planAccess } from "@/lib/subscription"
-import { CompanyDocuments } from "@/components/company/company-documents"
 import { UpgradeModal } from "@/components/company/upgrade-modal"
 import { CompanySettingsLayout } from "@/components/company/company-settings-layout"
 import { useCompanyPage } from "@/components/company/company-page-context"
-import { SectionHeader } from "@/components/dashboard/section-header"
-
-function SectionHeading({ title, description }: { title: string; description?: string }) {
-  return (
-    <div>
-      <SectionHeader title={title} />
-      {description && <p className="surface-body mt-1">{description}</p>}
-    </div>
-  )
-}
-
-// The same cards and rows as invoices on the Documents tab; opening one goes there.
-function InvoiceHistory() {
-  const { invoices, sectionHref } = useCompanyPage()
-  const router = useRouter()
-
-  return (
-    <section>
-      <SectionHeading title="Billing history" description="Invoices and receipts for this company." />
-      <CompanyDocuments
-        invoices={invoices}
-        contracts={[]}
-        documents={[]}
-        heading="Invoices"
-        emptyDescription="Invoices will appear here when they are issued."
-        onSelect={(kind, id) => router.push(sectionHref("documents", { doc: `${kind}:${id}` }))}
-      />
-    </section>
-  )
-}
 
 function Payments() {
   const { company, people } = useCompanyPage()
@@ -110,9 +78,8 @@ function Payments() {
 export default function CompanyBillingPage() {
   return (
     <CompanySettingsLayout wide>
-      <div className="min-w-0 space-y-8">
+      <div className="min-w-0">
         <Payments />
-        <InvoiceHistory />
       </div>
     </CompanySettingsLayout>
   )

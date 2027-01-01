@@ -21,7 +21,7 @@ export { COMPANY_SECTIONS, isCompanySection, type CompanySectionKey } from "@/co
 
 /** Marketing pages after Social Media, in menu order. Overview comes first, before Campaigns. */
 const OLD_MARKETING_KEYS = ["brand-health", "pulse", "reports", "insights", "seo", "reviews", "google-ads", "business-profile", "marketing-settings"]
-const MARKETING_KEYS: CompanySectionKey[] = ["marketing", "marketing-projects", "keywords", "competitors", "audiences", "leads", "outreach", "ads", "library", "finance-home", "storefront", "products", "create-product", "orders", "store-customers", "payouts", "bank", "invoices", "security-home"]
+const MARKETING_KEYS: CompanySectionKey[] = ["marketing", "marketing-projects", "keywords", "competitors", "audiences", "leads", "outreach", "ads", "library", "storefront", "products", "create-product", "orders", "store-customers", "payouts", "bank", "security-home"]
 
 export interface CompanyPagePerson {
   id: string
@@ -107,6 +107,8 @@ interface CompanyPageValue extends CompanyPageData {
   sections: SectionNavItem<CompanySectionKey>[]
   section: CompanySectionKey
   sectionHref: (key: CompanySectionKey, query?: Record<string, string>) => string
+  /** Where a written document opens: the Library, or Artifacts on the admin tabs. */
+  documentHref: (id: string) => string
   goToSection: (key: CompanySectionKey, query?: Record<string, string>) => void
   /** Change query values on the current page, keeping the section. */
   updateParams: (next: Record<string, string | null>, replace?: boolean) => void
@@ -189,7 +191,7 @@ export function CompanyPageProvider({
       return [
         ...(home ? [{ ...home, label: "Home", icon: House }] : []),
         ...visible
-          .filter((item) => !["activity", "about", "assets", "billings", "customers", "visitors", "security-home", "social", "analytics", "marketing-reports", "projects", "tasks", "invoices", "products", "bookings"].includes(item.key))
+          .filter((item) => !["activity", "about", "assets", "billings", "customers", "visitors", "security-home", "social", "analytics", "marketing-reports", "projects", "tasks", "products", "bookings"].includes(item.key))
           .filter((item) => !isAdmin || !["creators", "email", "business", "documents"].includes(item.key))
           .map((item) => item.key === "documents" ? { ...item, label: "Artifacts", icon: FolderOpen } : item),
       ]
@@ -218,9 +220,6 @@ export function CompanyPageProvider({
       find("social"),
       find("ads"),
       find("library"),
-      find("finance-home"),
-      find("invoices"),
-      find("documents"),
       find("orders"),
       find("products"),
       find("create-product"),
@@ -276,14 +275,16 @@ export function CompanyPageProvider({
     if (mode === "routes") {
       const nested = COMPANY_SECTION_PATHS[key]
       if (nested) path = `${basePath}/${nested}`
-      // Documents is called Drive, and so is its address.
-      else if (key !== "about" && key !== "marketing") path = `${basePath}/${key === "activity" ? "notifications" : key === "documents" ? "drive" : key}`
+      else if (key !== "about" && key !== "marketing") path = `${basePath}/${key === "activity" ? "notifications" : key}`
     } else if (key !== "activity") {
+      // Documents is called Drive, and so is its address.
       params.set("tab", key === "about" ? "settings" : key === "documents" ? "drive" : key)
     }
     const search = params.toString()
     return search ? `${path}?${search}` : path
   }
+
+  const documentHref = (id: string) => sectionHref(mode === "routes" ? "library" : "documents", { doc: `document:${id}` })
 
   function goToSection(key: CompanySectionKey, query?: Record<string, string>) {
     router.push(sectionHref(key, query), { scroll: false })
@@ -315,6 +316,7 @@ export function CompanyPageProvider({
     sections,
     section,
     sectionHref,
+    documentHref,
     goToSection,
     updateParams,
     mode,

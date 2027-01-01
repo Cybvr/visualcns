@@ -1,8 +1,8 @@
 "use client"
 
-import { useContext, useEffect, useMemo, useState, type ReactNode } from "react"
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { BadgeDollarSign, CalendarClock, FileText, Image as ImageIcon, Mail, MessageCircle, Share2, type LucideIcon } from "lucide-react"
+import { BadgeDollarSign, CalendarClock, File as FileIcon, FileText, Image as ImageIcon, Mail, MessageCircle, Share2, type LucideIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { useOptionalAgent, type AgentConversation } from "@/components/agent/agent-context"
@@ -13,12 +13,15 @@ import { PluginsView } from "@/components/company/plugins-view"
 import { SectionAddButton } from "@/components/company/section-add-button"
 import { SectionTabs } from "@/components/company/section-tabs"
 import { useCompanyCampaignMedia, useCompanyFiles } from "@/components/company/sections/files-section"
+import { useCompanyDocuments, type LibraryDocument } from "@/components/company/sections/use-company-documents"
 import { StepPage, copy, forgetFlow, useFlow } from "@/components/company/sections/marketing-flow"
 import { articleText, copyArticle, useArticles } from "@/components/company/sections/use-articles"
 import { useProjects } from "@/components/company/sections/use-projects"
 import { useOpenGaia } from "@/components/company/sidebar-chats"
 import { useOpenItem } from "@/components/company/use-open-item"
 import { collectionDate } from "@/components/dashboard/collection-view"
+import { DocumentActions } from "@/components/dashboard/document-actions"
+import { DocumentArtifact } from "@/components/dashboard/document-artifact"
 import { useFilterBar, type SortDirection, type SortOption } from "@/components/dashboard/filter-bar"
 import type { ItemActions } from "@/components/dashboard/item-menu"
 import { monthFilter, monthKey } from "@/components/dashboard/month-filter"
@@ -28,6 +31,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { MediaLightbox, type MediaLightboxItem } from "@/components/ui/media-lightbox"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useIsMobile } from "@/hooks/use-mobile"
+import { getPublicBusinessProfile, type BusinessProfile } from "@/lib/business-profile"
 import { creativeStatus, watchCompanyCampaignCreatives, type CampaignCreative } from "@/lib/campaign-creatives"
 import { chatImageTime, splitChatImages } from "@/lib/chat-images"
 import type { Repeat } from "@/lib/gaia-later"
@@ -38,14 +42,16 @@ import { useSocialRequest } from "@/lib/social-client"
 import { saveMedia } from "@/lib/save-media"
 import { cn } from "@/lib/utils"
 
-type Kind = "article" | "email" | "post" | "ad" | "media"
-type Item = { key: string; id: string; kind: Kind; project?: string; type: string; title: string; text: string; status: string; imageUrl?: string; fileUrl?: string; updatedMs: number; open: () => void; rename?: (name: string) => Promise<unknown>; duplicate?: () => Promise<unknown> }
+type Kind = "article" | "email" | "post" | "ad" | "document" | "file" | "media"
+type Item = { key: string; id: string; kind: Kind; project?: string; type: string; title: string; text: string; status: string; imageUrl?: string; fileUrl?: string; updatedMs: number; open: () => void; rename?: (name: string) => Promise<unknown>; duplicate?: () => Promise<unknown>; remove?: () => Promise<void> | void }
 
 const KINDS: { value: Kind; label: string; icon: LucideIcon }[] = [
   { value: "article", label: "Articles", icon: FileText },
   { value: "email", label: "Emails", icon: Mail },
   { value: "post", label: "Posts", icon: Share2 },
   { value: "ad", label: "Ads", icon: BadgeDollarSign },
+  { value: "document", label: "Documents", icon: FileText },
+  { value: "file", label: "Files", icon: FileIcon },
   { value: "media", label: "Media", icon: ImageIcon },
 ]
 const ICONS = Object.fromEntries(KINDS.map(({ value, icon }) => [value, icon])) as Record<Kind, LucideIcon>
@@ -118,6 +124,19 @@ export default function LibraryPage() {
   const [creating, setCreating] = useState(false)
   const canSeePosts = sections.some((item) => item.key === "social")
   const [posts, setPosts] = useState<CampaignCreative[]>([])
+  const campaignMedia = useCompanyCampaignMedia()
+  const files = useCompanyFiles(campaignMedia.urls, true)
+  const written = useCompanyDocuments()
+  // An open document is ?doc=document:{id}, so it can be linked to directly.
+  const documentId = params.get("doc")?.match(/^document:(.+)$/)?.[1] ?? ""
+  // Gaia can write one after this list loaded.
+  const lookedFor = useRef("")
+  const { documents: writtenDocuments, reload: reloadWritten } = written
+  useEffect(() => {
+    if (!documentId || !writtenDocuments || lookedFor.current === documentId || writtenDocuments.some((item) => item.id === documentId)) return
+    lookedFor.current = documentId
+    void reloadWritten()
+  }, [documentId, writtenDocuments, reloadWritten])
 
   useEffect(() => {
     if (!canSeePosts) return
@@ -186,9 +205,14 @@ export default function LibraryPage() {
         {canSeePosts && <DropdownMenuItem onSelect={() => openItem?.("social", "new")}>Post</DropdownMenuItem>}
         <DropdownMenuItem onSelect={() => openItem?.("ads", "new")}>Ad</DropdownMenuItem>
         {chat && <DropdownMenuItem disabled={chat.gaia.sending} onSelect={() => { chat.gaia.reset(); chat.open() }}>Chat</DropdownMenuItem>}
+        {files.addItem}
       </DropdownMenuContent>
     </DropdownMenu>
   )
+
+  if (documentId) {
+    return <OpenDocument record={writtenDocuments?.find((item) => item.id === documentId)} loading={!writtenDocuments && !written.error} onClose={() => updateParams({ doc: null })} />
+  }
 
   return (
     <LibraryViewContext.Provider value={shownView}>
@@ -207,7 +231,7 @@ export default function LibraryPage() {
 
       <div className={onDocuments ? undefined : "hidden"}>
         <StepPage render={(flow) => (
-          <Documents flow={flow} posts={posts} query={query} sort={sort} kind={phone || tab === "documents" ? kind : "all"} tab={tab === "documents" || tab === "images" ? tab : "recents"} counted={tab === "documents" || tab === "images"}
+          <Documents flow={flow} posts={posts} files={files} campaignMedia={campaignMedia} written={writtenDocuments} writtenError={written.error} openDocument={(id) => updateParams({ doc: `document:${id}` })} query={query} sort={sort} kind={phone || tab === "documents" ? kind : "all"} tab={tab === "documents" || tab === "images" ? tab : "recents"} counted={tab === "documents" || tab === "images"}
             inMonth={months.active ? months.matches : undefined} onMonths={setDocumentMonths} conversations={chat?.gaia.conversations}
             openArticle={(id) => router.push(`${sectionHref("library")}/${id}`)}
             chats={chats} />
@@ -222,8 +246,38 @@ export default function LibraryPage() {
       )}
       {opened.includes("plugins") && <div className={cn("mt-6", tab !== "plugins" && "hidden")}><PluginsView query={query} /></div>}
       {opened.includes("scheduled") && <div className={tab === "scheduled" ? undefined : "hidden"}><Scheduled posts={posts} query={query} /></div>}
+      {files.dialogs}
     </div>
     </LibraryViewContext.Provider>
+  )
+}
+
+/** One written document, on its own page. */
+function OpenDocument({ record, loading, onClose }: { record?: LibraryDocument; loading: boolean; onClose: () => void }) {
+  const { role, isImpersonating } = useAuth()
+  const [issuer, setIssuer] = useState<BusinessProfile | null>(null)
+  const own = record?.source === "gaia"
+  useEffect(() => {
+    // The company's own documents don't carry VisualCNS's details.
+    if (!record || own) return
+    let active = true
+    getPublicBusinessProfile().then((profile) => { if (active) setIssuer(profile) }).catch(() => undefined)
+    return () => { active = false }
+  }, [record, own])
+
+  if (!record) return loading
+    ? <div className="mt-5 h-40 w-full animate-pulse rounded-lg bg-muted/50" aria-busy="true" aria-label="Loading the document" />
+    : <Nothing>This document isn&apos;t available.</Nothing>
+  return (
+    <DocumentArtifact
+      layout="page"
+      artifact={{ kind: "document", id: record.id }}
+      record={record}
+      issuer={own ? null : issuer}
+      canEdit={role === "superadmin" && !isImpersonating}
+      actions={<DocumentActions title={record.title} iconOnly />}
+      onClose={onClose}
+    />
   )
 }
 
@@ -271,9 +325,15 @@ function chatRows(chat: ReturnType<typeof useOpenGaia>, query: string, sort: Sor
 }
 
 /** Articles, emails, posts, ads and media. Recents shows the newest of all of them, chats included; Images only the pictures. */
-function Documents({ flow, posts, query, sort, kind, tab, counted, inMonth, onMonths, openArticle, chats, conversations }: {
+function Documents({ flow, posts, files, campaignMedia, written, writtenError, openDocument, query, sort, kind, tab, counted, inMonth, onMonths, openArticle, chats, conversations }: {
   flow: FlowState
   posts: CampaignCreative[]
+  files: ReturnType<typeof useCompanyFiles>
+  campaignMedia: ReturnType<typeof useCompanyCampaignMedia>
+  /** Null until they have loaded. */
+  written: LibraryDocument[] | null
+  writtenError: string
+  openDocument: (id: string) => void
   query: string
   sort: Sort
   kind: Kind | "chat" | "all"
@@ -296,8 +356,6 @@ function Documents({ flow, posts, query, sort, kind, tab, counted, inMonth, onMo
   const { projects, error: projectError, reload } = useProjects({ includeLibrary: true })
   const { api, set } = useFlow()
   const social = useSocialRequest()
-  const campaignMedia = useCompanyCampaignMedia()
-  const files = useCompanyFiles(campaignMedia.urls)
   const [lightboxId, setLightboxId] = useState<string | null>(null)
 
   // Pictures Gaia made in the viewer's own chats sit with the uploaded ones.
@@ -376,6 +434,8 @@ function Documents({ flow, posts, query, sort, kind, tab, counted, inMonth, onMo
       // Once it is scheduled or out, its words are fixed.
       rename: item.publish && ["scheduled", "publishing", "published", "partial"].includes(item.publish.state) ? undefined : (title) => renamePost(item, title),
       duplicate: () => savePost({ title: item.title, body: item.body ?? "", mediaUrl: item.mediaUrl ?? "", mediaType: item.mediaType, plannedAccountIds: item.plannedAccountIds ?? [], marketingProjectId: item.marketingProjectId }) })),
+    ...(written ?? []).map((item): Item => ({ key: `document-${item.id}`, id: item.id, kind: "document", type: "Document", title: item.title || "Document", text: articleText(item.body ?? ""), status: "", updatedMs: item.updatedMs, open: () => openDocument(item.id) })),
+    ...files.entries.filter((entry) => !entry.media).map((entry): Item => ({ key: entry.key, id: entry.key, kind: "file", type: "File", title: entry.title, text: "", status: "", updatedMs: entry.updatedMs, open: () => entry.actions?.onOpen?.(), remove: entry.actions?.onDelete })),
     ...media.map((entry): Item => ({ key: entry.key, id: entry.key, kind: "media", type: entry.lightbox.type === "video" ? "Video" : "Image", title: entry.title, text: "", status: "", imageUrl: entry.imageUrl, fileUrl: entry.lightbox.url, updatedMs: entry.updatedMs, open: () => setLightboxId(entry.key) })),
   ]
   const inTab = tab === "images" ? items.filter((item) => item.type === "Image") : items
@@ -383,7 +443,7 @@ function Documents({ flow, posts, query, sort, kind, tab, counted, inMonth, onMo
   const months = Array.from(new Set(inTab.map((item) => monthKey(item.updatedMs)).filter(Boolean))).sort().join()
   useEffect(() => { onMonths(months ? months.split(",") : []) }, [months, onMonths])
 
-  const loading = (articles === null && !error) || (projects === null && !projectError)
+  const loading = (articles === null && !error) || (written === null && !writtenError) || (projects === null && !projectError)
   const rows = inTab
     .filter((item) => (kind === "all" || item.kind === kind) && (!inMonth || inMonth(item.updatedMs)) && matchesSearch(query, item.title, item.text, item.type, item.status, item.project))
     .map((item): Row => ({ title: item.title, type: item.type, time: item.updatedMs, entry: entryFor(item) }))
@@ -446,7 +506,7 @@ function Documents({ flow, posts, query, sort, kind, tab, counted, inMonth, onMo
         } catch (caught) {
           toast.error(caught instanceof Error ? caught.message : "Couldn't delete that.")
         }
-      } : undefined,
+      } : item.remove,
     }
   }
 
@@ -454,6 +514,7 @@ function Documents({ flow, posts, query, sort, kind, tab, counted, inMonth, onMo
     // StepPage already leaves the gap above.
     <Panel className="mt-0">
       {error && <p role="alert" className="text-destructive">{error}</p>}
+      {writtenError && <p role="alert" className="text-destructive">{writtenError}</p>}
       {projectError && <p role="alert" className="text-destructive">{projectError}</p>}
       {/* Pictures are for looking at, so a phone shows them as cards too. */}
       <LibraryViewContext.Provider value={tab === "images" && phone ? "grid" : view}>
@@ -461,7 +522,7 @@ function Documents({ flow, posts, query, sort, kind, tab, counted, inMonth, onMo
       </LibraryViewContext.Provider>
       {loading ? <div className="h-40 w-full animate-pulse rounded-lg bg-muted/50" aria-busy="true" aria-label="Loading the Library" />
         : !entries.length && (
-          <Nothing>{query ? "Nothing matches your search." : inMonth || kind !== "all" ? "Nothing matches these filters." : tab === "images" ? "Your images show up here." : "Articles, emails, posts, ads and media show up here."}</Nothing>
+          <Nothing>{query ? "Nothing matches your search." : inMonth || kind !== "all" ? "Nothing matches these filters." : tab === "images" ? "Your images show up here." : "Articles, emails, posts, ads, documents, files and media show up here."}</Nothing>
         )}
       <MediaLightbox items={media.map((entry): MediaLightboxItem => ({ id: entry.key, title: entry.title, url: entry.lightbox.url, type: entry.lightbox.type }))} activeId={lightboxId} onChange={setLightboxId} />
     </Panel>

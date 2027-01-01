@@ -48,8 +48,6 @@ const COMPANY_SECTION_TITLES: Record<string, string> = {
   library: "Library",
   "marketing-projects": "Campaigns",
   assets: "Assets",
-  "finance-home": "Finance",
-  invoices: "Invoices",
   products: "Products",
   plugins: "Plugins",
   "security-home": "Security",
