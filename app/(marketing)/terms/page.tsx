@@ -106,6 +106,55 @@ const sections: LegalSection[] = [
     ),
   },
   {
+    id: "plugins",
+    title: "Plugins and connected accounts",
+    content: (
+      <>
+        <p>
+          You can connect accounts such as Gmail, Google Analytics, Google Drive, Google Calendar, Google Business,
+          Google Ads, Meta Ads and social media accounts. Only connect an account you own or are allowed to manage.
+        </p>
+        <p>
+          When you connect one, you allow us to read its data and take the actions you ask for, such as sending an
+          email, publishing a post, replying to a message or running an ad. Your use of that account must also follow
+          its provider’s own rules, and you are responsible for what you publish, send and spend through it.
+        </p>
+        <p>
+          You can disconnect a plugin at any time on the Plugins page. A provider may change or end its connection, and
+          a plugin may stop working as a result. The <a href="/privacy#plugins">Privacy Policy</a> lists the data each
+          plugin uses.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "ai-features",
+    title: "AI features",
+    content: (
+      <p>
+        Gaia and other AI features can make mistakes. Check what they produce before you rely on it, publish it or send
+        it. Do not use them to make decisions about a person that have legal or similarly serious effects.
+      </p>
+    ),
+  },
+  {
+    id: "data-processing",
+    title: "Personal data you bring to the service",
+    content: (
+      <>
+        <p>
+          When you use the service to handle personal data about other people, such as your customers, leads, visitors or
+          staff, you decide why and how it is used and we process it for you. Our{" "}
+          <a href="/dpa">Data Processing Addendum</a> applies to that processing and is part of these terms.
+        </p>
+        <p>
+          You must have a lawful reason to collect and share that data, tell people what they need to know, and follow
+          the marketing and privacy laws that apply to you. This includes contacts found with our lead tools.
+        </p>
+      </>
+    ),
+  },
+  {
     id: "communications",
     title: "Information and emails",
     content: (
@@ -191,7 +240,7 @@ export default function TermsPage() {
     <LegalPage
       title="Terms of Service"
       summary="These terms explain the rules for using VisualCNS websites, accounts, products, and online services."
-      lastUpdated="September 28, 2026"
+      lastUpdated="January 1, 2027"
       sections={sections}
     />
   )

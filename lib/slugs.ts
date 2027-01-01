@@ -20,6 +20,8 @@ export const RESERVED_SLUGS = new Set([
   "capabilities",
   "case-studies",
   "contact",
+  "cookies",
+  "dpa",
   "faq",
   "gaia",
   "industries",

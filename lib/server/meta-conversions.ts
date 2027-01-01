@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 import type { NextRequest } from "next/server"
 
+import { CONSENT_COOKIE, parseConsent } from "@/lib/cookie-consent"
 import { META_PIXEL_ID } from "@/lib/meta-pixel-id"
 import { getPlatformSecret } from "@/lib/server/platform-secrets"
 
@@ -18,6 +19,7 @@ function cookie(request: NextRequest, name: string) {
  * Sends a Lead to Meta from the server through the Conversions API, so ad
  * blockers can't drop it. The browser pixel sends the same event with the
  * same `eventId`, and Meta counts the pair once.
+ * Sends nothing unless the visitor allowed ad cookies.
  *
  * Needs META_CAPI_ACCESS_TOKEN (platform secret or env). Without it this does
  * nothing. Set META_CAPI_TEST_EVENT_CODE to see events under Test events.
@@ -26,6 +28,7 @@ export async function sendMetaLead(
   request: NextRequest,
   lead: { eventId: string; uid: string; email: string; name: string; sourceUrl: string },
 ) {
+  if (!parseConsent(cookie(request, CONSENT_COOKIE))?.ads) return
   const accessToken = await getPlatformSecret("META_CAPI_ACCESS_TOKEN", process.env.META_CAPI_ACCESS_TOKEN || "")
   if (!accessToken) return
 

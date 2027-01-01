@@ -2,6 +2,7 @@ import { publicPageMetadata } from "@/lib/public-page-metadata"
 import type { Metadata } from "next"
 
 import { LegalPage, type LegalSection } from "@/components/legal-page"
+import { LegalTable, SubprocessorTable } from "@/components/legal-table"
 
 export const metadata: Metadata = publicPageMetadata({
   title: "Privacy Policy | VisualCNS",
@@ -17,7 +18,9 @@ const sections: LegalSection[] = [
       <p>
         This Privacy Policy explains how VisualCNS collects, uses, shares, and protects personal information when you
         visit our websites, contact us, use the VisualHQ dashboard, or receive services from us. VisualCNS is the data
-        controller for the processing described here unless a client agreement states otherwise.
+        controller for the processing described here unless a client agreement states otherwise. When a company uses our
+        services to handle data about its own customers, leads, visitors or staff, that company is the controller and we
+        act for it under our <a href="/dpa">Data Processing Addendum</a>.
       </p>
     ),
   },
@@ -45,6 +48,18 @@ const sections: LegalSection[] = [
             the person they are visiting, the purpose of the visit, and sign-in and sign-out times.
           </li>
           <li>
+            <strong>Connected account information:</strong> data from the plugins you choose to connect, listed under
+            Plugins below.
+          </li>
+          <li>
+            <strong>Business contact information:</strong> names, job titles, work email addresses and public profile
+            links of people at companies our users want to reach, found on public websites and through data providers.
+          </li>
+          <li>
+            <strong>Payment information:</strong> billing contact, plan and payment history. Our payment providers
+            handle full card numbers; we do not store them.
+          </li>
+          <li>
             <strong>Technical and usage information:</strong> browser and device details, IP address, pages visited,
             referral information, and events needed to operate, secure, and understand use of the services.
           </li>
@@ -70,9 +85,55 @@ const sections: LegalSection[] = [
           <li>maintain security, prevent abuse, diagnose problems, and improve our services; and</li>
           <li>comply with legal obligations and enforce our agreements.</li>
         </ul>
+        <p>Our legal reasons for doing this are:</p>
+        <LegalTable
+          head={["Reason", "When it applies"]}
+          rows={[
+            ["Contract", "Running your account, delivering services, plugins you connect, payments and support"],
+            ["Consent", "Google Analytics and Meta ad cookies, and marketing emails where the law asks for it"],
+            ["Legitimate interests", "Security, preventing abuse, fixing problems, cookie-free visit counts, and business contact research"],
+            ["Legal duty", "Tax, accounting and lawful requests from authorities"],
+          ]}
+        />
+      </>
+    ),
+  },
+  {
+    id: "plugins",
+    title: "Plugins",
+    content: (
+      <>
+        <p>We only get data from these accounts if you connect them:</p>
+        <LegalTable
+          head={["Plugin", "Data we use", "What for"]}
+          rows={[
+            ["Gmail", "Your email address and permission to send. We cannot read a company’s Gmail inbox.", "Sending email you write or approve"],
+            ["Google Calendar", "Events on calendars you own", "Showing your events, and adding or changing bookings when you connect Gmail"],
+            ["Google Drive", "Only the files you pick", "Importing them into Documents"],
+            ["Google Analytics", "Website visit reports", "Showing reports and insights"],
+            ["Google Business", "Your listing, reviews and statistics", "Showing and answering reviews, and reports"],
+            ["Google Ads", "Ad account details, ads and results", "Running ads and showing results"],
+            ["Meta Ads", "Ad account details, ads and results", "Running ads and showing results"],
+            ["Social accounts", "Profile, posts, comments, messages and statistics", "Publishing, replying and reports"],
+            ["Slack, Teams and Zapier", "Visitor sign-in details", "Sending visitor alerts where you ask us to"],
+          ]}
+        />
         <p>
-          We process information where it is needed to perform a contract, respond to your request, comply with law,
-          pursue a legitimate business interest that does not override your rights, or where you have given consent.
+          Access keys for Google accounts you connect directly are encrypted before we store them. SocialAPI and Zernio
+          hold the connection for social accounts, Google Business, Google Ads and Meta Ads. Some insights send plugin
+          data, such as visit totals or the text of comments and reviews, to our AI provider.
+        </p>
+        <p>
+          You can disconnect a plugin on the Plugins page, which removes the connection. Files and records you already
+          imported stay until you delete them. You can also remove our access in your{" "}
+          <a href="https://myaccount.google.com/permissions" target="_blank" rel="noreferrer">Google account</a> or the
+          settings of the other service.
+        </p>
+        <p>
+          VisualCNS’s use and transfer of information received from Google APIs to any other app will adhere to the{" "}
+          <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer">
+            Google API Services User Data Policy
+          </a>, including the Limited Use requirements. We do not use it for advertising or sell it.
         </p>
       </>
     ),
@@ -83,37 +144,17 @@ const sections: LegalSection[] = [
     content: (
       <>
         <p>
-          We do not sell personal information. We share information only when needed to operate our services, follow
-          your instructions, complete a business transaction, protect rights and safety, or comply with law.
+          We do not sell personal information for money. We share information only when needed to operate our services,
+          follow your instructions, complete a business transaction, protect rights and safety, or comply with law.
         </p>
-        <p>Providers currently used by the website and dashboard include:</p>
-        <ul>
-          <li>
-            <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noreferrer">
-              Google Firebase
-            </a>{" "}
-            for authentication, database, and file storage services;
-          </li>
-          <li>
-            <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noreferrer">
-              Vercel
-            </a>{" "}
-            for website delivery and analytics; and
-          </li>
-          <li>
-            <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noreferrer">
-              Meta
-            </a>{" "}
-            for measuring website visits and sign-ups that result from our ads.
-          </li>
-          <li>
-            <a href="https://cal.com/privacy" target="_blank" rel="noreferrer">
-              Cal.com
-            </a>{" "}
-            when you schedule a meeting.
-          </li>
-          <li>Resend to send account, visitor, and other service emails.</li>
-        </ul>
+        <p>These providers handle data for us. Which ones are used depends on the features you use:</p>
+        <SubprocessorTable />
+        <p>
+          If you allow it, our public website also uses Google Analytics to count visits and Meta to measure our ads. If
+          you allow ad cookies and then create a company, we send Meta a scrambled (hashed) copy of your name and email
+          address, with your IP address and browser details, to match the sign-up to an ad. See the{" "}
+          <a href="/cookies">Cookie Policy</a>.
+        </p>
         <p>
           We may also share information with professional advisers, contractors working under confidentiality
           obligations, regulators, courts, or law-enforcement authorities where legally required.
@@ -146,8 +187,11 @@ const sections: LegalSection[] = [
     title: "International transfers",
     content: (
       <p>
-        Some providers process information outside Nigeria. Where personal information is transferred internationally,
-        we use appropriate contractual, organisational, and technical safeguards required by applicable law. Firebase
+        We are based in Nigeria and the United States, and many of our providers are in the United States, so your
+        information may be handled outside your own country. Where personal information is transferred internationally,
+        we use appropriate contractual, organisational, and technical safeguards required by applicable law. For
+        information from the European Economic Area, the United Kingdom or Switzerland, these include the European
+        Commission’s Standard Contractual Clauses where they are needed. Firebase
         Authentication is operated from data centres in the United States, while other Firebase services may use
         Google infrastructure in multiple locations.
       </p>
@@ -192,7 +236,13 @@ const sections: LegalSection[] = [
           <a href="https://ndpc.gov.ng" target="_blank" rel="noreferrer">
             Nigeria Data Protection Commission
           </a>
-          .
+          . If you live in the European Economic Area, the United Kingdom or Switzerland, you may complain to your local
+          data protection authority instead.
+        </p>
+        <p>
+          We answer requests within one month, or tell you if we need longer. If a company put your information into our
+          service, we may pass your request to that company. If you are a business contact found by our lead tools, you
+          can ask us to remove you at the same address.
         </p>
       </>
     ),
@@ -248,7 +298,7 @@ export default function PrivacyPage() {
     <LegalPage
       title="Privacy Policy"
       summary="This policy explains what information VisualCNS handles, why we use it, and the choices available to you."
-      lastUpdated="September 28, 2026"
+      lastUpdated="January 1, 2027"
       sections={sections}
     />
   )

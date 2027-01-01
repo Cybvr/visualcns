@@ -23,6 +23,7 @@ const LEGAL_LINKS = [
   { name: "Privacy", href: "/privacy" },
   { name: "Cookies", href: "/cookies" },
   { name: "Terms", href: "/terms" },
+  { name: "DPA", href: "/dpa" },
 ]
 
 const SOCIAL_PLATFORMS = ["instagram", "tiktok", "youtube", "facebook"]

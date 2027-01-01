@@ -1,7 +1,9 @@
 import { publicPageMetadata } from "@/lib/public-page-metadata"
 import type { Metadata } from "next"
 
+import { CookieSettingsButton } from "@/components/cookie-consent"
 import { LegalPage, type LegalSection } from "@/components/legal-page"
+import { LegalTable } from "@/components/legal-table"
 
 export const metadata: Metadata = publicPageMetadata({
   title: "Cookie Policy | VisualCNS",
@@ -23,53 +25,74 @@ const sections: LegalSection[] = [
   },
   {
     id: "essential-technologies",
-    title: "Essential technologies",
+    title: "Essential cookies",
     content: (
       <>
+        <p>These keep the site working, so they do not need your permission.</p>
+        <LegalTable
+          head={["Name", "What it does", "How long it lasts"]}
+          rows={[
+            ["vcns_session", "Keeps you signed in", "14 days"],
+            ["vcns_consent", "Remembers your cookie choice", "180 days"],
+            ["sidebar_state", "Remembers whether the dashboard menu is open", "7 days"],
+            ["visualhq-google-oauth-state", "Protects the connection when you link Gmail", "10 minutes"],
+            ["visualcns-google-workspace", "Protects the connection when you link Google Drive or Calendar", "10 minutes"],
+          ]}
+        />
         <p>
-          We use limited technologies that are necessary for core functionality, security, or a setting you have
-          requested. For example, the VisualHQ dashboard may use a cookie named <strong>sidebar_state</strong> to
-          remember whether the navigation sidebar is expanded or collapsed. This cookie lasts for up to seven days
-          and does not identify you or track you across unrelated websites.
+          We also use your browser’s storage to keep you signed in, remember settings and drafts, and show pages faster.
+          If you start a help chat, your name and email address are kept there so you do not have to type them again.
         </p>
         <p>
-          Disabling essential cookies or browser storage may affect parts of the dashboard or other services that rely
-          on saved preferences.
+          Stripe, Paystack or Polar may set their own cookies when you pay, to process the payment and prevent fraud.
         </p>
       </>
     ),
   },
   {
     id: "analytics-and-third-parties",
-    title: "Analytics and third-party services",
+    title: "Cookies we ask about first",
     content: (
       <>
+        <p>These are used only on our public website, and only if you allow them.</p>
+        <LegalTable
+          head={["Name", "Type", "What it does", "How long it lasts"]}
+          rows={[
+            ["_ga, _ga_*", "Analytics", "Google Analytics: counts visitors and shows which pages they use", "Up to 2 years"],
+            ["_fbp, _fbc", "Ads", "Meta Pixel: links visits and sign-ups to our ads", "Up to 90 days"],
+          ]}
+        />
         <p>
-          We use privacy-conscious analytics to understand how people use the website and improve its performance.
-          The website may also connect to service providers such as Vercel, Google Firebase, and Cal.com to deliver
-          hosting, authentication, storage, analytics, or scheduling features. These providers may use their own
-          technologies under their own privacy policies.
-        </p>
-        <p>
-          We use the Meta Pixel on the marketing website to measure visits and completed sign-ups from our ads. Meta
-          may use cookies and similar technologies to match these events to ad activity. You can manage cookies in
-          your browser, and Meta explains its data practices in its{" "}
-          <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noreferrer">
-            Privacy Policy
-          </a>.
+          Read how <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Google</a> and{" "}
+          <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noreferrer">Meta</a> use this data.
         </p>
       </>
+    ),
+  },
+  {
+    id: "without-cookies",
+    title: "Visit counts without cookies",
+    content: (
+      <p>
+        We also count page visits without cookies, using Vercel Web Analytics and our own counter. Our counter saves the
+        page, the site you came from, your country, and the type of device and browser. It does not save your IP address
+        or anything that names you.
+      </p>
     ),
   },
   {
     id: "your-choices",
     title: "Your choices",
     content: (
-      <p>
-        Most browsers let you view, block, or delete cookies through their privacy settings. You can also clear
-        browser storage from your device settings. Because essential technologies support functionality, blocking
-        them may prevent some features from working correctly.
-      </p>
+      <>
+        <p>
+          You can change your mind at any time: <CookieSettingsButton className="cursor-pointer text-foreground underline underline-offset-4" />.
+          Turning a type off deletes its cookies from our site.
+        </p>
+        <p>
+          You can also block or delete cookies in your browser. Blocking essential cookies may stop you from signing in.
+        </p>
+      </>
     ),
   },
   {
@@ -98,8 +121,8 @@ export default function CookiesPage() {
   return (
     <LegalPage
       title="Cookie Policy"
-      summary="This policy explains the limited cookies and similar technologies VisualCNS uses to keep its services working and understand site usage."
-      lastUpdated="September 15, 2026"
+      summary="This policy explains the cookies VisualCNS uses, what each one does, and how to turn them off."
+      lastUpdated="January 1, 2027"
       sections={sections}
     />
   )

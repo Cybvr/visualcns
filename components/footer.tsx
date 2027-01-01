@@ -3,6 +3,7 @@ import Link from "next/link"
 import { Linkedin, Twitter, type LucideIcon } from "lucide-react"
 import { BrandPattern } from "@/components/brand-pattern"
 import { BrandLockup } from "@/components/brand-lockup"
+import { CookieSettingsButton } from "@/components/cookie-consent"
 import { consultingNavItems, customerNavItems, enterpriseNavItem, helpNavItems, trailingNavItems } from "@/lib/navigation"
 import { industries } from "@/lib/industry-pages"
 import { stageProducts } from "@/lib/products"
@@ -59,7 +60,10 @@ const legalLinks = [
   { name: "Privacy", href: "/privacy" },
   { name: "Cookies", href: "/cookies" },
   { name: "Terms", href: "/terms" },
+  { name: "DPA", href: "/dpa" },
 ]
+
+const legalLinkClass = "text-foreground/70 underline decoration-foreground/25 underline-offset-4 transition-colors hover:text-primary hover:decoration-primary"
 
 export function Footer({ pattern = true }: { pattern?: boolean }) {
   const year = new Date().getFullYear()
@@ -103,14 +107,19 @@ export function Footer({ pattern = true }: { pattern?: boolean }) {
 
         </div>
 
-        <ul className="mt-10 flex flex-wrap items-center gap-2" aria-label="Cards we accept">
-          {paymentCards.map((card) => (
-            <li key={card.name}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={card.src} alt={card.name} title={card.name} width={48} height={30} className="h-[30px] w-12 rounded" />
-            </li>
-          ))}
-        </ul>
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-6">
+          <ul className="flex flex-wrap items-center gap-2" aria-label="Cards we accept">
+            {paymentCards.map((card) => (
+              <li key={card.name}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={card.src} alt={card.name} title={card.name} width={48} height={30} className="h-[30px] w-12 rounded" />
+              </li>
+            ))}
+          </ul>
+          <Link href="/dpa" className="shrink-0 rounded-full">
+            <Image src="/gdpr-badge.png" alt="GDPR" width={64} height={64} unoptimized />
+          </Link>
+        </div>
 
         <div className="mt-6 flex flex-col gap-4 border-t border-border pt-6 type-caption text-foreground/55 md:flex-row md:items-center md:justify-between">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -122,12 +131,14 @@ export function Footer({ pattern = true }: { pattern?: boolean }) {
                   {index > 0 && <span aria-hidden="true">·</span>}
                   <Link
                     href={item.href}
-                    className="text-foreground/70 underline decoration-foreground/25 underline-offset-4 transition-colors hover:text-primary hover:decoration-primary"
+                    className={legalLinkClass}
                   >
                     {item.name}
                   </Link>
                 </span>
               ))}
+              <span aria-hidden="true">·</span>
+              <CookieSettingsButton className={legalLinkClass} />
             </nav>
           </div>
           <div className="flex gap-8 text-foreground">
