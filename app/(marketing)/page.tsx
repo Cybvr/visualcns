@@ -17,6 +17,7 @@ import { HomeLogoCarousel } from "@/components/home-logo-carousel"
 import { HomeStages } from "@/components/home-stages"
 import { HomeApps } from "@/components/home-apps"
 import { HomeDashboardPreview } from "@/components/home-dashboard-preview"
+import { HomeOutcomeWidgets } from "@/components/home-outcome-widgets"
 import { HomeProblems } from "@/components/home-problems"
 import { getBlogPosts } from "@/lib/blog"
 
@@ -70,6 +71,7 @@ export default function HomePage() {
         <BrandPattern className="h-10 md:h-15" />
 
         <HomeProblems />
+        <HomeOutcomeWidgets />
         <GaiaStories />
         <HomeStages />
         <div id="workspace-preview" className="mx-auto max-w-7xl scroll-mt-20 px-4 sm:px-8 md:px-20">
