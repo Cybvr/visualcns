@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Footer } from "@/components/footer"
 import { Header } from "@/components/header"
 import { PwaRedirect } from "@/components/pwa-redirect"
+import { HomePhotoCarousel } from "@/components/home-photo-carousel"
 import { HomePricing } from "@/components/home-pricing"
 import { HomeSections } from "@/components/home-sections"
 import { HomeLogoCarousel } from "@/components/home-logo-carousel"
@@ -72,6 +73,7 @@ export default function HomePage() {
         </div>
         <HomeDashboardPreview />
         <HomeApps />
+        <HomePhotoCarousel />
         <HomeSections pricing={<HomePricing />} news={getBlogPosts()} />
         </main>
         <Footer />

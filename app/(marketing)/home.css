@@ -39,6 +39,10 @@
   animation-play-state: paused;
 }
 
+.home-photo-track {
+  animation: home-marquee 70s linear infinite;
+}
+
 @keyframes home-rise {
   from {
     opacity: 0;
@@ -85,6 +89,7 @@
     animation: none;
   }
 
+  .home-photo-track,
   .home-marquee-track {
     animation: none;
   }
