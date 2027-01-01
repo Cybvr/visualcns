@@ -10,6 +10,7 @@ import MarketingHome from "@/components/company/sections/marketing-home"
 import { Gaia } from "@/components/agent/ngai"
 import { useCompanyGaia } from "@/components/company/ngai-panel"
 import { useIsMobile } from "@/hooks/use-mobile"
+import { oldDocumentPath } from "@/lib/navigation"
 import { AnalyticsSetupCard, useAnalytics, type AnalyticsConnection, type Report } from "./marketing/analytics/report-ui"
 
 function HomeAnalytics() {
