@@ -3,6 +3,7 @@
 import { createElement, type ComponentType, type MouseEvent } from "react"
 import Link from "next/link"
 import type { IconType } from "react-icons"
+import { Check } from "lucide-react"
 import {
   FiActivity,
   FiBarChart2,
@@ -153,7 +154,10 @@ export function OfferCard({ title, description, features, price, badge, highligh
       {shown.length > 0 && (
         <ul className="mt-5 divide-y divide-border">
           {shown.map((feature) => (
-            <li key={feature} className="py-2.5 first:pt-0">{feature}</li>
+            <li key={feature} className="flex items-start gap-2 py-2.5 first:pt-0">
+              <Check className="mt-1 size-4 shrink-0" aria-hidden="true" />
+              <span className="min-w-0">{feature}</span>
+            </li>
           ))}
         </ul>
       )}

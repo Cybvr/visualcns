@@ -82,7 +82,7 @@ const PROBLEMS: Problem[] = [
       "Summarises projects and drafts payment reminders.",
       "Updates product listings and plans stock reorders.",
       "Creates tasks, invoices, contracts, and documents on request.",
-      "Handles visitor sign-ins and connects to your existing apps.",
+      "Connects to your existing apps.",
     ],
     jumpLabel: "See connected apps",
     jumpHref: "#home-apps",

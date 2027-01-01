@@ -34,7 +34,7 @@ export function HomeSections({ pricing, news }: { pricing: ReactNode; news: Blog
           ["Do I need marketing or tech experience to use VisualCNS?", "No. Tell Gaia what happened today or what you sell in your own words. It figures out the audiences, drafts the copy, and suggests the next step."],
           ["I already post on social media. What does VisualCNS do differently?", "Posting is only one piece. VisualCNS connects the whole loop: finding new buyers, replying faster across channels, getting more Google reviews, following up with past customers, and cutting down daily admin."],
           ["What kinds of businesses is this built for?", "Any small business trying to grow—whether you run a local shop, salon, restaurant, bakery, clinic, or a B2B service firm winning clients online."],
-          ["Can I start free before committing to a plan?", "Yes. Start on the Free plan with 1 business project, Gaia, up to 25 new leads a month, and visitor sign-in for up to 5 staff, then upgrade when you need more capacity."],
+          ["Can I start free before committing to a plan?", "Yes. Start on the Free plan with Gaia, 1 campaign and 25 leads per month, then upgrade when you need more."],
         ].map(([question, answer]) => (
           <details key={question} className="max-w-[45.5rem] border-b py-5">
             <summary className="cursor-pointer font-semibold">{question}</summary>
