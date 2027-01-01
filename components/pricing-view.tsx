@@ -148,7 +148,7 @@ export function PricingView({ freeHref, stickyTop, basePath, initialTab, showCom
   return (
     <div className="space-y-8">
       <Tabs value={tab} onValueChange={changeTab} className="gap-8">
-        <div className={cn("flex flex-wrap items-center gap-4", !only && groups.length > 1 ? "justify-between" : "justify-center")}>
+        <div className={cn("flex flex-wrap items-center gap-4", !only && groups.length > 1 ? "justify-between" : compact ? "justify-start" : "justify-center")}>
           {!only && groups.length > 1 && (
             <TabsList aria-label="Pricing categories" className="h-auto max-w-full justify-start gap-1 overflow-x-auto rounded-full border border-border bg-muted/70 p-1 [scrollbar-width:none]">
               {groups.map((group) => <TabsTrigger key={group} value={group} className={TRIGGER}>{group}</TabsTrigger>)}
@@ -192,7 +192,7 @@ export function PricingView({ freeHref, stickyTop, basePath, initialTab, showCom
               )}
               {LISTED_SERVICES.filter((service) => service.group === group).map((service, index) => card(service, group === PLANS_GROUP ? index + 1 : index))}
             </div>
-            {group === PLANS_GROUP && <p className="mt-6 text-center text-muted-foreground">Need more? <Link href="/enterprise" className="text-primary underline underline-offset-4">Talk to us</Link></p>}
+            {group === PLANS_GROUP && <p className={cn("mt-6 text-muted-foreground", !compact && "text-center")}>Need more? <Link href="/enterprise" className="text-primary underline underline-offset-4">Talk to us</Link></p>}
             {group === PLANS_GROUP && !compact && <p className="mt-2 text-center text-muted-foreground">30-day money-back guarantee. Cancel or upgrade whenever you want.</p>}
             {group === PLANS_GROUP && showCompare &&<div className="mt-16"><PricingCompare ctaFor={ctaFor} stickyTop={stickyTop} /></div>}
           </TabsContent>

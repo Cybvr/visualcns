@@ -143,13 +143,21 @@ export default function TasksPage() {
       {tab === "templates" && <section aria-label="Templates">
         <ul className="divide-y divide-border">
           {TASK_TEMPLATES.map((template) => (
-            <li key={template.key} className="flex items-center gap-3 px-2 py-2.5">
-              <Image src={template.icon} alt="" width={32} height={32} className="shrink-0" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-foreground">{template.title}</span>
-                <span className="block truncate surface-caption" title={template.prompt}>{template.prompt}</span>
-              </span>
-              <Button type="button" variant="outline" size="sm" disabled={gaia.sending} aria-label={`Start ${template.title}`} onClick={() => start(template.prompt)}>Start</Button>
+            <li key={template.key}>
+              <button
+                type="button"
+                disabled={gaia.sending}
+                aria-label={`Start ${template.title}`}
+                onClick={() => start(template.prompt)}
+                className="flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+              >
+                <Image src={template.icon} alt="" width={32} height={32} className="shrink-0" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-foreground">{template.title}</span>
+                  <span className="block truncate surface-caption" title={template.prompt}>{template.prompt}</span>
+                </span>
+                <Button asChild variant="outline" size="sm"><span>Start</span></Button>
+              </button>
             </li>
           ))}
         </ul>

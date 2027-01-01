@@ -33,28 +33,29 @@ export default function HomePage() {
       <div className="min-h-screen bg-background text-foreground">
         <Header />
         <main>
-        <section aria-labelledby="home-hero-heading" className="relative isolate overflow-hidden bg-background pb-4 pt-22 text-foreground md:pt-24">
-          <div className="mx-auto grid w-full max-w-5xl items-center gap-2 md:gap-4 px-4 sm:px-8 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <div className="@container min-w-0">
-              <h1 id="home-hero-heading" className="home-rise home-rise-2 text-[min(8.6cqi,9svh,3.5rem)] tracking-tight">
+        <section aria-labelledby="home-hero-heading" className="relative isolate flex min-h-[85svh] items-end overflow-hidden bg-slate-900 text-white lg:min-h-[max(40rem,45vw)] lg:items-center">
+          <div className="absolute inset-0 -z-10">
+            <Image
+              src="/images/home/hero-cafe.jpg"
+              alt=""
+              fill
+              sizes="100vw"
+              className="object-cover object-[80%_30%]"
+              priority
+            />
+            <div className="absolute inset-0 bg-black/50 lg:hidden" />
+          </div>
+          <div className="mx-auto w-full max-w-7xl px-4 pb-10 pt-22 sm:px-8 md:px-20 lg:pb-12 lg:pt-24">
+            <div className="@container min-w-0 max-w-lg lg:w-[45%]">
+              <h1 id="home-hero-heading" className="home-rise home-rise-2 text-[min(10cqi,9svh,3.5rem)] tracking-tight text-white">
                 Meet Gaia, your AI marketing assistant
               </h1>
-              <p className="mt-4 max-w-lg text-muted-foreground">
+              <p className="mt-4 max-w-lg text-white/85">
                 Tell Gaia about your business and it prepares the work to help you win more customers.
               </p>
               <Button asChild size="lg" className="mt-5 h-12 rounded-full px-6">
                 <Link href="/gaia">Get started with Gaia <ArrowRight aria-hidden="true" /></Link>
               </Button>
-            </div>
-            <div className="relative order-first aspect-[6/5] w-[clamp(8rem,28svh,14rem)] justify-self-start mix-blend-multiply md:order-none md:w-full">
-              <Image
-                src="/gaia-blue-swooshes.png"
-                alt="Gaia wearing glasses and a blue shirt in front of blue swooshes"
-                fill
-                unoptimized
-                className="object-cover object-[85%_center]"
-                priority
-              />
             </div>
           </div>
         </section>
@@ -65,26 +66,12 @@ export default function HomePage() {
 
         <GaiaStories />
         <HomeStages />
-        <div className="mx-auto max-w-3xl px-5 text-center">
+        <div className="mx-auto max-w-7xl px-4 sm:px-8 md:px-20">
           <h2>One project for all your campaign work</h2>
-          <p className="mt-4 text-muted-foreground">Your research, competitor list, leads, emails, posts and ads stay together inside VisualCNS so you can review and edit them in one place.</p>
+          <p className="mt-4 max-w-[45.5rem] text-muted-foreground">Your research, competitor list, leads, emails, posts and ads stay together inside VisualCNS so you can review and edit them in one place.</p>
         </div>
         <HomeDashboardPreview />
         <HomeApps />
-        <section className="mx-auto max-w-3xl px-5 py-16">
-          <h2 className="mb-6">Frequently asked questions</h2>
-          {[
-            ["Do I need marketing experience?", "No. Tell Gaia what you sell or what happened today in your own words. It suggests who to reach, writes the drafts and leaves the final call to you."],
-            ["Does Gaia message customers or post on its own?", "No. Replies, emails, social posts and ads stay as drafts until you approve them."],
-            ["Is this only for shops and bakeries?", "No. Any business with a website can use VisualCNS, from local service businesses to growing B2B teams running outreach and paid campaigns."],
-            ["I already post on social media. What else does this help with?", "People looking to buy also check your website, Google listing, reviews and response speed. VisualCNS keeps those pieces consistent with what you post."],
-          ].map(([question, answer]) => (
-            <details key={question} className="border-b py-5">
-              <summary className="cursor-pointer font-semibold">{question}</summary>
-              <p className="mt-3 text-muted-foreground">{answer}</p>
-            </details>
-          ))}
-        </section>
         <HomeSections pricing={<HomePricing />} news={getBlogPosts()} />
         </main>
         <Footer />

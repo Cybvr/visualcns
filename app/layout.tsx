@@ -7,8 +7,9 @@ import { ThemeProvider } from "@/components/theme-provider"
 import { ServiceWorkerRegister } from "@/components/service-worker-register"
 import { Toaster } from "sonner"
 
-import { Big_Shoulders, DM_Sans, EB_Garamond, Geist_Mono, Inter, Inter_Tight, Poppins, Space_Mono } from "next/font/google"
+import { Big_Shoulders, DM_Sans, EB_Garamond, Geist_Mono, Inter, Inter_Tight, Lora, Poppins, Space_Mono } from "next/font/google"
 
+const lora = Lora({ weight: "400", subsets: ["latin"], variable: "--font-lora" })
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" })
 // The dashboard and company pages.
 const dmSans = DM_Sans({ subsets: ["latin"], variable: "--font-dm-sans" })
@@ -60,7 +61,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${dmSans.variable} ${geistMono.variable} ${ebGaramond.variable} ${poppins.variable} ${bigShoulders.variable} ${spaceMono.variable} ${interTight.variable}`}
+      className={`${inter.variable} ${lora.variable} ${dmSans.variable} ${geistMono.variable} ${ebGaramond.variable} ${poppins.variable} ${bigShoulders.variable} ${spaceMono.variable} ${interTight.variable}`}
     >
       <body className="font-sans antialiased">
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>

@@ -28,10 +28,10 @@ function LogoGroup({ duplicate = false }: { duplicate?: boolean }) {
 
 export function HomeLogoCarousel() {
   return (
-    <section aria-labelledby="home-logos" className="mx-auto max-w-4xl px-4 py-5 sm:px-8 sm:py-6">
-      <p id="home-logos" className="mb-4 text-center text-muted-foreground">Used by teams at</p>
-      {/* Held to a narrow column, with the logos fading out at both edges. */}
-      <div className="home-logo-strip relative overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]">
+    <section aria-labelledby="home-logos" className="mx-auto max-w-7xl px-4 py-5 sm:px-8 sm:py-6 md:px-20">
+      <p id="home-logos" className="mb-4 text-muted-foreground">Used by teams at</p>
+      {/* The logos fade out at both edges. */}
+      <div className="home-logo-strip relative max-w-[52rem] overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]">
         <div className="home-logo-track flex w-max items-center motion-reduce:animate-none">
           <LogoGroup />
           <LogoGroup duplicate />

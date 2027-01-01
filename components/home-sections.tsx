@@ -26,6 +26,20 @@ export function HomeSections({ pricing, news }: { pricing: ReactNode; news: Blog
         <EditorialNewsSection posts={news.filter(post => !guideSlugs.includes(post.slug) && post.slug !== checkSlug)} productLabel="Changelog" caseStudies />
 
       </div>
+      <section className={`${container} py-16`}>
+        <h2 className="mb-6">Frequently asked questions</h2>
+        {[
+          ["Do I need marketing experience?", "No. Tell Gaia what you sell or what happened today in your own words. It suggests who to reach, writes the drafts and leaves the final call to you."],
+          ["Does Gaia message customers or post on its own?", "No. Replies, emails, social posts and ads stay as drafts until you approve them."],
+          ["Is this only for shops and bakeries?", "No. Any business with a website can use VisualCNS, from local service businesses to growing B2B teams running outreach and paid campaigns."],
+          ["I already post on social media. What else does this help with?", "People looking to buy also check your website, Google listing, reviews and response speed. VisualCNS keeps those pieces consistent with what you post."],
+        ].map(([question, answer]) => (
+          <details key={question} className="max-w-[45.5rem] border-b py-5">
+            <summary className="cursor-pointer font-semibold">{question}</summary>
+            <p className="mt-3 text-muted-foreground">{answer}</p>
+          </details>
+        ))}
+      </section>
       <section aria-labelledby="home-cta" className="bg-foreground text-background">
         <div className={`${container} flex flex-col gap-6 py-9 lg:flex-row lg:items-center lg:justify-between lg:py-10`}>
           <div>

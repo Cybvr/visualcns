@@ -24,9 +24,9 @@ const stories = [
     choice: "Message us to order", result: "New linen shirts are in at ₦25,000 each. Send us your size and we’ll check what’s available.",
   },
   {
-    time: "Sunday", business: "Bakery", prompt: "How did we do this week?",
+    time: "Sunday", business: "Accounting firm", prompt: "How did we do this week?",
     reply: "You had 12 enquiries: 7 from Google, 3 from Instagram and 2 from referrals. Want to see what people asked for most?",
-    choice: "Yes", result: "Five people asked about Saturday cake orders. Put your order deadline next to your cake photos so customers know when to book.",
+    choice: "Yes", result: "Five people asked what monthly bookkeeping costs. Put a starting price on your website so they know before they call.",
   },
 ]
 
@@ -35,9 +35,9 @@ export function GaiaStories() {
   const [answered, setAnswered] = useState(false)
   const story = stories[index]
   return (
-    <section id="try-gaia" className="mx-auto max-w-5xl scroll-mt-20 px-4 py-16 sm:px-8 md:py-24">
-      <h2 className="text-center">Daily tasks you can hand off to Gaia</h2>
-      <p className="mt-3 text-center text-muted-foreground">Tell Gaia what happened during the day and edit the response before using it.</p>
+    <section id="try-gaia" className="mx-auto max-w-[70rem] scroll-mt-20 px-4 py-16 sm:px-8 md:px-20 md:py-24">
+      <h2>Daily tasks you can hand off to Gaia</h2>
+      <p className="mt-3 text-muted-foreground">Tell Gaia what happened during the day and edit the response before using it.</p>
       <div className="mt-8 grid items-center gap-5 md:grid-cols-[2fr_3fr] md:gap-10">
         <div className="flex gap-2 overflow-x-auto pb-2 md:flex-col" aria-label="Example conversations" role="group">
           {stories.map(({prompt, time, business}, i) => (
@@ -48,22 +48,30 @@ export function GaiaStories() {
             </button>
           ))}
         </div>
-        <div className="rounded-3xl border bg-card p-5 shadow-sm sm:p-8">
-          <div className="flex items-center gap-3 border-b pb-4">
+        <div className="overflow-hidden rounded-3xl border bg-card shadow-sm">
+          <div
+            className="flex h-72 items-end gap-3 bg-slate-800 bg-cover px-5 pb-4 text-white sm:h-80 sm:px-8"
+            style={{
+              backgroundImage: `linear-gradient(transparent 55%, rgb(0 0 0 / 80%)), url("/images/home/story-${story.business.split(" ")[0].toLowerCase()}.jpg")`,
+              backgroundPosition: "center 25%",
+            }}
+          >
             <span className="size-11 rounded-full bg-orange-100 bg-[url('/gaia-marketing-phone.png')] bg-[length:135%] bg-top" />
-            <h3>Gaia</h3>
+            <h3 className="self-end pb-2">Gaia</h3>
           </div>
-          <div aria-live="polite" className="my-5 flex flex-col gap-4">
-            <p className="max-w-[90%] self-end rounded-2xl rounded-br-sm bg-primary px-4 py-3 text-primary-foreground">{story.prompt}</p>
-            <p className="max-w-[92%] rounded-2xl rounded-bl-sm bg-muted px-4 py-3">{story.reply}</p>
-            {answered && <>
-              <p className="self-end rounded-2xl rounded-br-sm bg-primary px-4 py-3 text-primary-foreground">{story.choice}</p>
-              <p className="rounded-2xl rounded-bl-sm bg-muted px-4 py-3">{story.result}</p>
-            </>}
+          <div className="px-5 pb-5 sm:px-8 sm:pb-8">
+            <div aria-live="polite" className="my-5 flex flex-col gap-4">
+              <p className="max-w-[90%] self-end rounded-2xl rounded-br-sm bg-primary px-4 py-3 text-primary-foreground">{story.prompt}</p>
+              <p className="max-w-[92%] rounded-2xl rounded-bl-sm bg-muted px-4 py-3">{story.reply}</p>
+              {answered && <>
+                <p className="self-end rounded-2xl rounded-br-sm bg-primary px-4 py-3 text-primary-foreground">{story.choice}</p>
+                <p className="rounded-2xl rounded-bl-sm bg-muted px-4 py-3">{story.result}</p>
+              </>}
+            </div>
+            <button className="rounded-2xl border border-primary/30 px-4 py-2 text-primary hover:bg-primary/5" onClick={() => setAnswered(!answered)}>
+              {answered ? "Start again" : story.choice}
+            </button>
           </div>
-          <button className="rounded-2xl border border-primary/30 px-4 py-2 text-primary hover:bg-primary/5" onClick={() => setAnswered(!answered)}>
-            {answered ? "Start again" : story.choice}
-          </button>
         </div>
       </div>
     </section>
