@@ -1,5 +1,7 @@
 "use client"
 
+import { useCarouselDrag } from "@/hooks/use-carousel-drag"
+
 import Image from "next/image"
 import { useState } from "react"
 import { Pause, Play } from "lucide-react"
@@ -19,11 +21,12 @@ const photos = [
 
 /** Businesses at work, drifting past edge to edge. */
 export function HomePhotoCarousel() {
+  const drag = useCarouselDrag(true)
   const [paused, setPaused] = useState(false)
 
   return (
     <section aria-label="Businesses at work" className="relative py-8 md:py-10">
-      <div className="overflow-hidden motion-reduce:overflow-x-auto">
+      <div {...drag} className="cursor-grab active:cursor-grabbing select-none motion-safe:touch-pan-y overflow-hidden motion-reduce:overflow-x-auto">
         {/* Two identical copies, so the loop has no visible join. */}
         <div className="home-photo-track flex w-max" style={{ animationPlayState: paused ? "paused" : "running" }}>
           {[false, true].map((copy) => (

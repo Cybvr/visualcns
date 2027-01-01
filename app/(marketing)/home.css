@@ -39,6 +39,10 @@
   animation-play-state: paused;
 }
 
+[data-dragging] > :is(.home-photo-track, .home-logo-track) {
+  animation-play-state: paused !important;
+}
+
 .home-photo-track {
   animation: home-marquee 70s linear infinite;
 }

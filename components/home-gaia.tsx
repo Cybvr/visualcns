@@ -1,5 +1,7 @@
 "use client"
 
+import { useCarouselDrag } from "@/hooks/use-carousel-drag"
+
 import { useState } from "react"
 
 const stories = [
@@ -31,6 +33,7 @@ const stories = [
 ]
 
 export function GaiaStories() {
+  const drag = useCarouselDrag()
   const [index, setIndex] = useState(0)
   const [answered, setAnswered] = useState(false)
   const story = stories[index]
@@ -39,7 +42,7 @@ export function GaiaStories() {
       <h2>Daily tasks you can hand off to Gaia</h2>
       <p className="mt-3 text-muted-foreground">Tell Gaia what happened during the day and edit the response before using it.</p>
       <div className="mt-8 grid items-center gap-5 md:grid-cols-[2fr_3fr] md:gap-10">
-        <div className="flex gap-2 overflow-x-auto pb-2 md:flex-col" aria-label="Example conversations" role="group">
+        <div {...drag} className="max-md:select-none max-md:cursor-grab max-md:active:cursor-grabbing flex gap-2 overflow-x-auto pb-2 md:flex-col" aria-label="Example conversations" role="group">
           {stories.map(({prompt, time, business}, i) => (
             <button key={time} aria-pressed={index === i} onClick={() => { setIndex(i); setAnswered(false) }}
               className="shrink-0 rounded-2xl border border-transparent px-4 py-3 text-left hover:bg-card aria-pressed:border-primary/25 aria-pressed:bg-primary/5 aria-pressed:text-primary">

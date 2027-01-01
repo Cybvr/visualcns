@@ -1,5 +1,7 @@
 "use client"
 
+import { useCarouselDrag } from "@/hooks/use-carousel-drag"
+
 import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 
@@ -41,6 +43,7 @@ export function NewsCaseStudiesGrid({ posts, productLabel = "Product", limit = 1
 
   // One dot per screenful of cards (three on desktop with 12 cards), the current one filled.
   const rowRef = useRef<HTMLUListElement>(null)
+  const drag = useCarouselDrag()
   const [pages, setPages] = useState(1)
   const [page, setPage] = useState(0)
 
@@ -66,7 +69,7 @@ export function NewsCaseStudiesGrid({ posts, productLabel = "Product", limit = 1
   return (
     <div>
     {/* One sideways-scrolling row: four cards in view on wide screens, the rest a swipe away. */}
-    <ul ref={rowRef} onScroll={measure} className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-6 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:scroll-px-0 sm:px-0">
+    <ul ref={rowRef} onScroll={measure} {...drag} className="select-none [&_a]:cursor-grab [&_a]:active:cursor-grabbing -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-6 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:scroll-px-0 sm:px-0">
       {cards.map((card) => (
         <li key={card.key} className="w-[80%] shrink-0 snap-start sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-4.5rem)/4)]">
           <Link href={card.href} className="group block">

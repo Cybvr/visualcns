@@ -1,5 +1,7 @@
 "use client"
 
+import { useCarouselDrag } from "@/hooks/use-carousel-drag"
+
 import { useEffect, useState, type MouseEvent } from "react"
 import { toast } from "sonner"
 import Link from "next/link"
@@ -66,6 +68,7 @@ export function PricingView({ freeHref, stickyTop, basePath, initialTab, showCom
   const signedIn = Boolean(useOptionalAuth()?.user)
   const currency = useLocalCurrency()
   const groups = only ? [only] : tabs && tabs.length > 0 ? tabs : GROUPS
+  const drag = useCarouselDrag()
   const [tab, setTab] = useState<string>(only ?? PRICING_TABS[initialTab ?? ""] ?? groups[0])
 
   function changeTab(next: string) {
@@ -178,7 +181,7 @@ export function PricingView({ freeHref, stickyTop, basePath, initialTab, showCom
         {groups.map((group) => (
           <TabsContent key={group} value={group}>
             {!compact && TAB_INTROS[group] && <p className="max-w-2xl text-muted-foreground">{TAB_INTROS[group]}</p>}
-            <div className={rowClass(group)}>
+            <div {...(compact ? drag : {})} className={cn(rowClass(group), compact && "max-md:cursor-grab max-md:select-none max-md:active:cursor-grabbing")}>
               {group === PLANS_GROUP && (
                 <OfferCard
                   className={planCardClass(0)}
