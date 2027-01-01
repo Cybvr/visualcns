@@ -3,6 +3,7 @@ import Image from "next/image"
 import { ArrowRight } from "lucide-react"
 
 import { AuthProvider } from "@/components/auth-provider"
+import { BrandPattern } from "@/components/brand-pattern"
 import { Footer } from "@/components/footer"
 import { Header } from "@/components/header"
 import { NewsSection } from "@/components/news-section"
@@ -30,7 +31,7 @@ export function ProductPage({ product }: { product: Product }) {
       <Header />
 
       <main>
-        {/* Hero: a banner photo when the product has one, else the gradient. */}
+        {/* Hero: a banner photo when the product has one, else the brand pattern. */}
         <section className={cn("relative isolate overflow-hidden bg-foreground", onPhoto ? "text-white" : "text-background")}>
           {page.banner ? (
             <>
@@ -38,9 +39,11 @@ export function ProductPage({ product }: { product: Product }) {
               <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/75 via-black/40 to-black/20" aria-hidden />
             </>
           ) : (
-            <div
-              className="absolute inset-0 -z-10 bg-[radial-gradient(60%_80%_at_80%_30%,rgba(59,130,246,0.25),transparent),radial-gradient(50%_60%_at_10%_90%,rgba(16,185,129,0.2),transparent)]"
-              aria-hidden
+            <BrandPattern
+              className={cn(
+                "absolute inset-x-0 bottom-0 -z-10 h-5",
+                page.image ? "md:inset-y-0 md:left-auto md:h-auto md:w-[40%]" : "lg:inset-y-0 lg:left-auto lg:h-auto lg:w-1/5 xl:w-[30%]",
+              )}
             />
           )}
           <div className={cn("mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-36 md:px-8 md:pb-24 md:pt-44", page.image && "md:grid-cols-[1.1fr_0.9fr]")}>

@@ -6,6 +6,7 @@ import { ArrowRight } from "lucide-react"
 import { publicPageMetadata } from "@/lib/public-page-metadata"
 
 import { Button } from "@/components/ui/button"
+import { BrandPattern } from "@/components/brand-pattern"
 import { Footer } from "@/components/footer"
 import { Header } from "@/components/header"
 import { PwaRedirect } from "@/components/pwa-redirect"
@@ -60,6 +61,7 @@ export default function HomePage() {
             </div>
           </div>
         </section>
+        <BrandPattern className="h-10 md:h-15" />
 
         <div className="mt-4 md:mt-6">
           <HomeLogoCarousel />
@@ -76,7 +78,8 @@ export default function HomePage() {
         <HomePhotoCarousel />
         <HomeSections pricing={<HomePricing />} news={getBlogPosts()} />
         </main>
-        <Footer />
+        {/* The closing band above already carries the pattern. */}
+        <Footer pattern={false} />
       </div>
     </PwaRedirect>
   )

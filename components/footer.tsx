@@ -1,6 +1,7 @@
 import Image from "next/image"
 import Link from "next/link"
 import { Linkedin, Twitter, type LucideIcon } from "lucide-react"
+import { BrandPattern } from "@/components/brand-pattern"
 import { BrandLockup } from "@/components/brand-lockup"
 import { consultingNavItems, customerNavItems, enterpriseNavItem, helpNavItems, trailingNavItems } from "@/lib/navigation"
 import { industries } from "@/lib/industry-pages"
@@ -60,13 +61,13 @@ const legalLinks = [
   { name: "Terms", href: "/terms" },
 ]
 
-export function Footer() {
+export function Footer({ pattern = true }: { pattern?: boolean }) {
   const year = new Date().getFullYear()
 
   // Always the dark theme, whatever the page uses: "dark" re-scopes the colour tokens to this footer.
   return (
     <footer className="dark bg-background text-foreground">
-
+      {pattern && <BrandPattern className="h-5" />}
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-8 md:px-20 md:py-12">
         <div className="grid gap-6 md:grid-cols-[1fr_420px] md:items-end">
           <div className="flex flex-col gap-3">

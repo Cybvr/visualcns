@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { sendPasswordResetEmail } from "firebase/auth"
 import { Loader2 } from "lucide-react"
+import { BrandPattern } from "@/components/brand-pattern"
 import { BrandLockup } from "@/components/brand-lockup"
 import { GrowthScene, SupportScene, VisitorScene, WebsiteScene } from "@/components/home-feature-illustrations"
 import { Button } from "@/components/ui/button"
@@ -174,7 +175,8 @@ export default function LoginPage() {
   return (
     <main className="grid min-h-svh bg-background text-foreground lg:grid-cols-2">
       {/* Right: the home-page scenes, fading through with dots to pick one. */}
-      <section aria-label="Product scenes" className="hidden flex-col items-center justify-center bg-primary px-8 py-10 lg:order-2 lg:flex xl:px-14">
+      <section aria-label="Product scenes" className="relative isolate hidden flex-col items-center justify-center px-8 py-10 lg:order-2 lg:flex xl:px-14">
+        <BrandPattern className="absolute inset-0 -z-10" />
         <div className="relative aspect-[16/11] w-full max-w-md">
           {SCENES.map((Scene, index) => (
             <div
@@ -189,7 +191,7 @@ export default function LoginPage() {
             </div>
           ))}
         </div>
-        <div className="mt-6 flex items-center gap-2">
+        <div className="mt-6 flex items-center gap-2 rounded-full bg-primary px-3 py-2">
           {SCENES.map((_, index) => (
             <button
               key={index}

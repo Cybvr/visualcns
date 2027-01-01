@@ -2,6 +2,7 @@ import { notFound } from "next/navigation"
 import { ArrowLeft, ArrowRight } from "lucide-react"
 import Link from "next/link"
 
+import { BrandPattern } from "@/components/brand-pattern"
 import { Footer } from "@/components/footer"
 import { Header } from "@/components/header"
 import { NewsSection } from "@/components/news-section"
@@ -39,10 +40,7 @@ export default async function SolutionDetailPage({ params }: { params: Promise<{
       <main>
         {/* Banner */}
         <section className="relative isolate overflow-hidden bg-foreground text-background">
-          <div
-            className="absolute inset-0 -z-10 bg-[radial-gradient(60%_80%_at_80%_30%,rgba(59,130,246,0.25),transparent),radial-gradient(50%_60%_at_10%_90%,rgba(16,185,129,0.2),transparent)]"
-            aria-hidden
-          />
+          <BrandPattern className="absolute inset-x-0 bottom-0 -z-10 h-5 lg:inset-y-0 lg:left-auto lg:h-auto lg:w-1/5 xl:w-[30%]" />
           <div className="mx-auto max-w-6xl px-4 pb-16 pt-36 md:px-8 md:pb-24 md:pt-44">
             <Link href="/solutions" className="inline-flex items-center gap-2 opacity-70 outline-none transition-opacity hover:opacity-100 focus-visible:underline">
               <ArrowLeft className="size-4" aria-hidden="true" />

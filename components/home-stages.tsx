@@ -1,5 +1,6 @@
 "use client"
 
+import { BrandPattern } from "@/components/brand-pattern"
 import Image from "next/image"
 import { useState } from "react"
 import { ArrowRight, Check, Download } from "lucide-react"
@@ -107,8 +108,9 @@ export function HomeStages() {
         </div>
       </div>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,44rem)_minmax(18rem,1fr)] lg:gap-10">
-      <div className="max-w-[44rem] rounded-3xl bg-primary/5 p-4 sm:p-6 md:p-8">
-        <div className="grid grid-cols-4 gap-2" role="tablist" aria-label="Campaign steps">
+      <div className="relative isolate max-w-[44rem] overflow-hidden rounded-3xl p-4 sm:p-6 md:p-8">
+        <BrandPattern className="absolute inset-0 -z-10" />
+        <div className="grid grid-cols-4 gap-2 rounded-2xl border bg-card px-3 pt-3 shadow-sm sm:px-6" role="tablist" aria-label="Campaign steps">
           {STEPS.map((name, i) => (
             <button
               key={name}
@@ -126,7 +128,7 @@ export function HomeStages() {
         <div
           id="campaign-draft-panel"
           role="tabpanel"
-          className="mt-6 rounded-2xl border bg-card p-4 text-card-foreground shadow-sm sm:p-6"
+          className="mt-3 rounded-2xl border bg-card p-4 text-card-foreground shadow-sm sm:p-6"
         >
           <label className="sr-only" htmlFor="campaign-copy">{STEPS[step]}</label>
           <textarea

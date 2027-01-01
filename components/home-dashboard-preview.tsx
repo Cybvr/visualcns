@@ -1,3 +1,4 @@
+import { BrandPattern } from "@/components/brand-pattern"
 import { ArrowUp, Bell, Check, ChevronDown, ChevronRight, GalleryVerticalEnd, House, PanelLeft, Plus, Search, SquarePen, UserRound } from "lucide-react"
 
 import { EcommerceMark, InboxMark, InsightsMark, LibraryMark, PluginsMark, ProjectsMark, SchedulesMark, SitesMark } from "@/components/brand/product-marks"
@@ -25,6 +26,8 @@ const stepResults = ["Website reviewed", "6 competitors found", "3 audiences rea
 export function HomeDashboardPreview() {
   return (
     <section aria-label="Marketing flow preview showing audience research, leads and content drafts" className="mx-auto max-w-7xl overflow-hidden px-4 pt-8 sm:px-8 md:px-20 md:pt-10">
+      <div className="relative isolate overflow-hidden rounded-3xl p-4 md:p-8">
+      <BrandPattern className="absolute inset-0 -z-10" />
       <div className="h-64 w-[560px] md:h-auto md:w-full">
       <div aria-hidden="true" className="grid min-h-[32rem] w-[1120px] origin-top-left scale-50 grid-cols-[11rem_minmax(0,26fr)_minmax(0,58fr)] gap-2 overflow-hidden rounded-xl border border-border bg-background p-2 text-sm text-foreground md:w-full md:scale-100">
         <aside className="order-2 flex min-w-0 flex-col rounded-lg bg-card">
@@ -101,6 +104,7 @@ export function HomeDashboardPreview() {
             </div>
           </div>
         </div>
+      </div>
       </div>
       </div>
     </section>

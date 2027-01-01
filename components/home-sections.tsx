@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react"
 import { GuideShelf, guideSlugs, checkSlug } from "@/components/guide-shelf"
 import type { ReactNode } from "react"
 
+import { BrandPattern } from "@/components/brand-pattern"
 import { EditorialNewsSection } from "@/components/news-section"
 import type { BlogPost } from "@/lib/blog"
 
@@ -40,8 +41,9 @@ export function HomeSections({ pricing, news }: { pricing: ReactNode; news: Blog
           </details>
         ))}
       </section>
-      <section aria-labelledby="home-cta" className="bg-foreground text-background">
-        <div className={`${container} flex flex-col gap-6 py-9 lg:flex-row lg:items-center lg:justify-between lg:py-10`}>
+      <section aria-labelledby="home-cta" className="relative isolate overflow-hidden text-white">
+        <BrandPattern tone="deep" className="absolute inset-0 -z-10" />
+        <div className={`${container} flex flex-col gap-6 py-14 lg:flex-row lg:items-center lg:justify-between lg:py-20`}>
           <div>
             <h2 id="home-cta">
               Create an account and connect your website
@@ -49,10 +51,10 @@ export function HomeSections({ pricing, news }: { pricing: ReactNode; news: Blog
             <p className="mt-2">Gaia will put together your first set of research and drafts for you to review and edit.</p>
           </div>
           <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
-            <Button asChild variant="outline" size="lg">
+            <Button asChild variant="outline" size="lg" className="border-white bg-white text-black hover:bg-white/90 hover:text-black">
               <Link href="/gaia">Get started with Gaia <ArrowRight aria-hidden="true" /></Link>
             </Button>
-            <Button asChild variant="ghost" size="lg">
+            <Button asChild variant="ghost" size="lg" className="text-white hover:bg-white/15 hover:text-white">
               <Link href="/contact">Talk to our team</Link>
             </Button>
           </div>

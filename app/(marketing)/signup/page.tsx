@@ -7,6 +7,7 @@ import { ArrowRight, Building2, ClipboardList, FolderKanban, Loader2, Users } fr
 
 import { useAuth } from "@/components/auth-provider"
 import { authErrorMessage, GoogleIcon } from "@/components/auth-ui"
+import { BrandPattern } from "@/components/brand-pattern"
 import { BrandLockup } from "@/components/brand-lockup"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -153,7 +154,8 @@ export default function SignupPage() {
 
   return (
     <main className="grid min-h-svh bg-background text-foreground lg:grid-cols-[1fr_1fr]">
-      <section className="hidden flex-col justify-between bg-primary px-10 py-9 text-primary-foreground lg:flex xl:px-16 xl:py-12">
+      <section className="relative isolate hidden flex-col justify-between px-10 py-9 text-primary-foreground lg:flex xl:px-16 xl:py-12">
+        <BrandPattern tone="deep" className="absolute inset-0 -z-10" />
         <Link href="/" aria-label="VisualCNS home" className="w-fit rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground">
           <BrandLockup logoSize={34} invert />
         </Link>
@@ -161,7 +163,7 @@ export default function SignupPage() {
           <h1>One account for your company.</h1>
           <ul className="mt-10 space-y-5">
             {onboardingFeatures.map(({ icon: Icon, label }) => (
-              <li key={label} className="flex items-center gap-3 text-primary-foreground/90">
+              <li key={label} className="flex items-center gap-3">
                 <span className="flex size-9 items-center justify-center rounded-full border border-primary-foreground/20 bg-primary-foreground/10">
                   <Icon className="size-4" aria-hidden="true" />
                 </span>

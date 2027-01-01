@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { Check } from "lucide-react"
 
+import { BrandPattern } from "@/components/brand-pattern"
 import { Footer } from "@/components/footer"
 import { Header } from "@/components/header"
 import { PageHeading } from "@/components/page-heading"
@@ -54,8 +55,11 @@ export default function EnterprisePage() {
               return (
                 <div key={product.slug} className="grid grid-cols-1 items-center gap-8 md:grid-cols-2 md:gap-12">
                   <div className={`aspect-[16/11] overflow-hidden rounded-[0.75rem] ${index % 2 ? "md:order-2" : ""}`}>
-                    <div className="flex size-full items-center justify-center border border-border bg-gradient-to-br from-primary/25 via-primary/5 to-transparent">
-                      <Logo className="size-20 md:size-28" />
+                    <div className="relative isolate flex size-full items-center justify-center">
+                      <BrandPattern className="absolute inset-0 -z-10" />
+                      <div className="rounded-3xl bg-background p-6 md:p-8">
+                        <Logo className="size-16 md:size-20" />
+                      </div>
                     </div>
                   </div>
                   <div className={index % 2 ? "md:order-1" : ""}>

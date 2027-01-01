@@ -2,6 +2,7 @@ import Link from "next/link"
 import { ArrowRight, Compass, ListChecks, MessageSquareText, Gauge } from "lucide-react"
 
 import { Header } from "@/components/header"
+import { BrandPattern } from "@/components/brand-pattern"
 import { Footer } from "@/components/footer"
 import {
   ActStepIllustration,
@@ -91,10 +92,7 @@ export default function PulsePage() {
       <main>
         {/* Hero */}
         <section className="relative isolate overflow-hidden bg-foreground text-background">
-          <div
-            className="absolute inset-0 -z-10 bg-[radial-gradient(60%_80%_at_80%_30%,rgba(16,185,129,0.25),transparent),radial-gradient(50%_60%_at_10%_90%,rgba(139,92,246,0.22),transparent)]"
-            aria-hidden
-          />
+          <BrandPattern className="absolute inset-x-0 bottom-0 -z-10 h-5 md:inset-y-0 md:left-auto md:h-auto md:w-[40%]" />
           <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-36 md:grid-cols-[1.1fr_0.9fr] md:px-8 md:pb-24 md:pt-44">
             <div>
               <p className="mb-4 opacity-70">VisualCNS Pulse</p>
